@@ -74,4 +74,7 @@
     <string name="home_news_minutes">min</string>
     <string name="home_news_seconds">sec</string>
     <string name="home_clear_text">effacer</string>
+    <string name="home_widget_pause">suspendre les mises à jour</string>
+    <string name="home_widget_resume">reprendre les mises à jour</string>
+    <string name="home_widget_usage">usage</string>
 </resources>

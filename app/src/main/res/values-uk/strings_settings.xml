@@ -106,4 +106,8 @@
     <string name="settings_minutes_ago">%1$d хв тому</string>
     <string name="settings_hours_ago">%1$d год тому</string>
     <string name="settings_days_ago">%1$d дн. тому</string>
+    <string name="settings_widget_power">живлення віджетів</string>
+    <string name="settings_widget_power_balanced">збалансований: віджети сповільнюються лише під час економії енергії або перегріву телефона.</string>
+    <string name="settings_widget_power_economy">економія: віджети оновлюються рідше й малюються з 30 кадрами на секунду.</string>
+    <string name="settings_widget_power_performance">продуктивність: віджети працюють із заявленою частотою.</string>
 </resources>

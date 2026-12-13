@@ -56,6 +56,8 @@ import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.runtime.PowerChoice
+import dev.omalauncher.widgets.runtime.WidgetPowerSettings
 import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,6 +138,7 @@ fun SettingsScreen(
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),
                     onGestures,
                 ),
+                widgetPowerRow(runtime.widgets.power),
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
                 if (installed) {
@@ -197,6 +200,22 @@ private fun languageRow(): SettingsRow {
         menu = { close -> ChoicePopup(listOf(null) + AppLanguage.supported, picked, BelowAnchorEnd, onDismiss = close, onPick = { AppLanguage.pick(context, it) }, label = label) }
     }
 }
+
+@Composable
+private fun widgetPowerRow(power: WidgetPowerSettings): SettingsRow {
+    val explained = PowerChoice.entries.associateWith { stringResource(it.explanation) }
+    return SettingsRow(R.string.settings_widget_power, explained.getValue(power.choice)) {}.apply {
+        menu = { close -> ChoicePopup(PowerChoice.entries, power.choice, BelowAnchorEnd, onDismiss = close, onPick = power::choose, label = { explained.getValue(it) }) }
+    }
+}
+
+private val PowerChoice.explanation: Int
+    get() =
+        when (this) {
+            PowerChoice.BALANCED -> R.string.settings_widget_power_balanced
+            PowerChoice.ECONOMY -> R.string.settings_widget_power_economy
+            PowerChoice.PERFORMANCE -> R.string.settings_widget_power_performance
+        }
 
 @Composable
 private fun SettingsRows(rows: List<SettingsRow>) {

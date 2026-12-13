@@ -104,4 +104,8 @@
     <string name="settings_minutes_ago">%1$d dk önce</string>
     <string name="settings_hours_ago">%1$d sa önce</string>
     <string name="settings_days_ago">%1$d gün önce</string>
+    <string name="settings_widget_power">widget gücü</string>
+    <string name="settings_widget_power_balanced">dengeli: widget’lar yalnızca pil tasarrufu açıkken ya da telefon ısındığında yavaşlar.</string>
+    <string name="settings_widget_power_economy">tasarruf: widget’lar daha seyrek yenilenir ve 30 fps ile çizilir.</string>
+    <string name="settings_widget_power_performance">performans: widget’lar bildirdikleri hızda çalışır.</string>
 </resources>

@@ -5,4 +5,12 @@
     <!-- Toast after a widget copies text, before Android 13. -->
     <string name="widgets_copied">đã sao chép</string>
     <string name="widgets_notify_channel">Tiện ích</string>
+    <string name="widgets_usage_note">thời gian chính widget này dùng. CPU và bộ nhớ dùng chung không được đo.</string>
+    <string name="widgets_usage_refresh">làm mới: %1$d, %2$d ms</string>
+    <string name="widgets_usage_trigger">bộ kích hoạt: %1$d, %2$d ms</string>
+    <string name="widgets_usage_frame">khung hình: %1$d, %2$d ms</string>
+    <string name="widgets_usage_guest">lệnh linux: %1$d</string>
+    <string name="widgets_usage_held">bỏ qua vì chạy quá thường xuyên: %1$d</string>
+    <string name="widgets_usage_none">widget này không chạy.</string>
+    <string name="widgets_usage_close">đóng</string>
 </resources>

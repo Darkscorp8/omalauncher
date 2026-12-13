@@ -40,7 +40,10 @@ import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.phoneLanguage
 import dev.omalauncher.widgets.market.Shared
+import dev.omalauncher.widgets.runtime.DueTimer
 import dev.omalauncher.widgets.runtime.WidgetInstance
+import dev.omalauncher.widgets.runtime.WidgetPowerSettings
+import dev.omalauncher.widgets.runtime.WidgetUsage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -116,6 +119,8 @@ class WidgetEngine(
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e("widgets", "a widget's job failed", e) })
     private val services = WidgetServices(context, proot, runtime, scope)
+    private val dueTimer = DueTimer(scope)
+    val power = WidgetPowerSettings(File(context.filesDir, "widget-power.json"))
 
     var launcherAction by services::launcherAction
 
@@ -471,7 +476,15 @@ class WidgetEngine(
         }
     }
 
+    fun usage(spec: WidgetSpec): WidgetUsage? = instances[spec.file.name]?.usage
+
+    fun setRefreshesPaused(
+        spec: WidgetSpec,
+        on: Boolean,
+    ) = power.setPaused(spec.file.name, on)
+
     private fun forget(fileName: String) {
+        power.forget(fileName)
         layout.remove(fileName)
         File(stateDir, "$fileName.json").delete()
         File(stateDir, "$fileName.secret").delete()
@@ -668,10 +681,17 @@ class WidgetEngine(
                     linux = { linux },
                     foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
                     onRetract = { message -> retractError(spec.file, message) },
+                    ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },
                 )
             prev?.let(inst::adopt)
             instances[spec.file.name] = inst
-            inst.start(scope) { isLive(specs.firstOrNull { it.file.name == name } ?: spec) }
+            val current = { specs.firstOrNull { it.file.name == name } ?: spec }
+            inst.start(
+                scope,
+                dueTimer,
+                active = { isLive(current()) },
+                refreshing = { isLive(current()) && name !in power.paused },
+            )
         }
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
         // Stopped first: stopping saves persisted values, which forget() then deletes.

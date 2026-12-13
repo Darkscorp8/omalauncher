@@ -122,4 +122,8 @@
     <string name="settings_minutes_ago">%1$d min temu</string>
     <string name="settings_hours_ago">%1$d godz. temu</string>
     <string name="settings_days_ago">%1$d d temu</string>
+    <string name="settings_widget_power">zasilanie widżetów</string>
+    <string name="settings_widget_power_balanced">zrównoważony: widżety zwalniają tylko przy oszczędzaniu energii lub gdy telefon się przegrzewa.</string>
+    <string name="settings_widget_power_economy">oszczędny: widżety odświeżają się rzadziej i rysują z 30 kl./s.</string>
+    <string name="settings_widget_power_performance">wydajność: widżety działają w zadeklarowanym tempie.</string>
 </resources>

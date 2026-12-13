@@ -75,4 +75,7 @@
     <string name="home_news_minutes">min</string>
     <string name="home_news_seconds">seg</string>
     <string name="home_clear_text">borrar</string>
+    <string name="home_widget_pause">pausar actualizaciones</string>
+    <string name="home_widget_resume">reanudar actualizaciones</string>
+    <string name="home_widget_usage">uso</string>
 </resources>

@@ -6,4 +6,12 @@
     <string name="widgets_copied">کپی شد</string>
     <!-- Name of the notification channel for notifications widgets post, shown in Android's notification settings. -->
     <string name="widgets_notify_channel">ابزارک‌ها</string>
+    <string name="widgets_usage_note">زمانی که این ویجت خودش صرف کرده. پردازنده و حافظهٔ مشترک اندازه‌گیری نمی‌شوند.</string>
+    <string name="widgets_usage_refresh">به‌روزرسانی‌ها: %1$d، %2$d میلی‌ثانیه</string>
+    <string name="widgets_usage_trigger">محرک‌ها: %1$d، %2$d میلی‌ثانیه</string>
+    <string name="widgets_usage_frame">فریم‌ها: %1$d، %2$d میلی‌ثانیه</string>
+    <string name="widgets_usage_guest">دستورهای لینوکس: %1$d</string>
+    <string name="widgets_usage_held">رد شده چون خیلی زیاد اجرا می‌شد: %1$d</string>
+    <string name="widgets_usage_none">این ویجت اجرا نمی‌شود.</string>
+    <string name="widgets_usage_close">بستن</string>
 </resources>

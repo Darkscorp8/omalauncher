@@ -103,4 +103,8 @@
     <string name="settings_minutes_ago">%1$d 分钟前</string>
     <string name="settings_hours_ago">%1$d 小时前</string>
     <string name="settings_days_ago">%1$d 天前</string>
+    <string name="settings_widget_power">小组件耗电</string>
+    <string name="settings_widget_power_balanced">均衡：仅在省电模式或手机过热时，小组件才会变慢。</string>
+    <string name="settings_widget_power_economy">省电：小组件刷新更少，并以 30 fps 绘制。</string>
+    <string name="settings_widget_power_performance">性能：小组件按其声明的频率运行。</string>
 </resources>

@@ -256,6 +256,18 @@ except those, and a trimmed icon loads again when it is read.
 A widget pass reads each `.owl` file once: classification and compile share
 that read (`SourceReads`). A file over 1 MiB is read on each use.
 
+A widget's periodic work (`source ... every` and `every` triggers) runs only
+while its page is shown or next to it (`WidgetEngine.presenceOf`), and not
+while the user has paused its refreshes (edit bar). Away, it waits on no
+timer: a stale source refreshes once on return, with no catch-up. Those waits
+share one next-due timer (`widgets/runtime/DueTimer`, monotonic clock, waits
+due within 100 ms of each other wake together). `balanced`, `economy` and
+`performance` (`WidgetPowerSettings`, `Ceilings`) set the ceilings: economy,
+and balanced while power saving or hot, cap frames at 30 fps and stretch
+refresh intervals twice; performance never caps. The stretch and the cap are
+proposed values, not measured. Per-widget counters (`WidgetUsage`) live in
+memory only.
+
 `MainActivity` sweeps for stale window tasks on resume and whenever an app
 window closes (`WindowManager.windowLost`). Overlapping requests are
 coalesced (`system/Coalesced`): a request during a sweep runs one more sweep

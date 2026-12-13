@@ -6,4 +6,12 @@
     <string name="widgets_copied">تم النسخ</string>
     <!-- Name of the notification channel for notifications widgets post, shown in Android's notification settings. -->
     <string name="widgets_notify_channel">الأدوات</string>
+    <string name="widgets_usage_note">الوقت الذي استغرقته هذه الأداة بنفسها. لا يُقاس المعالج والذاكرة المشتركان.</string>
+    <string name="widgets_usage_refresh">التحديثات: %1$d، %2$d مللي ثانية</string>
+    <string name="widgets_usage_trigger">المشغِّلات: %1$d، %2$d مللي ثانية</string>
+    <string name="widgets_usage_frame">الإطارات: %1$d، %2$d مللي ثانية</string>
+    <string name="widgets_usage_guest">أوامر Linux: %1$d</string>
+    <string name="widgets_usage_held">تم تخطيها لتكرار التشغيل: %1$d</string>
+    <string name="widgets_usage_none">هذه الأداة لا تعمل.</string>
+    <string name="widgets_usage_close">إغلاق</string>
 </resources>

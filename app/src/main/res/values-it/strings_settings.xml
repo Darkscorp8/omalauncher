@@ -105,4 +105,8 @@
     <string name="settings_minutes_ago">%1$d min fa</string>
     <string name="settings_hours_ago">%1$d h fa</string>
     <string name="settings_days_ago">%1$d g fa</string>
+    <string name="settings_widget_power">energia dei widget</string>
+    <string name="settings_widget_power_balanced">bilanciato: i widget rallentano solo con il risparmio energetico o se il telefono scalda.</string>
+    <string name="settings_widget_power_economy">risparmio: i widget si aggiornano meno spesso e disegnano a 30 fps.</string>
+    <string name="settings_widget_power_performance">prestazioni: i widget funzionano alla frequenza che dichiarano.</string>
 </resources>

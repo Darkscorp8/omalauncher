@@ -3,4 +3,12 @@
     <string name="widgets_no_app_opens">没有应用能打开 %1$s</string>
     <string name="widgets_copied">已复制</string>
     <string name="widgets_notify_channel">小组件</string>
+    <string name="widgets_usage_note">这个小组件自身占用的时间。共享的 CPU 和内存未计入。</string>
+    <string name="widgets_usage_refresh">刷新：%1$d 次，%2$d 毫秒</string>
+    <string name="widgets_usage_trigger">触发器：%1$d 次，%2$d 毫秒</string>
+    <string name="widgets_usage_frame">帧：%1$d 次，%2$d 毫秒</string>
+    <string name="widgets_usage_guest">Linux 命令：%1$d 次</string>
+    <string name="widgets_usage_held">因运行过于频繁而跳过：%1$d 次</string>
+    <string name="widgets_usage_none">这个小组件没有在运行。</string>
+    <string name="widgets_usage_close">关闭</string>
 </resources>

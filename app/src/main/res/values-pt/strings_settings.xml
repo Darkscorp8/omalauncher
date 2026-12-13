@@ -105,4 +105,8 @@
     <string name="settings_minutes_ago">há %1$d min</string>
     <string name="settings_hours_ago">há %1$d h</string>
     <string name="settings_days_ago">há %1$d d</string>
+    <string name="settings_widget_power">energia dos widgets</string>
+    <string name="settings_widget_power_balanced">equilibrado: os widgets só ficam mais lentos com a economia de energia ligada ou se o celular esquentar.</string>
+    <string name="settings_widget_power_economy">economia: os widgets atualizam com menos frequência e desenham a 30 fps.</string>
+    <string name="settings_widget_power_performance">desempenho: os widgets rodam na taxa que declaram.</string>
 </resources>

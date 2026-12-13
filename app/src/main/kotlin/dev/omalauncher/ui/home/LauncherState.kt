@@ -28,6 +28,8 @@ class LauncherState {
 
     var sharing by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
 
+    var reviewing by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
+
     var shared by mutableStateOf<String?>(null)
 
     var homeMenuOpen by mutableStateOf(false)
@@ -39,6 +41,7 @@ class LauncherState {
         homeMenuOpen = false
         shared = null
         sharing = null
+        reviewing = null
     }
 
     var editing by mutableStateOf<String?>(null)

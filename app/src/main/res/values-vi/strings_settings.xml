@@ -118,4 +118,8 @@
     <string name="settings_minutes_ago">%1$d phút trước</string>
     <string name="settings_hours_ago">%1$d giờ trước</string>
     <string name="settings_days_ago">%1$d ngày trước</string>
+    <string name="settings_widget_power">năng lượng widget</string>
+    <string name="settings_widget_power_balanced">cân bằng: widget chỉ chậm lại khi bật tiết kiệm pin hoặc máy nóng.</string>
+    <string name="settings_widget_power_economy">tiết kiệm: widget làm mới ít hơn và vẽ ở 30 fps.</string>
+    <string name="settings_widget_power_performance">hiệu năng: widget chạy theo tần suất mà chúng khai báo.</string>
 </resources>

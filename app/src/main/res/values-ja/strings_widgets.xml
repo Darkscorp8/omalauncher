@@ -3,4 +3,12 @@
     <string name="widgets_no_app_opens">%1$s を開けるアプリがありません</string>
     <string name="widgets_copied">コピーしました</string>
     <string name="widgets_notify_channel">ウィジェット</string>
+    <string name="widgets_usage_note">このウィジェット自身の処理時間です。共有の CPU とメモリは測定していません。</string>
+    <string name="widgets_usage_refresh">更新: %1$d 回、%2$d ms</string>
+    <string name="widgets_usage_trigger">トリガー: %1$d 回、%2$d ms</string>
+    <string name="widgets_usage_frame">フレーム: %1$d 回、%2$d ms</string>
+    <string name="widgets_usage_guest">Linux コマンド: %1$d 回</string>
+    <string name="widgets_usage_held">実行しすぎたため見送り: %1$d 回</string>
+    <string name="widgets_usage_none">このウィジェットは動いていません。</string>
+    <string name="widgets_usage_close">閉じる</string>
 </resources>

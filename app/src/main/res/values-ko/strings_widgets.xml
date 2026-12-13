@@ -6,4 +6,12 @@
     <string name="widgets_copied">복사됨</string>
     <!-- Name of the notification channel for notifications widgets post, shown in Android's notification settings. -->
     <string name="widgets_notify_channel">위젯</string>
+    <string name="widgets_usage_note">이 위젯이 직접 쓴 시간입니다. 공유 CPU와 메모리는 측정하지 않습니다.</string>
+    <string name="widgets_usage_refresh">새로 고침: %1$d회, %2$d ms</string>
+    <string name="widgets_usage_trigger">트리거: %1$d회, %2$d ms</string>
+    <string name="widgets_usage_frame">프레임: %1$d회, %2$d ms</string>
+    <string name="widgets_usage_guest">linux 명령: %1$d회</string>
+    <string name="widgets_usage_held">너무 자주 실행되어 건너뜀: %1$d회</string>
+    <string name="widgets_usage_none">이 위젯은 실행 중이 아닙니다.</string>
+    <string name="widgets_usage_close">닫기</string>
 </resources>

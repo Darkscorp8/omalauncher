@@ -3,4 +3,12 @@
     <string name="widgets_no_app_opens">aucune appli n’ouvre %1$s</string>
     <string name="widgets_copied">copié</string>
     <string name="widgets_notify_channel">Widgets</string>
+    <string name="widgets_usage_note">temps passé par ce widget lui-même. le processeur et la mémoire partagés ne sont pas mesurés.</string>
+    <string name="widgets_usage_refresh">mises à jour : %1$d, %2$d ms</string>
+    <string name="widgets_usage_trigger">déclencheurs : %1$d, %2$d ms</string>
+    <string name="widgets_usage_frame">images : %1$d, %2$d ms</string>
+    <string name="widgets_usage_guest">commandes linux : %1$d</string>
+    <string name="widgets_usage_held">ignorés car exécutés trop souvent : %1$d</string>
+    <string name="widgets_usage_none">ce widget ne tourne pas.</string>
+    <string name="widgets_usage_close">fermer</string>
 </resources>

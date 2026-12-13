@@ -103,4 +103,8 @@
     <string name="settings_minutes_ago">%1$d mnt lalu</string>
     <string name="settings_hours_ago">%1$d jam lalu</string>
     <string name="settings_days_ago">%1$d hr lalu</string>
+    <string name="settings_widget_power">daya widget</string>
+    <string name="settings_widget_power_balanced">seimbang: widget hanya melambat saat hemat daya atau ponsel panas.</string>
+    <string name="settings_widget_power_economy">hemat: widget diperbarui lebih jarang dan digambar 30 fps.</string>
+    <string name="settings_widget_power_performance">performa: widget berjalan sesuai kecepatan yang mereka nyatakan.</string>
 </resources>

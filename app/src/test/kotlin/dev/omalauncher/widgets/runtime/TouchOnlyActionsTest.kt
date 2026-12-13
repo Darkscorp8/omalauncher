@@ -101,7 +101,7 @@ class TouchOnlyActionsTest {
                     delay(5)
                 }
             }
-            w.start(scope) { true }
+            w.start(scope, DueTimer(scope), active = { true }, refreshing = { true })
             try {
                 val slot = w.program.globals.indexOfFirst { it.name == "said" }
                 withTimeout(5000) { while (w.read(slot) != speech("")) delay(5) }

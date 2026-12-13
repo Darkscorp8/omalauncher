@@ -67,7 +67,7 @@ class WidgetInstanceHttpTest {
                 delay(2)
             }
         }
-        w.start(scope) { true }
+        w.start(scope, DueTimer(scope), active = { true }, refreshing = { true })
         try {
             body(w, slot, seen)
         } finally {

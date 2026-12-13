@@ -103,4 +103,8 @@
     <string name="settings_minutes_ago">%1$d 分前</string>
     <string name="settings_hours_ago">%1$d 時間前</string>
     <string name="settings_days_ago">%1$d 日前</string>
+    <string name="settings_widget_power">ウィジェットの電力</string>
+    <string name="settings_widget_power_balanced">バランス: 省電力中または端末が熱いときだけ、ウィジェットの更新を遅くします。</string>
+    <string name="settings_widget_power_economy">省電力: ウィジェットの更新頻度を下げ、30 fps で描画します。</string>
+    <string name="settings_widget_power_performance">パフォーマンス: ウィジェットは宣言どおりの頻度で動作します。</string>
 </resources>

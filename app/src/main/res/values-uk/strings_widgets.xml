@@ -3,4 +3,12 @@
     <string name="widgets_no_app_opens">немає додатка, щоб відкрити %1$s</string>
     <string name="widgets_copied">скопійовано</string>
     <string name="widgets_notify_channel">Віджети</string>
+    <string name="widgets_usage_note">час, який сам віджет витратив. спільні процесор і пам’ять не вимірюються.</string>
+    <string name="widgets_usage_refresh">оновлення: %1$d, %2$d мс</string>
+    <string name="widgets_usage_trigger">тригери: %1$d, %2$d мс</string>
+    <string name="widgets_usage_frame">кадри: %1$d, %2$d мс</string>
+    <string name="widgets_usage_guest">команди linux: %1$d</string>
+    <string name="widgets_usage_held">пропущено через надто часте виконання: %1$d</string>
+    <string name="widgets_usage_none">цей віджет не запущено.</string>
+    <string name="widgets_usage_close">закрити</string>
 </resources>

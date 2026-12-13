@@ -3,4 +3,12 @@
     <string name="widgets_no_app_opens">%1$s нечем открыть</string>
     <string name="widgets_copied">скопировано</string>
     <string name="widgets_notify_channel">Виджеты</string>
+    <string name="widgets_usage_note">время, которое сам виджет потратил. общие процессор и память не измеряются.</string>
+    <string name="widgets_usage_refresh">обновления: %1$d, %2$d мс</string>
+    <string name="widgets_usage_trigger">триггеры: %1$d, %2$d мс</string>
+    <string name="widgets_usage_frame">кадры: %1$d, %2$d мс</string>
+    <string name="widgets_usage_guest">команды linux: %1$d</string>
+    <string name="widgets_usage_held">пропущено из-за слишком частых запусков: %1$d</string>
+    <string name="widgets_usage_none">этот виджет не запущен.</string>
+    <string name="widgets_usage_close">закрыть</string>
 </resources>

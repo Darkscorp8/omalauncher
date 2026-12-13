@@ -119,6 +119,7 @@ private fun DesktopScreen(
         when {
             state.shared != null -> state.shared = null
             state.sharing != null -> state.sharing = null
+            state.reviewing != null -> state.reviewing = null
             runtime.widgets.openScreen != null -> runtime.widgets.openScreen = null
             state.pulled != null -> state.closePull()
             else -> state.close()
@@ -366,6 +367,9 @@ private fun ThemesOverlay(
             },
             onDismiss = { state.sharing = null },
         )
+    }
+    state.reviewing?.let { spec ->
+        WidgetUsageDialog(spec.name, runtime.widgets.usage(spec), onDismiss = { state.reviewing = null })
     }
 }
 

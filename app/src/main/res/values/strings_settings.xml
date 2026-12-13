@@ -120,4 +120,8 @@
     <string name="settings_minutes_ago">%1$dm ago</string>
     <string name="settings_hours_ago">%1$dh ago</string>
     <string name="settings_days_ago">%1$dd ago</string>
+    <string name="settings_widget_power">widget power</string>
+    <string name="settings_widget_power_balanced">balanced: widgets slow down only while power saving or the phone is hot.</string>
+    <string name="settings_widget_power_economy">economy: widgets refresh less often and draw at 30 fps.</string>
+    <string name="settings_widget_power_performance">performance: widgets run at the rate they declare.</string>
 </resources>

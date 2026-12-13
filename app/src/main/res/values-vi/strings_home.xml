@@ -98,4 +98,7 @@
     <string name="home_news_minutes">phút</string>
     <string name="home_news_seconds">giây</string>
     <string name="home_clear_text">xóa</string>
+    <string name="home_widget_pause">tạm dừng làm mới</string>
+    <string name="home_widget_resume">tiếp tục làm mới</string>
+    <string name="home_widget_usage">mức dùng</string>
 </resources>

@@ -105,4 +105,8 @@
     <string name="settings_minutes_ago">il y a %1$d min</string>
     <string name="settings_hours_ago">il y a %1$d h</string>
     <string name="settings_days_ago">il y a %1$d j</string>
+    <string name="settings_widget_power">énergie des widgets</string>
+    <string name="settings_widget_power_balanced">équilibré : les widgets ralentissent seulement en économie d’énergie ou si le téléphone chauffe.</string>
+    <string name="settings_widget_power_economy">économie : les widgets se rafraîchissent moins souvent et s’affichent à 30 ips.</string>
+    <string name="settings_widget_power_performance">performance : les widgets tournent à la cadence qu’ils déclarent.</string>
 </resources>

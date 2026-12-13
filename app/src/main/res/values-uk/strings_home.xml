@@ -76,4 +76,7 @@
     <string name="home_news_minutes">хв</string>
     <string name="home_news_seconds">с</string>
     <string name="home_clear_text">очистити</string>
+    <string name="home_widget_pause">призупинити оновлення</string>
+    <string name="home_widget_resume">відновити оновлення</string>
+    <string name="home_widget_usage">використання</string>
 </resources>

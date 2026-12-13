@@ -112,4 +112,8 @@
     <string name="settings_minutes_ago">vor %1$d min</string>
     <string name="settings_hours_ago">vor %1$d std</string>
     <string name="settings_days_ago">vor %1$d tg</string>
+    <string name="settings_widget_power">widget-energie</string>
+    <string name="settings_widget_power_balanced">ausgewogen: widgets werden nur langsamer, wenn stromsparen an ist oder das telefon heiß wird.</string>
+    <string name="settings_widget_power_economy">sparsam: widgets aktualisieren seltener und zeichnen mit 30 bilder pro sekunde.</string>
+    <string name="settings_widget_power_performance">leistung: widgets laufen mit der rate, die sie angeben.</string>
 </resources>

@@ -71,4 +71,7 @@
     <string name="home_news_minutes">mnt</string>
     <string name="home_news_seconds">dtk</string>
     <string name="home_clear_text">hapus</string>
+    <string name="home_widget_pause">jeda pembaruan</string>
+    <string name="home_widget_resume">lanjutkan pembaruan</string>
+    <string name="home_widget_usage">pemakaian</string>
 </resources>

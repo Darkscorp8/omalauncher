@@ -434,6 +434,16 @@ fun HomeScreen(
                                 state.sharing = spec
                             }
                         }
+                        if (spec != null) {
+                            val paused = spec.file.name in runtime.widgets.power.paused
+                            EditAction(stringResource(if (paused) R.string.home_widget_resume else R.string.home_widget_pause)) {
+                                runtime.widgets.setRefreshesPaused(spec, !paused)
+                            }
+                            EditAction(stringResource(R.string.home_widget_usage)) {
+                                state.editing = null
+                                state.reviewing = spec
+                            }
+                        }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
                     }
                 } }

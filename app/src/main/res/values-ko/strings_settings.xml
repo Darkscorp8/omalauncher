@@ -119,4 +119,8 @@
     <string name="settings_minutes_ago">%1$d분 전</string>
     <string name="settings_hours_ago">%1$d시간 전</string>
     <string name="settings_days_ago">%1$d일 전</string>
+    <string name="settings_widget_power">위젯 전력</string>
+    <string name="settings_widget_power_balanced">균형: 절전 중이거나 휴대폰이 뜨거울 때만 위젯이 느려집니다.</string>
+    <string name="settings_widget_power_economy">절약: 위젯을 덜 자주 새로 고치고 30 fps로 그립니다.</string>
+    <string name="settings_widget_power_performance">성능: 위젯은 선언한 속도대로 실행됩니다.</string>
 </resources>

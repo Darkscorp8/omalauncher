@@ -9,7 +9,6 @@ import dev.omalauncher.widgets.lang.PersistedValues
 import dev.omalauncher.widgets.lang.TriggerKind
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.ui.graphics.ImageBitmap
@@ -61,6 +60,7 @@ import dev.omalauncher.widgets.lang.WidgetError
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -196,8 +196,10 @@ class WidgetInstance(
     /** Snapshot state. */
     private val foreground: () -> Boolean = { false },
     private val onRetract: (String) -> Unit = {},
+    private val ceilings: () -> Ceilings = { Ceilings.NONE },
 ) : Host {
     override val budget = Budget()
+    val usage = WidgetUsage()
     val root = Env.root(this)
     private val frameTime = mutableDoubleStateOf(0.0)
     @Volatile var timeRead = true
@@ -477,6 +479,7 @@ class WidgetInstance(
         command: String,
         slot: Int,
     ) {
+        usage.guestRan()
         services.run(command) { r ->
             if (r == null) return@run report("run: the command couldn't start")
             if (r.code != 0 && r.err.isNotBlank()) report("run: ${commandFailure(r)}")
@@ -616,7 +619,7 @@ class WidgetInstance(
         }
     }
 
-    private fun keepsFullRate() = program.kind == OwlKind.App && program.fps != null && frameRate() >= MAX_FPS
+    private fun keepsFullRate() = program.kind == OwlKind.App && program.fps != null && declaredFrameRate() >= MAX_FPS
 
     fun eval(
         ev: Ev,
@@ -716,7 +719,9 @@ class WidgetInstance(
 
     fun start(
         scope: CoroutineScope,
+        timer: DueTimer,
         active: () -> Boolean,
+        refreshing: () -> Boolean,
     ) {
         this.scope = scope
         images.scope = scope
@@ -744,7 +749,7 @@ class WidgetInstance(
                     }
                 }
         }
-        startTriggers(scope, active)
+        startTriggers(scope, timer, refreshing)
         program.globals.forEachIndexed { slot, g ->
             if (g !is Global.Source) return@forEachIndexed
             jobs +=
@@ -784,6 +789,7 @@ class WidgetInstance(
                                     continue
                                 }
                                 val current = if (g.arg!!.const == null) ({ active() && eval(g.arg!!, root, g.name) == command }) else active
+                                usage.guestRan()
                                 val ended = untilPaused(current, g) { services.stream(command.toString()) { line -> set(slot, g, line) } }
                                 if (ended) delay(5000)
                             }
@@ -799,6 +805,7 @@ class WidgetInstance(
                                     paused[slot] = true
                                     awaitCancellation()
                                 }
+                                snapshotFlow { refreshing() }.first { it }
                                 val seen = refreshes.value
                                 val built = g.arg?.takeIf { it.const == null }
                                 val arg = built?.let { eval(it, root, g.name) }
@@ -811,25 +818,36 @@ class WidgetInstance(
                                 }
                                 val extras = asks(g)
                                 val asked = extras?.invoke()
-                                val wait = (g.every * 1000).toLong().coerceAtLeast(100)
-                                if (due || arg != last || asked != lastAsked || System.currentTimeMillis() >= lastAt + lastWait) {
+                                val periodMs = refreshPeriodMs(g)
+                                val periodNanos = periodMs * NANOS_PER_MS
+                                if (due || arg != last || asked != lastAsked || System.nanoTime() >= lastAt + lastWait) {
                                     last = arg
                                     lastAsked = asked
-                                    lastAt = System.currentTimeMillis()
+                                    lastAt = System.nanoTime()
                                     fetches++
                                     val fetched =
                                         try {
                                             update(slot, g)
                                         } finally {
                                             fetches--
+                                            usage.refreshed(System.nanoTime() - lastAt)
                                         }
-                                    lastWait = if (fetched) wait else minOf(wait, RETRY_MS)
+                                    lastWait = if (fetched) periodNanos else minOf(periodNanos, RETRY_MS * NANOS_PER_MS)
                                 }
-                                val target = if (g.kind == "clock") wait - System.currentTimeMillis() % wait else (lastAt + lastWait - System.currentTimeMillis()).coerceAtLeast(0)
-                                val changed = built?.let { snapshotFlow { eval(it, root, g.name) }.filter { v -> v != arg }.map { false } } ?: emptyFlow()
-                                val changedAsks = extras?.let { snapshotFlow { it() }.filter { v -> v != asked }.map { false } } ?: emptyFlow()
-                                due = withTimeoutOrNull(target) { merge(refreshes.filter { it != seen }.map { true }, changed, changedAsks).first() } ?: true
-                                if ((built != null || extras != null) && !due) delay((lastAt + MIN_RERUN_MS - System.currentTimeMillis()).coerceAtLeast(0))
+                                val deadline =
+                                    if (g.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
+                                val wake =
+                                    waitFor(timer, deadline, refreshing) {
+                                        merge(
+                                            refreshes.filter { it != seen }.map { Wake.REFRESH },
+                                            built?.let { snapshotFlow { eval(it, root, g.name) }.filter { v -> v != arg }.map { Wake.CHANGED } } ?: emptyFlow(),
+                                            extras?.let { snapshotFlow { it() }.filter { v -> v != asked }.map { Wake.CHANGED } } ?: emptyFlow(),
+                                        ).first()
+                                    }
+                                due = wake == Wake.DUE || wake == Wake.REFRESH || g.kind == "clock"
+                                if ((built != null || extras != null) && !due) {
+                                    waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
+                                }
                             }
                         }
                     }
@@ -864,6 +882,42 @@ class WidgetInstance(
         }
         return ended
     }
+
+    private fun refreshPeriodMs(g: Global.Source): Long {
+        val every = (g.every * 1000).toLong().coerceAtLeast(100)
+        return if (g.kind == "clock") every else (every * ceilings().refreshStretch).toLong()
+    }
+
+    private suspend fun waitFor(
+        timer: DueTimer,
+        deadline: Long,
+        refreshing: () -> Boolean,
+        signal: suspend () -> Wake,
+    ): Wake =
+        coroutineScope {
+            val reached =
+                async {
+                    timer.until(deadline)
+                    Wake.DUE
+                }
+            val signalled = async { signal() }
+            val away =
+                async {
+                    snapshotFlow { refreshing() }.first { !it }
+                    Wake.AWAY
+                }
+            try {
+                select {
+                    reached.onAwait { it }
+                    signalled.onAwait { it }
+                    away.onAwait { it }
+                }
+            } finally {
+                reached.cancel()
+                signalled.cancel()
+                away.cancel()
+            }
+        }
 
     private val seen = arrayOfNulls<Value>(program.triggers.size)
 
@@ -961,7 +1015,8 @@ class WidgetInstance(
 
     private fun startTriggers(
         scope: CoroutineScope,
-        active: () -> Boolean,
+        timer: DueTimer,
+        refreshing: () -> Boolean,
     ) {
         program.triggers.forEachIndexed { i, t ->
             if (t.each != null) return@forEachIndexed
@@ -972,9 +1027,9 @@ class WidgetInstance(
                         TriggerKind.EVERY -> {
                             val ms = (t.expr.const!!.num()!! * 1000).toLong().coerceAtLeast(1000)
                             while (isActive) {
-                                snapshotFlow { active() }.first { it }
-                                delay(ms)
-                                if (active()) fire(i, t)
+                                snapshotFlow { refreshing() }.first { it }
+                                val deadline = System.nanoTime() + (ms * ceilings().refreshStretch).toLong() * NANOS_PER_MS
+                                if (waitFor(timer, deadline, refreshing) { awaitCancellation() } == Wake.DUE) fire(i, t)
                             }
                         }
                         TriggerKind.AT ->
@@ -1021,7 +1076,8 @@ class WidgetInstance(
         val each = t.each != null
         when ((if (each) eachRuns else triggerRuns).check(i, System.nanoTime() / 1_000_000)) {
             RunLimit.Verdict.RUN -> {}
-            RunLimit.Verdict.JUST_HELD ->
+            RunLimit.Verdict.JUST_HELD -> {
+                usage.held()
                 return report(
                     if (each) {
                         "on … each ran over $MAX_EACH_RUNS times in a second; the messages past that were skipped"
@@ -1029,13 +1085,19 @@ class WidgetInstance(
                         "${t.kind.word} ran over $MAX_TRIGGER_RUNS times in a second; does it change what it watches?"
                     },
                 )
-            RunLimit.Verdict.HELD -> return
+            }
+            RunLimit.Verdict.HELD -> {
+                usage.held()
+                return
+            }
         }
         inTrigger = true
         byDictation = t.dictation && (values.firstOrNull() as? Str)?.v?.let { it == services.heard(this) } == true
+        val began = System.nanoTime()
         try {
             t.action.run(root, values)
         } finally {
+            usage.triggered(System.nanoTime() - began)
             inTrigger = false
             byDictation = false
         }
@@ -1048,9 +1110,11 @@ class WidgetInstance(
         val values = listOf(Num(dt.coerceIn(0.0, MAX_FRAME_DT)))
         inTrigger = true
         inFrame = true
+        val began = System.nanoTime()
         try {
             for (t in program.triggers) if (t.kind == TriggerKind.FRAME) t.action.run(root, values)
         } finally {
+            usage.framed(System.nanoTime() - began)
             inTrigger = false
             inFrame = false
         }
@@ -1103,13 +1167,15 @@ class WidgetInstance(
 
     fun showsStatusBar() = program.statusBar?.let { eval(it, root, "statusBar").truthy } ?: true
 
-    fun frameRate(): Double {
+    private fun declaredFrameRate(): Double {
         val ev = program.fps ?: return MAX_FPS.toDouble()
         val read = timeRead
         val n = (eval(ev, root, "fps") as? Num)?.v
         timeRead = read
         return if (n == null || n.isNaN()) MAX_FPS.toDouble() else n.coerceIn(1.0, MAX_FPS.toDouble())
     }
+
+    fun frameRate(): Double = minOf(declaredFrameRate(), ceilings().maxFps)
 
     fun holdsHome() = program.lock?.let { eval(it, root, "lock").truthy } == true
 
@@ -1198,6 +1264,7 @@ class WidgetInstance(
                 "cmd", "http" -> {
                     val target = eval(g.arg!!, root, g.name).toString()
                     val sent = asks(g)?.invoke()
+                    if (g.kind == "cmd") usage.guestRan()
                     try {
                         val r =
                             if (g.kind == "http") {
@@ -1311,6 +1378,8 @@ class WidgetInstance(
 
         private const val RETRY_MS = 30_000L
 
+        private const val NANOS_PER_MS = 1_000_000L
+
         private const val POST_TIMEOUT_S = 30
     }
 }
@@ -1318,3 +1387,5 @@ class WidgetInstance(
 private fun httpFailure(r: ShellResult) = "${if (r.code > 0) "HTTP ${r.code}" else "request failed"}: ${r.err}"
 
 private fun commandFailure(r: ShellResult) = "exit ${r.code}: ${r.err.lines().take(3).joinToString(" / ")}"
+
+private enum class Wake { DUE, REFRESH, CHANGED, AWAY }

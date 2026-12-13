@@ -3,4 +3,12 @@
     <string name="widgets_no_app_opens">bunu açan uygulama yok: %1$s</string>
     <string name="widgets_copied">kopyalandı</string>
     <string name="widgets_notify_channel">Widget’lar</string>
+    <string name="widgets_usage_note">bu widget’ın kendi harcadığı süre. ortak işlemci ve bellek ölçülmez.</string>
+    <string name="widgets_usage_refresh">yenilemeler: %1$d, %2$d ms</string>
+    <string name="widgets_usage_trigger">tetikleyiciler: %1$d, %2$d ms</string>
+    <string name="widgets_usage_frame">kareler: %1$d, %2$d ms</string>
+    <string name="widgets_usage_guest">linux komutları: %1$d</string>
+    <string name="widgets_usage_held">çok sık çalıştığı için atlandı: %1$d</string>
+    <string name="widgets_usage_none">bu widget çalışmıyor.</string>
+    <string name="widgets_usage_close">kapat</string>
 </resources>

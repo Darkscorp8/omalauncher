@@ -119,4 +119,8 @@
     <string name="settings_minutes_ago">%1$d دقیقه پیش</string>
     <string name="settings_hours_ago">%1$d ساعت پیش</string>
     <string name="settings_days_ago">%1$d روز پیش</string>
+    <string name="settings_widget_power">توان ویجت‌ها</string>
+    <string name="settings_widget_power_balanced">متعادل: ویجت‌ها فقط وقتی صرفه‌جویی انرژی روشن است یا گوشی داغ شده کند می‌شوند.</string>
+    <string name="settings_widget_power_economy">صرفه‌جویی: ویجت‌ها کمتر به‌روز می‌شوند و با ۳۰ فریم در ثانیه رسم می‌شوند.</string>
+    <string name="settings_widget_power_performance">عملکرد: ویجت‌ها با نرخی که اعلام می‌کنند اجرا می‌شوند.</string>
 </resources>

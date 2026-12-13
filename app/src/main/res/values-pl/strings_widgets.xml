@@ -6,4 +6,12 @@
     <string name="widgets_copied">skopiowano</string>
     <!-- Name of the notification channel for notifications widgets post, shown in Android's notification settings. -->
     <string name="widgets_notify_channel">Widżety</string>
+    <string name="widgets_usage_note">czas zużyty przez ten widżet. wspólny procesor i pamięć nie są mierzone.</string>
+    <string name="widgets_usage_refresh">odświeżenia: %1$d, %2$d ms</string>
+    <string name="widgets_usage_trigger">wyzwalacze: %1$d, %2$d ms</string>
+    <string name="widgets_usage_frame">klatki: %1$d, %2$d ms</string>
+    <string name="widgets_usage_guest">polecenia linuksa: %1$d</string>
+    <string name="widgets_usage_held">pominięte, bo uruchamiane zbyt często: %1$d</string>
+    <string name="widgets_usage_none">ten widżet nie działa.</string>
+    <string name="widgets_usage_close">zamknij</string>
 </resources>

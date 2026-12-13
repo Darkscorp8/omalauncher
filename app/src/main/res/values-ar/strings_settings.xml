@@ -123,4 +123,8 @@
     <string name="settings_minutes_ago">منذ %1$d د</string>
     <string name="settings_hours_ago">منذ %1$d س</string>
     <string name="settings_days_ago">منذ %1$d ي</string>
+    <string name="settings_widget_power">طاقة الأدوات</string>
+    <string name="settings_widget_power_balanced">متوازن: تتباطأ الأدوات فقط أثناء توفير الطاقة أو عند ارتفاع حرارة الهاتف.</string>
+    <string name="settings_widget_power_economy">توفير: تُحدَّث الأدوات أقل تكرارًا وترسم بـ30 إطارًا في الثانية.</string>
+    <string name="settings_widget_power_performance">أداء: تعمل الأدوات بالمعدل الذي تعلنه.</string>
 </resources>
