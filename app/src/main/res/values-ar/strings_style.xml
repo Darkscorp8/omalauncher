@@ -187,9 +187,9 @@
     <string name="gestures_edit">تعديل</string>
     <string name="gestures_lock_allow">تشغيل</string>
     <string name="gestures_lock_settings">الإعدادات</string>
-    <string name="gestures_lock_on">قفل الشاشة مفعّل</string>
-    <string name="gestures_lock_off">قفل الشاشة متوقف</string>
-    <string name="gestures_lock_why">لا يسمح android للمشغّل بقفل الشاشة إلا عبر خدمة إمكانية الوصول. خدمة omalauncher لا تتلقى أي أحداث ولا تقرأ شيئًا من الشاشة: إنها تقفل فقط. فعّلها في القائمة التي تُفتح</string>
+    <string name="gestures_lock_on">خدمة إمكانية الوصول قيد التشغيل</string>
+    <string name="gestures_lock_off">خدمة إمكانية الوصول متوقفة</string>
+    <string name="gestures_lock_why">يسمح أندرويد للمشغّل بقفل الشاشة أو فتح شريط الإشعارات أو الإعدادات السريعة أو التطبيقات الأخيرة أو قائمة الطاقة فقط عبر خدمة إمكانية الوصول. خدمة omalauncher لا تستقبل أي أحداث ولا تقرأ شيئًا على الشاشة، وتنفذ هذه الإجراءات فقط. فعّلها في القائمة التي ستفتح</string>
     <string name="gestures_lock_restricted">إذا قال android إنه إعداد مقيّد: معلومات التطبيق › ⋮ › السماح بالإعدادات المقيّدة، ثم فعّلها</string>
     <string name="gestures_hint">اللوحات ملفات owl، ومنها الدرج: عدّلها كما تعدّل الأدوات، أو أنشئ لوحة عبر وكيلك من قائمة الشاشة الرئيسية. إذا لم يُعيَّن شيء للسحب للأعلى، يبقى النقر على شريط الإدخال يفتح الدرج</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -217,4 +217,16 @@
     <string name="gestures_share">مشاركة</string>
     <string name="gestures_app_drawer">درج التطبيقات</string>
     <string name="style_terminal_splash">حركة البدء</string>
+    <string name="gestures_two_finger_up">إصبعان للأعلى</string>
+    <string name="gestures_two_finger_down">إصبعان للأسفل</string>
+    <string name="gestures_two_finger_tap">نقرة بإصبعين</string>
+    <string name="gestures_pinch_in">تقريب بالإصبعين</string>
+    <string name="gestures_pinch_out">تبعيد بالإصبعين</string>
+    <string name="gestures_shade">شريط الإشعارات</string>
+    <string name="gestures_quick_settings">الإعدادات السريعة</string>
+    <string name="gestures_recents">التطبيقات الأخيرة</string>
+    <string name="gestures_power">قائمة الطاقة</string>
+    <string name="gestures_build_reason">يحتاج خدمة إمكانية الوصول، وهذا البناء لا يتضمنها</string>
+    <string name="gestures_not_in_build">%1$s (غير متوفر في هذا البناء)</string>
+    <string name="gestures_gesture_nothing">هذه الإيماءة لا تفعل شيئًا</string>
 </resources>

@@ -34,6 +34,7 @@ enum class Capability(
     CALENDAR("calendar", Manifest.permission.READ_CALENDAR),
     CALLS("calls", Manifest.permission.READ_CALL_LOG),
     SMS("sms", Manifest.permission.READ_SMS),
+    SYSTEM_ACTIONS("system.actions"),
     ;
 
     companion object {

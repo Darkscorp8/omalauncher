@@ -49,5 +49,5 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
 - **30**: `launcher("lock")`, which locks the screen (the launcher from GitHub and F-Droid) and older launchers ignore
-- **31**: `android.capabilities`, what the phone can do now (`available`, `unsupported`, `disabled`, `blocked` or `unknown`, with a reason), without starting Linux or asking for anything (see docs/android.md);
+- **31**: `android.capabilities`, what the phone can do now (`available`, `unsupported`, `disabled`, `blocked` or `unknown`, with a reason), without starting Linux or asking for anything, including `system.actions` (see docs/android.md);
   `atomic { }` in handlers and triggers, which publishes its state writes together or not at all (see `atomic { }` in docs/handlers.md); `launcher("done")`, which ends this widget's temporary place on home, and older launchers ignore it (see Temporary tiles in docs/home.md)

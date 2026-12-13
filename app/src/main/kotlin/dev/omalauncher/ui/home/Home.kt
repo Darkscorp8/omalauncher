@@ -82,7 +82,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
-import dev.omalauncher.system.ScreenLock
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxState
 import androidx.compose.foundation.layout.Arrangement
@@ -113,12 +112,14 @@ import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.keyActivated
 
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     runtime: Runtime,
     state: LauncherState,
+    actions: LauncherActions,
     modifier: Modifier = Modifier,
 ) {
     val engine = runtime.widgets
+    val gesturesPage: () -> Unit = { state.show(SettingsPage.Gestures) }
     val linuxState = linuxPhase(runtime)
     val arrange = remember { Arrange() }
     val screen =
@@ -177,27 +178,7 @@ fun HomeScreen(
         if (arrange.folder == null && engine.shortcuts.items.any { it.key == state.editing && it.folder != null }) state.editing = null
     }
     LaunchedEffect(engine) {
-        engine.launcherAction = { action ->
-            when (action) {
-                // "themes" from before the screen was style; widgets still send it.
-                "style", "themes" -> state.show(SettingsPage.Style)
-                "agents" -> state.show(SettingsPage.Agents)
-                "store" -> state.show(SettingsPage.Store)
-                "store:apps" -> state.show(SettingsPage.AppStore)
-                "linux" -> state.show(SettingsPage.Linux)
-                "drawer" -> state.open()
-                "settings" -> state.show()
-                "lock" -> if (runtime.gestures.canLock && !ScreenLock.lock()) state.show(SettingsPage.Permissions)
-                else ->
-                    action.removePrefix("page:").takeIf { it != action }?.toIntOrNull()?.let {
-                        state.close()
-                        state.closePull()
-                        state.closeScreens()
-                        engine.openScreen = null
-                        state.requestedPage = it
-                    }
-            }
-        }
+        engine.launcherAction = { word -> LauncherWord.of(word)?.let { actions.run(it) } }
     }
     var shownPer by remember { mutableIntStateOf(per) }
     LaunchedEffect(per) {
@@ -343,6 +324,7 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .homeSwipe(runtime, state, enabled = !terminals.typing && state.editing == null && arrange.folder == null && !terminals.locked)
+            .homeTwoFingers(runtime, actions, enabled = !terminals.typing && state.editing == null && arrange.folder == null && !terminals.locked && terminals.browser == null, onServiceOff = gesturesPage)
             .graphicsLayer {
                 val keys = if (extraKeys) terminals.extraKeysHeight.takeIf { it > 0f } ?: ExtraKeysHeight.toPx() else 0f
                 translationY =
@@ -483,7 +465,7 @@ fun HomeScreen(
             side = side,
             per = per,
             onLongPressEmpty = { state.homeMenuOpen = true },
-            onDoubleTap = runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) },
+            onDoubleTap = actions.gesture(GestureAction.of(runtime.gestures[GestureSlot.DOUBLE_TAP]), onServiceOff = gesturesPage),
             feed = { page ->
                 val agent = runtime.agents.default?.name
                 LauncherDirection {

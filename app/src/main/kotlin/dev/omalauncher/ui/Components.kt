@@ -306,6 +306,7 @@ fun <T> ChoicePopup(
     label: (T) -> String,
     minWidth: Dp = 180.dp,
     sublabel: ((T) -> String?)? = null,
+    enabled: (T) -> Boolean = { true },
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
@@ -323,19 +324,27 @@ fun <T> ChoicePopup(
             ) {
                 for (option in options) {
                     val current = option == selected
+                    val available = enabled(option)
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .then(if (current) Modifier.focusRequester(selectedFocus) else Modifier)
-                            .clickable {
-                                onDismiss()
-                                onPick(option)
-                            }.padding(horizontal = 10.dp, vertical = 10.dp),
+                            .then(
+                                if (available) {
+                                    Modifier.clickable {
+                                        onDismiss()
+                                        onPick(option)
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ).padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(if (current) "● " else "  ", style = Mono.copy(color = Palette.accent))
                         Column(Modifier.weight(1f)) {
-                            BasicText(label(option), style = Mono.copy(color = if (current) Palette.accent else Palette.foreground))
+                            val text = if (available) Palette.foreground else Palette.muted
+                            BasicText(label(option), style = Mono.copy(color = if (current) Palette.accent else text))
                             sublabel?.invoke(option)?.let { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
                         }
                     }

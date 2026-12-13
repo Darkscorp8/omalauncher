@@ -13,7 +13,14 @@ is picked in settings › gestures, or in style.toml as the panel's file name (s
 swipe-up = "my-drawer.owl"     # drawer.owl by default; "none" leaves the swipe to tapping the bar
 swipe-down = "controls.owl"    # "none" by default: nothing until one is picked
 double-tap = "voice.owl"       # "none" by default; "lock" locks the screen (GitHub and F-Droid builds)
+two-finger-up = "launcher:drawer"  # "none" by default; also two-finger-down, two-finger-tap, pinch-in and pinch-out
 ```
+
+Besides a panel, a gesture can run a launcher word (`launcher:drawer`, `launcher:settings`, ...), `lock`, or one of
+`shade` (the notification shade), `quick-settings`, `recents` and `power` (the power menu). The last five need the
+screen lock accessibility service, on in settings › gestures and only in the GitHub and F-Droid builds; without it
+they do nothing, and settings says so. Two-finger gestures and pinches start only with a second finger, and a single
+finger's swipes stay the pager's and the drawer's.
 
 The store has a section of panels too (settings › gestures › more panels in the store): installing one asks which
 gesture opens it. A store panel is `market-panel-<author>-<name>.owl`; docs/sharing.md says how to submit one.

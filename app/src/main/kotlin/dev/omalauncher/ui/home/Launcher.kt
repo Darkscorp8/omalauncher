@@ -103,6 +103,7 @@ fun LauncherRoot(
     state: LauncherState,
 ) {
     state.bindScope()
+    val actions = remember(runtime, state) { LauncherActions(runtime, state) }
     val ready = runtime.launcherReady
     // With our live wallpaper active the window is transparent and Android draws the wallpaper behind it.
     val showOwnBackground = !ready || !runtime.themes.liveWallpaperActive && runtime.themes.wallpaper == null
@@ -112,7 +113,7 @@ fun LauncherRoot(
             .then(if (showOwnBackground) Modifier.background(Palette.background) else Modifier)
             .keysRoot(),
     ) {
-        if (ready) DesktopScreen(runtime, state) else SetupScreen(runtime)
+        if (ready) DesktopScreen(runtime, state, actions) else SetupScreen(runtime)
     }
 }
 
@@ -120,6 +121,7 @@ fun LauncherRoot(
 private fun DesktopScreen(
     runtime: Runtime,
     state: LauncherState,
+    actions: LauncherActions,
 ) {
     val context = LocalContext.current
     BackHandler {
@@ -160,7 +162,7 @@ private fun DesktopScreen(
     val reduceMotion = rememberReduceMotion()
     val quality = remember(governor.tier, reduceMotion) { EffectQuality(governor.tier, reduceMotion) }
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop, LocalEffectQuality provides quality) {
-        HomeScreen(runtime, state, Modifier.fillMaxSize())
+        HomeScreen(runtime, state, actions, Modifier.fillMaxSize())
     }
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }

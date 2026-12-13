@@ -177,9 +177,9 @@
     <string name="gestures_edit">chỉnh sửa</string>
     <string name="gestures_lock_allow">bật</string>
     <string name="gestures_lock_settings">cài đặt</string>
-    <string name="gestures_lock_on">khóa màn hình đang bật</string>
-    <string name="gestures_lock_off">khóa màn hình đang tắt</string>
-    <string name="gestures_lock_why">android chỉ cho launcher khóa màn hình qua một dịch vụ hỗ trợ tiếp cận. dịch vụ của omalauncher không nhận sự kiện và không đọc gì trên màn hình: nó chỉ khóa. hãy bật nó trong danh sách vừa mở</string>
+    <string name="gestures_lock_on">dịch vụ trợ năng đang bật</string>
+    <string name="gestures_lock_off">dịch vụ trợ năng đang tắt</string>
+    <string name="gestures_lock_why">android chỉ cho phép trình khởi chạy khóa màn hình, mở bảng thông báo, cài đặt nhanh, ứng dụng gần đây hoặc menu nguồn thông qua dịch vụ trợ năng. dịch vụ của omalauncher không nhận sự kiện và không đọc gì trên màn hình: nó chỉ thực hiện các thao tác đó. bật trong danh sách sẽ mở ra</string>
     <string name="gestures_lock_restricted">nếu android báo đây là cài đặt bị hạn chế: thông tin ứng dụng › ⋮ › cho phép cài đặt bị hạn chế, rồi bật nó</string>
     <string name="gestures_hint">bảng là các tệp owl, kể cả danh sách ứng dụng: chỉnh sửa chúng như tiện ích, hoặc tạo bảng mới cùng tác nhân từ menu của màn hình chính. khi vuốt lên không mở gì, chạm vào thanh vẫn mở danh sách ứng dụng</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -207,4 +207,16 @@
     <string name="gestures_share">chia sẻ</string>
     <string name="gestures_app_drawer">danh sách ứng dụng</string>
     <string name="style_terminal_splash">hiệu ứng khởi động</string>
+    <string name="gestures_two_finger_up">hai ngón tay vuốt lên</string>
+    <string name="gestures_two_finger_down">hai ngón tay vuốt xuống</string>
+    <string name="gestures_two_finger_tap">chạm bằng hai ngón tay</string>
+    <string name="gestures_pinch_in">chụm hai ngón tay</string>
+    <string name="gestures_pinch_out">tách hai ngón tay</string>
+    <string name="gestures_shade">bảng thông báo</string>
+    <string name="gestures_quick_settings">cài đặt nhanh</string>
+    <string name="gestures_recents">ứng dụng gần đây</string>
+    <string name="gestures_power">menu nguồn</string>
+    <string name="gestures_build_reason">cần dịch vụ trợ năng, bản dựng này không có</string>
+    <string name="gestures_not_in_build">%1$s (không có trong bản dựng này)</string>
+    <string name="gestures_gesture_nothing">cử chỉ này không làm gì</string>
 </resources>

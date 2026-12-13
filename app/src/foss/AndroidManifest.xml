@@ -16,8 +16,9 @@
         android:required="false" />
 
     <application>
-        <!-- Double tap on home and launcher("lock") lock the screen with it. It asks for no events and no window
-             content. Play allows an accessibility service only with a declaration, so the Play build doesn't have it. -->
+        <!-- Gestures on home and launcher("lock") lock the screen with it, and open the notification shade, quick settings,
+             recent apps or the power menu. It asks for no events and no window content. Play allows an accessibility service
+             only with a declaration, so the Play build doesn't have it. -->
         <service
             android:name="dev.omalauncher.system.ScreenLock"
             android:exported="true"

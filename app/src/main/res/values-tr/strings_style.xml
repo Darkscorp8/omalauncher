@@ -147,9 +147,9 @@
     <string name="gestures_edit">düzenle</string>
     <string name="gestures_lock_allow">aç</string>
     <string name="gestures_lock_settings">ayarlar</string>
-    <string name="gestures_lock_on">ekran kilidi açık</string>
-    <string name="gestures_lock_off">ekran kilidi kapalı</string>
-    <string name="gestures_lock_why">android, bir başlatıcının ekranı yalnızca bir erişilebilirlik hizmetiyle kilitlemesine izin verir. omalauncher\'ınki hiçbir olay almaz ve ekranda hiçbir şey okumaz: yalnızca kilitler. açılan listede onu aç</string>
+    <string name="gestures_lock_on">erişilebilirlik hizmeti açık</string>
+    <string name="gestures_lock_off">erişilebilirlik hizmeti kapalı</string>
+    <string name="gestures_lock_why">android, bir başlatıcının ekranı kilitlemesine, bildirim panelini, hızlı ayarları, son uygulamaları ya da güç menüsünü açmasına yalnızca bir erişilebilirlik hizmeti üzerinden izin verir. omalauncher\'ın hizmeti olay almaz, ekranda hiçbir şeyi okumaz; yalnızca bu işlemleri yapar. açılan listeden açın</string>
     <string name="gestures_lock_restricted">android bunun kısıtlanmış bir ayar olduğunu söylerse: uygulama bilgisi › ⋮ › kısıtlanmış ayarlara izin ver, sonra aç</string>
     <string name="gestures_hint">paneller owl dosyalarıdır, çekmece de bunlardan biri: onları widget’lar gibi düzenle ya da ana ekranın menüsünden ajanınla yeni bir tane oluştur. yukarı kaydırmaya hiçbir şey atanmadıysa çubuğa dokunmak yine de çekmeceyi açar</string>
     <string name="gestures_stock_drawer">varsayılan çekmece</string>
@@ -172,4 +172,16 @@
     <string name="gestures_share">paylaş</string>
     <string name="gestures_app_drawer">uygulama çekmecesi</string>
     <string name="style_terminal_splash">açılış animasyonu</string>
+    <string name="gestures_two_finger_up">iki parmakla yukarı</string>
+    <string name="gestures_two_finger_down">iki parmakla aşağı</string>
+    <string name="gestures_two_finger_tap">iki parmakla dokunma</string>
+    <string name="gestures_pinch_in">parmakları birleştirme</string>
+    <string name="gestures_pinch_out">parmakları ayırma</string>
+    <string name="gestures_shade">bildirim paneli</string>
+    <string name="gestures_quick_settings">hızlı ayarlar</string>
+    <string name="gestures_recents">son uygulamalar</string>
+    <string name="gestures_power">güç menüsü</string>
+    <string name="gestures_build_reason">erişilebilirlik hizmeti gerektirir, bu sürümde yok</string>
+    <string name="gestures_not_in_build">%1$s (bu sürümde yok)</string>
+    <string name="gestures_gesture_nothing">bu hareket hiçbir şey yapmaz</string>
 </resources>

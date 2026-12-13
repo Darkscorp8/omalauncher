@@ -55,8 +55,8 @@
     <string name="permissions_sms">SMS</string>
     <string name="permissions_sms_uses">SMS（書いたものの送信も） · メッセージアプリとウィジェット</string>
     <string name="permissions_screen_lock">画面ロック</string>
-    <string name="permissions_screen_lock_uses">画面をロックするだけのユーザー補助サービス · ホームのダブルタップとウィジェット</string>
-    <string name="screen_lock_description">ホームをダブルタップしたときやウィジェットが求めたときに、Omalauncher が画面をロックできるようにします。イベントを受け取らず、画面の内容も読みません。</string>
+    <string name="permissions_screen_lock_uses">ホームのジェスチャーに割り当てた操作だけを行うユーザー補助サービス：ロック、通知、クイック設定、最近使ったアプリ、電源</string>
+    <string name="screen_lock_description">ホームのジェスチャーにいずれかを割り当てた場合や、ウィジェットがロックを求めた場合に、Omalauncher が画面をロックし、通知パネル、クイック設定、最近使ったアプリ、電源メニューを開けるようにします。イベントは受け取らず、画面の内容も読み取りません。</string>
     <string name="permissions_restricted_settings">⋮ › 制限付き設定を許可 をタップして、もう一度お試しください</string>
     <string name="permissions_contacts">連絡先</string>
     <string name="permissions_contacts_uses">名前と番号（読み取りのみ） · 電話アプリ</string>

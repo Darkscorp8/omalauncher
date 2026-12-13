@@ -75,6 +75,7 @@ import dev.omalauncher.system.Capability
 import dev.omalauncher.system.ExternalDisplayCapability
 import dev.omalauncher.system.PermissionCapability
 import dev.omalauncher.system.PowerState
+import dev.omalauncher.system.ScreenLockCapability
 import dev.omalauncher.system.defaultRefreshMilliHz
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
@@ -133,7 +134,7 @@ class Runtime(
     val style = StyleStore(context)
     val terminalFont = TerminalFont(proot, style)
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
-    val gestures = Gestures(context, style)
+    val gestures = Gestures(context, style) { capabilities }
     val linuxApps = LinuxAppCatalog(context, proot)
     val androidApps = AndroidAppCatalog(context)
     val usage = AppUsage(context)
@@ -217,6 +218,7 @@ class Runtime(
                 Capability.CALENDAR to PermissionCapability(context, Capability.CALENDAR),
                 Capability.CALLS to PermissionCapability(context, Capability.CALLS),
                 Capability.SMS to PermissionCapability(context, Capability.SMS),
+                Capability.SYSTEM_ACTIONS to ScreenLockCapability(context),
             ),
         )
     }

@@ -151,9 +151,9 @@
     <string name="gestures_edit">змінити</string>
     <string name="gestures_lock_allow">увімкнути</string>
     <string name="gestures_lock_settings">налаштування</string>
-    <string name="gestures_lock_on">блокування екрана увімкнено</string>
-    <string name="gestures_lock_off">блокування екрана вимкнено</string>
-    <string name="gestures_lock_why">android дозволяє лаунчеру блокувати екран лише через службу спеціальних можливостей. служба omalauncher не отримує подій і нічого не читає з екрана: вона лише блокує. увімкніть її у списку, що відкриється</string>
+    <string name="gestures_lock_on">службу спеціальних можливостей увімкнено</string>
+    <string name="gestures_lock_off">службу спеціальних можливостей вимкнено</string>
+    <string name="gestures_lock_why">android дозволяє лаунчеру блокувати екран, відкривати шторку сповіщень, швидкі налаштування, нещодавні застосунки або меню живлення лише через службу спеціальних можливостей. служба omalauncher не отримує подій і нічого не читає на екрані: вона лише виконує ці дії. увімкніть її у списку, що відкриється</string>
     <string name="gestures_lock_restricted">якщо android каже, що це обмежене налаштування: про застосунок › ⋮ › дозволити обмежені налаштування, потім увімкніть</string>
     <string name="gestures_hint">панелі — це owl-файли, і список додатків теж: змінюйте їх як віджети або створіть нову через агента в меню головного екрана. якщо на свайп угору нічого не призначено, натискання на рядок введення все одно відкриває список додатків</string>
     <string name="gestures_stock_drawer">стандартний список додатків</string>
@@ -176,4 +176,16 @@
     <string name="gestures_share">поділитися</string>
     <string name="gestures_app_drawer">список додатків</string>
     <string name="style_terminal_splash">анімація запуску</string>
+    <string name="gestures_two_finger_up">два пальці вгору</string>
+    <string name="gestures_two_finger_down">два пальці вниз</string>
+    <string name="gestures_two_finger_tap">дотик двома пальцями</string>
+    <string name="gestures_pinch_in">стискання пальцями</string>
+    <string name="gestures_pinch_out">розведення пальцями</string>
+    <string name="gestures_shade">шторка сповіщень</string>
+    <string name="gestures_quick_settings">швидкі налаштування</string>
+    <string name="gestures_recents">нещодавні застосунки</string>
+    <string name="gestures_power">меню живлення</string>
+    <string name="gestures_build_reason">потрібна служба спеціальних можливостей, якої немає в цій збірці</string>
+    <string name="gestures_not_in_build">%1$s (немає в цій збірці)</string>
+    <string name="gestures_gesture_nothing">цей жест нічого не робить</string>
 </resources>

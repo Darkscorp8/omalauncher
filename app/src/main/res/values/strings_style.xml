@@ -182,9 +182,9 @@
     <string name="gestures_edit">edit</string>
     <string name="gestures_lock_allow">turn on</string>
     <string name="gestures_lock_settings">settings</string>
-    <string name="gestures_lock_on">the screen lock is on</string>
-    <string name="gestures_lock_off">the screen lock is off</string>
-    <string name="gestures_lock_why">android lets a launcher lock the screen only through an accessibility service. omalauncher\'s sees no events and reads nothing on screen: it only locks. turn it on in the list that opens</string>
+    <string name="gestures_lock_on">the accessibility service is on</string>
+    <string name="gestures_lock_off">the accessibility service is off</string>
+    <string name="gestures_lock_why">android lets a launcher lock the screen, open the notification shade, quick settings, recent apps or the power menu only through an accessibility service. omalauncher\'s sees no events and reads nothing on screen: it only performs those actions. turn it on in the list that opens</string>
     <string name="gestures_lock_restricted">if android says it\'s a restricted setting: app info › ⋮ › allow restricted settings, then turn it on</string>
     <string name="gestures_hint">panels are owl files, the drawer among them: edit them like widgets, or create one with your agent from home\'s menu. with nothing on swipe up, tapping the bar still opens the drawer</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -212,4 +212,16 @@
     <string name="gestures_share">share</string>
     <string name="gestures_app_drawer">app drawer</string>
     <string name="style_terminal_splash">launch animation</string>
+    <string name="gestures_two_finger_up">two fingers up</string>
+    <string name="gestures_two_finger_down">two fingers down</string>
+    <string name="gestures_two_finger_tap">two-finger tap</string>
+    <string name="gestures_pinch_in">pinch in</string>
+    <string name="gestures_pinch_out">pinch out</string>
+    <string name="gestures_shade">notification shade</string>
+    <string name="gestures_quick_settings">quick settings</string>
+    <string name="gestures_recents">recent apps</string>
+    <string name="gestures_power">power menu</string>
+    <string name="gestures_build_reason">needs an accessibility service, which this build doesn\'t have</string>
+    <string name="gestures_not_in_build">%1$s (not in this build)</string>
+    <string name="gestures_gesture_nothing">this gesture does nothing</string>
 </resources>

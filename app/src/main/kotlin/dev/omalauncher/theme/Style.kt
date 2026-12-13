@@ -244,6 +244,11 @@ class Style(
                 "The ⌨ button in the corner of terminals and Linux apps, which shows or hides the phone's keyboard. Without it, a tap on the line with the cursor opens the keyboard (anywhere in the launcher's own terminal) and Android's back closes it.",
             )
 
+        const val GESTURE_ACTIONS =
+            "\"none\" does nothing. \"lock\" locks the screen. \"shade\", \"quick-settings\", \"recents\" and \"power\" open the notification shade, " +
+                "quick settings, recent apps and the power menu; they and lock need the accessibility service, on in settings › gestures, " +
+                "which only the GitHub and F-Droid builds have. \"launcher:drawer\" (or another launcher word, such as launcher:settings) " +
+                "does what the word says. Any other value is a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\"), which it opens."
         val SWIPE_UP =
             Setting.Text(
                 "gestures.swipe-up",
@@ -254,14 +259,19 @@ class Style(
             Setting.Text(
                 "gestures.swipe-down",
                 "none",
-                "What swiping down on home opens: \"none\" nothing, or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
+                "What swiping down on home does. $GESTURE_ACTIONS One that's gone or doesn't compile opens nothing.",
             )
         val DOUBLE_TAP =
             Setting.Text(
                 "gestures.double-tap",
                 "none",
-                "What a double tap on home does where no tile or face takes the taps: \"none\" nothing, \"lock\" locks the screen (the launcher from GitHub and F-Droid, once its accessibility service is on in settings › gestures), or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\") opens it; one that's gone or doesn't compile does nothing.",
+                "What a double tap on home does where no tile or face takes the taps. $GESTURE_ACTIONS One that's gone or doesn't compile does nothing.",
             )
+        val TWO_FINGER_UP = Setting.Text("gestures.two-finger-up", "none", "What sliding two fingers up on home does. $GESTURE_ACTIONS")
+        val TWO_FINGER_DOWN = Setting.Text("gestures.two-finger-down", "none", "What sliding two fingers down on home does. $GESTURE_ACTIONS")
+        val TWO_FINGER_TAP = Setting.Text("gestures.two-finger-tap", "none", "What a tap with two fingers on home does. $GESTURE_ACTIONS")
+        val PINCH_IN = Setting.Text("gestures.pinch-in", "none", "What pinching two fingers together on home does. $GESTURE_ACTIONS")
+        val PINCH_OUT = Setting.Text("gestures.pinch-out", "none", "What spreading two fingers apart on home does. $GESTURE_ACTIONS")
     }
 
     @Immutable
@@ -298,7 +308,7 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP)
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT)
         }
 
     private val byKey = ALL.associateBy { it.key }

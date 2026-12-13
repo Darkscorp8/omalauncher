@@ -151,9 +151,9 @@
     <string name="gestures_edit">изменить</string>
     <string name="gestures_lock_allow">включить</string>
     <string name="gestures_lock_settings">настройки</string>
-    <string name="gestures_lock_on">блокировка экрана включена</string>
-    <string name="gestures_lock_off">блокировка экрана выключена</string>
-    <string name="gestures_lock_why">android разрешает лаунчеру блокировать экран только через службу специальных возможностей. служба omalauncher не получает событий и ничего не читает с экрана: она только блокирует. включите её в открывшемся списке</string>
+    <string name="gestures_lock_on">служба спец. возможностей включена</string>
+    <string name="gestures_lock_off">служба спец. возможностей выключена</string>
+    <string name="gestures_lock_why">android разрешает лаунчеру блокировать экран, открывать шторку уведомлений, быстрые настройки, недавние приложения или меню питания только через службу спец. возможностей. служба omalauncher не получает событий и ничего не читает на экране: она только выполняет эти действия. включите её в списке, который откроется</string>
     <string name="gestures_lock_restricted">если android пишет, что это ограниченная настройка: о приложении › ⋮ › разрешить ограниченные настройки, затем включите</string>
     <string name="gestures_hint">панели — это owl-файлы, и список приложений тоже: меняйте их как виджеты или создайте новую через агента в меню главного экрана. если на свайп вверх ничего не назначено, нажатие на строку ввода всё равно открывает список приложений</string>
     <string name="gestures_stock_drawer">стандартный список приложений</string>
@@ -176,4 +176,16 @@
     <string name="gestures_share">поделиться</string>
     <string name="gestures_app_drawer">список приложений</string>
     <string name="style_terminal_splash">анимация запуска</string>
+    <string name="gestures_two_finger_up">два пальца вверх</string>
+    <string name="gestures_two_finger_down">два пальца вниз</string>
+    <string name="gestures_two_finger_tap">касание двумя пальцами</string>
+    <string name="gestures_pinch_in">сведение пальцев</string>
+    <string name="gestures_pinch_out">разведение пальцев</string>
+    <string name="gestures_shade">шторка уведомлений</string>
+    <string name="gestures_quick_settings">быстрые настройки</string>
+    <string name="gestures_recents">недавние приложения</string>
+    <string name="gestures_power">меню питания</string>
+    <string name="gestures_build_reason">нужна служба спец. возможностей, которой нет в этой сборке</string>
+    <string name="gestures_not_in_build">%1$s (нет в этой сборке)</string>
+    <string name="gestures_gesture_nothing">этот жест ничего не делает</string>
 </resources>

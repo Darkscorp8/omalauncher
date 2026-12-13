@@ -183,9 +183,9 @@
     <string name="gestures_edit">edytuj</string>
     <string name="gestures_lock_allow">włącz</string>
     <string name="gestures_lock_settings">ustawienia</string>
-    <string name="gestures_lock_on">blokada ekranu jest włączona</string>
-    <string name="gestures_lock_off">blokada ekranu jest wyłączona</string>
-    <string name="gestures_lock_why">android pozwala launcherowi blokować ekran tylko przez usługę ułatwień dostępu. usługa omalaunchera nie odbiera żadnych zdarzeń i nic nie czyta z ekranu: tylko blokuje. włącz ją na liście, która się otworzy</string>
+    <string name="gestures_lock_on">usługa ułatwień dostępu jest włączona</string>
+    <string name="gestures_lock_off">usługa ułatwień dostępu jest wyłączona</string>
+    <string name="gestures_lock_why">android pozwala launcherowi zablokować ekran, otworzyć panel powiadomień, szybkie ustawienia, ostatnie aplikacje lub menu zasilania tylko przez usługę ułatwień dostępu. usługa omalauncher nie widzi zdarzeń i nie czyta ekranu: wykonuje tylko te działania. włącz ją na otwierającej się liście</string>
     <string name="gestures_lock_restricted">jeśli android mówi, że to ustawienie z ograniczeniami: informacje o aplikacji › ⋮ › zezwól na ustawienia z ograniczeniami, a potem ją włącz</string>
     <string name="gestures_hint">panele to pliki owl, w tym szuflada: edytuj je jak widżety albo utwórz nowy z agentem z menu ekranu głównego. gdy przesunięcie w górę nic nie robi, dotknięcie paska i tak otwiera szufladę</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -213,4 +213,16 @@
     <string name="gestures_share">udostępnij</string>
     <string name="gestures_app_drawer">szuflada aplikacji</string>
     <string name="style_terminal_splash">animacja uruchamiania</string>
+    <string name="gestures_two_finger_up">dwa palce w górę</string>
+    <string name="gestures_two_finger_down">dwa palce w dół</string>
+    <string name="gestures_two_finger_tap">stuknięcie dwoma palcami</string>
+    <string name="gestures_pinch_in">ściągnięcie palców</string>
+    <string name="gestures_pinch_out">rozsunięcie palców</string>
+    <string name="gestures_shade">panel powiadomień</string>
+    <string name="gestures_quick_settings">szybkie ustawienia</string>
+    <string name="gestures_recents">ostatnie aplikacje</string>
+    <string name="gestures_power">menu zasilania</string>
+    <string name="gestures_build_reason">wymaga usługi ułatwień dostępu, której ta wersja nie ma</string>
+    <string name="gestures_not_in_build">%1$s (brak w tej wersji)</string>
+    <string name="gestures_gesture_nothing">ten gest nic nie robi</string>
 </resources>

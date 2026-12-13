@@ -145,9 +145,9 @@
     <string name="gestures_edit">编辑</string>
     <string name="gestures_lock_allow">开启</string>
     <string name="gestures_lock_settings">设置</string>
-    <string name="gestures_lock_on">锁屏服务已开启</string>
-    <string name="gestures_lock_off">锁屏服务已关闭</string>
-    <string name="gestures_lock_why">android 只允许启动器通过无障碍服务锁定屏幕。omalauncher 的服务不接收任何事件，也不读取屏幕内容：它只负责锁屏。请在打开的列表中开启它</string>
+    <string name="gestures_lock_on">无障碍服务已开启</string>
+    <string name="gestures_lock_off">无障碍服务已关闭</string>
+    <string name="gestures_lock_why">android 只允许启动器通过无障碍服务锁定屏幕、打开通知栏、快速设置、最近任务或电源菜单。omalauncher 的服务不接收任何事件，也不读取屏幕内容：它只执行这些操作。请在打开的列表中开启</string>
     <string name="gestures_lock_restricted">如果 android 提示这是受限设置：应用信息 › ⋮ › 允许受限设置，然后再开启</string>
     <string name="gestures_hint">面板是 owl 文件，应用抽屉也是其中之一：可以像小组件一样编辑，也可以在主屏幕菜单里让智能体新建一个。上滑未设置时，点按输入栏仍会打开应用抽屉</string>
     <string name="gestures_stock_drawer">默认抽屉</string>
@@ -170,4 +170,16 @@
     <string name="gestures_share">分享</string>
     <string name="gestures_app_drawer">应用抽屉</string>
     <string name="style_terminal_splash">启动动画</string>
+    <string name="gestures_two_finger_up">双指上滑</string>
+    <string name="gestures_two_finger_down">双指下滑</string>
+    <string name="gestures_two_finger_tap">双指点击</string>
+    <string name="gestures_pinch_in">双指捏合</string>
+    <string name="gestures_pinch_out">双指张开</string>
+    <string name="gestures_shade">通知栏</string>
+    <string name="gestures_quick_settings">快速设置</string>
+    <string name="gestures_recents">最近任务</string>
+    <string name="gestures_power">电源菜单</string>
+    <string name="gestures_build_reason">需要无障碍服务，此版本没有</string>
+    <string name="gestures_not_in_build">%1$s（此版本没有）</string>
+    <string name="gestures_gesture_nothing">此手势无任何作用</string>
 </resources>

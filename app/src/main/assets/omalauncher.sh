@@ -29,8 +29,8 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   {name: {state, reason}}}; state is available,
                                   unsupported, disabled, blocked or unknown.
                                   Names: linux, gpu, speech, display.external,
-                                  airpods, location, calendar, calls, sms; all
-                                  when none is given
+                                  airpods, location, calendar, calls, sms,
+                                  system.actions; all when none is given
        omalauncher notify <title> [text]
                                   a notification on the phone (tapped, it opens
                                   the home screen); prints nothing

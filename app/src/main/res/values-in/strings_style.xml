@@ -145,9 +145,9 @@
     <string name="gestures_edit">edit</string>
     <string name="gestures_lock_allow">aktifkan</string>
     <string name="gestures_lock_settings">setelan</string>
-    <string name="gestures_lock_on">kunci layar aktif</string>
-    <string name="gestures_lock_off">kunci layar nonaktif</string>
-    <string name="gestures_lock_why">android hanya mengizinkan launcher mengunci layar lewat layanan aksesibilitas. milik omalauncher tidak menerima peristiwa dan tidak membaca apa pun di layar: hanya mengunci. aktifkan di daftar yang terbuka</string>
+    <string name="gestures_lock_on">layanan aksesibilitas aktif</string>
+    <string name="gestures_lock_off">layanan aksesibilitas nonaktif</string>
+    <string name="gestures_lock_why">android hanya membolehkan launcher mengunci layar, membuka panel notifikasi, setelan cepat, aplikasi terbaru, atau menu daya lewat layanan aksesibilitas. layanan omalauncher tidak menerima kejadian dan tidak membaca apa pun di layar: ia hanya menjalankan tindakan itu. aktifkan di daftar yang terbuka</string>
     <string name="gestures_lock_restricted">jika android bilang ini setelan terbatas: info aplikasi › ⋮ › izinkan setelan terbatas, lalu aktifkan</string>
     <string name="gestures_hint">panel adalah file owl, termasuk laci aplikasi: edit seperti widget, atau buat baru dengan agenmu dari menu layar utama. jika geser ke atas diatur ke tidak ada, mengetuk bilah tetap membuka laci aplikasi</string>
     <string name="gestures_stock_drawer">laci aplikasi bawaan</string>
@@ -170,4 +170,16 @@
     <string name="gestures_share">bagikan</string>
     <string name="gestures_app_drawer">laci aplikasi</string>
     <string name="style_terminal_splash">animasi pembuka</string>
+    <string name="gestures_two_finger_up">dua jari ke atas</string>
+    <string name="gestures_two_finger_down">dua jari ke bawah</string>
+    <string name="gestures_two_finger_tap">ketuk dengan dua jari</string>
+    <string name="gestures_pinch_in">cubit masuk</string>
+    <string name="gestures_pinch_out">cubit keluar</string>
+    <string name="gestures_shade">panel notifikasi</string>
+    <string name="gestures_quick_settings">setelan cepat</string>
+    <string name="gestures_recents">aplikasi terbaru</string>
+    <string name="gestures_power">menu daya</string>
+    <string name="gestures_build_reason">memerlukan layanan aksesibilitas, yang tidak ada di build ini</string>
+    <string name="gestures_not_in_build">%1$s (tidak ada di build ini)</string>
+    <string name="gestures_gesture_nothing">gestur ini tidak melakukan apa-apa</string>
 </resources>

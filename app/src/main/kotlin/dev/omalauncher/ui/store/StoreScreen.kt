@@ -73,6 +73,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -103,8 +104,10 @@ import dev.omalauncher.ui.RefreshButton
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.home.GestureAction
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.SearchField
+import dev.omalauncher.ui.home.gestureText
 import dev.omalauncher.ui.keyScrolled
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
@@ -263,10 +266,8 @@ private fun gestureChoiceLabel(
     engine: WidgetEngine,
     gestures: Gestures,
     choice: String,
-) = when {
-    choice == Gestures.NONE -> stringResource(R.string.gestures_nothing)
-    choice == Gestures.LOCK && gestures.canLock -> stringResource(R.string.gestures_lock)
-    else -> engine.panels().firstOrNull { it.file.name == choice }?.name ?: choice.removeSuffix(".owl")
+) = gestureText(LocalContext.current, GestureAction.of(choice), gestures.systemActionsOffered) { file ->
+    engine.panels().firstOrNull { it.file.name == file }?.name
 }
 
 @Composable

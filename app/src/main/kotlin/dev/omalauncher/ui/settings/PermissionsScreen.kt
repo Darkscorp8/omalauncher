@@ -142,7 +142,7 @@ fun PermissionsScreen(
                 } else {
                     null
                 },
-                if (runtime.gestures.canLock) {
+                if (runtime.gestures.systemActionsOffered) {
                     val accessibility: () -> Unit = { runCatching { context.startActivity(ScreenLock.settings()) } }
                     Permission(
                         R.string.permissions_screen_lock,

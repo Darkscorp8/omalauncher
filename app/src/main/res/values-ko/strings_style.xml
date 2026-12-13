@@ -177,9 +177,9 @@
     <string name="gestures_edit">수정</string>
     <string name="gestures_lock_allow">사용</string>
     <string name="gestures_lock_settings">설정</string>
-    <string name="gestures_lock_on">화면 잠금이 사용 중입니다</string>
-    <string name="gestures_lock_off">화면 잠금이 사용 중지되었습니다</string>
-    <string name="gestures_lock_why">Android에서 런처가 화면을 잠그려면 접근성 서비스가 필요합니다. Omalauncher의 서비스는 이벤트를 받지 않고 화면의 내용도 읽지 않으며, 화면을 잠그기만 합니다. 열리는 목록에서 사용 설정하세요</string>
+    <string name="gestures_lock_on">접근성 서비스가 켜져 있습니다</string>
+    <string name="gestures_lock_off">접근성 서비스가 꺼져 있습니다</string>
+    <string name="gestures_lock_why">android에서는 런처가 화면을 잠그거나 알림 패널, 빠른 설정, 최근 앱, 전원 메뉴를 열려면 접근성 서비스를 통해야 합니다. omalauncher의 서비스는 이벤트를 받지 않고 화면 내용을 읽지 않으며, 이 동작만 수행합니다. 열리는 목록에서 켜세요</string>
     <string name="gestures_lock_restricted">Android에서 제한된 설정이라고 표시되면 앱 정보 › ⋮ › 제한된 설정 허용을 선택한 후 사용 설정하세요</string>
     <string name="gestures_hint">패널은 owl 파일이며 앱 서랍도 그중 하나입니다. 위젯처럼 수정하거나, 홈 메뉴에서 에이전트로 새로 만들 수 있습니다. 위로 스와이프가 \'없음\'이어도 바를 탭하면 앱 서랍이 열립니다</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -207,4 +207,16 @@
     <string name="gestures_share">공유</string>
     <string name="gestures_app_drawer">앱 서랍</string>
     <string name="style_terminal_splash">시작 애니메이션</string>
+    <string name="gestures_two_finger_up">두 손가락 위로</string>
+    <string name="gestures_two_finger_down">두 손가락 아래로</string>
+    <string name="gestures_two_finger_tap">두 손가락 탭</string>
+    <string name="gestures_pinch_in">핀치 인</string>
+    <string name="gestures_pinch_out">핀치 아웃</string>
+    <string name="gestures_shade">알림 패널</string>
+    <string name="gestures_quick_settings">빠른 설정</string>
+    <string name="gestures_recents">최근 앱</string>
+    <string name="gestures_power">전원 메뉴</string>
+    <string name="gestures_build_reason">접근성 서비스가 필요하지만 이 빌드에는 없습니다</string>
+    <string name="gestures_not_in_build">%1$s (이 빌드에는 없음)</string>
+    <string name="gestures_gesture_nothing">이 제스처는 아무 동작도 하지 않습니다</string>
 </resources>

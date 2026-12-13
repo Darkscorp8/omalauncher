@@ -6,6 +6,7 @@ import dev.omalauncher.linux.TerminalText
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.ui.Corners
 import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.SyncedFile
@@ -118,9 +119,17 @@ class StyleStore(
             }
             s = s.with(Style.CORNER_SCALE, Corners.of(themes.getString("corners", null)).scale.toDouble())
             launcher.getString("terminal_font", null)?.let { s = s.with(Style.TERMINAL_FONT, it) }
+            s = importGestures(s, launcher.getString(OLD_SWIPE_UP, null))
             s = s.with(Style.TERMINAL_TEXT, TerminalText.of(launcher.getString("terminal_text", null)).em.toDouble())
             return s
         }
+
+        internal fun importGestures(
+            style: Style,
+            oldSwipeUp: String?,
+        ): Style = if (oldSwipeUp == Gestures.NONE) style.with(Style.SWIPE_UP, Gestures.NONE) else style
+
+        private const val OLD_SWIPE_UP = "gesture_swipe_up"
 
         @Volatile private var running = false
 

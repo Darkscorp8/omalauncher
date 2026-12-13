@@ -52,7 +52,7 @@ class CapabilitiesTest {
 
     @Test fun theKeysAreTheStableNames() {
         assertEquals(
-            listOf("linux", "gpu", "speech", "display.external", "airpods", "location", "calendar", "calls", "sms"),
+            listOf("linux", "gpu", "speech", "display.external", "airpods", "location", "calendar", "calls", "sms", "system.actions"),
             Capability.entries.map { it.wire },
         )
         assertEquals(Capability.EXTERNAL_DISPLAY, Capability.named("display.external"))

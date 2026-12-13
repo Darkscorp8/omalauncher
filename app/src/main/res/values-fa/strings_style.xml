@@ -179,9 +179,9 @@
     <string name="gestures_edit">ویرایش</string>
     <string name="gestures_lock_allow">روشن کردن</string>
     <string name="gestures_lock_settings">تنظیمات</string>
-    <string name="gestures_lock_on">قفل صفحه روشن است</string>
-    <string name="gestures_lock_off">قفل صفحه خاموش است</string>
-    <string name="gestures_lock_why">android فقط از طریق سرویس دسترس‌پذیری به لانچر اجازه قفل صفحه می‌دهد. سرویس omalauncher هیچ رویدادی دریافت نمی‌کند و چیزی از صفحه نمی‌خواند: فقط قفل می‌کند. آن را در فهرستی که باز می‌شود روشن کنید</string>
+    <string name="gestures_lock_on">سرویس دسترس‌پذیری روشن است</string>
+    <string name="gestures_lock_off">سرویس دسترس‌پذیری خاموش است</string>
+    <string name="gestures_lock_why">اندروید فقط از طریق سرویس دسترس‌پذیری به یک لانچر اجازه می‌دهد صفحه را قفل کند، شیت اعلان‌ها، تنظیمات سریع، برنامه‌های اخیر یا منوی خاموش کردن را باز کند. سرویس omalauncher هیچ رویدادی نمی‌بیند و چیزی از صفحه نمی‌خواند؛ فقط همین کارها را انجام می‌دهد. آن را در فهرستی که باز می‌شود روشن کنید</string>
     <string name="gestures_lock_restricted">اگر android گفت تنظیم محدودشده است: اطلاعات برنامه › ⋮ › اجازه دادن به تنظیمات محدودشده، سپس روشنش کنید</string>
     <string name="gestures_hint">پنل‌ها فایل owl هستند و کشو هم یکی از آن‌هاست: مثل ابزارک ویرایششان کنید، یا از منوی صفحه اصلی با عاملتان یکی بسازید. اگر برای تند کشیدن به بالا «هیچ‌چیز» انتخاب شود، ضربه زدن روی نوار همچنان کشو را باز می‌کند</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -209,4 +209,16 @@
     <string name="gestures_share">هم‌رسانی</string>
     <string name="gestures_app_drawer">کشوی برنامه‌ها</string>
     <string name="style_terminal_splash">انیمیشن شروع</string>
+    <string name="gestures_two_finger_up">دو انگشت به بالا</string>
+    <string name="gestures_two_finger_down">دو انگشت به پایین</string>
+    <string name="gestures_two_finger_tap">ضربه با دو انگشت</string>
+    <string name="gestures_pinch_in">جمع کردن انگشت‌ها</string>
+    <string name="gestures_pinch_out">باز کردن انگشت‌ها</string>
+    <string name="gestures_shade">پنل اعلان‌ها</string>
+    <string name="gestures_quick_settings">تنظیمات سریع</string>
+    <string name="gestures_recents">برنامه‌های اخیر</string>
+    <string name="gestures_power">منوی خاموش کردن</string>
+    <string name="gestures_build_reason">به سرویس دسترس‌پذیری نیاز دارد که این نسخه ندارد</string>
+    <string name="gestures_not_in_build">%1$s (در این نسخه نیست)</string>
+    <string name="gestures_gesture_nothing">این حرکت کاری نمی‌کند</string>
 </resources>

@@ -230,4 +230,29 @@ class StyleTest {
     @Test fun aMigrationPerVersion() {
         assertEquals(StyleFile.VERSION - 1, StyleFile.MIGRATIONS.size)
     }
+
+    @Test fun twoFingerAndPinchGesturesReadTheirWordsAndDefaultToNone() {
+        val decoded = StyleFile.decode(Toml.parse("version = 1\n[gestures]\ntwo-finger-up = \"launcher:drawer\"\npinch-out = \"lock\"\n"))
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals("launcher:drawer", decoded.style[Style.TWO_FINGER_UP])
+        assertEquals("lock", decoded.style[Style.PINCH_OUT])
+        assertEquals("none", decoded.style[Style.PINCH_IN])
+        assertEquals("none", decoded.style[Style.TWO_FINGER_TAP])
+    }
+
+    @Test fun anOldFileKeepsItsGesturesAndGainsTheNewOnesAtNone() {
+        val decoded = StyleFile.decode(Toml.parse("version = 1\n[gestures]\nswipe-up = \"none\"\ndouble-tap = \"lock\"\n"))
+        assertEquals("none", decoded.style[Style.SWIPE_UP])
+        assertEquals("lock", decoded.style[Style.DOUBLE_TAP])
+        assertEquals("none", decoded.style[Style.TWO_FINGER_DOWN])
+    }
+
+    @Test fun anOldPreferenceOfNoneKeepsSwipeUpOff() {
+        assertEquals("none", StyleStore.importGestures(Style(), "none")[Style.SWIPE_UP])
+    }
+
+    @Test fun anOldPreferenceThatIsNotNoneLeavesTheDefault() {
+        assertEquals(Style(), StyleStore.importGestures(Style(), "drawer.owl"))
+        assertEquals(Style(), StyleStore.importGestures(Style(), null))
+    }
 }
