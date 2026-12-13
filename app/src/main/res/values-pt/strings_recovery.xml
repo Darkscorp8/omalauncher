@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">modo de segurança</string>
+    <string name="recovery_intro">Os widgets não rodam no modo de segurança. Restaure ou desative os que quebraram e inicie o launcher de novo.</string>
+    <string name="recovery_crashes">%1$d falhas desde a última inicialização bem-sucedida</string>
+    <string name="recovery_start">iniciar o launcher</string>
+    <string name="recovery_widgets">widgets</string>
+    <string name="recovery_widgets_none">nenhum widget neste celular</string>
+    <string name="recovery_apps">apps</string>
+    <string name="recovery_restored">última versão que funcionava restaurada</string>
+    <string name="recovery_changed">o widget mudou nesse meio-tempo, então nada foi substituído</string>
+    <string name="recovery_nothing_to_restore">nenhuma versão que funcionava foi salva para este widget</string>
+    <string name="recovery_shortcut_short">modo de segurança</string>
+    <string name="recovery_shortcut_long">iniciar em modo de segurança</string>
+</resources>

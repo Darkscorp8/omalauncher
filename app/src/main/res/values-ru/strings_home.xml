@@ -79,4 +79,9 @@
     <string name="home_widget_pause">приостановить обновление</string>
     <string name="home_widget_resume">возобновить обновление</string>
     <string name="home_widget_usage">расход</string>
+    <string name="home_widget_stale">остановлен после правки: %1$s</string>
+    <string name="home_widget_stopped">остановлен восстановлением</string>
+    <string name="home_widget_try">попробовать один раз</string>
+    <string name="home_widget_restore">вернуть последнюю рабочую версию</string>
+    <string name="home_widget_disable">отключить</string>
 </resources>

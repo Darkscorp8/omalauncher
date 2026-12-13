@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import dev.omalauncher.widgets.WidgetEngine
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +28,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -34,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
+import dev.omalauncher.widgets.WidgetHealth
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.text
 import dev.omalauncher.widgets.render.WidgetContent
@@ -63,6 +68,7 @@ internal fun WidgetTile(
     install: WidgetEngine.Install?,
     onInstall: () -> Unit,
     onFix: (String) -> Unit,
+    recovery: WidgetRecovery,
     waitsForLinux: LinuxPhase? = null,
     onInstallLinux: () -> Unit = {},
     keyboard: Float = 0f,
@@ -101,9 +107,10 @@ internal fun WidgetTile(
             }
             }
         } else if (instance == null) {
-            Column(Modifier.padding(12.dp)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(spec.file.name, style = Mono.copy(color = Palette.red))
                 BasicText(spec.error.orEmpty(), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                RecoveryActions(recovery)
             }
         } else if (bare) {
             val top = if (instance.showsStatusBar()) WindowInsets.statusBars.union(WindowInsets.displayCutout) else WindowInsets.displayCutout
@@ -114,6 +121,57 @@ internal fun WidgetTile(
         } else {
             WidgetContent(instance, Modifier.fillMaxSize(), cells)
         }
+        if (instance != null && recovery.health != WidgetHealth.RUNNING) {
+            RecoveryBanner(spec, recovery, Modifier.align(Alignment.BottomStart))
+        }
+    }
+}
+
+internal class WidgetRecovery(
+    val health: WidgetHealth,
+    val restorable: Boolean,
+    val edit: () -> Unit,
+    val retry: () -> Unit,
+    val restore: () -> Unit,
+    val disable: () -> Unit,
+    val tryOnce: () -> Unit,
+)
+
+@Composable
+private fun RecoveryBanner(
+    spec: WidgetSpec,
+    recovery: WidgetRecovery,
+    modifier: Modifier,
+) {
+    val message =
+        if (recovery.health == WidgetHealth.STALE) {
+            stringResource(R.string.home_widget_stale, spec.error.orEmpty().lineSequence().first())
+        } else {
+            stringResource(R.string.home_widget_stopped)
+        }
+    LauncherDirection {
+        Column(
+            modifier.fillMaxWidth().background(Palette.glass).padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            BasicText(message, style = Mono.copy(color = if (recovery.health == WidgetHealth.STALE) Palette.red else Palette.muted, fontSize = TextSize.Small), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            RecoveryActions(recovery)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecoveryActions(recovery: WidgetRecovery) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (recovery.health == WidgetHealth.QUARANTINED) {
+            TileButton(stringResource(R.string.home_widget_try), Palette.accent, recovery.tryOnce)
+        } else {
+            TileButton(stringResource(R.string.home_retry), Palette.accent, recovery.retry)
+            if (recovery.restorable) TileButton(stringResource(R.string.home_widget_restore), Palette.accent, recovery.restore)
+            TileButton(stringResource(R.string.home_widget_disable), Palette.muted, recovery.disable)
+        }
+        TileButton(stringResource(R.string.home_edit), Palette.muted, recovery.edit)
     }
 }
 
@@ -147,7 +205,7 @@ private fun LinuxPlaceholder(
 }
 
 @Composable
-private fun TileButton(
+internal fun TileButton(
     label: String,
     color: androidx.compose.ui.graphics.Color,
     onClick: () -> Unit,

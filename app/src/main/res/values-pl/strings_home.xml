@@ -107,4 +107,9 @@
     <string name="home_widget_pause">wstrzymaj odświeżanie</string>
     <string name="home_widget_resume">wznów odświeżanie</string>
     <string name="home_widget_usage">zużycie</string>
+    <string name="home_widget_stale">zatrzymany po edycji: %1$s</string>
+    <string name="home_widget_stopped">zatrzymany przez odzyskiwanie</string>
+    <string name="home_widget_try">wypróbuj raz</string>
+    <string name="home_widget_restore">przywróć ostatnią działającą wersję</string>
+    <string name="home_widget_disable">wyłącz</string>
 </resources>

@@ -35,6 +35,7 @@ import dev.omalauncher.ui.home.OwlAppWindow
 import dev.omalauncher.ui.home.PanelPreview
 import dev.omalauncher.ui.home.WidgetScreenPanel
 import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.ui.home.WidgetRecovery
 import dev.omalauncher.ui.home.WidgetTile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,6 +72,15 @@ internal class Previews(
                 install = null,
                 onInstall = {},
                 onFix = {},
+                recovery = WidgetRecovery(
+                    health = WidgetHealth.RUNNING,
+                    restorable = false,
+                    edit = {},
+                    retry = {},
+                    restore = {},
+                    disable = {},
+                    tryOnce = {},
+                ),
             )
         }
 

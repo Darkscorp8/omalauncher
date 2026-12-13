@@ -3,6 +3,8 @@ package dev.omalauncher.widgets
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import androidx.core.content.edit
+import dev.omalauncher.recovery.Recovery
+import dev.omalauncher.recovery.compilerIdentity
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.sha256Hex
 import android.content.ComponentCallbacks2
@@ -76,11 +78,14 @@ class WidgetSpec(
     val minSize: Pair<Int, Int> = 1 to 1,
     val stamp: Long = 0,
     val kind: OwlKind = OwlKind.Widget,
+    val restorable: Boolean = false,
 ) {
     val isFace get() = kind == OwlKind.Face
 
-    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind)
+    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind, restorable)
 }
+
+enum class WidgetHealth { RUNNING, STALE, BROKEN, QUARANTINED }
 
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
 
@@ -88,6 +93,7 @@ class WidgetEngine(
     private val context: Context,
     private val proot: Proot,
     private val runtime: Runtime,
+    private val recovery: Recovery,
 ) {
     val dir = LauncherData.widgetsDir(context)
     private val errorDir get() = File(dir, ".errors")
@@ -105,6 +111,7 @@ class WidgetEngine(
     private val previewDir get() = File(dir, ".preview")
 
     private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val retrying = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     private val stateDir = File(context.filesDir, "widget-state")
     val specs = mutableStateListOf<WidgetSpec>()
@@ -494,6 +501,7 @@ class WidgetEngine(
         File(stateDir, "$fileName.json").delete()
         File(stateDir, "$fileName.secret").delete()
         hashes.remove(fileName)
+        recovery.startup.release(fileName)
         File(checkDir, "$fileName.txt").delete()
         writeError(File(dir, fileName), null)
         File(previewDir, "$fileName.png").delete()
@@ -521,8 +529,42 @@ class WidgetEngine(
     fun instance(spec: WidgetSpec): WidgetInstance? = instances[spec.file.name]?.takeIf { it.program === spec.program }
 
     fun tap(spec: WidgetSpec) {
-        val inst = instance(spec) ?: return
-        spec.program?.onTap?.run(inst.root, emptyList())
+        instance(spec)?.tap()
+    }
+
+    fun health(spec: WidgetSpec): WidgetHealth =
+        when {
+            spec.error != null -> if (spec.program != null) WidgetHealth.STALE else WidgetHealth.BROKEN
+            recovery.startup.isQuarantined(spec.file.name) -> WidgetHealth.QUARANTINED
+            else -> WidgetHealth.RUNNING
+        }
+
+    fun retry(spec: WidgetSpec) {
+        retrying += spec.file.name
+        changes.trySend(false)
+    }
+
+    fun restore(spec: WidgetSpec) {
+        val name = spec.file.name
+        val seen = hashes[name] ?: return
+        scope.launch(Dispatchers.IO) {
+            val revision = recovery.revisions.latestUsable(name) ?: return@launch
+            recovery.revisions.restore(spec.file, revision, seen, compilerIdentity)
+        }
+    }
+
+    fun disable(spec: WidgetSpec) {
+        recovery.startup.quarantine(spec.file.name)
+        changes.trySend(false)
+    }
+
+    fun tryOnce(spec: WidgetSpec) {
+        recovery.startup.trial(spec.file.name)
+        changes.trySend(false)
+        scope.launch {
+            delay(SETTLE_MS)
+            recovery.startup.clear()
+        }
     }
 
     private val changes = Channel<Boolean>(Channel.CONFLATED)
@@ -548,6 +590,7 @@ class WidgetEngine(
                 runCatching { LauncherData.deleteTree(inboxDir) }
                 inboxDir.mkdirs()
                 markets.forEach { it.load() }
+                runCatching { recovery.revisions.revalidate() }.onFailure { Log.w("widgets", "the source revisions were not checked", it) }
             }
             // owl-check asks for a preview the launcher hasn't made yet by writing the file's hash to <file>.want.
             checkObserver =
@@ -626,7 +669,7 @@ class WidgetEngine(
         }
     }
 
-    private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name == STOCK_DRAWER || f.name == STOCK_KEYBAR || f.name == STOCK_STRIP) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
+    private fun widgetFiles() = dir.listFiles { f -> isWidgetFile(f) }.orEmpty().sortedBy { it.name }
 
     @WorkerThread
     private fun isApp(
@@ -644,9 +687,11 @@ class WidgetEngine(
         val relanguaged = phoneLanguage() != language
         language = phoneLanguage()
         val old = specs.associateBy { it.file.name }
+        val forced = retrying.toSet()
+        retrying.clear()
         val parsed =
             withContext(Dispatchers.IO) {
-                files.map { f -> async { old[f.name]?.takeIf { !relanguaged && it.stamp == f.lastModified() } ?: compile(f, old[f.name], sources) } }.awaitAll()
+                files.map { f -> async { old[f.name]?.takeIf { !relanguaged && it.stamp == f.lastModified() && f.name !in forced } ?: compile(f, old[f.name], sources) } }.awaitAll()
             }
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
@@ -665,18 +710,22 @@ class WidgetEngine(
         for (spec in parsed) {
             val program = spec.program ?: continue
             if (program.needsLinux && !linux) continue
-            val prev = previous.remove(spec.file.name)
-            if (prev?.program === program) {
-                instances[spec.file.name] = prev
+            val name = spec.file.name
+            val frozen = spec.error != null || recovery.startup.isQuarantined(name)
+            val prev = previous.remove(name)
+            if (prev?.program === program && prev.frozen == frozen) {
+                instances[name] = prev
                 continue
             }
             prev?.stop()
-            val name = spec.file.name
             val inst =
                 WidgetInstance(
                     program,
                     services,
-                    { message -> writeError(spec.file, message, append = true) },
+                    { message ->
+                        recovery.startup.faulted(name)
+                        writeError(spec.file, message, append = true)
+                    },
                     File(stateDir, "$name.json"),
                     File(stateDir, "$name.secret"),
                     onScreen = { open ->
@@ -695,7 +744,11 @@ class WidgetEngine(
                     decoded = decoded,
                 )
             prev?.let(inst::adopt)
-            instances[spec.file.name] = inst
+            instances[name] = inst
+            if (frozen) {
+                inst.freeze()
+                continue
+            }
             val current = { specs.firstOrNull { it.file.name == name } ?: spec }
             inst.start(
                 scope,
@@ -723,6 +776,10 @@ class WidgetEngine(
             runtime.drawOwlIcons(parsed.filter { it.kind == OwlKind.App })
             allLoaded = true
             home.loaded()
+            scope.launch {
+                delay(SETTLE_MS)
+                recovery.startup.clear()
+            }
         }
         checkDependencies(parsed)
     }
@@ -950,6 +1007,8 @@ class WidgetEngine(
         return try {
             val p = Compiler.compile(text)
             writeError(file, null)
+            runCatching { recovery.revisions.record(file.name, source.bytes, compilerIdentity) }
+                .onFailure { writeError(file, "warning: this version was not kept as a revision: ${it.message}", append = true) }
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok")
@@ -971,7 +1030,21 @@ class WidgetEngine(
     ): WidgetSpec {
         writeError(file, error)
         writeCheck(file, hash, "error")
-        return WidgetSpec(file, file.nameWithoutExtension, previous?.page ?: layout.pageOn(file.name, if (kind == OwlKind.Face) FACE_PAGE else 1), previous?.order ?: 999, null, error, previous?.size, previous?.minSize ?: (1 to 1), stamp, kind)
+        val keep = previous?.takeIf { it.program != null }
+        val restorable = recovery.revisions.latestUsable(file.name)?.let { it.digest != hash } == true
+        return WidgetSpec(
+            file,
+            keep?.name ?: file.nameWithoutExtension,
+            previous?.page ?: layout.pageOn(file.name, if (kind == OwlKind.Face) FACE_PAGE else 1),
+            previous?.order ?: 999,
+            keep?.program,
+            error,
+            previous?.size,
+            previous?.minSize ?: (1 to 1),
+            stamp,
+            keep?.kind ?: kind,
+            restorable,
+        )
     }
 
     /** Error files are written in order: a clear must never land after the error that follows it. */
@@ -1113,9 +1186,15 @@ class WidgetEngine(
 
         private const val SCREEN_SETTLE_MS = 3_000L
 
+        private const val SETTLE_MS = 15_000L
+
         private const val TERMINAL_ASSET = "45-terminal.owl"
 
         const val DRAWER = "drawer.owl"
+
+        fun isWidgetFile(file: File) = (!file.name.startsWith(".") || file.name in STOCK_FILES) && file.extension == "owl"
+
+        private val STOCK_FILES = setOf(STOCK_DRAWER, STOCK_KEYBAR, STOCK_STRIP)
 
         const val STOCK_DRAWER = ".stock-drawer.owl"
 

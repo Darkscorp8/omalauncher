@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="safe_mode"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/recovery_shortcut_short"
+        android:shortcutLongLabel="@string/recovery_shortcut_long">
+        <intent
+            android:action="dev.omalauncher.action.SAFE_MODE"
+            android:targetPackage="dev.omalauncher"
+            android:targetClass="dev.omalauncher.SafeModeActivity" />
+    </shortcut>
+</shortcuts>

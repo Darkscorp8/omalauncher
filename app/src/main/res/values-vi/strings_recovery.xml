@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">chế độ an toàn</string>
+    <string name="recovery_intro">Tiện ích không chạy trong chế độ an toàn. Khôi phục hoặc tắt những cái bị lỗi, rồi khởi động lại trình khởi chạy.</string>
+    <string name="recovery_crashes">%1$d lỗi kể từ lần khởi động thành công gần nhất</string>
+    <string name="recovery_start">khởi động trình khởi chạy</string>
+    <string name="recovery_widgets">tiện ích</string>
+    <string name="recovery_widgets_none">không có tiện ích trên điện thoại này</string>
+    <string name="recovery_apps">ứng dụng</string>
+    <string name="recovery_restored">đã khôi phục bản chạy được gần nhất</string>
+    <string name="recovery_changed">tiện ích đã thay đổi trong lúc đó, nên không thay thế gì</string>
+    <string name="recovery_nothing_to_restore">chưa lưu bản chạy được nào cho tiện ích này</string>
+    <string name="recovery_shortcut_short">chế độ an toàn</string>
+    <string name="recovery_shortcut_long">khởi động ở chế độ an toàn</string>
+</resources>

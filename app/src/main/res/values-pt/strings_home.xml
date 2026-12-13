@@ -78,4 +78,9 @@
     <string name="home_widget_pause">pausar atualizações</string>
     <string name="home_widget_resume">retomar atualizações</string>
     <string name="home_widget_usage">uso</string>
+    <string name="home_widget_stale">parado após uma edição: %1$s</string>
+    <string name="home_widget_stopped">parado pela recuperação</string>
+    <string name="home_widget_try">testar uma vez</string>
+    <string name="home_widget_restore">restaurar a última versão que funcionava</string>
+    <string name="home_widget_disable">desativar</string>
 </resources>

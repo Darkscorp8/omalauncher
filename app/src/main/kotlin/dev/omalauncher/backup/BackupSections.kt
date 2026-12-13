@@ -77,6 +77,8 @@ object BackupSections {
             Section("prefs-permissions", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/permissions_refused"),
             Section("startup", Kind.INCLUDE, Area.SETTINGS, "startup.json"),
             Section("widget-power", Kind.INCLUDE, Area.WIDGETS, "widget-power.json"),
+            Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
+            Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
         )
 

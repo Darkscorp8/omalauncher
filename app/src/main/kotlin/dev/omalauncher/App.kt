@@ -5,17 +5,42 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import dev.omalauncher.backup.RecoverySnapshot
+import dev.omalauncher.recovery.Recovery
+import dev.omalauncher.recovery.SourceRevisions
+import dev.omalauncher.recovery.StartupGuard
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
+import java.io.File
 
 class App : Application() {
-    val runtime by lazy { Runtime(this) }
+    val recovery by lazy {
+        Recovery(
+            startup = StartupGuard(File(filesDir, "recovery.json")),
+            revisions = SourceRevisions(File(filesDir, "widget-revisions")),
+        )
+    }
+
+    val runtime by lazy { Runtime(this, recovery) }
+
+    var safeMode = false
+        private set
+
+    fun leaveSafeMode() {
+        safeMode = false
+    }
 
     override fun onCreate() {
         super.onCreate()
         RecoverySnapshot.forApp(this).atStart()
         MeshKernels.kernel = NativeMeshKernel
+        val startup = recovery.startup
+        safeMode = startup.begin() == StartupGuard.Mode.SAFE
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            startup.crashed()
+            previous?.uncaughtException(thread, error)
+        }
     }
 
     override fun attachBaseContext(base: Context) {

@@ -106,6 +106,19 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="simonschubert.github.io" android:pathPrefix="/omarchy-widgets/w" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+        <activity
+            android:name=".SafeModeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/recovery_title">
+            <intent-filter>
+                <action android:name="dev.omalauncher.action.SAFE_MODE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Opens a speech app's "speak now" screen for Speech and hands the words back; shows nothing itself. -->

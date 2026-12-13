@@ -299,6 +299,37 @@ after it, so a sweep never acts on a listing older than its request.
 
 No timings or memory figures are recorded here: they need a device trace.
 
+## Recovery
+
+`recovery/` keeps one broken widget from taking the launcher down with it.
+
+- **Staged compile.** A widget whose edit fails keeps its last working program
+  as a stale spec (`WidgetHealth.STALE`). Its instance is frozen
+  (`WidgetInstance.freeze`): stopped, values still readable, and no tap, submit,
+  key, goUp, owl send or refresh reaches it. The tile shows the error with
+  Retry, Restore, Disable and Edit. A deleted file is a deletion, not a failure.
+- **Revisions** (`SourceRevisions`). Each successfully compiled source is kept as
+  `files/widget-revisions/<file>/<sha256>.owl`, indexed by Versioned JSON, the
+  last 10 kept. Restore re-checks the digest, refuses when the file changed
+  since it was shown, and saves the replaced text as a draft. Backup section
+  `widget-revisions` (SENSITIVE). `revalidate` runs on each start.
+- **Startup guard** (`StartupGuard`, `files/recovery.json`, device-bound, left
+  out of Android backups). The app's uncaught-exception handler counts a
+  failure. A start is good once Home has been usable for 15 s. After two
+  failures in a row: if both name the same widget (the last one that reported
+  a runtime error), that widget is quarantined; otherwise safe mode starts.
+  A quarantined widget stays frozen until it is released, or tried once
+  (`trial`: a crash in that run quarantines it again).
+- **Safe mode** (`SafeModeActivity`, `ui/recovery/SafeModeScreen`). Entered on
+  a failed start, from the launcher icon's long-press shortcut, or with the
+  `dev.omalauncher.action.SAFE_MODE` action. It does not create `Runtime`, so
+  Linux, widget autostart and the engine stay off. It lists the widgets with
+  restore, try and disable, and the Android apps. Settings and Edit are not
+  offered there: both start `Runtime`.
+- **Not counted.** A kill by the user or the system runs no code, so it is not
+  a failure. ApplicationExitInfo would show it, but needs API 30 and minSdk is
+  29. Native crashes in proot are not counted either.
+
 ## Speech
 
 `voice/Speech.kt` turns speech into text for Voice, the prompt bar and

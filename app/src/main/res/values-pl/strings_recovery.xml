@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">tryb awaryjny</string>
+    <string name="recovery_intro">Widżety nie działają w trybie awaryjnym. Przywróć lub wyłącz te, które się zepsuły, a potem uruchom launcher ponownie.</string>
+    <string name="recovery_crashes">%1$d awarie od ostatniego udanego uruchomienia</string>
+    <string name="recovery_start">uruchom launcher</string>
+    <string name="recovery_widgets">widżety</string>
+    <string name="recovery_widgets_none">brak widżetów na tym telefonie</string>
+    <string name="recovery_apps">aplikacje</string>
+    <string name="recovery_restored">przywrócono ostatnią działającą wersję</string>
+    <string name="recovery_changed">widżet zmienił się w międzyczasie, więc nic nie zastąpiono</string>
+    <string name="recovery_nothing_to_restore">brak zapisanej działającej wersji tego widżetu</string>
+    <string name="recovery_shortcut_short">tryb awaryjny</string>
+    <string name="recovery_shortcut_long">uruchom w trybie awaryjnym</string>
+</resources>

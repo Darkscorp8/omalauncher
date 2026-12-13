@@ -79,4 +79,9 @@
     <string name="home_widget_pause">призупинити оновлення</string>
     <string name="home_widget_resume">відновити оновлення</string>
     <string name="home_widget_usage">використання</string>
+    <string name="home_widget_stale">зупинено після редагування: %1$s</string>
+    <string name="home_widget_stopped">зупинено відновленням</string>
+    <string name="home_widget_try">спробувати один раз</string>
+    <string name="home_widget_restore">повернути останню робочу версію</string>
+    <string name="home_widget_disable">вимкнути</string>
 </resources>

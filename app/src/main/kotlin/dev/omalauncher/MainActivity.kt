@@ -67,6 +67,11 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        if ((application as App).safeMode) {
+            startActivity(Intent(this, SafeModeActivity::class.java))
+            finish()
+            return
+        }
         applySystemBars(this, Palette.isLight)
         runtime.start()
         runtime.wm.windowLost = staleTasks::request

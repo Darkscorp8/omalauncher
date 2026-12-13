@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">حالت ایمن</string>
+    <string name="recovery_intro">ویجت‌ها در حالت ایمن اجرا نمی‌شوند. آن‌هایی را که خراب شده‌اند بازگردانی یا غیرفعال کنید، سپس لانچر را دوباره شروع کنید.</string>
+    <string name="recovery_crashes">%1$d خرابی از آخرین شروع موفق</string>
+    <string name="recovery_start">شروع لانچر</string>
+    <string name="recovery_widgets">ویجت‌ها</string>
+    <string name="recovery_widgets_none">هیچ ویجتی روی این تلفن نیست</string>
+    <string name="recovery_apps">برنامه‌ها</string>
+    <string name="recovery_restored">آخرین نسخه کارا بازگردانی شد</string>
+    <string name="recovery_changed">ویجت در این میان تغییر کرد، پس چیزی جایگزین نشد</string>
+    <string name="recovery_nothing_to_restore">هیچ نسخه کارایی برای این ویجت ذخیره نشده</string>
+    <string name="recovery_shortcut_short">حالت ایمن</string>
+    <string name="recovery_shortcut_long">شروع در حالت ایمن</string>
+</resources>

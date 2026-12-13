@@ -111,4 +111,9 @@
     <string name="home_widget_pause">إيقاف التحديث مؤقتًا</string>
     <string name="home_widget_resume">استئناف التحديث</string>
     <string name="home_widget_usage">الاستخدام</string>
+    <string name="home_widget_stale">متوقف بعد تعديل: %1$s</string>
+    <string name="home_widget_stopped">أوقفته الاستعادة</string>
+    <string name="home_widget_try">جرّب مرة واحدة</string>
+    <string name="home_widget_restore">استعادة آخر نسخة تعمل</string>
+    <string name="home_widget_disable">تعطيل</string>
 </resources>

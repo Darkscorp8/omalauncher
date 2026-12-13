@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">безопасный режим</string>
+    <string name="recovery_intro">В безопасном режиме виджеты не работают. Верните или отключите сломанные и снова запустите лаунчер.</string>
+    <string name="recovery_crashes">%1$d сбоев с последнего успешного запуска</string>
+    <string name="recovery_start">запустить лаунчер</string>
+    <string name="recovery_widgets">виджеты</string>
+    <string name="recovery_widgets_none">на этом телефоне нет виджетов</string>
+    <string name="recovery_apps">приложения</string>
+    <string name="recovery_restored">восстановлена последняя рабочая версия</string>
+    <string name="recovery_changed">виджет тем временем изменился, поэтому ничего не заменили</string>
+    <string name="recovery_nothing_to_restore">для этого виджета не сохранена рабочая версия</string>
+    <string name="recovery_shortcut_short">безопасный режим</string>
+    <string name="recovery_shortcut_long">запустить в безопасном режиме</string>
+</resources>

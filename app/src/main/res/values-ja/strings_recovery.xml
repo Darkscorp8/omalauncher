@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">セーフモード</string>
+    <string name="recovery_intro">セーフモードではウィジェットは動きません。壊れたものを復元するか無効にしてから、ランチャーを起動し直してください。</string>
+    <string name="recovery_crashes">前回正常に起動してから %1$d 回のクラッシュ</string>
+    <string name="recovery_start">ランチャーを起動</string>
+    <string name="recovery_widgets">ウィジェット</string>
+    <string name="recovery_widgets_none">このスマホにウィジェットはありません</string>
+    <string name="recovery_apps">アプリ</string>
+    <string name="recovery_restored">最後に動いた版に戻しました</string>
+    <string name="recovery_changed">その間にウィジェットが変わったため、何も置き換えませんでした</string>
+    <string name="recovery_nothing_to_restore">このウィジェットの動作していた版は保存されていません</string>
+    <string name="recovery_shortcut_short">セーフモード</string>
+    <string name="recovery_shortcut_long">セーフモードで起動</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">güvenli mod</string>
+    <string name="recovery_intro">Güvenli modda widget\'lar çalışmaz. Bozulanları geri yükleyin ya da devre dışı bırakın, sonra başlatıcıyı yeniden açın.</string>
+    <string name="recovery_crashes">son başarılı başlatmadan beri %1$d çökme</string>
+    <string name="recovery_start">başlatıcıyı aç</string>
+    <string name="recovery_widgets">widget\'lar</string>
+    <string name="recovery_widgets_none">bu telefonda widget yok</string>
+    <string name="recovery_apps">uygulamalar</string>
+    <string name="recovery_restored">son çalışan sürüm geri yüklendi</string>
+    <string name="recovery_changed">widget bu arada değişti, bu yüzden hiçbir şey değiştirilmedi</string>
+    <string name="recovery_nothing_to_restore">bu widget için kaydedilmiş çalışan bir sürüm yok</string>
+    <string name="recovery_shortcut_short">güvenli mod</string>
+    <string name="recovery_shortcut_long">güvenli modda başlat</string>
+</resources>

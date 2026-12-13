@@ -103,4 +103,9 @@
     <string name="home_widget_pause">pause refreshes</string>
     <string name="home_widget_resume">resume refreshes</string>
     <string name="home_widget_usage">usage</string>
+    <string name="home_widget_stale">stopped after an edit: %1$s</string>
+    <string name="home_widget_stopped">stopped by recovery</string>
+    <string name="home_widget_try">try once</string>
+    <string name="home_widget_restore">restore last working</string>
+    <string name="home_widget_disable">disable</string>
 </resources>

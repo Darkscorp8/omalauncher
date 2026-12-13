@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">安全模式</string>
+    <string name="recovery_intro">安全模式下小组件不会运行。恢复或停用出问题的小组件，然后重新启动启动器。</string>
+    <string name="recovery_crashes">自上次成功启动以来已崩溃 %1$d 次</string>
+    <string name="recovery_start">启动启动器</string>
+    <string name="recovery_widgets">小组件</string>
+    <string name="recovery_widgets_none">这部手机上没有小组件</string>
+    <string name="recovery_apps">应用</string>
+    <string name="recovery_restored">已恢复到最近可用的版本</string>
+    <string name="recovery_changed">小组件在此期间已改动，因此没有替换任何内容</string>
+    <string name="recovery_nothing_to_restore">这个小组件没有已保存的可用版本</string>
+    <string name="recovery_shortcut_short">安全模式</string>
+    <string name="recovery_shortcut_long">以安全模式启动</string>
+</resources>

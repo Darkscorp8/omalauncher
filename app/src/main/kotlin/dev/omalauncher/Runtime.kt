@@ -101,6 +101,7 @@ import dev.omalauncher.apps.AppUsage
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
 import dev.omalauncher.linux.LinuxAppCatalog
+import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
@@ -110,6 +111,7 @@ import dev.omalauncher.storage.TransferJournal
 
 class Runtime(
     private val context: Context,
+    private val recovery: Recovery,
 ) {
     val proot = Proot(context)
     val wm = WindowManager()
@@ -131,7 +133,7 @@ class Runtime(
     private val openBridge = OpenBridge(context, proot, onOpenFiles = ::openFiles, onOpenVoice = ::openVoice, onEdit = ::edit)
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
-    val widgets = WidgetEngine(context, proot, this)
+    val widgets = WidgetEngine(context, proot, this, recovery)
 
     val dictation = Dictation(context)
 

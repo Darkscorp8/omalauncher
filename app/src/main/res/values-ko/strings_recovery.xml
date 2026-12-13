@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">세이프 모드</string>
+    <string name="recovery_intro">세이프 모드에서는 위젯이 실행되지 않습니다. 고장 난 위젯을 복원하거나 비활성화한 뒤 런처를 다시 시작하세요.</string>
+    <string name="recovery_crashes">마지막 정상 시작 이후 %1$d회 충돌</string>
+    <string name="recovery_start">런처 시작</string>
+    <string name="recovery_widgets">위젯</string>
+    <string name="recovery_widgets_none">이 휴대폰에 위젯이 없습니다</string>
+    <string name="recovery_apps">앱</string>
+    <string name="recovery_restored">마지막 작동 버전을 복원했습니다</string>
+    <string name="recovery_changed">그사이 위젯이 바뀌어서 아무것도 바꾸지 않았습니다</string>
+    <string name="recovery_nothing_to_restore">이 위젯에 저장된 작동 버전이 없습니다</string>
+    <string name="recovery_shortcut_short">세이프 모드</string>
+    <string name="recovery_shortcut_long">세이프 모드로 시작</string>
+</resources>

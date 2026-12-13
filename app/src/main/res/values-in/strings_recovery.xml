@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">mode aman</string>
+    <string name="recovery_intro">Widget tidak berjalan dalam mode aman. Pulihkan atau nonaktifkan yang rusak, lalu mulai launcher lagi.</string>
+    <string name="recovery_crashes">%1$d kegagalan sejak mulai terakhir yang berhasil</string>
+    <string name="recovery_start">mulai launcher</string>
+    <string name="recovery_widgets">widget</string>
+    <string name="recovery_widgets_none">tidak ada widget di ponsel ini</string>
+    <string name="recovery_apps">aplikasi</string>
+    <string name="recovery_restored">versi terakhir yang berfungsi dipulihkan</string>
+    <string name="recovery_changed">widget berubah sementara itu, jadi tidak ada yang diganti</string>
+    <string name="recovery_nothing_to_restore">tidak ada versi yang berfungsi tersimpan untuk widget ini</string>
+    <string name="recovery_shortcut_short">mode aman</string>
+    <string name="recovery_shortcut_long">mulai dalam mode aman</string>
+</resources>

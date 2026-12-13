@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">безпечний режим</string>
+    <string name="recovery_intro">У безпечному режимі віджети не працюють. Поверніть або вимкніть зламані й знову запустіть лаунчер.</string>
+    <string name="recovery_crashes">%1$d збоїв від останнього успішного запуску</string>
+    <string name="recovery_start">запустити лаунчер</string>
+    <string name="recovery_widgets">віджети</string>
+    <string name="recovery_widgets_none">на цьому телефоні немає віджетів</string>
+    <string name="recovery_apps">застосунки</string>
+    <string name="recovery_restored">відновлено останню робочу версію</string>
+    <string name="recovery_changed">віджет тим часом змінився, тож нічого не замінено</string>
+    <string name="recovery_nothing_to_restore">для цього віджета немає збереженої робочої версії</string>
+    <string name="recovery_shortcut_short">безпечний режим</string>
+    <string name="recovery_shortcut_long">запустити в безпечному режимі</string>
+</resources>

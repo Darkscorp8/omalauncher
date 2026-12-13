@@ -1167,6 +1167,7 @@ class WidgetInstance internal constructor(
         name: String,
         value: Value,
     ): String? {
+        if (frozen) return "the widget is stopped by recovery"
         val i = program.globals.indexOfFirst { it.name == name }
         if (i < 0 || program.globals[i] !is Global.State) {
             val states = program.globals.filterIsInstance<Global.State>().joinToString { it.name }
@@ -1195,7 +1196,7 @@ class WidgetInstance internal constructor(
     fun canGoUp() = program.back?.let { eval(it, root, "back").truthy } == true
 
     fun goUp(): Boolean {
-        if (!canGoUp()) return false
+        if (frozen || !canGoUp()) return false
         program.onBack?.run(root, emptyList())
         return true
     }
@@ -1204,19 +1205,36 @@ class WidgetInstance internal constructor(
 
     fun panelOpacity(): Float = program.opacity?.let { eval(it, root, "opacity").num()?.toFloat()?.coerceIn(0f, 1f) } ?: 0.97f
 
+    fun tap() {
+        if (frozen) return
+        program.onTap?.run(root, emptyList())
+    }
+
     fun submit(text: String): Boolean {
         val action = program.onSubmit ?: return false
+        if (frozen) return false
         action.run(root, listOf(Str(text)))
         return true
     }
 
     fun key(key: String): Boolean {
         val action = program.onKey ?: return false
+        if (frozen) return false
         action.run(root, listOf(Str(key)))
         return true
     }
 
-    fun refreshNow() = refresh()
+    fun refreshNow() {
+        if (!frozen) refresh()
+    }
+
+    var frozen = false
+        private set
+
+    fun freeze() {
+        frozen = true
+        stop()
+    }
 
     private val terminals = HashMap<Any, EmbeddedTerminal>()
 

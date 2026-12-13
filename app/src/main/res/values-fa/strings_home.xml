@@ -103,4 +103,9 @@
     <string name="home_widget_pause">توقف به‌روزرسانی</string>
     <string name="home_widget_resume">ادامه به‌روزرسانی</string>
     <string name="home_widget_usage">مصرف</string>
+    <string name="home_widget_stale">بعد از یک ویرایش متوقف شد: %1$s</string>
+    <string name="home_widget_stopped">توسط بازیابی متوقف شد</string>
+    <string name="home_widget_try">یک بار امتحان</string>
+    <string name="home_widget_restore">بازگردانی آخرین نسخه کارا</string>
+    <string name="home_widget_disable">غیرفعال کردن</string>
 </resources>

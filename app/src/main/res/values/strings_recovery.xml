@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">safe mode</string>
+    <string name="recovery_intro">Widgets don\'t run in safe mode. Restore or disable the ones that broke, then start the launcher again.</string>
+    <string name="recovery_crashes">crashes since the last good start: %1$d</string>
+    <string name="recovery_start">start launcher</string>
+    <string name="recovery_widgets">widgets</string>
+    <string name="recovery_widgets_none">no widgets on this phone</string>
+    <string name="recovery_apps">apps</string>
+    <string name="recovery_restored">restored the last working version</string>
+    <string name="recovery_changed">the widget changed meanwhile, so nothing was replaced</string>
+    <string name="recovery_nothing_to_restore">no working version saved for this widget</string>
+    <string name="recovery_shortcut_short">safe mode</string>
+    <string name="recovery_shortcut_long">start in safe mode</string>
+</resources>

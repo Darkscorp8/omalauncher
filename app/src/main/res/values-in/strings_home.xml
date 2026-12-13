@@ -74,4 +74,9 @@
     <string name="home_widget_pause">jeda pembaruan</string>
     <string name="home_widget_resume">lanjutkan pembaruan</string>
     <string name="home_widget_usage">pemakaian</string>
+    <string name="home_widget_stale">dihentikan setelah diedit: %1$s</string>
+    <string name="home_widget_stopped">dihentikan oleh pemulihan</string>
+    <string name="home_widget_try">coba sekali</string>
+    <string name="home_widget_restore">pulihkan versi terakhir yang berfungsi</string>
+    <string name="home_widget_disable">nonaktifkan</string>
 </resources>

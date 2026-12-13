@@ -76,4 +76,9 @@
     <string name="home_widget_pause">aktualisierung pausieren</string>
     <string name="home_widget_resume">aktualisierung fortsetzen</string>
     <string name="home_widget_usage">verbrauch</string>
+    <string name="home_widget_stale">nach einer änderung gestoppt: %1$s</string>
+    <string name="home_widget_stopped">von der wiederherstellung gestoppt</string>
+    <string name="home_widget_try">einmal testen</string>
+    <string name="home_widget_restore">letzte funktionierende version wiederherstellen</string>
+    <string name="home_widget_disable">abschalten</string>
 </resources>

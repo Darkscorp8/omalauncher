@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">mode sans échec</string>
+    <string name="recovery_intro">Les widgets ne tournent pas en mode sans échec. Restaure ou désactive ceux qui ont cassé, puis relance le launcher.</string>
+    <string name="recovery_crashes">%1$d plantages depuis le dernier démarrage réussi</string>
+    <string name="recovery_start">lancer le launcher</string>
+    <string name="recovery_widgets">widgets</string>
+    <string name="recovery_widgets_none">aucun widget sur ce téléphone</string>
+    <string name="recovery_apps">applis</string>
+    <string name="recovery_restored">dernière version qui marchait restaurée</string>
+    <string name="recovery_changed">le widget a changé entre-temps, rien n\'a donc été remplacé</string>
+    <string name="recovery_nothing_to_restore">aucune version qui marchait n\'est enregistrée pour ce widget</string>
+    <string name="recovery_shortcut_short">mode sans échec</string>
+    <string name="recovery_shortcut_long">démarrer en mode sans échec</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">abgesicherter modus</string>
+    <string name="recovery_intro">Widgets laufen im abgesicherten Modus nicht. Stell die kaputten wieder her oder schalte sie ab, dann starte den Launcher neu.</string>
+    <string name="recovery_crashes">%1$d abstürze nach dem letzten guten start</string>
+    <string name="recovery_start">launcher starten</string>
+    <string name="recovery_widgets">widgets</string>
+    <string name="recovery_widgets_none">keine widgets auf diesem telefon</string>
+    <string name="recovery_apps">apps</string>
+    <string name="recovery_restored">letzte funktionierende version wiederhergestellt</string>
+    <string name="recovery_changed">das widget hat sich inzwischen geändert, deshalb wurde nichts ersetzt</string>
+    <string name="recovery_nothing_to_restore">keine funktionierende version für dieses widget gespeichert</string>
+    <string name="recovery_shortcut_short">abgesicherter modus</string>
+    <string name="recovery_shortcut_long">im abgesicherten modus starten</string>
+</resources>

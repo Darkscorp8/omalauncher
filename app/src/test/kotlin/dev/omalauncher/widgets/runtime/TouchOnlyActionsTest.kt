@@ -62,7 +62,7 @@ class TouchOnlyActionsTest {
         { errors += it },
     )
 
-    private fun WidgetInstance.tap() = (program.root.single() as WNode.Element).handlers["onTap"]!!.run(Env.root(this), listOf(Num(0.0), Num(0.0)))
+    private fun WidgetInstance.touch() = (program.root.single() as WNode.Element).handlers["onTap"]!!.run(Env.root(this), listOf(Num(0.0), Num(0.0)))
 
     @Test fun keysAndAsksOnlyFromATouch() {
         val actions = "pressKey(\"esc\"); typeText(\"rm -rf ~\"); latch(\"ctrl\"); pickImages(); location(ask); speech(start)"
@@ -72,8 +72,21 @@ class TouchOnlyActionsTest {
         assertEquals(6, errors.size)
         for (e in errors) assertTrue(e, e.contains("not in a trigger") || e.contains("not in another trigger"))
 
-        w.tap()
+        w.touch()
         assertEquals(listOf("pressKey esc", "typeText rm -rf ~", "latch ctrl", "pickImages ", "location request", "speech start"), acted)
+    }
+
+    @Test fun aFrozenWidgetRunsNoTap() {
+        val source = "widget \"t\" {\n meta { owl: 21 }\n onTap: { pressKey(\"esc\") }\n Text { text: 1 } }"
+        val live = WidgetInstance(Compiler.compile(source), services, { errors += it })
+        val frozen = WidgetInstance(Compiler.compile(source), services, { errors += it })
+        frozen.freeze()
+
+        live.tap()
+        frozen.tap()
+
+        assertEquals(listOf("pressKey esc"), acted)
+        assertEquals(emptyList<String>(), errors)
     }
 
     @Test fun speechStopsFromAnywhere() {

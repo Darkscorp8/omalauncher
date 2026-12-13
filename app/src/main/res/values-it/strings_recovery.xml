@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">modalità provvisoria</string>
+    <string name="recovery_intro">I widget non girano in modalità provvisoria. Ripristina o disattiva quelli che non funzionano, poi riavvia il launcher.</string>
+    <string name="recovery_crashes">%1$d arresti anomali dall\'ultimo avvio riuscito</string>
+    <string name="recovery_start">avvia il launcher</string>
+    <string name="recovery_widgets">widget</string>
+    <string name="recovery_widgets_none">nessun widget su questo telefono</string>
+    <string name="recovery_apps">app</string>
+    <string name="recovery_restored">ultima versione funzionante ripristinata</string>
+    <string name="recovery_changed">il widget è cambiato nel frattempo, quindi non è stato sostituito nulla</string>
+    <string name="recovery_nothing_to_restore">nessuna versione funzionante salvata per questo widget</string>
+    <string name="recovery_shortcut_short">modalità provvisoria</string>
+    <string name="recovery_shortcut_long">avvia in modalità provvisoria</string>
+</resources>

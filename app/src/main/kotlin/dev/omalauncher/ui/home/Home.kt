@@ -670,6 +670,16 @@ private fun HomeTile(
                 waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
                 onInstallLinux = { if (linuxState == LinuxPhase.Stopped && !runtime.linuxStopped) runtime.startOnDemand() else state.show(SettingsPage.Linux) },
                 onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
+                recovery =
+                    WidgetRecovery(
+                        health = engine.health(item.spec),
+                        restorable = item.spec.restorable,
+                        edit = { state.withAgent(runtime, "Edit ${item.spec.name}") { editWidgetCommand(it, item.spec) } },
+                        retry = { engine.retry(item.spec) },
+                        restore = { engine.restore(item.spec) },
+                        disable = { engine.disable(item.spec) },
+                        tryOnce = { engine.tryOnce(item.spec) },
+                    ),
             )
         }
         is Shortcut ->

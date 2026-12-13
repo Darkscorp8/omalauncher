@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">الوضع الآمن</string>
+    <string name="recovery_intro">لا تعمل الأدوات في الوضع الآمن. استعد الأدوات التي تعطلت أو عطّلها، ثم ابدأ المشغّل من جديد.</string>
+    <string name="recovery_crashes">%1$d أعطال منذ آخر بدء ناجح</string>
+    <string name="recovery_start">تشغيل المشغّل</string>
+    <string name="recovery_widgets">الأدوات</string>
+    <string name="recovery_widgets_none">لا توجد أدوات على هذا الهاتف</string>
+    <string name="recovery_apps">التطبيقات</string>
+    <string name="recovery_restored">تمت استعادة آخر نسخة تعمل</string>
+    <string name="recovery_changed">تغيّرت الأداة في الأثناء، فلم يُستبدل شيء</string>
+    <string name="recovery_nothing_to_restore">لم تُحفظ نسخة تعمل لهذه الأداة</string>
+    <string name="recovery_shortcut_short">الوضع الآمن</string>
+    <string name="recovery_shortcut_long">بدء في الوضع الآمن</string>
+</resources>
