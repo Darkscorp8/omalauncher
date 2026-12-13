@@ -191,4 +191,15 @@
     <string name="style_gamepad_off">mati</string>
     <string name="style_gamepad_keys">tombol</string>
     <string name="style_gamepad_hint">di jendela Linux dan terminal bawaan, A adalah Enter, B adalah Escape, dan tombol bahu adalah Page Up dan Page Down. Tombol arah selalu mengirim tombol panah. Game yang membaca gamepad langsung tidak menerimanya.</string>
+    <string name="style_icons_drawer">ikon laci</string>
+    <string name="style_same">seperti beranda</string>
+    <string name="style_shape">bentuk ikon</string>
+    <string name="style_shape_none">tidak ada</string>
+    <string name="style_shape_circle">lingkaran</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">membulat</string>
+    <string name="style_backplate">latar</string>
+    <string name="style_home_labels">nama di beranda</string>
+    <string name="style_drawer_labels">nama di laci</string>
+    <string name="style_labels_auto">otomatis</string>
 </resources>

@@ -26,6 +26,10 @@ object LauncherData {
 
     fun styleDir(context: Context) = File(context.filesDir, "style")
 
+    fun iconsDir(context: Context) = File(context.filesDir, "icons")
+
+    fun iconProposalsDir(context: Context) = File(iconsDir(context), "proposals")
+
     fun homeDir(context: Context) = File(context.filesDir, "home")
 
     fun homeHistoryDir(context: Context) = File(context.filesDir, "home-history")

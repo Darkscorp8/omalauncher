@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">іконки</string>
+    <string name="icons_intro">Замініть значок будь-якого застосунку. Спочатку показано застосунки, яких немає в наборі значків. Зміна видна на головному екрані, у шухляді, на смузі та в папках.</string>
+    <string name="icons_search">пошук застосунків</string>
+    <string name="icons_filter_missing">немає в наборі (%1$d)</string>
+    <string name="icons_filter_all">усі застосунки (%1$d)</string>
+    <string name="icons_status_pack">з набору</string>
+    <string name="icons_status_missing">немає в наборі</string>
+    <string name="icons_status_failed">значок із набору не читається</string>
+    <string name="icons_status_image">ваше зображення</string>
+    <string name="icons_status_other_pack">з %1$s</string>
+    <string name="icons_image">зображення</string>
+    <string name="icons_pack">набір</string>
+    <string name="icons_reset">скинути</string>
+    <string name="icons_bad_image">Це не зображення PNG, JPEG або WebP розміром до 2 МБ.</string>
+    <string name="icons_pick_pack">вибрати з набору значків</string>
+    <string name="icons_packs_none">набір значків не встановлено</string>
+    <string name="icons_proposals">пропозиції від агента (%1$d)</string>
+    <string name="icons_proposal_for">для %1$s</string>
+    <string name="icons_proposal_apply">застосувати</string>
+    <string name="icons_proposal_dismiss">відхилити</string>
+    <string name="icons_proposal_refused">пропущено: %1$s</string>
+    <string name="icons_proposal_not_installed">тут не встановлено</string>
+    <string name="icons_none_missing">в усіх встановлених застосунків є значок у наборі</string>
+    <string name="icons_loading">завантаження</string>
+    <string name="icons_row">значки застосунків</string>
+    <string name="icons_problems">проблеми у icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml не читається, тож поки його не виправлено, поверх нього нічого не зберігається</string>
+</resources>

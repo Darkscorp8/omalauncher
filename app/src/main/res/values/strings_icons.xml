@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">icons</string>
+    <string name="icons_intro">Replace the icon of any app. Apps the icon pack doesn\'t draw are listed first. A change shows on home, the drawer, the strip and folders.</string>
+    <string name="icons_search">search apps</string>
+    <string name="icons_filter_missing">not in pack (%1$d)</string>
+    <string name="icons_filter_all">all apps (%1$d)</string>
+    <string name="icons_status_pack">from the pack</string>
+    <string name="icons_status_missing">not in the pack</string>
+    <string name="icons_status_failed">the pack\'s icon can\'t be read</string>
+    <string name="icons_status_image">your image</string>
+    <string name="icons_status_other_pack">from %1$s</string>
+    <string name="icons_image">image</string>
+    <string name="icons_pack">pack</string>
+    <string name="icons_reset">reset</string>
+    <string name="icons_bad_image">That isn\'t a PNG, JPEG or WebP image under 2 MB.</string>
+    <string name="icons_pick_pack">pick from an icon pack</string>
+    <string name="icons_packs_none">no icon pack is installed</string>
+    <string name="icons_proposals">proposals from an agent (%1$d)</string>
+    <string name="icons_proposal_for">for %1$s</string>
+    <string name="icons_proposal_apply">apply</string>
+    <string name="icons_proposal_dismiss">dismiss</string>
+    <string name="icons_proposal_refused">left out: %1$s</string>
+    <string name="icons_proposal_not_installed">not installed here</string>
+    <string name="icons_none_missing">every installed app has an icon in the pack</string>
+    <string name="icons_loading">loading</string>
+    <string name="icons_row">app icons</string>
+    <string name="icons_problems">problems in icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml can\'t be read, so nothing is saved over it until it\'s fixed</string>
+</resources>

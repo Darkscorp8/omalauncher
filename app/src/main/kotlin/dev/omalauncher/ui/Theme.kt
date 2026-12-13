@@ -115,6 +115,12 @@ object LauncherStyle {
 
     val monochromeIcons get() = style[Style.MONOCHROME_ICONS]
 
+    val monochromeDrawer get() = style[Style.MONOCHROME_DRAWER].let { if (it == Style.SAME) monochromeIcons else it == Style.ON }
+
+    val homeLabels get() = style[Style.HOME_LABELS]
+
+    val drawerLabels get() = style[Style.DRAWER_LABELS] != Style.OFF
+
     val bareAppIcons get() = !style[Style.APP_TILES]
 
     val recentApps get() = style[Style.RECENT_APPS]

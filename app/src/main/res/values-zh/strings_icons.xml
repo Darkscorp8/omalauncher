@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">图标</string>
+    <string name="icons_intro">替换任何应用的图标。图标包未提供图标的应用排在最前。更改会在主屏幕、抽屉、条带和文件夹中生效。</string>
+    <string name="icons_search">搜索应用</string>
+    <string name="icons_filter_missing">图标包中没有 (%1$d)</string>
+    <string name="icons_filter_all">所有应用 (%1$d)</string>
+    <string name="icons_status_pack">来自图标包</string>
+    <string name="icons_status_missing">图标包中没有</string>
+    <string name="icons_status_failed">无法读取图标包中的图标</string>
+    <string name="icons_status_image">你的图片</string>
+    <string name="icons_status_other_pack">来自 %1$s</string>
+    <string name="icons_image">图片</string>
+    <string name="icons_pack">图标包</string>
+    <string name="icons_reset">重置</string>
+    <string name="icons_bad_image">这不是小于 2 MB 的 PNG、JPEG 或 WebP 图片。</string>
+    <string name="icons_pick_pack">从图标包中选择</string>
+    <string name="icons_packs_none">未安装图标包</string>
+    <string name="icons_proposals">来自代理的建议 (%1$d)</string>
+    <string name="icons_proposal_for">用于 %1$s</string>
+    <string name="icons_proposal_apply">应用</string>
+    <string name="icons_proposal_dismiss">忽略</string>
+    <string name="icons_proposal_refused">已忽略：%1$s</string>
+    <string name="icons_proposal_not_installed">本机未安装</string>
+    <string name="icons_none_missing">所有已安装的应用在图标包中都有图标</string>
+    <string name="icons_loading">加载中</string>
+    <string name="icons_row">应用图标</string>
+    <string name="icons_problems">icons/overrides.toml 中的问题 (%1$d)</string>
+    <string name="icons_unreadable">无法读取 icons/overrides.toml，在修复之前不会覆盖保存</string>
+</resources>

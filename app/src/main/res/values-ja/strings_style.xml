@@ -191,4 +191,15 @@
     <string name="style_gamepad_off">オフ</string>
     <string name="style_gamepad_keys">キー</string>
     <string name="style_gamepad_hint">Linuxウインドウと内蔵ターミナルでは、AはEnter、BはEsc、肩のボタンはPage UpとPage Downになります。十字キーは常に矢印キーを送ります。ゲームパッドを直接読むゲームには届きません。</string>
+    <string name="style_icons_drawer">ドロワーのアイコン</string>
+    <string name="style_same">ホームと同じ</string>
+    <string name="style_shape">アイコンの形</string>
+    <string name="style_shape_none">なし</string>
+    <string name="style_shape_circle">円</string>
+    <string name="style_shape_squircle">スクワークル</string>
+    <string name="style_shape_rounded">角丸</string>
+    <string name="style_backplate">背景</string>
+    <string name="style_home_labels">ホームの名前</string>
+    <string name="style_drawer_labels">ドロワーの名前</string>
+    <string name="style_labels_auto">自動</string>
 </resources>

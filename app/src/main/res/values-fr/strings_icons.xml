@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">icônes</string>
+    <string name="icons_intro">Remplacez l\'icône de n\'importe quelle app. Les apps que le pack d\'icônes ne dessine pas sont listées en premier. Un changement apparaît sur l\'accueil, le tiroir, la barre et les dossiers.</string>
+    <string name="icons_search">rechercher des apps</string>
+    <string name="icons_filter_missing">absentes du pack (%1$d)</string>
+    <string name="icons_filter_all">toutes les apps (%1$d)</string>
+    <string name="icons_status_pack">du pack</string>
+    <string name="icons_status_missing">absent du pack</string>
+    <string name="icons_status_failed">l\'icône du pack est illisible</string>
+    <string name="icons_status_image">votre image</string>
+    <string name="icons_status_other_pack">de %1$s</string>
+    <string name="icons_image">image</string>
+    <string name="icons_pack">pack</string>
+    <string name="icons_reset">rétablir</string>
+    <string name="icons_bad_image">Ce n\'est pas une image PNG, JPEG ou WebP de moins de 2 Mo.</string>
+    <string name="icons_pick_pack">choisir dans un pack d\'icônes</string>
+    <string name="icons_packs_none">aucun pack d\'icônes installé</string>
+    <string name="icons_proposals">propositions d\'un agent (%1$d)</string>
+    <string name="icons_proposal_for">pour %1$s</string>
+    <string name="icons_proposal_apply">appliquer</string>
+    <string name="icons_proposal_dismiss">ignorer</string>
+    <string name="icons_proposal_refused">écarté : %1$s</string>
+    <string name="icons_proposal_not_installed">non installée ici</string>
+    <string name="icons_none_missing">chaque app installée a une icône dans le pack</string>
+    <string name="icons_loading">chargement</string>
+    <string name="icons_row">icônes des apps</string>
+    <string name="icons_problems">problèmes dans icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml est illisible, donc rien n\'est enregistré par-dessus avant réparation</string>
+</resources>

@@ -193,4 +193,15 @@
     <string name="style_gamepad_off">kapalı</string>
     <string name="style_gamepad_keys">tuşlar</string>
     <string name="style_gamepad_hint">Linux pencerelerinde ve yerleşik terminalde A Enter, B Escape, omuz tuşları Page Up ve Page Down olur. Yön tuşları her durumda ok tuşu gönderir. Kumandayı doğrudan okuyan oyunlar onu alamaz.</string>
+    <string name="style_icons_drawer">çekmece simgeleri</string>
+    <string name="style_same">ana ekranla aynı</string>
+    <string name="style_shape">simge şekli</string>
+    <string name="style_shape_none">yok</string>
+    <string name="style_shape_circle">daire</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">yuvarlatılmış</string>
+    <string name="style_backplate">arka plan</string>
+    <string name="style_home_labels">ana ekran adları</string>
+    <string name="style_drawer_labels">çekmece adları</string>
+    <string name="style_labels_auto">otomatik</string>
 </resources>

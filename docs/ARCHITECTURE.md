@@ -67,7 +67,9 @@ a module folder; the OWL language is under
   `store/` the widget store and sharing; `voice/` the Voice screen
 - `voice/`: what Voice runs on: its session with an agent, the agents' links,
   speech to text (the phone's recognizer or Parakeet) and text to speech
-- `apps/`: the phone's Android apps, their shortcuts, usage and icon packs
+- `apps/`: the phone's Android apps, their shortcuts, usage and icon packs; the
+  icons the user chose for single apps (`IconOverrides`, `overrides.toml` and its
+  images) and the proposals agents leave in `icons/proposals` (`IconProposals`)
 - `net/`: HTTPS with pinning, WebSocket, the local network
 - `storage/`: the launcher's own data directories (`LauncherData`) and the
   phone's folders and shared storage that Files and Linux reach

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ícones</string>
+    <string name="icons_intro">Troque o ícone de qualquer app. Os apps que o pacote de ícones não desenha aparecem primeiro. Uma mudança aparece na tela inicial, na gaveta, na faixa e nas pastas.</string>
+    <string name="icons_search">pesquisar apps</string>
+    <string name="icons_filter_missing">fora do pacote (%1$d)</string>
+    <string name="icons_filter_all">todos os apps (%1$d)</string>
+    <string name="icons_status_pack">do pacote</string>
+    <string name="icons_status_missing">não está no pacote</string>
+    <string name="icons_status_failed">o ícone do pacote não pode ser lido</string>
+    <string name="icons_status_image">sua imagem</string>
+    <string name="icons_status_other_pack">de %1$s</string>
+    <string name="icons_image">imagem</string>
+    <string name="icons_pack">pacote</string>
+    <string name="icons_reset">redefinir</string>
+    <string name="icons_bad_image">Não é uma imagem PNG, JPEG ou WebP de menos de 2 MB.</string>
+    <string name="icons_pick_pack">escolher de um pacote de ícones</string>
+    <string name="icons_packs_none">nenhum pacote de ícones instalado</string>
+    <string name="icons_proposals">propostas de um agente (%1$d)</string>
+    <string name="icons_proposal_for">para %1$s</string>
+    <string name="icons_proposal_apply">aplicar</string>
+    <string name="icons_proposal_dismiss">descartar</string>
+    <string name="icons_proposal_refused">deixado de fora: %1$s</string>
+    <string name="icons_proposal_not_installed">não instalado aqui</string>
+    <string name="icons_none_missing">todos os apps instalados têm ícone no pacote</string>
+    <string name="icons_loading">carregando</string>
+    <string name="icons_row">ícones dos apps</string>
+    <string name="icons_problems">problemas em icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml não pode ser lido, então nada é salvo por cima até ser consertado</string>
+</resources>

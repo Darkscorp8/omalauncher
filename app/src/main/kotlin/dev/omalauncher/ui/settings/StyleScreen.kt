@@ -152,6 +152,7 @@ fun StyleScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
     onBrowse: () -> Unit,
+    onIcons: () -> Unit,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
 ) {
     val store = runtime.themes
@@ -176,6 +177,12 @@ fun StyleScreen(
             val style = runtime.style
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
             IconPackOption(style)
+            IconsOption(onIcons)
+            ChoiceOption(R.string.style_icons_drawer, Style.MONOCHROME_DRAWER, sameNames, style)
+            ChoiceOption(R.string.style_shape, Style.ICON_SHAPE, shapeNames, style)
+            Flag(R.string.style_backplate, R.string.style_on, R.string.style_off, style, Style.ICON_BACKPLATE)
+            ChoiceOption(R.string.style_home_labels, Style.HOME_LABELS, labelNames, style)
+            ChoiceOption(R.string.style_drawer_labels, Style.DRAWER_LABELS, labelNames, style)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
@@ -777,6 +784,26 @@ private fun IconPackOption(style: StyleStore) {
         ChoicePopup(options, selected, BelowAnchorStart, onDismiss = close, onPick = { pkg -> style.update { it.with(Style.ICON_PACK, pkg) } }, label = label)
     }
 }
+
+@Composable
+private fun IconsOption(onIcons: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        OptionLabel(stringResource(R.string.icons_row))
+        BracketAction(stringResource(R.string.icons_title), Palette.accent, onClick = onIcons)
+    }
+}
+
+private val sameNames = mapOf(Style.SAME to R.string.style_same, Style.ON to R.string.style_on, Style.OFF to R.string.style_off)
+
+private val shapeNames =
+    mapOf(
+        Style.SHAPE_NONE to R.string.style_shape_none,
+        "circle" to R.string.style_shape_circle,
+        "squircle" to R.string.style_shape_squircle,
+        "rounded" to R.string.style_shape_rounded,
+    )
+
+private val labelNames = mapOf(Style.AUTO to R.string.style_labels_auto, Style.ON to R.string.style_on, Style.OFF to R.string.style_off)
 
 @Composable
 private fun FontOption(

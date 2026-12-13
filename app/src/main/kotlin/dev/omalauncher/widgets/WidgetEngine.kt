@@ -33,6 +33,7 @@ import dev.omalauncher.linux.pacmanInstall
 import dev.omalauncher.linux.runJob
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
+import dev.omalauncher.apps.IconProposals
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.upgrade.Managed
@@ -1486,6 +1487,12 @@ class WidgetEngine(
             Where everything on home is (pages in order, faces, widgets, pinned apps and folders, each tile's cell) is
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;
             ${HomeStore.ERRORS} next to it says what was left out and why. docs/home.md in the widgets folder explains it.
+
+            An app's icon is the user's to change (Settings > Style > Icons), and the files behind it are not yours to edit.
+            To propose one, make a new folder in ~/${IconProposals.GUEST_DIR}, named with letters, digits, - and _, holding a
+            proposal.toml (`app = "package/class"`, `image = "file.png"`, and an optional `note` of up to 300 characters) and
+            the image beside it: a PNG, JPEG or WebP under 2 MB. The user sees each proposal with its preview and applies it
+            or dismisses it, so propose, do not override.
 
             ## The phone
 

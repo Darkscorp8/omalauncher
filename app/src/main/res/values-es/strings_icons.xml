@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">iconos</string>
+    <string name="icons_intro">Cambia el icono de cualquier app. Las apps que el paquete de iconos no dibuja salen primero. Un cambio se ve en el inicio, el cajón, la tira y las carpetas.</string>
+    <string name="icons_search">buscar apps</string>
+    <string name="icons_filter_missing">no están en el paquete (%1$d)</string>
+    <string name="icons_filter_all">todas las apps (%1$d)</string>
+    <string name="icons_status_pack">del paquete</string>
+    <string name="icons_status_missing">no está en el paquete</string>
+    <string name="icons_status_failed">no se puede leer el icono del paquete</string>
+    <string name="icons_status_image">tu imagen</string>
+    <string name="icons_status_other_pack">de %1$s</string>
+    <string name="icons_image">imagen</string>
+    <string name="icons_pack">paquete</string>
+    <string name="icons_reset">restablecer</string>
+    <string name="icons_bad_image">No es una imagen PNG, JPEG o WebP de menos de 2 MB.</string>
+    <string name="icons_pick_pack">elegir de un paquete de iconos</string>
+    <string name="icons_packs_none">no hay ningún paquete de iconos instalado</string>
+    <string name="icons_proposals">propuestas de un agente (%1$d)</string>
+    <string name="icons_proposal_for">para %1$s</string>
+    <string name="icons_proposal_apply">aplicar</string>
+    <string name="icons_proposal_dismiss">descartar</string>
+    <string name="icons_proposal_refused">descartado: %1$s</string>
+    <string name="icons_proposal_not_installed">no instalada aquí</string>
+    <string name="icons_none_missing">todas las apps instaladas tienen icono en el paquete</string>
+    <string name="icons_loading">cargando</string>
+    <string name="icons_row">iconos de apps</string>
+    <string name="icons_problems">problemas en icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">no se puede leer icons/overrides.toml, así que no se guarda nada encima hasta arreglarlo</string>
+</resources>

@@ -195,4 +195,15 @@
     <string name="style_gamepad_off">no</string>
     <string name="style_gamepad_keys">tasti</string>
     <string name="style_gamepad_hint">nelle finestre Linux e nel terminale integrato, A è Invio, B è Esc e i tasti dorsali sono Pag su e Pag giù. La croce direzionale invia sempre le frecce. I giochi che leggono il controller direttamente non lo ricevono.</string>
+    <string name="style_icons_drawer">icone del cassetto</string>
+    <string name="style_same">come home</string>
+    <string name="style_shape">forma icone</string>
+    <string name="style_shape_none">nessuna</string>
+    <string name="style_shape_circle">cerchio</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">arrotondato</string>
+    <string name="style_backplate">sfondo</string>
+    <string name="style_home_labels">nomi in home</string>
+    <string name="style_drawer_labels">nomi nel cassetto</string>
+    <string name="style_labels_auto">auto</string>
 </resources>

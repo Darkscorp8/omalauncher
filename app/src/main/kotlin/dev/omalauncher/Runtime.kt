@@ -107,6 +107,9 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.apps.AppUsage
+import dev.omalauncher.apps.IconLook
+import dev.omalauncher.apps.IconOverrides
+import dev.omalauncher.apps.IconPacks
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
 import dev.omalauncher.linux.LinuxAppCatalog
@@ -136,7 +139,9 @@ class Runtime(
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
     val gestures = Gestures(context, style) { capabilities }
     val linuxApps = LinuxAppCatalog(context, proot)
-    val androidApps = AndroidAppCatalog(context)
+    val iconPacks = IconPacks(context)
+    val iconOverrides = IconOverrides(context, iconPacks)
+    val androidApps = AndroidAppCatalog(context, iconOverrides, iconPacks)
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
     private val audio = AudioBridge(proot)
@@ -300,6 +305,12 @@ class Runtime(
         scope.launch {
             snapshotFlow { style.style[Style.ICON_PACK] }.drop(1).collect { androidApps.iconPack = it }
         }
+        androidApps.iconLook = IconLook.of(style.style)
+        scope.launch {
+            snapshotFlow { IconLook.of(style.style) }.drop(1).collect { androidApps.iconLook = it }
+        }
+        iconOverrides.onChanged = { keys -> androidApps.overridesChanged(keys) }
+        iconOverrides.start()
         androidApps.start()
         keyboard.onShortcut = { code ->
             when (code) {

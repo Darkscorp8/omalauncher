@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">biểu tượng</string>
+    <string name="icons_intro">Thay biểu tượng của bất kỳ ứng dụng nào. Các ứng dụng mà bộ biểu tượng không vẽ được liệt kê trước. Thay đổi hiện trên màn hình chính, ngăn ứng dụng, dải và thư mục.</string>
+    <string name="icons_search">tìm ứng dụng</string>
+    <string name="icons_filter_missing">không có trong bộ (%1$d)</string>
+    <string name="icons_filter_all">tất cả ứng dụng (%1$d)</string>
+    <string name="icons_status_pack">từ bộ</string>
+    <string name="icons_status_missing">không có trong bộ</string>
+    <string name="icons_status_failed">không đọc được biểu tượng của bộ</string>
+    <string name="icons_status_image">ảnh của bạn</string>
+    <string name="icons_status_other_pack">từ %1$s</string>
+    <string name="icons_image">ảnh</string>
+    <string name="icons_pack">bộ</string>
+    <string name="icons_reset">đặt lại</string>
+    <string name="icons_bad_image">Đây không phải ảnh PNG, JPEG hay WebP dưới 2 MB.</string>
+    <string name="icons_pick_pack">chọn từ bộ biểu tượng</string>
+    <string name="icons_packs_none">chưa cài bộ biểu tượng nào</string>
+    <string name="icons_proposals">đề xuất từ tác tử (%1$d)</string>
+    <string name="icons_proposal_for">cho %1$s</string>
+    <string name="icons_proposal_apply">áp dụng</string>
+    <string name="icons_proposal_dismiss">bỏ qua</string>
+    <string name="icons_proposal_refused">đã bỏ qua: %1$s</string>
+    <string name="icons_proposal_not_installed">chưa cài trên máy này</string>
+    <string name="icons_none_missing">mọi ứng dụng đã cài đều có biểu tượng trong bộ</string>
+    <string name="icons_loading">đang tải</string>
+    <string name="icons_row">biểu tượng ứng dụng</string>
+    <string name="icons_problems">vấn đề trong icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">không đọc được icons/overrides.toml, nên chưa lưu gì đè lên cho đến khi sửa xong</string>
+</resources>

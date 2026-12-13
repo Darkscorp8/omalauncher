@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">نمادها</string>
+    <string name="icons_intro">آیکون هر برنامه را عوض کنید. برنامه‌هایی که بستهٔ آیکون برایشان نقاشی ندارد، اول می‌آیند. تغییر در خانه، کشوی برنامه، نوار و پوشه‌ها دیده می‌شود.</string>
+    <string name="icons_search">جستجوی برنامه‌ها</string>
+    <string name="icons_filter_missing">نیست در بسته (%1$d)</string>
+    <string name="icons_filter_all">همه برنامه‌ها (%1$d)</string>
+    <string name="icons_status_pack">از بسته</string>
+    <string name="icons_status_missing">در بسته نیست</string>
+    <string name="icons_status_failed">آیکون بسته خوانده نمی‌شود</string>
+    <string name="icons_status_image">تصویر شما</string>
+    <string name="icons_status_other_pack">از %1$s</string>
+    <string name="icons_image">تصویر</string>
+    <string name="icons_pack">بسته</string>
+    <string name="icons_reset">بازنشانی</string>
+    <string name="icons_bad_image">این تصویر PNG، JPEG یا WebP زیر ۲ مگابایت نیست.</string>
+    <string name="icons_pick_pack">انتخاب از یک بستهٔ آیکون</string>
+    <string name="icons_packs_none">هیچ بستهٔ آیکونی نصب نیست</string>
+    <string name="icons_proposals">پیشنهادهای یک عامل (%1$d)</string>
+    <string name="icons_proposal_for">برای %1$s</string>
+    <string name="icons_proposal_apply">اعمال</string>
+    <string name="icons_proposal_dismiss">نادیده گرفتن</string>
+    <string name="icons_proposal_refused">کنار گذاشته شد: %1$s</string>
+    <string name="icons_proposal_not_installed">اینجا نصب نیست</string>
+    <string name="icons_none_missing">هر برنامهٔ نصب‌شده در بسته آیکون دارد</string>
+    <string name="icons_loading">در حال بارگذاری</string>
+    <string name="icons_row">آیکون برنامه‌ها</string>
+    <string name="icons_problems">مشکل در icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml خوانده نمی‌شود، پس تا درست نشود چیزی رویش ذخیره نمی‌شود</string>
+</resources>

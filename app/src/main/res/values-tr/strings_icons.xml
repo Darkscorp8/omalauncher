@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">simgeler</string>
+    <string name="icons_intro">Herhangi bir uygulamanın simgesini değiştirin. Simge paketinin çizmediği uygulamalar önce listelenir. Değişiklik ana ekranda, çekmecede, şeritte ve klasörlerde görünür.</string>
+    <string name="icons_search">uygulama ara</string>
+    <string name="icons_filter_missing">pakette yok (%1$d)</string>
+    <string name="icons_filter_all">tüm uygulamalar (%1$d)</string>
+    <string name="icons_status_pack">paketten</string>
+    <string name="icons_status_missing">pakette yok</string>
+    <string name="icons_status_failed">paketteki simge okunamıyor</string>
+    <string name="icons_status_image">senin resmin</string>
+    <string name="icons_status_other_pack">%1$s\'dan</string>
+    <string name="icons_image">resim</string>
+    <string name="icons_pack">paket</string>
+    <string name="icons_reset">sıfırla</string>
+    <string name="icons_bad_image">Bu, 2 MB\'den küçük bir PNG, JPEG ya da WebP resmi değil.</string>
+    <string name="icons_pick_pack">bir simge paketinden seç</string>
+    <string name="icons_packs_none">yüklü simge paketi yok</string>
+    <string name="icons_proposals">bir ajanın önerileri (%1$d)</string>
+    <string name="icons_proposal_for">%1$s için</string>
+    <string name="icons_proposal_apply">uygula</string>
+    <string name="icons_proposal_dismiss">kapat</string>
+    <string name="icons_proposal_refused">dışarıda bırakıldı: %1$s</string>
+    <string name="icons_proposal_not_installed">burada yüklü değil</string>
+    <string name="icons_none_missing">yüklü her uygulamanın paketinde simgesi var</string>
+    <string name="icons_loading">yükleniyor</string>
+    <string name="icons_row">uygulama simgeleri</string>
+    <string name="icons_problems">icons/overrides.toml içinde sorunlar (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml okunamıyor, bu yüzden düzelene kadar üzerine hiçbir şey kaydedilmez</string>
+</resources>

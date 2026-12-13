@@ -233,4 +233,15 @@
     <string name="style_gamepad_off">off</string>
     <string name="style_gamepad_keys">keys</string>
     <string name="style_gamepad_hint">in Linux windows and the built-in terminal, A is Enter, B is Escape and the shoulder buttons are Page Up and Page Down. The D-pad sends arrow keys either way. Games that read the gamepad directly don\'t get it.</string>
+    <string name="style_icons_drawer">drawer icons</string>
+    <string name="style_same">as home</string>
+    <string name="style_shape">icon shape</string>
+    <string name="style_shape_none">none</string>
+    <string name="style_shape_circle">circle</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">rounded</string>
+    <string name="style_backplate">backplate</string>
+    <string name="style_home_labels">home names</string>
+    <string name="style_drawer_labels">drawer names</string>
+    <string name="style_labels_auto">auto</string>
 </resources>

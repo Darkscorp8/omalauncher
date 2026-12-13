@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.apps.spokenLabel
+import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
@@ -112,7 +113,12 @@ internal fun Modifier.notificationDot(show: Boolean): Modifier {
     }
 }
 
-internal fun BoxWithConstraintsScope.showsLabel() = maxHeight > 64.dp
+internal fun BoxWithConstraintsScope.showsLabel(setting: String = LauncherStyle.homeLabels) =
+    when (setting) {
+        Style.ON -> true
+        Style.OFF -> false
+        else -> maxHeight > 64.dp
+    }
 
 internal fun BoxWithConstraintsScope.tileIconSize(
     label: Boolean,

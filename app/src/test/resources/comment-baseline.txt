@@ -26,7 +26,7 @@
 3 app/src/main/kotlin/dev/omalauncher/ShareInActivity.kt
 1 app/src/main/kotlin/dev/omalauncher/SpeakNowActivity.kt
 33 app/src/main/kotlin/dev/omalauncher/apps/AndroidApps.kt
-9 app/src/main/kotlin/dev/omalauncher/apps/IconPack.kt
+1 app/src/main/kotlin/dev/omalauncher/apps/IconPack.kt
 80 app/src/main/kotlin/dev/omalauncher/linux/Agents.kt
 8 app/src/main/kotlin/dev/omalauncher/linux/AudioBridge.kt
 2 app/src/main/kotlin/dev/omalauncher/linux/Aur.kt

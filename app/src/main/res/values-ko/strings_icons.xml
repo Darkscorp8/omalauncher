@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">아이콘</string>
+    <string name="icons_intro">모든 앱의 아이콘을 바꿀 수 있습니다. 아이콘 팩에 그림이 없는 앱이 먼저 나옵니다. 변경 사항은 홈, 서랍, 스트립, 폴더에 적용됩니다.</string>
+    <string name="icons_search">앱 검색</string>
+    <string name="icons_filter_missing">팩에 없음 (%1$d)</string>
+    <string name="icons_filter_all">모든 앱 (%1$d)</string>
+    <string name="icons_status_pack">팩에서</string>
+    <string name="icons_status_missing">팩에 없음</string>
+    <string name="icons_status_failed">팩의 아이콘을 읽을 수 없음</string>
+    <string name="icons_status_image">내 이미지</string>
+    <string name="icons_status_other_pack">%1$s에서</string>
+    <string name="icons_image">이미지</string>
+    <string name="icons_pack">팩</string>
+    <string name="icons_reset">되돌리기</string>
+    <string name="icons_bad_image">2MB 미만의 PNG, JPEG 또는 WebP 이미지가 아닙니다.</string>
+    <string name="icons_pick_pack">아이콘 팩에서 고르기</string>
+    <string name="icons_packs_none">설치된 아이콘 팩이 없습니다</string>
+    <string name="icons_proposals">에이전트의 제안 (%1$d)</string>
+    <string name="icons_proposal_for">%1$s용</string>
+    <string name="icons_proposal_apply">적용</string>
+    <string name="icons_proposal_dismiss">닫기</string>
+    <string name="icons_proposal_refused">제외됨: %1$s</string>
+    <string name="icons_proposal_not_installed">여기에는 설치되지 않음</string>
+    <string name="icons_none_missing">설치된 모든 앱에 팩의 아이콘이 있습니다</string>
+    <string name="icons_loading">불러오는 중</string>
+    <string name="icons_row">앱 아이콘</string>
+    <string name="icons_problems">icons/overrides.toml 문제 (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml을(를) 읽을 수 없어서 고치기 전까지 그 위에 저장하지 않습니다</string>
+</resources>

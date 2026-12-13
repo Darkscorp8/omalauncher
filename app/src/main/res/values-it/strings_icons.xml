@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">icone</string>
+    <string name="icons_intro">Sostituisci l\'icona di qualsiasi app. Le app che il pacchetto di icone non disegna compaiono per prime. Una modifica appare in home, nel cassetto, nella barra e nelle cartelle.</string>
+    <string name="icons_search">cerca app</string>
+    <string name="icons_filter_missing">non nel pacchetto (%1$d)</string>
+    <string name="icons_filter_all">tutte le app (%1$d)</string>
+    <string name="icons_status_pack">dal pacchetto</string>
+    <string name="icons_status_missing">non nel pacchetto</string>
+    <string name="icons_status_failed">l\'icona del pacchetto non si legge</string>
+    <string name="icons_status_image">la tua immagine</string>
+    <string name="icons_status_other_pack">da %1$s</string>
+    <string name="icons_image">immagine</string>
+    <string name="icons_pack">pacchetto</string>
+    <string name="icons_reset">ripristina</string>
+    <string name="icons_bad_image">Non è un\'immagine PNG, JPEG o WebP sotto i 2 MB.</string>
+    <string name="icons_pick_pack">scegli da un pacchetto di icone</string>
+    <string name="icons_packs_none">nessun pacchetto di icone installato</string>
+    <string name="icons_proposals">proposte di un agente (%1$d)</string>
+    <string name="icons_proposal_for">per %1$s</string>
+    <string name="icons_proposal_apply">applica</string>
+    <string name="icons_proposal_dismiss">scarta</string>
+    <string name="icons_proposal_refused">escluso: %1$s</string>
+    <string name="icons_proposal_not_installed">non installata qui</string>
+    <string name="icons_none_missing">ogni app installata ha un\'icona nel pacchetto</string>
+    <string name="icons_loading">caricamento</string>
+    <string name="icons_row">icone delle app</string>
+    <string name="icons_problems">problemi in icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml non si legge, quindi non si salva nulla sopra finché non è sistemato</string>
+</resources>

@@ -191,4 +191,15 @@
     <string name="style_gamepad_off">关</string>
     <string name="style_gamepad_keys">按键</string>
     <string name="style_gamepad_hint">在 Linux 窗口和内置终端中，A 为 Enter，B 为 Esc，肩键为 Page Up 和 Page Down。方向键始终发送箭头键。直接读取手柄的游戏收不到这些输入。</string>
+    <string name="style_icons_drawer">抽屉图标</string>
+    <string name="style_same">与主屏相同</string>
+    <string name="style_shape">图标形状</string>
+    <string name="style_shape_none">无</string>
+    <string name="style_shape_circle">圆形</string>
+    <string name="style_shape_squircle">圆角方形</string>
+    <string name="style_shape_rounded">圆角</string>
+    <string name="style_backplate">底板</string>
+    <string name="style_home_labels">主屏名称</string>
+    <string name="style_drawer_labels">抽屉名称</string>
+    <string name="style_labels_auto">自动</string>
 </resources>

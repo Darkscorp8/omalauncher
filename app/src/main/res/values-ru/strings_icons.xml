@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">иконки</string>
+    <string name="icons_intro">Замените значок любого приложения. Сначала показаны приложения, которых нет в наборе значков. Изменение видно на главном экране, в ящике, в полосе и в папках.</string>
+    <string name="icons_search">поиск приложений</string>
+    <string name="icons_filter_missing">нет в наборе (%1$d)</string>
+    <string name="icons_filter_all">все приложения (%1$d)</string>
+    <string name="icons_status_pack">из набора</string>
+    <string name="icons_status_missing">нет в наборе</string>
+    <string name="icons_status_failed">значок из набора не читается</string>
+    <string name="icons_status_image">ваше изображение</string>
+    <string name="icons_status_other_pack">из %1$s</string>
+    <string name="icons_image">картинка</string>
+    <string name="icons_pack">набор</string>
+    <string name="icons_reset">сбросить</string>
+    <string name="icons_bad_image">Это не изображение PNG, JPEG или WebP размером до 2 МБ.</string>
+    <string name="icons_pick_pack">выбрать из набора значков</string>
+    <string name="icons_packs_none">набор значков не установлен</string>
+    <string name="icons_proposals">предложения от агента (%1$d)</string>
+    <string name="icons_proposal_for">для %1$s</string>
+    <string name="icons_proposal_apply">применить</string>
+    <string name="icons_proposal_dismiss">отклонить</string>
+    <string name="icons_proposal_refused">пропущено: %1$s</string>
+    <string name="icons_proposal_not_installed">здесь не установлено</string>
+    <string name="icons_none_missing">у всех установленных приложений есть значок в наборе</string>
+    <string name="icons_loading">загрузка</string>
+    <string name="icons_row">значки приложений</string>
+    <string name="icons_problems">проблемы в icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml не читается, поэтому поверх него ничего не сохраняется, пока его не исправят</string>
+</resources>

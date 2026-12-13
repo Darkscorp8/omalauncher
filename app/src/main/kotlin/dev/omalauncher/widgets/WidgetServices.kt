@@ -297,11 +297,10 @@ class WidgetServices(
                 else -> null
             } ?: return null
         val key = androidAppKey(app.component, app.profile)
-        return apps.icon(key, LauncherStyle.monochromeIcons)
+        return apps.icon(key, LauncherStyle.monochromeDrawer)
     }
 
-    override fun launcherIcon(key: String) =
-        offered[key]?.let { (_, s) -> if (LauncherStyle.monochromeIcons) s.mask else s.icon } ?: appIconOf(runtime, key, LauncherStyle.monochromeIcons)
+    override fun launcherIcon(key: String) = offered[key]?.let { (_, s) -> s.icon } ?: appIconOf(runtime, key, mono = false)
 
     override fun launcherMask(key: String) = offered[key]?.let { (_, s) -> s.mask } ?: appIconOf(runtime, key, mono = true)
 
@@ -458,7 +457,7 @@ class WidgetServices(
                     "description" to Str(context.getString(a.description)),
                     "command" to Str(a.command),
                     "key" to Str(key),
-                    "icon" to Str("icon:$key"),
+                    "icon" to Str(iconUrl(key)),
                 ),
             )
         }
@@ -474,7 +473,7 @@ class WidgetServices(
                         "key" to Str(hit.key),
                         "kind" to Str(hit.kind),
                         "name" to Str(hit.label),
-                        "icon" to Str("icon:" + hit.key),
+                        "icon" to Str(iconUrl(hit.key)),
                         "score" to Num(Math.round(runtime.usage.score(hit.key) * 10.0) / 10.0),
                         "last" to (runtime.usage.last(hit.key)?.let { Num((it / 1000).toDouble()) } ?: Null),
                     ),
@@ -483,9 +482,15 @@ class WidgetServices(
         )
 
     /** The package manager took long enough per app for [voice] to freeze home: it's asked once for the whole list. */
+    private fun iconUrl(
+        key: String,
+        mono: Boolean = LauncherStyle.monochromeIcons,
+    ) = (if (mono) "mask:" else "icon:") + key
+
     private fun appValue(
         hit: AppHit,
         voice: Boolean,
+        mono: Boolean = LauncherStyle.monochromeIcons,
     ): Value {
         val dot = hit.hasDot
         val tone = appIconOf(runtime, hit.key, false)?.let(::toneOfIconAt32px)
@@ -496,12 +501,12 @@ class WidgetServices(
                 "name" to Str(hit.label),
                 "label" to Str(if (dot) context.getString(R.string.home_app_has_notifications, hit.spoken) else hit.spoken),
                 "dot" to bool(dot),
-                "icon" to Str("icon:" + hit.key),
+                "icon" to Str(iconUrl(hit.key, mono)),
                 "mask" to Str("mask:" + hit.key),
                 "profile" to (hit.profileKind?.let(::Str) ?: Null),
                 "alias" to (hit.alias?.let(::Str) ?: Null),
                 "paused" to bool(hit.paused(runtime)),
-                "hasIcon" to bool(appIconOf(runtime, hit.key, LauncherStyle.monochromeIcons) != null),
+                "hasIcon" to bool(appIconOf(runtime, hit.key, mono) != null),
                 "initials" to Str(initials(hit.label)),
                 "actions" to Lst(hit.actionWords(voice = voice).map(::Str)),
                 "score" to Num(Math.round(runtime.usage.score(hit.key) * 10.0) / 10.0),
@@ -518,7 +523,7 @@ class WidgetServices(
         val voice = runtime.voice.canTalk
         return Obj(
             mapOf(
-                "apps" to Lst(apps.map { appValue(it, voice) }),
+                "apps" to Lst(apps.map { appValue(it, voice, LauncherStyle.monochromeIcons) }),
                 "vertical" to bool(runtime.widgets.stripVertical),
                 "monochrome" to bool(LauncherStyle.monochromeIcons),
                 "bare" to bool(LauncherStyle.bareAppIcons),
@@ -534,9 +539,18 @@ class WidgetServices(
                 apps.shortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { !it.work }.map { AppHit.Android(it) } +
                 apps.shortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { it.work }.map { AppHit.Android(it) }
         val voice = runtime.voice.canTalk
-        val list = hits.take(Builtins.MAX_LIST).map { appValue(it, voice) }
+        val list = hits.take(Builtins.MAX_LIST).map { appValue(it, voice, LauncherStyle.monochromeDrawer) }
         val work = if (apps.workProfiles.isEmpty()) Null else Obj(mapOf("paused" to bool(apps.workProfiles.any { apps.paused(it) })))
-        return Obj(mapOf("apps" to Lst(list), "linux" to Str(linuxWord(runtime.bootstrap.state.value)), "monochrome" to bool(LauncherStyle.monochromeIcons), "work" to work, "updates" to Num((runtime.updates.pending?.count ?: 0).toDouble())))
+        return Obj(
+            mapOf(
+                "apps" to Lst(list),
+                "linux" to Str(linuxWord(runtime.bootstrap.state.value)),
+                "monochrome" to bool(LauncherStyle.monochromeDrawer),
+                "labels" to bool(LauncherStyle.drawerLabels),
+                "work" to work,
+                "updates" to Num((runtime.updates.pending?.count ?: 0).toDouble()),
+            ),
+        )
     }
 
     /** Android sends no broadcast when the battery's current changes, and phones disagree on its units and sign. */

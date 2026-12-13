@@ -294,4 +294,22 @@ class StyleTest {
         assertEquals(Style(), StyleStore.importGestures(Style(), "drawer.owl"))
         assertEquals(Style(), StyleStore.importGestures(Style(), null))
     }
+    @Test fun iconSettingsDefaultToTheirOldBehaviour() {
+        val style = Style()
+        assertEquals("same", style[Style.MONOCHROME_DRAWER])
+        assertEquals("none", style[Style.ICON_SHAPE])
+        assertFalse(style[Style.ICON_BACKPLATE])
+        assertEquals("auto", style[Style.HOME_LABELS])
+        assertEquals("auto", style[Style.DRAWER_LABELS])
+    }
+
+    @Test fun readsIconChoicesAndReportsOthers() {
+        val decoded = StyleFile.decode(Toml.parse("icons.shape = \"Circle\"\nhome.labels = \"off\"\nicons.monochrome-drawer = \"maybe\"\nicons.backplate = true"))
+        assertEquals("circle", decoded.style[Style.ICON_SHAPE])
+        assertEquals("off", decoded.style[Style.HOME_LABELS])
+        assertTrue(decoded.style[Style.ICON_BACKPLATE])
+        assertEquals("same", decoded.style[Style.MONOCHROME_DRAWER])
+        assertEquals(1, decoded.problems.size)
+        assertTrue(decoded.problems.single().startsWith("icons.monochrome-drawer:"))
+    }
 }

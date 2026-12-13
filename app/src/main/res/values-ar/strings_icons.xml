@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">الأيقونات</string>
+    <string name="icons_intro">استبدل أيقونة أي تطبيق. تُعرض أولاً التطبيقات التي لا ترسم حزمة الأيقونات أيقونتها. يظهر التغيير في الشاشة الرئيسية والدرج والشريط والمجلدات.</string>
+    <string name="icons_search">ابحث عن التطبيقات</string>
+    <string name="icons_filter_missing">ليست في الحزمة (%1$d)</string>
+    <string name="icons_filter_all">كل التطبيقات (%1$d)</string>
+    <string name="icons_status_pack">من الحزمة</string>
+    <string name="icons_status_missing">ليس في الحزمة</string>
+    <string name="icons_status_failed">تعذّر قراءة أيقونة الحزمة</string>
+    <string name="icons_status_image">صورتك</string>
+    <string name="icons_status_other_pack">من %1$s</string>
+    <string name="icons_image">صورة</string>
+    <string name="icons_pack">حزمة</string>
+    <string name="icons_reset">إعادة الضبط</string>
+    <string name="icons_bad_image">هذه ليست صورة PNG أو JPEG أو WebP أصغر من 2 ميغابايت.</string>
+    <string name="icons_pick_pack">اختر من حزمة أيقونات</string>
+    <string name="icons_packs_none">لا توجد حزمة أيقونات مثبتة</string>
+    <string name="icons_proposals">اقتراحات من وكيل (%1$d)</string>
+    <string name="icons_proposal_for">لـ%1$s</string>
+    <string name="icons_proposal_apply">تطبيق</string>
+    <string name="icons_proposal_dismiss">تجاهل</string>
+    <string name="icons_proposal_refused">تم استبعاده: %1$s</string>
+    <string name="icons_proposal_not_installed">غير مثبّت هنا</string>
+    <string name="icons_none_missing">لكل تطبيق مثبّت أيقونة في الحزمة</string>
+    <string name="icons_loading">جارٍ التحميل</string>
+    <string name="icons_row">أيقونات التطبيقات</string>
+    <string name="icons_problems">مشكلات في icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">تعذّرت قراءة icons/overrides.toml، فلا يُحفظ شيء فوقه حتى يُصلَح</string>
+</resources>

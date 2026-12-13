@@ -238,4 +238,15 @@
     <string name="style_gamepad_off">إيقاف</string>
     <string name="style_gamepad_keys">مفاتيح</string>
     <string name="style_gamepad_hint">في نوافذ Linux والطرفية المدمجة، A هو Enter وB هو Esc وأزرار الكتف هي Page Up وPage Down. يرسل الصليب دائماً مفاتيح الأسهم. الألعاب التي تقرأ يد التحكم مباشرة لا تتلقاها.</string>
+    <string name="style_icons_drawer">أيقونات الدرج</string>
+    <string name="style_same">كالرئيسية</string>
+    <string name="style_shape">شكل الأيقونة</string>
+    <string name="style_shape_none">بلا</string>
+    <string name="style_shape_circle">دائرة</string>
+    <string name="style_shape_squircle">مربع منحني</string>
+    <string name="style_shape_rounded">مستدير</string>
+    <string name="style_backplate">خلفية الأيقونة</string>
+    <string name="style_home_labels">أسماء الرئيسية</string>
+    <string name="style_drawer_labels">أسماء الدرج</string>
+    <string name="style_labels_auto">تلقائي</string>
 </resources>

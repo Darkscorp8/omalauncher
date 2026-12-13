@@ -173,6 +173,8 @@ fun pinnedIds(
 /** Private space stays hidden: listing it takes ACCESS_HIDDEN_PROFILES. */
 class AndroidAppCatalog(
     private val context: Context,
+    private val overrides: IconOverrides,
+    private val packs: IconPacks,
 ) {
     val apps = mutableStateListOf<AndroidApp>()
 
@@ -237,9 +239,24 @@ class AndroidAppCatalog(
             if (started) reload()
         }
 
+    @Volatile
     private var pack: IconPack? = null
+
+    fun iconPackInUse(): IconPack? = pack
     private var packRead: String? = null
     private var started = false
+
+    @Volatile
+    private var clip: Bitmap? = null
+
+    @Volatile
+    var iconLook: IconLook = IconLook.PLAIN
+        set(value) {
+            if (field == value) return
+            clip = value.clip(iconPx)
+            field = value
+            if (started) relook()
+        }
 
     private val drawnWith = HashMap<String, String?>()
 
@@ -326,6 +343,7 @@ class AndroidAppCatalog(
         val batch = pendingPackages.toList()
         pendingPackages.clear()
         if (batch.isEmpty()) return
+        batch.forEach { packs.forget(it.packageName) }
         if (batch.any { it.packageName == iconPack }) {
             packRead = null
             return reload()
@@ -386,7 +404,7 @@ class AndroidAppCatalog(
         val drawing = pack
         for (listing in replacedApps) {
             for ((info, app) in listing.activities.orEmpty()) {
-                scope.loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { drawing?.drawable(app.component, dpi) ?: info.getIcon(0) }
+                scope.loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, drawing) { info.getIcon(0) } }
             }
         }
         for (listing in replacedShortcuts) {
@@ -592,7 +610,7 @@ class AndroidAppCatalog(
             scope.launch {
                 val wanted = iconPack
                 if (wanted != packRead) {
-                    pack = wanted?.let { withContext(Dispatchers.IO) { IconPack.load(context, it) } }
+                    pack = wanted?.let { withContext(Dispatchers.IO) { packs.get(it) } }
                     packRead = wanted
                     drawnWith.clear()
                 }
@@ -652,6 +670,7 @@ class AndroidAppCatalog(
                     shortcuts += pinned
                 }
                 this@AndroidAppCatalog.listed = true
+                overrides.listed(list.mapTo(HashSet()) { it.key })
                 val present = (list.map { it.key } + pinned.map { it.key }).toHashSet()
                 icons.keys.retainAll(present)
                 masks.keys.retainAll(present)
@@ -659,7 +678,7 @@ class AndroidAppCatalog(
                 val first = iconsFirst()
                 for ((info, app) in infos.sortedBy { it.second.key !in first }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: info.getIcon(0) }
+                        loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
@@ -667,6 +686,31 @@ class AndroidAppCatalog(
                     if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
                 }
             }
+    }
+
+    fun overridesChanged(keys: Set<String>) {
+        icons.keys.removeAll(keys)
+        masks.keys.removeAll(keys)
+        drawnWith.keys.removeAll(keys)
+        iconsAsked.removeAll(keys)
+        keys.forEach(iconBudget::remove)
+    }
+
+    @WorkerThread
+    private fun appDrawable(
+        app: AndroidApp,
+        dpi: Int,
+        drawing: IconPack?,
+        fallback: () -> Drawable?,
+    ): Drawable? = overrides.drawableOf(app.key, dpi) ?: drawing?.drawable(app.component, dpi) ?: fallback()
+
+    private fun relook() {
+        icons.clear()
+        masks.clear()
+        drawnWith.clear()
+        iconBudget.clear()
+        iconsAsked.clear()
+        reload()
     }
 
     private fun reloadShortcuts(
@@ -747,7 +791,7 @@ class AndroidAppCatalog(
         val drawing = pack
         when {
             app != null ->
-                scope.loadIcon(key, app.profile, app.clone, gen) { drawing?.drawable(app.component, dpi) ?: activityInfo(app)?.getIcon(dpi) }
+                scope.loadIcon(key, app.profile, app.clone, gen) { appDrawable(app, dpi, drawing) { activityInfo(app)?.getIcon(dpi) } }
             shortcut != null ->
                 scope.loadIcon(key, shortcut.profile, shortcut.clone, gen) { pinnedInfo(shortcut)?.let { launcherApps.getShortcutIconDrawable(it, dpi) } }
         }
@@ -780,11 +824,28 @@ class AndroidAppCatalog(
         clone: Boolean,
     ): Pair<ImageBitmap, ImageBitmap> {
         val bmp = createBitmap(iconPx, iconPx)
+        val clip = clip
+        val cut = clip != null && iconLook.shape != IconShape.NONE
+        val canvas = Canvas(bmp)
+        if (clip != null && iconLook.backplate) canvas.drawBitmap(clip, 0f, 0f, null)
         d.setBounds(0, 0, iconPx, iconPx)
-        d.draw(Canvas(bmp))
+        d.draw(canvas)
         var mask = iconMask(d, iconPx)
+        if (cut) {
+            keepWithin(bmp, clip)
+            mask = keepWithin(mask, clip)
+        }
         if (profile != null) mask = addBadge(bmp, mask, if (clone) cloneMark else briefcase)
         return bmp.asImageBitmap() to mask.asImageBitmap()
+    }
+
+    private fun keepWithin(
+        icon: Bitmap,
+        shape: Bitmap,
+    ): Bitmap {
+        val out = if (icon.isMutable) icon else icon.copy(icon.config ?: Bitmap.Config.ALPHA_8, true)
+        Canvas(out).drawBitmap(shape, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        return out
     }
 
     /** Only Android 15 on tells a launcher a profile's kind. */

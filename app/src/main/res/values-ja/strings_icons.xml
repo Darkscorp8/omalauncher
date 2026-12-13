@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">アイコン</string>
+    <string name="icons_intro">どのアプリのアイコンも差し替えられます。アイコンパックに絵がないアプリを先に並べます。変更はホーム、ドロワー、ストリップ、フォルダに反映されます。</string>
+    <string name="icons_search">アプリを検索</string>
+    <string name="icons_filter_missing">パックにない (%1$d)</string>
+    <string name="icons_filter_all">すべてのアプリ (%1$d)</string>
+    <string name="icons_status_pack">パックから</string>
+    <string name="icons_status_missing">パックにない</string>
+    <string name="icons_status_failed">パックのアイコンを読めません</string>
+    <string name="icons_status_image">自分の画像</string>
+    <string name="icons_status_other_pack">%1$s から</string>
+    <string name="icons_image">画像</string>
+    <string name="icons_pack">パック</string>
+    <string name="icons_reset">元に戻す</string>
+    <string name="icons_bad_image">2 MB 未満の PNG、JPEG、WebP 画像ではありません。</string>
+    <string name="icons_pick_pack">アイコンパックから選ぶ</string>
+    <string name="icons_packs_none">インストールされたアイコンパックはありません</string>
+    <string name="icons_proposals">エージェントからの提案 (%1$d)</string>
+    <string name="icons_proposal_for">%1$s 用</string>
+    <string name="icons_proposal_apply">適用</string>
+    <string name="icons_proposal_dismiss">閉じる</string>
+    <string name="icons_proposal_refused">除外: %1$s</string>
+    <string name="icons_proposal_not_installed">ここにはインストールされていません</string>
+    <string name="icons_none_missing">インストール済みのすべてのアプリにパックのアイコンがあります</string>
+    <string name="icons_loading">読み込み中</string>
+    <string name="icons_row">アプリのアイコン</string>
+    <string name="icons_problems">icons/overrides.toml の問題 (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml を読めないため、直るまで上書き保存しません</string>
+</resources>

@@ -228,4 +228,15 @@
     <string name="style_gamepad_off">tắt</string>
     <string name="style_gamepad_keys">phím</string>
     <string name="style_gamepad_hint">trong cửa sổ Linux và terminal tích hợp, A là Enter, B là Escape, nút vai là Page Up và Page Down. Phím hướng luôn gửi phím mũi tên. Trò chơi đọc tay cầm trực tiếp sẽ không nhận được.</string>
+    <string name="style_icons_drawer">biểu tượng ngăn ứng dụng</string>
+    <string name="style_same">như màn hình chính</string>
+    <string name="style_shape">hình dạng biểu tượng</string>
+    <string name="style_shape_none">không</string>
+    <string name="style_shape_circle">tròn</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">bo góc</string>
+    <string name="style_backplate">nền</string>
+    <string name="style_home_labels">tên trên màn hình chính</string>
+    <string name="style_drawer_labels">tên trong ngăn</string>
+    <string name="style_labels_auto">tự động</string>
 </resources>

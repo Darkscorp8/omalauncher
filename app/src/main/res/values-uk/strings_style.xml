@@ -197,4 +197,15 @@
     <string name="style_gamepad_off">вимк.</string>
     <string name="style_gamepad_keys">клавіші</string>
     <string name="style_gamepad_hint">у вікнах Linux і вбудованому терміналі A — Enter, B — Escape, а бампери — Page Up і Page Down. Хрестовина завжди надсилає стрілки. Ігри, що читають геймпад напряму, його не отримують.</string>
+    <string name="style_icons_drawer">значки в шухляді</string>
+    <string name="style_same">як на головному</string>
+    <string name="style_shape">форма значків</string>
+    <string name="style_shape_none">немає</string>
+    <string name="style_shape_circle">коло</string>
+    <string name="style_shape_squircle">сквіркл</string>
+    <string name="style_shape_rounded">заокруглений</string>
+    <string name="style_backplate">підкладка</string>
+    <string name="style_home_labels">підписи на головному</string>
+    <string name="style_drawer_labels">підписи в шухляді</string>
+    <string name="style_labels_auto">авто</string>
 </resources>

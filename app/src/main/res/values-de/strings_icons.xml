@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">symbole</string>
+    <string name="icons_intro">ersetze das symbol jeder app. apps ohne symbol im paket stehen zuerst. eine änderung zeigt sich auf dem home-bildschirm, in der schublade, im streifen und in ordnern.</string>
+    <string name="icons_search">apps suchen</string>
+    <string name="icons_filter_missing">nicht im paket (%1$d)</string>
+    <string name="icons_filter_all">alle apps (%1$d)</string>
+    <string name="icons_status_pack">aus dem paket</string>
+    <string name="icons_status_missing">nicht im paket</string>
+    <string name="icons_status_failed">das icon des pakets lässt sich nicht lesen</string>
+    <string name="icons_status_image">dein bild</string>
+    <string name="icons_status_other_pack">von %1$s</string>
+    <string name="icons_image">bild</string>
+    <string name="icons_pack">paket</string>
+    <string name="icons_reset">zurücksetzen</string>
+    <string name="icons_bad_image">das ist kein png-, jpeg- oder webp-bild unter 2 mb.</string>
+    <string name="icons_pick_pack">aus einem icon-paket wählen</string>
+    <string name="icons_packs_none">kein icon-paket installiert</string>
+    <string name="icons_proposals">vorschläge von einem agenten (%1$d)</string>
+    <string name="icons_proposal_for">für %1$s</string>
+    <string name="icons_proposal_apply">übernehmen</string>
+    <string name="icons_proposal_dismiss">verwerfen</string>
+    <string name="icons_proposal_refused">ausgelassen: %1$s</string>
+    <string name="icons_proposal_not_installed">hier nicht installiert</string>
+    <string name="icons_none_missing">jede installierte app hat ein symbol im paket</string>
+    <string name="icons_loading">lädt</string>
+    <string name="icons_row">app-symbole</string>
+    <string name="icons_problems">probleme in icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml lässt sich nicht lesen, darüber wird nichts gespeichert, bis es repariert ist</string>
+</resources>

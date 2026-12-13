@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikon</string>
+    <string name="icons_intro">Ganti ikon aplikasi mana pun. Aplikasi yang tidak digambar paket ikon ditampilkan lebih dulu. Perubahan tampil di layar utama, laci aplikasi, strip, dan folder.</string>
+    <string name="icons_search">cari aplikasi</string>
+    <string name="icons_filter_missing">tidak ada di paket (%1$d)</string>
+    <string name="icons_filter_all">semua aplikasi (%1$d)</string>
+    <string name="icons_status_pack">dari paket</string>
+    <string name="icons_status_missing">tidak ada di paket</string>
+    <string name="icons_status_failed">ikon paket tidak bisa dibaca</string>
+    <string name="icons_status_image">gambar kamu</string>
+    <string name="icons_status_other_pack">dari %1$s</string>
+    <string name="icons_image">gambar</string>
+    <string name="icons_pack">paket</string>
+    <string name="icons_reset">atur ulang</string>
+    <string name="icons_bad_image">Itu bukan gambar PNG, JPEG, atau WebP di bawah 2 MB.</string>
+    <string name="icons_pick_pack">pilih dari paket ikon</string>
+    <string name="icons_packs_none">tidak ada paket ikon terpasang</string>
+    <string name="icons_proposals">usulan dari agen (%1$d)</string>
+    <string name="icons_proposal_for">untuk %1$s</string>
+    <string name="icons_proposal_apply">terapkan</string>
+    <string name="icons_proposal_dismiss">abaikan</string>
+    <string name="icons_proposal_refused">dilewati: %1$s</string>
+    <string name="icons_proposal_not_installed">tidak terpasang di sini</string>
+    <string name="icons_none_missing">setiap aplikasi terpasang punya ikon di paket</string>
+    <string name="icons_loading">memuat</string>
+    <string name="icons_row">ikon aplikasi</string>
+    <string name="icons_problems">masalah pada icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml tidak bisa dibaca, jadi tidak ada yang disimpan di atasnya sampai diperbaiki</string>
+</resources>

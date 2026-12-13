@@ -230,4 +230,15 @@
     <string name="style_gamepad_off">خاموش</string>
     <string name="style_gamepad_keys">کلید</string>
     <string name="style_gamepad_hint">در پنجره‌های لینوکس و پایانهٔ داخلی، A کلید Enter، B کلید Esc و دکمه‌های شانه‌ای Page Up و Page Down هستند. دکمهٔ جهت‌نما همیشه کلیدهای جهت‌نما را می‌فرستد. بازی‌هایی که پد را مستقیم می‌خوانند آن را دریافت نمی‌کنند.</string>
+    <string name="style_icons_drawer">نمادهای کشو</string>
+    <string name="style_same">مثل خانه</string>
+    <string name="style_shape">شکل نماد</string>
+    <string name="style_shape_none">هیچ</string>
+    <string name="style_shape_circle">دایره</string>
+    <string name="style_shape_squircle">اسکوئرکل</string>
+    <string name="style_shape_rounded">گوشه‌گرد</string>
+    <string name="style_backplate">پس‌زمینه</string>
+    <string name="style_home_labels">نام‌ها در خانه</string>
+    <string name="style_drawer_labels">نام‌ها در کشو</string>
+    <string name="style_labels_auto">خودکار</string>
 </resources>

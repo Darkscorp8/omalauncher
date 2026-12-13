@@ -42,6 +42,8 @@ enum class SettingsPage {
     AppStore,
     Packages,
 
+    Icons,
+
     Linux,
     Licenses,
     Gestures,
@@ -124,7 +126,15 @@ private fun SettingsPage(
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
-        SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
+        SettingsPage.Style ->
+            StyleScreen(
+                runtime,
+                onDismiss = close,
+                onBrowse = { stack.push(SettingsPage.Themes) },
+                onIcons = { stack.push(SettingsPage.Icons) },
+                onAgent = ::agent,
+            )
+        SettingsPage.Icons -> IconsScreen(runtime, onDismiss = close)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
             PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it })

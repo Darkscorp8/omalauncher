@@ -234,4 +234,15 @@
     <string name="style_gamepad_off">wył.</string>
     <string name="style_gamepad_keys">klawisze</string>
     <string name="style_gamepad_hint">w oknach Linuksa i wbudowanym terminalu A to Enter, B to Escape, a przyciski barkowe to Page Up i Page Down. Krzyżak zawsze wysyła strzałki. Gry czytające pad bezpośrednio go nie dostają.</string>
+    <string name="style_icons_drawer">ikony szuflady</string>
+    <string name="style_same">jak ekran główny</string>
+    <string name="style_shape">kształt ikon</string>
+    <string name="style_shape_none">brak</string>
+    <string name="style_shape_circle">koło</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">zaokrąglony</string>
+    <string name="style_backplate">podkład</string>
+    <string name="style_home_labels">nazwy na ekranie</string>
+    <string name="style_drawer_labels">nazwy w szufladzie</string>
+    <string name="style_labels_auto">auto</string>
 </resources>

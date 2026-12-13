@@ -195,4 +195,15 @@
     <string name="style_gamepad_off">não</string>
     <string name="style_gamepad_keys">teclas</string>
     <string name="style_gamepad_hint">nas janelas Linux e no terminal integrado, A é Enter, B é Esc e os botões de ombro são Page Up e Page Down. O direcional envia setas em qualquer caso. Jogos que leem o controle diretamente não o recebem.</string>
+    <string name="style_icons_drawer">ícones da gaveta</string>
+    <string name="style_same">como na início</string>
+    <string name="style_shape">forma dos ícones</string>
+    <string name="style_shape_none">nenhuma</string>
+    <string name="style_shape_circle">círculo</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">arredondado</string>
+    <string name="style_backplate">fundo</string>
+    <string name="style_home_labels">nomes na início</string>
+    <string name="style_drawer_labels">nomes na gaveta</string>
+    <string name="style_labels_auto">auto</string>
 </resources>

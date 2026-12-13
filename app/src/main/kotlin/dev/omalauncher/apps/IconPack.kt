@@ -12,29 +12,34 @@ import androidx.annotation.WorkerThread
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
-/**
- * Most icon packs (Arcticons, Lawnicons) use the ADW/Nova format: appfilter.xml maps an app's launcher activity to one
- * of the pack's drawables.
- */
 class IconPack private constructor(
     val packageName: String,
     private val res: Resources,
-    private val names: Map<String, String>,
+    private val filter: AppFilter,
 ) {
     fun drawable(
         component: ComponentName,
         densityDpi: Int,
+    ): Drawable? = filter.drawable(component.packageName, component.className)?.let { drawableNamed(it, densityDpi) }
+
+    fun covers(component: ComponentName): Cover = coverOf(filter.drawable(component.packageName, component.className)) { drawableId(it) != 0 }
+
+    fun entries(): List<PackEntry> = filter.entries()
+
+    fun drawableNamed(
+        name: String,
+        densityDpi: Int,
     ): Drawable? {
-        val name = names["${component.packageName}/${component.className}"] ?: names[component.packageName] ?: return null
-        @Suppress("DiscouragedApi") // Packs name their drawables in appfilter.xml; there are no ids to go by.
-        val id = res.getIdentifier(name, "drawable", packageName).takeIf { it != 0 } ?: return null
+        val id = drawableId(name).takeIf { it != 0 } ?: return null
         return runCatching { res.getDrawableForDensity(id, densityDpi, null) }.getOrNull()
     }
+
+    @Suppress("DiscouragedApi") // Packs name their drawables in appfilter.xml; there are no ids to go by.
+    private fun drawableId(name: String) = res.getIdentifier(name, "drawable", packageName)
 
     companion object {
         private const val TAG = "iconpack"
 
-        /** ADW's is the one nearly all packs declare. */
         private val ACTIONS = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME")
 
         fun installed(context: Context): List<Pair<String, String>> {
@@ -61,7 +66,6 @@ class IconPack private constructor(
             val names = HashMap<String, String>()
             try {
                 val parser = appfilter(res, packageName) ?: return null
-                // A compiled one holds the pack's resources until closed.
                 try {
                     readAppfilter(parser, names)
                 } finally {
@@ -71,10 +75,9 @@ class IconPack private constructor(
                 Log.w(TAG, "cannot read $packageName's appfilter.xml", e)
                 return null
             }
-            return IconPack(packageName, res, names)
+            return IconPack(packageName, res, AppFilter(names))
         }
 
-        /** The pack's appfilter.xml: compiled in res/xml, or as plain text in its assets. */
         private fun appfilter(
             res: Resources,
             packageName: String,
@@ -99,7 +102,16 @@ class IconPack private constructor(
             }
         }
 
-        /** appfilter.xml writes a component as `ComponentInfo{pkg/cls}`; the class may start with a dot. */
+        internal fun coverOf(
+            drawable: String?,
+            exists: (String) -> Boolean,
+        ): Cover =
+            when {
+                drawable == null -> Cover.NOT_IN_PACK
+                exists(drawable) -> Cover.COVERED
+                else -> Cover.FAILED
+            }
+
         fun appfilterComponent(value: String): Pair<String, String>? {
             val inner = value.trim().removePrefix("ComponentInfo{").removeSuffix("}")
             val pkg = inner.substringBefore('/', "").trim()
@@ -107,5 +119,44 @@ class IconPack private constructor(
             if (pkg.isEmpty() || cls.isEmpty()) return null
             return pkg to if (cls.startsWith('.')) pkg + cls else cls
         }
+    }
+}
+
+enum class Cover { COVERED, NOT_IN_PACK, FAILED }
+
+data class PackEntry(
+    val packageName: String,
+    val className: String,
+    val drawable: String,
+)
+
+internal class AppFilter(
+    private val names: Map<String, String>,
+) {
+    fun drawable(
+        packageName: String,
+        className: String,
+    ): String? = names["$packageName/$className"] ?: names[packageName]
+
+    fun entries(): List<PackEntry> =
+        names.mapNotNull { (key, drawable) ->
+            val slash = key.indexOf('/')
+            if (slash < 0) null else PackEntry(key.substring(0, slash), key.substring(slash + 1), drawable)
+        }
+}
+
+class IconPacks(
+    private val context: Context,
+) {
+    private val loaded = HashMap<String, IconPack>()
+
+    @WorkerThread
+    @Synchronized
+    fun get(packageName: String): IconPack? =
+        loaded[packageName] ?: IconPack.load(context, packageName)?.also { loaded[packageName] = it }
+
+    @Synchronized
+    fun forget(packageName: String) {
+        loaded.remove(packageName)
     }
 }

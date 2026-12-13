@@ -17,6 +17,10 @@ class IconBudget {
         sizes.remove(key)
     }
 
+    fun clear() {
+        sizes.clear()
+    }
+
     fun evictions(
         limit: Long,
         keep: Set<String>,

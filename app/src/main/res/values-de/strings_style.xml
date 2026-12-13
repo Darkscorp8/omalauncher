@@ -193,4 +193,15 @@
     <string name="style_gamepad_off">aus</string>
     <string name="style_gamepad_keys">tasten</string>
     <string name="style_gamepad_hint">in Linux-Fenstern und dem eingebauten Terminal ist A Enter, B Escape, und die Schultertasten sind Bild auf und Bild ab. Das Steuerkreuz sendet immer Pfeiltasten. Spiele, die den Controller direkt lesen, bekommen ihn nicht.</string>
+    <string name="style_icons_drawer">symbole der app-schublade</string>
+    <string name="style_same">wie start</string>
+    <string name="style_shape">symbolform</string>
+    <string name="style_shape_none">keine</string>
+    <string name="style_shape_circle">kreis</string>
+    <string name="style_shape_squircle">squircle</string>
+    <string name="style_shape_rounded">abgerundet</string>
+    <string name="style_backplate">hintergrundscheibe</string>
+    <string name="style_home_labels">namen auf dem start</string>
+    <string name="style_drawer_labels">namen in der schublade</string>
+    <string name="style_labels_auto">automatisch</string>
 </resources>

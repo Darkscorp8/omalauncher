@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikony</string>
+    <string name="icons_intro">Zmień ikonę dowolnej aplikacji. Najpierw pokazywane są aplikacje, których pakiet ikon nie rysuje. Zmiana widoczna jest na ekranie głównym, w szufladzie, pasku i folderach.</string>
+    <string name="icons_search">szukaj aplikacji</string>
+    <string name="icons_filter_missing">brak w pakiecie (%1$d)</string>
+    <string name="icons_filter_all">wszystkie aplikacje (%1$d)</string>
+    <string name="icons_status_pack">z pakietu</string>
+    <string name="icons_status_missing">brak w pakiecie</string>
+    <string name="icons_status_failed">nie można odczytać ikony z pakietu</string>
+    <string name="icons_status_image">twój obraz</string>
+    <string name="icons_status_other_pack">z %1$s</string>
+    <string name="icons_image">obraz</string>
+    <string name="icons_pack">pakiet</string>
+    <string name="icons_reset">przywróć</string>
+    <string name="icons_bad_image">To nie jest obraz PNG, JPEG ani WebP mniejszy niż 2 MB.</string>
+    <string name="icons_pick_pack">wybierz z pakietu ikon</string>
+    <string name="icons_packs_none">brak zainstalowanego pakietu ikon</string>
+    <string name="icons_proposals">propozycje od agenta (%1$d)</string>
+    <string name="icons_proposal_for">dla %1$s</string>
+    <string name="icons_proposal_apply">zastosuj</string>
+    <string name="icons_proposal_dismiss">odrzuć</string>
+    <string name="icons_proposal_refused">pominięto: %1$s</string>
+    <string name="icons_proposal_not_installed">tu nie zainstalowana</string>
+    <string name="icons_none_missing">każda zainstalowana aplikacja ma ikonę w pakiecie</string>
+    <string name="icons_loading">wczytywanie</string>
+    <string name="icons_row">ikony aplikacji</string>
+    <string name="icons_problems">problemy w icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">nie można odczytać icons/overrides.toml, więc dopóki nie zostanie naprawiony, nic nie zostanie na nim zapisane</string>
+</resources>
