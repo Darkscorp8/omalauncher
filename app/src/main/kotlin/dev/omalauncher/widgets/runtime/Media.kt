@@ -59,6 +59,7 @@ class MediaListener : NotificationListenerService() {
         gone()
         VoipCalls.disconnected(this)
         changes.update { it + 1 }
+        rebindListener(this)
     }
 
     override fun onNotificationPosted(
@@ -103,6 +104,12 @@ class MediaListener : NotificationListenerService() {
     }
 }
 
+internal fun rebindListener(context: Context) {
+    val component = ComponentName(context, MediaListener::class.java)
+    if (!context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component)) return
+    runCatching { NotificationListenerService.requestRebind(component) }.onFailure { Log.w("widgets", "rebind: ${it.message}") }
+}
+
 class Media(
     private val context: Context,
 ) {
@@ -114,9 +121,7 @@ class Media(
     val granted get() = notifications.isNotificationListenerAccessGranted(component)
 
     /** Android may not have bound the listener yet after a start, or may have let it go, though access is granted. */
-    fun reconnect() {
-        runCatching { NotificationListenerService.requestRebind(component) }.onFailure { Log.w("widgets", "rebind: ${it.message}") }
-    }
+    fun reconnect() = rebindListener(context)
 
     private val worker = Dispatchers.Default.limitedParallelism(1)
 

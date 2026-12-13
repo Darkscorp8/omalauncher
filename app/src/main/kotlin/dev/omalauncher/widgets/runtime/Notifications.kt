@@ -35,8 +35,9 @@ class Notifications(
 
     private val labels = AppLabels(context)
 
-    private fun shown(): List<StatusBarNotification> {
-        val listener = MediaListener.connected ?: return emptyList()
+    private val shownButtons = ShownButtons()
+
+    private fun active(listener: MediaListener): List<StatusBarNotification> {
         val all = runCatching { listener.activeNotifications }.getOrNull().orEmpty()
         val hidden = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_GROUP_SUMMARY
         return all.filter { it.notification.flags and hidden == 0 && (title(it) != null || text(it) != null) }.sortedByDescending { it.postTime }
@@ -53,34 +54,39 @@ class Notifications(
     ) = runCatching { sbn.notification.extras.getCharSequence(name) }.getOrNull()?.toString()?.takeIf { it.isNotBlank() }
 
     fun value(): Value {
-        val available = media.granted && MediaListener.connected != null
-        val shown = if (available) shown() else emptyList()
-        val items =
-            shown.take(MAX_ITEMS).map { sbn ->
-                val kind = profile(sbn.user)
-                Obj(
-                    mapOf(
-                        "key" to Str(sbn.key),
-                        "app" to Str(labels[sbn.packageName]),
-                        "package" to Str(sbn.packageName),
-                        "profile" to (kind?.let(::Str) ?: Null),
-                        "icon" to Str("app:" + sbn.packageName + (kind?.let { "@$it" } ?: "")),
-                        "title" to Str(title(sbn).orEmpty()),
-                        "text" to Str(text(sbn).orEmpty()),
-                        "time" to Num(Math.floor(sbn.postTime / 1000.0)),
-                        "clearable" to bool(sbn.isClearable),
-                        "actions" to Lst(actions(sbn).map(::action)),
-                    ),
-                )
-            }
+        val listener = MediaListener.connected
+        val available = media.granted && listener != null
+        val shown = if (listener != null && available) active(listener) else emptyList()
+        shownButtons.show(shown.associate { it.key to actions(it).map(::button) })
+        val items = shown.take(MAX_ITEMS).mapNotNull { sbn -> runCatching { item(sbn) }.getOrNull() }
         return Obj(mapOf("available" to bool(available), "count" to Num(shown.size.toDouble()), "items" to Lst(items)))
+    }
+
+    private fun item(sbn: StatusBarNotification): Value {
+        val kind = profile(sbn.user)
+        return Obj(
+            mapOf(
+                "key" to Str(sbn.key),
+                "app" to Str(labels[sbn.packageName]),
+                "package" to Str(sbn.packageName),
+                "profile" to (kind?.let(::Str) ?: Null),
+                "icon" to Str("app:" + sbn.packageName + (kind?.let { "@$it" } ?: "")),
+                "title" to Str(title(sbn).orEmpty()),
+                "text" to Str(text(sbn).orEmpty()),
+                "time" to Num(Math.floor(sbn.postTime / 1000.0)),
+                "clearable" to bool(sbn.isClearable),
+                "actions" to Lst(actions(sbn).map { action(button(it)) }),
+            ),
+        )
     }
 
     private fun actions(sbn: StatusBarNotification): List<Notification.Action> = sbn.notification.actions.orEmpty().toList()
 
     private fun replies(a: Notification.Action) = a.remoteInputs.orEmpty().any { it.allowFreeFormInput }
 
-    private fun action(a: Notification.Action) = Obj(mapOf("title" to Str(a.title?.toString().orEmpty()), "reply" to bool(replies(a))))
+    private fun button(a: Notification.Action) = ShownButton(a.title?.toString().orEmpty(), replies(a))
+
+    private fun action(b: ShownButton) = Obj(mapOf("title" to Str(b.title), "reply" to bool(b.reply)))
 
     fun updates(): Flow<Value> = MediaListener.changes.map { withContext(worker) { value() } }.distinctUntilChanged()
 
@@ -90,11 +96,12 @@ class Notifications(
         arg: Value?,
     ) {
         val listener = MediaListener.connected
-        if (!media.granted || listener == null) return media.openAccessSettings()
+        if (!media.granted) return media.openAccessSettings()
+        if (listener == null) return media.reconnect()
         if (command == "clear") return listener.cancelAllNotifications()
         if (command == "snoozeAll") {
             val ms = snoozeMs(key?.toDoubleOrNull()) ?: return
-            for (sbn in shown()) if (sbn.isClearable) runCatching { listener.snoozeNotification(sbn.key, ms) }
+            for (sbn in active(listener)) if (sbn.isClearable) runCatching { listener.snoozeNotification(sbn.key, ms) }
             return
         }
         // Android has no unsnooze for apps, but snoozing a snoozed one again replaces its time: a moment, and it's back.
@@ -109,7 +116,10 @@ class Notifications(
             "dismiss" -> listener.cancelNotification(sbn.key)
             "snooze" -> snoozeMs(arg?.num())?.let { if (sbn.isClearable) runCatching { listener.snoozeNotification(sbn.key, it) } }
             "action" -> {
-                val action = arg?.num()?.toInt()?.let { actions(sbn).getOrNull(it) } ?: return
+                val i = arg?.num()?.toInt() ?: return
+                val buttons = actions(sbn)
+                if (!shownButtons.stillAt(sbn.key, i, buttons.map(::button))) return
+                val action = buttons[i]
                 // A reply button pressed bare sends the app no text.
                 if (!replies(action)) send(action.actionIntent)
             }
@@ -156,5 +166,28 @@ class Notifications(
 
     companion object {
         private const val MAX_ITEMS = 50
+    }
+}
+
+internal data class ShownButton(
+    val title: String,
+    val reply: Boolean,
+)
+
+internal class ShownButtons {
+    @Volatile
+    private var lists: Map<String, List<ShownButton>> = emptyMap()
+
+    fun show(buttons: Map<String, List<ShownButton>>) {
+        lists = buttons
+    }
+
+    fun stillAt(
+        key: String,
+        index: Int,
+        now: List<ShownButton>,
+    ): Boolean {
+        val wanted = now.getOrNull(index) ?: return false
+        return lists[key]?.getOrNull(index) == wanted
     }
 }
