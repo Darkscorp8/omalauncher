@@ -81,4 +81,8 @@
     <string name="home_widget_try">einmal testen</string>
     <string name="home_widget_restore">letzte funktionierende version wiederherstellen</string>
     <string name="home_widget_disable">abschalten</string>
+    <string name="home_undo_edit">home-änderung rückgängig machen</string>
+    <string name="home_redo_edit">home-änderung wiederholen</string>
+    <string name="home_lock">home sperren</string>
+    <string name="home_unlock">home entsperren</string>
 </resources>

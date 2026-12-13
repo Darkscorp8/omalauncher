@@ -82,4 +82,8 @@
     <string name="home_widget_try">essayer une fois</string>
     <string name="home_widget_restore">restaurer la dernière version qui marchait</string>
     <string name="home_widget_disable">désactiver</string>
+    <string name="home_undo_edit">annuler la modification de l\'accueil</string>
+    <string name="home_redo_edit">rétablir la modification de l\'accueil</string>
+    <string name="home_lock">verrouiller l\'accueil</string>
+    <string name="home_unlock">déverrouiller l\'accueil</string>
 </resources>

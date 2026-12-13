@@ -1,12 +1,15 @@
 package dev.omalauncher.widgets
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.MainThread
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
+
+enum class HomeMove { DONE, NOTHING, CHANGED, BUSY, UNAVAILABLE, LOCKED }
 
 @MainThread
 class HomeStore(
@@ -27,6 +30,14 @@ class HomeStore(
             table = HomeFile.encode(table, snapshot(Screen.MAIN), Screen.entries.filter { it != Screen.MAIN && layout.has(it) }.associateWith(::snapshot), shortcuts.items.map { it.toAppItem() })
             Toml.write(table, HomeFile.HEADER)
         }
+
+    private val history = HomeHistory(LauncherData.homeHistoryDir(context), LauncherData.widgetsDir(context))
+
+    val lock = HomeLock(LauncherData.homeLockFile(context))
+
+    init {
+        synced.onWritten = ::remember
+    }
 
     val errors get() = synced.errors
 
@@ -53,7 +64,8 @@ class HomeStore(
         if (ready) return
         val text = synced.open()
         ready = true
-        when (val start = source.start) {
+        val start = source.start
+        when (start) {
             HomeAuthority.Start.Fresh -> takeOver()
             is HomeAuthority.Start.Legacy -> {
                 if (start.edited) {
@@ -70,7 +82,11 @@ class HomeStore(
                 synced.setProblems(listOf("$FILE is missing, and home lives in it now: home stays empty and nothing is saved until it is back"))
             }
         }
-        synced.start { read(it, atStart = false) }
+        if (start == HomeAuthority.Start.Current) remember(text.orEmpty())
+        synced.start {
+            read(it, atStart = false)
+            remember(it)
+        }
     }
 
     private fun takeOver() {
@@ -103,6 +119,13 @@ class HomeStore(
             synced.setProblems(listOf("$FILE: no [[page]]; home stays as it is"))
             return
         }
+        if (applyTable(parsed, atStart)) synced.save()
+    }
+
+    private fun applyTable(
+        parsed: Map<String, Any>,
+        atStart: Boolean,
+    ): Boolean {
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
         val gone = apply(decoded.layout, problems)
@@ -113,7 +136,54 @@ class HomeStore(
         }
         if (atStart && gone) problems.removeAll { it.endsWith(MISSING) }
         synced.setProblems(problems)
-        if ((atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
+        return (atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }
+    }
+
+    fun undo(): HomeMove = move(-1)
+
+    fun redo(): HomeMove = move(1)
+
+    private fun move(delta: Int): HomeMove {
+        if (lock.locked) return HomeMove.LOCKED
+        if (!synced.readable) return report(HomeMove.UNAVAILABLE)
+        if (!synced.settle()) return report(HomeMove.BUSY)
+        val onDisk = synced.onDiskText()
+        return when (val step = history.step(delta, onDisk)) {
+            HomeHistory.Step.None -> done(HomeMove.NOTHING)
+            HomeHistory.Step.Changed -> {
+                onDisk?.let(::remember)
+                report(HomeMove.CHANGED)
+            }
+            HomeHistory.Step.Unavailable -> report(HomeMove.UNAVAILABLE)
+            is HomeHistory.Step.To -> {
+                val parsed = runCatching { Toml.parse(step.text) }.getOrNull() ?: return report(HomeMove.UNAVAILABLE)
+                if (!synced.replace(step.text)) return report(HomeMove.BUSY)
+                table = parsed
+                holdingSaves { applyTable(parsed, atStart = false) }
+                history.seek(step.index)
+                done(HomeMove.DONE)
+            }
+        }
+    }
+
+    private fun done(move: HomeMove): HomeMove {
+        synced.drop { it in MOVE_PROBLEMS }
+        return move
+    }
+
+    private fun report(move: HomeMove): HomeMove {
+        when (move) {
+            HomeMove.CHANGED -> synced.report(CHANGED_PROBLEM)
+            HomeMove.BUSY -> synced.report(BUSY_PROBLEM)
+            HomeMove.UNAVAILABLE -> synced.report(UNAVAILABLE_PROBLEM)
+            HomeMove.DONE, HomeMove.NOTHING, HomeMove.LOCKED -> {}
+        }
+        return move
+    }
+
+    private fun remember(text: String) {
+        if (!synced.readable || text.isBlank()) return
+        runCatching { history.record(text) }.onFailure { Log.w(TAG, "can't keep home's history", it) }
     }
 
     private fun snapshot(screen: Screen): HomeLayout = HomeFile.snapshot(layout.columnsOf(screen), engine.itemsByPageOn(screen), { layout.cell(it, screen) }, ::fileKey)
@@ -365,5 +435,10 @@ class HomeStore(
         private const val OWL = "owl:"
         private const val SHORTCUT = "shortcut:"
         private val PREFIXES = listOf(APP, LINUX, OWL, SHORTCUT)
+        private const val TAG = "HomeStore"
+        private const val CHANGED_PROBLEM = "$FILE changed outside the launcher; that version is now the newest revision, so undo steps back from it"
+        private const val BUSY_PROBLEM = "$FILE is being saved; try undo or redo again in a moment"
+        private const val UNAVAILABLE_PROBLEM = "$FILE's history can't be read or its revision is missing; undo and redo are off until it is fixed"
+        private val MOVE_PROBLEMS = setOf(CHANGED_PROBLEM, BUSY_PROBLEM, UNAVAILABLE_PROBLEM)
     }
 }

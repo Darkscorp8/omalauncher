@@ -76,6 +76,7 @@ internal fun PagesScreen(
 ) {
     val engine = runtime.widgets
     val pages = engine.pages
+    val layoutLocked = engine.home.lock.locked
     // One state for good: the handles' gestures outlive compositions.
     var order by remember { mutableStateOf(pages) }
     var dragged by remember { mutableStateOf<Int?>(null) }
@@ -121,6 +122,7 @@ internal fun PagesScreen(
                         lifted = lifted,
                         onAgent = onAgent,
                         onShare = onShare,
+                        locked = layoutLocked,
                         onRemove = { removing = page },
                         modifier =
                                 Modifier
@@ -128,7 +130,7 @@ internal fun PagesScreen(
                                     .graphicsLayer { translationY = if (lifted) offset else 0f }
                                     .onSizeChanged { heights[page] = it.height },
                         handle =
-                            Modifier
+                            if (layoutLocked) Modifier else Modifier
                                 .focusRequester(handleFocus)
                                 .onFocusChanged { if (!it.isFocused && follow == null && grabbed == engine.pages.indexOf(page)) grabbed = null }
                                 .onKeyEvent { e ->
@@ -232,6 +234,7 @@ private fun PageRow(
     lifted: Boolean,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
+    locked: Boolean,
     onRemove: () -> Unit,
     modifier: Modifier,
     handle: Modifier,
@@ -266,7 +269,7 @@ private fun PageRow(
                     BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
                     BracketAction(stringResource(R.string.pages_share), Palette.accent) { onShare(spec) }
                 }
-                BracketAction(stringResource(R.string.pages_remove), Palette.red, onClick = onRemove)
+                if (!locked) BracketAction(stringResource(R.string.pages_remove), Palette.red, onClick = onRemove)
             }
         }
     }

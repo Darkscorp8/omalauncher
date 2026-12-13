@@ -79,4 +79,8 @@
     <string name="home_widget_try">试运行一次</string>
     <string name="home_widget_restore">恢复到最近可用的版本</string>
     <string name="home_widget_disable">停用</string>
+    <string name="home_undo_edit">撤销主屏幕编辑</string>
+    <string name="home_redo_edit">重做主屏幕编辑</string>
+    <string name="home_lock">锁定主屏幕</string>
+    <string name="home_unlock">解锁主屏幕</string>
 </resources>

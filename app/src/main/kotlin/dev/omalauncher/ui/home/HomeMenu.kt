@@ -113,6 +113,22 @@ fun HomeMenu(
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)
         }
+        val lock = engine.home.lock
+        if (!lock.locked) {
+            MenuItem(stringResource(R.string.home_undo_edit)) {
+                state.homeMenuOpen = false
+                engine.home.undo()
+            }
+            MenuItem(stringResource(R.string.home_redo_edit)) {
+                state.homeMenuOpen = false
+                engine.home.redo()
+            }
+        }
+        MenuItem(stringResource(if (lock.locked) R.string.home_unlock else R.string.home_lock)) {
+            state.homeMenuOpen = false
+            state.editing = null
+            lock.set(!lock.locked)
+        }
         Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             ThemeStrip(
                 runtime.themes,

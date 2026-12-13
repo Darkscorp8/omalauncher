@@ -78,4 +78,8 @@
     <string name="home_widget_try">1回試す</string>
     <string name="home_widget_restore">最後に動いた版に戻す</string>
     <string name="home_widget_disable">無効にする</string>
+    <string name="home_undo_edit">ホームの編集を元に戻す</string>
+    <string name="home_redo_edit">ホームの編集をやり直す</string>
+    <string name="home_lock">ホームをロック</string>
+    <string name="home_unlock">ホームのロックを解除</string>
 </resources>

@@ -37,7 +37,7 @@ class RestorePreview internal constructor(
     internal val launcherSections: List<Section>
         get() {
             val used = targets.mapNotNull { (_, t) -> (t as? Target.Launcher)?.section ?: (t as? Target.Prefs)?.section }.toSet()
-            val carried = used.flatMap { s -> s.carries.mapNotNull(BackupSections::byId) }.toSet()
+            val carried = used.flatMap(BackupSections::carriedBy).toSet()
             return BackupSections.all.filter { it in used || it in carried }
         }
 
@@ -130,7 +130,7 @@ class BackupRestore(
         val skipped = ArrayList<String>()
         val sections =
             preview.launcherSections.filter { section ->
-                val blocked = listOfNotNull(section, BackupSections.carrierOf(section)).firstOrNull { it.prefsName?.let(preview.unreadable::contains) == true }
+                val blocked = (listOf(section) + BackupSections.carriersOf(section)).firstOrNull { it.prefsName?.let(preview.unreadable::contains) == true }
                 if (blocked != null) skipped += if (blocked === section) "${section.id}: not readable" else "${section.id}: ${blocked.id} not readable"
                 blocked == null
             }

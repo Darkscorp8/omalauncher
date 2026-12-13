@@ -587,6 +587,13 @@ class WidgetEngine(
         }
     }
 
+    fun stepSource(
+        spec: WidgetSpec,
+        delta: Int,
+    ) {
+        scope.launch(Dispatchers.IO) { recovery.revisions.step(spec.id, spec.file, delta) }
+    }
+
     fun disable(spec: WidgetSpec) {
         recovery.startup.quarantine(spec.file.name)
         changes.trySend(false)

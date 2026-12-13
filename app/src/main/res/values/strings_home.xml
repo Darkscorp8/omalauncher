@@ -108,4 +108,8 @@
     <string name="home_widget_try">try once</string>
     <string name="home_widget_restore">restore last working</string>
     <string name="home_widget_disable">disable</string>
+    <string name="home_undo_edit">undo home edit</string>
+    <string name="home_redo_edit">redo home edit</string>
+    <string name="home_lock">lock home</string>
+    <string name="home_unlock">unlock home</string>
 </resources>

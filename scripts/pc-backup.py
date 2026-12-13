@@ -57,6 +57,8 @@ def section(identifier, kind, paths=(), excepts=(), keys=None):
 
 SECTIONS = [
     section("home-layout", "INCLUDE", ["home"]),
+    section("home-history", "SENSITIVE", ["home-history"]),
+    section("home-lock", "INCLUDE", ["home-lock.json"]),
     section("style", "INCLUDE", ["style"], ["style/defaults.toml"]),
     section("style-defaults", "REBUILDABLE", ["style/defaults.toml"]),
     section("widgets", "INCLUDE", ["widgets"], WIDGET_CACHES),

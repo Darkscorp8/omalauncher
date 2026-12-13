@@ -112,4 +112,8 @@
     <string name="home_widget_try">wypróbuj raz</string>
     <string name="home_widget_restore">przywróć ostatnią działającą wersję</string>
     <string name="home_widget_disable">wyłącz</string>
+    <string name="home_undo_edit">cofnij zmianę ekranu głównego</string>
+    <string name="home_redo_edit">ponów zmianę ekranu głównego</string>
+    <string name="home_lock">zablokuj ekran główny</string>
+    <string name="home_unlock">odblokuj ekran główny</string>
 </resources>

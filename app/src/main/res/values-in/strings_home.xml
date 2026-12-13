@@ -79,4 +79,8 @@
     <string name="home_widget_try">coba sekali</string>
     <string name="home_widget_restore">pulihkan versi terakhir yang berfungsi</string>
     <string name="home_widget_disable">nonaktifkan</string>
+    <string name="home_undo_edit">batalkan edit beranda</string>
+    <string name="home_redo_edit">ulangi edit beranda</string>
+    <string name="home_lock">kunci beranda</string>
+    <string name="home_unlock">buka kunci beranda</string>
 </resources>

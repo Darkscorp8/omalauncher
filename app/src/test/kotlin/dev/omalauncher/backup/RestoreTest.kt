@@ -5,6 +5,7 @@ import dev.omalauncher.theme.Toml
 import dev.omalauncher.widgets.CLASSIC_COLUMNS
 import dev.omalauncher.widgets.HomeAuthority
 import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.HomeHistory
 import dev.omalauncher.widgets.HomeSeed
 import dev.omalauncher.widgets.SavedCopies
 import dev.omalauncher.widgets.HomeStore
@@ -48,10 +49,11 @@ class RestoreTest {
     private val secretWidget = "widget {\n meta { owl: 12 }\n state token = null secret\n Text { text: \"x\" }\n}\n"
     private val managed = "{\"widgets/clock.owl\":\"abc\"}"
     private val launcherIds =
-        listOf("home-layout", "style", "widgets", "widget-values", "themes", "launcher-managed", "prefs-launcher", "prefs-widget-grid", "prefs-shortcuts")
+        listOf("home-layout", "home-history", "style", "widgets", "widget-values", "themes", "launcher-managed", "prefs-launcher", "prefs-widget-grid", "prefs-shortcuts")
     private val newState: Map<String, Any?> =
         mapOf(
             "home-layout" to layout,
+            "home-history" to 0,
             "style" to true,
             "widgets" to clock,
             "widget-values" to "{}",
@@ -64,6 +66,7 @@ class RestoreTest {
     private val oldState: Map<String, Any?> =
         mapOf(
             "home-layout" to oldLayout,
+            "home-history" to 1,
             "style" to false,
             "widgets" to oldClock,
             "widget-values" to "{\"old\":true}",
@@ -85,6 +88,7 @@ class RestoreTest {
         target = tmp.newFolder()
         env = FakeRestoreEnv(target)
         write(target, "home/layout.toml", oldLayout)
+        HomeHistory(File(target, "home-history"), File(target, "widgets")).record(oldLayout)
         write(target, "style/style.toml", "version = 1\n")
         write(target, "widgets/clock.owl", oldClock)
         write(target, "widget-state/clock.json", "{\"old\":true}")
@@ -111,6 +115,7 @@ class RestoreTest {
     private fun state(id: String): Any? =
         when (id) {
             "home-layout" -> text("home/layout.toml")
+            "home-history" -> HomeHistory(File(target, "home-history"), File(target, "widgets")).list.size
             "style" -> text("style/style.toml")?.contains("Hack")
             "widgets" -> text("widgets/clock.owl")
             "widget-values" -> text("widget-state/clock.json")
@@ -643,7 +648,10 @@ class RestoreTest {
         val report = BackupRestore(env).restore(preview)
 
         assertEquals(listOf("launcher"), preview.unreadable)
-        assertEquals(listOf("home-layout: prefs-launcher not readable", "prefs-launcher: not readable"), report.skipped)
+        assertEquals(
+            listOf("home-layout: prefs-launcher not readable", "home-history: prefs-launcher not readable", "prefs-launcher: not readable"),
+            report.skipped,
+        )
         assertTrue(report.applied.toString(), report.applied.isEmpty())
         assertEquals(v2Home, text("home/layout.toml"))
         assertEquals(hashMapOf(HomeAuthority.TOOK_OVER to true), env.stores["launcher"])
@@ -707,6 +715,35 @@ class RestoreTest {
     private fun takenOver(home: String): Map<String, Any> = mapOf(HomeAuthority.TOOK_OVER to true, HomeStore.WRITTEN to sha(home))
 
     private fun unTakenOver(home: String): Map<String, Any> = mapOf(HomeStore.WRITTEN to sha(home))
+
+    @Test
+    fun anEncryptedBackupFromAfterTheHistoryRestoresItWithItsLayout() {
+        val made = File(tmp.root, "made-history")
+        HomeHistory(made, File(tmp.root, "made-widgets")).record(v2Home)
+        val entries = made.listFiles().orEmpty().filter { it.isFile }.map { item("launcher/home-history/${it.name}", it.readText()) }
+        val file = archive(item("launcher/home/layout.toml", v2Home), *entries.toTypedArray(), sections = listOf("home-layout", "home-history"), encrypted = true)
+        blankEnv()
+
+        assertTrue(restore(file, pass()).failed.isEmpty())
+
+        assertEquals(v2Home, text("home/layout.toml"))
+        val restored = HomeHistory(File(target, "home-history"), File(target, "widgets"))
+        assertEquals(HomeHistory(made, File(tmp.root, "made-widgets")).list.map { it.digest }, restored.list.map { it.digest })
+        assertEquals(0, restored.current)
+    }
+
+    @Test
+    fun aBackupFromBeforeTheHistoryReplacesTheHistoryOfAnInstallThatHasOne() {
+        val file = archive(item("launcher/home/layout.toml", v1Home), sections = listOf("home-layout"))
+        blankEnv()
+        HomeHistory(File(target, "home-history"), File(target, "widgets")).record(v2Home)
+        assertEquals(1, HomeHistory(File(target, "home-history"), File(target, "widgets")).list.size)
+
+        assertTrue(restore(file).failed.isEmpty())
+
+        assertEquals(v1Home, text("home/layout.toml"))
+        assertEquals(emptyList<HomeHistory.Entry>(), HomeHistory(File(target, "home-history"), File(target, "widgets")).list)
+    }
 
     private fun homeBackup(
         home: String?,

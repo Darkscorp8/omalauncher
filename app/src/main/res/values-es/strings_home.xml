@@ -83,4 +83,8 @@
     <string name="home_widget_try">probar una vez</string>
     <string name="home_widget_restore">restaurar la última versión que funcionaba</string>
     <string name="home_widget_disable">desactivar</string>
+    <string name="home_undo_edit">deshacer edición de inicio</string>
+    <string name="home_redo_edit">rehacer edición de inicio</string>
+    <string name="home_lock">bloquear inicio</string>
+    <string name="home_unlock">desbloquear inicio</string>
 </resources>

@@ -84,4 +84,8 @@
     <string name="home_widget_try">попробовать один раз</string>
     <string name="home_widget_restore">вернуть последнюю рабочую версию</string>
     <string name="home_widget_disable">отключить</string>
+    <string name="home_undo_edit">отменить правку главного экрана</string>
+    <string name="home_redo_edit">повторить правку главного экрана</string>
+    <string name="home_lock">заблокировать главный экран</string>
+    <string name="home_unlock">разблокировать главный экран</string>
 </resources>

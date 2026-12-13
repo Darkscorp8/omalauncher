@@ -310,8 +310,11 @@ No timings or memory figures are recorded here: they need a device trace.
   Retry, Restore, Disable and Edit. A deleted file is a deletion, not a failure.
 - **Revisions** (`SourceRevisions`). Each successfully compiled source is kept as
   `files/widget-revisions/<file>/<sha256>.owl`, indexed by Versioned JSON, the
-  last 10 kept. Restore re-checks the digest, refuses when the file changed
-  since it was shown, and saves the replaced text as a draft. Backup section
+  last 10 kept, with a cursor at the revision the file holds. `step` (undo and
+  redo) writes the neighbouring revision only when the file still holds the
+  cursor's revision; an edit made after an undo drops the revisions it undid.
+  Restore re-checks the digest, refuses when the file changed since it was
+  shown, and saves the replaced text as a draft. Backup section
   `widget-revisions` (SENSITIVE). `revalidate` runs on each start.
 - **Startup guard** (`StartupGuard`, `files/recovery.json`, device-bound, left
   out of Android backups). The app's uncaught-exception handler counts a

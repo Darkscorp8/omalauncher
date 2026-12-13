@@ -28,6 +28,10 @@ object LauncherData {
 
     fun homeDir(context: Context) = File(context.filesDir, "home")
 
+    fun homeHistoryDir(context: Context) = File(context.filesDir, "home-history")
+
+    fun homeLockFile(context: Context) = File(context.filesDir, "home-lock.json")
+
     /** Keys carry their owner's prefix. */
     fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
 

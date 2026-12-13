@@ -261,6 +261,7 @@ internal fun HomeGrid(
     arrange: Arrange,
     selected: String?,
     locked: Boolean,
+    layoutLocked: Boolean,
     onSelect: (String?) -> Unit,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
@@ -340,6 +341,7 @@ internal fun HomeGrid(
         val current by rememberUpdatedState(Triple(slots, grid to wide, selected))
         // The gesture below outlives recomposition.
         val lockedNow by rememberUpdatedState(locked)
+        val layoutLockedNow by rememberUpdatedState(layoutLocked)
         val doubleTapNow by rememberUpdatedState(onDoubleTap)
         val doubleTapSlop = with(density) { DoubleTapSlop.toPx() }
 
@@ -549,6 +551,7 @@ internal fun HomeGrid(
                             return@awaitEachGesture
                         }
                         val (slots, grids, sel) = current
+                        val editable = !layoutLockedNow
                         val shown = pagesAt(pager.currentPage, slots)
                         val g = gridFor(shown, grids)
                         val side = g.side(start)
@@ -563,7 +566,7 @@ internal fun HomeGrid(
                             doubleTaps.reset()
                             val fg = FolderGeometry(size.width, g.height, g.cellW, g.cellH, g.gap, open.apps.size, this)
                             val hit = open.apps.indices.firstOrNull { fg.app(it).has(start) }
-                            if (open.apps.any { it.key == sel }) {
+                            if (editable && open.apps.any { it.key == sel }) {
                                 if (arrange.bar?.has(start) == true) return@awaitEachGesture
                                 down.consume()
                                 if (hit != null && open.apps[hit].key == sel) {
@@ -584,10 +587,10 @@ internal fun HomeGrid(
                             if (hit == null) {
                                 down.consume()
                                 if (!fg.panel.has(start)) arrange.folder = null
-                                trackUntilUp(down.id)?.let { up -> arrange.naming = fg.header.has(start) && fg.header.has(up) }
+                                trackUntilUp(down.id)?.let { up -> if (editable) arrange.naming = fg.header.has(start) && fg.header.has(up) }
                                 return@awaitEachGesture
                             }
-                            if (!awaitLongPress(down.id, start)) return@awaitEachGesture
+                            if (!editable || !awaitLongPress(down.id, start)) return@awaitEachGesture
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             arrange.holding = true
                             val moved =
@@ -604,7 +607,7 @@ internal fun HomeGrid(
                         val selectedItem = shown.getOrNull(selSide)?.let { p -> placedOn(p, g).firstOrNull { it.first.key == sel } }
                         val selAt = g.local(start, selSide.coerceAtLeast(0))
                         if (selectedItem != null && arrange.bar?.has(selAt) == true) return@awaitEachGesture
-                        if (selectedItem != null) {
+                        if (editable && selectedItem != null) {
                             doubleTaps.reset()
                             down.consume()
                             val (item, cell) = selectedItem
@@ -667,7 +670,7 @@ internal fun HomeGrid(
                             return@awaitEachGesture
                         }
                         doubleTaps.reset()
-                        if (!awaitLongPress(down.id, start)) return@awaitEachGesture
+                        if (!editable || !awaitLongPress(down.id, start)) return@awaitEachGesture
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onSelect(hit.first.key)
                         arrange.holding = true

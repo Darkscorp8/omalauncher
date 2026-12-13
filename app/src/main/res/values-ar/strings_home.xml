@@ -116,4 +116,8 @@
     <string name="home_widget_try">جرّب مرة واحدة</string>
     <string name="home_widget_restore">استعادة آخر نسخة تعمل</string>
     <string name="home_widget_disable">تعطيل</string>
+    <string name="home_undo_edit">التراجع عن تعديل الشاشة الرئيسية</string>
+    <string name="home_redo_edit">إعادة تعديل الشاشة الرئيسية</string>
+    <string name="home_lock">قفل الشاشة الرئيسية</string>
+    <string name="home_unlock">فتح قفل الشاشة الرئيسية</string>
 </resources>

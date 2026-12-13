@@ -82,4 +82,8 @@
     <string name="home_widget_try">prova una volta</string>
     <string name="home_widget_restore">ripristina l\'ultima versione funzionante</string>
     <string name="home_widget_disable">disattiva</string>
+    <string name="home_undo_edit">annulla modifica della home</string>
+    <string name="home_redo_edit">ripeti modifica della home</string>
+    <string name="home_lock">blocca home</string>
+    <string name="home_unlock">sblocca home</string>
 </resources>

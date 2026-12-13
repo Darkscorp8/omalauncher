@@ -37,7 +37,9 @@ object BackupSections {
 
     val all: List<Section> =
         listOf(
-            Section("home-layout", Kind.INCLUDE, Area.HOME, "home"),
+            Section("home-layout", Kind.INCLUDE, Area.HOME, "home", carries = listOf("home-history")),
+            Section("home-history", Kind.SENSITIVE, Area.HOME, "home-history"),
+            Section("home-lock", Kind.INCLUDE, Area.HOME, "home-lock.json"),
             Section("style", Kind.INCLUDE, Area.HOME, "style", except = listOf("style/defaults.toml")),
             Section("style-defaults", Kind.REBUILDABLE, Area.HOME, "style/defaults.toml", copied = true),
             Section("widgets", Kind.INCLUDE, Area.WIDGETS, "widgets", except = widgetCaches),
@@ -89,6 +91,9 @@ object BackupSections {
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }
 
     fun carrierOf(section: Section): Section? = all.firstOrNull { section.id in it.carries }
+    fun carriersOf(section: Section): List<Section> = generateSequence(carrierOf(section)) { carrierOf(it) }.toList()
+
+    fun carriedBy(section: Section): List<Section> = section.carries.mapNotNull { byId(it) }.flatMap { listOf(it) + carriedBy(it) }
 
     fun owner(rel: String): Section? = all.filter { s -> s.paths.any { matches(it, rel) } && s.except.none { matches(it, rel) } }.singleOrNull()
 

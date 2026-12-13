@@ -214,6 +214,7 @@ dependencies {
     // Play's library brings fragment 1.0.0, too old for registerForActivityResult.
     "playImplementation"(libs.androidx.fragment)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     // android.jar only has stubs of org.json.
     testImplementation(libs.org.json)
 }

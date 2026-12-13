@@ -80,4 +80,8 @@
     <string name="home_widget_try">bir kez dene</string>
     <string name="home_widget_restore">son çalışan sürümü geri yükle</string>
     <string name="home_widget_disable">devre dışı bırak</string>
+    <string name="home_undo_edit">ana ekran düzenlemesini geri al</string>
+    <string name="home_redo_edit">ana ekran düzenlemesini yinele</string>
+    <string name="home_lock">ana ekranı kilitle</string>
+    <string name="home_unlock">ana ekranın kilidini aç</string>
 </resources>

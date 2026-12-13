@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.coroutines.CoroutineContext
 
 /** Never writes over an edit it hasn't read, or over a file that didn't parse. */
 @MainThread
@@ -25,6 +26,8 @@ class SyncedFile(
     val file: File,
     private val errorsFile: File,
     private val what: String,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    private val io: CoroutineContext = Dispatchers.IO,
     private val render: () -> String,
 ) {
     private val tag = file.name
@@ -46,12 +49,13 @@ class SyncedFile(
 
     @Volatile private var external = 0
 
+    @Volatile private var requests = 0L
+
     /** Whether the file parsed when last read. Until it does, nothing is saved over it: it holds the user's work. */
     var readable = true
 
     var onWritten: (String) -> Unit = {}
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val writing = Mutex()
     private var saving: Job? = null
     private var watching: Job? = null
@@ -104,35 +108,67 @@ class SyncedFile(
 
     val exists get() = file.isFile
 
+    fun onDiskText(): String? = runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull()
+
     fun save() {
         saving?.cancel()
         if (!readable) return
         val since = external
+        val request = ++requests
         saving =
             scope.launch {
                 delay(SAVE_DELAY_MS)
                 val text = render()
-                synchronized(ours) {
-                    ours += text
-                    while (ours.size > MAX_OURS) ours.removeFirst()
-                }
-                withContext(Dispatchers.IO + NonCancellable) {
+                withContext(io + NonCancellable) {
                     writing.withLock {
-                        val there = runCatching { file.takeIf { it.isFile }?.readText() ?: "" }.getOrNull()?.trimEnd()
-                        if (since != external || there != onDisk) {
-                            synchronized(ours) { ours.remove(text) }
-                            return@withLock
-                        }
-                        runCatching {
-                            file.parentFile?.mkdirs()
-                            AtomicFiles.write(file, text.toByteArray())
-                        }.onSuccess {
-                            onDisk = text.trimEnd()
-                            onWritten(text)
-                        }.onFailure { Log.w(tag, "can't save $what", it) }
+                        if (request != requests || since != external || !unchangedOnDisk()) return@withLock
+                        if (writeNow(text)) onWritten(text)
                     }
                 }
             }
+    }
+
+    fun settle(): Boolean {
+        val pending = saving
+        if (pending == null || !pending.isActive) return true
+        if (!writing.tryLock()) return false
+        try {
+            if (!unchangedOnDisk()) return false
+            pending.cancel()
+            val text = render()
+            requests++
+            if (writeNow(text)) onWritten(text)
+            return true
+        } finally {
+            writing.unlock()
+        }
+    }
+
+    fun replace(text: String): Boolean {
+        if (!writing.tryLock()) return false
+        try {
+            if (!unchangedOnDisk()) return false
+            saving?.cancel()
+            requests++
+            return writeNow(text)
+        } finally {
+            writing.unlock()
+        }
+    }
+
+    private fun unchangedOnDisk() = (onDiskText() ?: "").trimEnd() == onDisk
+
+    private fun writeNow(text: String): Boolean {
+        synchronized(ours) {
+            ours += text
+            while (ours.size > MAX_OURS) ours.removeFirst()
+        }
+        return runCatching {
+            file.parentFile?.mkdirs()
+            AtomicFiles.write(file, text.toByteArray())
+        }.onSuccess { onDisk = text.trimEnd() }
+            .onFailure { Log.w(tag, "can't save $what", it) }
+            .isSuccess
     }
 
     fun setProblems(all: List<String>) {
@@ -154,7 +190,7 @@ class SyncedFile(
         val all = problems + reported
         if (all == errors) return
         errors = all
-        scope.launch(Dispatchers.IO) {
+        scope.launch(io) {
             writing.withLock {
                 runCatching { if (all.isEmpty()) errorsFile.delete() else AtomicFiles.write(errorsFile, (all.joinToString("\n") + "\n").toByteArray()) }
                     .onFailure { Log.w(tag, "can't write the errors of $what", it) }

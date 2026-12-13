@@ -108,4 +108,8 @@
     <string name="home_widget_try">یک بار امتحان</string>
     <string name="home_widget_restore">بازگردانی آخرین نسخه کارا</string>
     <string name="home_widget_disable">غیرفعال کردن</string>
+    <string name="home_undo_edit">بازگرداندن ویرایش خانه</string>
+    <string name="home_redo_edit">انجام دوباره ویرایش خانه</string>
+    <string name="home_lock">قفل کردن خانه</string>
+    <string name="home_unlock">باز کردن قفل خانه</string>
 </resources>
