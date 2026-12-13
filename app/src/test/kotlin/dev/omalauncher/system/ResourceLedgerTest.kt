@@ -1,6 +1,7 @@
 package dev.omalauncher.system
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
@@ -122,6 +123,58 @@ class ResourceLedgerTest {
         assertEquals(0, ledger.snapshot().overdueCount)
         producer.close()
         assertEquals(0, ledger.snapshot().open[ResourceKind.STREAM_PROCESS])
+    }
+
+    @Test fun aRetiredOwnerOpensNoLease() {
+        val owner = ledger.owner("stopped")
+        ledger.retire(owner)
+        assertThrows(RetiredOwnerException::class.java) { ledger.open(ResourceKind.SOURCE, owner) }
+        val s = ledger.snapshot()
+        assertEquals(0, s.open[ResourceKind.SOURCE])
+        assertEquals(0L, s.acquired)
+        assertEquals(0, s.overdueCount)
+    }
+
+    @Test fun anOldGenerationOpensNothingAndItsReplacementStillOpens() {
+        val old = ledger.owner("w")
+        val replacement = ledger.owner("w")
+        ledger.retire(old)
+        assertThrows(RetiredOwnerException::class.java) { ledger.open(ResourceKind.SOURCE, old) }
+        val current = ledger.open(ResourceKind.SOURCE, replacement)
+        assertEquals(mapOf(replacement to 1), ledger.snapshot().owners)
+        assertEquals(1L, ledger.snapshot().acquired)
+        current.close()
+    }
+
+    @Test fun retiringAReplacementRefusesTheOlderGenerationToo() {
+        val old = ledger.owner("w")
+        val replacement = ledger.owner("w")
+        ledger.retire(replacement)
+        ledger.retire(old)
+        assertThrows(RetiredOwnerException::class.java) { ledger.open(ResourceKind.SOURCE, old) }
+        assertThrows(RetiredOwnerException::class.java) { ledger.open(ResourceKind.SOURCE, replacement) }
+        assertEquals(0L, ledger.snapshot().acquired)
+    }
+
+    @Test fun aRetiredOwnerLeavesAnotherSessionAndTheSharedProducerOpen() {
+        val shared = ledger.open(ResourceKind.STREAM_PROCESS, Owner.SHARED)
+        shared.claimants(2)
+        val stopped = ledger.owner("widget")
+        val widgetSource = ledger.open(ResourceKind.SOURCE, stopped)
+        val session = ledger.owner("terminal-session")
+        val terminal = ledger.open(ResourceKind.TERMINAL, session)
+        ledger.retire(stopped)
+        now += sec(60)
+        val s = ledger.snapshot()
+        assertEquals(listOf(Producer(ResourceKind.STREAM_PROCESS, Owner.SHARED, 2)), s.shared)
+        assertEquals(mapOf(session to 1), s.owners - Owner.SHARED - stopped)
+        assertEquals(listOf(stopped), s.overdue.map { it.owner })
+        val another = ledger.open(ResourceKind.TERMINAL, session)
+        another.close()
+        terminal.close()
+        widgetSource.close()
+        shared.close()
+        assertEquals(0, ledger.snapshot().open.values.sum())
     }
 
     @Test fun overdueExamplesAreBounded() {

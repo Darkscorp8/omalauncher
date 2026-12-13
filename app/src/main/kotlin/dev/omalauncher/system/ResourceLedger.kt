@@ -1,5 +1,6 @@
 package dev.omalauncher.system
 
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -12,6 +13,10 @@ data class Owner(
         val SHARED = Owner("shared", 0)
     }
 }
+
+class RetiredOwnerException(
+    owner: Owner,
+) : CancellationException("${owner.id} was stopped; its resources are not opened again")
 
 enum class ResourceKind(
     val grace: Duration,
@@ -56,6 +61,7 @@ class ResourceLedger(
     }
 
     private val records = HashMap<Long, Record>()
+    private val retired = HashMap<String, Long>()
     private val generations = AtomicLong()
     private var nextId = 0L
     private var acquired = 0L
@@ -69,6 +75,7 @@ class ResourceLedger(
     ): Lease {
         val id =
             synchronized(this) {
+                if (retiredAt(owner)) throw RetiredOwnerException(owner)
                 val id = nextId++
                 records[id] = Record(kind, owner)
                 acquired++
@@ -79,6 +86,7 @@ class ResourceLedger(
 
     fun retire(owner: Owner) {
         synchronized(this) {
+            retired.merge(owner.id, owner.generation) { a, b -> maxOf(a, b) }
             val now = clock()
             records.values.filter { it.owner == owner }.forEach { it.unclaim(now) }
         }
@@ -133,6 +141,8 @@ class ResourceLedger(
             records[id]?.owner = to
         }
     }
+
+    private fun retiredAt(owner: Owner) = retired[owner.id]?.let { owner.generation <= it } == true
 
     private fun Record.unclaim(now: Long) {
         claimants = 0

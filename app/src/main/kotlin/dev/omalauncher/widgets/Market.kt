@@ -27,6 +27,7 @@ import dev.omalauncher.upgrade.strings
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -58,6 +59,18 @@ internal fun renameInstalledFile(
     }
     return changed
 }
+
+internal enum class InstallEnding { PUBLISHED, CANCELLED, FAILED }
+
+internal fun installEnding(
+    committed: Boolean,
+    cancelled: Boolean,
+): InstallEnding =
+    when {
+        committed -> InstallEnding.PUBLISHED
+        cancelled -> InstallEnding.CANCELLED
+        else -> InstallEnding.FAILED
+    }
 
 class Market(
     private val engine: WidgetEngine,
@@ -223,7 +236,8 @@ class Market(
         which: (Boolean) -> Boolean,
     ): StoreMessage? {
         busy[e.id] = status
-        var committed = false
+        var published: Published? = null
+        var cancelled = false
         val before = HashMap<String, WidgetEngine.Placement>()
         try {
             val names = pageFiles(e)
@@ -249,25 +263,41 @@ class Market(
                         picked.map { n -> edit(File(engine.dir, names[n]), bytes.getValue(n)) } +
                             edit(records.file, recordsText.toByteArray()) +
                             edit(engine.home.layoutFile, layoutText.toByteArray())
-                    engine.transactions.commit(edits, ::problems)
+                    engine.transactions.commit(edits, ::problems).also {
+                        if (it is ConfigTransaction.Outcome.Committed) published = Published(entry, layoutText)
+                    }
                 }
             return when (outcome) {
-                is ConfigTransaction.Outcome.Committed -> {
-                    committed = true
-                    installed[e.id] = entry
-                    engine.home.adopt(layoutText)
-                    null
-                }
+                is ConfigTransaction.Outcome.Committed -> null
                 is ConfigTransaction.Outcome.Refused -> StoreMessage(R.string.store_install_failed, outcome.reasons.joinToString("; "))
                 is ConfigTransaction.Outcome.Reverted -> StoreMessage(R.string.store_install_failed, outcome.reasons.joinToString("; "))
             }
+        } catch (x: CancellationException) {
+            cancelled = true
+            if (installEnding(committed = published != null, cancelled = cancelled) != InstallEnding.PUBLISHED) throw x
+            return null
         } catch (x: Exception) {
             return StoreMessage(R.string.store_install_failed, x.message ?: x.toString())
         } finally {
-            if (!committed && before.isNotEmpty()) engine.home.holdingSaves { before.forEach { (name, was) -> engine.restorePlacement(name, was) } }
+            when (installEnding(committed = published != null, cancelled = cancelled)) {
+                InstallEnding.PUBLISHED ->
+                    published?.let { done ->
+                        installed[e.id] = done.entry
+                        engine.home.adopt(done.layoutText)
+                    }
+                InstallEnding.CANCELLED, InstallEnding.FAILED ->
+                    if (before.isNotEmpty()) {
+                        engine.home.holdingSaves { before.forEach { (name, was) -> engine.restorePlacement(name, was) } }
+                    }
+            }
             busy.remove(e.id)
         }
     }
+
+    private class Published(
+        val entry: Installed,
+        val layoutText: String,
+    )
 
     private fun place(
         names: List<String>,

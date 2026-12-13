@@ -3,13 +3,16 @@ package dev.omalauncher.linux
 import dev.omalauncher.system.Admission
 import dev.omalauncher.system.AdmissionStats
 import dev.omalauncher.system.WorkPriority
+import dev.omalauncher.system.blockingIo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.Writer
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What a guest command printed, kept apart, and how it exited (124: timed out). */
 data class ShellResult(
@@ -20,10 +23,14 @@ data class ShellResult(
     val timedOut get() = code == 124
 }
 
-class GuestShell(
-    private val proot: Proot,
+class GuestShell internal constructor(
+    private val start: () -> Process,
+    private val kill: (Process) -> Unit,
 ) {
+    constructor(proot: Proot) : this({ proot.process("exec bash --noprofile --norc").start() }, ::killTree)
+
     private val mutex = Mutex()
+    private val lock = Any()
     private var process: Process? = null
     private var stdin: Writer? = null
     private var stdout: BufferedReader? = null
@@ -37,22 +44,32 @@ class GuestShell(
         command: String,
         timeoutSeconds: Int = 10,
         retry: Boolean = true,
+        interruptible: Boolean = true,
     ): ShellResult =
         mutex.withLock {
-            withContext(Dispatchers.IO) {
-                runCatching { exec(command, timeoutSeconds) }.getOrElse {
+            val aborted = AtomicBoolean(false)
+            val attempt = {
+                try {
+                    exec(command, timeoutSeconds, aborted)
+                } catch (e: Exception) {
                     stop()
-                    if (!retry) throw it
-                    exec(command, timeoutSeconds)
+                    if (!retry || aborted.get()) throw e
+                    exec(command, timeoutSeconds, aborted)
                 }
+            }
+            if (interruptible) {
+                blockingIo(abort = { aborted.set(true); stop() }, block = attempt)
+            } else {
+                withContext(Dispatchers.IO) { attempt() }
             }
         }
 
     private fun exec(
         command: String,
         timeoutSeconds: Int,
+        aborted: AtomicBoolean,
     ): ShellResult {
-        ensureStarted()
+        ensureStarted(aborted)
         val marker = "__omarchy_done_${counter++}__"
         val quoted = shellQuote(command)
         // stdin is this shell's command pipe, so commands get /dev/null instead of eating the next command.
@@ -88,31 +105,36 @@ class GuestShell(
 
     private fun readLine() = stdout!!.readLine() ?: error("guest shell exited")
 
-    private fun ensureStarted() {
-        if (process?.isAlive == true) return
-        val p = proot.process("exec bash --noprofile --norc").start()
-        process = p
-        stdin = p.outputStream.bufferedWriter()
-        stdout = p.inputStream.bufferedReader()
-        stdin!!.apply {
-            write("__err=/tmp/.guest-shell-err-\$\$\n")
-            flush()
+    private fun ensureStarted(aborted: AtomicBoolean) {
+        synchronized(lock) {
+            if (aborted.get()) throw IOException("the command was cancelled before its shell started")
+            if (process?.isAlive == true) return
+            val p = start()
+            process = p
+            stdin = p.outputStream.bufferedWriter()
+            stdout = p.inputStream.bufferedReader()
+            stdin!!.apply {
+                write("__err=/tmp/.guest-shell-err-\$\$\n")
+                flush()
+            }
         }
     }
 
     private fun stop() {
-        process?.let(::killTree)
-        process = null
+        val p = synchronized(lock) { process.also { process = null } } ?: return
+        kill(p)
     }
 }
 
 private const val MAX_OUT = 4 shl 20
 
-class ShellPool(
-    proot: Proot,
+class ShellPool internal constructor(
     size: Int,
     reserved: Int,
+    newShell: () -> GuestShell,
 ) {
+    constructor(proot: Proot, size: Int, reserved: Int) : this(size, reserved, { GuestShell(proot) })
+
     private val admission =
         Admission(
             name = "guest-commands",
@@ -121,7 +143,7 @@ class ShellPool(
             maxDeferred = MAX_DEFERRED_COMMANDS,
             agingNanos = AGING_NANOS,
         )
-    private val idle = Channel<GuestShell>(size).apply { repeat(size) { trySend(GuestShell(proot)) } }
+    private val idle = Channel<GuestShell>(size).apply { repeat(size) { trySend(newShell()) } }
 
     fun stats(): AdmissionStats = admission.stats()
 

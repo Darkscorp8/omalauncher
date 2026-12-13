@@ -52,6 +52,10 @@ import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.resume
 import kotlin.concurrent.thread
 import java.util.concurrent.atomic.AtomicReference
+import java.net.HttpURLConnection
+import dev.omalauncher.system.blockingIo
+import dev.omalauncher.system.SharedRequests
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -61,7 +65,6 @@ import dev.omalauncher.net.openHttp
 import dev.omalauncher.net.pin
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.readUpTo
-import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.widgets.lang.Builtins
 import dev.omalauncher.widgets.lang.KeyNames
 import dev.omalauncher.widgets.lang.MAX_TEXT
@@ -111,9 +114,7 @@ import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
 import dev.omalauncher.widgets.runtime.watchFile
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -127,8 +128,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -156,9 +155,6 @@ private const val STRIP_APPS = 20
 private const val MAX_OFFERED = 64
 
 private const val MAX_FILE_BYTES = 8 shl 20
-private const val FILE_FRESH_MS = 24 * 3600_000L
-private const val FILE_RETRY_MS = 60_000L
-private const val FILE_CACHE_BYTES = 64L shl 20
 private const val NOTIFY_CHANNEL = "widgets"
 
 class WidgetServices(
@@ -191,21 +187,15 @@ class WidgetServices(
     /** View haptics follow the user's touch feedback setting and need no permission. */
     var view: View? = null
 
-    private val recent = HashMap<String, Pair<Long, Deferred<ShellResult>>>()
+    private val commands =
+        SharedRequests<String, ShellResult>(scope, windowMillis = 1000, now = SystemClock::elapsedRealtime, context = Dispatchers.IO)
 
     override suspend fun cmd(
         command: String,
         timeoutSeconds: Int,
     ): ShellResult {
-        val now = SystemClock.elapsedRealtime()
         val priority = currentWorkPriority()
-        val job =
-            synchronized(recent) {
-                if (recent.size > 64) recent.entries.removeAll { now - it.value.first > 1000 }
-                recent[command]?.takeIf { now - it.first < 1000 }?.second
-                    ?: scope.async(Dispatchers.IO) { shells.run(command, priority, timeoutSeconds) }.also { recent[command] = now to it }
-            }
-        return job.await()
+        return commands.run(command) { shells.run(command, priority, timeoutSeconds) }
     }
 
     override suspend fun stream(
@@ -677,7 +667,7 @@ class WidgetServices(
         done: (ShellResult?) -> Unit,
     ) {
         // Never retried: a shell dying mid-command must not run a side effect twice.
-        scope.launch { done(runCatching { actionShell.run(command, 30, retry = false) }.getOrNull()) }
+        scope.launch { done(runCatching { actionShell.run(command, 30, retry = false, interruptible = false) }.getOrNull()) }
     }
 
     override suspend fun http(
@@ -687,13 +677,15 @@ class WidgetServices(
         body: ByteArray?,
         method: String,
         pin: String?,
-    ): ShellResult =
-        withContext(Dispatchers.IO) {
-            if (!url.startsWith("https://") && !url.startsWith("http://")) return@withContext ShellResult("", "not an http(s) URL: $url", -1)
+    ): ShellResult {
+        val current = AtomicReference<HttpURLConnection?>()
+        val aborted = AtomicBoolean(false)
+        fun request(): ShellResult {
+            if (!url.startsWith("https://") && !url.startsWith("http://")) return ShellResult("", "not an http(s) URL: $url", -1)
             val pinned =
                 pin?.let {
-                    if (!url.startsWith("https://")) return@withContext ShellResult("", "pin: needs an https:// URL: $url", -1)
-                    Pins.normalize(it) ?: return@withContext ShellResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1)
+                    if (!url.startsWith("https://")) return ShellResult("", "pin: needs an https:// URL: $url", -1)
+                    Pins.normalize(it) ?: return ShellResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1)
                 }
             try {
                 var target = URL(url)
@@ -703,7 +695,9 @@ class WidgetServices(
                 // secret) along to whatever server a redirect names: they go only to the server the widget wrote out.
                 repeat(MAX_REDIRECTS + 1) {
                     val connection = openHttp(target.toString(), timeoutSeconds * 1000, timeoutSeconds * 1000)
+                    current.set(connection)
                     try {
+                        if (aborted.get()) throw IOException("the request was cancelled")
                         connection.instanceFollowRedirects = false
                         if (pinned != null) (connection as HttpsURLConnection).pin(pinned)
                         connection.setRequestProperty("User-Agent", "omalauncher-widgets")
@@ -719,7 +713,7 @@ class WidgetServices(
                         val location = connection.getHeaderField("Location")
                         if (code in REDIRECTS && location != null) {
                             // The pin is for this one server; wherever else it points isn't known to be it.
-                            if (pinned != null) return@withContext ShellResult("", "a pinned request was redirected (to $location), not followed", -1)
+                            if (pinned != null) return ShellResult("", "a pinned request was redirected (to $location), not followed", -1)
                             val next = redirect(code, target, URL(target, location), sendMethod, sendBody)
                             target = next.url
                             sendMethod = next.method
@@ -728,22 +722,31 @@ class WidgetServices(
                         }
                         val stream = if (code >= 400) connection.errorStream else connection.inputStream
                         val bytes = stream?.use { it.readUpTo(MAX_HTTP_BYTES + 1) } ?: ByteArray(0)
-                        if (bytes.size > MAX_HTTP_BYTES) return@withContext ShellResult("", HTTP_TOO_BIG, -1)
+                        if (bytes.size > MAX_HTTP_BYTES) return ShellResult("", HTTP_TOO_BIG, -1)
                         val text = String(bytes, Charsets.UTF_8)
-                        return@withContext if (code in 200..299) ShellResult(text.trimEnd(), "", code) else ShellResult(text.trimEnd(), connection.responseMessage.orEmpty(), code)
+                        return if (code in 200..299) ShellResult(text.trimEnd(), "", code) else ShellResult(text.trimEnd(), connection.responseMessage.orEmpty(), code)
                     } finally {
                         connection.disconnect()
                     }
                 }
-                ShellResult("", "too many redirects", -1)
+                return ShellResult("", "too many redirects", -1)
             } catch (e: IOException) {
-                ShellResult("", listOfNotNull(e.message ?: e.toString(), LocalNetwork.hint(context, url)).joinToString("; "), -1)
+                if (aborted.get()) throw e
+                return ShellResult("", listOfNotNull(e.message ?: e.toString(), LocalNetwork.hint(context, url)).joinToString("; "), -1)
             } catch (e: IllegalArgumentException) {
                 // A header Android won't send: an empty name, a line break or a control character in one.
-                ShellResult("", "a header can't be sent: ${e.message ?: e}", -1)
+                return ShellResult("", "a header can't be sent: ${e.message ?: e}", -1)
             }
         }
-
+        return if (body == null) {
+            blockingIo(abort = {
+                aborted.set(true)
+                current.get()?.disconnect()
+            }) { request() }
+        } else {
+            withContext(Dispatchers.IO) { request() }
+        }
+    }
 
     override suspend fun webSocket(
         url: String,
@@ -808,54 +811,34 @@ class WidgetServices(
 
     override fun unseal(sealed: ByteArray) = SecretBox.unseal(sealed)
 
-    private val fileCache by lazy { File(context.cacheDir, "owl-files") }
-
-    private val fileLocks = ConcurrentHashMap<String, Mutex>()
-
-    private val fileFailed = ConcurrentHashMap<String, Long>()
-
-    override suspend fun remoteFile(url: String): File? {
-        if (!url.startsWith("https://")) return null
-        return fileLocks.getOrPut(url) { Mutex() }.withLock {
-            withContext(Dispatchers.IO) {
-                val file = File(fileCache, sha256Hex(url.toByteArray()))
-                val kept = file.takeIf { it.isFile }
-                if (kept != null && System.currentTimeMillis() - kept.lastModified() < FILE_FRESH_MS) return@withContext kept
-                val failed = fileFailed[url]
-                if (failed != null && SystemClock.elapsedRealtime() - failed < FILE_RETRY_MS) return@withContext kept
-                val bytes = runCatching { download(url) }.getOrNull()
-                if (bytes == null) {
-                    fileFailed[url] = SystemClock.elapsedRealtime()
-                    return@withContext kept
-                }
-                fileFailed.remove(url)
-                runCatching {
-                    AtomicFiles.write(file, bytes)
-                    pruneFiles()
-                    file
-                }.getOrNull()
-            }
-        }
+    private val remoteFiles by lazy {
+        RemoteFiles(
+            dir = File(context.cacheDir, "owl-files"),
+            wallMillis = System::currentTimeMillis,
+            monotonicMillis = SystemClock::elapsedRealtime,
+            fetch = ::fetchFile,
+        )
     }
 
-    private fun download(url: String): ByteArray? {
-        val connection = openHttp(url, readTimeout = 20_000)
+    override suspend fun remoteFile(url: String): File? = if (url.startsWith("https://")) remoteFiles.get(url) else null
+
+    private suspend fun fetchFile(url: String): ByteArray? =
+        try {
+            val connection = openHttp(url, readTimeout = 20_000)
+            blockingIo(abort = connection::disconnect) { download(connection) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+
+    private fun download(connection: HttpURLConnection): ByteArray? {
         try {
             connection.setRequestProperty("User-Agent", "omalauncher-widgets")
             if (connection.responseCode !in 200..299) return null
             return connection.inputStream.use { it.readUpTo(MAX_FILE_BYTES + 1) }.takeIf { it.size <= MAX_FILE_BYTES }
         } finally {
             connection.disconnect()
-        }
-    }
-
-    private fun pruneFiles() {
-        val files = fileCache.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() } ?: return
-        var total = files.sumOf { it.length() }
-        for (f in files) {
-            if (total <= FILE_CACHE_BYTES) break
-            total -= f.length()
-            f.delete()
         }
     }
 

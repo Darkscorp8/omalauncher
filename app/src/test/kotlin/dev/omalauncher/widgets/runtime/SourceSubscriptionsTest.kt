@@ -43,6 +43,30 @@ class SourceSubscriptionsTest {
             assertEquals(0, s.overdueCount)
         }
 
+    @Test fun aStoppedInstanceOpensNoSubscriptionWhenItsSourcesStartAgain() =
+        within {
+            val ledger = ResourceLedger()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val pump = scope.launch { while (isActive) { Snapshot.sendApplyNotifications(); delay(5) } }
+            val widget = WidgetInstance(program, NoServices(), { }, resources = ledger, owner = ledger.owner("clock"))
+            try {
+                widget.start(scope, DueTimer(scope), active = { true }, refreshing = { true })
+                eventually { ledger.snapshot().open.getValue(ResourceKind.SOURCE) == 2 }
+                widget.stop()
+                eventually { ledger.snapshot().open.getValue(ResourceKind.SOURCE) == 0 }
+                val acquired = ledger.snapshot().acquired
+                widget.start(scope, DueTimer(scope), active = { true }, refreshing = { true })
+                delay(200)
+                val s = ledger.snapshot()
+                assertEquals(acquired, s.acquired)
+                assertEquals(0, s.open.getValue(ResourceKind.SOURCE))
+                assertEquals(0, s.overdueCount)
+            } finally {
+                pump.cancel()
+                scope.cancel()
+            }
+        }
+
     private val TEST_MS = 20_000L
 
     private suspend fun eventually(check: () -> Boolean) =
