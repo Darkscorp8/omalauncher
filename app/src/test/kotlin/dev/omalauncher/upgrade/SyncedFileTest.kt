@@ -62,4 +62,31 @@ class SyncedFileTest {
             advanceUntilIdle()
             assertEquals(listOf("first", "second", "third"), writes)
         }
+
+    @Test
+    fun aPublishedTextIsAdoptedSoTheNextSaveWritesOver() =
+        runTest {
+            val s = synced()
+            s.create()
+            s.file.writeText("published by a transaction")
+            s.adopt("published by a transaction")
+            shown = "after"
+            s.save()
+            advanceUntilIdle()
+            assertEquals(listOf("first", "after"), writes)
+            assertEquals("after", s.file.readText())
+        }
+
+    @Test
+    fun aPublishedTextNotAdoptedLeavesTheSaveAsAnEditToKeep() =
+        runTest {
+            val s = synced()
+            s.create()
+            s.file.writeText("published by a transaction")
+            shown = "after"
+            s.save()
+            advanceUntilIdle()
+            assertEquals(listOf("first"), writes)
+            assertEquals("published by a transaction", s.file.readText())
+        }
 }

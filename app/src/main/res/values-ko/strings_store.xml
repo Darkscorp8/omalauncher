@@ -256,4 +256,6 @@
     <string name="store_panel_not_now">나중에</string>
     <string name="store_panel_on">✓ %1$s(으)로 열림</string>
     <string name="store_panel_pick">동작 선택</string>
+    <string name="store_home_unsaved">홈 레이아웃을 저장할 수 없어 아무것도 설치되지 않았습니다. 먼저 레이아웃을 고치세요</string>
+    <string name="store_home_busy">홈을 저장하는 중입니다. 잠시 후 다시 설치하세요</string>
 </resources>

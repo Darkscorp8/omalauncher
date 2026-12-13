@@ -86,6 +86,7 @@ object BackupSections {
             Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
+            Section("config-transaction", Kind.TRANSIENT, Area.WIDGETS, "config-transaction"),
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }

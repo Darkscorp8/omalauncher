@@ -215,4 +215,6 @@
     <string name="store_panel_not_now">не сейчас</string>
     <string name="store_panel_on">✓ открывается: %1$s</string>
     <string name="store_panel_pick">выбрать жест</string>
+    <string name="store_home_unsaved">макет главного экрана не сохраняется, поэтому ничего не установлено; сначала исправь макет</string>
+    <string name="store_home_busy">главный экран сохраняется; попробуй установить ещё раз чуть позже</string>
 </resources>

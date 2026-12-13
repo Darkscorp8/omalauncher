@@ -284,6 +284,15 @@ class WidgetLayout(
         cellsOf.getValue(screen).remove(name)
     }
 
+    fun forgetPage(
+        name: String,
+        screen: Screen = this.screen,
+    ) {
+        pagesOf.getValue(screen).remove(name)
+        pageStamp++
+        save()
+    }
+
     fun remove(name: String) {
         for (c in cellsOf.values) c.remove(name)
         for (p in pagesOf.values) p.remove(name)

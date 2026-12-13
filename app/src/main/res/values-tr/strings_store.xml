@@ -201,4 +201,6 @@
     <string name="store_panel_not_now">şimdi değil</string>
     <string name="store_panel_on">✓ açılış: %1$s</string>
     <string name="store_panel_pick">hareket seç</string>
+    <string name="store_home_unsaved">ana ekranın düzeni kaydedilemiyor, bu yüzden hiçbir şey kurulmadı; önce düzeni düzelt</string>
+    <string name="store_home_busy">ana ekran kaydediliyor; birazdan kurulumu yeniden dene</string>
 </resources>

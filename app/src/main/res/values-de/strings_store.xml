@@ -257,4 +257,6 @@
     <string name="store_panel_not_now">später</string>
     <string name="store_panel_on">✓ öffnet mit: %1$s</string>
     <string name="store_panel_pick">geste wählen</string>
+    <string name="store_home_unsaved">das layout von home lässt sich nicht speichern, deshalb wurde nichts installiert; bring zuerst das layout in ordnung</string>
+    <string name="store_home_busy">home speichert gerade; versuch die installation gleich nochmal</string>
 </resources>

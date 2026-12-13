@@ -332,6 +332,21 @@ No timings or memory figures are recorded here: they need a device trace.
 - **Not counted.** A kill by the user or the system runs no code, so it is not
   a failure. ApplicationExitInfo would show it, but needs API 30 and minSdk is
   29. Native crashes in proot are not counted either.
+- **Configuration transactions** (`storage/ConfigTransaction.kt`). A change that
+  touches several files (a Market install writes the widget files, the install
+  record and the home layout) is one revision. Before anything is written, each
+  file must still hold the digest it was read with and the candidate must pass
+  the caller's check. The old and new contents are staged and verified, then a
+  journal (`files/config-transaction/journal.json`, Versioned, transient) is
+  written. Its `applying` phase is the commit point; files are published through
+  `AtomicFiles`. A file that someone else changed meanwhile stops the change:
+  published files go back to their old contents, and the rejected content of the
+  conflicting file is kept in `config-transaction/review/` (newest 32). The
+  engine recovers before any consumer reads a file: a journal still `staged` is
+  discarded, an `applying` one is completed when every file is old or new and
+  reverted otherwise. An unreadable journal is kept as `journal.unreadable.json`
+  and blocks nothing else. A file changed by someone else is never overwritten.
+  Readers outside the launcher can see the individual renames.
 
 ## Speech
 

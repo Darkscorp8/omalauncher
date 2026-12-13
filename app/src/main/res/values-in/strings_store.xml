@@ -195,4 +195,6 @@
     <string name="store_panel_not_now">nanti saja</string>
     <string name="store_panel_on">✓ terbuka dengan: %1$s</string>
     <string name="store_panel_pick">pilih gestur</string>
+    <string name="store_home_unsaved">tata letak home tidak bisa disimpan, jadi tidak ada yang dipasang; perbaiki tata letaknya dulu</string>
+    <string name="store_home_busy">home sedang menyimpan; coba pasang lagi sebentar lagi</string>
 </resources>

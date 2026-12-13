@@ -209,4 +209,6 @@
     <string name="store_panel_not_now">ahora no</string>
     <string name="store_panel_on">✓ se abre con: %1$s</string>
     <string name="store_panel_pick">elegir gesto</string>
+    <string name="store_home_unsaved">no se puede guardar el diseño de home, así que no se instaló nada; arregla primero el diseño</string>
+    <string name="store_home_busy">home se está guardando; vuelve a instalar en un momento</string>
 </resources>

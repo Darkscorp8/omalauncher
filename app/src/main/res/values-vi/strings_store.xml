@@ -255,4 +255,6 @@
     <string name="store_panel_not_now">để sau</string>
     <string name="store_panel_on">✓ mở bằng: %1$s</string>
     <string name="store_panel_pick">chọn cử chỉ</string>
+    <string name="store_home_unsaved">không lưu được bố cục màn hình chính, nên chưa cài gì cả; hãy sửa bố cục trước</string>
+    <string name="store_home_busy">màn hình chính đang lưu; hãy thử cài lại sau một lát</string>
 </resources>

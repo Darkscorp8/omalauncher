@@ -95,7 +95,7 @@ class SyncedFile(
                             repeat(i + 1) { ours.removeFirst() }
                             i >= 0
                         }
-                    if (mine) return@collect
+                    if (mine || text == onDisk) return@collect
                     // The file is theirs now; a save waiting to go out, or already going, would overwrite it.
                     external++
                     saving?.cancel()
@@ -126,6 +126,12 @@ class SyncedFile(
                     }
                 }
             }
+    }
+
+    fun rendered(): String = render()
+
+    fun adopt(text: String) {
+        onDisk = text.trimEnd()
     }
 
     fun settle(): Boolean {

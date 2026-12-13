@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.compilerIdentity
 import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.ConfigTransaction
 import dev.omalauncher.widgets.lang.sha256Hex
 import android.content.ComponentCallbacks2
 import android.content.Context
@@ -131,6 +132,7 @@ class WidgetEngine(
             layout.onSave = home::changed
             shortcuts.onSave = home::changed
         }
+    val transactions = ConfigTransaction(LauncherData.configTransactionDir(context), context.filesDir)
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e("widgets", "a widget's job failed", e) })
     private val services = WidgetServices(context, proot, runtime, scope)
@@ -460,6 +462,24 @@ class WidgetEngine(
             ".review/${shared.fileName}"
         }
 
+    class Placement(
+        val layoutPage: Int?,
+        val specPage: Int?,
+    )
+
+    fun placementOf(fileName: String) = Placement(layout.page(fileName), specs.firstOrNull { it.file.name == fileName }?.page)
+
+    fun restorePlacement(
+        fileName: String,
+        was: Placement,
+    ) {
+        was.layoutPage?.let { layout.setPage(fileName, it) } ?: layout.forgetPage(fileName)
+        was.specPage?.let { page ->
+            val i = specs.indexOfFirst { it.file.name == fileName }
+            if (i >= 0) specs[i] = specs[i].onPage(page)
+        }
+    }
+
     fun installDependenciesWhenLoaded(fileName: String) {
         autoInstall += fileName
     }
@@ -624,6 +644,7 @@ class WidgetEngine(
     fun start() {
         scope.launch {
             withContext(Dispatchers.IO) {
+                transactions.recover().problems.forEach { Log.w("widgets", it) }
                 dir.mkdirs()
                 checkDir.mkdirs()
                 // Requests from before this start have been given up on: owl-send waits a few seconds at most.

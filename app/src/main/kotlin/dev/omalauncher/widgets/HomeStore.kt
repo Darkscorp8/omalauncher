@@ -41,6 +41,16 @@ class HomeStore(
 
     val errors get() = synced.errors
 
+    val layoutFile: File get() = synced.file
+
+    val writable get() = ready && synced.readable
+
+    fun settled(): Boolean = synced.settle()
+
+    fun rendered(): String = synced.rendered()
+
+    fun adopt(text: String) = synced.adopt(text)
+
     private var ready = false
 
     private var applying = false

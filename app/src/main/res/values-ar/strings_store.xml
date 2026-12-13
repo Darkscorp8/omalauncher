@@ -288,4 +288,6 @@
     <string name="store_panel_not_now">ليس الآن</string>
     <string name="store_panel_on">✓ يُفتح بـ: %1$s</string>
     <string name="store_panel_pick">اختر إيماءة</string>
+    <string name="store_home_unsaved">لا يمكن حفظ تخطيط الشاشة الرئيسية، لذلك لم يُثبَّت شيء؛ أصلح التخطيط أولاً</string>
+    <string name="store_home_busy">الشاشة الرئيسية تُحفظ الآن؛ أعد التثبيت بعد لحظة</string>
 </resources>

@@ -260,4 +260,6 @@
     <string name="store_panel_not_now">فعلاً نه</string>
     <string name="store_panel_on">✓ باز می‌شود با: %1$s</string>
     <string name="store_panel_pick">انتخاب اشاره</string>
+    <string name="store_home_unsaved">چیدمان صفحه اصلی ذخیره نمی‌شود، پس چیزی نصب نشد؛ اول چیدمان را درست کن</string>
+    <string name="store_home_busy">صفحه اصلی در حال ذخیره است؛ کمی بعد دوباره نصب کن</string>
 </resources>

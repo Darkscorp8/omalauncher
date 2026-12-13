@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import dev.omalauncher.R
 import dev.omalauncher.net.httpGet
+import dev.omalauncher.storage.ConfigTransaction
+import dev.omalauncher.theme.Toml
 import dev.omalauncher.ui.decodeImageIcon
 import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.upgrade.Versioned
@@ -28,6 +30,8 @@ import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
@@ -219,6 +223,8 @@ class Market(
         which: (Boolean) -> Boolean,
     ): StoreMessage? {
         busy[e.id] = status
+        var committed = false
+        val before = HashMap<String, WidgetEngine.Placement>()
         try {
             val names = pageFiles(e)
             val exists = withContext(Dispatchers.IO) { names.map { File(engine.dir, it).exists() } }
@@ -229,38 +235,74 @@ class Market(
                     picked.associateWith { n -> httpGet(BASE + paths[n].first) }
                 }
             if (bytes.any { (n, b) -> sha256Hex(b) != paths[n].second }) return StoreMessage(R.string.store_download_mismatch)
-            val fresh = picked.filter { !exists[it] }
-            if (kind == OwlKind.Widget) for (n in fresh) engine.setPage(names[n], page)
-            if (kind == OwlKind.Face && fresh.isNotEmpty()) {
-                val placed = names.indices.filter { exists[it] || it in picked }
-                val left = engine.newFacePage() - placed.size + 1
-                for ((k, n) in placed.withIndex()) engine.placeOnPage(names[n], left + k)
-            }
-            val written = ArrayList<Int>()
-            try {
+            if (!engine.home.writable) return StoreMessage(R.string.store_home_unsaved)
+            if (!engine.home.settled()) return StoreMessage(R.string.store_home_busy)
+            names.forEach { before[it] = engine.placementOf(it) }
+            engine.home.holdingSaves { place(names, exists, picked, page) }
+            val entry = installedAfter(e, names, picked)
+            val recordsText = records.encode(installed.toMap() + (e.id to entry))
+            val layoutText = engine.home.rendered()
+            val outcome =
                 withContext(Dispatchers.IO) {
-                    for (n in picked) {
-                        engine.installDependenciesWhenLoaded(names[n])
-                        File(engine.dir, names[n]).writeBytes(bytes.getValue(n))
-                        written += n
-                    }
+                    for (n in picked) engine.installDependenciesWhenLoaded(names[n])
+                    val edits =
+                        picked.map { n -> edit(File(engine.dir, names[n]), bytes.getValue(n)) } +
+                            edit(records.file, recordsText.toByteArray()) +
+                            edit(engine.home.layoutFile, layoutText.toByteArray())
+                    engine.transactions.commit(edits, ::problems)
                 }
-            } finally {
-                if (written.isNotEmpty()) record(e, names, written)
+            return when (outcome) {
+                is ConfigTransaction.Outcome.Committed -> {
+                    committed = true
+                    installed[e.id] = entry
+                    engine.home.adopt(layoutText)
+                    null
+                }
+                is ConfigTransaction.Outcome.Refused -> StoreMessage(R.string.store_install_failed, outcome.reasons.joinToString("; "))
+                is ConfigTransaction.Outcome.Reverted -> StoreMessage(R.string.store_install_failed, outcome.reasons.joinToString("; "))
             }
-            return null
         } catch (x: Exception) {
             return StoreMessage(R.string.store_install_failed, x.message ?: x.toString())
         } finally {
+            if (!committed && before.isNotEmpty()) engine.home.holdingSaves { before.forEach { (name, was) -> engine.restorePlacement(name, was) } }
             busy.remove(e.id)
         }
     }
 
-    private fun record(
+    private fun place(
+        names: List<String>,
+        exists: List<Boolean>,
+        picked: List<Int>,
+        page: Int,
+    ) {
+        val fresh = picked.filter { !exists[it] }
+        if (kind == OwlKind.Widget) for (n in fresh) engine.setPage(names[n], page)
+        if (kind == OwlKind.Face && fresh.isNotEmpty()) {
+            val placed = names.indices.filter { exists[it] || it in picked }
+            val left = engine.newFacePage() - placed.size + 1
+            for ((k, n) in placed.withIndex()) engine.placeOnPage(names[n], left + k)
+        }
+    }
+
+    private fun edit(
+        file: File,
+        bytes: ByteArray,
+    ) = ConfigTransaction.Edit(file, file.takeIf { it.isFile }?.let { sha256Hex(it.readBytes()) }, bytes)
+
+    private fun problems(files: Map<File, ByteArray?>): List<String> =
+        files.mapNotNull { (file, bytes) ->
+            if (bytes == null) return@mapNotNull null
+            runCatching {
+                val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
+                if (file == engine.home.layoutFile) Toml.parse(text)
+            }.exceptionOrNull()?.let { "${file.name} can't be read: ${it.message}" }
+        }
+
+    private fun installedAfter(
         e: CatalogEntry,
         names: List<String>,
         written: List<Int>,
-    ) {
+    ): Installed {
         val old = installed[e.id]?.files
         val hashes = listOf(e.sha256) + e.pages.map { it.sha256 }
         val files =
@@ -269,8 +311,7 @@ class Market(
                 val kept = old?.getOrNull(n)?.takeIf { it.file == name }
                 PageFile(name, if (n in written || kept == null) hashes[n] else kept.sha256)
             }
-        installed[e.id] = Installed(e.id, files[0].file, e.version, e.commands, e.requires, files[0].sha256, files.drop(1))
-        save()
+        return Installed(e.id, files[0].file, e.version, e.commands, e.requires, files[0].sha256, files.drop(1))
     }
 
     suspend fun preview(
@@ -342,7 +383,7 @@ class Market(
 }
 
 class MarketRecords(
-    private val file: File,
+    val file: File,
 ) : FileKeyed {
     val installed = mutableStateMapOf<String, Market.Installed>()
 
@@ -374,8 +415,14 @@ class MarketRecords(
 
     @Synchronized
     fun save() {
+        runCatching { Versioned.writeFile(file, VERSION, data(installed)) }
+    }
+
+    fun encode(all: Map<String, Market.Installed>): String = Versioned.write(VERSION, data(all))
+
+    private fun data(all: Map<String, Market.Installed>): JSONObject {
         val data = JSONObject()
-        for (i in installed.values) {
+        for (i in all.values) {
             data.put(
                 i.id,
                 JSONObject()
@@ -391,7 +438,7 @@ class MarketRecords(
                     },
             )
         }
-        runCatching { Versioned.writeFile(file, VERSION, data) }
+        return data
     }
 
     @Synchronized

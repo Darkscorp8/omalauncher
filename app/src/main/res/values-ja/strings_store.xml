@@ -194,4 +194,6 @@
     <string name="store_panel_not_now">あとで</string>
     <string name="store_panel_on">✓ %1$s で開きます</string>
     <string name="store_panel_pick">ジェスチャーを選ぶ</string>
+    <string name="store_home_unsaved">ホームのレイアウトを保存できないため、何もインストールされていません。先にレイアウトを直してください</string>
+    <string name="store_home_busy">ホームを保存中です。少ししてからもう一度インストールしてください</string>
 </resources>
