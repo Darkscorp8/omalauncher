@@ -108,6 +108,10 @@ sections `wl.frame`, `wl.scene`, `wl.begin`, `wl.blit`, `wl.end`, `wl.upload` an
 A debug build draws frames per second and milliseconds per frame in the corner of a Linux window.
 No measured costs are recorded here yet: they need a device trace.
 
+A widget's expression evaluations are counted in debug builds (`WidgetInstance.evaluations`, switched by
+`EvalCounts`). `InvalidationFixtureTest` runs the dependency structure of `Render.kt` on the JVM and prints the
+evaluations each kind of change causes, so a change to what re-evaluates shows up in the tests.
+
 ## Browser tiles
 
 A widget's `Browser` node draws an Android System WebView inside the tile

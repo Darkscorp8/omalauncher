@@ -625,12 +625,16 @@ class WidgetInstance(
 
     private fun keepsFullRate() = program.kind == OwlKind.App && program.fps != null && declaredFrameRate() >= MAX_FPS
 
+    var evaluations = 0L
+        private set
+
     fun eval(
         ev: Ev,
         env: Env,
         where: String,
     ): Value {
         ev.const?.let { return it }
+        if (EvalCounts.enabled) evaluations++
         if (!ticked || inDraw || timedEvals > 0) return guarded(where) { budget.eval(ev, env) } ?: Null
         val started = System.nanoTime()
         timedEvals++
