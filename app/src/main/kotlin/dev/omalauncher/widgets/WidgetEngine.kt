@@ -120,11 +120,12 @@ class WidgetEngine(
      * instance, and when that reload changes no spec nothing else would draw the tile again.
      */
     private val instances = mutableStateMapOf<String, WidgetInstance>()
-    val layout = WidgetLayout(context)
-    val shortcuts = Shortcuts(context, layout)
+    private val homeSource = HomeSource(context)
+    val layout = WidgetLayout(context, homeSource.seed)
+    val shortcuts = Shortcuts(layout, homeSource.seed)
 
     val home =
-        HomeStore(context, this, runtime).also { home ->
+        HomeStore(context, this, runtime, homeSource).also { home ->
             layout.onSave = home::changed
             shortcuts.onSave = home::changed
         }

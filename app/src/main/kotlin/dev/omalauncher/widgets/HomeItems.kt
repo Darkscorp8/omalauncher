@@ -2,16 +2,11 @@ package dev.omalauncher.widgets
 
 import android.content.ComponentName
 import android.content.Context
-import androidx.core.content.edit
 import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.apps.ShortcutRef
 import androidx.compose.runtime.mutableStateListOf
 import dev.omalauncher.linux.LinuxApp
-import dev.omalauncher.upgrade.Versioned
-import dev.omalauncher.upgrade.mapObjects
-import org.json.JSONArray
-import org.json.JSONObject
 
 sealed interface HomeItem {
     val key: String
@@ -68,22 +63,16 @@ data class FolderEntry(
     val name: String? = null,
 )
 
-/** Folders are saved apart from the apps, so a launcher that predates them still reads its apps (each back on the grid on its own). */
 class Shortcuts(
-    context: Context,
     private val layout: WidgetLayout,
+    initial: HomeSeed,
 ) {
-    private val prefs = context.getSharedPreferences("shortcuts", Context.MODE_PRIVATE)
     val items = mutableStateListOf<Shortcut>()
     private val folderEntries = mutableStateListOf<FolderEntry>()
 
     init {
-        (Versioned.read(prefs.getString(ITEMS, null), VERSION) as? JSONArray)?.let { array ->
-            items += array.mapObjects(::parse)
-        }
-        (Versioned.read(prefs.getString(FOLDERS, null), VERSION) as? JSONArray)?.let { array ->
-            folderEntries += array.mapObjects { FolderEntry(it.getString("key"), it.optInt("page", 1), it.optString("name").ifEmpty { null }) }
-        }
+        items += initial.items.map { it.toShortcut() }
+        folderEntries += initial.folders
         val known = folderEntries.map { it.key }.toSet()
         for (i in items.indices) if (items[i].folder?.let { it !in known } == true) items[i] = items[i].copy(folder = null)
     }
@@ -174,31 +163,6 @@ class Shortcuts(
             folderEntries.remove(f)
             layout.remove(f.key)
         }
-    }
-
-    private fun parse(o: JSONObject): Shortcut {
-        val linux =
-            o.optJSONObject("linux")?.let {
-                LinuxApp(
-                    name = it.getString("name"),
-                    exec = it.getString("exec"),
-                    terminal = it.optBoolean("terminal"),
-                    id = it.getString("id"),
-                    wmClass = it.optString("wmClass").ifEmpty { null },
-                    icon = it.optString("icon").ifEmpty { null },
-                )
-            }
-        return Shortcut(
-            key = o.getString("key"),
-            page = o.optInt("page", 1),
-            label = o.getString("label"),
-            component = o.optString("component").ifEmpty { null }?.let(ComponentName::unflattenFromString),
-            profile = if (o.has("profile")) o.getLong("profile") else null,
-            linux = linux,
-            androidShortcut = o.optJSONObject("shortcut")?.let { ShortcutRef(it.getString("package"), it.getString("id")) },
-            owl = o.optString("owl").ifEmpty { null },
-            folder = o.optString("folder").ifEmpty { null },
-        )
     }
 
     fun addAndroid(
@@ -307,46 +271,33 @@ class Shortcuts(
     }
 
     private fun save() {
-        val array = JSONArray()
-        for (s in items) {
-            val o =
-                JSONObject()
-                    .put("key", s.key)
-                    .put("page", s.page)
-                    .put("label", s.label)
-                    .putOpt("folder", s.folder)
-                    .putOpt("owl", s.owl)
-            s.component?.let { o.put("component", it.flattenToString()) }
-            s.profile?.let { o.put("profile", it) }
-            s.androidShortcut?.let { o.put("shortcut", JSONObject().put("package", it.packageName).put("id", it.id)) }
-            s.linux?.let {
-                o.put(
-                    "linux",
-                    JSONObject()
-                        .put("name", it.name)
-                        .put("exec", it.exec)
-                        .put("terminal", it.terminal)
-                        .put("id", it.id)
-                        .putOpt("wmClass", it.wmClass)
-                        .putOpt("icon", it.icon),
-                )
-            }
-            array.put(o)
-        }
-        val folders = JSONArray()
-        for (f in folderEntries) folders.put(JSONObject().put("key", f.key).put("page", f.page).putOpt("name", f.name))
-        prefs.edit {
-            putString(ITEMS, Versioned.write(VERSION, array))
-            putString(FOLDERS, Versioned.write(VERSION, folders))
-        }
         onSave()
     }
 
     var onSave: () -> Unit = {}
-
-    private companion object {
-        const val ITEMS = "items"
-        const val FOLDERS = "folders"
-        const val VERSION = 1
-    }
 }
+
+fun Shortcut.toAppItem() =
+    AppItem(
+        key = key,
+        label = label,
+        component = component?.flattenToString(),
+        profile = profile,
+        linux = linux,
+        shortcut = androidShortcut,
+    )
+
+private const val OWL = "owl:"
+
+private fun SeedItem.toShortcut() =
+    Shortcut(
+        key = item.key,
+        page = page,
+        label = item.label,
+        component = item.component?.let(ComponentName::unflattenFromString),
+        profile = item.profile,
+        linux = item.linux,
+        androidShortcut = item.shortcut,
+        owl = item.key.takeIf { it.startsWith(OWL) }?.removePrefix(OWL),
+        folder = folder,
+    )

@@ -1,6 +1,15 @@
 package dev.omalauncher.backup
 
 import dev.omalauncher.backup.BackupException.Reason
+import dev.omalauncher.theme.Toml
+import dev.omalauncher.widgets.CLASSIC_COLUMNS
+import dev.omalauncher.widgets.HomeAuthority
+import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.HomeSeed
+import dev.omalauncher.widgets.SavedCopies
+import dev.omalauncher.widgets.HomeStore
+import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.runBlocking
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.json.JSONObject
@@ -544,5 +553,212 @@ class RestoreTest {
         val written = JSONObject(text("voice/settings.json")!!)
         assertEquals(1, written.getInt("v"))
         assertEquals("claude", written.getJSONObject("data").getString("agent"))
+    }
+
+    @Test
+    fun aBackupFromAfterTheTakeoverRestoresTheFileWithItsFlagAndStartsFromTheFile() {
+        val file = homeBackup(v2Home, launcher = takenOver(v2Home), grid = savedGrid, shortcuts = savedShortcuts)
+        blankEnv()
+
+        assertTrue(restore(file).failed.isEmpty())
+
+        assertEquals(v2Home, text("home/layout.toml"))
+        assertEquals(true, env.stores["launcher"]?.get(HomeAuthority.TOOK_OVER))
+        val (start, seed) = restart()
+        assertEquals(HomeAuthority.Start.Current, start)
+        assertEquals(shapeOf(HomeSeed.fromText(v2Home)), shapeOf(seed))
+    }
+
+    @Test
+    fun aBackupFromAfterTheTakeoverReplacesAnInstallThatTookOverBefore() {
+        val file = homeBackup(v2Home, launcher = takenOver(v2Home), grid = savedGrid, shortcuts = savedShortcuts)
+        write(target, "home/layout.toml", v2Home.replace("Mail", "Old mail"))
+        env.stores["launcher"] = hashMapOf(HomeAuthority.TOOK_OVER to true, HomeStore.WRITTEN to "stale")
+
+        assertTrue(restore(file).failed.isEmpty())
+
+        assertEquals(v2Home, text("home/layout.toml"))
+        val (start, seed) = restart()
+        assertEquals(HomeAuthority.Start.Current, start)
+        assertEquals(shapeOf(HomeSeed.fromText(v2Home)), shapeOf(seed))
+    }
+
+    @Test
+    fun aBackupFromBeforeTheTakeoverStartsFromItsSavedCopiesAndTakesOverOnce() {
+        val file = homeBackup(v1Home, launcher = unTakenOver(v1Home), grid = savedGrid, shortcuts = savedShortcuts)
+        blankEnv()
+
+        assertTrue(restore(file).failed.isEmpty())
+
+        assertEquals(v1Home, text("home/layout.toml"))
+        assertEquals(null, env.stores["launcher"]?.get(HomeAuthority.TOOK_OVER))
+        val (start, seed) = restart()
+        assertEquals(HomeAuthority.Start.Legacy(edited = false), start)
+        assertEquals(mapOf("50-memory.owl" to 1, MAIL to 1), seed.pages[Screen.MAIN])
+        assertEquals(listOf(MAIL), seed.items.map { it.item.key })
+    }
+
+    @Test
+    fun aBackupFromBeforeTheTakeoverDropsTheFlagOfAnInstallThatTookOverBefore() {
+        val file = homeBackup(v1Home, launcher = unTakenOver(v1Home), grid = savedGrid, shortcuts = savedShortcuts)
+        env.stores["launcher"] = hashMapOf(HomeAuthority.TOOK_OVER to true, HomeStore.WRITTEN to "stale")
+        write(target, "home/layout.toml", v2Home)
+
+        assertTrue(restore(file).failed.isEmpty())
+
+        assertEquals(v1Home, text("home/layout.toml"))
+        assertEquals(null, env.stores["launcher"]?.get(HomeAuthority.TOOK_OVER))
+        val (start, seed) = restart()
+        assertEquals(HomeAuthority.Start.Legacy(edited = false), start)
+        assertEquals(listOf(MAIL), seed.items.map { it.item.key })
+    }
+
+    @Test
+    fun aBackupFromBeforeTheTakeoverWithNoLayoutFileOverATakenOverInstallStartsFromItsSavedCopies() {
+        val file = homeBackup(null, launcher = mapOf("columns" to 6), grid = savedGrid, shortcuts = savedShortcuts)
+        env.stores["launcher"] = hashMapOf(HomeAuthority.TOOK_OVER to true, HomeStore.WRITTEN to "stale")
+        write(target, "home/layout.toml", v2Home)
+
+        assertTrue(restore(file).failed.isEmpty())
+
+        assertFalse(File(target, "home/layout.toml").exists())
+        val (start, seed) = restart()
+        assertEquals(HomeAuthority.Start.Fresh, start)
+        assertEquals(listOf(MAIL), seed.items.map { it.item.key })
+    }
+
+    @Test
+    fun anUnreadableLauncherPrefsHoldsBackTheHomeFileItCarries() {
+        val file =
+            archive(
+                item("launcher/home/layout.toml", v1Home),
+                item("prefs/launcher", "not versioned"),
+                sections = listOf("home-layout", "prefs-launcher"),
+            )
+        write(target, "home/layout.toml", v2Home)
+        env.stores["launcher"] = hashMapOf(HomeAuthority.TOOK_OVER to true)
+
+        val preview = preview(file)
+        val report = BackupRestore(env).restore(preview)
+
+        assertEquals(listOf("launcher"), preview.unreadable)
+        assertEquals(listOf("home-layout: prefs-launcher not readable", "prefs-launcher: not readable"), report.skipped)
+        assertTrue(report.applied.toString(), report.applied.isEmpty())
+        assertEquals(v2Home, text("home/layout.toml"))
+        assertEquals(hashMapOf(HomeAuthority.TOOK_OVER to true), env.stores["launcher"])
+    }
+
+    @Test
+    fun aRestartWritesNothingAndABackupOfTheRestoredHomeRestoresTheSameLayout() {
+        val first = homeBackup(v2Home, launcher = takenOver(v2Home), grid = savedGrid, shortcuts = savedShortcuts)
+        blankEnv()
+        assertTrue(restore(first).failed.isEmpty())
+        val restored = text("home/layout.toml")!!
+        assertEquals(restored, rendered(restored))
+
+        val before = snapshotOf()
+        val (_, once) = restart()
+        val (start, twice) = restart()
+        assertEquals(before, snapshotOf())
+        assertEquals(HomeAuthority.Start.Current, start)
+        assertEquals(shapeOf(once), shapeOf(twice))
+
+        val second = homeBackup(text("home/layout.toml"), launcher = env.stores.getValue("launcher").mapValues { it.value!! }, grid = savedGrid, shortcuts = savedShortcuts)
+        blankEnv()
+        assertTrue(restore(second).failed.isEmpty())
+        assertEquals(restored, text("home/layout.toml"))
+        assertEquals(shapeOf(once), shapeOf(restart().second))
+    }
+
+    private val v1Home = "version = 1\ncolumns = 6\n[[page]]\ntiles = [ { widget = \"50-memory.owl\", x = 0, y = 0, w = 3, h = 4 }, { app = \"com.mail\", x = 3, y = 0 } ]\n"
+    private val v2Source =
+        """
+        version = 2
+        columns = 6
+        [[page]]
+        face = "terminal.owl"
+        [[page]]
+        tiles = [ { widget = "50-memory.owl", x = 0, y = 0, w = 3, h = 4 }, { app = "com.mail", x = 3, y = 0 }, { folder = "Work", apps = [ "app:com.slack/.Main@10" ], x = 4, y = 0 } ]
+        [[item]]
+        key = "app:com.mail/.Main"
+        label = "Mail"
+        component = "com.mail/.Main"
+        [[item]]
+        key = "app:com.slack/.Main@10"
+        label = "Slack"
+        component = "com.slack/.Main"
+        profile = 10
+
+        """.trimIndent() + "\n"
+    private val v2Home = rendered(v2Source)
+    private val savedGrid =
+        "{\"v\":1,\"data\":{\"columns\":6,\"cells\":{\"50-memory.owl\":{\"x\":0,\"y\":0,\"w\":3,\"h\":4},\"app:com.mail/.Main\":{\"x\":3,\"y\":0,\"w\":1,\"h\":1}},\"pages\":{\"50-memory.owl\":1,\"app:com.mail/.Main\":1}}}"
+    private val savedShortcuts =
+        "{\"v\":1,\"data\":[{\"key\":\"app:com.mail/.Main\",\"label\":\"Mail\",\"component\":\"com.mail/.Main\",\"page\":1}]}"
+
+    private fun blankEnv() {
+        target = tmp.newFolder()
+        env = FakeRestoreEnv(target)
+    }
+
+    private fun sha(text: String) = sha256Hex(text.toByteArray())
+
+    private fun takenOver(home: String): Map<String, Any> = mapOf(HomeAuthority.TOOK_OVER to true, HomeStore.WRITTEN to sha(home))
+
+    private fun unTakenOver(home: String): Map<String, Any> = mapOf(HomeStore.WRITTEN to sha(home))
+
+    private fun homeBackup(
+        home: String?,
+        launcher: Map<String, Any>,
+        grid: String,
+        shortcuts: String,
+    ): File {
+        val src = tmp.newFolder()
+        if (home != null) write(src, "home/layout.toml", home)
+        return backupOf(src, launcher, mapOf("layout" to grid), mapOf("items" to shortcuts))
+    }
+
+    private fun backupOf(
+        src: File,
+        launcher: Map<String, Any>,
+        grid: Map<String, Any>,
+        shortcuts: Map<String, Any>,
+    ): File {
+        val prefs = mapOf("launcher" to launcher, "widget_grid" to grid, "shortcuts" to shortcuts)
+        val plan =
+            runBlocking {
+                BackupSource(src, { name -> prefs[name].orEmpty() }, { 0b110_100_100 }, 42)
+                    .plan(Selection.portable(encrypted = false), linux = BackupSource.Linux.NotInstalled, created = 1_000L)
+            }
+        val archive = File(tmp.root, "home-${archives++}.omabackup")
+        BackupExport.create(archive, plan, passphrase = null)
+        return archive
+    }
+
+    private fun restart(): Pair<HomeAuthority.Start, HomeSeed> {
+        val launcher = env.stores["launcher"].orEmpty()
+        val file = text("home/layout.toml")
+        val start = HomeAuthority.decide(file, launcher[HomeAuthority.TOOK_OVER] == true, launcher[HomeStore.WRITTEN] as String?)
+        val saved =
+            SavedCopies(
+                layout = env.stores["widget_grid"]?.get("layout") as String?,
+                items = env.stores["shortcuts"]?.get("items") as String?,
+                folders = env.stores["shortcuts"]?.get("folders") as String?,
+            )
+        return start to HomeSeed.start(start, file, saved)
+    }
+
+    private fun snapshotOf() = (listOf(text("home/layout.toml")) + env.stores.values.map { it.toMap() })
+
+    private fun rendered(text: String): String {
+        val table = Toml.parse(text)
+        val decoded = HomeFile.decode(table, CLASSIC_COLUMNS)
+        return Toml.write(HomeFile.encode(table, decoded.layout, decoded.screens, decoded.items), HomeFile.HEADER)
+    }
+
+    private fun shapeOf(seed: HomeSeed) = listOf(seed.mainColumns, seed.pages, seed.cells, seed.items, seed.folders)
+
+    private companion object {
+        const val MAIL = "app:com.mail/.Main"
     }
 }

@@ -12,6 +12,7 @@ class Section(
     val except: List<String> = emptyList(),
     val keys: Map<String, Kind> = emptyMap(),
     val copied: Boolean = kind != Kind.TRANSIENT && kind != Kind.REBUILDABLE,
+    val carries: List<String> = emptyList(),
 ) {
     val prefsName: String? get() = paths.singleOrNull()?.takeIf { it.startsWith(PREFS) }?.removePrefix(PREFS)
 
@@ -62,7 +63,7 @@ object BackupSections {
             Section("guest-system", Kind.REBUILDABLE, Area.LINUX_SETUP, "arch", except = listOf(GUEST_HOME, GUEST_HOST_KEY)),
             Section("guest-host-key", Kind.DEVICE_BOUND, Area.LINKS, GUEST_HOST_KEY),
             Section(PACKAGES, Kind.INCLUDE, Area.LINUX_PACKAGES),
-            Section("prefs-launcher", Kind.INCLUDE, Area.SETTINGS, "prefs/launcher", keys = launcherDeviceKeys.associateWith { Kind.DEVICE_BOUND }),
+            Section("prefs-launcher", Kind.INCLUDE, Area.SETTINGS, "prefs/launcher", keys = launcherDeviceKeys.associateWith { Kind.DEVICE_BOUND }, carries = listOf("home-layout")),
             Section("prefs-widget-grid", Kind.INCLUDE, Area.HOME, "prefs/widget_grid"),
             Section("prefs-shortcuts", Kind.INCLUDE, Area.HOME, "prefs/shortcuts"),
             Section("prefs-themes", Kind.INCLUDE, Area.THEMES, "prefs/themes", keys = mapOf("rendered_by" to Kind.REBUILDABLE)),
@@ -83,6 +84,8 @@ object BackupSections {
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }
+
+    fun carrierOf(section: Section): Section? = all.firstOrNull { section.id in it.carries }
 
     fun owner(rel: String): Section? = all.filter { s -> s.paths.any { matches(it, rel) } && s.except.none { matches(it, rel) } }.singleOrNull()
 

@@ -64,17 +64,19 @@ class SyncedFile(
         return text
     }
 
-    /** Writes the file now, once: the watch started next mustn't take a missing file for one deleted. */
-    fun create() {
+    fun create(): Boolean {
         val written = render()
-        runCatching {
-            file.parentFile?.mkdirs()
-            AtomicFiles.write(file, written.toByteArray())
-        }.onSuccess { onWritten(written) }
-            .onFailure { Log.w(tag, "can't save $what", it) }
+        val saved =
+            runCatching {
+                file.parentFile?.mkdirs()
+                AtomicFiles.write(file, written.toByteArray())
+                file.readText() == written
+            }.onFailure { Log.w(tag, "can't save $what", it) }.getOrDefault(false)
+        if (saved) onWritten(written)
         synchronized(ours) { ours += written }
         onDisk = written.trimEnd()
         saveErrors()
+        return saved
     }
 
     fun start(changed: (String) -> Unit) {

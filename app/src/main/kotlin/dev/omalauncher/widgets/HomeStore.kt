@@ -2,20 +2,18 @@ package dev.omalauncher.widgets
 
 import android.content.Context
 import androidx.annotation.MainThread
-import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
-import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
 
-/** [WidgetLayout] and [Shortcuts] keep their own saved copies for a launcher before layout.toml; the file wins when they differ. */
 @MainThread
 class HomeStore(
     context: Context,
     private val engine: WidgetEngine,
     private val runtime: Runtime,
+    private val source: HomeSource,
 ) {
     private val dir = LauncherData.homeDir(context)
     private val layout get() = engine.layout
@@ -26,17 +24,11 @@ class HomeStore(
 
     private val synced =
         SyncedFile(File(dir, FILE), File(dir, ERRORS), "home's layout") {
-            table = HomeFile.encode(table, snapshot(Screen.MAIN), Screen.entries.filter { it != Screen.MAIN && layout.has(it) }.associateWith(::snapshot))
+            table = HomeFile.encode(table, snapshot(Screen.MAIN), Screen.entries.filter { it != Screen.MAIN && layout.has(it) }.associateWith(::snapshot), shortcuts.items.map { it.toAppItem() })
             Toml.write(table, HomeFile.HEADER)
         }
 
     val errors get() = synced.errors
-
-    private val prefs = LauncherData.prefs(context)
-
-    init {
-        synced.onWritten = { text -> prefs.edit { putString(WRITTEN, hash(text)) } }
-    }
 
     private var ready = false
 
@@ -50,17 +42,28 @@ class HomeStore(
         if (ready) return
         val text = synced.open()
         ready = true
-        when {
-            text == null -> synced.create()
-            // Unedited since the launcher wrote it: the saved layout may be newer (a launcher before this file ran in between).
-            hash(text) == prefs.getString(WRITTEN, null) -> {
-                table = runCatching { Toml.parse(text) }.getOrDefault(emptyMap())
-                synced.setProblems(emptyList())
-                synced.save()
+        when (val start = source.start) {
+            HomeAuthority.Start.Fresh -> takeOver()
+            is HomeAuthority.Start.Legacy -> {
+                if (start.edited) {
+                    read(text.orEmpty(), atStart = true)
+                } else {
+                    table = runCatching { Toml.parse(text.orEmpty()) }.getOrDefault(emptyMap())
+                    synced.setProblems(emptyList())
+                }
+                takeOver()
             }
-            else -> read(text, atStart = true)
+            HomeAuthority.Start.Current, HomeAuthority.Start.Unreadable, HomeAuthority.Start.Damaged -> read(text.orEmpty(), atStart = true)
+            HomeAuthority.Start.Missing -> {
+                synced.readable = false
+                synced.setProblems(listOf("$FILE is missing, and home lives in it now: home stays empty and nothing is saved until it is back"))
+            }
         }
         synced.start { read(it, atStart = false) }
+    }
+
+    private fun takeOver() {
+        if (synced.create()) source.tookOver()
     }
 
     private fun read(
@@ -365,7 +368,7 @@ class HomeStore(
 
         const val GUEST_DIR = ".config/omalauncher/home"
 
-        private const val WRITTEN = "home_layout_written"
+        const val WRITTEN = "home_layout_written"
         private const val MISSING = " isn't in widgets/; left out"
         private const val APP = "app:"
         private const val LINUX = "linux:"
@@ -373,6 +376,4 @@ class HomeStore(
         private const val SHORTCUT = "shortcut:"
         private val PREFIXES = listOf(APP, LINUX, OWL, SHORTCUT)
     }
-
-    private fun hash(text: String) = sha256Hex(text.toByteArray())
 }

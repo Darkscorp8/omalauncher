@@ -1,5 +1,7 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.apps.ShortcutRef
+import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.theme.Toml
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -107,5 +109,51 @@ class HomeFileTest {
         for (part in listOf("columns:", "other isn't a page's", "its tiles went on the next", "tile 1: x and y", "tile 2: a tile is one of", "tile 3: app takes", "tile 4: w takes", "tile 5: write a tile")) {
             assertTrue(problems, part in problems)
         }
+    }
+
+    @Test fun appRecordsRoundTrip() {
+        val items =
+            listOf(
+                AppItem("app:com.mail/.Main@10", "Mail", component = "com.mail/.Main", profile = 10),
+                AppItem("linux:foot", "Foot", linux = LinuxApp("Foot", "foot --server", true, "foot", "foot", "foot-icon")),
+                AppItem("shortcut:abc", "Call", shortcut = ShortcutRef("com.phone", "call-1")),
+            )
+        val text = Toml.write(HomeFile.encode(emptyMap(), layout, items = items), HomeFile.HEADER)
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(items, decoded.items)
+        assertEquals(layout.pages.map { p -> if (p is TilePage) TilePage(p.tiles.map(::unsized)) else p }, decoded.layout.pages)
+    }
+
+    @Test fun aRecordThatCannotBeReadIsSaidSo() {
+        val text =
+            """
+            [[item]]
+            label = "no key"
+            [[item]]
+            key = "linux:foot"
+            linux = { name = "Foot", exec = "foot", id = "foot" }
+            [[item]]
+            key = "app:a/.B"
+            profile = "ten"
+            [[item]]
+            key = "app:a/.B"
+            label = "again"
+            [[item]]
+            key = "app:a/.B"
+            label = "third"
+            """.trimIndent()
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(listOf(AppItem("app:a/.B", "again")), decoded.items)
+        val problems = decoded.problems.joinToString("\n")
+        for (part in listOf("item 1: key takes", "item 2: linux takes", "item 3: profile takes", "item 5: app:a/.B is recorded already")) {
+            assertTrue(problems, part in problems)
+        }
+    }
+
+    @Test fun aFileWithoutRecordsReadsAsItDid() {
+        val decoded = HomeFile.decode(Toml.parse("version = 1\ncolumns = 6\n[[page]]\ntiles = [ { app = \"com.mail\", x = 0, y = 0 } ]\n"), 6)
+        assertEquals(emptyList<AppItem>(), decoded.items)
+        assertEquals(emptyList<String>(), decoded.problems)
     }
 }

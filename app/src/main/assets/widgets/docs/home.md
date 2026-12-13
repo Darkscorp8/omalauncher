@@ -10,7 +10,7 @@ home follows your edits within a second. A widget's `page:`, `order:` and
 `size:` only place it the first time; after that, move it here.
 
 ```toml
-version = 1
+version = 2
 columns = 6   # the grid the cells are on; home.columns in ../style/style.toml sets the grid
 
 [[page]]                  # left of page 1: a face fills its page
@@ -38,6 +38,10 @@ tiles = [
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned
   from its long-press menu (leave those as they are: only the launcher knows the id). Adding one pins it;
   removing it takes it off home (it stays installed).
+- Each app on home also has an `[[item]]` block after the pages: its `key`, `label`, and what launches it
+  (`component`, `profile`, `linux`, `shortcut`). The launcher writes them, so an app stays on home while it
+  isn't installed. Version 1 kept them in the launcher's preferences, and a version 1 file is read with those
+  until the launcher writes version 2.
 - A widget file left out of the file stays where it is, and a new file goes by
   its `page:`, `order:` and `size:`. To take a widget off home, move its file to
   `.removed/`.

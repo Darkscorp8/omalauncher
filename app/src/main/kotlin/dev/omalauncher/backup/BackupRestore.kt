@@ -37,7 +37,8 @@ class RestorePreview internal constructor(
     internal val launcherSections: List<Section>
         get() {
             val used = targets.mapNotNull { (_, t) -> (t as? Target.Launcher)?.section ?: (t as? Target.Prefs)?.section }.toSet()
-            return BackupSections.all.filter { it in used }
+            val carried = used.flatMap { s -> s.carries.mapNotNull(BackupSections::byId) }.toSet()
+            return BackupSections.all.filter { it in used || it in carried }
         }
 
     val linuxParts: Boolean get() = targets.any { (_, t) -> t is Target.Guest || t is Target.SystemLayer }
@@ -129,9 +130,9 @@ class BackupRestore(
         val skipped = ArrayList<String>()
         val sections =
             preview.launcherSections.filter { section ->
-                val unreadable = section.prefsName?.let { it in preview.unreadable } == true
-                if (unreadable) skipped += "${section.id}: not readable"
-                !unreadable
+                val blocked = listOfNotNull(section, BackupSections.carrierOf(section)).firstOrNull { it.prefsName?.let(preview.unreadable::contains) == true }
+                if (blocked != null) skipped += if (blocked === section) "${section.id}: not readable" else "${section.id}: ${blocked.id} not readable"
+                blocked == null
             }
         val dir = importDir(importId, attempt)
         dir.deleteRecursively()

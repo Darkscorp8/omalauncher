@@ -1,5 +1,7 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.apps.ShortcutRef
+import dev.omalauncher.linux.LinuxApp
 
 sealed interface Tile {
     val cell: Cell?
@@ -36,21 +38,33 @@ data class HomeLayout(
     val pages: List<PageEntry>,
 )
 
+data class AppItem(
+    val key: String,
+    val label: String,
+    val component: String? = null,
+    val profile: Long? = null,
+    val linux: LinuxApp? = null,
+    val shortcut: ShortcutRef? = null,
+)
+
 /** Agents and the user edit layout.toml too: keys it doesn't know at the top are kept, as in style.toml. */
 object HomeFile {
-    const val VERSION = 1
+    const val VERSION = 2
     private const val VERSION_KEY = "version"
     private const val COLUMNS = "columns"
     private const val PAGE = "page"
+    private const val ITEM = "item"
 
     private fun columnsKey(screen: Screen) = if (screen == Screen.MAIN) COLUMNS else "${screen.key}.$COLUMNS"
 
     private fun pageKey(screen: Screen) = if (screen == Screen.MAIN) PAGE else "${screen.key}.$PAGE"
 
-    private val OWN = listOf(VERSION_KEY) + Screen.entries.flatMap { listOf(columnsKey(it), pageKey(it)) }
+    private val OWN = listOf(VERSION_KEY, ITEM) + Screen.entries.flatMap { listOf(columnsKey(it), pageKey(it)) }
 
     /** Wider than [dev.omalauncher.theme.Style.COLUMNS] takes: a newer launcher's file may say more. */
     private val COLUMN_RANGE = 1..20
+
+    private val ITEM_KEYS = setOf("key", "label", "component", "profile", "linux", "shortcut")
 
     val HEADER =
         """
@@ -60,7 +74,8 @@ object HomeFile {
         |# at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
-        |# profile's), "linux:<desktop id>" or "owl:<file>".
+        |# profile's), "linux:<desktop id>" or "owl:<file>". Each app on home has an [[item]] with its key, label
+        |# and what launches it, so it stays on home while its app isn't installed; the launcher writes those.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.
@@ -71,6 +86,7 @@ object HomeFile {
     data class Decoded(
         val layout: HomeLayout,
         val screens: Map<Screen, HomeLayout>,
+        val items: List<AppItem>,
         val problems: List<String>,
     )
 
@@ -87,6 +103,7 @@ object HomeFile {
         table: Map<String, Any>,
         layout: HomeLayout,
         screens: Map<Screen, HomeLayout> = emptyMap(),
+        items: List<AppItem> = emptyList(),
     ): LinkedHashMap<String, Any> {
         val out = LinkedHashMap<String, Any>()
         out[VERSION_KEY] = VERSION.toDouble()
@@ -98,7 +115,111 @@ object HomeFile {
             out[columnsKey(screen)] = l.columns.toDouble()
             out[pageKey(screen)] = encodePages(l)
         }
+        if (items.isNotEmpty()) out[ITEM] = items.map(::encodeItem)
         return out
+    }
+
+    private fun encodeItem(item: AppItem): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        out["key"] = item.key
+        out["label"] = item.label
+        item.component?.let { out["component"] = it }
+        item.profile?.let { out["profile"] = it.toDouble() }
+        item.linux?.let { l ->
+            val linux = LinkedHashMap<String, Any>()
+            linux["name"] = l.name
+            linux["exec"] = l.exec
+            linux["terminal"] = l.terminal
+            linux["id"] = l.id
+            l.wmClass?.let { linux["wm_class"] = it }
+            l.icon?.let { linux["icon"] = it }
+            out["linux"] = linux
+        }
+        item.shortcut?.let { s -> out["shortcut"] = linkedMapOf<String, Any>("package" to s.packageName, "id" to s.id) }
+        return out
+    }
+
+    private fun items(
+        raw: Any?,
+        problems: MutableList<String>,
+    ): List<AppItem> {
+        val list =
+            when (raw) {
+                null -> return emptyList()
+                is List<*> -> raw
+                else -> {
+                    problems += "$ITEM: write each app as [[item]]"
+                    return emptyList()
+                }
+            }
+        val out = ArrayList<AppItem>()
+        list.forEachIndexed { i, t ->
+            val where = "$ITEM ${i + 1}"
+            val item = item(t, where, problems) ?: return@forEachIndexed
+            if (out.any { it.key == item.key }) problems += "$where: ${item.key} is recorded already; the first record stands" else out += item
+        }
+        return out
+    }
+
+    private fun item(
+        t: Any?,
+        where: String,
+        problems: MutableList<String>,
+    ): AppItem? {
+        if (t !is Map<*, *>) {
+            problems += "$where: write an app as [[item]] with key = \"…\""
+            return null
+        }
+        for (k in t.keys) if (k !in ITEM_KEYS) problems += "$where: $k isn't an item's"
+        val key = (t["key"] as? String)?.takeIf { it.isNotBlank() }
+        if (key == null) {
+            problems += "$where: key takes an app's key in quotes"
+            return null
+        }
+        val label = (t["label"] as? String)?.takeIf { it.isNotBlank() } ?: key
+        val failed = problems.size
+        val component = t["component"]?.let { c -> (c as? String).also { if (it == null) problems += "$where: component takes a component name in quotes" } }
+        val profile =
+            t["profile"]?.let { p ->
+                (p as? Double)?.takeIf { it == Math.rint(it) }?.toLong().also { if (it == null) problems += "$where: profile takes a whole number" }
+            }
+        val linux =
+            t["linux"]?.let { l ->
+                (l as? Map<*, *>)?.let { linuxItem(it, where, problems) } ?: run {
+                    problems += "$where: linux takes a table: linux = { name = \"…\", exec = \"…\", terminal = false, id = \"…\" }"
+                    null
+                }
+            }
+        val shortcut =
+            t["shortcut"]?.let { s ->
+                val m = s as? Map<*, *>
+                val pkg = m?.get("package") as? String
+                val id = m?.get("id") as? String
+                if (pkg == null || id == null) {
+                    problems += "$where: shortcut takes package and id in quotes"
+                    null
+                } else {
+                    ShortcutRef(pkg, id)
+                }
+            }
+        if (problems.size > failed) return null
+        return AppItem(key, label, component, profile, linux, shortcut)
+    }
+
+    private fun linuxItem(
+        l: Map<*, *>,
+        where: String,
+        problems: MutableList<String>,
+    ): LinuxApp? {
+        val name = l["name"] as? String
+        val exec = l["exec"] as? String
+        val id = l["id"] as? String
+        val terminal = l["terminal"] as? Boolean
+        if (name == null || exec == null || id == null || terminal == null) {
+            problems += "$where: linux takes name, exec, id in quotes and terminal = true or false"
+            return null
+        }
+        return LinuxApp(name, exec, terminal, id, l["wm_class"] as? String, l["icon"] as? String)
     }
 
     private fun encodePages(layout: HomeLayout) =
@@ -139,7 +260,7 @@ object HomeFile {
             if (screen != Screen.MAIN && pageKey(screen) !in table && columnsKey(screen) !in table) continue
             screens[screen] = decodeScreen(table, screen, columnsOf(screen), problems)
         }
-        return Decoded(screens.getValue(Screen.MAIN), screens, problems)
+        return Decoded(screens.getValue(Screen.MAIN), screens, items(table[ITEM], problems), problems)
     }
 
     private fun decodeScreen(

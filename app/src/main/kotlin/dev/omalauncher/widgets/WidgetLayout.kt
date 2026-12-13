@@ -7,9 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import dev.omalauncher.upgrade.Versioned
-import dev.omalauncher.upgrade.mapEntries
-import org.json.JSONObject
 
 data class Cell(
     val x: Int,
@@ -77,10 +74,12 @@ fun seedUnfolded(
 
 class WidgetLayout(
     context: Context,
+    initial: HomeSeed,
 ) {
     private val prefs = context.getSharedPreferences("widget_grid", Context.MODE_PRIVATE)
-    private val cellsOf = Screen.entries.associateWith { mutableStateMapOf<String, Cell>() }
-    private val pagesOf = Screen.entries.associateWith { java.util.concurrent.ConcurrentHashMap<String, Int>() }
+    private val cellsOf = Screen.entries.associateWith { screen -> mutableStateMapOf<String, Cell>().apply { putAll(initial.cells[screen].orEmpty()) } }
+    private val pagesOf =
+        Screen.entries.associateWith { screen -> java.util.concurrent.ConcurrentHashMap<String, Int>().apply { putAll(initial.pages[screen].orEmpty()) } }
 
     var screen: Screen by mutableStateOf(Screen.MAIN)
         private set
@@ -106,40 +105,12 @@ class WidgetLayout(
         save()
     }
 
-    private val columnsBy = Screen.entries.filter { it.ownColumns }.associateWith { mutableIntStateOf(CLASSIC_COLUMNS) }
-    private var mainColumns by mutableIntStateOf(CLASSIC_COLUMNS)
+    private val columnsBy = Screen.entries.filter { it.ownColumns }.associateWith { screen -> mutableIntStateOf(initial.ownColumns[screen] ?: initial.mainColumns) }
+    private var mainColumns by mutableIntStateOf(initial.mainColumns)
 
     fun columnsOf(screen: Screen) = columnsBy[screen]?.intValue ?: mainColumns
 
     val columns get() = columnsOf(screen)
-
-    init {
-        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) as? JSONObject)?.let { data ->
-            mainColumns = savedColumns(data, Screen.MAIN)
-            for ((screen, c) in columnsBy) c.intValue = savedColumns(data, screen)
-            load(data)
-        }
-    }
-
-    private fun suffix(screen: Screen) = if (screen == Screen.MAIN) "" else "_${screen.key}"
-
-    /** One saved before [screen] had its own columns has the main grid's. */
-    private fun savedColumns(
-        data: JSONObject,
-        screen: Screen,
-    ): Int {
-        val main = data.optInt("columns", CLASSIC_COLUMNS).takeIf { it > 0 } ?: CLASSIC_COLUMNS
-        return if (screen.ownColumns) data.optInt("columns${suffix(screen)}", main).takeIf { it > 0 } ?: main else main
-    }
-
-    private fun load(data: JSONObject) {
-        // The main screen's keys are "cells" and "pages", as saved before there were two screens.
-        for (screen in Screen.entries) {
-            val suffix = suffix(screen)
-            data.optJSONObject("cells$suffix")?.mapEntries { _, c -> Cell(c.getInt("x"), c.getInt("y"), c.getInt("w"), c.getInt("h")) }?.let(cellsOf.getValue(screen)::putAll)
-            data.optJSONObject("pages$suffix")?.let { p -> for (k in p.keys()) pagesOf.getValue(screen)[k] = p.optInt(k, 1) }
-        }
-    }
 
     fun seed(
         screen: Screen,
@@ -335,23 +306,12 @@ class WidgetLayout(
     fun pagePx(metrics: android.util.DisplayMetrics) = pageSize ?: (metrics.widthPixels to (metrics.heightPixels * 0.8f).toInt())
 
     fun save() {
-        val data = JSONObject().put("columns", mainColumns)
-        for ((screen, c) in columnsBy) data.put("columns${suffix(screen)}", c.intValue)
-        for (screen in Screen.entries) {
-            val suffix = suffix(screen)
-            val json = JSONObject()
-            for ((name, c) in cellsOf.getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
-            data.put("cells$suffix", json).put("pages$suffix", JSONObject(pagesOf.getValue(screen) as Map<*, *>))
-        }
-        prefs.edit { putString(LAYOUT, Versioned.write(VERSION, data)) }
         onSave()
     }
 
     var onSave: () -> Unit = {}
 
     private companion object {
-        const val LAYOUT = "layout"
-        const val VERSION = 1
         const val PORTRAIT_ROWS = "portrait_rows_"
     }
 }
