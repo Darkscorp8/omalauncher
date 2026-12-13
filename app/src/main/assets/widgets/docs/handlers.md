@@ -33,6 +33,30 @@ Statements run in order and state writes take effect at once, so a `let` taken f
 was before the handler changed it: `let was = food; food = food + 1`. A `let` is seen by the statements
 after it in its block (and blocks inside them), and needs a name not used for a state, source or let.
 
+Since owl 31, `atomic { ... }` holds state writes that are published together, in a handler or a trigger:
+
+```owl
+meta { owl: 31 }
+state from = 10
+state to = 0
+onTap: {
+  atomic {
+    from = from - 1
+    to = to + 1
+  }
+}
+Text { text: "${from} → ${to}" }
+```
+
+Inside the block, each statement sees the block's own writes, but nothing else sees them until the block ends:
+triggers (`on`, `when`), saved values and the screen then see the final values once, and a final value
+equal to the one before changes nothing. If a statement fails (an error, or the handler does too much work), every
+write in the block is dropped and the error is reported as for any handler, so the widget keeps the values it had
+before the block. Writes before the block in the same handler are not undone. Blocks nest: only the outermost one
+publishes. A block holds `let`, `if`, state writes and nested blocks. It can't hold an action such as `run(...)`,
+`post(...)` or `pressKey(...)`, nor `x = run(...)`, `x = post(...)`, `x = shortcuts(...)` or `x = paste()`, whose
+answer comes later; a secret goes only into a request, so it can't be in a block either.
+
 ## Actions
 
 | action | does |

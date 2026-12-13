@@ -273,6 +273,20 @@ class InvalidationFixtureTest {
         assertEquals(50, run.changed)
     }
 
+    private fun tappedGrid(body: String) =
+        "widget {\n meta { owl: 31 }\n state cells = [${cells(100)}]\n onTap: { $body }\n Column {\n" +
+            (0 until 100).joinToString("\n") { "Text { text: cells[$it] }" } + "\n}\n}"
+
+    @Test fun anAtomicBlockCostsWhatAPlainWriteCosts() {
+        val plain = incremental("shared list, one cell written by a handler", tappedGrid("cells = set(cells, 42, \"changed\")")) { it.tap() }
+        val atomic = incremental("shared list, one cell written in an atomic block", tappedGrid("atomic { cells = set(cells, 42, \"changed\") }")) { it.tap() }
+        assertEquals(100L, atomic.derived)
+        assertEquals(plain.derived, atomic.derived)
+        assertEquals(plain.evaluations, atomic.evaluations)
+        assertEquals(plain.changed, atomic.changed)
+        assertEquals(1, atomic.changed)
+    }
+
     @Test fun withCountingOffTheOutputIsTheSame() {
         val on = incremental("counting on, large object", largeObject) { it.setState("data", Obj(((it.read(0) as Obj).fields + ("f42" to Num(1.0))))) }
         EvalCounts.enabled = false

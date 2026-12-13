@@ -100,6 +100,11 @@ sealed interface Stmt {
         val value: Expr,
         override val pos: Int,
     ) : Stmt
+
+    data class Atomic(
+        val body: List<Stmt>,
+        override val pos: Int,
+    ) : Stmt
 }
 
 class Body(

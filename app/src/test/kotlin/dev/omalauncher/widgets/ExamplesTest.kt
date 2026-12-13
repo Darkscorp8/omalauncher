@@ -82,6 +82,8 @@ class ExamplesTest {
                         args: List<Value>,
                     ) {}
 
+                    override fun atomic(statements: () -> Unit) = statements()
+
                     override fun pasteInto(slot: Int) = write(slot, Str(copied))
                 }
             p.onTap!!.run(Env.root(host), emptyList())

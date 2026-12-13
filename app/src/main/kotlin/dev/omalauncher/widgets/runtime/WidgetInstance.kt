@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntSize
@@ -381,6 +382,16 @@ class WidgetInstance internal constructor(
             statements()
         } finally {
             handling--
+        }
+    }
+
+    override fun atomic(statements: () -> Unit) {
+        val snapshot = Snapshot.takeMutableSnapshot()
+        try {
+            snapshot.enter(statements)
+            snapshot.apply().check()
+        } finally {
+            snapshot.dispose()
         }
     }
 

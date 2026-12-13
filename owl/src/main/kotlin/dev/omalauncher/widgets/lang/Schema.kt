@@ -141,7 +141,7 @@ internal val SINCE =
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf("launcher(\"lock\")" to 30) +
-        mapOf("android.capabilities" to 31)
+        mapOf("android.capabilities" to 31, ATOMIC_BLOCK to 31)
 
 internal const val RTL_LEVEL = 27
 
@@ -216,6 +216,10 @@ internal const val ON_EACH = "on … each"
 internal const val HANDLER_IF = "if in a handler"
 
 internal const val HANDLER_LET = "let in a handler"
+
+internal const val ATOMIC_BLOCK = "atomic { }"
+
+internal val ANSWERS_LATER = setOf("run", "post", "shortcuts", "paste")
 
 /** Names end up in a shell command, so the pattern is strict. */
 internal val MANAGERS = mapOf("pacman" to Regex("[a-z0-9@_+][a-z0-9@._+-]*"))

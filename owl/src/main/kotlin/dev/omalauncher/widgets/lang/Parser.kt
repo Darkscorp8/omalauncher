@@ -334,6 +334,10 @@ class Parser private constructor(
             next()
             return Stmt.Let(name, expr(), start.pos)
         }
+        if (start.isId("atomic") && peek().isP("{")) {
+            next()
+            return Stmt.Atomic(block(), start.pos)
+        }
         val e = expr()
         if (e !is Expr.Call) fail("expected an assignment (x = ...) or an action like run(\"...\")", start)
         return Stmt.Do(e, start.pos)

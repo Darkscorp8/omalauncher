@@ -1236,6 +1236,8 @@ class Compiler private constructor(
 
     private var handlerName: String? = null
 
+    private var inAtomic = false
+
     private fun handler(
         h: Handler,
         scope: Scope,
@@ -1289,6 +1291,14 @@ class Compiler private constructor(
                         env
                     }
                 }
+                is Stmt.Atomic -> {
+                    since(ATOMIC_BLOCK, st.pos)
+                    val body = setting(::inAtomic) { block(st.body, s) }
+                    steps += { env ->
+                        env.host.atomic { body(env) }
+                        env
+                    }
+                }
                 else -> {
                     val run = statement(st, s)
                     steps += { env ->
@@ -1314,6 +1324,7 @@ class Compiler private constructor(
                     fail(if (slot == null) "unknown state '${s.name}'; declare it with: state ${s.name} = ..." else "'${s.name}' isn't a state and can't be assigned", s.pos)
                 }
                 val call = s.value as? Expr.Call
+                if (call?.name in ANSWERS_LATER) outsideAtomic("${call?.name}(...) gives its answer later", s.pos)
                 if (call?.name == "run") {
                     if (call.args.size != 1 || call.named.isNotEmpty()) fail("run takes one command", call.pos)
                     val command = ex(call.args[0], scope)
@@ -1345,6 +1356,7 @@ class Compiler private constructor(
             }
             is Stmt.Do -> {
                 val call = s.call as Expr.Call
+                outsideAtomic("${call.name}(...) acts at once and can't be taken back", s.pos)
                 if (call.name == "post") return post(call, scope, null)
                 if (call.name == "send") return send(call, scope)
                 if (call.name == "paste") fail("paste() puts the clipboard's text into a state: pasted = paste()", call.pos)
@@ -1436,8 +1448,15 @@ class Compiler private constructor(
                 val run: (Env) -> Unit = { env -> env.host.act(call.name, args.map { it(env) }) }
                 run
             }
-            is Stmt.If, is Stmt.Let -> throw IllegalStateException("not a single statement")
+            is Stmt.If, is Stmt.Let, is Stmt.Atomic -> throw IllegalStateException("not a single statement")
         }
+    }
+
+    private fun outsideAtomic(
+        what: String,
+        pos: Int,
+    ) {
+        if (inAtomic) fail("$what, so it can't be in atomic { }: the block holds only state writes, let and if", pos)
     }
 
     private fun post(
@@ -1909,6 +1928,8 @@ class Compiler private constructor(
             name: String,
             args: List<Value>,
         ) = throw IllegalStateException()
+
+        override fun atomic(statements: () -> Unit) = throw IllegalStateException()
 
         override val budget = Budget()
     }

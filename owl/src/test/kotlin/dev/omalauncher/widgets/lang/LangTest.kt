@@ -22,6 +22,8 @@ class LangTest {
 
         var slots = Array<Value>(program?.globals?.size ?: 0) { Null }
         val actions = ArrayList<String>()
+        var commits = 0
+        private var pending: Array<Value>? = null
 
         override val budget = Budget(10_000)
 
@@ -29,13 +31,30 @@ class LangTest {
             program?.globals?.forEachIndexed { i, g -> if (g is Global.State) slots[i] = g.init(Env.root(this)) }
         }
 
-        override fun read(slot: Int): Value = (program?.globals?.get(slot) as? Global.Let)?.value?.invoke(Env.root(this)) ?: slots[slot]
+        override fun read(slot: Int): Value = (program?.globals?.get(slot) as? Global.Let)?.value?.invoke(Env.root(this)) ?: (pending ?: slots)[slot]
 
         override fun write(
             slot: Int,
             value: Value,
         ) {
-            slots[slot] = value
+            (pending ?: slots)[slot] = value
+        }
+
+        override fun atomic(statements: () -> Unit) {
+            val outer = pending
+            val mine = (outer ?: slots).copyOf()
+            pending = mine
+            try {
+                statements()
+                if (outer == null) {
+                    slots = mine
+                    commits++
+                } else {
+                    mine.copyInto(outer)
+                }
+            } finally {
+                pending = outer
+            }
         }
 
         override fun theme(name: String) = if (name == "accent") 0xff7aa2f7.toInt() else null
@@ -2497,5 +2516,70 @@ class LangTest {
         assertEquals(Str("https://a.test/next"), host.slots[0])
         assertTrue(browserError("Browser { url: \"https://a.test/\"; onTap: web(\"sideways\") }").contains("web takes back, forward, reload, stop"))
         assertTrue(browserError("Browser { url: \"https://a.test/\"; onTap: web(\"back\", 2) }").contains("web takes 1-1 values"))
+    }
+
+    private fun atomicWidget(body: String, decls: String = "state a = 1\n state b = 1\n state bad = \"x\"\n") =
+        Compiler.compile("widget {\n meta { owl: 31 }\n$decls onTap: { $body }\n Text { text: a } }")
+
+    @Test fun anAtomicBlockReadsItsOwnWritesAndPublishesThemOnce() {
+        val p = atomicWidget("atomic { a = a + 1; b = a * 10; b = b + 1 }")
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(listOf(Num(2.0), Num(21.0)), host.slots.take(2))
+        assertEquals(1, host.commits)
+    }
+
+    @Test fun nestedBlocksPublishOnlyWhenTheOutermostEnds() {
+        val p = atomicWidget("atomic { a = 2; atomic { b = a + 1 }; a = 3 }")
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(listOf(Num(3.0), Num(3.0)), host.slots.take(2))
+        assertEquals(1, host.commits)
+    }
+
+    @Test fun aFailingBlockKeepsOnlyWhatCameBeforeIt() {
+        val p = atomicWidget("a = 5; atomic { b = 6; a = 7; b = fmtNum(a, bad) }; b = 9")
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(listOf(Num(5.0), Num(1.0), Str("x")), host.slots.toList())
+        assertEquals(0, host.commits)
+    }
+
+    @Test fun aNestedBlockThatFailsDiscardsTheOuterOneToo() {
+        val p = atomicWidget("atomic { a = 4; atomic { b = 4; b = fmtNum(a, bad) } }")
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(listOf(Num(1.0), Num(1.0), Str("x")), host.slots.toList())
+        assertEquals(0, host.commits)
+    }
+
+    @Test fun letsAndIfWorkInsideABlock() {
+        val p = atomicWidget("atomic { let was = a; if was > 0 { a = was * 3; b = a } else { b = 0 } }")
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(listOf(Num(3.0), Num(3.0)), host.slots.take(2))
+    }
+
+    @Test fun atomicIsStillAName() {
+        val p = Compiler.compile("widget {\n meta { owl: 31 }\n state atomic = 0\n onTap: { atomic = atomic + 1 }\n Text { text: atomic } }")
+        val host = TestHost(p)
+        p.onTap!!.run(Env.root(host), emptyList())
+        assertEquals(Num(1.0), host.slots[0])
+    }
+
+    @Test fun aBlockHoldsNoActionsOrAnswersThatComeLater() {
+        val widget = "widget {\n meta { owl: 31 }\n state a = \"\"\n state clip = \"\"\n"
+        assertTrue(compileError("$widget onTap: atomic { a = \"x\"; pressKey(\"esc\") }\n Text { text: a } }").contains("pressKey(...) acts at once"))
+        assertTrue(compileError("$widget onTap: atomic { a = run(\"date\") }\n Text { text: a } }").contains("run(...) gives its answer later, so it can't be in atomic { }"))
+        assertTrue(compileError("$widget onTap: atomic { a = post(\"https://x.test/\") }\n Text { text: a } }").contains("post(...) gives its answer later"))
+        assertTrue(compileError("$widget onTap: atomic { clip = paste() }\n Text { text: a } }").contains("paste(...) gives its answer later"))
+        assertTrue(compileError("$widget onTap: atomic { a = shortcuts(\"app.key\") }\n Text { text: a } }").contains("shortcuts(...) gives its answer later"))
+        assertTrue(compileError("$widget every 5s { atomic { run(\"date\") } }\n Text { text: a } }").contains("run(...) acts at once"))
+    }
+
+    @Test fun aBlockNeedsOwl31AndCannotReadASecret() {
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n state a = 0\n onTap: { atomic { a = 1 } }\n Text { text: a } }").contains("needs owl 31"))
+        val secret = compileError("widget {\n meta { owl: 31 }\n state key = \"\" secret\n state a = \"\"\n onTap: { atomic { a = key } }\n Text { text: a } }")
+        assertTrue(secret, secret.contains("key is a secret"))
     }
 }

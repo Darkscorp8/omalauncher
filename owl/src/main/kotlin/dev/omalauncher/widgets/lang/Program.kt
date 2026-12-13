@@ -15,6 +15,8 @@ interface Host {
 
     fun handle(statements: () -> Unit) = statements()
 
+    fun atomic(statements: () -> Unit)
+
     fun tile(name: String): Value = Null
 
     fun act(
