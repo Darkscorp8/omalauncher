@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -75,6 +76,12 @@ import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.render.LocalInputFocus
 import dev.omalauncher.widgets.render.LocalMenuOpened
 import dev.omalauncher.ui.EdgeGap
+import dev.omalauncher.ui.EffectFloor
+import dev.omalauncher.ui.EffectFrames
+import dev.omalauncher.ui.EffectGovernor
+import dev.omalauncher.ui.EffectQuality
+import dev.omalauncher.ui.LocalEffectQuality
+import dev.omalauncher.ui.rememberReduceMotion
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.Mono
@@ -143,7 +150,15 @@ private fun DesktopScreen(
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
     val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.background }, { state.wallpaperOffset }) }
-    CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop) {
+    val governor = remember { EffectGovernor() }
+    val power by runtime.powerState.state.collectAsState()
+    val choice = runtime.widgets.power.choice
+    LaunchedEffect(choice, power.savingFrames) { governor.setFloor(EffectFloor.of(choice, power.savingFrames)) }
+    val frames by remember(state) { derivedStateOf { state.frameMotion } }
+    EffectFrames(governor, frames)
+    val reduceMotion = rememberReduceMotion()
+    val quality = remember(governor.tier, reduceMotion) { EffectQuality(governor.tier, reduceMotion) }
+    CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop, LocalEffectQuality provides quality) {
         HomeScreen(runtime, state, Modifier.fillMaxSize())
     }
 

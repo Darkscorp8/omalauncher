@@ -112,6 +112,15 @@ A widget's expression evaluations are counted in debug builds (`WidgetInstance.e
 `EvalCounts`). `InvalidationFixtureTest` runs the dependency structure of `Render.kt` on the JVM and prints the
 evaluations each kind of change causes, so a change to what re-evaluates shows up in the tests.
 
+The launcher's optional effects step down in tiers while frames run late (`ui/EffectQuality.kt`, `EffectGovernor`).
+`REDUCED` builds the frost blur at a sixteenth of the screen instead of an eighth (`FrostCache`, a quarter of the pixels to
+decode and blur). `MINIMAL` also snaps the terminal launch splash instead of animating it. The floor comes from the widget
+power choice and power saving (performance never lowers, balanced lowers only while saving, economy always lowers), and
+the governor lowers one tier after two late seconds of rendering and raises one after five calm seconds. Rendering
+time counts only while the drawer, a panel or the pager is moving, so an idle launcher wakes nothing for it. Android's
+"remove animations" (animator scale 0) turns the decorative motion off in every tier. The tiers and thresholds are
+proposals: no frame, rebuild or input-latency figure was measured on a device.
+
 ## Browser tiles
 
 A widget's `Browser` node draws an Android System WebView inside the tile

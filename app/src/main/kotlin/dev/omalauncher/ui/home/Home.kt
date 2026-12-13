@@ -143,6 +143,13 @@ fun HomeScreen(
     fun slotOf(page: Int) = slots.indexOfFirst { page in it }
     fun homePage() = homePageIn(engine.pages, LauncherStyle.homePage)
     val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(homePage()).coerceAtLeast(0)) { slots.size } }
+    LaunchedEffect(pager) {
+        try {
+            snapshotFlow { pager.isScrollInProgress }.collect { state.pageScrolling = it }
+        } finally {
+            state.pageScrolling = false
+        }
+    }
     var showPage by remember { mutableStateOf<Int?>(null) }
     val currentSlots by rememberUpdatedState(slots)
     LaunchedEffect(showPage) {

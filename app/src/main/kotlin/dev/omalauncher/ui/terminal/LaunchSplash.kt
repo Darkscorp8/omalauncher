@@ -3,6 +3,9 @@ package dev.omalauncher.ui.terminal
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -18,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -36,6 +40,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
+import dev.omalauncher.ui.LocalEffectQuality
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import kotlinx.coroutines.delay
@@ -117,20 +122,30 @@ internal fun LaunchSplash(
 ) {
     val morph = remember { Animatable(0f) }
     val alpha = remember { Animatable(1f) }
+    val decorative by rememberUpdatedState(LocalEffectQuality.current.decorative)
     LaunchedEffect(landing) {
         if (landing == null) {
             delay(GIVE_UP_MS)
-            alpha.animateTo(0f, tween(FADE_OUT_MS))
+            alpha.settle(0f, decorative, FADE_OUT_MS)
         } else if (landing.size > 0) {
-            morph.animateTo(1f, tween(MORPH_MS, easing = LinearEasing))
+            morph.settle(1f, decorative, MORPH_MS, LinearEasing)
             alpha.snapTo(0f)
         } else {
-            alpha.animateTo(0f, tween(FADE_OUT_MS))
+            alpha.settle(0f, decorative, FADE_OUT_MS)
         }
     }
     val gone by remember { derivedStateOf { alpha.value == 0f } }
     if (gone) return
     SplashContent(name, landing, morph, art, modifier.graphicsLayer { this.alpha = alpha.value })
+}
+
+private suspend fun Animatable<Float, AnimationVector1D>.settle(
+    target: Float,
+    decorative: Boolean,
+    durationMillis: Int,
+    easing: Easing = FastOutSlowInEasing,
+) {
+    if (decorative) animateTo(target, tween(durationMillis, easing = easing)) else snapTo(target)
 }
 
 @Composable

@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
 import android.util.Log
-import android.hardware.display.DisplayManager
-import android.view.Display
 import android.view.KeyEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -70,6 +68,7 @@ import dev.omalauncher.ui.decodeImageIcon
 import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.system.PowerState
+import dev.omalauncher.system.defaultRefreshMilliHz
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.OutputInfo
@@ -97,7 +96,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
-import kotlin.math.roundToInt
 import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.apps.AppUsage
 import dev.omalauncher.apps.androidAppKey
@@ -553,15 +551,10 @@ class Runtime(
                 scale,
                 (metrics.widthPixels * mmPerPx).toInt(),
                 (metrics.heightPixels * mmPerPx).toInt(),
-                refreshMilliHz(),
+                defaultRefreshMilliHz(context),
             ),
         )
         terminalFont.update(metrics.density, context.resources.configuration.fontScale, scale, metrics.widthPixels)
-    }
-
-    private fun refreshMilliHz(): Int {
-        val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return 60_000
-        return (display.mode.refreshRate * 1000).roundToInt()
     }
 
     /** wl_output scales are integers. */

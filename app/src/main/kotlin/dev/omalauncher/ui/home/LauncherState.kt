@@ -22,6 +22,11 @@ import dev.omalauncher.ui.settings.SettingsPage
 class LauncherState {
     val drawer = Animatable(0f)
 
+    var pageScrolling by mutableStateOf(false)
+
+    val frameMotion: Boolean
+        get() = drawer.value.let { it > 0f && it < 1f } || pull.value.let { it > 0f && it < 1f } || pageScrolling
+
     var onSettings: (SettingsPage, Int) -> Unit = { _, _ -> }
 
     fun show(page: SettingsPage = SettingsPage.Settings) = onSettings(page, currentPage)

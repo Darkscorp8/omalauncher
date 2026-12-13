@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.ui.LocalEffectQuality
 import dev.omalauncher.ui.PixelsNative
 import dev.omalauncher.widgets.lang.num
 import kotlinx.coroutines.CompletableDeferred
@@ -47,26 +48,31 @@ class Backdrop(
 val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 internal object FrostCache {
-    const val SCALE = 8
+    private data class Key(
+        val file: String,
+        val radius: Int,
+        val scale: Int,
+    )
 
-    private val made = HashMap<Pair<String, Int>, CompletableDeferred<ImageBitmap?>>()
+    private val made = HashMap<Key, CompletableDeferred<ImageBitmap?>>()
 
     suspend fun get(
         file: File,
         radius: Int,
+        scale: Int,
         context: Context,
     ): ImageBitmap? {
-        val key = "${file.path}:${file.lastModified()}" to radius
+        val key = Key("${file.path}:${file.lastModified()}", radius, scale)
         val (job, mine) =
             synchronized(made) {
                 made[key]?.let { it to false } ?: run {
-                    made.keys.removeAll { it.first != key.first }
+                    made.keys.removeAll { it.file != key.file }
                     CompletableDeferred<ImageBitmap?>().also { made[key] = it } to true
                 }
             }
         if (mine) {
             try {
-                job.complete(withContext(Dispatchers.Default) { runCatching { make(file, radius, context) }.getOrNull() })
+                job.complete(withContext(Dispatchers.Default) { runCatching { make(file, radius, scale, context) }.getOrNull() })
             } finally {
                 if (!job.isCompleted) {
                     synchronized(made) { if (made[key] === job) made.remove(key) }
@@ -80,14 +86,15 @@ internal object FrostCache {
     private fun make(
         file: File,
         radius: Int,
+        scale: Int,
         context: Context,
     ): ImageBitmap {
         val screen = context.resources.displayMetrics
-        val side = min(screen.widthPixels, screen.heightPixels) / SCALE
+        val side = min(screen.widthPixels, screen.heightPixels) / scale
         val bmp =
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-                val scale = side.toFloat() / min(info.size.width, info.size.height)
-                decoder.setTargetSize(max(1, (info.size.width * scale).roundToInt()), max(1, (info.size.height * scale).roundToInt()))
+                val factor = side.toFloat() / min(info.size.width, info.size.height)
+                decoder.setTargetSize(max(1, (info.size.width * factor).roundToInt()), max(1, (info.size.height * factor).roundToInt()))
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         val w = bmp.width
@@ -150,7 +157,8 @@ internal object FrostCache {
     fun radius(
         dp: Double,
         density: Float,
-    ) = (dp * density / SCALE).roundToInt().coerceIn(1, 24)
+        scale: Int,
+    ) = (dp * density / scale).roundToInt().coerceIn(1, 24)
 }
 
 @Composable
@@ -167,9 +175,10 @@ fun Modifier.frost(
     if (!(dp > 0)) return this
     val backdrop = LocalBackdrop.current ?: return this
     val file = backdrop.file() ?: return this
-    val radius = FrostCache.radius(dp, LocalDensity.current.density)
+    val scale = LocalEffectQuality.current.blurScale
+    val radius = FrostCache.radius(dp, LocalDensity.current.density, scale)
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(null, file, radius) { value = FrostCache.get(file, radius, context) }
+    val image by produceState<ImageBitmap?>(null, file, radius, scale) { value = FrostCache.get(file, radius, scale, context) }
     return then(FrostElement(image ?: return this, backdrop, corner))
 }
 
