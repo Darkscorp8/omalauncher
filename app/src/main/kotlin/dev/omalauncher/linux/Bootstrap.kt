@@ -7,13 +7,13 @@ import android.system.OsConstants
 import android.util.Log
 import androidx.annotation.StringRes
 import dev.omalauncher.R
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.CountingInputStream
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.widgets.lang.hex
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.upgrade.StepJournal
-import dev.omalauncher.upgrade.writeAtomically
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -544,7 +544,7 @@ class Bootstrap(
         if (!config.isFile || Files.isSymbolicLink(config.toPath())) return
         val text = config.readText()
         val fixed = withoutOpenCodeNpmOptions(text)
-        if (fixed != text) writeAtomically(config, fixed.toByteArray())
+        if (fixed != text) AtomicFiles.write(config, fixed.toByteArray())
     }
 
     private fun compileKeymap() {
@@ -553,7 +553,7 @@ class Bootstrap(
                 "/usr/lib/xkbcommon/xkbcli-compile-keymap --layout us > /tmp/keymap.xkb",
         )
         // Clients mmap the keymap and parse it as a C string.
-        writeAtomically(proot.keymap, proot.hostFile("/tmp/keymap.xkb").readBytes() + 0)
+        AtomicFiles.write(proot.keymap, proot.hostFile("/tmp/keymap.xkb").readBytes() + 0)
     }
 
     /**
@@ -562,30 +562,19 @@ class Bootstrap(
      */
     private fun installCliamp() {
         val target = File(proot.rootfs, "usr/local/bin/cliamp")
-        val tmp = File(target.parentFile, ".cliamp.download")
         val digest = MessageDigest.getInstance("SHA-256")
         val conn = openHttp(CLIAMP_URL, connectTimeout = 10_000, readTimeout = 20_000)
         try {
             conn.useCaches = false
             if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode} for $CLIAMP_URL")
-            target.parentFile?.mkdirs()
-            DigestInputStream(conn.inputStream, digest).use { input ->
-                tmp.outputStream().use { out ->
-                    input.copyTo(out, 1 shl 16)
-                    out.fd.sync()
+            AtomicFiles.write(target, executable = true) { out ->
+                DigestInputStream(conn.inputStream, digest).use { input -> input.copyTo(out, 1 shl 16) }
+                if (digest.digest().hex() != CLIAMP_SHA256) {
+                    error(text(R.string.linux_error_cliamp_mismatch, CLIAMP_VERSION))
                 }
             }
         } finally {
             conn.disconnect()
-        }
-        if (digest.digest().hex() != CLIAMP_SHA256) {
-            tmp.delete()
-            error(text(R.string.linux_error_cliamp_mismatch, CLIAMP_VERSION))
-        }
-        tmp.setExecutable(true, false)
-        if (!tmp.renameTo(target)) {
-            tmp.delete()
-            error(text(R.string.linux_error_cant_replace, target))
         }
     }
 

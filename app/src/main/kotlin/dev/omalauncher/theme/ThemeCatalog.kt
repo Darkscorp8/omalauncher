@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.R
 import dev.omalauncher.net.httpGet
-import dev.omalauncher.upgrade.writeAtomically
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +82,7 @@ class ThemeCatalog(
             if (parsed.isEmpty()) throw ThemeFailure(R.string.store_theme_page_changed)
             entries = parsed
             withContext(Dispatchers.IO) {
-                writeAtomically(cached, json.toByteArray())
+                AtomicFiles.write(cached, json.toByteArray())
                 // Launchers before themes.json kept their own copy of omarchy.org/themes.
                 File(cacheDir, "theme-catalog.html").delete()
             }
@@ -115,7 +115,7 @@ class ThemeCatalog(
                 val file = File(wallpapers, sha256Hex("${repo.label.lowercase()}/$path".toByteArray()).take(32) + ".$ext")
                 if (!file.isFile) {
                     val url = "https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/HEAD/" + path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
-                    writeAtomically(file, httpGet(url, readTimeout = 60_000))
+                    AtomicFiles.write(file, httpGet(url, readTimeout = 60_000))
                 }
                 file
             }.onFailure { Log.w(TAG, "no wallpaper $path for ${theme.title}", it) }.getOrNull()
@@ -127,7 +127,7 @@ class ThemeCatalog(
                 val name = theme.image.substringAfterLast('/')
                 check(SAFE_FILE.matches(name)) { "odd image name $name" }
                 val file = File(images, name)
-                if (!file.isFile) writeAtomically(file, httpGet(theme.image))
+                if (!file.isFile) AtomicFiles.write(file, httpGet(theme.image))
                 file
             }.onFailure { Log.w(TAG, "no image for ${theme.title}", it) }.getOrNull()
         }

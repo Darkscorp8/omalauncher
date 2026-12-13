@@ -124,4 +124,7 @@
     <string name="prompt_speech_not_downloaded">mowa dla tego języka nie jest pobrana na ten telefon</string>
     <string name="prompt_speech_mic_permission">wymagane uprawnienie do mikrofonu</string>
     <string name="prompt_speech_network">rozpoznawanie mowy wymaga połączenia z siecią</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d zostaje na miejscu: foldery telefonu nie przyjmują linków ani plików specjalnych</string>
+    <string name="files_transfer_kept_other">%1$s nie został skopiowany bez zmian, więc oryginał zostaje</string>
 </resources>

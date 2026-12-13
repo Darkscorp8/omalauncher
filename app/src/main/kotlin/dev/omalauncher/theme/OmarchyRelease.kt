@@ -2,8 +2,8 @@ package dev.omalauncher.theme
 
 import androidx.annotation.WorkerThread
 import dev.omalauncher.net.httpGet
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.LauncherData
-import dev.omalauncher.upgrade.writeAtomically
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ExecutionException
@@ -50,8 +50,8 @@ class OmarchyRelease(
     ) {
         val theme = File(dir, "themes/$name")
         // The background first: a theme dir counts as installed once colors.toml is there.
-        background?.let { writeAtomically(File(theme, "backgrounds/$it"), fetch("themes/$name/backgrounds/$it")) }
-        writeAtomically(File(theme, "colors.toml"), fetch("themes/$name/colors.toml"))
+        background?.let { AtomicFiles.write(File(theme, "backgrounds/$it"), fetch("themes/$name/backgrounds/$it")) }
+        AtomicFiles.write(File(theme, "colors.toml"), fetch("themes/$name/colors.toml"))
     }
 
     @WorkerThread
@@ -89,7 +89,7 @@ class OmarchyRelease(
                         if (target.length() != file.size || !target.isFile) {
                             val bytes = fetch(file.path)
                             if (bytes.size.toLong() != file.size) throw IOException("${file.path}: ${bytes.size} bytes, expected ${file.size}")
-                            writeAtomically(target, bytes)
+                            AtomicFiles.write(target, bytes)
                         }
                         report(file.size)
                     }

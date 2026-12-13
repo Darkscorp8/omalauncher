@@ -91,4 +91,7 @@
     <string name="prompt_speech_not_downloaded">spracheingabe für diese sprache ist auf diesem telefon nicht geladen</string>
     <string name="prompt_speech_mic_permission">mikrofon-berechtigung fehlt</string>
     <string name="prompt_speech_network">spracherkennung braucht eine netzwerkverbindung</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d bleibt, wo es ist: telefonordner nehmen keine links oder sonderdateien auf</string>
+    <string name="files_transfer_kept_other">%1$s wurde nicht so kopiert, wie es war, also bleibt das original</string>
 </resources>

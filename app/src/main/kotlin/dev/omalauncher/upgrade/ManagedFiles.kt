@@ -2,6 +2,7 @@ package dev.omalauncher.upgrade
 
 import android.content.Context
 import android.util.Log
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.sha256Hex
 import org.json.JSONObject
 import java.io.File
@@ -76,7 +77,7 @@ class ManagedFiles(
             try {
                 val bytes = m.content()
                 val sha = sha256Hex(bytes)
-                if (current != sha) writeAtomically(m.file, bytes, m.executable)
+                if (current != sha) AtomicFiles.write(m.file, bytes, m.executable)
                 next[key] = sha
             } catch (e: Exception) {
                 // Keeps the old record: the next sync tries again, and nothing counts as removed.
@@ -107,28 +108,5 @@ class ManagedFiles(
         const val VERSION = 1
 
         fun hash(file: File): String? = if (file.isFile) sha256Hex(file.readBytes()) else null
-    }
-}
-
-/**
- * Replaces [file] in one rename, so a process reading or exec'ing it (a
- * running guest) never sees it half written.
- */
-fun writeAtomically(
-    file: File,
-    bytes: ByteArray,
-    executable: Boolean = false,
-) {
-    file.parentFile?.mkdirs()
-    val tmp = File(file.parentFile, ".${file.name}.tmp")
-    // Synced before the rename: after a power cut the file is the old one or the new one, never empty.
-    tmp.outputStream().use {
-        it.write(bytes)
-        it.fd.sync()
-    }
-    if (executable) tmp.setExecutable(true, false)
-    if (!tmp.renameTo(file)) {
-        tmp.delete()
-        error("can't replace $file")
     }
 }

@@ -3,7 +3,7 @@ package dev.omalauncher.widgets.runtime
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.MainThread
-import dev.omalauncher.upgrade.writeAtomically
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.PersistedValues
 import dev.omalauncher.widgets.lang.TriggerKind
@@ -286,7 +286,7 @@ class WidgetInstance(
                             },
                         ),
                     ) ?: return
-                writeAtomically(file, services.seal(json.toByteArray()) ?: error("no key to encrypt them with"))
+                AtomicFiles.write(file, services.seal(json.toByteArray()) ?: error("no key to encrypt them with"))
             }
             lastSealed = values
         }.onFailure { report("couldn't keep the secrets: ${it.message}") }
@@ -315,7 +315,7 @@ class WidgetInstance(
         runCatching {
             if (values == lastSaved) return
             val text = PersistedValues.encode(program, values, System.currentTimeMillis() / 1000)
-            writeAtomically(file, text.toByteArray())
+            AtomicFiles.write(file, text.toByteArray())
             lastSaved = values
         }.onFailure { report("couldn't save persisted values: ${it.message}") }
     }

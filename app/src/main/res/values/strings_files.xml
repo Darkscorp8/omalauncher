@@ -122,4 +122,7 @@
     <string name="prompt_speech_not_downloaded">speech for this language isn\'t downloaded on this phone</string>
     <string name="prompt_speech_mic_permission">microphone permission needed</string>
     <string name="prompt_speech_network">speech recognition needs a network connection</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link" tools:ignore="PluralsCandidate">%1$d kept in place: phone folders can\'t hold links or special files</string>
+    <string name="files_transfer_kept_other">%1$s wasn\'t copied as it was, so the original is kept</string>
 </resources>

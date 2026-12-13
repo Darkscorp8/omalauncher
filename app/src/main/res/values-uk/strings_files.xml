@@ -95,4 +95,7 @@
     <string name="prompt_speech_not_downloaded">розпізнавання мовлення для цієї мови не завантажено на телефон</string>
     <string name="prompt_speech_mic_permission">потрібен дозвіл на доступ до мікрофона</string>
     <string name="prompt_speech_network">для розпізнавання мовлення потрібен інтернет</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d лишається на місці: теки телефона не приймають посилання та спеціальні файли</string>
+    <string name="files_transfer_kept_other">%1$s не вдалося скопіювати без змін, тож оригінал залишено</string>
 </resources>

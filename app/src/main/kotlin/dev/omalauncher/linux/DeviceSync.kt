@@ -13,10 +13,10 @@ import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.registerNotExported
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
-import dev.omalauncher.upgrade.writeAtomically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -294,7 +294,7 @@ class DeviceSync(
 
     private fun writeFound() {
         val text = found.values.joinToString("") { "$it\n" }
-        runCatching { writeAtomically(File(proot.runtimeDir, "omalauncher-devices"), text.toByteArray()) }
+        runCatching { AtomicFiles.write(File(proot.runtimeDir, "omalauncher-devices"), text.toByteArray()) }
     }
 
     private fun env(args: String) =

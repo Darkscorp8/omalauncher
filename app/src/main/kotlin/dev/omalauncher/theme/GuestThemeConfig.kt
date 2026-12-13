@@ -1,6 +1,7 @@
 package dev.omalauncher.theme
 
 import androidx.annotation.WorkerThread
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.LauncherData
 import android.system.Os
 import dev.omalauncher.linux.Proot
@@ -8,7 +9,6 @@ import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.run
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
-import dev.omalauncher.upgrade.writeAtomically
 import java.io.File
 
 /** What omarchy-theme-set would write inside the guest, plus configs for Omarchy's terminal apps. */
@@ -45,7 +45,7 @@ class GuestThemeConfig(
         src: File,
         to: String,
     ) {
-        if (src.isFile) writeAtomically(File(home, to), src.readBytes())
+        if (src.isFile) AtomicFiles.write(File(home, to), src.readBytes())
     }
 
     /** Mirrors Omarchy's ~/.local/state/omarchy/current/background symlink. */

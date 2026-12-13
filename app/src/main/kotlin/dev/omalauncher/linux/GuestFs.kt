@@ -1,11 +1,16 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.LocalSide
+import dev.omalauncher.storage.Pick
+import dev.omalauncher.storage.Progress
+import dev.omalauncher.storage.Transfer
+import kotlinx.coroutines.flow.Flow
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.nio.file.StandardCopyOption
 
 data class GuestEntry(
     val name: String,
@@ -164,59 +169,14 @@ class GuestFs(
         paths: List<String>,
         dir: String,
         move: Boolean,
-    ) {
-        val destDir = resolve(dir)
-        for (path in paths) {
-            val src = host(path, followLast = false)
-            val srcResolved = resolve(path, followLast = false)
-            if (destDir == srcResolved || destDir.startsWith("$srcResolved/")) throw IOException("can't put a folder inside itself")
-            val name = freeName(destDir, src.name)
-            val dest = host(child(destDir, name), followLast = false)
-            if (move) {
-                if (parent(srcResolved) == destDir) continue
-                runCatching { Files.move(src.toPath(), dest.toPath()) }.getOrElse {
-                    copyHost(src, dest)
-                    deleteHost(src)
-                }
-            } else {
-                copyHost(src, dest)
-            }
-        }
-    }
-
-    fun freeName(
-        dir: String,
-        name: String,
-    ): String = copyName(name) { Files.exists(hostOf(child(dir, it)).toPath(), LinkOption.NOFOLLOW_LINKS) }
-
-    private fun copyHost(
-        src: File,
-        dest: File,
-    ) {
-        val p = src.toPath()
-        when {
-            Files.isSymbolicLink(p) -> Files.createSymbolicLink(dest.toPath(), Files.readSymbolicLink(p))
-            Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS) -> {
-                dest.mkdir()
-                src.listFiles()?.forEach { copyHost(it, File(dest, it.name)) }
-            }
-            else -> Files.copy(p, dest.toPath(), StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS)
-        }
+        transfer: Transfer,
+    ): Flow<Progress> {
+        val destDir = host(dir).path
+        val sources = paths.map { host(it, followLast = false).path }
+        return transfer.run(LocalSide, sources.map { Pick(it) }, LocalSide, destDir, move, Conflict.RENAME)
     }
 
     private fun checkName(name: String) {
         if (name.isBlank() || '/' in name || name == "." || name == "..") throw IOException("invalid name")
     }
-}
-
-fun copyName(
-    name: String,
-    taken: (String) -> Boolean,
-): String {
-    if (!taken(name)) return name
-    val stem = name.substringBeforeLast('.').takeIf { '.' in name && !name.startsWith('.') } ?: name
-    val ext = if (stem == name) "" else "." + name.substringAfterLast('.')
-    return generateSequence(1) { it + 1 }
-        .map { n -> if (n == 1) "$stem (copy)$ext" else "$stem (copy $n)$ext" }
-        .first { !taken(it) }
 }

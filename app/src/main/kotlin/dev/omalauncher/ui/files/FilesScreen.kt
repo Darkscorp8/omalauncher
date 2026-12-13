@@ -40,11 +40,16 @@ import androidx.compose.ui.unit.dp
 import android.net.Uri
 import androidx.core.content.FileProvider
 import dev.omalauncher.storage.PhoneFolders
+import dev.omalauncher.storage.Progress
+import dev.omalauncher.storage.Report
+import dev.omalauncher.storage.Why
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.linux.shellQuote
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -74,7 +79,7 @@ fun FilesScreen(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val fs = remember(runtime) { FilesFs(runtime.proot.guestFs, runtime.phoneFolders) }
+    val fs = remember(runtime) { FilesFs(runtime.proot.guestFs, runtime.phoneFolders, runtime.transfer) }
     val addFolder = rememberAddPhoneFolder(runtime.phoneFolders)
     val scope = rememberCoroutineScope()
 
@@ -91,6 +96,8 @@ fun FilesScreen(
     var reload by remember { mutableIntStateOf(0) }
     var viewing by remember { mutableStateOf<File?>(null) }
     var dialog by remember { mutableStateOf<FileDialog?>(null) }
+    var progress by remember { mutableStateOf<Progress?>(null) }
+    var transferJob by remember { mutableStateOf<Job?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val atPhoneFolders = path == FilesFs.PHONE + "/"
 
@@ -137,6 +144,36 @@ fun FilesScreen(
             selected.clear()
             reload++
         }
+    }
+
+    fun reportKept(report: Report) {
+        val links = report.kept.count { it.why == Why.CANT_CARRY }
+        if (links > 0) toast(resources.getString(R.string.files_transfer_kept_link, links))
+        val changed = report.kept.filter { it.why == Why.CHANGED }
+        if (changed.isNotEmpty()) toast(resources.getString(R.string.files_transfer_kept_other, changed.joinToString { it.name }))
+    }
+
+    fun pasteClipboard(clip: List<String>, cut: Boolean) {
+        selected.clear()
+        transferJob =
+            scope.launch {
+                try {
+                    val transfer = withContext(Dispatchers.IO) { fs.paste(clip, path, move = cut) }
+                    transfer.collect { p ->
+                        progress = p
+                        p.report?.let { report -> reportKept(report) }
+                    }
+                    FileClipboard.paths = emptyList()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    toast(e.message ?: resources.getString(R.string.files_failed))
+                } finally {
+                    progress = null
+                    transferJob = null
+                    reload++
+                }
+            }
     }
 
     fun openUri(uri: Uri, name: String, share: Boolean) {
@@ -303,7 +340,10 @@ fun FilesScreen(
 
             val clip = FileClipboard.paths
             val paste = remember { FocusRequester() }
-            if (selected.isNotEmpty()) {
+            val running = progress
+            if (running != null) {
+                TransferBar(Modifier.passesKeys(land, rows), running, onCancel = { transferJob?.cancel() })
+            } else if (selected.isNotEmpty()) {
                 val single = entries?.firstOrNull { it.path == selected.singleOrNull() }
                 val singleIsText by produceState(false, single?.path) {
                     value = single?.takeIf { !it.isDir && !fs.isPhone(it.path) }?.let { s -> withContext(Dispatchers.IO) { runCatching { isText(s.name, fs.host(s.path)) }.getOrDefault(false) } } == true
@@ -337,11 +377,7 @@ fun FilesScreen(
                     count = clip.size,
                     cut = FileClipboard.cut,
                     onCancel = { FileClipboard.paths = emptyList() },
-                    onPaste = {
-                        val cut = FileClipboard.cut
-                        FileClipboard.paths = emptyList()
-                        operate { fs.paste(clip, path, move = cut) }
-                    },
+                    onPaste = { pasteClipboard(clip, FileClipboard.cut) },
                 )
             }
         }

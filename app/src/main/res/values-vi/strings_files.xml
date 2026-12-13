@@ -95,4 +95,7 @@
     <string name="prompt_speech_not_downloaded">chưa tải xuống gói giọng nói cho ngôn ngữ này trên điện thoại</string>
     <string name="prompt_speech_mic_permission">cần quyền dùng micrô</string>
     <string name="prompt_speech_network">nhận dạng giọng nói cần kết nối mạng</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d giữ nguyên chỗ cũ: thư mục điện thoại không chứa liên kết hay tệp đặc biệt</string>
+    <string name="files_transfer_kept_other">%1$s không được sao chép nguyên vẹn, nên bản gốc được giữ lại</string>
 </resources>

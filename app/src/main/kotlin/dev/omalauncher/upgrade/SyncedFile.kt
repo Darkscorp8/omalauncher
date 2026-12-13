@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.runtime.watchFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +69,7 @@ class SyncedFile(
         val written = render()
         runCatching {
             file.parentFile?.mkdirs()
-            writeAtomically(file, written.toByteArray())
+            AtomicFiles.write(file, written.toByteArray())
         }.onSuccess { onWritten(written) }
             .onFailure { Log.w(tag, "can't save $what", it) }
         synchronized(ours) { ours += written }
@@ -122,7 +123,7 @@ class SyncedFile(
                         }
                         runCatching {
                             file.parentFile?.mkdirs()
-                            writeAtomically(file, text.toByteArray())
+                            AtomicFiles.write(file, text.toByteArray())
                         }.onSuccess {
                             onDisk = text.trimEnd()
                             onWritten(text)
@@ -153,7 +154,7 @@ class SyncedFile(
         errors = all
         scope.launch(Dispatchers.IO) {
             writing.withLock {
-                runCatching { if (all.isEmpty()) errorsFile.delete() else writeAtomically(errorsFile, (all.joinToString("\n") + "\n").toByteArray()) }
+                runCatching { if (all.isEmpty()) errorsFile.delete() else AtomicFiles.write(errorsFile, (all.joinToString("\n") + "\n").toByteArray()) }
                     .onFailure { Log.w(tag, "can't write the errors of $what", it) }
             }
         }

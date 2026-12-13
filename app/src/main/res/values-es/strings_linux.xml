@@ -38,7 +38,6 @@
     <string name="linux_error_kernel">el kernel de este teléfono impide que los programas de Linux inicien otros programas, así que la instalación no puede continuar. las ROMs personalizadas con kernel 4.14 necesitan que su mantenedor incluya el commit 05b289263772 del kernel; consulta el issue #105 en github</string>
     <string name="linux_error_command">`%1$s` falló (exit %2$d)</string>
     <string name="linux_error_cliamp_mismatch">la descarga de cliamp no coincide con %1$s</string>
-    <string name="linux_error_cant_replace">no se puede reemplazar %1$s</string>
 
     <string name="linux_job_installing">instalando</string>
     <string name="linux_job_removing">eliminando</string>

@@ -93,4 +93,7 @@
     <string name="prompt_speech_not_downloaded">il riconoscimento vocale per questa lingua non è scaricato su questo telefono</string>
     <string name="prompt_speech_mic_permission">serve l’autorizzazione al microfono</string>
     <string name="prompt_speech_network">il riconoscimento vocale ha bisogno di una connessione di rete</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d resta dov’è: le cartelle del telefono non accettano collegamenti né file speciali</string>
+    <string name="files_transfer_kept_other">%1$s non è stato copiato com’era, quindi l’originale resta</string>
 </resources>

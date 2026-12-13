@@ -95,4 +95,7 @@
     <string name="prompt_speech_not_downloaded">распознавание речи для этого языка не скачано на телефон</string>
     <string name="prompt_speech_mic_permission">нужно разрешение на доступ к микрофону</string>
     <string name="prompt_speech_network">для распознавания речи нужен интернет</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d остаётся на месте: папки телефона не принимают ссылки и специальные файлы</string>
+    <string name="files_transfer_kept_other">%1$s скопировать без изменений не удалось, поэтому оригинал оставлен</string>
 </resources>

@@ -11,14 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.files.mimeOf
-import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.nio.file.Files
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.CancellationException
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * For Android's pickers: the phone's own storage among their places from the start. Android 10 otherwise shows only
@@ -31,47 +27,6 @@ internal fun storagePathOf(
     authority: String?,
     id: String,
 ): String? = id.takeIf { authority == "com.android.externalstorage.documents" && it.startsWith("primary:") }?.removePrefix("primary:")?.trim('/')
-
-/**
- * Not links, which a phone folder can't hold and Android would follow on its own paths rather than Linux's; nor
- * pipes and the like, which would never finish reading.
- */
-internal fun copiesOut(file: File) = !Files.isSymbolicLink(file.toPath()) && (file.isDirectory || file.isFile)
-
-internal fun freeFile(
-    dir: File,
-    name: String,
-): File {
-    if (!File(dir, name).exists()) return File(dir, name)
-    val stem = name.substringBeforeLast('.').takeIf { '.' in name && !name.startsWith('.') } ?: name
-    val ext = if (stem == name) "" else "." + name.substringAfterLast('.')
-    return generateSequence(2) { it + 1 }.map { File(dir, "$stem ($it)$ext") }.first { !it.exists() }
-}
-
-internal fun saveWhole(
-    dir: File,
-    name: String,
-    write: (File) -> Unit,
-): File {
-    val temp = File.createTempFile(".copy-", ".part", dir)
-    try {
-        write(temp)
-        val dest = freeFile(dir, name)
-        if (!temp.renameTo(dest)) throw IOException("cannot save $name")
-        return dest
-    } catch (e: Throwable) {
-        temp.delete()
-        throw e
-    }
-}
-
-/**
- * Makes [dest] safe to copy to from the phone: a link there goes, rather than being followed by Android on its own
- * paths to anywhere, the launcher's files too; so does a pipe or the like, which writing to would block on.
- */
-internal fun clearForCopy(dest: File) {
-    if (Files.isSymbolicLink(dest.toPath()) || (dest.exists() && !dest.isFile && !dest.isDirectory)) dest.delete()
-}
 
 /**
  * Android keeps a folder picker's grant across restarts and updates until it's taken back here, or the app is
@@ -195,77 +150,24 @@ class PhoneFolders(
         if (!DocumentsContract.deleteDocument(resolver, doc.uri)) throw IOException("cannot delete ${doc.name}")
     }
 
-    fun copyIn(
-        doc: Doc,
-        dest: File,
-    ) {
-        clearForCopy(dest)
-        if (doc.isDir) {
-            if (!dest.isDirectory && !dest.mkdirs()) throw IOException("cannot create ${dest.name}")
-            // A name no folder can hold would put the copy somewhere else in Linux.
-            for (c in list(doc)) if (c.name.isNotBlank() && '/' !in c.name && c.name != "." && c.name != "..") copyIn(c, File(dest, c.name))
-        } else {
-            (resolver.openInputStream(doc.uri) ?: throw FileNotFoundException(doc.path)).use { input ->
-                dest.outputStream().use { input.copyTo(it) }
-            }
-            if (doc.modified > 0) dest.setLastModified(doc.modified)
-        }
-    }
+    fun openRead(doc: Doc): InputStream = resolver.openInputStream(doc.uri) ?: throw FileNotFoundException(doc.path)
 
-    fun copyOut(
-        src: File,
-        dir: Doc,
-        name: String = src.name,
-    ): Doc {
-        checkName(name)
-        if (!src.isDirectory && !src.isFile) throw IOException("${src.name} isn't a file or folder")
-        val there = child(dir, name)
-        if (src.isDirectory) {
-            if (there != null && !there.isDir) throw IOException("${there.path} is a file")
-            val folder = there ?: mkdir(dir, name)
-            for (c in src.listFiles().orEmpty()) if (copiesOut(c)) copyOut(c, folder)
-            return folder
-        }
-        if (there?.isDir == true) throw IOException("${there.path} is a folder")
-        val doc = there ?: createFile(dir, name)
-        src.inputStream().use { input ->
-            (resolver.openOutputStream(doc.uri, "wt") ?: throw FileNotFoundException(doc.path)).use { input.copyTo(it) }
-        }
-        return doc
-    }
+    fun openWrite(doc: Doc): OutputStream = resolver.openOutputStream(doc.uri, "wt") ?: throw FileNotFoundException(doc.path)
 
-    fun copyIn(
-        uri: Uri,
-        dir: File,
-        stopped: () -> Boolean = { false },
-    ): File {
-        val name = nameOf(uri)
-        return saveWhole(dir, name) { temp ->
-            (resolver.openInputStream(uri) ?: throw FileNotFoundException(name)).use { input ->
-                temp.outputStream().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    while (true) {
-                        if (stopped()) throw CancellationException("copying $name stopped")
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                    }
-                }
+    fun incoming(uri: Uri): IncomingFile {
+        var name: String? = null
+        var size = 0L
+        var modified = 0L
+        query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED))?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0)
+                size = if (c.isNull(1)) 0 else c.getLong(1)
+                modified = if (c.isNull(2)) 0 else c.getLong(2)
             }
         }
+        val shown = name?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." } ?: "file"
+        return IncomingFile(shown, size, modified) { resolver.openInputStream(uri) ?: throw FileNotFoundException(shown) }
     }
-
-    fun writeShared(
-        text: CharSequence,
-        dir: File,
-    ): File {
-        val moment = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return saveWhole(dir, "shared-$moment.txt") { it.writeText(text.toString()) }
-    }
-
-    private fun nameOf(uri: Uri): String =
-        query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME))?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-            ?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." } ?: "file"
 
     private fun doc(
         tree: Uri,

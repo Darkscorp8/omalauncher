@@ -5,8 +5,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.sha256Hex
-import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.Program
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +71,7 @@ internal class WidgetFonts(
     /** Android loads fonts from files. */
     private fun kept(bytes: ByteArray): File {
         val file = File(File(System.getProperty("java.io.tmpdir"), "owl-fonts").apply { mkdirs() }, sha256Hex(bytes))
-        if (file.length() != bytes.size.toLong()) writeAtomically(file, bytes)
+        if (file.length() != bytes.size.toLong()) AtomicFiles.write(file, bytes)
         return file
     }
 

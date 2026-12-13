@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.clipboardText
 import dev.omalauncher.system.copyText
 import dev.omalauncher.system.registerNotExported
@@ -58,7 +59,6 @@ import dev.omalauncher.net.pin
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.lang.sha256Hex
-import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.Builtins
 import dev.omalauncher.widgets.lang.KeyNames
 import dev.omalauncher.widgets.lang.MAX_TEXT
@@ -823,7 +823,7 @@ class WidgetServices(
                 }
                 fileFailed.remove(url)
                 runCatching {
-                    writeAtomically(file, bytes)
+                    AtomicFiles.write(file, bytes)
                     pruneFiles()
                     file
                 }.getOrNull()

@@ -5,7 +5,18 @@ import android.os.FileObserver
 import android.util.Log
 import androidx.annotation.AnyThread
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.ConflictCause
+import dev.omalauncher.storage.IncomingSide
+import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
+import dev.omalauncher.storage.PhoneSide
+import dev.omalauncher.storage.Report
+import dev.omalauncher.storage.Transfer
+import dev.omalauncher.storage.TransferConflict
+import dev.omalauncher.storage.TransferUnsupported
+import dev.omalauncher.storage.Entry.Kind
 import dev.omalauncher.PickActivity
 import dev.omalauncher.R
 import dev.omalauncher.ui.files.mimeOf
@@ -20,7 +31,6 @@ import androidx.core.content.FileProvider
 import dev.omalauncher.system.postLinuxNotification
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
-import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.Bool
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
@@ -60,6 +70,7 @@ class PhoneBridge(
     private val calendar: PhoneCalendar,
     private val airpods: () -> AirPods,
     private val folders: PhoneFolders,
+    private val transfer: Transfer,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
     private val scope: CoroutineScope,
@@ -125,7 +136,7 @@ class PhoneBridge(
             }
         val text = reply.text
         withContext(Dispatchers.IO) {
-            if (File(inbox, "$id.ack").exists()) runCatching { writeAtomically(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
+            if (File(inbox, "$id.ack").exists()) runCatching { AtomicFiles.write(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
         }
     }
 
@@ -204,39 +215,33 @@ class PhoneBridge(
         )
     }
 
-    private fun get(args: List<String>): Answer {
-        if (args.size < 2) return Answer.Usage("get: <folder>/<path>... <linux path>")
-        val all = folders.folders()
-        val docs = args.dropLast(1).map { folders.find(it, all) ?: return noSuch(it) }
-        val dest = proot.guestFs.normalize(args.last())
+    private suspend fun get(args: List<String>): Answer {
+        val (writing, words) = Writing.parse(args) ?: return Answer.Usage(GET_USAGE)
+        if (words.size < 2) return Answer.Usage("get: <folder>/<path>... <linux path>")
+        val phone = PhoneSide(folders)
+        val sources = words.dropLast(1)
+        sources.firstOrNull { phone.entry(it) == null }?.let { return noSuch(it) }
+        val dest = proot.guestFs.normalize(words.last())
         val destFile = proot.guestFile(dest) ?: return Answer.Error("get: $dest is out of Linux")
-        val into = destFile.isDirectory
-        if (docs.size > 1 && !into) return Answer.Usage("get: $dest isn't a folder")
-        val written = ArrayList<Value>()
-        for (doc in docs) {
-            val (file, path) = if (into) File(destFile, doc.name) to proot.guestFs.child(dest, doc.name) else destFile to dest
-            if (file.parentFile?.isDirectory != true) return Answer.Error("get: no folder ${dest.substringBeforeLast('/')}")
-            folders.copyIn(doc, file)
-            written += Str(path)
+        if (sources.size > 1 && !destFile.isDirectory) return Answer.Usage("get: $dest isn't a folder")
+        return copying(writing) {
+            copied(PhoneCopy.run(transfer, phone, sources, LocalSide, destFile.path, writing), writtenLocal = true)
         }
-        return Answer.Ok(Lst(written))
     }
 
-    private fun put(args: List<String>): Answer {
-        if (args.size < 2) return Answer.Usage("put: <linux path>... <folder>[/path]")
-        val sources = args.dropLast(1).map { p -> (proot.guestFile(p)?.takeIf { it.exists() } ?: return Answer.Error("put: $p can't be read from Linux")) }
-        val dest = args.last().trim('/')
-        val all = folders.folders()
-        val there = folders.find(dest, all)
-        val written = ArrayList<Value>()
-        if (there?.isDir == true) {
-            for (src in sources) written += Str(folders.copyOut(src, there).path)
-        } else {
-            val parent = dest.substringBeforeLast('/', "").takeIf { it.isNotEmpty() }?.let { folders.find(it, all) }
-            if (sources.size > 1 || parent == null || !parent.isDir) return noSuch(dest)
-            written += Str(folders.copyOut(sources[0], parent, dest.substringAfterLast('/')).path)
+    private suspend fun put(args: List<String>): Answer {
+        val (writing, words) = Writing.parse(args) ?: return Answer.Usage(PUT_USAGE)
+        if (words.size < 2) return Answer.Usage("put: <linux path>... <folder>[/path]")
+        val sources = words.dropLast(1).map { p -> proot.guestFile(p)?.takeIf { it.exists() }?.path ?: return Answer.Error("put: $p can't be read from Linux") }
+        val dest = words.last().trim('/')
+        val phone = PhoneSide(folders)
+        if (phone.entry(dest)?.kind != Kind.DIR) {
+            val parent = phone.parent(dest)
+            if (sources.size > 1 || parent == null || phone.entry(parent)?.kind != Kind.DIR) return noSuch(dest)
         }
-        return Answer.Ok(Lst(written))
+        return copying(writing) {
+            copied(PhoneCopy.run(transfer, LocalSide, sources, phone, dest, writing), writtenLocal = false)
+        }
     }
 
     private suspend fun pick(dir: String): Answer {
@@ -249,9 +254,37 @@ class PhoneBridge(
         }
         val uris = withTimeoutOrNull(PICK_MS) { picked.await() } ?: emptyList()
         if (uris.isEmpty()) return Answer.Error("nothing picked")
-        val paths = withContext(Dispatchers.IO) { uris.map { Str(proot.guestFs.child(dir, folders.copyIn(it, into).name)) } }
-        return Answer.Ok(Lst(paths))
+        val incoming = IncomingSide(withContext(Dispatchers.IO) { uris.map(folders::incoming) })
+        val report = transfer.runAndReport(incoming, incoming.picks, LocalSide, into.path, move = false, conflict = Conflict.RENAME)
+        return Answer.Ok(Lst(report.written.map { Str(guestOf(it)) }))
     }
+
+    private suspend fun copying(
+        writing: Writing,
+        copy: suspend () -> Answer,
+    ): Answer =
+        try {
+            copy()
+        } catch (e: TransferConflict) {
+            when (e.reason) {
+                ConflictCause.EXISTS -> Answer.Error("${e.name} is already there; --replace writes over it")
+                ConflictCause.CHANGED -> Answer.Error("${e.name} isn't the version --was=${writing.was} names; nothing was written")
+                ConflictCause.MISSING -> Answer.Error("${e.name} isn't there to replace for --was=${writing.was}")
+            }
+        } catch (e: TransferUnsupported) {
+            Answer.Usage("--was: ${e.message}")
+        }
+
+    private fun copied(
+        report: Report,
+        writtenLocal: Boolean,
+    ): Answer.Ok {
+        val written = report.written.map { if (writtenLocal) guestOf(it) else it }
+        val kept = report.kept.map { k -> Obj(mapOf("path" to Str(if (writtenLocal) k.path else guestOf(k.path)), "why" to Str(k.why.name.lowercase()))) }
+        return Answer.Ok(Obj(mapOf("written" to Lst(written.map(::Str)), "kept" to Lst(kept))))
+    }
+
+    private fun guestOf(host: String): String = proot.guestPath(File(host)) ?: host
 
     private fun noSuch(path: String): Answer {
         val name = path.trim('/').substringBefore('/')
@@ -308,6 +341,8 @@ class PhoneBridge(
     private companion object {
         const val COMMAND = "omalauncher"
         const val OLD_COMMAND = "phone"
+        const val GET_USAGE = "get: [--replace] [--was=<mtime>] <folder/path>... <linux path>"
+        const val PUT_USAGE = "put: [--replace] [--was=<mtime>] <linux path>... <folder>[/path]"
         const val SCRIPT = "$COMMAND.sh"
         val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"

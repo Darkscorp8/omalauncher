@@ -91,6 +91,10 @@ rename and delete files and copy them to and from Linux; agents reach them
 through the `omalauncher` commands above. Android keeps the access until you
 remove the folder there.
 
+`omalauncher get` and `put` never overwrite by default: a file already there is
+an error that names it. `--replace` writes over it, and `--was=<mtime>` replaces
+a file copied into Linux only while it still has that modification time.
+
 Files also get into Linux from Android's share sheet: while Linux is installed,
 other apps' share sheets list **Linux**, and what you share there is saved in
 Linux's `~/Downloads`, where `omalauncher pick` saves what you pick. A link or

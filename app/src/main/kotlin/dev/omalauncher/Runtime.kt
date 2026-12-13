@@ -96,7 +96,11 @@ import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
 import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
+import dev.omalauncher.storage.PhoneSide
+import dev.omalauncher.storage.Transfer
+import dev.omalauncher.storage.TransferJournal
 
 class Runtime(
     private val context: Context,
@@ -130,8 +134,10 @@ class Runtime(
 
     val phoneFolders = PhoneFolders(context)
 
+    val transfer = Transfer(TransferJournal(File(context.filesDir, "transfers")))
+
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, { computerLink }, { deviceSync }, scope) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, { computerLink }, { deviceSync }, scope) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -184,6 +190,12 @@ class Runtime(
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
 
     val terminalWindows = TerminalWindows(proot, scope)
+
+    init {
+        scope.launch(Dispatchers.IO) {
+            transfer.reconcile(listOf(LocalSide, PhoneSide(phoneFolders))).forEach { Log.w(TAG, it) }
+        }
+    }
     private var started = false
     private var prepared = false
 

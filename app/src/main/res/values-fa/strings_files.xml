@@ -121,4 +121,7 @@
     <string name="prompt_speech_not_downloaded">گفتار این زبان روی این تلفن بارگیری نشده</string>
     <string name="prompt_speech_mic_permission">مجوز میکروفون لازم است</string>
     <string name="prompt_speech_network">تشخیص گفتار به اتصال شبکه نیاز دارد</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d همان‌جا می‌ماند: پوشه‌های گوشی پیوند و فایل‌های ویژه نمی‌پذیرند</string>
+    <string name="files_transfer_kept_other">%1$s همان‌گونه که بود کپی نشد، پس اصلی نگه داشته می‌شود</string>
 </resources>

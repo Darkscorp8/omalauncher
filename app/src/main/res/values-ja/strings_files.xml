@@ -89,4 +89,7 @@
     <string name="prompt_speech_not_downloaded">この言語の音声データが、このスマートフォンにダウンロードされていません</string>
     <string name="prompt_speech_mic_permission">マイクの権限が必要です</string>
     <string name="prompt_speech_network">音声認識にはネットワーク接続が必要です</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d 件はそのまま残します: 端末のフォルダーはリンクや特殊ファイルを置けません</string>
+    <string name="files_transfer_kept_other">%1$s はそのままの状態でコピーできなかったため、元のファイルを残しました</string>
 </resources>

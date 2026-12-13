@@ -40,6 +40,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.storage.PhoneStorage
+import dev.omalauncher.storage.Progress
 import dev.omalauncher.R
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.ui.BracketAction
@@ -228,6 +229,24 @@ internal fun PasteBar(
         )
         BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onCancel)
         BracketAction(stringResource(if (cut) R.string.files_move_here else R.string.files_paste_here), Palette.accent, Modifier.focusRequester(paste), onPaste)
+    }
+}
+
+@Composable
+internal fun TransferBar(
+    modifier: Modifier,
+    progress: Progress,
+    onCancel: () -> Unit,
+) {
+    BottomBar(modifier) {
+        BasicText(
+            stringResource(R.string.files_transfer_progress, progress.done, progress.total, progress.current.orEmpty()),
+            Modifier.weight(1f).padding(start = 6.dp),
+            style = Mono.copy(color = Palette.muted),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onCancel)
     }
 }
 

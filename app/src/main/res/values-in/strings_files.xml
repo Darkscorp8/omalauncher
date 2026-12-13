@@ -89,4 +89,7 @@
     <string name="prompt_speech_not_downloaded">pengenalan suara untuk bahasa ini belum diunduh di ponsel ini</string>
     <string name="prompt_speech_mic_permission">perlu izin mikrofon</string>
     <string name="prompt_speech_network">pengenalan suara memerlukan koneksi jaringan</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d tetap di tempatnya: folder telepon tidak bisa menyimpan tautan atau berkas khusus</string>
+    <string name="files_transfer_kept_other">%1$s tidak tersalin seperti aslinya, jadi yang asli dibiarkan</string>
 </resources>

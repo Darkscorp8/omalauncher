@@ -23,6 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.IncomingFile
+import dev.omalauncher.storage.IncomingSide
+import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.postLinuxNotification
 import dev.omalauncher.ui.LauncherStyle
@@ -30,11 +34,12 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ShareInActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -77,18 +82,8 @@ class ShareInActivity : ComponentActivity() {
                         val dir =
                             runtime.proot.guestFile(Proot.GUEST_DOWNLOADS)?.takeIf { it.isDirectory || it.mkdirs() }
                                 ?: throw IOException("no ${Proot.GUEST_DOWNLOADS}")
-                        if (text != null) {
-                            listOf(runtime.phoneFolders.writeShared(text, dir))
-                        } else {
-                            val copied = ArrayList<File>()
-                            try {
-                                for (uri in uris) copied += runtime.phoneFolders.copyIn(uri, dir) { !isActive }
-                            } catch (e: Throwable) {
-                                copied.forEach { it.delete() }
-                                throw e
-                            }
-                            copied
-                        }
+                        val incoming = IncomingSide(if (text != null) listOf(sharedText(text)) else uris.map(runtime.phoneFolders::incoming))
+                        runtime.transfer.runAndReport(incoming, incoming.picks, LocalSide, dir.path, move = false, conflict = Conflict.RENAME).written.ifEmpty { null }
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -124,6 +119,12 @@ class ShareInActivity : ComponentActivity() {
         }
 
         fun readableShare(scheme: String?) = scheme == "content"
+
+        private fun sharedText(text: CharSequence): IncomingFile {
+            val bytes = text.toString().toByteArray()
+            val moment = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            return IncomingFile("shared-$moment.txt", bytes.size.toLong(), System.currentTimeMillis()) { bytes.inputStream() }
+        }
 
         fun sharedUris(intent: Intent): List<Uri> {
             val uris = ArrayList<Uri>()

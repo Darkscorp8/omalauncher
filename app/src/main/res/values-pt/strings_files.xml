@@ -93,4 +93,7 @@
     <string name="prompt_speech_not_downloaded">a fala deste idioma não foi baixada neste telefone</string>
     <string name="prompt_speech_mic_permission">é preciso a permissão do microfone</string>
     <string name="prompt_speech_network">o reconhecimento de fala precisa de conexão com a rede</string>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d fica no lugar: as pastas do telefone não aceitam links nem arquivos especiais</string>
+    <string name="files_transfer_kept_other">%1$s não foi copiado como estava, então o original fica</string>
 </resources>

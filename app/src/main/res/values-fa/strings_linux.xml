@@ -59,7 +59,6 @@
     <!-- %1$s: the version expected, like v2.3.0. -->
     <string name="linux_error_cliamp_mismatch">فایل بارگیری‌شده cliamp با ⁨%1$s⁩ مطابقت ندارد</string>
     <!-- %1$s: a file path. -->
-    <string name="linux_error_cant_replace">نمی‌توان ⁨%1$s⁩ را جایگزین کرد</string>
 
     <!-- What a job in the guest is doing, shown as "installing…" on its row. -->
     <string name="linux_job_installing">در حال نصب</string>

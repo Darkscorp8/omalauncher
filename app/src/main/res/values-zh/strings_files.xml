@@ -89,4 +89,7 @@
     <string name="prompt_speech_not_downloaded">这部手机还没有下载这种语言的语音输入</string>
     <string name="prompt_speech_mic_permission">需要麦克风权限</string>
     <string name="prompt_speech_network">语音识别需要网络连接</string>
+    <string name="files_transfer_progress">%1$d/%2$d：%3$s</string>
+    <string name="files_transfer_kept_link">%1$d 项保留原处：手机文件夹不能保存链接或特殊文件</string>
+    <string name="files_transfer_kept_other">%1$s 没有按原样复制，因此保留原件</string>
 </resources>

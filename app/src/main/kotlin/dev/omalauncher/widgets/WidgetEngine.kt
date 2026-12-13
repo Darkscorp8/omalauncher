@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import androidx.core.content.edit
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.sha256Hex
 import android.content.ComponentCallbacks
 import android.content.Context
@@ -31,7 +32,6 @@ import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
-import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Json
@@ -715,7 +715,7 @@ class WidgetEngine(
         // The picture owl-check has is of the widget before this: without its preview line, the next check asks for a new one.
         if (reply == "ok") hashes[name]?.let { writeCheck(spec!!.file, it, "ok").join() }
         withContext(Dispatchers.IO) {
-            runCatching { writeAtomically(File(inboxDir, "$id.done"), (reply + "\n").toByteArray()) }
+            runCatching { AtomicFiles.write(File(inboxDir, "$id.done"), (reply + "\n").toByteArray()) }
         }
     }
 
@@ -985,7 +985,7 @@ class WidgetEngine(
     ): Job {
         val text = "sha256 $hash\nresult $result\n" + (preview?.let { "$it\n" } ?: "")
         return scope.launch(errorWriter) {
-            runCatching { writeAtomically(File(checkDir, "${file.name}.txt"), text.toByteArray()) }
+            runCatching { AtomicFiles.write(File(checkDir, "${file.name}.txt"), text.toByteArray()) }
         }
     }
 
@@ -1123,8 +1123,11 @@ class WidgetEngine(
             user's other apps in /sdcard/Download or /sdcard/Documents (pictures in /sdcard/Pictures). The user's other
             files are in the phone folders they let Linux reach, which have no path: `omalauncher folders` lists them,
             `omalauncher ls`, `get` and `put` list and copy files in and out, and `omalauncher pick` lets the user choose
-            any file on the phone. What the user shares to Linux from another app's share sheet is saved in ~/Downloads,
-            text and links as a shared-<date>-<time>.txt file.
+            any file on the phone. `get` and `put` never overwrite by default: a file already there is an error that names
+            it, and `--replace` writes over it. `--was=<mtime>` (Unix seconds, as `ls` shows them) replaces a file only while
+            it still has that time, and works only into Linux. Their answer is {written, kept}: what was copied, and what
+            wasn't (a link or pipe inside a phone folder, or a file that changed while it was copied). What the user shares
+            to Linux from another app's share sheet is saved in ~/Downloads, text and links as a shared-<date>-<time>.txt file.
 
             xdg-open opens http(s) links in Android's browser; `omarchy-edit <file>` opens a file in the launcher's
             editor and `omarchy-files [folder]` its file manager; GUI apps (Wayland) open as windows on the launcher.

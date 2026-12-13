@@ -26,6 +26,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.KeybarPreview
 import dev.omalauncher.ui.home.StripPreview
@@ -147,11 +148,12 @@ internal class Previews(
             val image = latest ?: return false
             val bitmap = image.toBitmap(widthPx, heightPx)
             return withContext(Dispatchers.IO) {
-                out.parentFile?.mkdirs()
-                val tmp = File(out.path + ".tmp")
-                tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bitmap.recycle()
-                tmp.renameTo(out)
+                try {
+                    AtomicFiles.write(out) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                } finally {
+                    bitmap.recycle()
+                }
+                true
             }
         } catch (e: Exception) {
             Log.w("widgets", "preview of ${spec.file.name} failed", e)

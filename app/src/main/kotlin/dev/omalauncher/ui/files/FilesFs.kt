@@ -1,11 +1,18 @@
 package dev.omalauncher.ui.files
 
 import android.net.Uri
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
+import dev.omalauncher.storage.PhoneSide
 import dev.omalauncher.storage.PhoneStorage
+import dev.omalauncher.storage.Pick
+import dev.omalauncher.storage.Progress
+import dev.omalauncher.storage.Side
+import dev.omalauncher.storage.Transfer
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.linux.GuestFs
-import dev.omalauncher.linux.copyName
+import kotlinx.coroutines.flow.Flow
 import java.io.File
 import java.io.IOException
 
@@ -13,7 +20,10 @@ import java.io.IOException
 internal class FilesFs(
     private val guest: GuestFs,
     private val phone: PhoneFolders,
+    private val transfer: Transfer,
 ) {
+    private val phoneSide = PhoneSide(phone)
+
     fun isPhone(path: String) = path.startsWith(PHONE)
 
     private fun inPhone(path: String) = guest.normalize(path.removePrefix(PHONE)).removePrefix("/")
@@ -73,53 +83,22 @@ internal class FilesFs(
         paths: List<String>,
         dir: String,
         move: Boolean,
-    ) {
-        if (paths.none(::isPhone) && !isPhone(dir)) return guest.paste(paths, dir, move)
-        for (path in paths) {
-            if (move && isPhoneFolder(path)) throw IOException(NOT_THE_FOLDER)
-            val from = normalize(resolve(path))
-            val to = normalize(resolve(dir))
-            if (to == from || to.startsWith("$from/")) throw IOException("can't put a folder inside itself")
-            if (move && to == normalize(parentOf(from))) continue
-            when {
-                isPhone(path) && isPhone(dir) -> {
-                    val target = writable(dir)
-                    copyWithin(doc(path), target, freeName(phone.list(target).map { it.name }, doc(path).name))
-                }
-                isPhone(path) -> {
-                    val src = doc(path)
-                    phone.copyIn(src, File(guest.host(dir), guest.freeName(guest.resolve(dir), src.name)))
-                }
-                else -> {
-                    // A phone folder can't hold a link.
-                    val target = writable(dir)
-                    phone.copyOut(guest.host(path), target, freeName(phone.list(target).map { it.name }, path.substringAfterLast('/')))
-                }
+    ): Flow<Progress> {
+        if (paths.none(::isPhone) && !isPhone(dir)) return guest.paste(paths, dir, move, transfer)
+        val fromPhone = paths.any(::isPhone)
+        if (paths.any { isPhone(it) != fromPhone }) throw IOException("paste from one place at a time")
+        if (move && paths.any(::isPhoneFolder)) throw IOException(NOT_THE_FOLDER)
+        val source: Side = if (fromPhone) phoneSide else LocalSide
+        val sources = paths.map { if (fromPhone) inPhone(it) else guest.host(it, followLast = false).path }
+        val dest: Side = if (isPhone(dir)) phoneSide else LocalSide
+        val destDir =
+            if (isPhone(dir)) {
+                inPhone(dir).also { if (it.isEmpty()) throw IOException(NOT_HERE) }
+            } else {
+                guest.host(dir).path
             }
-            if (move) delete(path)
-        }
+        return transfer.run(source, sources.map { Pick(it) }, dest, destDir, move, Conflict.RENAME)
     }
-
-    private fun copyWithin(
-        src: PhoneFolders.Doc,
-        dir: PhoneFolders.Doc,
-        name: String,
-    ) {
-        if (src.isDir) {
-            val made = phone.mkdir(dir, name)
-            for (c in phone.list(src)) copyWithin(c, made, c.name)
-        } else {
-            val tmp = File.createTempFile("copy", null)
-            try {
-                phone.copyIn(src, tmp)
-                phone.copyOut(tmp, dir, name)
-            } finally {
-                tmp.delete()
-            }
-        }
-    }
-
-    private fun parentOf(path: String) = path.substringBeforeLast('/').ifEmpty { "/" }
 
     private fun doc(path: String): PhoneFolders.Doc = phone.find(inPhone(path)) ?: throw IOException("no ${inPhone(path)}")
 
@@ -147,11 +126,5 @@ internal class FilesFs(
                     .maxByOrNull { it.first.length } ?: return null
             return ("$PHONE/$name/" + inStorage.removePrefix(at).trim('/')).trimEnd('/')
         }
-
-        /** Names as [GuestFs.paste] does. */
-        fun freeName(
-            taken: Collection<String>,
-            name: String,
-        ): String = copyName(name) { it in taken }
     }
 }

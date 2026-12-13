@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.theme.ThemeDirs
 import dev.omalauncher.theme.ThemeRepo
 import dev.omalauncher.theme.ThemeStore
@@ -20,7 +21,6 @@ import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapObjects
-import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.Json
@@ -209,7 +209,7 @@ class ComputerLink(
                             runCatching {
                                 val source = theme?.let(ThemeDirs::sourceOf)?.url?.trim()?.takeIf { SOURCE.matches(it) }.orEmpty()
                                 guestDir.mkdirs()
-                                writeAtomically(File(guestDir, "theme"), themeFile(name, source, background.orEmpty(), digest, links).toByteArray())
+                                AtomicFiles.write(File(guestDir, "theme"), themeFile(name, source, background.orEmpty(), digest, links).toByteArray())
                             }
                         }
                     }
@@ -448,7 +448,7 @@ class ComputerLink(
             val target = File(widgetsDir, name)
             val created = !target.exists()
             widgetsDir.mkdirs()
-            writeAtomically(target, bytes)
+            AtomicFiles.write(target, bytes)
             note(who, (if (created) "added " else "changed ") + name)
             return PhoneBridge.Answer.Ok(Obj(mapOf("name" to Str(name), "sha256" to Str(sha256Hex(bytes)), "created" to bool(created))))
         } finally {
@@ -519,7 +519,7 @@ class ComputerLink(
             if (opts.outWidth <= 0 || opts.outHeight <= 0) return PhoneBridge.Answer.Usage("bgput: $name isn't an image it can show")
             val dir = File(dev.omalauncher.storage.LauncherData.userBackgroundsDir(context), theme)
             dir.mkdirs()
-            writeAtomically(File(dir, name), sent.readBytes())
+            AtomicFiles.write(File(dir, name), sent.readBytes())
             note(computer.name, "sent the background $name")
         } finally {
             sent.delete()
@@ -624,7 +624,7 @@ class ComputerLink(
         val out = "{\"v\":1,\"savedAt\":${at.toLong()},\"values\":" + (Json.write(values) ?: return PhoneBridge.Answer.Usage("state put: values")) + "}"
         withContext(Dispatchers.IO) {
             file.parentFile?.mkdirs()
-            writeAtomically(file, out.toByteArray())
+            AtomicFiles.write(file, out.toByteArray())
         }
         engine.reloadPersisted(name)
         note(computer.name, "changed the values of $name")
@@ -653,7 +653,7 @@ class ComputerLink(
             // Read on every login, so a link or unlink counts at once, with no restart.
             runCatching {
                 guestDir.mkdirs()
-                writeAtomically(File(guestDir, "authorized_keys"), keys.toByteArray())
+                AtomicFiles.write(File(guestDir, "authorized_keys"), keys.toByteArray())
             }.onFailure { Log.w(TAG, "authorized_keys", it) }
         }
         if (wanted && supervisor == null) {
@@ -675,7 +675,7 @@ class ComputerLink(
             val code =
                 runCatching {
                     guestDir.mkdirs()
-                    writeAtomically(File(guestDir, "sshd_config"), SSHD_CONFIG.toByteArray())
+                    AtomicFiles.write(File(guestDir, "sshd_config"), SSHD_CONFIG.toByteArray())
                     val p = proot.process(START).start()
                     process = p
                     p.inputStream.bufferedReader().forEachLine { line ->

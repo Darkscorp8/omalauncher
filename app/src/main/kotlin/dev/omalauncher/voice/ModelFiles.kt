@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import dev.omalauncher.R
 import dev.omalauncher.net.openHttp
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.hex
 import java.io.File
 import java.io.FileOutputStream
@@ -206,7 +207,7 @@ internal class ModelFiles(
             partial.delete()
             throw IOException(context.getString(R.string.voice_parakeet_damaged))
         }
-        if (!partial.renameTo(target)) throw IOException("can't rename $partial")
+        AtomicFiles.publish(partial, target)
     }
 
     private fun sha256(file: File): String {

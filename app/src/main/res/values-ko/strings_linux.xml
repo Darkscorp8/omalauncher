@@ -58,7 +58,6 @@
     <!-- %1$s: the version expected, like v2.3.0. -->
     <string name="linux_error_cliamp_mismatch">다운로드한 cliamp가 %1$s와(과) 일치하지 않습니다</string>
     <!-- %1$s: a file path. -->
-    <string name="linux_error_cant_replace">%1$s을(를) 바꿀 수 없습니다</string>
 
     <!-- What a job in the guest is doing, shown as "installing…" on its row. -->
     <string name="linux_job_installing">설치 중</string>

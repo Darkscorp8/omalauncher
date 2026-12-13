@@ -24,6 +24,7 @@ import dev.omalauncher.linux.AgentStore
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.killTree
+import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.wayland.GuestImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -953,10 +954,7 @@ class VoiceSession(
         text: String,
     ) = files.execute {
         runCatching {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.path + ".tmp")
-            tmp.writeText(text)
-            tmp.renameTo(file)
+            AtomicFiles.write(file, text.toByteArray())
         }
     }
 

@@ -57,7 +57,7 @@
 7 app/src/main/kotlin/dev/omalauncher/net/Http.kt
 8 app/src/main/kotlin/dev/omalauncher/net/WebSocket.kt
 8 app/src/main/kotlin/dev/omalauncher/storage/LauncherData.kt
-16 app/src/main/kotlin/dev/omalauncher/storage/PhoneFolders.kt
+7 app/src/main/kotlin/dev/omalauncher/storage/PhoneFolders.kt
 2 app/src/main/kotlin/dev/omalauncher/storage/PhoneStorage.kt
 8 app/src/main/kotlin/dev/omalauncher/system/AppLanguage.kt
 1 app/src/main/kotlin/dev/omalauncher/system/Streams.kt
@@ -96,7 +96,7 @@
 4 app/src/main/kotlin/dev/omalauncher/ui/files/EditorScreen.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/files/EditorText.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/files/FileTypes.kt
-4 app/src/main/kotlin/dev/omalauncher/ui/files/FilesFs.kt
+2 app/src/main/kotlin/dev/omalauncher/ui/files/FilesFs.kt
 3 app/src/main/kotlin/dev/omalauncher/ui/files/FilesScreen.kt
 2 app/src/main/kotlin/dev/omalauncher/ui/home/AppDrawer.kt
 3 app/src/main/kotlin/dev/omalauncher/ui/home/Gestures.kt
@@ -131,7 +131,7 @@
 3 app/src/main/kotlin/dev/omalauncher/ui/terminal/TerminalWindows.kt
 14 app/src/main/kotlin/dev/omalauncher/ui/voice/VoiceScreen.kt
 4 app/src/main/kotlin/dev/omalauncher/upgrade/AppVersion.kt
-22 app/src/main/kotlin/dev/omalauncher/upgrade/ManagedFiles.kt
+17 app/src/main/kotlin/dev/omalauncher/upgrade/ManagedFiles.kt
 3 app/src/main/kotlin/dev/omalauncher/upgrade/Provisioner.kt
 5 app/src/main/kotlin/dev/omalauncher/upgrade/StepJournal.kt
 10 app/src/main/kotlin/dev/omalauncher/upgrade/SyncedFile.kt

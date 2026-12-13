@@ -5,7 +5,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.util.Log
-import dev.omalauncher.upgrade.writeAtomically
+import dev.omalauncher.storage.AtomicFiles
 import java.io.File
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -49,7 +49,7 @@ class LinuxDns(
         if (!managed(current)) return
         val text = resolvConf(servers, domains)
         if (text == current) return
-        runCatching { writeAtomically(file, text.toByteArray()) }
+        runCatching { AtomicFiles.write(file, text.toByteArray()) }
             .onFailure { Log.w(TAG, "can't write ${file.path}", it) }
     }
 

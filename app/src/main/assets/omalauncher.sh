@@ -34,13 +34,12 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   (permissions)
        omalauncher ls [folder[/path]]
                                   what's in one: [{name, dir, size, modified}]
-       omalauncher get <folder/path>... <dest>
+       omalauncher get [--replace] [--was=<mtime>] <folder/path>... <dest>
                                   copies phone files or folders into Linux, as
-                                  cp -r does; prints the paths written
-       omalauncher put <file>... <folder[/path]>
+                                  cp -r does; prints {written, kept}
+       omalauncher put [--replace] [--was=<mtime>] <file>... <folder[/path]>
                                   copies Linux files or folders into a phone
-                                  folder, as cp -r does, leaving out links inside
-                                  a folder; prints the paths written
+                                  folder, as cp -r does; prints {written, kept}
        omalauncher pick [dir]     Android's file picker, for the user to choose
                                   files from anywhere on the phone (Download
                                   too); copies them into dir (~/Downloads) and
@@ -67,6 +66,13 @@ Words that start with - are kept for options; put -- before one meant as
 a title, text or file (omalauncher notify -- "-5 degrees out").
 /sdcard holds only files Linux put there itself (any in Download and
 Documents); the rest of the phone's files are reached through the folders.
+get and put never overwrite by default: a file already there is an error that
+names it. --replace writes over it, a folder's files one by one (the others in
+the folder stay). --was=<mtime> (Unix seconds, as ls shows them) replaces one
+file only while it still has that time, into Linux only. Their JSON is
+{written: [paths], kept: [{path, why}]}; why is cant_carry (a link or pipe
+inside a phone folder, which can't hold it) or changed (it changed while it was
+copied, so it was not written).
 Times are Unix seconds. Prints JSON and exits 0, or says why not on stderr:
   1  nothing to say (no fix yet, no AirPods connected, no such file...)
   2  wrong arguments
@@ -94,6 +100,7 @@ esac
 # No command has options yet: one given is refused, so adding some later breaks no script.
 cmd=$1
 shift
+opts=()
 words=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -103,6 +110,24 @@ while [ $# -gt 0 ]; do
       break
       ;;
     -h | --help) usage help ;;
+    --replace | --was=*)
+      case $cmd in
+        get | put) ;;
+        *)
+          echo "omalauncher: $cmd has no option $1" >&2
+          exit 2
+          ;;
+      esac
+      if [ "${1#--was=}" != "$1" ]; then
+        case ${1#--was=} in
+          '' | *[!0-9]*)
+            echo "omalauncher: --was=<mtime> takes Unix seconds, as ls shows them" >&2
+            exit 2
+            ;;
+        esac
+      fi
+      opts+=("$1")
+      ;;
     -?*)
       echo "omalauncher: $cmd has no option $1 (put -- before a word that starts with -)" >&2
       exit 2
@@ -132,11 +157,11 @@ case $1 in
     ;;
   get)
     [ $# -ge 3 ] || usage
-    set -- "${@:1:$#-1}" "$(absolute "${!#}")"
+    set -- get ${opts[@]+"${opts[@]}"} -- "${@:2:$#-2}" "$(absolute "${!#}")"
     ;;
   put)
     [ $# -ge 3 ] || usage
-    args=(put)
+    args=(put ${opts[@]+"${opts[@]}"} --)
     for f in "${@:2:$#-2}"; do
       if [ ! -e "$f" ]; then
         echo "omalauncher: put: no $f" >&2

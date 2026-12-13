@@ -1,6 +1,7 @@
 package dev.omalauncher.upgrade
 
 import android.util.Log
+import dev.omalauncher.storage.AtomicFiles
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -51,7 +52,7 @@ object Versioned {
         file: File,
         version: Int,
         data: Any,
-    ) = writeAtomically(file, write(version, data).toByteArray())
+    ) = AtomicFiles.write(file, write(version, data).toByteArray())
 }
 
 /** Each object of [array], skipping entries that don't parse, so one bad entry can't take the rest with it. */

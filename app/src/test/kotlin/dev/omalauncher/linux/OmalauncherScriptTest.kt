@@ -88,7 +88,7 @@ class OmalauncherScriptTest {
     }
 
     @Test fun wrongArgumentsGoToStderrAndExitTwo() {
-        for (args in listOf(arrayOf(), arrayOf("nope"), arrayOf("battery", "x"), arrayOf("notify"), arrayOf("notify", ""), arrayOf("share"), arrayOf("share", "missing.txt"))) {
+        for (args in listOf(arrayOf(), arrayOf("nope"), arrayOf("battery", "x"), arrayOf("notify"), arrayOf("notify", ""), arrayOf("share"), arrayOf("share", "missing.txt"), arrayOf("ls", "--replace"), arrayOf("get", "--was=x", "Camera/a.jpg", "sub"), arrayOf("put", "--was=", "a.txt", "Documents"))) {
             val r = run(*args)
             assertEquals(args.joinToString(" "), 2, r.code)
             assertEquals("", r.out)
@@ -133,9 +133,9 @@ class OmalauncherScriptTest {
         File(dir, "a.txt").writeText("a")
         File(dir, "sub").mkdir()
         assertEquals(0, run("get", "Camera/a.jpg", "Camera/b.jpg", "sub").code)
-        assertEquals(listOf("get", "Camera/a.jpg", "Camera/b.jpg", File(dir, "sub").path), received)
+        assertEquals(listOf("get", "--", "Camera/a.jpg", "Camera/b.jpg", File(dir, "sub").path), received)
         assertEquals(0, run("put", "a.txt", "sub", "/etc/hosts", "Documents/notes").code)
-        assertEquals(listOf("put", File(dir, "a.txt").path, File(dir, "sub").path, "/etc/hosts", "Documents/notes"), received)
+        assertEquals(listOf("put", "--", File(dir, "a.txt").path, File(dir, "sub").path, "/etc/hosts", "Documents/notes"), received)
         assertEquals(0, run("pick", "sub").code)
         assertEquals(listOf("pick", File(dir, "sub").path), received)
         assertEquals(0, run("pick").code)
@@ -150,6 +150,21 @@ class OmalauncherScriptTest {
             assertEquals(args.joinToString(" "), 2, run(*args).code)
         }
         assertEquals("nothing went to the launcher", null, received)
+    }
+
+    @Test fun getAndPutSayWhetherTheyMayOverwrite() {
+        File(dir, "a.txt").writeText("a")
+        assertEquals(0, run("get", "--replace", "Camera/a.jpg", "sub").code)
+        assertEquals(listOf("get", "--replace", "--", "Camera/a.jpg", File(dir, "sub").path), received)
+        assertEquals(0, run("put", "--was=1700000000", "a.txt", "Documents").code)
+        assertEquals(listOf("put", "--was=1700000000", "--", File(dir, "a.txt").path, "Documents"), received)
+        assertEquals(0, run("put", "--replace", "--", "a.txt", "Documents").code)
+        assertEquals(listOf("put", "--replace", "--", File(dir, "a.txt").path, "Documents"), received)
+    }
+
+    @Test fun aPhoneNameThatStartsWithADashIsAWordAfterTheSeparator() {
+        assertEquals(0, run("get", "--", "--replace", "sub").code)
+        assertEquals(listOf("get", "--", "--replace", File(dir, "sub").path), received)
     }
 
     @Test fun answersBecomeExitCodes() {
@@ -186,6 +201,18 @@ class OmalauncherScriptTest {
         assertEquals(0, inbox.listFiles().orEmpty().size)
     }
 
+    @Test fun usageSaysThatGetAndPutDoNotOverwriteByDefault() {
+        val usage = run("--help").out
+        assertTrue(usage, "get and put never overwrite by default" in usage)
+        assertTrue(usage, Regex("""get \[--replace\] \[--was=<mtime>\]""").containsMatchIn(usage))
+        assertTrue(usage, Regex("""put \[--replace\] \[--was=<mtime>\]""").containsMatchIn(usage))
+    }
+
+    @Test fun agentGuideSaysThatGetAndPutDoNotOverwriteByDefault() {
+        val guide = File("src/main/kotlin/dev/omalauncher/widgets/WidgetEngine.kt").readText().substringAfter("val AGENT_GUIDE =").substringBefore("\"\"\".trimIndent()")
+        assertTrue("never overwrite by default" in guide && "`--replace`" in guide && "`--was=<mtime>`" in guide)
+    }
+
     @Test fun commandsAgree() {
         val bridge = File("src/main/kotlin/dev/omalauncher/linux/PhoneBridge.kt").readText()
         val listed = Regex("""val COMMANDS = listOf\((.*?)\)""").find(bridge)!!.groupValues[1].let { l -> Regex("\"(\\w+)\"").findAll(l).map { it.groupValues[1] }.toSet() }
@@ -197,6 +224,11 @@ class OmalauncherScriptTest {
         assertEquals("answered by PhoneBridge", listed, answered - "link")
         assertEquals("taken by the script", listed, cased - "*" - "link")
         assertEquals("in the usage", listed, usage)
+        val flags = Regex("""--(replace|was)\b""").findAll(text.substringAfter("<<USAGE").substringBefore("\nUSAGE")).map { it.groupValues[1] }.toSet()
+        val copy = File("src/main/kotlin/dev/omalauncher/linux/PhoneCopy.kt").readText()
+        assertEquals("write flags in the usage", setOf("replace", "was"), flags)
+        assertTrue("write flags parsed by PhoneCopy", "\"--replace\"" in copy && "startsWith(\"--was=\")" in copy)
+        assertTrue("write flags taken by the script for get and put only", text.contains("--replace | --was=*)") && text.contains("get | put) ;;"))
     }
 
     @Test fun guideNamesEveryCommand() {
