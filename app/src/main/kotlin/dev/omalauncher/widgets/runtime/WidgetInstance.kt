@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.MainThread
 import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.system.AdmissionRefused
+import dev.omalauncher.system.WorkPriority
+import dev.omalauncher.system.WorkPriorityContext
 import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.PersistedValues
 import dev.omalauncher.widgets.lang.TriggerKind
@@ -197,6 +200,7 @@ class WidgetInstance(
     private val foreground: () -> Boolean = { false },
     private val onRetract: (String) -> Unit = {},
     private val ceilings: () -> Ceilings = { Ceilings.NONE },
+    private val priority: () -> WorkPriority = { WorkPriority.NEARBY },
 ) : Host {
     override val budget = Budget()
     val usage = WidgetUsage()
@@ -1272,7 +1276,7 @@ class WidgetInstance(
                                 val pin = g.pin?.let { eval(it, root, g.name) }.textOrNull()
                                 services.http(target, headers, g.timeout, pin = pin)
                             } else {
-                                services.cmd(target, g.timeout)
+                                withContext(WorkPriorityContext(priority())) { services.cmd(target, g.timeout) }
                             }
                         if (eval(g.arg!!, root, g.name).toString() != target || asks(g)?.invoke() != sent) return true
                         val out = if (g.json) withContext(Dispatchers.Default) { Json.parseOrText(r.out) } else Str(r.out)
@@ -1285,6 +1289,7 @@ class WidgetInstance(
                         }
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
+                        if (e is AdmissionRefused) return false
                         report("${g.name}: ${e.message}")
                         return g.kind != "http"
                     }

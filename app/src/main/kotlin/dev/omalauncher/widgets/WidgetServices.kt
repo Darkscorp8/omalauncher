@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.clipboardText
 import dev.omalauncher.system.copyText
+import dev.omalauncher.system.currentWorkPriority
 import dev.omalauncher.system.registerNotExported
 import dev.omalauncher.system.shareText
 import android.content.Context
@@ -164,7 +165,7 @@ class WidgetServices(
     private val runtime: Runtime,
     private val scope: CoroutineScope,
 ) : Services {
-    val shells = ShellPool(proot, 3)
+    val shells = ShellPool(proot, size = 3, reserved = 1)
 
     private val actionShell = GuestShell(proot)
     private val streams = Streams(proot, scope)
@@ -195,11 +196,12 @@ class WidgetServices(
         timeoutSeconds: Int,
     ): ShellResult {
         val now = SystemClock.elapsedRealtime()
+        val priority = currentWorkPriority()
         val job =
             synchronized(recent) {
                 if (recent.size > 64) recent.entries.removeAll { now - it.value.first > 1000 }
                 recent[command]?.takeIf { now - it.first < 1000 }?.second
-                    ?: scope.async(Dispatchers.IO) { shells.run(command, timeoutSeconds) }.also { recent[command] = now to it }
+                    ?: scope.async(Dispatchers.IO) { shells.run(command, priority, timeoutSeconds) }.also { recent[command] = now to it }
             }
         return job.await()
     }

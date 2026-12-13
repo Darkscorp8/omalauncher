@@ -1,5 +1,8 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.system.Admission
+import dev.omalauncher.system.AdmissionStats
+import dev.omalauncher.system.WorkPriority
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
@@ -108,19 +111,35 @@ private const val MAX_OUT = 4 shl 20
 class ShellPool(
     proot: Proot,
     size: Int,
+    reserved: Int,
 ) {
+    private val admission =
+        Admission(
+            name = "guest-commands",
+            slots = size,
+            reserved = reserved,
+            maxDeferred = MAX_DEFERRED_COMMANDS,
+            agingNanos = AGING_NANOS,
+        )
     private val idle = Channel<GuestShell>(size).apply { repeat(size) { trySend(GuestShell(proot)) } }
+
+    fun stats(): AdmissionStats = admission.stats()
 
     suspend fun run(
         command: String,
+        priority: WorkPriority,
         timeoutSeconds: Int = 10,
         retry: Boolean = true,
-    ): ShellResult {
-        val shell = idle.receive()
-        try {
-            return shell.run(command, timeoutSeconds, retry)
-        } finally {
-            idle.trySend(shell)
+    ): ShellResult =
+        admission.run(priority) {
+            val shell = idle.receive()
+            try {
+                shell.run(command, timeoutSeconds, retry)
+            } finally {
+                idle.trySend(shell)
+            }
         }
-    }
 }
+
+private const val MAX_DEFERRED_COMMANDS = 32
+private const val AGING_NANOS = 5_000_000_000L

@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.WorkPriority
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
@@ -679,9 +680,10 @@ class WidgetEngine(
                         }
                     },
                     linux = { linux },
-                    foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
+                    foreground = { foregroundOf(name) },
                     onRetract = { message -> retractError(spec.file, message) },
                     ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },
+                    priority = { priorityOf(name) },
                 )
             prev?.let(inst::adopt)
             instances[spec.file.name] = inst
@@ -898,6 +900,18 @@ class WidgetEngine(
 
     private fun assignments(screen: String) = SCREEN_STATE.findAll(screen).map { it.groupValues[1] to it.groupValues[2].trim() }.toList()
 
+    private fun foregroundOf(name: String) = (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels
+
+    private fun priorityOf(name: String): WorkPriority {
+        val spec = specs.firstOrNull { it.file.name == name } ?: return WorkPriority.DEFERRABLE
+        val onView = !onHome(spec) || pages.indexOf(spec.page) == pages.indexOf(activePage)
+        return when {
+            foregroundOf(name) -> WorkPriority.INTERACTIVE
+            isLive(spec) && onView -> WorkPriority.NEARBY
+            else -> WorkPriority.DEFERRABLE
+        }
+    }
+
     private fun isLive(spec: WidgetSpec): Boolean {
         if (!missing[spec.file.name].isNullOrEmpty()) return false
         if (spec.file.name in previewing) return true
@@ -1024,7 +1038,7 @@ class WidgetEngine(
             missing.clear()
             return
         }
-        val out = runCatching { services.shells.run(DependencyCheck.script(packages, bins), 20).out }.getOrElse { return }
+        val out = runCatching { services.shells.run(DependencyCheck.script(packages, bins), WorkPriority.NEARBY, 20).out }.getOrElse { return }
         val found = DependencyCheck.parse(out)
         val missingPkgs = found.packages
         val missingBins = found.programs

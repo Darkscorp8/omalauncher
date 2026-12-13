@@ -268,6 +268,17 @@ refresh intervals twice; performance never caps. The stretch and the cap are
 proposed values, not measured. Per-widget counters (`WidgetUsage`) live in
 memory only.
 
+Work that competes for one resource goes through `system/Admission`: a bounded
+number of slots per resource, each request marked interactive (a widget the user
+has open), nearby (a live widget on the page on screen) or deferrable (everything
+else). Deferrable work never takes the reserved slots, a request that waits long
+enough moves up a class, and a full deferrable queue refuses (`AdmissionRefused`;
+the widget retries after its retry interval). Waiting never blocks the UI thread,
+and a block may not wait for another admission. Widget guest commands use it
+(`ShellPool`: 3 slots, 1 reserved). Its snapshot (`ShellPool.stats()`) is in
+memory only. The slots, reserve, queue bound and 5 s aging are proposals, not
+measured.
+
 `MainActivity` sweeps for stale window tasks on resume and whenever an app
 window closes (`WindowManager.windowLost`). Overlapping requests are
 coalesced (`system/Coalesced`): a request during a sweep runs one more sweep
