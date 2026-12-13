@@ -20,6 +20,8 @@ import androidx.core.net.toUri
 import dev.omalauncher.backup.BackupRun
 import dev.omalauncher.backup.RestoreRun
 import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.linux.GpuCapability
+import dev.omalauncher.linux.LinuxCapability
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
 import dev.omalauncher.linux.AudioBridge
@@ -57,6 +59,7 @@ import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.voice.Speaker
+import dev.omalauncher.voice.SpeechCapability
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
 import dev.omalauncher.ui.terminal.TerminalWindows
@@ -67,6 +70,10 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.decodeImageIcon
 import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.upgrade.Provisioner
+import dev.omalauncher.system.Capabilities
+import dev.omalauncher.system.Capability
+import dev.omalauncher.system.ExternalDisplayCapability
+import dev.omalauncher.system.PermissionCapability
 import dev.omalauncher.system.PowerState
 import dev.omalauncher.system.defaultRefreshMilliHz
 import dev.omalauncher.wayland.AndroidClipboard
@@ -79,6 +86,7 @@ import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
+import dev.omalauncher.widgets.runtime.AirPodsCapability
 import dev.omalauncher.widgets.runtime.Dictation
 import dev.omalauncher.widgets.runtime.PhoneLocation
 import dev.omalauncher.widgets.runtime.PhoneCalendar
@@ -146,7 +154,7 @@ class Runtime(
     val transfer = Transfer(TransferJournal(File(context.filesDir, "transfers")))
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, { computerLink }, { deviceSync }, scope) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -194,6 +202,22 @@ class Runtime(
             ),
         )
     val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner)
+
+    val capabilities: Capabilities by lazy {
+        Capabilities(
+            mapOf(
+                Capability.LINUX to LinuxCapability(bootstrap, { linuxStopped }, snapshotFlow { linuxStopped }),
+                Capability.GPU to GpuCapability(gpu),
+                Capability.SPEECH to SpeechCapability(context),
+                Capability.EXTERNAL_DISPLAY to ExternalDisplayCapability(context),
+                Capability.AIRPODS to AirPodsCapability(context, widgets.airpods),
+                Capability.LOCATION to PermissionCapability(context, Capability.LOCATION),
+                Capability.CALENDAR to PermissionCapability(context, Capability.CALENDAR),
+                Capability.CALLS to PermissionCapability(context, Capability.CALLS),
+                Capability.SMS to PermissionCapability(context, Capability.SMS),
+            ),
+        )
+    }
 
     val backups by lazy { BackupRun(context, proot, scope, installed = { bootstrap.isInstalled }, running = { linuxRunning && !linuxStopped }) }
 

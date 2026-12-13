@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets
 
 import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.system.capabilitiesValue
 import dev.omalauncher.system.clipboardText
 import dev.omalauncher.system.copyText
 import dev.omalauncher.system.currentWorkPriority
@@ -231,6 +232,7 @@ class WidgetServices(
             "drawer" -> drawer()
             "strip" -> strip()
             "modifiers" -> modifiers()
+            "capabilities" -> capabilitiesValue(runtime.capabilities.readAll())
             else -> throw WidgetError("unknown android source $name")
         }
 
@@ -258,6 +260,7 @@ class WidgetServices(
             "recent" -> snapshotFlow { recent() }
             "strip" -> snapshotFlow { strip() }
             "modifiers" -> snapshotFlow { modifiers() }
+            "capabilities" -> runtime.capabilities.observeAll().map(::capabilitiesValue)
             "drawer" -> runtime.bootstrap.state.map(::linuxWord).distinctUntilChanged().flatMapLatest { snapshotFlow { drawer() } }
                 .conflate()
                 .transform {

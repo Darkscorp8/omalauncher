@@ -14,6 +14,10 @@ import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.storage.PhoneSide
 import dev.omalauncher.storage.Report
 import dev.omalauncher.storage.Transfer
+import dev.omalauncher.system.Capabilities
+import dev.omalauncher.system.Capability
+import dev.omalauncher.system.CapabilityFact
+import dev.omalauncher.system.capabilitiesValue
 import dev.omalauncher.storage.TransferConflict
 import dev.omalauncher.storage.TransferUnsupported
 import dev.omalauncher.storage.Entry.Kind
@@ -71,6 +75,7 @@ class PhoneBridge(
     private val airpods: () -> AirPods,
     private val folders: PhoneFolders,
     private val transfer: Transfer,
+    private val capabilities: Capabilities,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
     private val scope: CoroutineScope,
@@ -121,6 +126,7 @@ class PhoneBridge(
                     "version" -> Answer.Ok(Obj(mapOf("version" to Str(BuildConfig.VERSION_NAME), "versionCode" to Num(BuildConfig.VERSION_CODE.toDouble()), "commands" to Lst(COMMANDS.map(::Str)))))
                     "notify" -> notify(args.getOrNull(1).orEmpty(), args.getOrNull(2)?.takeIf { it.isNotEmpty() })
                     "airpods" -> airpods(args.getOrNull(1)?.takeIf { it.isNotEmpty() }, args.getOrNull(2))
+                    "capabilities" -> capabilityAnswer(args.drop(1))
                     "folders" -> withContext(Dispatchers.IO) { folders() }
                     "ls" -> withContext(Dispatchers.IO) { ls(args.getOrNull(1).orEmpty()) }
                     "get" -> withContext(Dispatchers.IO) { get(args.drop(1)) }
@@ -295,6 +301,17 @@ class PhoneBridge(
         }
     }
 
+    private fun capabilityAnswer(names: List<String>): Answer {
+        val asked =
+            if (names.isEmpty()) {
+                Capability.entries
+            } else {
+                names.map { Capability.named(it) ?: return Answer.Usage("capabilities: no capability '$it'; `omalauncher capabilities` lists them") }
+            }
+        val facts: Map<Capability, CapabilityFact> = asked.associateWith(capabilities::read)
+        return Answer.Ok(Obj(mapOf("version" to Num(CAPABILITIES_VERSION.toDouble()), "capabilities" to capabilitiesValue(facts))))
+    }
+
     private suspend fun airpods(
         word: String?,
         arg: String?,
@@ -344,7 +361,8 @@ class PhoneBridge(
         const val GET_USAGE = "get: [--replace] [--was=<mtime>] <folder/path>... <linux path>"
         const val PUT_USAGE = "put: [--replace] [--was=<mtime>] <linux path>... <folder>[/path]"
         const val SCRIPT = "$COMMAND.sh"
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
+        const val CAPABILITIES_VERSION = 1
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
         const val LOCATION_MS = 10_000L

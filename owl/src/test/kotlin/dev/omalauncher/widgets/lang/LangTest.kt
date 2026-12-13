@@ -1482,6 +1482,15 @@ class LangTest {
         assertEquals(listOf("sees calendar event titles, times and locations; check nothing sends them elsewhere"), Review.risks(p.commands).map { it.removePrefix("command ").substringBefore(": ") })
     }
 
+    @Test fun androidCapabilitiesNeedOwl31AndAreReadNotAsked() {
+        val src = "widget {\n meta { owl: 31 }\n source caps = android.capabilities\n Text { text: caps.linux.state }\n}"
+        val p = Compiler.compile(src)
+        assertEquals("android.capabilities", (p.globals.single { it is Global.Source } as Global.Source).kind)
+        assertEquals(emptyList<String>(), p.commands)
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("android.capabilities", "android.capability")).contains("unknown android source 'capability'"))
+    }
+
     @Test fun androidSmsAskedForOnATapAndSentOnlyByTheUser() {
         val src = "widget {\n meta { owl: 29 }\n source m = android.sms\n state to = \"\"\n Column { if !m.granted { Text { text: \"allow\"; onTap: sms(\"request\") } }\n Input { placeholder: \"text\"; onSubmit: sms(\"send\", to, value) }\n for t in m.threads key t.id { Text { text: t.name; onTap: to = t.address } } } }"
         val p = Compiler.compile(src)

@@ -23,6 +23,14 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   adaptiveLevel <0-100>
        omalauncher battery        {level, charging, status, plugged, saver,
                                   temp, voltage, health, technology, cycles}
+       omalauncher capabilities [name...]
+                                  what the phone can do now, asked without
+                                  starting anything: {version, capabilities:
+                                  {name: {state, reason}}}; state is available,
+                                  unsupported, disabled, blocked or unknown.
+                                  Names: linux, gpu, speech, display.external,
+                                  airpods, location, calendar, calls, sms; all
+                                  when none is given
        omalauncher notify <title> [text]
                                   a notification on the phone (tapped, it opens
                                   the home screen); prints nothing
@@ -139,6 +147,7 @@ done
 set -- "$cmd" ${words[@]+"${words[@]}"}
 case $1 in
   location | battery | version | folders) [ $# -eq 1 ] || usage ;;
+  capabilities) ;;
   ls) [ $# -le 2 ] || usage ;;
   calendar) [ $# -le 2 ] || usage ;;
   airpods) [ $# -le 3 ] || usage ;;

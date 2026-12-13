@@ -174,6 +174,7 @@ class WidgetAsks(
         runtime.widgets.calls.recheck()
         runtime.widgets.sms.ask = ::askSms
         runtime.widgets.sms.recheck()
+        runtime.capabilities.refresh()
     }
 
     private fun askSms(

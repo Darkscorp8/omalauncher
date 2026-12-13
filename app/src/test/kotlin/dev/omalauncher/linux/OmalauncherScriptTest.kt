@@ -114,6 +114,18 @@ class OmalauncherScriptTest {
         assertEquals(listOf("notify", "build", "line one\nline two"), received)
     }
 
+    @Test fun capabilitiesPassesTheNamesOnAndRefusesAnUnknownOne() {
+        answer = { "ok\n{}" }
+        assertEquals(0, run("capabilities", "linux", "display.external").code)
+        assertEquals(listOf("capabilities", "linux", "display.external"), received)
+        assertEquals(0, run("capabilities").code)
+        assertEquals(listOf("capabilities"), received)
+        answer = { "usage: capabilities: no capability 'nope'; `omalauncher capabilities` lists them" }
+        val r = run("capabilities", "nope")
+        assertEquals(2, r.code)
+        assertTrue(r.err, "no capability 'nope'" in r.err)
+    }
+
     @Test fun versionFlagIsTheVersionCommand() {
         answer = { "ok\n{\"version\":\"1\"}" }
         val r = run("--version")
