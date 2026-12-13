@@ -289,4 +289,7 @@
     <string name="link_activity_none">nothing yet</string>
     <string name="linux_restore_entry">Restore from a backup</string>
     <string name="linux_restore_hint">Brings back a backup from this launcher before anything else is set up.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f ms a frame</string>
 </resources>

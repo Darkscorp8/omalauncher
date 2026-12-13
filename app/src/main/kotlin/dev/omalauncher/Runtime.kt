@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
 import android.util.Log
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.view.KeyEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -65,6 +67,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.decodeImageIcon
 import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.upgrade.Provisioner
+import dev.omalauncher.system.PowerState
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.OutputInfo
@@ -92,6 +95,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.apps.AppUsage
 import dev.omalauncher.apps.androidAppKey
@@ -110,6 +114,7 @@ class Runtime(
     val proot = Proot(context)
     val wm = WindowManager()
     val server = WaylandServer(proot.waylandSocket.path, wm).also { wm.server = it }
+    val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
     val keyboard = KeyboardBridge(wm, guestImages)
     val terminals = TerminalTiles(this)
@@ -201,6 +206,7 @@ class Runtime(
         scope.launch(Dispatchers.IO) {
             transfer.reconcile(listOf(LocalSide, PhoneSide(phoneFolders))).forEach { Log.w(TAG, it) }
         }
+        scope.launch { powerState.state.collect { server.setFramesSaving(it.savingFrames) } }
     }
     private var started = false
     private var prepared = false
@@ -506,9 +512,15 @@ class Runtime(
                 scale,
                 (metrics.widthPixels * mmPerPx).toInt(),
                 (metrics.heightPixels * mmPerPx).toInt(),
+                refreshMilliHz(),
             ),
         )
         terminalFont.update(metrics.density, context.resources.configuration.fontScale, scale, metrics.widthPixels)
+    }
+
+    private fun refreshMilliHz(): Int {
+        val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return 60_000
+        return (display.mode.refreshRate * 1000).roundToInt()
     }
 
     /** wl_output scales are integers. */

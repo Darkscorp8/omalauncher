@@ -244,4 +244,7 @@
     <string name="link_activity_none">поки нічого</string>
     <string name="linux_restore_entry">Відновити з резервної копії</string>
     <string name="linux_restore_hint">Повертає копію цього лаунчера до будь-якого іншого налаштування.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f мс на кадр</string>
 </resources>

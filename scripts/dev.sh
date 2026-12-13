@@ -19,6 +19,10 @@ scripts/dev.sh: the debug build on a device, in one call each.
       --crop WxH+X+Y        crop first, in full-size pixels
       --now                 don't wait for the screen to settle
       --out DIR             default $DEV_OUT, else ${TMPDIR:-/tmp}/omalauncher-dev
+  trace [seconds] [name]    record a Perfetto trace for N seconds (default 10) with the launcher's
+                            own sections (frames, JNI calls, widget frames); start the workload when
+                            it begins; prints the trace's path
+      --out DIR             as for shot
 
 The device: $ANDROID_SERIAL if set, else the only one `adb devices` lists. With several,
 set ANDROID_SERIAL. Cuttlefish: ~/cuttlefish/README.md.
@@ -156,6 +160,62 @@ cmd_shot() {
   echo "$file"
 }
 
+cmd_trace() {
+  local seconds=10 name=trace out="${DEV_OUT:-${TMPDIR:-/tmp}/omalauncher-dev}" serial remote
+  if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then
+    seconds="$1"
+    shift
+  fi
+  if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then
+    name="$1"
+    shift
+  fi
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --out) out="$2"; shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  serial="$(pick_serial)"
+  remote="/data/misc/perfetto-traces/$name.perfetto-trace"
+  mkdir -p "$out"
+  echo "recording $seconds s from $serial: start the workload now" >&2
+  {
+    cat <<CONFIG
+duration_ms: $((seconds * 1000))
+buffers {
+  size_kb: 65536
+  fill_policy: RING_BUFFER
+}
+data_sources {
+  config {
+    name: "linux.ftrace"
+    ftrace_config {
+      atrace_apps: "$PKG"
+      atrace_categories: "gfx"
+      atrace_categories: "view"
+      atrace_categories: "sched"
+      atrace_categories: "freq"
+      atrace_categories: "input"
+      atrace_categories: "am"
+      atrace_categories: "wm"
+      ftrace_events: "sched/sched_switch"
+      ftrace_events: "sched/sched_wakeup"
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.process_stats"
+  }
+}
+CONFIG
+  } | adb -s "$serial" shell perfetto --txt -c - -o "$remote"
+  adb -s "$serial" pull "$remote" "$out/$name.perfetto-trace" >/dev/null
+  adb -s "$serial" shell rm -f "$remote"
+  echo "$out/$name.perfetto-trace"
+}
+
 [ $# -ge 1 ] || usage
 sub="$1"
 shift
@@ -165,5 +225,6 @@ case "$sub" in
   open) cmd_open ;;
   exec) cmd_exec "$@" ;;
   shot) cmd_shot "$@" ;;
+  trace) cmd_trace "$@" ;;
   *) usage ;;
 esac

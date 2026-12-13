@@ -21,6 +21,7 @@ data class OutputInfo(
     val scale: Int,
     val physicalWidthMm: Int,
     val physicalHeightMm: Int,
+    val refreshMilliHz: Int = 60_000,
 )
 
 interface WindowManagerHooks {
@@ -56,6 +57,14 @@ class WaylandServer(
     @Volatile
     var output = OutputInfo(1080, 1920, 2, 70, 150)
         private set
+
+    @Volatile
+    var framesSaving = false
+        private set
+
+    fun setFramesSaving(saving: Boolean) {
+        framesSaving = saving
+    }
 
     private val inputThread = Executors.newSingleThreadExecutor { Thread(it, "wl-input") }
 

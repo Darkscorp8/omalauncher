@@ -97,6 +97,17 @@ drawing. `BufferDamage` keeps what each buffer missed while the others were
 drawn, and that is what gets repainted. Hidden windows get no frame callbacks, so their clients stop
 drawing.
 
+A window draws at most one frame every 12.5 ms: 60 fps on a 60 Hz or a 120 Hz panel (every second
+vsync on the latter), 45 fps on 90 Hz. Under Android's power saver or a severe thermal state the cap is
+30 fps (`WaylandServer.framesSaving`, set from `system/PowerState`). The window's surface asks for 60 Hz
+while it draws and 30 Hz two seconds after its last frame (`Surface.setFrameRate`, API 30 and up), and
+clients see the display's current refresh rate as their `wl_output` mode.
+
+Measuring: `scripts/dev.sh trace [seconds] [name]` records a Perfetto trace with the launcher's
+sections `wl.frame`, `wl.scene`, `wl.begin`, `wl.blit`, `wl.end`, `wl.upload` and `widget.frame`.
+A debug build draws frames per second and milliseconds per frame in the corner of a Linux window.
+No measured costs are recorded here yet: they need a device trace.
+
 ## Browser tiles
 
 A widget's `Browser` node draws an Android System WebView inside the tile
@@ -186,7 +197,7 @@ reach existing installs without breaking them. There are four mechanisms:
 
 **System updates** (`linux/SystemUpdates.kt`) are the user's own: pacman
 packages and the tools mise installed (the coding agents). The launcher
-checks at most every 6 hours while it's on screen: pacman against a private
+checks at most every 6 hours, when Linux starts and whenever a screen opens while Linux runs: pacman against a private
 copy of the databases in /tmp, so the real ones and pacman's lock are
 untouched, plus `mise outdated`. When updates are pending, a dot shows on the
 app list's settings gear. "update all" in settings runs `pacman -Syyu` and then

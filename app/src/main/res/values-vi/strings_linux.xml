@@ -244,4 +244,7 @@
     <string name="link_activity_none">chưa có gì</string>
     <string name="linux_restore_entry">Khôi phục từ bản sao lưu</string>
     <string name="linux_restore_hint">Khôi phục bản sao lưu của trình khởi chạy này trước khi thiết lập bất cứ thứ gì khác.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f ms mỗi khung hình</string>
 </resources>

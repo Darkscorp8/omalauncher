@@ -56,7 +56,7 @@ internal class BufferDamage {
     }
 
     private companion object {
-        /** An Android surface has three buffers, usually. */
+        /** Android usually gives a surface three buffers, so eight slots also hold the buffers it replaces. */
         const val SIZE = 8
     }
 }

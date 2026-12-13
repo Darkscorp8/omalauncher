@@ -151,8 +151,8 @@ class DeviceSync(
     private var follower: Process? = null
     private var supervisor: Thread? = null
 
-    @Volatile
-    private var wanted = false
+    private val wantedGate = WakeGate()
+    private val wanted get() = wantedGate.isOpen
 
     /**
      * Devices are looked for on the network only while the screen is on: Android hardly hears them with it off anyway, and
@@ -163,7 +163,7 @@ class DeviceSync(
     private var screenReceiver: BroadcastReceiver? = null
 
     private fun update() {
-        wanted = linux && !paused() && devices.isNotEmpty()
+        wantedGate.set(linux && !paused() && devices.isNotEmpty())
         screenOn = context.getSystemService(PowerManager::class.java)?.isInteractive ?: true
         watchScreen(wanted)
         discovering("follow", wanted && screenOn)
@@ -177,10 +177,7 @@ class DeviceSync(
     private fun supervise() {
         var backoff = 5_000L
         while (true) {
-            if (!wanted) {
-                Thread.sleep(1000)
-                continue
-            }
+            wantedGate.awaitOpen()
             val code =
                 runCatching {
                     val p = proot.process(env("follow")).start()
@@ -191,7 +188,7 @@ class DeviceSync(
             follower = null
             if (!wanted) continue
             Log.w(TAG, "follower exited $code; again in ${backoff / 1000} s")
-            Thread.sleep(backoff)
+            wantedGate.pause(backoff)
             backoff = (backoff * 2).coerceAtMost(60_000L)
         }
     }

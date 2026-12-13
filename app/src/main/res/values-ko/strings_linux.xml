@@ -284,4 +284,7 @@
     <string name="link_activity_none">아직 없음</string>
     <string name="linux_restore_entry">백업에서 복원</string>
     <string name="linux_restore_hint">다른 설정을 하기 전에 이 런처의 백업을 되돌립니다.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, 프레임당 %2$.1f ms</string>
 </resources>

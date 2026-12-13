@@ -229,4 +229,7 @@
     <string name="link_activity_none">まだありません</string>
     <string name="linux_restore_entry">バックアップから復元</string>
     <string name="linux_restore_hint">ほかの設定を始める前に、このランチャーのバックアップを復元します。</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps、1フレーム %2$.1f ms</string>
 </resources>

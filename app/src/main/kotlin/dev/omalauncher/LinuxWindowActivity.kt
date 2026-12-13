@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
@@ -61,8 +63,10 @@ import dev.omalauncher.ui.terminal.NativeTerminalView
 import dev.omalauncher.ui.terminal.ScreenText
 import dev.omalauncher.ui.terminal.TerminalColors
 import dev.omalauncher.ui.terminal.TerminalWindows
+import dev.omalauncher.wayland.FrameStats
 import dev.omalauncher.wayland.WindowRenderer
 import dev.omalauncher.wayland.XdgToplevel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
 class LinuxWindowActivity : InstantActivity() {
@@ -319,6 +323,7 @@ private fun AppWindow(
             update = { it.background = background },
             modifier = Modifier.fillMaxSize(),
         )
+        if (BuildConfig.DEBUG) surfaceView?.let { FrameStatsText(it.frameStats, Modifier.align(Alignment.TopEnd)) }
         val keyboardHeight = with(density) { keyboard.toDp() }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(keyboardHeight).background(Palette.background))
         Column(Modifier.fillMaxSize().padding(bottom = keyboardHeight)) {
@@ -339,6 +344,19 @@ private fun AppWindow(
 }
 
 /** Android gives a focused button the key that comes before the window has the keyboard, like the Enter that opened it. */
+@Composable
+private fun FrameStatsText(
+    stats: StateFlow<FrameStats>,
+    modifier: Modifier,
+) {
+    val frames by stats.collectAsState()
+    BasicText(
+        stringResource(R.string.linux_debug_frames, frames.fps, frames.drawMs),
+        modifier.background(Palette.background),
+        style = Mono.copy(color = Palette.foreground),
+    )
+}
+
 @Composable
 private fun KeyboardButton(
     modifier: Modifier,
@@ -366,6 +384,8 @@ private class WindowSurfaceView(
     private val renderer = WindowRenderer(runtime.server, window)
 
     var background by renderer::background
+
+    val frameStats get() = renderer.frameStats
 
     private var surfaceWidth = 0
     private var surfaceHeight = 0

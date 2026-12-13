@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.Runtime
 import dev.omalauncher.R
 import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.linux.GpuKind
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.LinuxState
 import kotlinx.coroutines.Dispatchers
@@ -131,9 +132,10 @@ private fun Installed(runtime: Runtime) {
     }
     Spacer(Modifier.height(8.dp))
     RunningRow(runtime)
-    if (runtime.gpu.supported && !runtime.linuxStopped) {
+    val gpuKind = runtime.gpu.driverKind
+    if (gpuKind != null && !runtime.linuxStopped) {
         Spacer(Modifier.height(8.dp))
-        GpuRow(runtime)
+        GpuRow(runtime, gpuKind)
     }
     Spacer(Modifier.height(8.dp))
     CpuPinningRow(runtime)
@@ -204,8 +206,17 @@ private fun RunningRow(runtime: Runtime) {
     }
 }
 
+private fun gpuName(kind: GpuKind) =
+    when (kind) {
+        GpuKind.MALI -> R.string.linux_gpu_name_mali
+        GpuKind.TURNIP -> R.string.linux_gpu_name_adreno
+    }
+
 @Composable
-private fun GpuRow(runtime: Runtime) {
+private fun GpuRow(
+    runtime: Runtime,
+    kind: GpuKind,
+) {
     val gpu = runtime.gpu
     val state = gpu.state
     val status =
@@ -215,7 +226,7 @@ private fun GpuRow(runtime: Runtime) {
             gpu.wanted && state is JobState.Failed -> stringResource(R.string.linux_gpu_off_failed)
             gpu.wanted -> stringResource(R.string.linux_gpu_waiting)
             state is JobState.Failed -> stringResource(R.string.linux_gpu_failed)
-            else -> stringResource(R.string.linux_gpu_offer, gpu.driverLabel)
+            else -> stringResource(R.string.linux_gpu_offer, stringResource(gpuName(kind)))
         }
     Column(Modifier.card()) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -31,9 +31,9 @@ class Gpu(
         runCatching { File("/sys/class/kgsl/kgsl-3d0/gpu_model").readText() }.getOrNull(),
     )?.let(GpuDrivers::of)
 
-    val supported = spec != null
+    internal val driverKind: GpuKind? get() = spec?.kind
 
-    val driverLabel: String get() = spec?.label ?: ""
+    val supported = spec != null
 
     var wanted by mutableStateOf(prefs.getBoolean(WANTED, false))
         private set

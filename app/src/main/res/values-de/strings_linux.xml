@@ -235,4 +235,7 @@
     <string name="link_activity_none">noch nichts</string>
     <string name="linux_restore_entry">Aus einer Sicherung wiederherstellen</string>
     <string name="linux_restore_hint">Stellt eine Sicherung dieses Launchers wieder her, bevor etwas anderes eingerichtet wird.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f ms pro bild</string>
 </resources>

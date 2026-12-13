@@ -230,4 +230,7 @@
     <string name="link_activity_none">暂无</string>
     <string name="linux_restore_entry">从备份恢复</string>
     <string name="linux_restore_hint">在设置其他任何内容之前，先恢复此启动器的备份。</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps，每帧 %2$.1f ms</string>
 </resources>

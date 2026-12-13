@@ -144,7 +144,7 @@
 51 app/src/main/kotlin/dev/omalauncher/voice/Speech.kt
 3 app/src/main/kotlin/dev/omalauncher/voice/SupertonicModel.kt
 54 app/src/main/kotlin/dev/omalauncher/voice/VoiceSession.kt
-5 app/src/main/kotlin/dev/omalauncher/wayland/BufferDamage.kt
+4 app/src/main/kotlin/dev/omalauncher/wayland/BufferDamage.kt
 11 app/src/main/kotlin/dev/omalauncher/wayland/Client.kt
 3 app/src/main/kotlin/dev/omalauncher/wayland/Clipboard.kt
 14 app/src/main/kotlin/dev/omalauncher/wayland/Compositor.kt

@@ -1,9 +1,14 @@
 package dev.omalauncher.wayland
 
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Choreographer
 import androidx.annotation.AnyThread
+import dev.omalauncher.system.traced
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -28,6 +33,38 @@ data class SurfaceHit(
     val scale: Float = 1f,
 )
 
+data class FrameStats(
+    val fps: Int,
+    val drawMs: Double,
+)
+
+internal class FrameCounter(
+    private val publish: (FrameStats) -> Unit,
+) {
+    private var since: Long? = null
+    private var frames = 0
+    private var busyNs = 0L
+
+    fun frame(
+        nanos: Long,
+        busy: Long,
+    ) {
+        val start = since ?: nanos.also { since = it }
+        frames++
+        busyNs += busy
+        val span = nanos - start
+        if (span < PERIOD_NS) return
+        publish(FrameStats((frames * 1e9 / span).roundToInt(), busyNs / frames / 1e6))
+        since = nanos
+        frames = 0
+        busyNs = 0
+    }
+
+    private companion object {
+        const val PERIOD_NS = 1_000_000_000L
+    }
+}
+
 /** Some Linux apps can't get as small as a phone screen: a minimum size wider than a phone, a big dialog. */
 internal fun fitScale(
     w: Int,
@@ -42,6 +79,14 @@ class WindowRenderer(
     private val translucent: Boolean = false,
 ) {
     private var lastFrame = 0L
+
+    private val stats = MutableStateFlow(FrameStats(0, 0.0))
+    val frameStats: StateFlow<FrameStats> = stats.asStateFlow()
+    private val counter = FrameCounter { stats.value = it }
+
+    private var frameTarget: android.view.Surface? = null
+    private var hinted = 0f
+    private val settle = Runnable { lock.withLock { hint(IDLE_RATE) } }
 
     private val thread = HandlerThread("wl-render").apply { start() }
     private val handler = Handler(thread.looper)
@@ -90,6 +135,8 @@ class WindowRenderer(
             height = h
             buffers = BufferDamage()
             redrawAll = true
+            frameTarget = surface
+            hinted = 0f
         }
         requestFrame()
     }
@@ -99,6 +146,7 @@ class WindowRenderer(
         lock.withLock {
             if (native != 0L) Native.windowRelease(native)
             native = 0L
+            frameTarget = null
         }
 
     fun release() {
@@ -116,23 +164,44 @@ class WindowRenderer(
     }
 
     private fun frame(nanos: Long) {
-        if (nanos - lastFrame < MIN_INTERVAL) {
+        if (nanos - lastFrame < minInterval()) {
             choreographer?.postFrameCallback(callback)
             return
         }
         lastFrame = nanos
         frameRequested.set(false)
-        lock.withLock {
-            if (native == 0L) return
-            val layers = synchronized(server) { buildScene() }
-            redrawAll = collectDirty(layers) && !draw(layers)
-            drawn = layers
-            scene = layers
+        traced("wl.frame") {
+            lock.withLock {
+                if (native == 0L) return
+                val started = System.nanoTime()
+                active()
+                val layers = synchronized(server) { traced("wl.scene") { buildScene() } }
+                val changed = collectDirty(layers)
+                redrawAll = changed && !draw(layers)
+                drawn = layers
+                scene = layers
+                counter.frame(nanos, System.nanoTime() - started)
+            }
         }
         synchronized(server) {
             val time = (nanos / 1_000_000).toInt()
             for (l in scene) l.surface.flushFrames(time)
         }
+    }
+
+    private fun minInterval() = if (server.framesSaving) SAVING_MIN_INTERVAL else MIN_INTERVAL
+
+    private fun active() {
+        hint(ACTIVE_RATE)
+        handler.removeCallbacks(settle)
+        handler.postDelayed(settle, IDLE_AFTER_MS)
+    }
+
+    private fun hint(rate: Float) {
+        val target = frameTarget ?: return
+        if (rate == hinted) return
+        hinted = rate
+        if (Build.VERSION.SDK_INT >= 30) target.setFrameRate(rate, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
     }
 
     private fun collectDirty(layers: List<Layer>): Boolean {
@@ -164,18 +233,22 @@ class WindowRenderer(
     }
 
     private fun draw(layers: List<Layer>): Boolean {
-        val buffer = Native.windowBegin(native)
+        val buffer = traced("wl.begin") { Native.windowBegin(native) }
         if (buffer == 0L) return false
         buffers.repaint(buffer, Native.windowCanary(native), dirty, width, height)
         Native.windowClear(native, dirty, background)
         for (layer in layers) {
             val store = layer.store ?: continue
             synchronized(store) {
-                if (store.ptr != 0L) Native.windowBlit(native, store.ptr, layer.x, layer.y, layer.width, layer.height, store.opaque)
+                if (store.ptr != 0L) {
+                    traced("wl.blit") {
+                        Native.windowBlit(native, store.ptr, layer.x, layer.y, layer.width, layer.height, store.opaque)
+                    }
+                }
             }
         }
         buffers.drawn(buffer, Native.windowCanary(native))
-        Native.windowEnd(native)
+        traced("wl.end") { Native.windowEnd(native) }
         return true
     }
 
@@ -248,5 +321,13 @@ class WindowRenderer(
     private companion object {
         /** Linux apps draw in software under proot: following a 120 Hz screen took twice the CPU and battery. */
         const val MIN_INTERVAL = 1_000_000_000L / 60 * 3 / 4
+
+        const val SAVING_MIN_INTERVAL = 1_000_000_000L / 30 * 3 / 4
+
+        const val ACTIVE_RATE = 60f
+
+        const val IDLE_RATE = 30f
+
+        const val IDLE_AFTER_MS = 2_000L
     }
 }

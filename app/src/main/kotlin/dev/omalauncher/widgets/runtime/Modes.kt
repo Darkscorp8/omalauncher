@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets.runtime
 
 import androidx.core.content.edit
+import dev.omalauncher.system.PowerState
 import dev.omalauncher.system.changeObserver
 import dev.omalauncher.system.registerNotExported
 import android.app.NotificationManager
@@ -16,7 +17,6 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.util.Log
@@ -30,6 +30,7 @@ import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
@@ -45,9 +46,9 @@ import kotlin.math.roundToInt
  */
 class Modes(
     private val context: Context,
+    private val powerState: PowerState,
 ) {
     private val notifications = context.getSystemService(NotificationManager::class.java)
-    private val power = context.getSystemService(PowerManager::class.java)
     private val audio = context.getSystemService(AudioManager::class.java)
     private val cameras = context.getSystemService(CameraManager::class.java)
     private val location = context.getSystemService(LocationManager::class.java)
@@ -127,7 +128,7 @@ class Modes(
             mapOf(
                 "dnd" to bool(dndOn()),
                 "dndAllows" to Str(dndAllows()),
-                "saver" to bool(power.isPowerSaveMode),
+                "saver" to bool(powerState.state.value.powerSave),
                 "ringer" to
                     Str(
                         when (audio.ringerMode) {
@@ -169,7 +170,6 @@ class Modes(
             val filter =
                 IntentFilter().apply {
                     addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
-                    addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
                     addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
                     addAction(LocationManager.MODE_CHANGED_ACTION)
                     // Dark theme turning on or off changes the configuration.
@@ -184,6 +184,7 @@ class Modes(
             for (name in listOf(Settings.System.ACCELEROMETER_ROTATION, Settings.System.SCREEN_BRIGHTNESS, Settings.System.SCREEN_BRIGHTNESS_MODE)) {
                 resolver.registerContentObserver(Settings.System.getUriFor(name), false, observer)
             }
+            launch { powerState.state.collect { trySend(Unit) } }
             val onTorch: () -> Unit = { trySend(Unit) }
             synchronized(torchListeners) { torchListeners += onTorch }
             watchTorch()

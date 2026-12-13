@@ -289,4 +289,7 @@
     <string name="link_activity_none">هنوز چیزی نیست</string>
     <string name="linux_restore_entry">بازیابی از یک پشتیبان</string>
     <string name="linux_restore_hint">پیش از راه‌اندازی هر چیز دیگر، پشتیبانی از این لانچر را برمی‌گرداند.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps، %2$.1f ms برای هر فریم</string>
 </resources>

@@ -240,4 +240,7 @@
     <string name="link_activity_none">nada todavía</string>
     <string name="linux_restore_entry">Restaurar desde una copia</string>
     <string name="linux_restore_hint">Restaura una copia de este launcher antes de configurar cualquier otra cosa.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f ms por fotograma</string>
 </resources>

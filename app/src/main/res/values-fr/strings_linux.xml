@@ -239,4 +239,7 @@
     <string name="link_activity_none">rien pour l\'instant</string>
     <string name="linux_restore_entry">Restaurer depuis une sauvegarde</string>
     <string name="linux_restore_hint">Remet en place une sauvegarde de ce lanceur avant toute autre configuration.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f ms par image</string>
 </resources>

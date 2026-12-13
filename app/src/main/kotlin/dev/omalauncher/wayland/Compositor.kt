@@ -1,5 +1,6 @@
 package dev.omalauncher.wayland
 
+import dev.omalauncher.system.traced
 import java.util.concurrent.atomic.AtomicInteger
 
 class CompositorResource(
@@ -219,7 +220,7 @@ class Surface(
                 val flat = IntArray(rects.size * 4)
                 rects.forEachIndexed { i, r -> r.copyInto(flat, i * 4) }
                 synchronized(target) {
-                    if (target.ptr != 0L && buffer.copyTo(target, flat, rects.size)) {
+                    if (target.ptr != 0L && traced("wl.upload") { buffer.copyTo(target, flat, rects.size) }) {
                         for (r in rects) target.addDamage(r[0], r[1], r[2], r[3])
                     }
                 }

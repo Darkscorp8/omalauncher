@@ -230,4 +230,7 @@
     <string name="link_activity_none">belum ada</string>
     <string name="linux_restore_entry">Pulihkan dari cadangan</string>
     <string name="linux_restore_hint">Mengembalikan cadangan dari launcher ini sebelum pengaturan lain dilakukan.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, %2$.1f ms per bingkai</string>
 </resources>

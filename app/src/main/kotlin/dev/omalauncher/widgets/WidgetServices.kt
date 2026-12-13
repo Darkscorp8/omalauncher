@@ -173,7 +173,7 @@ class WidgetServices(
     private val notifications = Notifications(context, media, ::profileKind)
     val volume = Volume(context)
     private val alarm = Alarm(context)
-    private val modes = Modes(context)
+    private val modes = Modes(context, runtime.powerState)
     private val sim = Sim(context)
     private val motion = Motion(context)
     val airpods = AirPods(context, scope)

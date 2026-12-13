@@ -234,4 +234,7 @@
     <string name="link_activity_none">henüz yok</string>
     <string name="linux_restore_entry">Bir yedekten geri yükle</string>
     <string name="linux_restore_hint">Başka bir şey kurulmadan önce bu başlatıcının bir yedeğini geri yükler.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps, kare başına %2$.1f ms</string>
 </resources>

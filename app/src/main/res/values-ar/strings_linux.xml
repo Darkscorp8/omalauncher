@@ -309,4 +309,7 @@
     <string name="link_activity_none">لا شيء بعد</string>
     <string name="linux_restore_entry">الاستعادة من نسخة احتياطية</string>
     <string name="linux_restore_hint">يستعيد نسخة احتياطية من هذا المشغّل قبل إعداد أي شيء آخر.</string>
+    <string name="linux_gpu_name_mali">Mali</string>
+    <string name="linux_gpu_name_adreno">Adreno</string>
+    <string name="linux_debug_frames">%1$d fps · %2$.1f ms لكل إطار</string>
 </resources>

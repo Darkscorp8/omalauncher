@@ -37,6 +37,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import dev.omalauncher.system.traced
 import dev.omalauncher.ui.RepeatDelay
 import dev.omalauncher.ui.RepeatInterval
 import androidx.compose.foundation.lazy.LazyColumn
@@ -310,7 +311,7 @@ private fun FrameClock(
                 unread = if (inst.timeRead) 0 else unread + 1
                 inst.timeRead = false
                 inst.time = (now - start) / 1e9
-                inst.frame((now - last) / 1e9)
+                traced("widget.frame") { inst.frame((now - last) / 1e9) }
                 last = now
             }
         }
