@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 class SourceRevisions(
-    private val dir: File,
+    val dir: File,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     data class Revision(
@@ -50,6 +50,7 @@ class SourceRevisions(
 
     @Synchronized
     fun restore(
+        key: String,
         file: File,
         revision: Revision,
         seen: String,
@@ -58,8 +59,8 @@ class SourceRevisions(
         val current = runCatching { file.readBytes() }.getOrNull() ?: return Restore.Unavailable
         val digest = sha256Hex(current)
         if (digest != seen) return Restore.Changed
-        val wanted = read(file.name, revision) ?: return Restore.Unavailable
-        if (digest != revision.digest) store(file.name, current, compiler, draft = true)
+        val wanted = read(key, revision) ?: return Restore.Unavailable
+        if (digest != revision.digest) store(key, current, compiler, draft = true)
         AtomicFiles.write(file, wanted)
         return Restore.Done(digest)
     }

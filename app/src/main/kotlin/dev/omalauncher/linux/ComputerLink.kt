@@ -235,7 +235,7 @@ class ComputerLink(
                                 names.joinToString("\n") { n ->
                                     val f = File(widgetsDir, n)
                                     val s = engine.persistedFile(n)
-                                    "$n ${f.lastModified()} ${f.length()} ${s.lastModified()} ${s.length()}"
+                                    "$n ${f.lastModified()} ${f.length()} ${s?.lastModified() ?: 0} ${s?.length() ?: 0}"
                                 }.toByteArray(),
                             ).take(12)
                         }
@@ -586,7 +586,7 @@ class ComputerLink(
         )
 
     private fun savedAt(name: String): Double =
-        runCatching { ((Json.parse(engine.persistedFile(name).readText()) as Obj).fields["savedAt"] as Num).v }.getOrDefault(0.0)
+        runCatching { ((Json.parse(engine.persistedFile(name)?.readText() ?: return 0.0) as Obj).fields["savedAt"] as Num).v }.getOrDefault(0.0)
 
     /** A synced widget's persisted values: {savedAt, values}, as the phone keeps them. */
     private fun stateGet(
@@ -594,7 +594,7 @@ class ComputerLink(
         name: String,
     ): PhoneBridge.Answer {
         if (name !in computer.widgets) return notSynced(name)
-        val saved = runCatching { Json.parse(engine.persistedFile(name).readText()) as Obj }.getOrNull()
+        val saved = engine.persistedFile(name)?.let { file -> runCatching { Json.parse(file.readText()) as Obj }.getOrNull() }
         return PhoneBridge.Answer.Ok(Obj(mapOf("savedAt" to (saved?.fields?.get("savedAt") ?: Num(0.0)), "values" to (saved?.fields?.get("values") ?: Obj(emptyMap())))))
     }
 
@@ -616,7 +616,7 @@ class ComputerLink(
         val values = put.fields["values"] as? Obj ?: return PhoneBridge.Answer.Usage("state put: no values")
         // Never later than now: a time ahead of this phone's clock would win over every save made here until then.
         val at = ((put.fields["savedAt"] as? Num)?.v ?: return PhoneBridge.Answer.Usage("state put: no savedAt")).coerceAtMost(System.currentTimeMillis() / 1000.0)
-        val file = engine.persistedFile(name)
+        val file = engine.persistedFile(name) ?: return notSynced(name)
         val kept = withContext(Dispatchers.IO) { runCatching { Json.parse(file.readText()) as Obj }.getOrNull() }
         val keptAt = (kept?.fields?.get("savedAt") as? Num)?.v ?: 0.0
         // The same values are no change (each side writing back what it took would go on forever); older ones lose.

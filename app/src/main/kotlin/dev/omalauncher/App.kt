@@ -9,15 +9,18 @@ import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
 import dev.omalauncher.recovery.StartupGuard
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
 import java.io.File
 
 class App : Application() {
     val recovery by lazy {
+        val revisions = SourceRevisions(File(filesDir, "widget-revisions"))
         Recovery(
             startup = StartupGuard(File(filesDir, "recovery.json")),
-            revisions = SourceRevisions(File(filesDir, "widget-revisions")),
+            revisions = revisions,
+            identity = WidgetIdentity(File(filesDir, WidgetIdentity.FILE_NAME), File(filesDir, "widget-state"), revisions.dir),
         )
     }
 

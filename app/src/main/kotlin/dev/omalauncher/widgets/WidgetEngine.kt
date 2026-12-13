@@ -69,6 +69,7 @@ import java.io.File
 
 class WidgetSpec(
     val file: File,
+    val id: String,
     val name: String,
     val page: Int,
     val order: Int,
@@ -82,7 +83,7 @@ class WidgetSpec(
 ) {
     val isFace get() = kind == OwlKind.Face
 
-    fun onPage(page: Int) = WidgetSpec(file, name, page, order, program, error, size, minSize, stamp, kind, restorable)
+    fun onPage(page: Int) = WidgetSpec(file, id, name, page, order, program, error, size, minSize, stamp, kind, restorable)
 }
 
 enum class WidgetHealth { RUNNING, STALE, BROKEN, QUARANTINED }
@@ -113,7 +114,8 @@ class WidgetEngine(
     private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val retrying = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    private val stateDir = File(context.filesDir, "widget-state")
+    private val identity = recovery.identity
+    private val stateDir = identity.stateDir
     val specs = mutableStateListOf<WidgetSpec>()
     /**
      * Observed: Linux coming up after the first load recomposes a tile that needs it before the reload starts its
@@ -232,8 +234,7 @@ class WidgetEngine(
 
     var openScreen by mutableStateOf<String?>(null)
 
-    /** Where [name]'s `persist` values are kept: `{"v":1,"savedAt":…,"values":{…}}` (PersistedValues). */
-    fun persistedFile(name: String) = File(stateDir, "$name.json")
+    fun persistedFile(name: String): File? = identity.linkedId(name)?.let { File(stateDir, "$it.json") }
 
     @MainThread
     fun reloadPersisted(name: String) {
@@ -471,7 +472,42 @@ class WidgetEngine(
         if (openScreen == spec.file.name) openScreen = null
         shortcuts.removeOwl(spec)
         specs.remove(spec)
-        forget(spec.file.name)
+        forgetFile(spec.file.name)
+        identity.remove(spec.id)
+    }
+
+    suspend fun renameWidget(
+        spec: WidgetSpec,
+        to: String,
+    ): Boolean {
+        if (!to.endsWith(".owl") || to.startsWith(".") || '/' in to || to == spec.file.name) return false
+        val target = File(dir, to)
+        val moved =
+            withContext(Dispatchers.IO) {
+                if (target.exists()) return@withContext false
+                identity.begin(spec.id, to)
+                if (spec.file.renameTo(target)) {
+                    true
+                } else {
+                    identity.cancel()
+                    false
+                }
+            }
+        if (!moved) return false
+        changes.trySend(false)
+        return true
+    }
+
+    private fun applyIdentity(
+        outcome: WidgetIdentity.Outcome,
+        listing: Set<String>,
+    ) {
+        val stores: List<FileKeyed> = listOf(layout, shortcuts, power, recovery.startup) + markets
+        identity.applyOutcome(outcome, stores, ::forgetFile)
+        if (listing.isNotEmpty()) {
+            power.retain(listing)
+            recovery.startup.retain(listing)
+        }
     }
 
     /** Android keeps the Recents card of an app in the background until it's opened again. */
@@ -496,11 +532,9 @@ class WidgetEngine(
         on: Boolean,
     ) = power.setPaused(spec.file.name, on)
 
-    private fun forget(fileName: String) {
+    private fun forgetFile(fileName: String) {
         power.forget(fileName)
         layout.remove(fileName)
-        File(stateDir, "$fileName.json").delete()
-        File(stateDir, "$fileName.secret").delete()
         hashes.remove(fileName)
         recovery.startup.release(fileName)
         File(checkDir, "$fileName.txt").delete()
@@ -546,11 +580,10 @@ class WidgetEngine(
     }
 
     fun restore(spec: WidgetSpec) {
-        val name = spec.file.name
-        val seen = hashes[name] ?: return
+        val seen = hashes[spec.file.name] ?: return
         scope.launch(Dispatchers.IO) {
-            val revision = recovery.revisions.latestUsable(name) ?: return@launch
-            recovery.revisions.restore(spec.file, revision, seen, compilerIdentity)
+            val revision = recovery.revisions.latestUsable(spec.id) ?: return@launch
+            recovery.revisions.restore(spec.id, spec.file, revision, seen, compilerIdentity)
         }
     }
 
@@ -663,9 +696,13 @@ class WidgetEngine(
                 if (written) delay(200)
                 changes.tryReceive()
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
+                val listing = files.mapTo(HashSet()) { it.name }
+                val outcome = withContext(Dispatchers.IO) { identity.reconcile(listing) }
+                home.holdingSaves { applyIdentity(outcome, listing) }
                 val sources = SourceReads()
                 if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false)
                 reload(files, sources)
+                if (outcome.renames.isNotEmpty() || outcome.orphaned.isNotEmpty()) home.changed()
             }
         }
     }
@@ -692,7 +729,12 @@ class WidgetEngine(
         retrying.clear()
         val parsed =
             withContext(Dispatchers.IO) {
-                files.map { f -> async { old[f.name]?.takeIf { !relanguaged && it.stamp == f.lastModified() && f.name !in forced } ?: compile(f, old[f.name], sources) } }.awaitAll()
+                files.map { f ->
+                    async {
+                        val id = identity.resolve(f.name)
+                        old[f.name]?.takeIf { !relanguaged && it.id == id && it.stamp == f.lastModified() && f.name !in forced } ?: compile(f, old[f.name], sources)
+                    }
+                }.awaitAll()
             }
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
@@ -727,8 +769,8 @@ class WidgetEngine(
                         recovery.startup.faulted(name)
                         writeError(spec.file, message, append = true)
                     },
-                    File(stateDir, "$name.json"),
-                    File(stateDir, "$name.secret"),
+                    File(stateDir, "${spec.id}.json"),
+                    File(stateDir, "${spec.id}.secret"),
                     onScreen = { open ->
                         when {
                             program.kind == OwlKind.App -> if (!open) appCloses.tryEmit(name)
@@ -759,13 +801,8 @@ class WidgetEngine(
             )
         }
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
-        // Stopped first: stopping saves persisted values, which forget() then deletes.
         previous.values.forEach { it.stop() }
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
-        // An empty listing at startup must not wipe the layout.
-        if (old.isNotEmpty() && files.isNotEmpty()) {
-            for (name in old.keys - parsed.map { it.file.name }.toSet()) forget(name)
-        }
         if (allLoaded) changed.forEach(::requestPreview)
         if (!loaded) {
             loaded = true
@@ -1000,7 +1037,8 @@ class WidgetEngine(
         previous: WidgetSpec?,
         sources: SourceReads,
     ): WidgetSpec {
-        val source = runCatching { sources.source(file) }.getOrElse { return broken(file, previous, file.lastModified(), it.message ?: "can't read", "") }
+        val id = identity.resolve(file.name)
+        val source = runCatching { sources.source(file) }.getOrElse { return broken(file, id, previous, file.lastModified(), it.message ?: "can't read", "") }
         val stamp = source.stamp
         val text = String(source.bytes)
         val hash = sha256Hex(source.bytes)
@@ -1008,21 +1046,22 @@ class WidgetEngine(
         return try {
             val p = Compiler.compile(text)
             writeError(file, null)
-            runCatching { recovery.revisions.record(file.name, source.bytes, compilerIdentity) }
+            runCatching { recovery.revisions.record(id, source.bytes, compilerIdentity) }
                 .onFailure { writeError(file, "warning: this version was not kept as a revision: ${it.message}", append = true) }
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok")
-            WidgetSpec(file, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
+            WidgetSpec(file, id, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
         } catch (e: CompileError) {
-            broken(file, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
+            broken(file, id, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
         } catch (e: RuntimeException) {
-            broken(file, previous, stamp, e.toString(), hash, OwlKind.of(text))
+            broken(file, id, previous, stamp, e.toString(), hash, OwlKind.of(text))
         }
     }
 
     private fun broken(
         file: File,
+        id: String,
         previous: WidgetSpec?,
         stamp: Long,
         error: String,
@@ -1032,9 +1071,10 @@ class WidgetEngine(
         writeError(file, error)
         writeCheck(file, hash, "error")
         val keep = previous?.takeIf { it.program != null }
-        val restorable = recovery.revisions.latestUsable(file.name)?.let { it.digest != hash } == true
+        val restorable = recovery.revisions.latestUsable(id)?.let { it.digest != hash } == true
         return WidgetSpec(
             file,
+            id,
             keep?.name ?: file.nameWithoutExtension,
             previous?.page ?: layout.pageOn(file.name, if (kind == OwlKind.Face) FACE_PAGE else 1),
             previous?.order ?: 999,

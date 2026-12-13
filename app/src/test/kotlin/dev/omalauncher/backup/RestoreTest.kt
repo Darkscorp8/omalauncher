@@ -9,6 +9,7 @@ import dev.omalauncher.widgets.HomeSeed
 import dev.omalauncher.widgets.SavedCopies
 import dev.omalauncher.widgets.HomeStore
 import dev.omalauncher.widgets.Screen
+import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.runBlocking
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
@@ -760,5 +761,89 @@ class RestoreTest {
 
     private companion object {
         const val MAIL = "app:com.mail/.Main"
+    }
+
+    private val identityStore = "{\"v\":1,\"data\":{\"widgets\":[{\"id\":\"keep01\",\"file\":\"clock.owl\"}]}}"
+
+    private fun identityOf(
+        listed: Set<String>,
+    ) = WidgetIdentity(File(target, WidgetIdentity.FILE_NAME), File(target, "widget-state"), File(target, "widget-revisions")).reconcile(listed)
+
+    @Test
+    fun aBackupFromAfterTheIdentityChangeRestoresEachWidgetsIdentityAndValues() {
+        val archive =
+            archive(
+                item("launcher/widget-identity.json", identityStore),
+                item("launcher/widget-state/keep01.json", "{\"v\":1,\"values\":{\"n\":2}}"),
+                item("launcher/widgets/clock.owl", clock),
+                sections = listOf("widgets", "widget-identity", "widget-values"),
+            )
+
+        val report = restore(archive)
+        val outcome = identityOf(setOf("clock.owl"))
+
+        assertTrue(report.failed.toString(), report.failed.isEmpty())
+        assertEquals("keep01", outcome.ids["clock.owl"])
+        assertEquals("{\"v\":1,\"values\":{\"n\":2}}", text("widget-state/keep01.json"))
+        assertTrue(outcome.renames.isEmpty() && outcome.orphaned.isEmpty())
+    }
+
+    @Test
+    fun aBackupFromBeforeTheIdentityChangeGivesEachWidgetAnIdentityAndItsValues() {
+        val archive =
+            archive(
+                item("launcher/widgets/clock.owl", clock),
+                item("launcher/widget-state/clock.owl.json", "{\"v\":1,\"values\":{\"n\":3}}"),
+                sections = listOf("widgets", "widget-values"),
+            )
+
+        val report = restore(archive)
+        val first = identityOf(setOf("clock.owl"))
+        val second = identityOf(setOf("clock.owl"))
+
+        assertTrue(report.failed.toString(), report.failed.isEmpty())
+        val id = first.ids.getValue("clock.owl")
+        assertEquals(id, second.ids.getValue("clock.owl"))
+        assertEquals("{\"v\":1,\"values\":{\"n\":3}}", text("widget-state/$id.json"))
+        assertFalse(File(target, "widget-state/clock.owl.json").exists())
+    }
+
+    @Test
+    fun aBackupFromBeforeTheIdentityChangeOverAnInstallThatHasOneReplacesItsValuesUnderTheSameIdentity() {
+        write(target, WidgetIdentity.FILE_NAME, identityStore)
+        write(target, "widget-state/keep01.json", "{\"old\":true}")
+        val archive =
+            archive(
+                item("launcher/widgets/clock.owl", clock),
+                item("launcher/widget-state/clock.owl.json", "{\"v\":1,\"values\":{\"n\":4}}"),
+                sections = listOf("widgets", "widget-values"),
+            )
+
+        val report = restore(archive)
+        val outcome = identityOf(setOf("clock.owl"))
+
+        assertTrue(report.failed.toString(), report.failed.isEmpty())
+        assertEquals("keep01", outcome.ids["clock.owl"])
+        assertEquals("{\"v\":1,\"values\":{\"n\":4}}", text("widget-state/keep01.json"))
+    }
+
+    @Test
+    fun aRestoredIdentityKeepsThisPhonesSecretAndTakesTheArchivesValues() {
+        write(target, WidgetIdentity.FILE_NAME, identityStore)
+        write(target, "widget-state/keep01.secret", "this phone's")
+        val archive =
+            archive(
+                item("launcher/widget-identity.json", identityStore),
+                item("launcher/widget-state/keep01.json", "{\"v\":1,\"values\":{\"n\":5}}"),
+                item("launcher/widgets/clock.owl", clock),
+                sections = listOf("widgets", "widget-identity", "widget-values"),
+            )
+
+        val report = restore(archive)
+
+        assertTrue(report.failed.toString(), report.failed.isEmpty())
+        assertEquals("this phone's", text("widget-state/keep01.secret"))
+        assertEquals("{\"v\":1,\"values\":{\"n\":5}}", text("widget-state/keep01.json"))
+        assertEquals("keep01", identityOf(setOf("clock.owl")).ids["clock.owl"])
     }
 }

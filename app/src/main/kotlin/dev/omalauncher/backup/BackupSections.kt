@@ -1,5 +1,7 @@
 package dev.omalauncher.backup
 
+import dev.omalauncher.widgets.WidgetIdentity
+
 enum class Kind { INCLUDE, SENSITIVE, REBUILDABLE, DEVICE_BOUND, TRANSIENT }
 
 enum class Area { HOME, WIDGETS, THEMES, SETTINGS, VOICE, LINKS, CALLS, PERMISSIONS, LINUX_HOME, LINUX_PACKAGES, LINUX_SETUP }
@@ -77,6 +79,7 @@ object BackupSections {
             Section("prefs-calls", Kind.DEVICE_BOUND, Area.CALLS, "prefs/calls"),
             Section("prefs-permissions", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/permissions_refused"),
             Section("startup", Kind.INCLUDE, Area.SETTINGS, "startup.json"),
+            Section("widget-identity", Kind.INCLUDE, Area.WIDGETS, WidgetIdentity.FILE_NAME),
             Section("widget-power", Kind.INCLUDE, Area.WIDGETS, "widget-power.json"),
             Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),

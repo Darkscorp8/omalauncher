@@ -37,17 +37,33 @@ data class StoreMessage(
     val arg: String? = null,
 )
 
+internal fun renameInstalledFile(
+    installed: MutableMap<String, Market.Installed>,
+    from: String,
+    to: String,
+): Boolean {
+    var changed = false
+    for ((id, i) in installed.entries.toList()) {
+        if (i.files.none { it.file == from }) continue
+        installed[id] =
+            i.copy(
+                file = if (i.file == from) to else i.file,
+                pages = i.pages.map { p -> if (p.file == from) p.copy(file = to) else p },
+            )
+        changed = true
+    }
+    return changed
+}
+
 class Market(
     private val engine: WidgetEngine,
     val kind: OwlKind,
-) {
+) : FileKeyed {
     companion object {
         const val REPO = "SimonSchubert/omarchy-widgets"
 
         /** Where the store repo's CI publishes index.json, faces.json, apps.json and the reviewed files. */
         const val BASE = "https://simonschubert.github.io/omarchy-widgets/"
-
-        private const val VERSION = 1
 
         private const val PREVIEW_BYTES = 32L shl 20
 
@@ -106,13 +122,13 @@ class Market(
     var refreshedAt = 0L
         private set
     val busy = mutableStateMapOf<String, Int>()
-    val installed = mutableStateMapOf<String, Installed>()
+    val installed get() = records.installed
     private val previews = StoreImages(PREVIEW_BYTES)
     private val icons = HashMap<Pair<String, Int>, ImageBitmap?>()
     private val catalog = if (kind == OwlKind.Widget) "index.json" else "${kind.word}s.json"
 
     /** Each kind keeps its own records: an app and a widget may share an id. */
-    private val record get() = File(engine.dir, if (kind == OwlKind.Widget) ".market.json" else ".market-${kind.word}s.json")
+    private val records by lazy { MarketRecords(File(engine.dir, if (kind == OwlKind.Widget) ".market.json" else ".market-${kind.word}s.json")) }
 
     suspend fun refresh() {
         if (loading) return
@@ -314,6 +330,22 @@ class Market(
         return img
     }
 
+    override fun renamed(
+        from: String,
+        to: String,
+    ) = records.renamed(from, to)
+
+    @WorkerThread
+    fun load() = records.load()
+
+    private fun save() = records.save()
+}
+
+class MarketRecords(
+    private val file: File,
+) : FileKeyed {
+    val installed = mutableStateMapOf<String, Market.Installed>()
+
     private var loaded = false
 
     @WorkerThread
@@ -321,10 +353,10 @@ class Market(
     fun load() {
         if (loaded) return
         loaded = true
-        val data = Versioned.readFile(record, VERSION) ?: return
+        val data = Versioned.readFile(file, VERSION) ?: return
         installed.putAll(
             data.mapEntries { id, f ->
-                Installed(
+                Market.Installed(
                     id = id,
                     file = f.getString("file"),
                     version = f.getString("version"),
@@ -333,14 +365,15 @@ class Market(
                     sha256 = f.optString("sha256").ifEmpty { null },
                     pages =
                         f.optJSONArray("pages")?.let { a ->
-                            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { p -> PageFile(p.getString("file"), p.optString("sha256").ifEmpty { null }) }
+                            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { p -> Market.PageFile(p.getString("file"), p.optString("sha256").ifEmpty { null }) }
                         }.orEmpty(),
                 )
             },
         )
     }
 
-    private fun save() {
+    @Synchronized
+    fun save() {
         val data = JSONObject()
         for (i in installed.values) {
             data.put(
@@ -358,7 +391,19 @@ class Market(
                     },
             )
         }
-        runCatching { Versioned.writeFile(record, VERSION, data) }
+        runCatching { Versioned.writeFile(file, VERSION, data) }
+    }
+
+    @Synchronized
+    override fun renamed(
+        from: String,
+        to: String,
+    ) {
+        if (renameInstalledFile(installed, from, to)) save()
+    }
+
+    private companion object {
+        const val VERSION = 1
     }
 }
 

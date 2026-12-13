@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.upgrade.Versioned
+import dev.omalauncher.widgets.FileKeyed
 import dev.omalauncher.widgets.lang.MAX_FPS
 import org.json.JSONArray
 import org.json.JSONObject
@@ -42,7 +43,7 @@ data class Ceilings(
 
 class WidgetPowerSettings(
     private val file: File,
-) {
+) : FileKeyed {
     private val stored = read()
 
     var choice by mutableStateOf(stored.first)
@@ -66,6 +67,22 @@ class WidgetPowerSettings(
     }
 
     fun forget(name: String) = setPaused(name, false)
+
+    override fun renamed(
+        from: String,
+        to: String,
+    ) {
+        if (from !in paused) return
+        paused = paused - from + to
+        save()
+    }
+
+    fun retain(listed: Set<String>) {
+        val kept = paused.filterTo(HashSet()) { it in listed }
+        if (kept.size == paused.size) return
+        paused = kept
+        save()
+    }
 
     fun ceilings(saving: Boolean): Ceilings = Ceilings.of(choice, saving)
 

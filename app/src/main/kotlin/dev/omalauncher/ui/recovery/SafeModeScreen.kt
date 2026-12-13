@@ -157,24 +157,26 @@ private fun widgetRows(
         val error = File(dir, ".errors/${file.name}.txt").takeIf { it.isFile }?.readLines()?.firstOrNull()
         val quarantined = recovery.startup.isQuarantined(file.name)
         if (error == null && !quarantined) return@mapNotNull null
-        WidgetRow(file, error, quarantined, restorable = isRestorable(recovery.revisions, file))
+        WidgetRow(file, error, quarantined, restorable = isRestorable(recovery, file))
     }
 
 private fun isRestorable(
-    revisions: SourceRevisions,
+    recovery: Recovery,
     file: File,
 ): Boolean {
     val current = runCatching { sha256Hex(file.readBytes()) }.getOrNull() ?: return false
-    return revisions.latestUsable(file.name)?.let { it.digest != current } == true
+    val id = recovery.identity.linkedId(file.name) ?: return false
+    return recovery.revisions.latestUsable(id)?.let { it.digest != current } == true
 }
 
 private fun restoreLastWorking(
     recovery: Recovery,
     file: File,
 ): Outcome {
-    val revision = recovery.revisions.latestUsable(file.name) ?: return Outcome.NOTHING_TO_RESTORE
+    val id = recovery.identity.linkedId(file.name) ?: return Outcome.NOTHING_TO_RESTORE
+    val revision = recovery.revisions.latestUsable(id) ?: return Outcome.NOTHING_TO_RESTORE
     val seen = runCatching { sha256Hex(file.readBytes()) }.getOrNull() ?: return Outcome.NOTHING_TO_RESTORE
-    return when (recovery.revisions.restore(file, revision, seen, compilerIdentity)) {
+    return when (recovery.revisions.restore(id, file, revision, seen, compilerIdentity)) {
         is SourceRevisions.Restore.Done -> Outcome.RESTORED
         SourceRevisions.Restore.Changed -> Outcome.CHANGED
         SourceRevisions.Restore.Unavailable -> Outcome.NOTHING_TO_RESTORE

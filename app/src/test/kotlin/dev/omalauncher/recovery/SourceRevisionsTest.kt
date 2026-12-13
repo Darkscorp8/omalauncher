@@ -60,7 +60,7 @@ class SourceRevisionsTest {
         val broken = widget("broken")
         val seen = sha256Hex("broken".toByteArray())
 
-        val result = store.restore(broken, good, seen, "owl 30")
+        val result = store.restore("clock.owl", broken, good, seen, "owl 30")
 
         assertEquals(SourceRevisions.Restore.Done(seen), result)
         assertEquals("good", broken.readText())
@@ -74,7 +74,7 @@ class SourceRevisionsTest {
         val good = store.latestUsable("clock.owl")!!
         val file = widget("edited again")
 
-        val result = store.restore(file, good, sha256Hex("older".toByteArray()), "owl 30")
+        val result = store.restore("clock.owl", file, good, sha256Hex("older".toByteArray()), "owl 30")
 
         assertEquals(SourceRevisions.Restore.Changed, result)
         assertEquals("edited again", file.readText())
@@ -87,7 +87,7 @@ class SourceRevisionsTest {
         File(File(tmp.root, "widget-revisions/clock.owl"), "${good.digest}.owl").delete()
         val file = widget("broken")
 
-        val result = store.restore(file, good, sha256Hex("broken".toByteArray()), "owl 30")
+        val result = store.restore("clock.owl", file, good, sha256Hex("broken".toByteArray()), "owl 30")
 
         assertEquals(SourceRevisions.Restore.Unavailable, result)
         assertEquals("broken", file.readText())

@@ -9,7 +9,7 @@ import org.junit.Test
 import java.io.File
 
 class AppActionsTest {
-    private val spec = WidgetSpec(File("/data/widgets/notes.owl"), "notes", 0, 0, null, kind = OwlKind.App)
+    private val spec = WidgetSpec(File("/data/widgets/notes.owl"), "notes-id", "notes", 0, 0, null, kind = OwlKind.App)
     private val hit = AppHit.Owl(spec)
 
     private fun handlers(

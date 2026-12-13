@@ -64,4 +64,19 @@ class WidgetPowerTest {
         s.setPaused("clock.owl", false)
         assertTrue(s.paused.isEmpty())
     }
+
+    @Test fun aRenamedWidgetKeepsItsRefreshPauseAcrossRestarts() {
+        settings().setPaused("clock.owl", true)
+        settings().renamed("clock.owl", "timer.owl")
+        val after = settings()
+        assertFalse(after.paused.contains("clock.owl"))
+        assertTrue(after.paused.contains("timer.owl"))
+    }
+
+    @Test fun retainDropsPausesOfFilesThatAreGone() {
+        settings().setPaused("clock.owl", true)
+        settings().setPaused("timer.owl", true)
+        settings().retain(setOf("timer.owl"))
+        assertEquals(setOf("timer.owl"), settings().paused)
+    }
 }

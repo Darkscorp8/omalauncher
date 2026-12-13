@@ -3,13 +3,14 @@ package dev.omalauncher.recovery
 import android.util.Log
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.strings
+import dev.omalauncher.widgets.FileKeyed
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 class StartupGuard(
     private val file: File,
-) {
+) : FileKeyed {
     enum class Mode { NORMAL, SAFE }
 
     data class Record(
@@ -66,6 +67,19 @@ class StartupGuard(
 
     fun release(name: String) =
         update { it.copy(quarantined = it.quarantined - name, trial = it.trial.takeUnless { t -> t == name }) }
+
+    override fun renamed(
+        from: String,
+        to: String,
+    ) {
+        update {
+            if (from !in it.quarantined && it.trial != from) return@update it
+            it.copy(quarantined = if (from in it.quarantined) it.quarantined - from + to else it.quarantined, trial = if (it.trial == from) to else it.trial)
+        }
+    }
+
+    fun retain(listed: Set<String>) =
+        update { it.copy(quarantined = it.quarantined.filterTo(HashSet()) { n -> n in listed }, trial = it.trial?.takeIf { t -> t in listed }) }
 
     private fun update(change: (Record) -> Record) = synchronized(lock) { commit(change(record)) }
 

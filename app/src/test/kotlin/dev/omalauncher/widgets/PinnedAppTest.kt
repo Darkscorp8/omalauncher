@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PinnedAppTest {
-    private fun spec(file: String, kind: OwlKind) = WidgetSpec(File(file), file.removeSuffix(".owl"), 1, 0, null, kind = kind)
+    private fun spec(file: String, kind: OwlKind) = WidgetSpec(File(file), file, file.removeSuffix(".owl"), 1, 0, null, kind = kind)
 
     @Test fun aPinnedOwlAppFindsItsFile() {
         val app = spec("hacker-news.owl", OwlKind.App)

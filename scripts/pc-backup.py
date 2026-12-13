@@ -98,6 +98,7 @@ SECTIONS = [
     section("prefs-calls", "DEVICE_BOUND", ["prefs/calls"]),
     section("prefs-permissions", "DEVICE_BOUND", ["prefs/permissions_refused"]),
     section("startup", "INCLUDE", ["startup.json"]),
+    section("widget-identity", "INCLUDE", ["widget-identity.json"]),
     section("widget-power", "INCLUDE", ["widget-power.json"]),
     section("widget-revisions", "SENSITIVE", ["widget-revisions"]),
     section("recovery-state", "DEVICE_BOUND", ["recovery.json"]),

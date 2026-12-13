@@ -30,6 +30,8 @@ data class WidgetItem(
     override val isFace get() = spec.isFace
 }
 
+internal fun owlKey(file: String) = "owl:$file"
+
 data class Shortcut(
     override val key: String,
     override val page: Int,
@@ -66,7 +68,7 @@ data class FolderEntry(
 class Shortcuts(
     private val layout: WidgetLayout,
     initial: HomeSeed,
-) {
+) : FileKeyed {
     val items = mutableStateListOf<Shortcut>()
     private val folderEntries = mutableStateListOf<FolderEntry>()
 
@@ -185,6 +187,19 @@ class Shortcuts(
         page: Int,
     ) = add(Shortcut(keyOf(spec), page, spec.name, owl = spec.file.name))
 
+    override fun renamed(
+        from: String,
+        to: String,
+    ) {
+        val index = items.indexOfFirst { it.key == owlKey(from) }
+        if (index < 0) return
+        val old = items[index]
+        val key = owlKey(to)
+        layout.renamed(old.key, key)
+        items[index] = old.copy(key = key, owl = to)
+        save()
+    }
+
     fun removeOwl(spec: WidgetSpec) {
         val key = keyOf(spec)
         if (items.none { it.key == key }) return
@@ -192,7 +207,7 @@ class Shortcuts(
         remove(key)
     }
 
-    private fun keyOf(spec: WidgetSpec) = "owl:" + spec.file.name
+    private fun keyOf(spec: WidgetSpec) = owlKey(spec.file.name)
 
     fun removeAndroidShortcut(shortcut: AndroidShortcut) {
         val key = keyOf(shortcut)

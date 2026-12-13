@@ -95,4 +95,21 @@ class StartupGuardTest {
         process().release("clock.owl")
         assertFalse(process().isQuarantined("clock.owl"))
     }
+
+    @Test
+    fun aRenamedWidgetKeepsItsQuarantineAndALeftOverNameDoesNot() {
+        process().quarantine("clock.owl")
+        process().renamed("clock.owl", "timer.owl")
+        assertFalse(process().isQuarantined("clock.owl"))
+        assertTrue(process().isQuarantined("timer.owl"))
+    }
+
+    @Test
+    fun retainDropsTheQuarantineOfAFileThatIsGone() {
+        process().quarantine("clock.owl")
+        process().quarantine("timer.owl")
+        process().retain(setOf("timer.owl"))
+        assertFalse(process().isQuarantined("clock.owl"))
+        assertTrue(process().isQuarantined("timer.owl"))
+    }
 }

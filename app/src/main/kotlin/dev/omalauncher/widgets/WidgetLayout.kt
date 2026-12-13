@@ -72,10 +72,18 @@ fun seedUnfolded(
     }
 }
 
+internal fun <V> MutableMap<String, V>.renameKey(
+    from: String,
+    to: String,
+) {
+    val value = remove(from) ?: return
+    put(to, value)
+}
+
 class WidgetLayout(
     context: Context,
     initial: HomeSeed,
-) {
+) : FileKeyed {
     private val prefs = context.getSharedPreferences("widget_grid", Context.MODE_PRIVATE)
     private val cellsOf = Screen.entries.associateWith { screen -> mutableStateMapOf<String, Cell>().apply { putAll(initial.cells[screen].orEmpty()) } }
     private val pagesOf =
@@ -279,6 +287,19 @@ class WidgetLayout(
     fun remove(name: String) {
         for (c in cellsOf.values) c.remove(name)
         for (p in pagesOf.values) p.remove(name)
+        pageStamp++
+        save()
+    }
+
+    override fun renamed(
+        from: String,
+        to: String,
+    ) {
+        if (from == to) return
+        for (screen in Screen.entries) {
+            cellsOf.getValue(screen).renameKey(from, to)
+            pagesOf.getValue(screen).renameKey(from, to)
+        }
         pageStamp++
         save()
     }

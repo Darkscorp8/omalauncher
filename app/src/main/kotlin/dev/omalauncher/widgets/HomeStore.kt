@@ -34,8 +34,19 @@ class HomeStore(
 
     private var applying = false
 
+    private var held = false
+
     fun changed() {
-        if (ready && !applying) synced.save()
+        if (ready && !applying && !held) synced.save()
+    }
+
+    fun holdingSaves(block: () -> Unit) {
+        held = true
+        try {
+            block()
+        } finally {
+            held = false
+        }
     }
 
     fun loaded() {
@@ -105,28 +116,7 @@ class HomeStore(
         if ((atStart && gone) || decoded.screens.any { (screen, l) -> l.columns != layout.columnsOf(screen) }) synced.save()
     }
 
-    private fun snapshot(screen: Screen): HomeLayout {
-        val pages = ArrayList<PageEntry>()
-        val byPage = engine.itemsByPageOn(screen)
-        for (page in byPage.keys.sorted()) {
-            val items = byPage.getValue(page)
-            for (item in items) if (item is WidgetItem && item.isFace) pages += FacePage(item.key)
-            val tiles =
-                items
-                    .filterNot { it.isFace }
-                    .sortedWith(compareBy({ layout.cell(it.key, screen)?.y ?: Int.MAX_VALUE }, { layout.cell(it.key, screen)?.x ?: Int.MAX_VALUE }))
-                    .map { item ->
-                        val cell = layout.cell(item.key, screen)
-                        when (item) {
-                            is WidgetItem -> WidgetTile(item.key, cell)
-                            is Shortcut -> AppTile(fileKey(item.key), cell)
-                            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
-                        }
-                    }
-            if (tiles.isNotEmpty()) pages += TilePage(tiles)
-        }
-        return HomeLayout(layout.columnsOf(screen), pages)
-    }
+    private fun snapshot(screen: Screen): HomeLayout = HomeFile.snapshot(layout.columnsOf(screen), engine.itemsByPageOn(screen), { layout.cell(it, screen) }, ::fileKey)
 
     private fun applyOn(
         screen: Screen,

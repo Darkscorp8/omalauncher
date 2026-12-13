@@ -160,7 +160,7 @@
 2 app/src/main/kotlin/dev/omalauncher/widgets/HomeStore.kt
 9 app/src/main/kotlin/dev/omalauncher/widgets/Market.kt
 6 app/src/main/kotlin/dev/omalauncher/widgets/Previews.kt
-43 app/src/main/kotlin/dev/omalauncher/widgets/WidgetEngine.kt
+40 app/src/main/kotlin/dev/omalauncher/widgets/WidgetEngine.kt
 5 app/src/main/kotlin/dev/omalauncher/widgets/WidgetLayout.kt
 4 app/src/main/kotlin/dev/omalauncher/widgets/WidgetPrompts.kt
 25 app/src/main/kotlin/dev/omalauncher/widgets/WidgetServices.kt
