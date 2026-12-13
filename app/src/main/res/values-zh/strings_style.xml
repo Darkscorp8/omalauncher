@@ -183,4 +183,12 @@
     <string name="gestures_not_in_build">%1$s（此版本没有）</string>
     <string name="gestures_gesture_nothing">此手势无任何作用</string>
     <string name="gestures_quick_view">快速查看：%1$s</string>
+    <string name="style_terminal_opacity">终端不透明度</string>
+    <string name="style_terminal_opacity_hint">终端的背景；低于最大值时透出壁纸。程序设置的文字和颜色保持不透明</string>
+    <string name="style_primary_selection">主选择区</string>
+    <string name="style_primary_selection_hint">在 Linux 窗口或终端中选中的文字可用鼠标中键粘贴；Android 剪贴板不会改变</string>
+    <string name="style_gamepad">游戏手柄</string>
+    <string name="style_gamepad_off">关</string>
+    <string name="style_gamepad_keys">按键</string>
+    <string name="style_gamepad_hint">在 Linux 窗口和内置终端中，A 为 Enter，B 为 Esc，肩键为 Page Up 和 Page Down。方向键始终发送箭头键。直接读取手柄的游戏收不到这些输入。</string>
 </resources>

@@ -230,4 +230,12 @@
     <string name="gestures_not_in_build">%1$s (غير متوفر في هذا البناء)</string>
     <string name="gestures_gesture_nothing">هذه الإيماءة لا تفعل شيئًا</string>
     <string name="gestures_quick_view">عرض سريع: %1$s</string>
+    <string name="style_terminal_opacity">شفافية الطرفية</string>
+    <string name="style_terminal_opacity_hint">خلفية الطرفية؛ دون الحد الكامل تظهر خلفية الشاشة. يبقى النص والألوان التي تضبطها البرامج معتمة</string>
+    <string name="style_primary_selection">التحديد الأساسي</string>
+    <string name="style_primary_selection_hint">النص المحدد في نافذة لينكس أو الطرفية يُلصق بالنقر الأوسط؛ لا تتغير حافظة أندرويد</string>
+    <string name="style_gamepad">يد التحكم</string>
+    <string name="style_gamepad_off">إيقاف</string>
+    <string name="style_gamepad_keys">مفاتيح</string>
+    <string name="style_gamepad_hint">في نوافذ Linux والطرفية المدمجة، A هو Enter وB هو Esc وأزرار الكتف هي Page Up وPage Down. يرسل الصليب دائماً مفاتيح الأسهم. الألعاب التي تقرأ يد التحكم مباشرة لا تتلقاها.</string>
 </resources>

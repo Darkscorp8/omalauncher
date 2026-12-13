@@ -59,8 +59,10 @@ import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.guestCursor
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.ui.linuxWindowInput
+import dev.omalauncher.ui.tileHover
 
 /**
  * Each tile runs its own foot with a unique app_id, and the window manager hands that toplevel to the tile. A WebView
@@ -392,6 +394,7 @@ fun TerminalView(
                     Modifier
                         .fillMaxSize()
                         .keyActivated({ term.start() }, null, ring = true)
+                        .tileHover()
                         .pointerInput(term) { detectTapGestures { term.start() } },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -399,7 +402,7 @@ fun TerminalView(
                 }
             active -> {
                 // Over the TextureView, which Compose's pointer input doesn't reach.
-                Box(Modifier.fillMaxSize().linuxWindowInput(tiles.windowManager, window) { tiles.keyboard?.takeUnless { it.showing }?.show() })
+                Box(Modifier.fillMaxSize().guestCursor(tiles.windowManager).linuxWindowInput(tiles.windowManager, window) { tiles.keyboard?.takeUnless { it.showing }?.show() })
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -421,6 +424,7 @@ fun TerminalView(
                             keysIn = true
                             tiles.activate(term)
                         }, null, ring = true)
+                        .tileHover()
                         .pointerInput(term) { detectTapGestures { tiles.activate(term) } },
                 )
         }

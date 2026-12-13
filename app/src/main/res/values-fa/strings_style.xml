@@ -222,4 +222,12 @@
     <string name="gestures_not_in_build">%1$s (در این نسخه نیست)</string>
     <string name="gestures_gesture_nothing">این حرکت کاری نمی‌کند</string>
     <string name="gestures_quick_view">نمای سریع: %1$s</string>
+    <string name="style_terminal_opacity">شفافیت پایانه</string>
+    <string name="style_terminal_opacity_hint">پس‌زمینهٔ پایانه؛ زیر حداکثر، کاغذدیواری دیده می‌شود. متن و رنگ‌های برنامه‌ها کدر می‌مانند</string>
+    <string name="style_primary_selection">انتخاب اصلی</string>
+    <string name="style_primary_selection_hint">متنی که در پنجرهٔ لینوکس یا پایانه انتخاب شود با کلیک میانی چسبانده می‌شود؛ کلیپ‌بورد اندروید تغییر نمی‌کند</string>
+    <string name="style_gamepad">گیم‌پد</string>
+    <string name="style_gamepad_off">خاموش</string>
+    <string name="style_gamepad_keys">کلید</string>
+    <string name="style_gamepad_hint">در پنجره‌های لینوکس و پایانهٔ داخلی، A کلید Enter، B کلید Esc و دکمه‌های شانه‌ای Page Up و Page Down هستند. دکمهٔ جهت‌نما همیشه کلیدهای جهت‌نما را می‌فرستد. بازی‌هایی که پد را مستقیم می‌خوانند آن را دریافت نمی‌کنند.</string>
 </resources>

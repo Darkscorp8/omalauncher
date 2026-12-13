@@ -81,6 +81,8 @@ class LauncherState {
 
     var requestedPage by mutableStateOf<Int?>(null)
 
+    var requestedPageStep by mutableStateOf<Int?>(null)
+
     var onHomeAgain: () -> Unit = {}
 
     /** Compose animations need a composition's frame clock. */

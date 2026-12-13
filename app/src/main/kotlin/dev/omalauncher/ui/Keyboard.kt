@@ -51,6 +51,7 @@ interface KeyTarget {
 class KeyboardBridge(
     private val wm: WindowManager,
     private val images: GuestImages,
+    private val gamepadKeys: () -> Boolean,
 ) {
     var onShortcut: (Int) -> Boolean = { false }
 
@@ -75,10 +76,15 @@ class KeyboardBridge(
 
     fun handle(event: KeyEvent): Boolean {
         if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && onShortcut(event.keyCode)) return true
-        // Volume buttons stay Android's; their scancodes would otherwise reach the window as KEY_VOLUMEUP/DOWN. So do
-        // Back and a gamepad's buttons: B is Back once nothing takes it, the way out of a window or a terminal tile.
-        if (event.keyCode in volumeKeys || event.keyCode == KeyEvent.KEYCODE_BACK || KeyEvent.isGamepadButton(event.keyCode)) return false
-        val code = Keys.evdev(event) ?: event.scanCode.takeIf { it > 0 } ?: return false
+        // Volume buttons stay Android's; their scancodes would otherwise reach the window as KEY_VOLUMEUP/DOWN. Back does too,
+        // and a gamepad's buttons unless window.gamepad types them.
+        if (event.keyCode in volumeKeys || event.keyCode == KeyEvent.KEYCODE_BACK) return false
+        val code =
+            if (KeyEvent.isGamepadButton(event.keyCode)) {
+                Keys.gamepad(event.keyCode)?.takeIf { gamepadKeys() } ?: return false
+            } else {
+                Keys.evdev(event) ?: event.scanCode.takeIf { it > 0 } ?: return false
+            }
         if (wm.focused == null && target == null) return false
         if (!Keys.isModifier(code)) {
             holdImplied(event.metaState)

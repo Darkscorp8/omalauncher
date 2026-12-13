@@ -3,6 +3,7 @@ package dev.omalauncher.system
 import java.io.ByteArrayOutputStream
 import java.io.FilterInputStream
 import java.io.InputStream
+import java.io.OutputStream
 
 /** InputStream.readNBytes is API 33: before it the call throws. */
 fun InputStream.readUpTo(limit: Int): ByteArray {
@@ -14,6 +15,21 @@ fun InputStream.readUpTo(limit: Int): ByteArray {
         out.write(chunk, 0, n)
     }
     return out.toByteArray()
+}
+
+fun InputStream.copyUpTo(
+    out: OutputStream,
+    limit: Long,
+): Boolean {
+    val chunk = ByteArray(8192)
+    var total = 0L
+    while (true) {
+        val n = read(chunk)
+        if (n < 0) return true
+        total += n
+        if (total > limit) return false
+        out.write(chunk, 0, n)
+    }
 }
 
 class CountingInputStream(

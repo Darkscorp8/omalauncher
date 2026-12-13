@@ -41,6 +41,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.tile
+import dev.omalauncher.ui.tileHover
 
 @Composable
 fun ShortcutTile(
@@ -62,6 +63,7 @@ fun ShortcutTile(
         modifier
             .alpha(if (paused) PausedAlpha else 1f)
             .tileFrame(focused)
+            .tileHover()
             .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
             .padding(4.dp),
     ) {

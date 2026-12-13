@@ -4,13 +4,17 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +60,7 @@ import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.WidgetAsks
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.guestCursor
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.LaunchSplash
@@ -110,11 +115,18 @@ class LinuxWindowActivity : InstantActivity() {
         this.terminal = terminal
         terminal.onEnd = closeWhenEnded
         val font = runtime.terminalFont
+        // Android draws the wallpaper behind a window only when its background is transparent and it asks for it.
+        if (LauncherStyle.style[Style.TERMINAL_OPACITY] < 1.0) {
+            getWindow().setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            getWindow().setFormat(PixelFormat.TRANSLUCENT)
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        }
         setInstantContent {
             LeftToRight { TerminalWindow(terminal) }
             BackHandler { backInstantly() }
             val theme = runtime.themes.current
-            LaunchedEffect(theme) { terminalView?.colors = TerminalColors.from(theme?.colors.orEmpty()) }
+            val opacity = LauncherStyle.style[Style.TERMINAL_OPACITY].toFloat()
+            LaunchedEffect(theme, opacity) { terminalView?.colors = TerminalColors.from(theme?.colors.orEmpty(), opacity) }
             LaunchedEffect(font.size) {
                 terminalView?.let {
                     it.emPx = font.emPx(terminal.ownSize ?: font.size)
@@ -147,7 +159,8 @@ class LinuxWindowActivity : InstantActivity() {
         var landing by remember { mutableStateOf<ScreenText?>(null) }
         val density = LocalDensity.current
         val keyboard = (WindowInsets.imeAnimationTarget.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0)
-        Box(Modifier.fillMaxSize().background(Palette.background).systemBarsPadding()) {
+        val translucent = LauncherStyle.style[Style.TERMINAL_OPACITY] < 1.0
+        Box(Modifier.fillMaxSize().background(if (translucent) androidx.compose.ui.graphics.Color.Transparent else Palette.background).systemBarsPadding()) {
             AndroidView(factory = { KeyboardSink(it, runtime.keyboard).also { v -> sink = v } }, modifier = Modifier.size(1.dp))
             Column(Modifier.fillMaxSize().padding(bottom = with(density) { keyboard.toDp() })) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -158,7 +171,8 @@ class LinuxWindowActivity : InstantActivity() {
                                 val font = runtime.terminalFont
                                 v.emPx = font.emPx(terminal.ownSize ?: font.size)
                                 v.padPx = font.padPx
-                                v.colors = TerminalColors.from(runtime.themes.current?.colors.orEmpty())
+                                v.colors = TerminalColors.from(runtime.themes.current?.colors.orEmpty(), LauncherStyle.style[Style.TERMINAL_OPACITY].toFloat())
+                                v.onZoom = { font.zoomed(it) }
                                 v.onTap = { sink?.takeUnless { it.showing }?.show() }
                                 v.onFirstContent = { landing = it }
                                 v.onGrid = { _, _, _, _ -> startTerminal(v) }
@@ -334,7 +348,7 @@ private fun AppWindow(
                     .onSizeChanged { surfaceView?.visibleHeight = it.height },
             ) {
                 // Over the SurfaceView, which Compose's pointer input doesn't reach.
-                Box(Modifier.fillMaxSize().linuxWindowInput(runtime.wm, window) { sink?.takeUnless { it.showing }?.show() })
+                Box(Modifier.fillMaxSize().guestCursor(runtime.wm).linuxWindowInput(runtime.wm, window) { sink?.takeUnless { it.showing }?.show() })
                 if (LauncherStyle.style[Style.KEYBOARD_BUTTON]) KeyboardButton(Modifier.align(Alignment.BottomEnd)) { sink?.toggle() }
             }
             // Only over a docked keyboard: a hardware keyboard's toolbar takes no height.

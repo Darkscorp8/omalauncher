@@ -183,4 +183,12 @@
     <string name="gestures_not_in_build">%1$s（このビルドにはありません）</string>
     <string name="gestures_gesture_nothing">このジェスチャーは何もしません</string>
     <string name="gestures_quick_view">クイックビュー: %1$s</string>
+    <string name="style_terminal_opacity">ターミナルの不透明度</string>
+    <string name="style_terminal_opacity_hint">ターミナルの背景です。最大より下では壁紙が透けます。プログラムが設定した文字と色は不透明のままです</string>
+    <string name="style_primary_selection">プライマリ選択</string>
+    <string name="style_primary_selection_hint">Linuxウィンドウやターミナルで選択した文字は中ボタンのクリックで貼り付けられます。Androidのクリップボードは変わりません</string>
+    <string name="style_gamepad">ゲームパッド</string>
+    <string name="style_gamepad_off">オフ</string>
+    <string name="style_gamepad_keys">キー</string>
+    <string name="style_gamepad_hint">Linuxウインドウと内蔵ターミナルでは、AはEnter、BはEsc、肩のボタンはPage UpとPage Downになります。十字キーは常に矢印キーを送ります。ゲームパッドを直接読むゲームには届きません。</string>
 </resources>

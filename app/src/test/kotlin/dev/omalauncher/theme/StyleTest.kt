@@ -172,6 +172,29 @@ class StyleTest {
         }
     }
 
+    @Test fun gamepadKeysAreOffUnlessAskedFor() {
+        assertEquals("off", Style()[Style.GAMEPAD])
+        val old = Toml.parse("version = 1\n\n[home]\ncolumns = 5\n")
+        assertEquals(Style().with(Style.COLUMNS, 5), StyleFile.decode(old).style)
+        assertEquals("version = 1\n\n[home]\ncolumns = 5\n", Toml.write(StyleFile.encode(old, Style().with(Style.COLUMNS, 5)), ""))
+    }
+
+    @Test fun gamepadKeysTakeOffOrKeyboard() {
+        val keys = StyleFile.decode(Toml.parse("[window]\ngamepad = \"keyboard\"\n"))
+        assertEquals("keyboard", keys.style[Style.GAMEPAD])
+        assertEquals(emptyList<String>(), keys.problems)
+        assertEquals("off", StyleFile.decode(Toml.parse("[window]\ngamepad = \"off\"\n")).style[Style.GAMEPAD])
+        assertEquals("keyboard", StyleFile.decode(mapOf("window.gamepad" to " Keyboard ")).style[Style.GAMEPAD])
+        assertEquals("version = 1\n\n[window]\ngamepad = \"keyboard\"\n", Toml.write(StyleFile.encode(Toml.parse("version = 1\n"), Style().with(Style.GAMEPAD, Style.GAMEPAD_KEYBOARD)), ""))
+    }
+
+    @Test fun aGamepadValueOutsideTheChoicesKeepsThePreviousOne() {
+        val decoded = StyleFile.decode(mapOf("window.gamepad" to "on"), Style().with(Style.GAMEPAD, Style.GAMEPAD_KEYBOARD))
+        assertEquals(Style.GAMEPAD_KEYBOARD, decoded.style[Style.GAMEPAD])
+        assertEquals(listOf("window.gamepad: takes one of \"off\", \"keyboard\"; keeping \"keyboard\""), decoded.problems.filter { it.startsWith("window.gamepad") })
+        assertEquals(Style.GAMEPAD_OFF, StyleFile.decode(mapOf("window.gamepad" to 1.0)).style[Style.GAMEPAD])
+    }
+
     @Test fun widgetsOpacityAndFrost() {
         // A file from before them: the glass as it always was, no frost.
         assertEquals(Style.GLASS, StyleFile.decode(Toml.parse("[widgets]\ngaps-in = 3\n")).style[Style.TILE_OPACITY], 0.0)
@@ -189,6 +212,22 @@ class StyleTest {
         assertEquals(false, bad.style[Style.TILE_FROST])
         assertEquals(listOf("widgets.opacity", "widgets.frost"), bad.problems.map { it.substringBefore(':') })
         assertEquals(Style.GLASS, decoded.style[Style.STATUS_BAR.opacity], 0.0)
+    }
+
+    @Test fun terminalOpacityAndPrimarySelectionReadAndDefaultToTheOldLook() {
+        assertEquals(1.0, Style()[Style.TERMINAL_OPACITY], 0.0)
+        assertFalse(Style()[Style.CLIPBOARD_PRIMARY])
+        val decoded = StyleFile.decode(mapOf("terminal.opacity" to 0.5, "clipboard.primary" to true))
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(0.5, decoded.style[Style.TERMINAL_OPACITY], 0.0)
+        assertTrue(decoded.style[Style.CLIPBOARD_PRIMARY])
+        val bad = StyleFile.decode(mapOf("terminal.opacity" to 1.5), Style().with(Style.TERMINAL_OPACITY, 0.7))
+        assertEquals(0.7, bad.style[Style.TERMINAL_OPACITY], 0.0)
+        assertEquals(listOf("terminal.opacity"), bad.problems.map { it.substringBefore(':') })
+        assertEquals(
+            linkedMapOf<String, Any>("version" to 1.0, "terminal.opacity" to 0.5),
+            StyleFile.encode(linkedMapOf<String, Any>("version" to 1.0), Style().with(Style.TERMINAL_OPACITY, 0.5)),
+        )
     }
 
     @Test fun absentKeysAreDefaultsNotThePreviousValues() {

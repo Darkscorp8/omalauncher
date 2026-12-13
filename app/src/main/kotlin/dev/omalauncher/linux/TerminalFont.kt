@@ -115,6 +115,12 @@ class TerminalFont(
 
     val padPx get() = PAD * scale
 
+    fun zoomed(factor: Float) {
+        val range = Style.TERMINAL_TEXT.range
+        val next = (em * factor).toDouble().coerceIn(range.start, range.endInclusive)
+        style.update { it.with(Style.TERMINAL_TEXT, (next * 10).roundToInt() / 10.0) }
+    }
+
     fun write() {
         if (density == 0f) return
         size = pointSize(density, fontScale, scale, em)

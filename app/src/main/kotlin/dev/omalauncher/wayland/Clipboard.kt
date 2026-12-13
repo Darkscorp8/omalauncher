@@ -7,9 +7,11 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import dev.omalauncher.system.readUpTo
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
@@ -29,7 +31,30 @@ interface SystemClipboard {
 
     fun setText(text: String)
 
+    fun stageImage(
+        content: InputStream,
+        mime: String,
+    ): File?
+
+    fun setImage(image: File)
+
     fun stamp(): Long
+}
+
+private sealed interface Mirrored {
+    fun publish(system: SystemClipboard)
+
+    class Text(
+        private val text: String,
+    ) : Mirrored {
+        override fun publish(system: SystemClipboard) = system.setText(text)
+    }
+
+    class Image(
+        private val image: File,
+    ) : Mirrored {
+        override fun publish(system: SystemClipboard) = system.setImage(image)
+    }
 }
 
 class Selection(
@@ -118,23 +143,26 @@ class Selection(
 
     private fun mirror(source: DataSource) {
         val system = system ?: return
-        val mime = TEXT_MIMES.firstOrNull { it in source.mimes } ?: return
+        val text = TEXT_MIMES.firstOrNull { it in source.mimes }
+        val mime = text ?: ClipboardImages.pick(source.mimes) ?: return
         val (read, write) = ParcelFileDescriptor.createPipe()
         source.send(source.event(1).string(mime).fd(write.detachFd(), close = true))
         thread(name = "wl-clip-read", isDaemon = true) {
-            val bytes =
+            val mirrored =
                 try {
-                    ParcelFileDescriptor.AutoCloseInputStream(read).use { it.readUpTo(MAX_MIRROR_BYTES + 1) }
+                    ParcelFileDescriptor.AutoCloseInputStream(read).use { input ->
+                        if (text != null) readText(input) else system.stageImage(input, mime)?.let { Mirrored.Image(it) }
+                    }
                 } catch (e: IOException) {
                     Log.w(TAG, "reading the selection failed", e)
                     return@thread
                 }
-            if (bytes.isEmpty() || bytes.size > MAX_MIRROR_BYTES) return@thread
+            if (mirrored == null) return@thread
             synchronized(server) {
                 if (this.source !== source) return@thread
                 // A transaction too large for a busy binder buffer throws here.
                 try {
-                    system.setText(String(bytes, Charsets.UTF_8))
+                    mirrored.publish(system)
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "the selection didn't fit Android's clipboard", e)
                     return@thread
@@ -142,6 +170,11 @@ class Selection(
                 stamp = system.stamp()
             }
         }
+    }
+
+    private fun readText(input: InputStream): Mirrored.Text? {
+        val bytes = input.readUpTo(MAX_MIRROR_BYTES + 1)
+        return if (bytes.isEmpty() || bytes.size > MAX_MIRROR_BYTES) null else Mirrored.Text(String(bytes, Charsets.UTF_8))
     }
 
     fun paste(
@@ -310,6 +343,7 @@ class AndroidClipboard(
     onChange: () -> Unit,
 ) : SystemClipboard {
     private val manager = context.getSystemService(ClipboardManager::class.java)
+    private val clips = ClipboardImageStore(File(context.cacheDir, "clipboard"))
 
     private var savedStamp = 0L
     private var saved: File? = null
@@ -335,6 +369,16 @@ class AndroidClipboard(
     }
 
     override fun setText(text: String) = manager.setPrimaryClip(ClipData.newPlainText("Linux", text))
+
+    override fun stageImage(
+        content: InputStream,
+        mime: String,
+    ): File? = clips.store(content, mime)
+
+    override fun setImage(image: File) {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", image)
+        manager.setPrimaryClip(ClipData.newUri(context.contentResolver, "Linux", uri))
+    }
 
     override fun stamp() = manager.primaryClipDescription?.timestamp ?: 0L
 }

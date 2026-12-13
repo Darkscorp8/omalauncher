@@ -187,4 +187,12 @@
     <string name="gestures_not_in_build">%1$s (indisponível nesta versão)</string>
     <string name="gestures_gesture_nothing">este gesto não faz nada</string>
     <string name="gestures_quick_view">visualização rápida: %1$s</string>
+    <string name="style_terminal_opacity">opacidade do terminal</string>
+    <string name="style_terminal_opacity_hint">o fundo do terminal; abaixo do máximo, o papel de parede aparece. Texto e cores definidos pelos programas continuam opacos</string>
+    <string name="style_primary_selection">seleção primária</string>
+    <string name="style_primary_selection_hint">o texto selecionado numa janela Linux ou no terminal cola-se com clique do meio; a área de transferência do Android não muda</string>
+    <string name="style_gamepad">controle</string>
+    <string name="style_gamepad_off">não</string>
+    <string name="style_gamepad_keys">teclas</string>
+    <string name="style_gamepad_hint">nas janelas Linux e no terminal integrado, A é Enter, B é Esc e os botões de ombro são Page Up e Page Down. O direcional envia setas em qualquer caso. Jogos que leem o controle diretamente não o recebem.</string>
 </resources>

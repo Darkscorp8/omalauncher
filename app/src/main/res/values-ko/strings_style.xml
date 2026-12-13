@@ -220,4 +220,12 @@
     <string name="gestures_not_in_build">%1$s (이 빌드에는 없음)</string>
     <string name="gestures_gesture_nothing">이 제스처는 아무 동작도 하지 않습니다</string>
     <string name="gestures_quick_view">빠른 보기: %1$s</string>
+    <string name="style_terminal_opacity">터미널 불투명도</string>
+    <string name="style_terminal_opacity_hint">터미널 배경입니다. 최대보다 낮으면 배경화면이 비칩니다. 프로그램이 지정한 글자와 색은 불투명하게 유지됩니다</string>
+    <string name="style_primary_selection">기본 선택 영역</string>
+    <string name="style_primary_selection_hint">Linux 창이나 터미널에서 선택한 텍스트는 가운데 버튼 클릭으로 붙여넣습니다. Android 클립보드는 바뀌지 않습니다</string>
+    <string name="style_gamepad">게임패드</string>
+    <string name="style_gamepad_off">끔</string>
+    <string name="style_gamepad_keys">키</string>
+    <string name="style_gamepad_hint">Linux 창과 내장 터미널에서 A는 Enter, B는 Esc, 어깨 버튼은 Page Up과 Page Down입니다. 방향패드는 항상 화살표 키를 보냅니다. 게임패드를 직접 읽는 게임에는 전달되지 않습니다.</string>
 </resources>

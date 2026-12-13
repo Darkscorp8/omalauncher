@@ -109,7 +109,10 @@ class Input(
         val previous = keyboardFocus
         keyboardFocus = surface
         surface?.let { s ->
-            if (s.client !== previous?.client) server.selection.focusChanged(s.client)
+            if (s.client !== previous?.client) {
+                server.selection.focusChanged(s.client)
+                server.primarySelection.focusChanged(s.client)
+            }
             keyboardsOf(s.client).forEach {
                 it.send(it.event(1).uint(server.nextSerial()).obj(s.id).ints(IntArray(0)))
                 sendModifiers(it)
@@ -161,6 +164,7 @@ class Input(
                 }
             }
             pointerFocus = surface
+            server.windowManager.cursorChanged(GuestCursor.DEFAULT)
             surface?.let { s ->
                 pointersOf(s.client).forEach {
                     it.send(it.event(0).uint(server.nextSerial()).obj(s.id).fixed(x).fixed(y))
@@ -175,6 +179,14 @@ class Input(
             it.send(it.event(2).uint(time).fixed(x).fixed(y))
             it.frame()
         }
+    }
+
+    fun setCursor(
+        client: Client,
+        cursor: GuestCursor,
+    ) {
+        if (pointerFocus?.client !== client) return
+        server.windowManager.cursorChanged(cursor)
     }
 
     fun pointerButton(

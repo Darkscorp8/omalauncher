@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
 import android.graphics.Rect
 import android.graphics.RenderNode
 import android.os.SystemClock
@@ -15,6 +16,7 @@ import android.util.Log
 import android.view.ActionMode
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -33,12 +35,15 @@ import dev.omalauncher.terminal.TerminalSession
 import dev.omalauncher.terminal.Vt
 import dev.omalauncher.terminal.VtEvent
 import dev.omalauncher.terminal.VtKey
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.KeyTarget
+import dev.omalauncher.ui.LauncherStyle
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** Text is sized as foot sizes it (TerminalFont), so a terminal gets as many columns as foot would. */
@@ -77,8 +82,11 @@ class NativeTerminalView(
         set(value) {
             if (value == field) return
             field = value
+            zoom = 1f
             measureCells()
         }
+
+    var onZoom: (factor: Float) -> Unit = {}
 
     /** As foot.ini's pad. */
     var padPx = 16
@@ -124,6 +132,8 @@ class NativeTerminalView(
     private var baseline = 0f
 
     private var zoom = 1f
+
+    private var pinchStart = 1f
 
     private val keys = TerminalKeyboard()
 
@@ -212,7 +222,7 @@ class NativeTerminalView(
         val atlas = atlas ?: return
         val read = session?.vt?.let(::read) == true
         val bg = if (cells.cols > 0) cells.defaultBg else colors.background
-        canvas.drawColor(bg)
+        canvas.drawColor(bg, PorterDuff.Mode.SRC)
         if (cells.cols == 0) return
         if (read && !cells.blank) firstContent()
         val hardware = canvas.isHardwareAccelerated
@@ -579,6 +589,7 @@ class NativeTerminalView(
 
     private fun refreshSelection() {
         selection = session?.vt?.selection()
+        if (selection != null && LauncherStyle.style[Style.CLIPBOARD_PRIMARY]) primary = session?.vt?.selectedText()
         if (selection == null) {
             actionMode?.finish()
         } else if (actionMode == null) {
@@ -664,6 +675,11 @@ class NativeTerminalView(
     private fun copySelection() {
         val text = session?.vt?.selectedText()?.takeIf { it.isNotEmpty() } ?: return
         clipboard()?.setPrimaryClip(ClipData.newPlainText(null, text))
+    }
+
+    private fun pastePrimary() {
+        if (!LauncherStyle.style[Style.CLIPBOARD_PRIMARY]) return
+        primary?.takeIf { it.isNotEmpty() }?.let(::paste)
     }
 
     private fun pasteClipboard() {
@@ -831,20 +847,62 @@ class NativeTerminalView(
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
                     scaling = true
+                    pinchStart = zoom
                     return true
                 }
 
-                override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    val z = (zoom * detector.scaleFactor).coerceIn(MIN_EM_PX / emPx, MAX_EM_PX / emPx)
-                    if (((emPx * z).roundToInt()) == (emPx * zoom).roundToInt()) return false
-                    zoom = (emPx * z).roundToInt() / emPx
-                    measureCells()
-                    return true
-                }
+                override fun onScale(detector: ScaleGestureDetector): Boolean = zoomBy(detector.scaleFactor) != 1f
 
-                override fun onScaleEnd(detector: ScaleGestureDetector) = Unit
+                override fun onScaleEnd(detector: ScaleGestureDetector) {
+                    if (zoom != pinchStart) onZoom(zoom / pinchStart)
+                }
             },
         )
+
+    private fun zoomBy(factor: Float): Float {
+        val before = zoom
+        val z = (zoom * factor).coerceIn(MIN_EM_PX / emPx, MAX_EM_PX / emPx)
+        if (((emPx * z).roundToInt()) == (emPx * zoom).roundToInt()) return 1f
+        zoom = (emPx * z).roundToInt() / emPx
+        measureCells()
+        return zoom / before
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        val press = event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS
+        val release = event.actionMasked == MotionEvent.ACTION_BUTTON_RELEASE
+        when {
+            event.actionMasked == MotionEvent.ACTION_SCROLL -> {
+                val notches = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                if (notches == 0f || session == null) return false
+                if (event.metaState and KeyEvent.META_CTRL_ON != 0) {
+                    val factor = WHEEL_ZOOM.pow(notches)
+                    val changed = zoomBy(factor)
+                    if (changed != 1f) onZoom(changed)
+                } else {
+                    scrollBy(-notches * WHEEL_LINES * cellHeight, event.x, event.y)
+                }
+                return true
+            }
+            (press || release) && event.actionButton == MotionEvent.BUTTON_TERTIARY -> {
+                if (mouseReports) {
+                    mouse(if (press) Vt.PRESS else Vt.RELEASE, Vt.MIDDLE, event.x, event.y)
+                } else if (press) {
+                    pastePrimary()
+                }
+                return true
+            }
+            (press || release) && event.actionButton == MotionEvent.BUTTON_SECONDARY -> {
+                if (mouseReports) {
+                    mouse(if (press) Vt.PRESS else Vt.RELEASE, Vt.RIGHT, event.x, event.y)
+                } else if (press && actionMode == null) {
+                    actionMode = startActionMode(selectionActions, ActionMode.TYPE_FLOATING)
+                }
+                return true
+            }
+        }
+        return super.onGenericMotionEvent(event)
+    }
 
     override fun computeScroll() {
         if (!scroller.computeScrollOffset()) return
@@ -991,6 +1049,12 @@ class NativeTerminalView(
         const val MIN_EM_PX = 6f
         const val MAX_EM_PX = 200f
 
+        const val WHEEL_LINES = 3
+
+        const val WHEEL_ZOOM = 1.1f
+
         val URL = Regex("""(?:https?|file)://[^\s<>"'`]+""")
+
+        private var primary: String? = null
     }
 }

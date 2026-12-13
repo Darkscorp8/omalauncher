@@ -187,4 +187,12 @@
     <string name="gestures_not_in_build">%1$s (non disponibile in questa build)</string>
     <string name="gestures_gesture_nothing">questo gesto non fa nulla</string>
     <string name="gestures_quick_view">anteprima rapida: %1$s</string>
+    <string name="style_terminal_opacity">opacità del terminale</string>
+    <string name="style_terminal_opacity_hint">lo sfondo del terminale; sotto il massimo si vede lo sfondo. Testo e colori dei programmi restano opachi</string>
+    <string name="style_primary_selection">selezione primaria</string>
+    <string name="style_primary_selection_hint">il testo selezionato in una finestra Linux o nel terminale si incolla con il clic centrale; gli appunti di Android non cambiano</string>
+    <string name="style_gamepad">gamepad</string>
+    <string name="style_gamepad_off">no</string>
+    <string name="style_gamepad_keys">tasti</string>
+    <string name="style_gamepad_hint">nelle finestre Linux e nel terminale integrato, A è Invio, B è Esc e i tasti dorsali sono Pag su e Pag giù. La croce direzionale invia sempre le frecce. I giochi che leggono il controller direttamente non lo ricevono.</string>
 </resources>

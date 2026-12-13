@@ -40,4 +40,12 @@ class PagerPagesTest {
         assertEquals(2, homePageIn(listOf(1, 2), 9))
         assertEquals(0, homePageIn(listOf(-1, 0), 1))
     }
+
+    @Test fun aFlipMovesOnePageAndStopsAtTheEnds() {
+        assertEquals(1, pageAfter(0, 1, 3))
+        assertEquals(0, pageAfter(1, -1, 3))
+        assertEquals(2, pageAfter(2, 1, 3))
+        assertEquals(0, pageAfter(0, -1, 3))
+        assertEquals(0, pageAfter(0, 1, 0))
+    }
 }

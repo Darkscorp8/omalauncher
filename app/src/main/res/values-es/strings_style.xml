@@ -187,4 +187,12 @@
     <string name="gestures_not_in_build">%1$s (no disponible en esta versión)</string>
     <string name="gestures_gesture_nothing">este gesto no hace nada</string>
     <string name="gestures_quick_view">vista rápida: %1$s</string>
+    <string name="style_terminal_opacity">opacidad del terminal</string>
+    <string name="style_terminal_opacity_hint">el fondo del terminal; por debajo del máximo se ve el fondo de pantalla. El texto y los colores de los programas siguen opacos</string>
+    <string name="style_primary_selection">selección primaria</string>
+    <string name="style_primary_selection_hint">el texto seleccionado en una ventana de Linux o en el terminal se pega con clic central; el portapapeles de Android no cambia</string>
+    <string name="style_gamepad">mando</string>
+    <string name="style_gamepad_off">no</string>
+    <string name="style_gamepad_keys">teclas</string>
+    <string name="style_gamepad_hint">en las ventanas de Linux y en el terminal integrado, A es Intro, B es Escape y los botones laterales son Re Pág y Av Pág. La cruceta envía flechas en cualquier caso. Los juegos que leen el mando directamente no lo reciben.</string>
 </resources>

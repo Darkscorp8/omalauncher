@@ -10,6 +10,7 @@ import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.run
 import dev.omalauncher.linux.shellQuote
 import java.io.File
+import kotlin.math.roundToInt
 
 /** foot finds Claude Code's ⏵ and Nerd Font icons in fontconfig's fallback list for the family. */
 class TerminalFaces(
@@ -134,15 +135,23 @@ class TerminalColors(
                 0x7f7f7f, 0xff0000, 0x00ff00, 0xffff00, 0x5c5cff, 0xff00ff, 0x00ffff, 0xffffff,
             )
 
-        /** An Omarchy theme's resolved colours: "#rrggbb" by name. */
-        fun from(theme: Map<String, String>): TerminalColors {
+        /** An Omarchy theme's resolved colours: "#rrggbb" by name. [opacity] sets the background's alpha. */
+        fun from(
+            theme: Map<String, String>,
+            opacity: Float = 1f,
+        ): TerminalColors {
             fun color(name: String) = theme[name]?.let(::parse)
             val palette = IntArray(16) { color("color$it") ?: (0xff000000.toInt() or XTERM[it]) }
             val fg = color("foreground") ?: palette[7]
             val bg = color("background") ?: palette[0]
             val accent = color("accent") ?: color("blue") ?: fg
-            return TerminalColors(fg, bg, color("cursor") ?: fg, bg, palette, accent, bg)
+            return TerminalColors(fg, withOpacity(bg, opacity), color("cursor") ?: fg, bg, palette, accent, bg)
         }
+
+        private fun withOpacity(
+            argb: Int,
+            opacity: Float,
+        ): Int = (argb and 0x00ffffff) or ((opacity.coerceIn(0f, 1f) * 255).roundToInt() shl 24)
 
         fun parse(hex: String): Int? {
             val h = hex.trim().removePrefix("#").removePrefix("0x")

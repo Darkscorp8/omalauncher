@@ -187,4 +187,12 @@
     <string name="gestures_not_in_build">%1$s (absent de cette version)</string>
     <string name="gestures_gesture_nothing">ce geste ne fait rien</string>
     <string name="gestures_quick_view">aperçu rapide : %1$s</string>
+    <string name="style_terminal_opacity">opacité du terminal</string>
+    <string name="style_terminal_opacity_hint">le fond du terminal ; en dessous du maximum, le fond d\'écran transparaît. Le texte et les couleurs des programmes restent opaques</string>
+    <string name="style_primary_selection">sélection primaire</string>
+    <string name="style_primary_selection_hint">le texte sélectionné dans une fenêtre Linux ou le terminal se colle avec un clic du milieu ; le presse-papiers Android ne change pas</string>
+    <string name="style_gamepad">manette</string>
+    <string name="style_gamepad_off">non</string>
+    <string name="style_gamepad_keys">touches</string>
+    <string name="style_gamepad_hint">dans les fenêtres Linux et le terminal intégré, A est Entrée, B est Échap et les gâchettes d\'épaule sont Page précédente et Page suivante. La croix directionnelle envoie toujours les flèches. Les jeux qui lisent la manette directement ne la reçoivent pas.</string>
 </resources>

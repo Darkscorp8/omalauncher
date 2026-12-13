@@ -70,6 +70,16 @@ object Keys {
 
     fun evdev(event: KeyEvent): Int? = byKeyCode[event.keyCode]
 
+    private val gamepadKeys =
+        mapOf(
+            KeyEvent.KEYCODE_BUTTON_A to KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_BUTTON_B to KeyEvent.KEYCODE_ESCAPE,
+            KeyEvent.KEYCODE_BUTTON_L1 to KeyEvent.KEYCODE_PAGE_UP,
+            KeyEvent.KEYCODE_BUTTON_R1 to KeyEvent.KEYCODE_PAGE_DOWN,
+        )
+
+    fun gamepad(keyCode: Int): Int? = gamepadKeys[keyCode]?.let(byKeyCode::get)
+
     fun isModifier(code: Int) = modifierBit(code) != 0
 
     fun modifierBit(code: Int) =

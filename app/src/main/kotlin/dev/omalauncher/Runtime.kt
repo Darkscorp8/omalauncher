@@ -123,15 +123,15 @@ class Runtime(
     private val context: Context,
     private val recovery: Recovery,
 ) {
+    val style = StyleStore(context)
     val proot = Proot(context)
     val wm = WindowManager()
-    val server = WaylandServer(proot.waylandSocket.path, wm).also { wm.server = it }
+    val server = WaylandServer(proot.waylandSocket.path, wm, primaryAllowed = { style.style[Style.CLIPBOARD_PRIMARY] }).also { wm.server = it }
     val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
-    val keyboard = KeyboardBridge(wm, guestImages)
+    val keyboard = KeyboardBridge(wm, guestImages) { style.style[Style.GAMEPAD] == Style.GAMEPAD_KEYBOARD }
     val resources = ResourceLedger()
     val terminals = TerminalTiles(this)
-    val style = StyleStore(context)
     val terminalFont = TerminalFont(proot, style)
     val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
     val gestures = Gestures(context, style) { capabilities }

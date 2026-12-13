@@ -55,6 +55,7 @@ import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.tile
+import dev.omalauncher.ui.tileHover
 
 @Composable
 internal fun WidgetTile(
@@ -82,7 +83,7 @@ internal fun WidgetTile(
                     focused -> Modifier.frame(LauncherStyle.focusWidth, LauncherStyle.focusBorder)
                     else -> Modifier
                 },
-            ).pointerInput(spec) { detectTapGestures(onTap = { onTap() }) },
+            ).tileHover().pointerInput(spec) { detectTapGestures(onTap = { onTap() }) },
     ) {
         if (waitsForLinux != null) {
             if (waitsForLinux != LinuxPhase.Checking && waitsForLinux != LinuxPhase.Installed) {

@@ -226,4 +226,12 @@
     <string name="gestures_not_in_build">%1$s (brak w tej wersji)</string>
     <string name="gestures_gesture_nothing">ten gest nic nie robi</string>
     <string name="gestures_quick_view">szybki podgląd: %1$s</string>
+    <string name="style_terminal_opacity">przezroczystość terminala</string>
+    <string name="style_terminal_opacity_hint">tło terminala; poniżej maksimum prześwituje tapeta. Tekst i kolory ustawione przez programy pozostają nieprzezroczyste</string>
+    <string name="style_primary_selection">zaznaczenie główne</string>
+    <string name="style_primary_selection_hint">tekst zaznaczony w oknie Linuksa lub w terminalu wkleja się kliknięciem środkowym; schowek Androida się nie zmienia</string>
+    <string name="style_gamepad">pad do gier</string>
+    <string name="style_gamepad_off">wył.</string>
+    <string name="style_gamepad_keys">klawisze</string>
+    <string name="style_gamepad_hint">w oknach Linuksa i wbudowanym terminalu A to Enter, B to Escape, a przyciski barkowe to Page Up i Page Down. Krzyżak zawsze wysyła strzałki. Gry czytające pad bezpośrednio go nie dostają.</string>
 </resources>

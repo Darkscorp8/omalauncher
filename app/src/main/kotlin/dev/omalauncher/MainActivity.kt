@@ -16,6 +16,8 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.edit
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import kotlinx.coroutines.Dispatchers
@@ -188,10 +190,31 @@ class MainActivity : ComponentActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
         if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
         if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.active != null && runtime.keyboard.handle(event)) return true
+        val arrowFlip = event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+        if (arrowFlip && pageStep(event)?.let(::flipPages) == true) return true
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
             if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true
         }
-        return super.dispatchKeyEvent(event) || escapeAsBack(event)
+        if (super.dispatchKeyEvent(event) || escapeAsBack(event)) return true
+        val pageKey = event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_PAGE_UP || event.keyCode == KeyEvent.KEYCODE_PAGE_DOWN)
+        return pageKey && pageStep(event)?.let(::flipPages) == true
+    }
+
+    private fun pageStep(event: KeyEvent): Int? =
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (event.isMetaPressed) -1 else null
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (event.isMetaPressed) 1 else null
+            KeyEvent.KEYCODE_PAGE_UP -> -1
+            KeyEvent.KEYCODE_PAGE_DOWN -> 1
+            else -> null
+        }
+
+    private fun flipPages(step: Int): Boolean {
+        if (state.drawer.value != 0f || state.homeCovered || state.homeMenuOpen || state.pulled != null || state.promptRequest != null) return false
+        if (runtime.terminals.active != null) return false
+        if (ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true) return false
+        state.requestedPageStep = step
+        return true
     }
 
     override fun onStart() {

@@ -501,10 +501,16 @@ private fun TerminalSection(
     val metrics = LocalResources.current.displayMetrics
     val columns = font.columns(minOf(metrics.widthPixels, metrics.heightPixels))
     OptionHint(pluralStringResource(R.plurals.style_terminal_size, columns, TerminalFont.format(font.size).removeSuffix(".0"), columns), Modifier.padding(top = 2.dp))
+    NumberSlider(R.string.style_terminal_opacity, style, Style.TERMINAL_OPACITY)
+    OptionHint(stringResource(R.string.style_terminal_opacity_hint), Modifier.padding(bottom = 4.dp))
     Flag(R.string.style_keyboard_suggestions, R.string.style_on, R.string.style_off, style, Style.TERMINAL_SUGGESTIONS)
     OptionHint(stringResource(R.string.style_keyboard_suggestions_hint), Modifier.padding(bottom = 4.dp))
     Flag(R.string.style_keyboard_button, R.string.style_shown, R.string.style_hidden, style, Style.KEYBOARD_BUTTON)
     OptionHint(stringResource(R.string.style_keyboard_button_hint), Modifier.padding(bottom = 4.dp))
+    Flag(R.string.style_primary_selection, R.string.style_on, R.string.style_off, style, Style.CLIPBOARD_PRIMARY)
+    OptionHint(stringResource(R.string.style_primary_selection_hint), Modifier.padding(bottom = 4.dp))
+    ChoiceOption(R.string.style_gamepad, Style.GAMEPAD, mapOf(Style.GAMEPAD_OFF to R.string.style_gamepad_off, Style.GAMEPAD_KEYBOARD to R.string.style_gamepad_keys), style)
+    OptionHint(stringResource(R.string.style_gamepad_hint), Modifier.padding(bottom = 4.dp))
     LeftToRight { TerminalPreview(font, launcherFont) }
 }
 
@@ -953,6 +959,19 @@ private fun NumberOption(
     val value = style.style[setting]
     StyleOption(label, presets.map { stringResource(it.first) }, presets.indexOfFirst { it.second == value }, Toml.format(value) + unit) { i ->
         style.update { it.with(setting, presets[i].second) }
+    }
+}
+
+@Composable
+private fun ChoiceOption(
+    @StringRes label: Int,
+    setting: Setting.Choice,
+    names: Map<String, Int>,
+    style: StyleStore,
+) {
+    val options = setting.options
+    StyleOption(label, options.map { stringResource(names.getValue(it)) }, options.indexOf(style.style[setting])) { i ->
+        style.update { it.with(setting, options[i]) }
     }
 }
 

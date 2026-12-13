@@ -189,4 +189,12 @@
     <string name="gestures_not_in_build">%1$s (нет в этой сборке)</string>
     <string name="gestures_gesture_nothing">этот жест ничего не делает</string>
     <string name="gestures_quick_view">быстрый просмотр: %1$s</string>
+    <string name="style_terminal_opacity">непрозрачность терминала</string>
+    <string name="style_terminal_opacity_hint">фон терминала; ниже максимума просвечивает обои. Текст и цвета, заданные программами, остаются непрозрачными</string>
+    <string name="style_primary_selection">основной буфер выделения</string>
+    <string name="style_primary_selection_hint">текст, выделенный в окне Linux или в терминале, вставляется средней кнопкой мыши; буфер обмена Android не меняется</string>
+    <string name="style_gamepad">геймпад</string>
+    <string name="style_gamepad_off">выкл.</string>
+    <string name="style_gamepad_keys">клавиши</string>
+    <string name="style_gamepad_hint">в окнах Linux и встроенном терминале A — Enter, B — Escape, а бамперы — Page Up и Page Down. Крестовина всегда посылает стрелки. Игры, которые читают геймпад напрямую, его не получают.</string>
 </resources>

@@ -185,4 +185,12 @@
     <string name="gestures_not_in_build">%1$s (bu sürümde yok)</string>
     <string name="gestures_gesture_nothing">bu hareket hiçbir şey yapmaz</string>
     <string name="gestures_quick_view">hızlı görünüm: %1$s</string>
+    <string name="style_terminal_opacity">terminal opaklığı</string>
+    <string name="style_terminal_opacity_hint">terminalin arka planı; tam değerin altında duvar kağıdı görünür. Programların belirlediği metin ve renkler opak kalır</string>
+    <string name="style_primary_selection">birincil seçim</string>
+    <string name="style_primary_selection_hint">Linux penceresinde ya da terminalde seçilen metin orta tıkla yapıştırılır; Android panosu değişmez</string>
+    <string name="style_gamepad">oyun kumandası</string>
+    <string name="style_gamepad_off">kapalı</string>
+    <string name="style_gamepad_keys">tuşlar</string>
+    <string name="style_gamepad_hint">Linux pencerelerinde ve yerleşik terminalde A Enter, B Escape, omuz tuşları Page Up ve Page Down olur. Yön tuşları her durumda ok tuşu gönderir. Kumandayı doğrudan okuyan oyunlar onu alamaz.</string>
 </resources>

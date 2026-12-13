@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.wayland.GuestCursor
 import dev.omalauncher.wayland.Keys
 import dev.omalauncher.wayland.Surface
 import dev.omalauncher.wayland.SurfaceHit
@@ -23,6 +24,9 @@ class WindowManager : WindowManagerHooks {
         private set
 
     val appWindows = mutableStateListOf<XdgToplevel>()
+
+    var cursor by mutableStateOf(GuestCursor.DEFAULT)
+        private set
 
     private val sizes = HashMap<XdgToplevel, Pair<Int, Int>>()
 
@@ -69,6 +73,10 @@ class WindowManager : WindowManagerHooks {
             handles[handle] = toplevel
             openAppWindow(handle)
         }
+    }
+
+    override fun cursorChanged(cursor: GuestCursor) {
+        main.post { this.cursor = cursor }
     }
 
     override fun toplevelDestroyed(toplevel: XdgToplevel) {

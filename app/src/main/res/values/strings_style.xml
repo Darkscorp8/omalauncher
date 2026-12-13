@@ -225,4 +225,12 @@
     <string name="gestures_not_in_build">%1$s (not in this build)</string>
     <string name="gestures_gesture_nothing">this gesture does nothing</string>
     <string name="gestures_quick_view">quick view: %1$s</string>
+    <string name="style_terminal_opacity">terminal opacity</string>
+    <string name="style_terminal_opacity_hint">the terminal\'s background; below full, the wallpaper shows through. Text and colors set by programs stay opaque</string>
+    <string name="style_primary_selection">primary selection</string>
+    <string name="style_primary_selection_hint">text selected in a Linux window or the terminal pastes with a middle click; the Android clipboard isn\'t changed</string>
+    <string name="style_gamepad">gamepad</string>
+    <string name="style_gamepad_off">off</string>
+    <string name="style_gamepad_keys">keys</string>
+    <string name="style_gamepad_hint">in Linux windows and the built-in terminal, A is Enter, B is Escape and the shoulder buttons are Page Up and Page Down. The D-pad sends arrow keys either way. Games that read the gamepad directly don\'t get it.</string>
 </resources>

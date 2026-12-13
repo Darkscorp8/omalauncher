@@ -63,6 +63,19 @@ sealed class Setting<T>(
         override fun decode(value: Any): String = nonBlank(value, "takes text in quotes")
     }
 
+    class Choice(
+        key: String,
+        default: String,
+        val options: List<String>,
+        doc: String,
+    ) : Setting<String>(key, default, doc) {
+        override fun decode(value: Any): String {
+            val picked = (value as? String)?.trim()?.lowercase()
+            require(picked != null && picked in options) { "takes one of ${options.joinToString(", ") { "\"$it\"" }}" }
+            return picked
+        }
+    }
+
     class Picks(
         key: String,
         val options: List<String>,
@@ -228,6 +241,28 @@ class Style(
                 true,
                 "New terminal windows in the launcher's own terminal rather than foot: the phone's keyboard as in any app, the theme and font set directly. false opens them in foot instead; foot stays installed either way, and terminals already open stay as they are.",
             )
+        val TERMINAL_OPACITY =
+            Setting.Number(
+                "terminal.opacity",
+                1.0,
+                0.0..1.0,
+                "The launcher's own terminal's background: 1 is opaque; below 1 the window behind the terminal shows through where the background is. Text and colors set by programs stay opaque.",
+            )
+        const val GAMEPAD_OFF = "off"
+        const val GAMEPAD_KEYBOARD = "keyboard"
+        val GAMEPAD =
+            Setting.Choice(
+                "window.gamepad",
+                GAMEPAD_OFF,
+                listOf(GAMEPAD_OFF, GAMEPAD_KEYBOARD),
+                "A gamepad's buttons in Linux windows and the built-in terminal: \"keyboard\" types A as Enter, B as Escape and the shoulder buttons as Page Up and Page Down; \"off\" leaves them to Android. The D-pad sends arrow keys either way. Wayland has no gamepad protocol, so games that read the gamepad directly don't get it.",
+            )
+        val CLIPBOARD_PRIMARY =
+            Setting.Flag(
+                "clipboard.primary",
+                false,
+                "Select text in a Linux window or the built-in terminal to copy it to the primary selection, and middle-click to paste it there. The Android clipboard isn't changed by a selection; false turns this off.",
+            )
         val TERMINAL_SUGGESTIONS = Setting.Flag("terminal.keyboard-suggestions", true,"The terminals' input as a normal text field, so the keyboard can suggest words and clipboard items, glide-type and dictate; false hides these but passes raw keys. Text reaches the terminal a word at a time. Takes effect when the keyboard next opens.")
 
         val TERMINAL_SPLASH =
@@ -308,7 +343,8 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT)
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
+                listOf(CLIPBOARD_PRIMARY, GAMEPAD)
         }
 
     private val byKey = ALL.associateBy { it.key }

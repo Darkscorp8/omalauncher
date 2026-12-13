@@ -183,4 +183,12 @@
     <string name="gestures_not_in_build">%1$s (tidak ada di build ini)</string>
     <string name="gestures_gesture_nothing">gestur ini tidak melakukan apa-apa</string>
     <string name="gestures_quick_view">lihat cepat: %1$s</string>
+    <string name="style_terminal_opacity">opasitas terminal</string>
+    <string name="style_terminal_opacity_hint">latar belakang terminal; di bawah penuh, wallpaper terlihat. Teks dan warna dari program tetap buram</string>
+    <string name="style_primary_selection">pilihan primer</string>
+    <string name="style_primary_selection_hint">teks yang dipilih di jendela Linux atau terminal ditempel dengan klik tengah; papan klip Android tidak berubah</string>
+    <string name="style_gamepad">gamepad</string>
+    <string name="style_gamepad_off">mati</string>
+    <string name="style_gamepad_keys">tombol</string>
+    <string name="style_gamepad_hint">di jendela Linux dan terminal bawaan, A adalah Enter, B adalah Escape, dan tombol bahu adalah Page Up dan Page Down. Tombol arah selalu mengirim tombol panah. Game yang membaca gamepad langsung tidak menerimanya.</string>
 </resources>

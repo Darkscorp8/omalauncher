@@ -7,10 +7,13 @@ import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -56,6 +59,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -430,6 +435,20 @@ fun DrawScope.drawKeyFocus(radius: Float = 4f * LauncherStyle.cornerScale) {
     drawRoundRect(Palette.background, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), inner, style = Stroke(gap))
 }
 
+private val HoverShade = Color.Black.copy(alpha = 0.1f)
+
+@Composable
+fun Modifier.tileHover(): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
+    return hoverable(source)
+        .pointerHoverIcon(PointerIcon.Hand)
+        .drawWithContent {
+            drawContent()
+            if (hovered) drawRect(HoverShade)
+        }
+}
+
 private object KeyIndication : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource)
 
@@ -471,7 +490,7 @@ private object KeyIndication : IndicationNodeFactory {
             drawContent()
             when {
                 pressed > 0 -> drawRect(Color.Black.copy(alpha = 0.3f))
-                hovered > 0 -> drawRect(Color.Black.copy(alpha = 0.1f))
+                hovered > 0 -> drawRect(HoverShade)
             }
             if (focused > 0) drawKeyFocus()
         }

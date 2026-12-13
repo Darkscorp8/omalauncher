@@ -185,4 +185,12 @@
     <string name="gestures_not_in_build">%1$s (in diesem build nicht verfügbar)</string>
     <string name="gestures_gesture_nothing">diese geste tut nichts</string>
     <string name="gestures_quick_view">kurz ansehen: %1$s</string>
+    <string name="style_terminal_opacity">terminal-deckkraft</string>
+    <string name="style_terminal_opacity_hint">der Hintergrund des Terminals; unter voll scheint das Hintergrundbild durch. Text und Farben der Programme bleiben deckend</string>
+    <string name="style_primary_selection">primärauswahl</string>
+    <string name="style_primary_selection_hint">markierter Text in einem Linux-Fenster oder im Terminal wird mit einem Klick mit der mittleren Taste eingefügt; die Zwischenablage von Android bleibt unverändert</string>
+    <string name="style_gamepad">gamepad</string>
+    <string name="style_gamepad_off">aus</string>
+    <string name="style_gamepad_keys">tasten</string>
+    <string name="style_gamepad_hint">in Linux-Fenstern und dem eingebauten Terminal ist A Enter, B Escape, und die Schultertasten sind Bild auf und Bild ab. Das Steuerkreuz sendet immer Pfeiltasten. Spiele, die den Controller direkt lesen, bekommen ihn nicht.</string>
 </resources>

@@ -1,14 +1,19 @@
 package dev.omalauncher.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import dev.omalauncher.wayland.AXIS_SOURCE_FINGER
 import dev.omalauncher.wayland.AXIS_SOURCE_WHEEL
 import dev.omalauncher.wayland.BTN_LEFT
@@ -19,6 +24,14 @@ import dev.omalauncher.wayland.XdgToplevel
 import kotlin.math.roundToInt
 
 private const val WHEEL_STEP = 15f
+
+@Composable
+fun Modifier.guestCursor(wm: WindowManager): Modifier {
+    val context = LocalContext.current
+    val cursor = wm.cursor
+    val icon = remember(context, cursor) { PointerIcon(android.view.PointerIcon.getSystemIcon(context, cursor.pointer)) }
+    return pointerHoverIcon(icon)
+}
 
 fun Modifier.linuxWindowInput(
     wm: WindowManager,

@@ -263,6 +263,10 @@ internal fun HomeScreen(
         state.requestedPage?.let { slotOf(it).takeIf { i -> i >= 0 }?.let { i -> pager.animateScrollToPage(i) } }
         state.requestedPage = null
     }
+    LaunchedEffect(state.requestedPageStep) {
+        state.requestedPageStep?.let { step -> pager.animateScrollToPage(pageAfter(pager.targetPage, step, pager.pageCount)) }
+        state.requestedPageStep = null
+    }
 
     fun remove(item: HomeItem) {
         state.editing = null
@@ -596,6 +600,12 @@ internal fun homePageIn(
     pages: List<Int>,
     wanted: Int,
 ): Int = pages.firstOrNull { it >= wanted } ?: pages.last()
+
+internal fun pageAfter(
+    current: Int,
+    step: Int,
+    count: Int,
+): Int = (current + step).coerceIn(0, (count - 1).coerceAtLeast(0))
 
 internal fun slotsOf(
     pages: List<Int>,
