@@ -83,4 +83,15 @@
     <string name="home_redo_edit">重做主屏幕编辑</string>
     <string name="home_lock">锁定主屏幕</string>
     <string name="home_unlock">解锁主屏幕</string>
+    <string name="home_temporary">设为临时</string>
+    <string name="home_temporary_pin">固定</string>
+    <string name="home_temporary_dismiss">关闭</string>
+    <string name="home_temporary_show">显示%1$s</string>
+    <string name="home_temporary_choose">显示多久？</string>
+    <string name="home_temporary_5m">5 分钟</string>
+    <string name="home_temporary_30m">30 分钟</string>
+    <string name="home_temporary_2h">2 小时</string>
+    <string name="home_temporary_until_done">直到完成</string>
+    <string name="home_temporary_no_room">%1$s 暂时显示，但此页没有空位。固定或关闭它；其他内容未移动。</string>
+    <string name="home_temporary_cancel">取消</string>
 </resources>

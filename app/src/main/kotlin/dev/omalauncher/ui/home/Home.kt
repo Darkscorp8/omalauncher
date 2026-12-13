@@ -389,6 +389,11 @@ fun HomeScreen(
             slots = slots,
             full = ::full,
             itemsOn = engine::itemsOn,
+            temporaryOn = { page -> if (page == engine.activePage && !isFacePage(page)) engine.temporaryItems() else emptyList() },
+            noRoom = { item ->
+                val spec = (item as WidgetItem).spec
+                TemporaryNoRoom(spec.name, onPin = { engine.pinTemporary(spec) }, onDismiss = { engine.dismissTemporary(spec) })
+            },
             layout = engine.layout,
             arrange = arrange,
             modifier =
@@ -440,6 +445,21 @@ fun HomeScreen(
                             EditAction(stringResource(R.string.home_share)) {
                                 state.editing = null
                                 state.sharing = spec
+                            }
+                        }
+                        if (spec != null && engine.isShownTemporary(spec)) {
+                            EditAction(stringResource(R.string.home_temporary_pin)) {
+                                state.editing = null
+                                engine.pinTemporary(spec)
+                            }
+                            EditAction(stringResource(R.string.home_temporary_dismiss), Palette.red) {
+                                state.editing = null
+                                engine.dismissTemporary(spec)
+                            }
+                        } else if (spec != null && engine.canBeTemporary(spec)) {
+                            EditAction(stringResource(R.string.home_temporary)) {
+                                state.editing = null
+                                state.choosingTemporary = spec
                             }
                         }
                         if (spec != null) {
@@ -530,7 +550,6 @@ fun HomeScreen(
 
     }
 }
-
 
 @Composable
 private fun PageInvite(

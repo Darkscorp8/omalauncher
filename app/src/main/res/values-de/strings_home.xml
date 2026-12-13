@@ -85,4 +85,15 @@
     <string name="home_redo_edit">home-änderung wiederholen</string>
     <string name="home_lock">home sperren</string>
     <string name="home_unlock">home entsperren</string>
+    <string name="home_temporary">Vorübergehend machen</string>
+    <string name="home_temporary_pin">Anheften</string>
+    <string name="home_temporary_dismiss">Ausblenden</string>
+    <string name="home_temporary_show">%1$s zeigen</string>
+    <string name="home_temporary_choose">Wie lange?</string>
+    <string name="home_temporary_5m">5 minuten</string>
+    <string name="home_temporary_30m">30 minuten</string>
+    <string name="home_temporary_2h">2 stunden</string>
+    <string name="home_temporary_until_done">Bis es fertig ist</string>
+    <string name="home_temporary_no_room">%1$s läuft gerade nur vorübergehend, aber auf dieser Seite ist kein Platz frei. Heft es an oder blende es aus; nichts anderes wurde verschoben.</string>
+    <string name="home_temporary_cancel">Abbrechen</string>
 </resources>

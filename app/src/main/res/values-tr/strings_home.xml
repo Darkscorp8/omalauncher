@@ -84,4 +84,15 @@
     <string name="home_redo_edit">ana ekran düzenlemesini yinele</string>
     <string name="home_lock">ana ekranı kilitle</string>
     <string name="home_unlock">ana ekranın kilidini aç</string>
+    <string name="home_temporary">Geçici yap</string>
+    <string name="home_temporary_pin">Sabitle</string>
+    <string name="home_temporary_dismiss">Kapat</string>
+    <string name="home_temporary_show">%1$s göster</string>
+    <string name="home_temporary_choose">Ne kadar süreyle?</string>
+    <string name="home_temporary_5m">5 dakika</string>
+    <string name="home_temporary_30m">30 dakika</string>
+    <string name="home_temporary_2h">2 saat</string>
+    <string name="home_temporary_until_done">Bitene kadar</string>
+    <string name="home_temporary_no_room">%1$s geçici olarak gösteriliyor, ama bu sayfada boş yer yok. Sabitle ya da kapat; başka hiçbir şey taşınmadı.</string>
+    <string name="home_temporary_cancel">İptal</string>
 </resources>

@@ -103,14 +103,21 @@ class BackupCoverageTest {
     private fun stores(): Set<String> {
         val found = HashSet<String>()
         val files = sourceFiles()
-        val perFile = files.associateWith { constants(it.readText()) }
-        val everywhere = perFile.values.flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.toSet() }
+        val texts = files.associateWith { it.readText() }
+        val perFile = texts.mapValues { constants(it.value) }
         for (file in files) {
             val text = file.readText()
-            val local = perFile.getValue(file)
-            fun resolve(identifier: String): String =
-                local[identifier] ?: everywhere[identifier]?.singleOrNull()
-                    ?: throw AssertionError("${file.path}: cannot resolve $identifier to a string")
+            fun resolve(identifier: String): String {
+                val owner = identifier.substringBeforeLast('.', "")
+                val name = identifier.substringAfterLast('.')
+                val value =
+                    if (owner.isEmpty()) {
+                        perFile.getValue(file)[name] ?: singleValue(perFile.values, name)
+                    } else {
+                        singleValue(texts.filterValues { declares(it, owner) }.keys.map { perFile.getValue(it) }, name)
+                    }
+                return value ?: throw AssertionError("${file.path}: cannot resolve $identifier to a string")
+            }
             for (match in PREFERENCES.findAll(text)) {
                 val preferences = nameOf(match, ::resolve) ?: throw AssertionError("${file.path}: unreadable preferences name")
                 found += "prefs/$preferences"
@@ -131,10 +138,20 @@ class BackupCoverageTest {
         val identifier = match.groups[3]?.value ?: return null
         val last = identifier.substringAfterLast('.')
         if (last.first().isLowerCase()) return null
-        return resolve(last)
+        return resolve(identifier)
     }
 
     private fun constants(text: String): Map<String, String> = CONSTANT.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
+
+    private fun singleValue(
+        scopes: Collection<Map<String, String>>,
+        name: String,
+    ): String? = scopes.mapNotNull { it[name] }.toSet().singleOrNull()
+
+    private fun declares(
+        text: String,
+        owner: String,
+    ) = Regex("""(class|object)\s+${Regex.escape(owner)}\b""").containsMatchIn(text)
 
     private fun sourceFiles(): List<File> =
         src.walkTopDown()

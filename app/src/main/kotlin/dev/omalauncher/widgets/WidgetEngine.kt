@@ -12,6 +12,7 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.os.FileObserver
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -139,6 +140,8 @@ class WidgetEngine(
     private val dueTimer = DueTimer(scope)
     val power = WidgetPowerSettings(File(context.filesDir, "widget-power.json"))
 
+    val temporary = TemporaryTiles(File(context.filesDir, TemporaryTiles.FILE_NAME))
+
     var launcherAction by services::launcherAction
 
     internal var appHandlers by services::appHandlers
@@ -213,10 +216,12 @@ class WidgetEngine(
 
     fun homeStarted() {
         started++
+        reconcileTemporary()
     }
 
     fun homeStopped() {
         started = (started - 1).coerceAtLeast(0)
+        scheduleExpiry()
     }
 
     var linux by mutableStateOf(false)
@@ -312,7 +317,13 @@ class WidgetEngine(
         stripPrefs.edit { putInt(if (vertical) STRIP_WIDTH else STRIP_HEIGHT, px) }
     }
 
-    fun onHome(spec: WidgetSpec) = spec.kind == OwlKind.Widget || spec.kind == OwlKind.Face
+    private fun isHomeKind(spec: WidgetSpec) = spec.kind == OwlKind.Widget || spec.kind == OwlKind.Face
+
+    private fun standingOf(spec: WidgetSpec) = temporary.standing(spec.file.name, layout.page(spec.file.name, Screen.MAIN) != null)
+
+    fun onHome(spec: WidgetSpec) = isHomeKind(spec) && standingOf(spec) is TemporaryTiles.Standing.Permanent
+
+    fun isShownTemporary(spec: WidgetSpec) = isHomeKind(spec) && standingOf(spec) is TemporaryTiles.Standing.Shown
 
     fun screenInstance(): Pair<WidgetSpec, WidgetInstance>? {
         val name = openScreen ?: return null
@@ -484,6 +495,71 @@ class WidgetEngine(
         autoInstall += fileName
     }
 
+    fun showTemporarily(
+        spec: WidgetSpec,
+        duration: TemporaryDuration,
+    ): Boolean {
+        if (!canBeTemporary(spec)) return false
+        val name = spec.file.name
+        if (!temporary.show(name, duration)) return false
+        if (layout.page(name, Screen.MAIN) != null) layout.remove(name)
+        changes.trySend(false)
+        scheduleExpiry()
+        return true
+    }
+
+    fun canBeTemporary(spec: WidgetSpec): Boolean =
+        spec.kind == OwlKind.Widget && spec.program?.terminal == false && !spec.file.name.startsWith(TERMINAL_PREFIX)
+
+    fun pinTemporary(
+        spec: WidgetSpec,
+        page: Int = activePage,
+    ): Boolean {
+        val name = spec.file.name
+        if (!temporary.shown(name) || !temporary.pin(name)) return false
+        placeOnPage(name, page)
+        changes.trySend(false)
+        return true
+    }
+
+    fun dismissTemporary(spec: WidgetSpec) {
+        if (!temporary.dismiss(spec.file.name)) return
+        changes.trySend(false)
+        scheduleExpiry()
+    }
+
+    fun temporaryItems(): List<WidgetItem> = specs.filter { it.kind == OwlKind.Widget && isShownTemporary(it) }.map(::WidgetItem)
+
+    fun hiddenTemporary(): List<WidgetSpec> = temporary.hidden().mapNotNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Widget } }
+
+    private fun finishTemporary(
+        name: String,
+        token: String,
+    ) {
+        if (!temporary.finish(name, token)) return
+        changes.trySend(false)
+        scheduleExpiry()
+    }
+
+    private var expiry: Job? = null
+
+    private fun reconcileTemporary() {
+        if (temporary.reconcile().isNotEmpty()) changes.trySend(false)
+        scheduleExpiry()
+    }
+
+    private fun scheduleExpiry() {
+        expiry?.cancel()
+        expiry = null
+        if (!visible) return
+        val due = temporary.nextDeadline() ?: return
+        expiry =
+            scope.launch {
+                delay((due - SystemClock.elapsedRealtime()).coerceAtLeast(1))
+                reconcileTemporary()
+            }
+    }
+
     fun removeWidget(spec: WidgetSpec) {
         val trash = File(dir, ".removed").apply { mkdirs() }
         spec.file.renameTo(File(trash, spec.file.name))
@@ -522,7 +598,7 @@ class WidgetEngine(
         outcome: WidgetIdentity.Outcome,
         listing: Set<String>,
     ) {
-        val stores: List<FileKeyed> = listOf(layout, shortcuts, power, recovery.startup) + markets
+        val stores: List<FileKeyed> = listOf(layout, shortcuts, power, temporary, recovery.startup) + markets
         identity.applyOutcome(outcome, stores, ::forgetFile)
         if (listing.isNotEmpty()) {
             power.retain(listing)
@@ -555,6 +631,7 @@ class WidgetEngine(
     private fun forgetFile(fileName: String) {
         power.forget(fileName)
         layout.remove(fileName)
+        temporary.remove(fileName)
         hashes.remove(fileName)
         recovery.startup.release(fileName)
         File(checkDir, "$fileName.txt").delete()
@@ -764,6 +841,7 @@ class WidgetEngine(
                     }
                 }.awaitAll()
             }
+        temporary.reconcile()
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
             val name = spec.file.name
@@ -782,9 +860,15 @@ class WidgetEngine(
             val program = spec.program ?: continue
             if (program.needsLinux && !linux) continue
             val name = spec.file.name
+            val lease =
+                when (val standing = if (isHomeKind(spec)) standingOf(spec) else TemporaryTiles.Standing.Permanent) {
+                    is TemporaryTiles.Standing.Shown -> standing.token
+                    TemporaryTiles.Standing.Hidden, TemporaryTiles.Standing.Unknown -> continue
+                    TemporaryTiles.Standing.Permanent -> null
+                }
             val frozen = spec.error != null || recovery.startup.isQuarantined(name)
             val prev = previous.remove(name)
-            if (prev?.program === program && prev.frozen == frozen) {
+            if (prev?.program === program && prev.frozen == frozen && prev.lease == lease) {
                 instances[name] = prev
                 continue
             }
@@ -815,6 +899,8 @@ class WidgetEngine(
                     decoded = decoded,
                     resources = runtime.resources,
                     owner = runtime.resources.owner(spec.id),
+                    lease = lease,
+                    onTemporaryDone = { lease?.let { finishTemporary(name, it) } },
                 )
             prev?.let(inst::adopt)
             instances[name] = inst
@@ -1055,6 +1141,7 @@ class WidgetEngine(
         if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
         if (spec.file.name == openScreen) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
+        if (isHomeKind(spec) && standingOf(spec) !is TemporaryTiles.Standing.Permanent) return isShownTemporary(spec)
         if (!onHome(spec)) return false
         val pages = pages
         val here = pages.indexOf(activePage)

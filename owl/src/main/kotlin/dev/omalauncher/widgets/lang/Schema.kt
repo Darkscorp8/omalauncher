@@ -141,7 +141,7 @@ internal val SINCE =
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf("launcher(\"lock\")" to 30) +
-        mapOf("android.capabilities" to 31, ATOMIC_BLOCK to 31)
+        mapOf("android.capabilities" to 31, ATOMIC_BLOCK to 31, "launcher(\"done\")" to 31)
 
 internal const val RTL_LEVEL = 27
 

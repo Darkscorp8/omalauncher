@@ -82,4 +82,15 @@
     <string name="home_redo_edit">ホームの編集をやり直す</string>
     <string name="home_lock">ホームをロック</string>
     <string name="home_unlock">ホームのロックを解除</string>
+    <string name="home_temporary">一時的にする</string>
+    <string name="home_temporary_pin">固定</string>
+    <string name="home_temporary_dismiss">閉じる</string>
+    <string name="home_temporary_show">%1$s を表示</string>
+    <string name="home_temporary_choose">どのくらいの間？</string>
+    <string name="home_temporary_5m">5分</string>
+    <string name="home_temporary_30m">30分</string>
+    <string name="home_temporary_2h">2時間</string>
+    <string name="home_temporary_until_done">完了するまで</string>
+    <string name="home_temporary_no_room">%1$s は一時的に表示されていますが、このページに空きがありません。固定するか閉じてください。ほかは動いていません。</string>
+    <string name="home_temporary_cancel">キャンセル</string>
 </resources>

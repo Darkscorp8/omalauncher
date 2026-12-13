@@ -210,6 +210,8 @@ class WidgetInstance internal constructor(
     private val decoded: DecodedImages<WidgetImage.Raster> = DecodedImages(),
     private val resources: ResourceLedger = ResourceLedger(),
     private val owner: Owner = resources.owner("widget"),
+    val lease: String? = null,
+    private val onTemporaryDone: () -> Unit = {},
 ) : Host {
     override val budget = Budget()
     val usage = WidgetUsage()
@@ -591,6 +593,7 @@ class WidgetInstance internal constructor(
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")
         val how = args.getOrNull(1).textOrNull()
         if (name == "latch" && how != null && how !in KeyNames.hows) return report("latch's second value is ${KeyNames.hows.joinToString()}, not \"$how\"")
+        if (name == "launcher" && key == "done") return onTemporaryDone()
         services.act(name, args) { refresh() }
     }
 

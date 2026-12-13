@@ -88,4 +88,15 @@
     <string name="home_redo_edit">повторити правку головного екрана</string>
     <string name="home_lock">заблокувати головний екран</string>
     <string name="home_unlock">розблокувати головний екран</string>
+    <string name="home_temporary">Зробити тимчасовим</string>
+    <string name="home_temporary_pin">Закріпити</string>
+    <string name="home_temporary_dismiss">Сховати</string>
+    <string name="home_temporary_show">Показати %1$s</string>
+    <string name="home_temporary_choose">На скільки?</string>
+    <string name="home_temporary_5m">5 хвилин</string>
+    <string name="home_temporary_30m">30 хвилин</string>
+    <string name="home_temporary_2h">2 години</string>
+    <string name="home_temporary_until_done">Доки не завершиться</string>
+    <string name="home_temporary_no_room">%1$s показано тимчасово, але на цій сторінці немає вільного місця. Закріпи його або сховай; нічого іншого не переміщено.</string>
+    <string name="home_temporary_cancel">Скасувати</string>
 </resources>

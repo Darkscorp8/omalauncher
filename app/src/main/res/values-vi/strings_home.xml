@@ -110,4 +110,15 @@
     <string name="home_redo_edit">làm lại chỉnh sửa màn hình chính</string>
     <string name="home_lock">khóa màn hình chính</string>
     <string name="home_unlock">mở khóa màn hình chính</string>
+    <string name="home_temporary">Đặt tạm thời</string>
+    <string name="home_temporary_pin">Ghim</string>
+    <string name="home_temporary_dismiss">Bỏ qua</string>
+    <string name="home_temporary_show">Hiện %1$s</string>
+    <string name="home_temporary_choose">Trong bao lâu?</string>
+    <string name="home_temporary_5m">5 phút</string>
+    <string name="home_temporary_30m">30 phút</string>
+    <string name="home_temporary_2h">2 giờ</string>
+    <string name="home_temporary_until_done">Đến khi xong</string>
+    <string name="home_temporary_no_room">%1$s đang hiện tạm thời, nhưng trang này không còn chỗ trống. Ghim hoặc bỏ qua; không có gì khác bị di chuyển.</string>
+    <string name="home_temporary_cancel">Hủy</string>
 </resources>

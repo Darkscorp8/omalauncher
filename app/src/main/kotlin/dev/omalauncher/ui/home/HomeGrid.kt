@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -257,6 +258,8 @@ internal fun HomeGrid(
     slots: List<List<Int>>,
     full: (Int) -> Boolean,
     itemsOn: (Int) -> List<HomeItem>,
+    temporaryOn: (Int) -> List<HomeItem>,
+    noRoom: @Composable (HomeItem) -> Unit,
     layout: WidgetLayout,
     arrange: Arrange,
     selected: String?,
@@ -696,7 +699,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
+                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
                                 }
                             }
                         }
@@ -780,6 +783,8 @@ private const val FOLDER_EXIT_MS = 400L
 private fun TiledPage(
     page: Int,
     items: List<HomeItem>,
+    temporary: List<HomeItem>,
+    noRoom: @Composable (HomeItem) -> Unit,
     layout: WidgetLayout,
     grid: Grid,
     arrange: Arrange,
@@ -816,7 +821,7 @@ private fun TiledPage(
         }
         if (isFacePage(page) && carried == null && items.isEmpty()) {
             feed(page)
-        } else if (items.none { it.key != carried } && (carried != null || LauncherStyle.emptyPageRight || page == 1)) {
+        } else if (items.none { it.key != carried } && temporary.isEmpty() && (carried != null || LauncherStyle.emptyPageRight || page == 1)) {
             if (carried == null && !isFacePage(page)) {
                 invite()
             } else {
@@ -830,7 +835,8 @@ private fun TiledPage(
             }
         }
         if (carried != null) DropPreview(page, grid, arrange)
-        val placed = layout.placed(items, grid)
+        val spots = layout.temporarySpots(temporary, items)
+        val placed = layout.placed(items, grid) + spots.mapNotNull { (item, cell) -> cell?.let { item to grid.fit(it, item) } }
         for ((item, cell) in placed) {
             if (item.key == carried) continue
             val rect = grid.rect(item, cell)
@@ -843,6 +849,9 @@ private fun TiledPage(
                     selected == item.key || arrange.swapWith == item.key,
                 )
             }
+        }
+        for (item in spots.filter { it.second == null }.map { it.first }) {
+            Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(8.dp)) { noRoom(item) }
         }
         val (sel, selCell) = placed.firstOrNull { it.first.key == selected } ?: (null to null)
         if (sel != null && selCell != null && carried == null) {

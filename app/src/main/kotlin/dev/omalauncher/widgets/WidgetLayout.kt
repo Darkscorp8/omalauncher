@@ -259,6 +259,19 @@ class WidgetLayout(
         return true
     }
 
+    fun temporarySpots(
+        temporary: List<HomeItem>,
+        items: List<HomeItem>,
+    ): List<Pair<HomeItem, Cell?>> {
+        val (cols, rows) = grid ?: return temporary.map { it to null }
+        val taken = items.mapNotNullTo(ArrayList()) { other -> cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
+        return temporary.map { item ->
+            val spot = firstFree(item, taken, cols, rows)
+            spot?.let { taken += it }
+            item to spot
+        }
+    }
+
     private fun freeSpot(
         item: HomeItem,
         items: List<HomeItem>,
@@ -267,6 +280,15 @@ class WidgetLayout(
     ): Cell? {
         // Shortcuts always show as 1x1, whatever an old saved cell says.
         val others = items.mapNotNull { other -> if (other.key == item.key) null else cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
+        return firstFree(item, others, cols, rows)
+    }
+
+    private fun firstFree(
+        item: HomeItem,
+        others: List<Cell>,
+        cols: Int,
+        rows: Int,
+    ): Cell? {
         val (pw, ph) = item.size ?: (cols / 2 to 3)
         val w = pw.coerceIn(1, cols)
         val h = ph.coerceIn(1, rows)

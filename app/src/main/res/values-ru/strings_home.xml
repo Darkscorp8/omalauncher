@@ -88,4 +88,15 @@
     <string name="home_redo_edit">повторить правку главного экрана</string>
     <string name="home_lock">заблокировать главный экран</string>
     <string name="home_unlock">разблокировать главный экран</string>
+    <string name="home_temporary">Сделать временным</string>
+    <string name="home_temporary_pin">Закрепить</string>
+    <string name="home_temporary_dismiss">Скрыть</string>
+    <string name="home_temporary_show">Показать %1$s</string>
+    <string name="home_temporary_choose">На сколько?</string>
+    <string name="home_temporary_5m">5 минут</string>
+    <string name="home_temporary_30m">30 минут</string>
+    <string name="home_temporary_2h">2 часа</string>
+    <string name="home_temporary_until_done">Пока не завершится</string>
+    <string name="home_temporary_no_room">%1$s показан временно, но на этой странице нет свободного места. Закрепите его или скройте; ничего другого не переместилось.</string>
+    <string name="home_temporary_cancel">Отмена</string>
 </resources>

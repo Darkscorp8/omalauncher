@@ -1261,6 +1261,12 @@ class LangTest {
         Compiler.compile("widget {\n meta { owl: 15 }\n Text { text: 1; onTap: launcher(\"page:2\") } }")
     }
 
+    @Test fun endingATemporaryTileNeedsOwl31() {
+        val done = "widget {\n meta { owl: 31 }\n Text { text: 1; onTap: launcher(\"done\") } }"
+        Compiler.compile(done)
+        assertTrue(compileError(done.replace("owl: 31", "owl: 30")).contains("owl 31"))
+    }
+
     @Test fun chunkMakesRows() {
         val owl = "meta { owl: 11 }"
         assertEquals("[[1, 2], [3, 4], [5]]", text("chunk([1, 2, 3, 4, 5], 2)", owl))

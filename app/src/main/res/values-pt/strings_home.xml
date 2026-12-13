@@ -87,4 +87,15 @@
     <string name="home_redo_edit">refazer edição da tela inicial</string>
     <string name="home_lock">bloquear início</string>
     <string name="home_unlock">desbloquear início</string>
+    <string name="home_temporary">Tornar temporário</string>
+    <string name="home_temporary_pin">Fixar</string>
+    <string name="home_temporary_dismiss">Dispensar</string>
+    <string name="home_temporary_show">Mostrar %1$s</string>
+    <string name="home_temporary_choose">Por quanto tempo?</string>
+    <string name="home_temporary_5m">5 minutos</string>
+    <string name="home_temporary_30m">30 minutos</string>
+    <string name="home_temporary_2h">2 horas</string>
+    <string name="home_temporary_until_done">Até terminar</string>
+    <string name="home_temporary_no_room">%1$s está mostrado temporariamente, mas esta página não tem espaço livre. Fixe-o ou dispense-o; nada mais foi movido.</string>
+    <string name="home_temporary_cancel">Cancelar</string>
 </resources>

@@ -112,4 +112,15 @@
     <string name="home_redo_edit">انجام دوباره ویرایش خانه</string>
     <string name="home_lock">قفل کردن خانه</string>
     <string name="home_unlock">باز کردن قفل خانه</string>
+    <string name="home_temporary">موقت کن</string>
+    <string name="home_temporary_pin">سنجاق</string>
+    <string name="home_temporary_dismiss">رد کردن</string>
+    <string name="home_temporary_show">نمایش %1$s</string>
+    <string name="home_temporary_choose">برای چه مدتی؟</string>
+    <string name="home_temporary_5m">۵ دقیقه</string>
+    <string name="home_temporary_30m">۳۰ دقیقه</string>
+    <string name="home_temporary_2h">۲ ساعت</string>
+    <string name="home_temporary_until_done">تا وقتی که تمام شود</string>
+    <string name="home_temporary_no_room">%1$s موقتاً نشان داده می‌شود، اما این صفحه جای خالی ندارد. سنجاقش کن یا رد کن؛ چیز دیگری جابه‌جا نشد.</string>
+    <string name="home_temporary_cancel">لغو</string>
 </resources>

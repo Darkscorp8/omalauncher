@@ -83,4 +83,15 @@
     <string name="home_redo_edit">ulangi edit beranda</string>
     <string name="home_lock">kunci beranda</string>
     <string name="home_unlock">buka kunci beranda</string>
+    <string name="home_temporary">Jadikan sementara</string>
+    <string name="home_temporary_pin">Sematkan</string>
+    <string name="home_temporary_dismiss">Tutup</string>
+    <string name="home_temporary_show">Tampilkan %1$s</string>
+    <string name="home_temporary_choose">Berapa lama?</string>
+    <string name="home_temporary_5m">5 menit</string>
+    <string name="home_temporary_30m">30 menit</string>
+    <string name="home_temporary_2h">2 jam</string>
+    <string name="home_temporary_until_done">Sampai selesai</string>
+    <string name="home_temporary_no_room">%1$s ditampilkan sementara, tetapi halaman ini tidak punya ruang kosong. Sematkan atau tutup; tidak ada yang lain berpindah.</string>
+    <string name="home_temporary_cancel">Batal</string>
 </resources>

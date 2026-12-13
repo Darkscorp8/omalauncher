@@ -83,6 +83,7 @@ object BackupSections {
             Section("startup", Kind.INCLUDE, Area.SETTINGS, "startup.json"),
             Section("widget-identity", Kind.INCLUDE, Area.WIDGETS, WidgetIdentity.FILE_NAME),
             Section("widget-power", Kind.INCLUDE, Area.WIDGETS, "widget-power.json"),
+            Section("temporary-tiles", Kind.INCLUDE, Area.WIDGETS, "temporary-tiles.json"),
             Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),

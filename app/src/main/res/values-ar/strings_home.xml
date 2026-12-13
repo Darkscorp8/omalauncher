@@ -120,4 +120,15 @@
     <string name="home_redo_edit">إعادة تعديل الشاشة الرئيسية</string>
     <string name="home_lock">قفل الشاشة الرئيسية</string>
     <string name="home_unlock">فتح قفل الشاشة الرئيسية</string>
+    <string name="home_temporary">اجعلها مؤقتة</string>
+    <string name="home_temporary_pin">تثبيت</string>
+    <string name="home_temporary_dismiss">إخفاء</string>
+    <string name="home_temporary_show">عرض %1$s</string>
+    <string name="home_temporary_choose">لأي مدة؟</string>
+    <string name="home_temporary_5m">5 دقائق</string>
+    <string name="home_temporary_30m">30 دقيقة</string>
+    <string name="home_temporary_2h">ساعتان</string>
+    <string name="home_temporary_until_done">حتى ينتهي</string>
+    <string name="home_temporary_no_room">%1$s معروضة مؤقتاً، لكن لا توجد مساحة حرة في هذه الصفحة. ثبّتها أو أخفها؛ لم يُنقل شيء آخر.</string>
+    <string name="home_temporary_cancel">إلغاء</string>
 </resources>

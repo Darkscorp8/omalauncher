@@ -113,6 +113,12 @@ fun HomeMenu(
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)
         }
+        for (spec in engine.hiddenTemporary()) {
+            MenuItem(stringResource(R.string.home_temporary_show, spec.name)) {
+                state.homeMenuOpen = false
+                state.choosingTemporary = spec
+            }
+        }
         val lock = engine.home.lock
         if (!lock.locked) {
             MenuItem(stringResource(R.string.home_undo_edit)) {

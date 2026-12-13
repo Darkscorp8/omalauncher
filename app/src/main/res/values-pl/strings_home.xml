@@ -116,4 +116,15 @@
     <string name="home_redo_edit">ponów zmianę ekranu głównego</string>
     <string name="home_lock">zablokuj ekran główny</string>
     <string name="home_unlock">odblokuj ekran główny</string>
+    <string name="home_temporary">Ustaw jako tymczasowy</string>
+    <string name="home_temporary_pin">Przypnij</string>
+    <string name="home_temporary_dismiss">Odrzuć</string>
+    <string name="home_temporary_show">Pokaż %1$s</string>
+    <string name="home_temporary_choose">Na jak długo?</string>
+    <string name="home_temporary_5m">5 minut</string>
+    <string name="home_temporary_30m">30 minut</string>
+    <string name="home_temporary_2h">2 godziny</string>
+    <string name="home_temporary_until_done">Do zakończenia</string>
+    <string name="home_temporary_no_room">%1$s jest pokazany tymczasowo, ale na tej stronie nie ma wolnego miejsca. Przypnij go lub odrzuć; nic innego nie zostało przesunięte.</string>
+    <string name="home_temporary_cancel">Anuluj</string>
 </resources>

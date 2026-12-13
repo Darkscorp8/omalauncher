@@ -112,4 +112,15 @@
     <string name="home_redo_edit">redo home edit</string>
     <string name="home_lock">lock home</string>
     <string name="home_unlock">unlock home</string>
+    <string name="home_temporary">Make temporary</string>
+    <string name="home_temporary_pin">Pin</string>
+    <string name="home_temporary_dismiss">Dismiss</string>
+    <string name="home_temporary_show">Show %1$s</string>
+    <string name="home_temporary_choose">For how long?</string>
+    <string name="home_temporary_5m">5 minutes</string>
+    <string name="home_temporary_30m">30 minutes</string>
+    <string name="home_temporary_2h">2 hours</string>
+    <string name="home_temporary_until_done">Until it\'s done</string>
+    <string name="home_temporary_no_room">%1$s is shown temporarily, but this page has no free space. Pin it or dismiss it; nothing else moved.</string>
+    <string name="home_temporary_cancel">Cancel</string>
 </resources>

@@ -89,6 +89,21 @@ tiles = [
 ]
 ```
 
+## Temporary tiles (owl 31)
+
+A widget can be on home for a while instead of for good. The owner makes a tile temporary from its edit bar
+("Make temporary") or shows a hidden widget again from the home menu, and picks how long: 5 minutes, 30 minutes,
+2 hours, or until the widget says it is done. A temporary tile is not in layout.toml. It shows on the page the owner
+is on, in the first free space, and nothing else moves; with no free space it is offered with Pin and Dismiss, and
+still nothing moves. When its time is up, or the widget calls `launcher("done")`, the tile goes away and the widget
+stops running. Its files and saved values stay, and the owner can show it again. Pin keeps it: it takes its place in
+layout.toml, and Undo can take that back. A widget can't make itself temporary, and terminals and faces can't be
+temporary.
+
+The time counts phone-on time, sleep included. A reboot, or a clock change of more than two seconds, ends a temporary
+tile, because the time the phone was off can't be counted. `launcher("done")` ends only the tile that calls it: a call
+from an earlier showing is ignored.
+
 ## From scripts
 
 Anything in this system (a script, a cron job, a pacman hook, an agent) can reach a running widget:

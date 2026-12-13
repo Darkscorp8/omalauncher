@@ -110,4 +110,15 @@
     <string name="home_redo_edit">홈 편집 다시 실행</string>
     <string name="home_lock">홈 잠금</string>
     <string name="home_unlock">홈 잠금 해제</string>
+    <string name="home_temporary">임시로 만들기</string>
+    <string name="home_temporary_pin">고정</string>
+    <string name="home_temporary_dismiss">닫기</string>
+    <string name="home_temporary_show">%1$s 표시</string>
+    <string name="home_temporary_choose">얼마나 동안?</string>
+    <string name="home_temporary_5m">5분</string>
+    <string name="home_temporary_30m">30분</string>
+    <string name="home_temporary_2h">2시간</string>
+    <string name="home_temporary_until_done">완료될 때까지</string>
+    <string name="home_temporary_no_room">%1$s은(는) 임시로 표시되지만 이 페이지에 빈자리가 없습니다. 고정하거나 닫으세요. 다른 것은 옮겨지지 않았습니다.</string>
+    <string name="home_temporary_cancel">취소</string>
 </resources>
