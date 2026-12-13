@@ -5,6 +5,9 @@ import android.util.Log
 import androidx.annotation.MainThread
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.AdmissionRefused
+import dev.omalauncher.system.Owner
+import dev.omalauncher.system.ResourceKind
+import dev.omalauncher.system.ResourceLedger
 import dev.omalauncher.system.WorkPriority
 import dev.omalauncher.system.WorkPriorityContext
 import dev.omalauncher.widgets.lang.MAX_FPS
@@ -179,6 +182,7 @@ interface Services {
     fun terminal(
         command: String?,
         fontSize: Double?,
+        owner: Owner,
     ): EmbeddedTerminal
 
     fun browser(
@@ -203,6 +207,8 @@ class WidgetInstance internal constructor(
     private val ceilings: () -> Ceilings = { Ceilings.NONE },
     private val priority: () -> WorkPriority = { WorkPriority.NEARBY },
     private val decoded: DecodedImages<WidgetImage.Raster> = DecodedImages(),
+    private val resources: ResourceLedger = ResourceLedger(),
+    private val owner: Owner = resources.owner("widget"),
 ) : Host {
     override val budget = Budget()
     val usage = WidgetUsage()
@@ -767,99 +773,101 @@ class WidgetInstance internal constructor(
             if (g !is Global.Source) return@forEachIndexed
             jobs +=
                 scope.launch {
-                    var last: Value? = null
-                    var lastAsked: List<Value>? = null
-                    var lastAt = 0L
-                    var lastWait = 0L
-                    var due = true
-                    while (isActive) {
-                        snapshotFlow { active() }.first { it }
-                        if (g.optional && !linux()) {
-                            write(slot, Null)
-                            snapshotFlow { linux() }.first { it }
-                            continue
-                        }
-                        val pushed =
-                            when {
-                                g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
-                                g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
-                                else -> null
+                    resources.open(ResourceKind.SOURCE, owner).use {
+                        var last: Value? = null
+                        var lastAsked: List<Value>? = null
+                        var lastAt = 0L
+                        var lastWait = 0L
+                        var due = true
+                        while (isActive) {
+                            snapshotFlow { active() }.first { it }
+                            if (g.optional && !linux()) {
+                                write(slot, Null)
+                                snapshotFlow { linux() }.first { it }
+                                continue
                             }
-                        if (pushed != null) {
-                            untilPaused(active, g) {
-                                pushed.collect { v ->
-                                    write(slot, v)
-                                    sample(g)
+                            val pushed =
+                                when {
+                                    g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
+                                    g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
+                                    else -> null
                                 }
-                            }
-                            continue
-                        }
-                        when (g.kind) {
-                            "stream" -> {
-                                val command = eval(g.arg!!, root, g.name)
-                                if (command == Null) {
-                                    untilPaused(active, g) { snapshotFlow { eval(g.arg!!, root, g.name) }.first { it != Null } }
-                                    continue
-                                }
-                                val current = if (g.arg!!.const == null) ({ active() && eval(g.arg!!, root, g.name) == command }) else active
-                                usage.guestRan()
-                                val ended = untilPaused(current, g) { services.stream(command.toString()) { line -> set(slot, g, line) } }
-                                if (ended) delay(5000)
-                            }
-                            "ws" -> untilPaused(active, g) { listen(slot, g) }
-                            "file" ->
+                            if (pushed != null) {
                                 untilPaused(active, g) {
-                                    snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
-                                        if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
+                                    pushed.collect { v ->
+                                        write(slot, v)
+                                        sample(g)
                                     }
                                 }
-                            else -> {
-                                if (g.arg?.const == Null) {
-                                    paused[slot] = true
-                                    awaitCancellation()
+                                continue
+                            }
+                            when (g.kind) {
+                                "stream" -> {
+                                    val command = eval(g.arg!!, root, g.name)
+                                    if (command == Null) {
+                                        untilPaused(active, g) { snapshotFlow { eval(g.arg!!, root, g.name) }.first { it != Null } }
+                                        continue
+                                    }
+                                    val current = if (g.arg!!.const == null) ({ active() && eval(g.arg!!, root, g.name) == command }) else active
+                                    usage.guestRan()
+                                    val ended = untilPaused(current, g) { services.stream(command.toString()) { line -> set(slot, g, line) } }
+                                    if (ended) delay(5000)
                                 }
-                                snapshotFlow { refreshing() }.first { it }
-                                val seen = refreshes.value
-                                val built = g.arg?.takeIf { it.const == null }
-                                val arg = built?.let { eval(it, root, g.name) }
-                                if (arg == Null) {
-                                    paused[slot] = true
-                                    untilPaused(active, g) { snapshotFlow { eval(built, root, g.name) }.first { it != Null } }
-                                    paused.remove(slot)
-                                    due = false
-                                    continue
-                                }
-                                val extras = asks(g)
-                                val asked = extras?.invoke()
-                                val periodMs = refreshPeriodMs(g)
-                                val periodNanos = periodMs * NANOS_PER_MS
-                                if (due || arg != last || asked != lastAsked || System.nanoTime() >= lastAt + lastWait) {
-                                    last = arg
-                                    lastAsked = asked
-                                    lastAt = System.nanoTime()
-                                    fetches++
-                                    val fetched =
-                                        try {
-                                            update(slot, g)
-                                        } finally {
-                                            fetches--
-                                            usage.refreshed(System.nanoTime() - lastAt)
+                                "ws" -> untilPaused(active, g) { listen(slot, g) }
+                                "file" ->
+                                    untilPaused(active, g) {
+                                        snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
+                                            if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
                                         }
-                                    lastWait = if (fetched) periodNanos else minOf(periodNanos, RETRY_MS * NANOS_PER_MS)
-                                }
-                                val deadline =
-                                    if (g.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
-                                val wake =
-                                    waitFor(timer, deadline, refreshing) {
-                                        merge(
-                                            refreshes.filter { it != seen }.map { Wake.REFRESH },
-                                            built?.let { snapshotFlow { eval(it, root, g.name) }.filter { v -> v != arg }.map { Wake.CHANGED } } ?: emptyFlow(),
-                                            extras?.let { snapshotFlow { it() }.filter { v -> v != asked }.map { Wake.CHANGED } } ?: emptyFlow(),
-                                        ).first()
                                     }
-                                due = wake == Wake.DUE || wake == Wake.REFRESH || g.kind == "clock"
-                                if ((built != null || extras != null) && !due) {
-                                    waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
+                                else -> {
+                                    if (g.arg?.const == Null) {
+                                        paused[slot] = true
+                                        awaitCancellation()
+                                    }
+                                    snapshotFlow { refreshing() }.first { it }
+                                    val seen = refreshes.value
+                                    val built = g.arg?.takeIf { it.const == null }
+                                    val arg = built?.let { eval(it, root, g.name) }
+                                    if (arg == Null) {
+                                        paused[slot] = true
+                                        untilPaused(active, g) { snapshotFlow { eval(built, root, g.name) }.first { it != Null } }
+                                        paused.remove(slot)
+                                        due = false
+                                        continue
+                                    }
+                                    val extras = asks(g)
+                                    val asked = extras?.invoke()
+                                    val periodMs = refreshPeriodMs(g)
+                                    val periodNanos = periodMs * NANOS_PER_MS
+                                    if (due || arg != last || asked != lastAsked || System.nanoTime() >= lastAt + lastWait) {
+                                        last = arg
+                                        lastAsked = asked
+                                        lastAt = System.nanoTime()
+                                        fetches++
+                                        val fetched =
+                                            try {
+                                                update(slot, g)
+                                            } finally {
+                                                fetches--
+                                                usage.refreshed(System.nanoTime() - lastAt)
+                                            }
+                                        lastWait = if (fetched) periodNanos else minOf(periodNanos, RETRY_MS * NANOS_PER_MS)
+                                    }
+                                    val deadline =
+                                        if (g.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
+                                    val wake =
+                                        waitFor(timer, deadline, refreshing) {
+                                            merge(
+                                                refreshes.filter { it != seen }.map { Wake.REFRESH },
+                                                built?.let { snapshotFlow { eval(it, root, g.name) }.filter { v -> v != arg }.map { Wake.CHANGED } } ?: emptyFlow(),
+                                                extras?.let { snapshotFlow { it() }.filter { v -> v != asked }.map { Wake.CHANGED } } ?: emptyFlow(),
+                                            ).first()
+                                        }
+                                    due = wake == Wake.DUE || wake == Wake.REFRESH || g.kind == "clock"
+                                    if ((built != null || extras != null) && !due) {
+                                        waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
+                                    }
                                 }
                             }
                         }
@@ -1247,7 +1255,7 @@ class WidgetInstance internal constructor(
         fontSize: Double?,
     ): EmbeddedTerminal {
         terminals[node]?.let { if (it.command == command && it.fontSize == fontSize) return it else it.close() }
-        return services.terminal(command, fontSize).also { terminals[node] = it }
+        return services.terminal(command, fontSize, owner).also { terminals[node] = it }
     }
 
     fun browser(
@@ -1268,6 +1276,7 @@ class WidgetInstance internal constructor(
     fun owns(b: EmbeddedBrowser?) = b != null && b in browsers.values
 
     fun stop() {
+        resources.retire(owner)
         services.sound(this, null, null)
         jobs.forEach { it.cancel() }
         jobs.clear()

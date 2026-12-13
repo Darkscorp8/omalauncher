@@ -5,6 +5,7 @@ import dev.omalauncher.system.capabilitiesValue
 import dev.omalauncher.system.clipboardText
 import dev.omalauncher.system.copyText
 import dev.omalauncher.system.currentWorkPriority
+import dev.omalauncher.system.Owner
 import dev.omalauncher.system.registerNotExported
 import dev.omalauncher.system.shareText
 import android.content.Context
@@ -169,7 +170,7 @@ class WidgetServices(
     val shells = ShellPool(proot, size = 3, reserved = 1)
 
     private val actionShell = GuestShell(proot)
-    private val streams = Streams(proot, scope)
+    private val streams = Streams(proot, scope, runtime.resources)
 
     val media = Media(context)
     private val notifications = Notifications(context, media, ::profileKind)
@@ -341,7 +342,8 @@ class WidgetServices(
     override fun terminal(
         command: String?,
         fontSize: Double?,
-    ) = runtime.terminals.create(command, fontSize)
+        owner: Owner,
+    ) = runtime.terminals.create(command, fontSize, owner)
 
     override fun browser(
         url: String?,

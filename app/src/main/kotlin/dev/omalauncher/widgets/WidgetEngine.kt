@@ -813,6 +813,8 @@ class WidgetEngine(
                     ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },
                     priority = { priorityOf(name) },
                     decoded = decoded,
+                    resources = runtime.resources,
+                    owner = runtime.resources.owner(spec.id),
                 )
             prev?.let(inst::adopt)
             instances[name] = inst

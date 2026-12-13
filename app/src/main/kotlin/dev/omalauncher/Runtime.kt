@@ -116,6 +116,7 @@ import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.storage.PhoneSide
 import dev.omalauncher.storage.Transfer
 import dev.omalauncher.storage.TransferJournal
+import dev.omalauncher.system.ResourceLedger
 
 class Runtime(
     private val context: Context,
@@ -127,6 +128,7 @@ class Runtime(
     val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
     val keyboard = KeyboardBridge(wm, guestImages)
+    val resources = ResourceLedger()
     val terminals = TerminalTiles(this)
     val style = StyleStore(context)
     val terminalFont = TerminalFont(proot, style)

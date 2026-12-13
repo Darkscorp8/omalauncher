@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.system.Owner
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Program
@@ -55,6 +56,7 @@ class ScreenLockTest {
         override fun terminal(
             command: String?,
             fontSize: Double?,
+            owner: Owner,
         ): EmbeddedTerminal = error("no terminal")
 
         override fun browser(

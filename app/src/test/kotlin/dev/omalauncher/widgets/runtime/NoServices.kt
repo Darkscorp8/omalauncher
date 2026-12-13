@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets.runtime
 
 import dev.omalauncher.linux.ShellResult
+import dev.omalauncher.system.Owner
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.home.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Value
@@ -53,5 +54,6 @@ internal class NoServices : Services {
     override fun terminal(
         command: String?,
         fontSize: Double?,
+        owner: Owner,
     ): EmbeddedTerminal = error("no terminal")
 }

@@ -292,6 +292,13 @@ and a block may not wait for another admission. Widget guest commands use it
 memory only. The slots, reserve, queue bound and 5 s aging are proposals, not
 measured.
 
+Engine resources are attributed in `system/ResourceLedger`. A widget run is an `Owner` (its identity and a
+generation), and each source subscription, terminal surface and shared stream process is a lease on one. Stopping
+an instance retires its owner; a lease still open after its kind's grace period (`ResourceKind.grace`) is overdue
+and names its owner. Stream processes are shared: they count their listeners as claimants and close after the last
+one leaves. `Runtime.resources.snapshot()` returns the counts and up to eight overdue examples, on demand only. The
+graces are proposals, not measured.
+
 `MainActivity` sweeps for stale window tasks on resume and whenever an app
 window closes (`WindowManager.windowLost`). Overlapping requests are
 coalesced (`system/Coalesced`): a request during a sweep runs one more sweep

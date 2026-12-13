@@ -3,6 +3,10 @@ package dev.omalauncher.widgets.runtime
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.killTree
 import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.system.Lease
+import dev.omalauncher.system.Owner
+import dev.omalauncher.system.ResourceKind
+import dev.omalauncher.system.ResourceLedger
 import dev.omalauncher.widgets.lang.WidgetError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,14 +22,26 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-class Streams(
-    private val proot: Proot,
+class Streams internal constructor(
     private val scope: CoroutineScope,
+    private val resources: ResourceLedger,
+    private val linger: Long,
+    private val startProcess: (String) -> Process,
+    private val kill: (Process) -> Unit,
 ) {
-    private class Entry(
-        val flow: SharedFlow<String?>,
-        var listeners: Int = 0,
-    )
+    constructor(
+        proot: Proot,
+        scope: CoroutineScope,
+        resources: ResourceLedger,
+    ) : this(scope, resources, LINGER, { command -> proot.process("exec bash -c " + shellQuote(command)).start() }, ::killTree)
+
+    private inner class Entry(
+        command: String,
+    ) {
+        var listeners = 0
+        var lease: Lease? = null
+        val flow: SharedFlow<String?> = open(command, this)
+    }
 
     private val entries = HashMap<String, Entry>()
 
@@ -37,10 +53,13 @@ class Streams(
             synchronized(entries) {
                 entries[command] ?: run {
                     if (entries.size >= MAX) throw WidgetError("at most $MAX different streams run at once")
-                    Entry(open(command)).also { entries[command] = it }
+                    Entry(command).also { entries[command] = it }
                 }
             }
-        synchronized(entries) { entry.listeners++ }
+        synchronized(entries) {
+            entry.listeners++
+            entry.lease?.claimants(entry.listeners)
+        }
         var ended = false
         try {
             entry.flow
@@ -51,11 +70,12 @@ class Streams(
         } finally {
             synchronized(entries) {
                 entry.listeners--
+                entry.lease?.claimants(entry.listeners)
                 if (ended) {
                     if (entries[command] === entry) entries.remove(command)
                 } else if (entry.listeners == 0) {
                     scope.launch {
-                        delay(LINGER)
+                        delay(linger)
                         synchronized(entries) { if (entry.listeners == 0 && entries[command] === entry) entries.remove(command) }
                     }
                 }
@@ -63,21 +83,37 @@ class Streams(
         }
     }
 
-    private fun open(command: String): SharedFlow<String?> =
+    private fun open(
+        command: String,
+        entry: Entry,
+    ): SharedFlow<String?> =
         callbackFlow<String?> {
-            val process = proot.process("exec bash -c " + shellQuote(command)).start()
+            val process = startProcess(command)
+            val lease = resources.open(ResourceKind.STREAM_PROCESS, Owner.SHARED)
+            synchronized(entries) {
+                entry.lease = lease
+                lease.claimants(entry.listeners)
+            }
             launch(Dispatchers.IO) {
                 try {
                     process.inputStream.bufferedReader().useLines { lines -> lines.forEach { trySend(it) } }
-                    trySend(null)
                 } catch (e: IOException) {
+                } finally {
+                    trySend(null)
+                    close()
                 }
-                close()
             }
-            awaitClose { killTree(process) }
+            awaitClose {
+                synchronized(entries) { entry.lease = null }
+                try {
+                    kill(process)
+                } finally {
+                    lease.close()
+                }
+            }
         }.flowOn(Dispatchers.IO)
-            .catch { }
-            .shareIn(scope, SharingStarted.WhileSubscribed(LINGER, 0), replay = 1)
+            .catch { emit(null) }
+            .shareIn(scope, SharingStarted.WhileSubscribed(linger, 0), replay = 1)
 
     companion object {
         const val MAX = 4

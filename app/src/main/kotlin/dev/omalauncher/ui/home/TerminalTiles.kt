@@ -46,6 +46,9 @@ import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.system.Lease
+import dev.omalauncher.system.Owner
+import dev.omalauncher.system.ResourceKind
 import dev.omalauncher.wayland.WindowRenderer
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.runtime.WidgetInstance
@@ -129,10 +132,14 @@ class TerminalTiles(
     fun create(
         command: String?,
         fontSize: Double?,
-    ): EmbeddedTerminal = EmbeddedTerminal(this, "$APP_ID_PREFIX${nextId++}", command, fontSize).also { sessions += it }
+        owner: Owner,
+    ): EmbeddedTerminal =
+        EmbeddedTerminal(this, "$APP_ID_PREFIX${nextId++}", command, fontSize, runtime.resources.open(ResourceKind.TERMINAL, owner))
+            .also { sessions += it }
 
     internal fun forget(term: EmbeddedTerminal) {
         sessions -= term
+        term.surface.close()
     }
 
     fun activate(term: EmbeddedTerminal) {
@@ -296,6 +303,7 @@ class EmbeddedTerminal internal constructor(
     val appId: String,
     val command: String?,
     val fontSize: Double?,
+    internal val surface: Lease,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -331,6 +339,7 @@ class EmbeddedTerminal internal constructor(
     /** One still starting stays claimable until its window shows up, else that window would open as an app of its own. */
     fun close() {
         closed = true
+        surface.claimants(0)
         if (running && window == null) return
         tiles.forget(this)
         window?.let(tiles::close)
