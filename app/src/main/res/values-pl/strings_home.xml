@@ -127,4 +127,7 @@
     <string name="home_temporary_until_done">Do zakończenia</string>
     <string name="home_temporary_no_room">%1$s jest pokazany tymczasowo, ale na tej stronie nie ma wolnego miejsca. Przypnij go lub odrzuć; nic innego nie zostało przesunięte.</string>
     <string name="home_temporary_cancel">Anuluj</string>
+    <string name="home_quick_view">szybki podgląd</string>
+    <string name="home_quick_view_full">otwórz na pełnym ekranie</string>
+    <string name="home_quick_view_close">zamknij</string>
 </resources>

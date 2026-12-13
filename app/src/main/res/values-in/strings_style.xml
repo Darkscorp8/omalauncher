@@ -182,4 +182,5 @@
     <string name="gestures_build_reason">memerlukan layanan aksesibilitas, yang tidak ada di build ini</string>
     <string name="gestures_not_in_build">%1$s (tidak ada di build ini)</string>
     <string name="gestures_gesture_nothing">gestur ini tidak melakukan apa-apa</string>
+    <string name="gestures_quick_view">lihat cepat: %1$s</string>
 </resources>

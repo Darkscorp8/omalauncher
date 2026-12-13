@@ -331,7 +331,44 @@ class WidgetEngine(
         return instance(spec)?.takeIf { it.program.screen != null }?.let { spec to it }
     }
 
+    var quickView by mutableStateOf<String?>(null)
+        private set
+
+    fun offersQuickView(spec: WidgetSpec): Boolean {
+        val program = spec.program ?: return false
+        return spec.kind == OwlKind.Widget && !program.isFace && program.screen != null && !program.screenTerminal
+    }
+
+    fun canQuickView(spec: WidgetSpec): Boolean = offersQuickView(spec) && instance(spec)?.frozen == false
+
+    fun showQuickView(spec: WidgetSpec) {
+        quickView = spec.file.name
+    }
+
+    fun closeQuickView() {
+        quickView = null
+    }
+
+    fun expandQuickView() {
+        quickView?.let { openScreen = it }
+        quickView = null
+    }
+
+    fun previewFromGesture(name: String) {
+        val spec = specs.firstOrNull { it.file.name == name } ?: return
+        if (instance(spec)?.program?.screen == null) return
+        if (canQuickView(spec) && onActivePage(spec)) showQuickView(spec) else openScreen = name
+    }
+
+    private fun onActivePage(spec: WidgetSpec) = onHome(spec) && pages.indexOf(spec.page) == pages.indexOf(activePage)
+
     var activePage by mutableIntStateOf(1)
+        private set
+
+    fun showPage(page: Int) {
+        if (page != activePage) quickView = null
+        activePage = page
+    }
 
     fun setPage(
         fileName: String,
@@ -566,6 +603,7 @@ class WidgetEngine(
         instances.remove(spec.file.name)?.stop()
         if (spec.kind == OwlKind.App) dropAppTasks(setOf(spec.file.name))
         if (openScreen == spec.file.name) openScreen = null
+        if (quickView == spec.file.name) quickView = null
         shortcuts.removeOwl(spec)
         specs.remove(spec)
         forgetFile(spec.file.name)
@@ -917,6 +955,7 @@ class WidgetEngine(
             )
         }
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
+        if (quickView?.let { name -> specs.firstOrNull { it.file.name == name }?.takeIf { canQuickView(it) && onActivePage(it) } } == null) quickView = null
         previous.values.forEach { it.stop() }
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
         if (allLoaded) changed.forEach(::requestPreview)
@@ -1120,7 +1159,7 @@ class WidgetEngine(
 
     private fun assignments(screen: String) = SCREEN_STATE.findAll(screen).map { it.groupValues[1] to it.groupValues[2].trim() }.toList()
 
-    private fun foregroundOf(name: String) = (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels
+    private fun foregroundOf(name: String) = (shownApps[name] ?: 0) > 0 || openScreen == name || quickView == name || name in shownPanels
 
     private fun priorityOf(name: String): WorkPriority {
         val spec = specs.firstOrNull { it.file.name == name } ?: return WorkPriority.DEFERRABLE
@@ -1139,7 +1178,7 @@ class WidgetEngine(
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
         if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
-        if (spec.file.name == openScreen) return true
+        if (spec.file.name == openScreen || spec.file.name == quickView) return true
         if (spec.kind == OwlKind.Panel) return spec.file.name in shownPanels || spec.file.name in gesturePanels()
         if (isHomeKind(spec) && standingOf(spec) !is TemporaryTiles.Standing.Permanent) return isShownTemporary(spec)
         if (!onHome(spec)) return false

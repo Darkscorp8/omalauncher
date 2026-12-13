@@ -97,4 +97,7 @@
     <string name="home_temporary_until_done">Finché non è pronto</string>
     <string name="home_temporary_no_room">%1$s è mostrato temporaneamente, ma questa pagina non ha spazio libero. Fissalo o chiudilo; non è stato spostato altro.</string>
     <string name="home_temporary_cancel">Annulla</string>
+    <string name="home_quick_view">anteprima rapida</string>
+    <string name="home_quick_view_full">apri a schermo intero</string>
+    <string name="home_quick_view_close">chiudi</string>
 </resources>

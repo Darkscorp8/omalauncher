@@ -221,4 +221,5 @@
     <string name="gestures_build_reason">به سرویس دسترس‌پذیری نیاز دارد که این نسخه ندارد</string>
     <string name="gestures_not_in_build">%1$s (در این نسخه نیست)</string>
     <string name="gestures_gesture_nothing">این حرکت کاری نمی‌کند</string>
+    <string name="gestures_quick_view">نمای سریع: %1$s</string>
 </resources>

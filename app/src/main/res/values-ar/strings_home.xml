@@ -131,4 +131,7 @@
     <string name="home_temporary_until_done">حتى ينتهي</string>
     <string name="home_temporary_no_room">%1$s معروضة مؤقتاً، لكن لا توجد مساحة حرة في هذه الصفحة. ثبّتها أو أخفها؛ لم يُنقل شيء آخر.</string>
     <string name="home_temporary_cancel">إلغاء</string>
+    <string name="home_quick_view">عرض سريع</string>
+    <string name="home_quick_view_full">فتح بملء الشاشة</string>
+    <string name="home_quick_view_close">إغلاق</string>
 </resources>

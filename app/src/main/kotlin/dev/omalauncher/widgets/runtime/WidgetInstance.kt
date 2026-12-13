@@ -1253,6 +1253,14 @@ class WidgetInstance internal constructor(
     var frozen = false
         private set
 
+    private var screensMounted by mutableIntStateOf(0)
+
+    val screenShowing: Boolean get() = screensMounted > 0
+
+    fun screenMounted(mounted: Boolean) {
+        screensMounted += if (mounted) 1 else -1
+    }
+
     fun freeze() {
         frozen = true
         stop()

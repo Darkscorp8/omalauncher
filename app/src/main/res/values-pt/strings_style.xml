@@ -186,4 +186,5 @@
     <string name="gestures_build_reason">precisa do serviço de acessibilidade, que esta versão não tem</string>
     <string name="gestures_not_in_build">%1$s (indisponível nesta versão)</string>
     <string name="gestures_gesture_nothing">este gesto não faz nada</string>
+    <string name="gestures_quick_view">visualização rápida: %1$s</string>
 </resources>

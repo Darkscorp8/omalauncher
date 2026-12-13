@@ -94,4 +94,7 @@
     <string name="home_temporary_until_done">Sampai selesai</string>
     <string name="home_temporary_no_room">%1$s ditampilkan sementara, tetapi halaman ini tidak punya ruang kosong. Sematkan atau tutup; tidak ada yang lain berpindah.</string>
     <string name="home_temporary_cancel">Batal</string>
+    <string name="home_quick_view">lihat cepat</string>
+    <string name="home_quick_view_full">buka layar penuh</string>
+    <string name="home_quick_view_close">tutup</string>
 </resources>

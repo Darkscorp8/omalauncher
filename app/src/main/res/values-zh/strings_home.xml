@@ -94,4 +94,7 @@
     <string name="home_temporary_until_done">直到完成</string>
     <string name="home_temporary_no_room">%1$s 暂时显示，但此页没有空位。固定或关闭它；其他内容未移动。</string>
     <string name="home_temporary_cancel">取消</string>
+    <string name="home_quick_view">快速查看</string>
+    <string name="home_quick_view_full">全屏打开</string>
+    <string name="home_quick_view_close">关闭</string>
 </resources>

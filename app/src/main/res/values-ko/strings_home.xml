@@ -121,4 +121,7 @@
     <string name="home_temporary_until_done">완료될 때까지</string>
     <string name="home_temporary_no_room">%1$s은(는) 임시로 표시되지만 이 페이지에 빈자리가 없습니다. 고정하거나 닫으세요. 다른 것은 옮겨지지 않았습니다.</string>
     <string name="home_temporary_cancel">취소</string>
+    <string name="home_quick_view">빠른 보기</string>
+    <string name="home_quick_view_full">전체 화면으로 열기</string>
+    <string name="home_quick_view_close">닫기</string>
 </resources>

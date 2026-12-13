@@ -95,4 +95,7 @@
     <string name="home_temporary_until_done">Bitene kadar</string>
     <string name="home_temporary_no_room">%1$s geçici olarak gösteriliyor, ama bu sayfada boş yer yok. Sabitle ya da kapat; başka hiçbir şey taşınmadı.</string>
     <string name="home_temporary_cancel">İptal</string>
+    <string name="home_quick_view">hızlı görünüm</string>
+    <string name="home_quick_view_full">tam ekranda aç</string>
+    <string name="home_quick_view_close">kapat</string>
 </resources>

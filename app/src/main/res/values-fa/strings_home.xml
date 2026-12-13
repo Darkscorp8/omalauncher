@@ -123,4 +123,7 @@
     <string name="home_temporary_until_done">تا وقتی که تمام شود</string>
     <string name="home_temporary_no_room">%1$s موقتاً نشان داده می‌شود، اما این صفحه جای خالی ندارد. سنجاقش کن یا رد کن؛ چیز دیگری جابه‌جا نشد.</string>
     <string name="home_temporary_cancel">لغو</string>
+    <string name="home_quick_view">نمای سریع</string>
+    <string name="home_quick_view_full">باز کردن تمام‌صفحه</string>
+    <string name="home_quick_view_close">بستن</string>
 </resources>

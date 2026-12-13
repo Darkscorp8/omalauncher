@@ -229,4 +229,5 @@
     <string name="gestures_build_reason">يحتاج خدمة إمكانية الوصول، وهذا البناء لا يتضمنها</string>
     <string name="gestures_not_in_build">%1$s (غير متوفر في هذا البناء)</string>
     <string name="gestures_gesture_nothing">هذه الإيماءة لا تفعل شيئًا</string>
+    <string name="gestures_quick_view">عرض سريع: %1$s</string>
 </resources>

@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val nothingOpen =
             state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
-                state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
+                state.sharing == null && runtime.widgets.openScreen == null && runtime.widgets.quickView == null && state.editing == null
         val homePressed = !away && intent.hasCategory(Intent.CATEGORY_HOME)
         if (homePressed && nothingOpen) state.onHomeAgain()
         if (homePressed) {
@@ -171,6 +171,7 @@ class MainActivity : ComponentActivity() {
         if (!away) state.closePull()
         state.closeScreens()
         runtime.widgets.openScreen = null
+        runtime.widgets.closeQuickView()
         state.editing = null
         handleDebugExec(intent)
         handleSharedWidget(intent)

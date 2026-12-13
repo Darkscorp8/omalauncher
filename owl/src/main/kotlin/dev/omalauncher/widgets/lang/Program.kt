@@ -350,5 +350,19 @@ class Program(
 
     val isFace get() = kind == OwlKind.Face
 
+    val screenTerminal: Boolean by lazy { screen.orEmpty().holdsKind("Terminal") }
+
     fun asset(name: String): ByteArray? = (globals.firstOrNull { it.name == name } as? Global.Asset)?.bytes
 }
+
+private fun List<WNode>.holdsKind(kind: String): Boolean =
+    any { node ->
+        when (node) {
+            is WNode.Element -> node.kind == kind || node.children.holdsKind(kind)
+            is WNode.If -> node.then.holdsKind(kind) || node.orElse.holdsKind(kind)
+            is WNode.For -> node.body.holdsKind(kind)
+            is WNode.Lets -> node.children.holdsKind(kind)
+            is WNode.Use -> node.body.holdsKind(kind)
+            is WNode.Draw -> node.children.orEmpty().holdsKind(kind)
+        }
+    }

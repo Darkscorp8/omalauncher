@@ -123,4 +123,7 @@
     <string name="home_temporary_until_done">Until it\'s done</string>
     <string name="home_temporary_no_room">%1$s is shown temporarily, but this page has no free space. Pin it or dismiss it; nothing else moved.</string>
     <string name="home_temporary_cancel">Cancel</string>
+    <string name="home_quick_view">quick view</string>
+    <string name="home_quick_view_full">open full screen</string>
+    <string name="home_quick_view_close">close</string>
 </resources>

@@ -182,4 +182,5 @@
     <string name="gestures_build_reason">需要无障碍服务，此版本没有</string>
     <string name="gestures_not_in_build">%1$s（此版本没有）</string>
     <string name="gestures_gesture_nothing">此手势无任何作用</string>
+    <string name="gestures_quick_view">快速查看：%1$s</string>
 </resources>

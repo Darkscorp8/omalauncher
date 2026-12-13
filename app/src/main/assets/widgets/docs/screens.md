@@ -39,4 +39,10 @@ widget "weather" {
   within it, use a state and `if`: `state tab = "hours"`, buttons that set it, and
   `if tab == "hours" { ... } else { ... }`.
 
+A screen can also be previewed beside its tile. The tile's edit menu offers "quick view", and a gesture slot can
+hold `quick:<file>` to preview one widget. The preview is the same widget, with the same state and sources, in a small
+window next to the tile: Back, a tap outside it or its ✕ closes it, and "open full screen" opens the screen as above.
+It takes the window's size, so `screenWidth` and `screenHeight` are that size there. An animated tile holds its frame
+while its screen is open. A screen with a `Terminal` is not previewed: the menu offers "open full screen" instead.
+
 Screens are for showing more, not for building apps: there's no navigation between screens, and only the nodes above (no maps, web pages or video).

@@ -289,13 +289,18 @@ private fun ScreenInset(
     SideEffect { instance.setScreenInset(dp) }
 }
 
+internal fun screenTitle(
+    spec: WidgetSpec,
+    instance: WidgetInstance,
+): String = instance.program.screenTitle?.let { instance.eval(it, instance.root, "title").text() } ?: spec.name
+
 @Composable
 internal fun WidgetScreenPanel(
     spec: WidgetSpec,
     instance: WidgetInstance,
     onDismiss: () -> Unit,
 ) {
-    val title = instance.program.screenTitle?.let { instance.eval(it, instance.root, "title").text() } ?: spec.name
+    val title = screenTitle(spec, instance)
     OverlayPanel(title, onDismiss) {
         WidgetScreen(instance, Modifier.weight(1f).fillMaxWidth())
     }

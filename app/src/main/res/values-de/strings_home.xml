@@ -96,4 +96,7 @@
     <string name="home_temporary_until_done">Bis es fertig ist</string>
     <string name="home_temporary_no_room">%1$s läuft gerade nur vorübergehend, aber auf dieser Seite ist kein Platz frei. Heft es an oder blende es aus; nichts anderes wurde verschoben.</string>
     <string name="home_temporary_cancel">Abbrechen</string>
+    <string name="home_quick_view">kurz ansehen</string>
+    <string name="home_quick_view_full">vollbild öffnen</string>
+    <string name="home_quick_view_close">schließen</string>
 </resources>

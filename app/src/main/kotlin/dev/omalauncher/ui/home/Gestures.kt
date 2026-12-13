@@ -137,7 +137,7 @@ internal fun gestureText(
     context: Context,
     action: GestureAction,
     offered: Boolean,
-    panelName: (String) -> String?,
+    nameOf: (String) -> String?,
 ): String {
     val text =
         when (action) {
@@ -149,14 +149,15 @@ internal fun gestureText(
                     else -> action.text()
                 }
             is GestureAction.Device -> context.getString(systemActionLabel(action.action))
-            is GestureAction.Panel -> panelName(action.file) ?: action.file.removeSuffix(".owl")
+            is GestureAction.Panel -> nameOf(action.file) ?: action.file.removeSuffix(".owl")
+            is GestureAction.QuickView -> context.getString(R.string.gestures_quick_view, nameOf(action.file) ?: action.file.removeSuffix(".owl"))
         }
     return if (action.needsService && !offered) context.getString(R.string.gestures_not_in_build, text) else text
 }
 
 internal fun Runtime.gestureLabel(choice: String) =
     gestureText(gestures.context, GestureAction.of(choice), gestures.systemActionsOffered) { file ->
-        widgets.panels().firstOrNull { it.file.name == file }?.let(::panelName)
+        widgets.specs.firstOrNull { it.file.name == file }?.let(::panelName)
     }
 
 internal fun Runtime.panelName(spec: WidgetSpec) =
@@ -343,6 +344,9 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
         add(GestureChoice(GestureAction.LOCK, stringResource(R.string.gestures_lock), offered))
         for (action in SystemAction.entries) {
             add(GestureChoice(action.wire, stringResource(systemActionLabel(action)), offered))
+        }
+        for (spec in runtime.widgets.specs) {
+            if (runtime.widgets.offersQuickView(spec)) add(GestureChoice(GestureAction.QUICK + spec.file.name, stringResource(R.string.gestures_quick_view, runtime.panelName(spec))))
         }
     }
 }

@@ -99,4 +99,7 @@
     <string name="home_temporary_until_done">Пока не завершится</string>
     <string name="home_temporary_no_room">%1$s показан временно, но на этой странице нет свободного места. Закрепите его или скройте; ничего другого не переместилось.</string>
     <string name="home_temporary_cancel">Отмена</string>
+    <string name="home_quick_view">быстрый просмотр</string>
+    <string name="home_quick_view_full">открыть на весь экран</string>
+    <string name="home_quick_view_close">закрыть</string>
 </resources>

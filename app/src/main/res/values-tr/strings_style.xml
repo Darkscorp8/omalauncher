@@ -184,4 +184,5 @@
     <string name="gestures_build_reason">erişilebilirlik hizmeti gerektirir, bu sürümde yok</string>
     <string name="gestures_not_in_build">%1$s (bu sürümde yok)</string>
     <string name="gestures_gesture_nothing">bu hareket hiçbir şey yapmaz</string>
+    <string name="gestures_quick_view">hızlı görünüm: %1$s</string>
 </resources>

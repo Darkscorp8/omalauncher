@@ -184,4 +184,5 @@
     <string name="gestures_build_reason">braucht die bedienungshilfe, die dieser build nicht hat</string>
     <string name="gestures_not_in_build">%1$s (in diesem build nicht verfügbar)</string>
     <string name="gestures_gesture_nothing">diese geste tut nichts</string>
+    <string name="gestures_quick_view">kurz ansehen: %1$s</string>
 </resources>

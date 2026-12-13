@@ -219,4 +219,5 @@
     <string name="gestures_build_reason">접근성 서비스가 필요하지만 이 빌드에는 없습니다</string>
     <string name="gestures_not_in_build">%1$s (이 빌드에는 없음)</string>
     <string name="gestures_gesture_nothing">이 제스처는 아무 동작도 하지 않습니다</string>
+    <string name="gestures_quick_view">빠른 보기: %1$s</string>
 </resources>

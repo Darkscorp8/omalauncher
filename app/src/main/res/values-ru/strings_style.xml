@@ -188,4 +188,5 @@
     <string name="gestures_build_reason">нужна служба спец. возможностей, которой нет в этой сборке</string>
     <string name="gestures_not_in_build">%1$s (нет в этой сборке)</string>
     <string name="gestures_gesture_nothing">этот жест ничего не делает</string>
+    <string name="gestures_quick_view">быстрый просмотр: %1$s</string>
 </resources>

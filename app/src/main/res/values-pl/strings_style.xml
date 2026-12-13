@@ -225,4 +225,5 @@
     <string name="gestures_build_reason">wymaga usługi ułatwień dostępu, której ta wersja nie ma</string>
     <string name="gestures_not_in_build">%1$s (brak w tej wersji)</string>
     <string name="gestures_gesture_nothing">ten gest nic nie robi</string>
+    <string name="gestures_quick_view">szybki podgląd: %1$s</string>
 </resources>

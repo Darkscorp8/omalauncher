@@ -219,4 +219,5 @@
     <string name="gestures_build_reason">cần dịch vụ trợ năng, bản dựng này không có</string>
     <string name="gestures_not_in_build">%1$s (không có trong bản dựng này)</string>
     <string name="gestures_gesture_nothing">cử chỉ này không làm gì</string>
+    <string name="gestures_quick_view">xem nhanh: %1$s</string>
 </resources>

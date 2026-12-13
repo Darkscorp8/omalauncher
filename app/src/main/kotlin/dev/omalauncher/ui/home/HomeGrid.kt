@@ -268,6 +268,8 @@ internal fun HomeGrid(
     onSelect: (String?) -> Unit,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
+    quick: String?,
+    preview: @Composable (HomeItem) -> Unit,
     onLongPressEmpty: () -> Unit,
     onDoubleTap: (() -> Unit)?,
     feed: @Composable (Int) -> Unit,
@@ -699,7 +701,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
+                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, layout, g, arrange, selected, tile, actions, quick, preview, onNoRoom, feed, invite)
                                 }
                             }
                         }
@@ -791,6 +793,8 @@ private fun TiledPage(
     selected: String?,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
+    quick: String?,
+    preview: @Composable (HomeItem) -> Unit,
     onNoRoom: (HomeItem) -> Unit,
     feed: @Composable (Int) -> Unit,
     invite: @Composable () -> Unit,
@@ -848,6 +852,13 @@ private fun TiledPage(
                         .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() }),
                     selected == item.key || arrange.swapWith == item.key,
                 )
+            }
+            if (item.key == quick) {
+                Box(
+                    Modifier
+                        .offset { IntOffset(rect.left, rect.top) }
+                        .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() }),
+                ) { preview(item) }
             }
         }
         for (item in spots.filter { it.second == null }.map { it.first }) {

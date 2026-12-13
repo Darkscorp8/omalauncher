@@ -201,7 +201,7 @@ internal fun HomeScreen(
     LaunchedEffect(pager.currentPage, slots, engine.loaded) {
         if (!engine.loaded) return@LaunchedEffect
         if (slots != listed[0]) {
-            if (listed[0].isEmpty()) engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
+            if (listed[0].isEmpty()) engine.showPage(slots.getOrNull(pager.currentPage)?.first() ?: 1)
             listed[0] = slots
             val i = slotOf(engine.activePage)
             if (showPage == null && i >= 0 && i != pager.currentPage) {
@@ -209,7 +209,7 @@ internal fun HomeScreen(
                 return@LaunchedEffect
             }
         }
-        engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
+        engine.showPage(slots.getOrNull(pager.currentPage)?.first() ?: 1)
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
         state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }
@@ -429,6 +429,19 @@ internal fun HomeScreen(
                                 state.sharing = spec
                             }
                         }
+                        if (spec != null && spec.program?.screen != null && engine.instance(spec) != null) {
+                            if (engine.canQuickView(spec)) {
+                                EditAction(stringResource(R.string.home_quick_view)) {
+                                    state.editing = null
+                                    engine.showQuickView(spec)
+                                }
+                            } else {
+                                EditAction(stringResource(R.string.home_quick_view_full)) {
+                                    state.editing = null
+                                    engine.openScreen = spec.file.name
+                                }
+                            }
+                        }
                         if (spec != null && engine.isShownTemporary(spec)) {
                             EditAction(stringResource(R.string.home_temporary_pin)) {
                                 state.editing = null
@@ -459,6 +472,12 @@ internal fun HomeScreen(
                 } }
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.
+            quick = engine.quickView,
+            preview = { item ->
+                (item as? WidgetItem)?.spec?.let { spec ->
+                    engine.instance(spec)?.let { QuickViewPopup(spec, it, onClose = engine::closeQuickView, onExpand = engine::expandQuickView) }
+                }
+            },
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
             room = if (LauncherStyle.recentApps && side == null) stripRoom(runtime, vertical = false) else 0.dp,
             turned = turned,

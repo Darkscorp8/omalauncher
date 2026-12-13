@@ -121,4 +121,7 @@
     <string name="home_temporary_until_done">Đến khi xong</string>
     <string name="home_temporary_no_room">%1$s đang hiện tạm thời, nhưng trang này không còn chỗ trống. Ghim hoặc bỏ qua; không có gì khác bị di chuyển.</string>
     <string name="home_temporary_cancel">Hủy</string>
+    <string name="home_quick_view">xem nhanh</string>
+    <string name="home_quick_view_full">mở toàn màn hình</string>
+    <string name="home_quick_view_close">đóng</string>
 </resources>

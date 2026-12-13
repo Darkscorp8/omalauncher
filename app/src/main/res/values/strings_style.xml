@@ -224,4 +224,5 @@
     <string name="gestures_build_reason">needs an accessibility service, which this build doesn\'t have</string>
     <string name="gestures_not_in_build">%1$s (not in this build)</string>
     <string name="gestures_gesture_nothing">this gesture does nothing</string>
+    <string name="gestures_quick_view">quick view: %1$s</string>
 </resources>

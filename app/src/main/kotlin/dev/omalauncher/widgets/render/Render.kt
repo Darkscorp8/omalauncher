@@ -179,7 +179,9 @@ fun WidgetContent(
     val program = inst.program
     SideEffect { inst.setTile(cells?.first, cells?.second, null, null) }
     val density = LocalDensity.current.density
-    if (program.animated) FrameClock(inst, LocalHomeCovered.current)
+    val homeCovered = LocalHomeCovered.current
+    val covered = remember(inst, homeCovered) { { homeCovered() || inst.screenShowing } }
+    if (program.animated) FrameClock(inst, covered)
     val bg = program.background
     OwnDirection(program.rtl) {
         Column(
@@ -247,7 +249,13 @@ fun WidgetScreen(
     inst: WidgetInstance,
     modifier: Modifier = Modifier,
     hidden: () -> Boolean = { false },
-) = CompositionLocalProvider(LocalScreenHidden provides hidden) { ScreenNodes(inst, modifier, Modifier.fillMaxSize(), ripple = true) }
+) {
+    DisposableEffect(inst) {
+        inst.screenMounted(true)
+        onDispose { inst.screenMounted(false) }
+    }
+    CompositionLocalProvider(LocalScreenHidden provides hidden) { ScreenNodes(inst, modifier, Modifier.fillMaxSize(), ripple = true) }
+}
 
 @Composable
 fun WidgetKeybar(

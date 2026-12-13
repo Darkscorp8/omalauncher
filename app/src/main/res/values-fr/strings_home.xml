@@ -97,4 +97,7 @@
     <string name="home_temporary_until_done">Jusqu\'à la fin</string>
     <string name="home_temporary_no_room">%1$s est affiché temporairement, mais cette page n\'a pas de place libre. Épingle-le ou ignore-le ; rien d\'autre n\'a bougé.</string>
     <string name="home_temporary_cancel">Annuler</string>
+    <string name="home_quick_view">aperçu rapide</string>
+    <string name="home_quick_view_full">ouvrir en plein écran</string>
+    <string name="home_quick_view_close">fermer</string>
 </resources>

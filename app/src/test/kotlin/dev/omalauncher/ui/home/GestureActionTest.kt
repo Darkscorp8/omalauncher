@@ -14,6 +14,13 @@ class GestureActionTest {
         }
     }
 
+    @Test fun aQuickViewNamesAWidgetFileAndNeedsNoService() {
+        assertEquals(GestureAction.QuickView("weather.owl"), GestureAction.of("quick:weather.owl"))
+        assertEquals("quick:weather.owl", GestureAction.of("quick:weather.owl").text())
+        assertFalse(GestureAction.of("quick:weather.owl").needsService)
+        assertEquals(GestureAction.None, GestureAction.of("quick:"))
+    }
+
     @Test fun aLauncherWordThisBuildDoesNotKnowDoesNothing() {
         assertEquals(GestureAction.None, GestureAction.of("launcher:nope"))
         assertEquals(GestureAction.None, GestureAction.of("launcher:page:x"))

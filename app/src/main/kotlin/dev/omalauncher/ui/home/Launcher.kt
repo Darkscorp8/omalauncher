@@ -130,6 +130,7 @@ private fun DesktopScreen(
             state.sharing != null -> state.sharing = null
             state.reviewing != null -> state.reviewing = null
             state.choosingTemporary != null -> state.choosingTemporary = null
+            runtime.widgets.quickView != null -> runtime.widgets.closeQuickView()
             runtime.widgets.openScreen != null -> runtime.widgets.openScreen = null
             state.pulled != null -> state.closePull()
             else -> state.close()
