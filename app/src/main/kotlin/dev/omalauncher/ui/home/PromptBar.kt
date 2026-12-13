@@ -131,7 +131,7 @@ internal fun PromptBar(
     fun send(prompt: String) {
         val p = prompt.trim()
         if (p.isEmpty()) return
-        if (!linux) return offerLinux()
+        if (!linux) return runtime.whenLinux({ send(p) }, unavailable = ::offerLinux)
         val target = runtime.agents.default
         if (target == null) {
             state.query = p

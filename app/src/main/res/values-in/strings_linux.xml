@@ -233,4 +233,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, %2$.1f ms per bingkai</string>
+    <string name="linux_on_demand_title">mulai saat dibutuhkan</string>
+    <string name="linux_on_demand_on">aktif · linux dimulai saat terminal, agen, prompt atau widget membutuhkannya</string>
+    <string name="linux_on_demand_off">nonaktif · linux dimulai bersama launcher</string>
 </resources>

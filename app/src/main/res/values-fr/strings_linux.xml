@@ -242,4 +242,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, %2$.1f ms par image</string>
+    <string name="linux_on_demand_title">démarrer à la demande</string>
+    <string name="linux_on_demand_on">activé · linux démarre quand un terminal, un agent, une invite ou un widget en a besoin</string>
+    <string name="linux_on_demand_off">désactivé · linux démarre avec le lanceur</string>
 </resources>

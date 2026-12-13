@@ -455,11 +455,7 @@ fun HomeScreen(
                     agent,
                     onBrowse = { state.show(SettingsPage.FaceStore) },
                 ) {
-                    if (linuxState == LinuxPhase.Installed) {
-                        state.withAgent(runtime, "New face") { newOwlCommand(it, OwlKind.Face, page) }
-                    } else {
-                        state.show(SettingsPage.Linux)
-                    }
+                    runtime.whenLinux({ state.withAgent(runtime, "New face") { newOwlCommand(it, OwlKind.Face, page) } }, unavailable = { state.show(SettingsPage.Linux) })
                 }
                 }
             },
@@ -472,11 +468,7 @@ fun HomeScreen(
                     agent,
                     onBrowse = { state.show(SettingsPage.Store) },
                 ) {
-                    if (linuxState == LinuxPhase.Installed) {
-                        state.withAgent(runtime, "New widget") { newOwlCommand(it, OwlKind.Widget) }
-                    } else {
-                        state.show(SettingsPage.Linux)
-                    }
+                    runtime.whenLinux({ state.withAgent(runtime, "New widget") { newOwlCommand(it, OwlKind.Widget) } }, unavailable = { state.show(SettingsPage.Linux) })
                 }
                 }
             },
@@ -659,7 +651,7 @@ private fun HomeTile(
                 install = engine.installs[item.spec.file.name],
                 onInstall = { engine.installDependencies(item.spec) },
                 waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
-                onInstallLinux = { state.show(SettingsPage.Linux) },
+                onInstallLinux = { if (linuxState == LinuxPhase.Stopped && !runtime.linuxStopped) runtime.startOnDemand() else state.show(SettingsPage.Linux) },
                 onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
             )
         }
@@ -703,10 +695,25 @@ fun linuxPhase(runtime: Runtime): LinuxPhase {
     val bootstrap = runtime.bootstrap
     val phases = remember(bootstrap) { bootstrap.state.phases() }
     val initial = remember(bootstrap) { linuxPhase(bootstrap.state.value) }
-    return phases.collectAsState(initial).value.stopped(runtime.linuxStopped)
+    return phases.collectAsState(initial).value.started(
+        stopped = runtime.linuxStopped,
+        running = runtime.linuxRunning,
+        starting = runtime.linuxStarting,
+    )
 }
 
-internal fun LinuxPhase.stopped(stopped: Boolean) = if (stopped && this == LinuxPhase.Installed) LinuxPhase.Stopped else this
+internal fun LinuxPhase.started(
+    stopped: Boolean,
+    running: Boolean,
+    starting: Boolean,
+): LinuxPhase =
+    when {
+        this != LinuxPhase.Installed -> this
+        stopped -> LinuxPhase.Stopped
+        running -> LinuxPhase.Installed
+        starting -> LinuxPhase.Checking
+        else -> LinuxPhase.Stopped
+    }
 
 internal fun Flow<LinuxState>.phases(): Flow<LinuxPhase> = map(::linuxPhase).distinctUntilChanged()
 

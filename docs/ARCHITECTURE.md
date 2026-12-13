@@ -235,6 +235,34 @@ refuses to start another until it's started again. The `linux_stopped`
 preference keeps it stopped across restarts; meanwhile the Wayland server and
 the bridges stay up, and whatever needs Linux opens its settings.
 
+## Startup and refresh
+
+With Linux on demand (`startup.json`, `StartupSettings`, a backup section),
+an installed Linux is not started at launch. The first thing that needs it
+starts it once: `Runtime.whenLinux` queues the request in `LinuxRequests`, and
+the queue runs when Linux is ready. A request is dropped on an explicit stop,
+a failed start or a removal, and never persisted. Without the setting, Linux
+starts at launch as before.
+
+The app list reacts to package callbacks per package and user, after a
+150 ms settle (`AndroidAppCatalog.packageChanged`). Only those packages are
+listed again, and their icons and pinned shortcuts with them. A generation
+counter drops listings that finish after a newer change. Profile, locale,
+icon pack and events that name no package still reload everything. Icons are
+held to a byte budget (`IconBudget`, 24 MiB): the least recently drawn go
+first, and pinned and recent apps stay. A memory trim empties the icons
+except those, and a trimmed icon loads again when it is read.
+
+A widget pass reads each `.owl` file once: classification and compile share
+that read (`SourceReads`). A file over 1 MiB is read on each use.
+
+`MainActivity` sweeps for stale window tasks on resume and whenever an app
+window closes (`WindowManager.windowLost`). Overlapping requests are
+coalesced (`system/Coalesced`): a request during a sweep runs one more sweep
+after it, so a sweep never acts on a listing older than its request.
+
+No timings or memory figures are recorded here: they need a device trace.
+
 ## Speech
 
 `voice/Speech.kt` turns speech into text for Voice, the prompt bar and

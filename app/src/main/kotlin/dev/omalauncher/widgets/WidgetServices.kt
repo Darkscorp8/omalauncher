@@ -301,7 +301,7 @@ class WidgetServices(
                 else -> null
             } ?: return null
         val key = androidAppKey(app.component, app.profile)
-        return if (LauncherStyle.monochromeIcons) apps.masks[key] else apps.icons[key]
+        return apps.icon(key, LauncherStyle.monochromeIcons)
     }
 
     override fun launcherIcon(key: String) =

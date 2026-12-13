@@ -232,4 +232,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps、1フレーム %2$.1f ms</string>
+    <string name="linux_on_demand_title">必要なときに起動</string>
+    <string name="linux_on_demand_on">オン · ターミナル、エージェント、プロンプト、ウィジェットが必要としたときに Linux を起動</string>
+    <string name="linux_on_demand_off">オフ · Linux はランチャーと一緒に起動</string>
 </resources>

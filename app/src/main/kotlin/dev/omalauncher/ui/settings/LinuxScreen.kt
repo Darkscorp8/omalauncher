@@ -132,6 +132,8 @@ private fun Installed(runtime: Runtime) {
     }
     Spacer(Modifier.height(8.dp))
     RunningRow(runtime)
+    Spacer(Modifier.height(8.dp))
+    StartupRow(runtime)
     val gpuKind = runtime.gpu.driverKind
     if (gpuKind != null && !runtime.linuxStopped) {
         Spacer(Modifier.height(8.dp))
@@ -248,6 +250,27 @@ private fun GpuRow(
             }
         }
         JobLog(state)
+    }
+}
+
+@Composable
+private fun StartupRow(runtime: Runtime) {
+    val startup = runtime.startup
+    val on = startup.linuxOnDemand
+    Row(Modifier.card(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            BasicText(stringResource(R.string.linux_on_demand_title), style = Mono.copy(fontSize = TextSize.Item))
+            BasicText(
+                stringResource(if (on) R.string.linux_on_demand_on else R.string.linux_on_demand_off),
+                style = Mono.copy(color = if (on) Palette.green else Palette.muted, fontSize = TextSize.Small),
+            )
+        }
+        val passed = Modifier.takesPassedKeys().passesKeys()
+        if (on) {
+            BracketAction(stringResource(R.string.linux_gpu_turn_off), Palette.red, passed) { startup.saveLinuxOnDemand(false) }
+        } else {
+            BracketAction(stringResource(R.string.linux_gpu_turn_on), Palette.accent, passed) { startup.saveLinuxOnDemand(true) }
+        }
     }
 }
 

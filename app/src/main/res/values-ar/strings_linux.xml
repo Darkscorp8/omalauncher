@@ -312,4 +312,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps · %2$.1f ms لكل إطار</string>
+    <string name="linux_on_demand_title">البدء عند الحاجة</string>
+    <string name="linux_on_demand_on">مفعّل · يبدأ Linux عندما يحتاجه طرفية أو وكيل أو طلب أو أداة</string>
+    <string name="linux_on_demand_off">متوقف · يبدأ Linux مع المشغّل</string>
 </resources>

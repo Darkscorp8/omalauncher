@@ -287,4 +287,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, 프레임당 %2$.1f ms</string>
+    <string name="linux_on_demand_title">필요할 때 시작</string>
+    <string name="linux_on_demand_on">켬 · 터미널, 에이전트, 프롬프트, 위젯이 필요할 때 Linux 시작</string>
+    <string name="linux_on_demand_off">끔 · Linux는 런처와 함께 시작</string>
 </resources>

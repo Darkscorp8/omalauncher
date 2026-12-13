@@ -233,4 +233,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps，每帧 %2$.1f ms</string>
+    <string name="linux_on_demand_title">需要时启动</string>
+    <string name="linux_on_demand_on">开启 · 终端、代理、提示或小组件需要时启动 Linux</string>
+    <string name="linux_on_demand_off">关闭 · Linux 随启动器一起启动</string>
 </resources>

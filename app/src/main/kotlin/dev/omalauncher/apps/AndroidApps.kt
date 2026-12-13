@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
@@ -16,6 +17,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
@@ -30,6 +33,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.PathParser
@@ -39,6 +43,7 @@ import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.iconMask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -110,6 +115,16 @@ fun androidShortcutKey(
     ref: ShortcutRef,
     profile: Long?,
 ) = "${ref.packageName}/#${profile ?: ""}#${ref.id}"
+
+private data class PackageUser(
+    val packageName: String,
+    val user: UserHandle,
+)
+
+private const val PACKAGE_SETTLE_MS = 150L
+private const val ICON_BUDGET_BYTES = 24L * 1024 * 1024
+
+private val appOrder = compareBy<AndroidApp>({ it.label.lowercase() }, { it.profile != null })
 
 /** Looking up a label is a binder call. */
 class AppLabels(
@@ -230,19 +245,29 @@ class AndroidAppCatalog(
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
 
+    private val pendingPackages = LinkedHashSet<PackageUser>()
+
+    private var settling: Job? = null
+
+    private var generation = 0
+
+    private val iconBudget = IconBudget()
+
+    private val iconsAsked = HashSet<String>()
+
     fun start() {
         started = true
         launcherApps.registerCallback(
             object : LauncherApps.Callback() {
-                override fun onPackageAdded(packageName: String, user: UserHandle) = reload(evict = packageName)
+                override fun onPackageAdded(packageName: String, user: UserHandle) = packageChanged(packageName, user)
 
-                override fun onPackageRemoved(packageName: String, user: UserHandle) = reload(evict = packageName)
+                override fun onPackageRemoved(packageName: String, user: UserHandle) = packageChanged(packageName, user)
 
-                override fun onPackageChanged(packageName: String, user: UserHandle) = reload(evict = packageName)
+                override fun onPackageChanged(packageName: String, user: UserHandle) = packageChanged(packageName, user)
 
-                override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+                override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = packageNames.forEach { packageChanged(it, user) }
 
-                override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+                override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = packageNames.forEach { packageChanged(it, user) }
 
                 // Apps change their other shortcuts (a chat app's recent chats) often.
                 override fun onShortcutsChanged(
@@ -270,8 +295,112 @@ class AndroidAppCatalog(
                 }
             }
         context.registerNotExported(changed) { reload() }
+        context.registerComponentCallbacks(
+            object : ComponentCallbacks2 {
+                override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+                override fun onTrimMemory(level: Int) {
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) trimIcons(limit = 0)
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onLowMemory() = trimIcons(limit = 0)
+            },
+        )
         reload()
     }
+
+    private fun packageChanged(
+        packageName: String,
+        user: UserHandle,
+    ) {
+        pendingPackages += PackageUser(packageName, user)
+        settling?.cancel()
+        settling = scope.launch {
+            delay(PACKAGE_SETTLE_MS)
+            flushPackages()
+        }
+    }
+
+    private fun flushPackages() {
+        val batch = pendingPackages.toList()
+        pendingPackages.clear()
+        if (batch.isEmpty()) return
+        if (batch.any { it.packageName == iconPack }) {
+            packRead = null
+            return reload()
+        }
+        if (loading?.isActive == true) return reload()
+        val gen = ++generation
+        loading = scope.launch { refreshPackages(batch, gen) }
+    }
+
+    private suspend fun refreshPackages(
+        batch: List<PackageUser>,
+        gen: Int,
+    ) {
+        val me = Process.myUserHandle()
+        val dpi = context.resources.displayMetrics.densityDpi
+        val listings =
+            withContext(Dispatchers.IO) {
+                val canList = canListShortcuts()
+                batch.map { (packageName, user) ->
+                    val profile = if (user == me) null else userManager.getSerialNumberForUser(user)
+                    val clone = profile != null && isClone(user)
+                    val paused = profile != null && userManager.isQuietModeEnabled(user)
+                    val activities =
+                        runCatching { launcherApps.getActivityList(packageName, user) }
+                            .onFailure { Log.w(TAG, "cannot list the apps of $packageName in $user", it) }
+                            .getOrNull()
+                            ?.filter { it.componentName.packageName != context.packageName }
+                            ?.map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
+                    val shortcuts = if (canList && !paused) pinnedShortcuts(user, profile, clone, packageName) else null
+                    Listing(PackageUser(packageName, user), activities, shortcuts)
+                }
+            }
+        if (gen != generation) return
+        val replacedApps = listings.filter { it.activities != null }
+        val replacedShortcuts = listings.filter { it.shortcuts != null }
+        val staleKeys =
+            apps.filter { app -> replacedApps.any { it.target == PackageUser(app.component.packageName, app.user) } }.map { it.key } +
+                shortcuts.filter { s -> replacedShortcuts.any { it.target == PackageUser(s.ref.packageName, s.user) } }.map { it.key }
+        icons.keys.removeAll(staleKeys.toSet())
+        masks.keys.removeAll(staleKeys.toSet())
+        staleKeys.forEach { iconBudget.remove(it); drawnWith.remove(it) }
+        val nextApps =
+            apps.filterNot { app -> replacedApps.any { it.target == PackageUser(app.component.packageName, app.user) } } +
+                replacedApps.flatMap { listing -> listing.activities.orEmpty().map { it.second } }
+        val sortedApps = nextApps.sortedWith(appOrder)
+        if (sortedApps != apps.toList()) {
+            apps.clear()
+            apps += sortedApps
+        }
+        val nextShortcuts =
+            (shortcuts.filterNot { s -> replacedShortcuts.any { it.target == PackageUser(s.ref.packageName, s.user) } } +
+                replacedShortcuts.flatMap { listing -> listing.shortcuts.orEmpty().map { it.second } }).sortedWith(shortcutOrder)
+        if (nextShortcuts != shortcuts.toList()) {
+            shortcuts.clear()
+            shortcuts += nextShortcuts
+        }
+        val wanted = iconPack
+        val drawing = pack
+        for (listing in replacedApps) {
+            for ((info, app) in listing.activities.orEmpty()) {
+                scope.loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { drawing?.drawable(app.component, dpi) ?: info.getIcon(0) }
+            }
+        }
+        for (listing in replacedShortcuts) {
+            for ((info, shortcut) in listing.shortcuts.orEmpty()) {
+                scope.loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, dpi) }
+            }
+        }
+    }
+
+    private class Listing(
+        val target: PackageUser,
+        val activities: List<Pair<LauncherActivityInfo, AndroidApp>>?,
+        val shortcuts: List<Pair<ShortcutInfo, AndroidShortcut>>?,
+    )
 
     /** The system may ask for the work PIN before it turns work apps back on. */
     fun open(app: AndroidApp) = open(app.component, app.user)
@@ -455,16 +584,14 @@ class AndroidAppCatalog(
         }.onFailure { Log.w(TAG, "cannot uninstall ${app.component}", it) }
     }
 
-    private fun reload(evict: String? = null) {
+    private fun reload() {
         loading?.cancel()
+        pendingPackages.clear()
+        val gen = ++generation
         loading =
             scope.launch {
-                if (evict != null) {
-                    icons.keys.removeAll { it.startsWith("$evict/") }
-                    masks.keys.removeAll { it.startsWith("$evict/") }
-                }
                 val wanted = iconPack
-                if (wanted != packRead || (wanted != null && evict == wanted)) {
+                if (wanted != packRead) {
                     pack = wanted?.let { withContext(Dispatchers.IO) { IconPack.load(context, it) } }
                     packRead = wanted
                     drawnWith.clear()
@@ -532,12 +659,12 @@ class AndroidAppCatalog(
                 val first = iconsFirst()
                 for ((info, app) in infos.sortedBy { it.second.key !in first }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: info.getIcon(0) }
+                        loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: info.getIcon(0) }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
                 for ((info, shortcut) in made) {
-                    if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+                    if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
                 }
             }
     }
@@ -562,7 +689,7 @@ class AndroidAppCatalog(
             val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
             icons.keys.removeAll(gone)
             masks.keys.removeAll(gone)
-            for ((info, shortcut) in made) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+            for ((info, shortcut) in made) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, generation) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
         }
     }
 
@@ -584,14 +711,66 @@ class AndroidAppCatalog(
         key: String,
         profile: Long?,
         clone: Boolean,
+        gen: Int,
         drawn: () -> Unit = {},
         drawable: () -> Drawable?,
     ) = launch {
         val rendered = withContext(iconDispatcher) { runCatching { drawable()?.let { render(it, profile, clone) } }.getOrNull() }
+        if (gen != generation) {
+            iconsAsked.remove(key)
+            return@launch
+        }
         if (rendered != null) {
             icons[key] = rendered.first
             masks[key] = rendered.second
+            iconBudget.touch(key, rendered.first.asAndroidBitmap().allocationByteCount.toLong() + rendered.second.asAndroidBitmap().allocationByteCount)
+            iconsAsked.remove(key)
             drawn()
+            trimIcons(ICON_BUDGET_BYTES)
+        }
+    }
+
+    fun icon(
+        key: String,
+        mono: Boolean,
+    ): ImageBitmap? {
+        val drawn = if (mono) masks[key] else icons[key]
+        if (drawn == null && iconsAsked.add(key)) reloadIcon(key)
+        return drawn
+    }
+
+    private fun reloadIcon(key: String) {
+        val app = byKey[key]
+        val shortcut = shortcuts.firstOrNull { it.key == key }
+        val gen = generation
+        val dpi = context.resources.displayMetrics.densityDpi
+        val drawing = pack
+        when {
+            app != null ->
+                scope.loadIcon(key, app.profile, app.clone, gen) { drawing?.drawable(app.component, dpi) ?: activityInfo(app)?.getIcon(dpi) }
+            shortcut != null ->
+                scope.loadIcon(key, shortcut.profile, shortcut.clone, gen) { pinnedInfo(shortcut)?.let { launcherApps.getShortcutIconDrawable(it, dpi) } }
+        }
+    }
+
+    private fun activityInfo(app: AndroidApp): LauncherActivityInfo? =
+        runCatching { launcherApps.getActivityList(app.component.packageName, app.user).firstOrNull { it.componentName == app.component } }.getOrNull()
+
+    private fun pinnedInfo(shortcut: AndroidShortcut): ShortcutInfo? =
+        runCatching {
+            launcherApps.getShortcuts(ShortcutQuery().setPackage(shortcut.ref.packageName).setQueryFlags(ShortcutQuery.FLAG_MATCH_PINNED), shortcut.user)
+                .orEmpty()
+                .firstOrNull { it.id == shortcut.ref.id }
+        }.getOrNull()
+
+    fun trimIcons(limit: Long) {
+        val keep = iconsFirst() + shortcuts.mapTo(HashSet()) { it.key }
+        for (key in iconBudget.evictions(limit, keep)) {
+            icons.remove(key)
+            masks.remove(key)
+            drawnWith.remove(key)
+            iconBudget.remove(key)
+            iconsAsked.remove(key)
         }
     }
 

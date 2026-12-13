@@ -46,12 +46,14 @@ import dev.omalauncher.ui.home.PromptRequest
 import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.Coalesced
 
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
     private val state = LauncherState()
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
+    private val staleTasks = Coalesced(lifecycleScope) { removeStaleWindowTasks() }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -67,6 +69,7 @@ class MainActivity : ComponentActivity() {
         }
         applySystemBars(this, Palette.isLight)
         runtime.start()
+        runtime.wm.windowLost = staleTasks::request
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
@@ -123,26 +126,24 @@ class MainActivity : ComponentActivity() {
         runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
-        removeStaleWindowTasks()
+        staleTasks.request()
         // Android shows pinned shortcuts only to the default home app.
         runtime.androidApps.checkShortcutAccess()
         lifecycleScope.launch { runtime.themes.refreshLiveWallpaper() }
     }
 
     /** Android's task list goes through the system for each task, a few ms each. */
-    private fun removeStaleWindowTasks() {
-        lifecycleScope.launch {
-            val windows =
-                withContext(Dispatchers.IO) {
-                    getSystemService(ActivityManager::class.java).appTasks.mapNotNull { task ->
-                        val data = runCatching { task.taskInfo?.baseIntent?.data }.getOrNull() ?: return@mapNotNull null
-                        if (data.scheme == "omarchy" && data.host == "window") task to data.lastPathSegment else null
-                    }
+    private suspend fun removeStaleWindowTasks() {
+        val windows =
+            withContext(Dispatchers.IO) {
+                getSystemService(ActivityManager::class.java).appTasks.mapNotNull { task ->
+                    val data = runCatching { task.taskInfo?.baseIntent?.data }.getOrNull() ?: return@mapNotNull null
+                    if (data.scheme == "omarchy" && data.host == "window") task to data.lastPathSegment else null
                 }
-            val stale = windows.filter { (_, handle) -> runtime.wm.windowByHandle(handle) == null }.map { it.first }
-            // Android throws on finishing a task that's already gone.
-            if (stale.isNotEmpty()) withContext(Dispatchers.IO) { stale.forEach { runCatching { it.finishAndRemoveTask() } } }
-        }
+            }
+        val stale = windows.filter { (_, handle) -> runtime.wm.windowByHandle(handle) == null }.map { it.first }
+        // Android throws on finishing a task that's already gone.
+        if (stale.isNotEmpty()) withContext(Dispatchers.IO) { stale.forEach { runCatching { it.finishAndRemoveTask() } } }
     }
 
     private var away = false

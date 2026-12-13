@@ -292,4 +292,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps، %2$.1f ms برای هر فریم</string>
+    <string name="linux_on_demand_title">شروع هنگام نیاز</string>
+    <string name="linux_on_demand_on">روشن · لینوکس وقتی ترمینال، عامل، درخواست یا ویجتی به آن نیاز داشته باشد شروع می‌شود</string>
+    <string name="linux_on_demand_off">خاموش · لینوکس همراه با لانچر شروع می‌شود</string>
 </resources>

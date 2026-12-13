@@ -75,6 +75,7 @@ object BackupSections {
             Section("prefs-links", Kind.SENSITIVE, Area.LINKS, "prefs/link"),
             Section("prefs-calls", Kind.DEVICE_BOUND, Area.CALLS, "prefs/calls"),
             Section("prefs-permissions", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/permissions_refused"),
+            Section("startup", Kind.INCLUDE, Area.SETTINGS, "startup.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
         )
 

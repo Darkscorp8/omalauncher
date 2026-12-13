@@ -24,9 +24,16 @@ class LinuxPhaseTest {
     }
 
     @Test fun onlyAnInstalledLinuxIsStopped() {
-        assertEquals(LinuxPhase.Stopped, LinuxPhase.Installed.stopped(true))
-        assertEquals(LinuxPhase.Installed, LinuxPhase.Installed.stopped(false))
-        for (phase in listOf(LinuxPhase.Checking, LinuxPhase.Installing, LinuxPhase.Absent)) assertEquals(phase, phase.stopped(true))
+        assertEquals(LinuxPhase.Stopped, LinuxPhase.Installed.started(stopped = true, running = false, starting = false))
+        assertEquals(LinuxPhase.Installed, LinuxPhase.Installed.started(stopped = false, running = true, starting = false))
+        for (phase in listOf(LinuxPhase.Checking, LinuxPhase.Installing, LinuxPhase.Absent)) {
+            assertEquals(phase, phase.started(stopped = true, running = false, starting = false))
+        }
+    }
+
+    @Test fun anIdleOnDemandLinuxIsStoppedAndAStartingOneIsChecking() {
+        assertEquals(LinuxPhase.Stopped, LinuxPhase.Installed.started(stopped = false, running = false, starting = false))
+        assertEquals(LinuxPhase.Checking, LinuxPhase.Installed.started(stopped = false, running = false, starting = true))
     }
 
     @Test fun failedRemovingAndNotInstalledAreAllAbsent() {

@@ -237,4 +237,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, kare başına %2$.1f ms</string>
+    <string name="linux_on_demand_title">gerektiğinde başlat</string>
+    <string name="linux_on_demand_on">açık · linux, bir terminal, ajan, istem veya widget ihtiyaç duyduğunda başlar</string>
+    <string name="linux_on_demand_off">kapalı · linux, başlatıcıyla birlikte başlar</string>
 </resources>

@@ -32,6 +32,7 @@ import dev.omalauncher.linux.TERMINAL_COMMAND
 import dev.omalauncher.linux.VOICE_COMMAND
 import dev.omalauncher.linux.Gpu
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.linux.LinuxRequests
 import dev.omalauncher.linux.LinuxDns
 import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.linux.OpenBridge
@@ -41,6 +42,7 @@ import dev.omalauncher.linux.DeviceSync
 import dev.omalauncher.linux.Pacman
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.SessionBus
+import dev.omalauncher.linux.StartupSettings
 import dev.omalauncher.linux.SystemUpdates
 import dev.omalauncher.linux.LauncherFont
 import dev.omalauncher.linux.TerminalFont
@@ -221,7 +223,14 @@ class Runtime(
 
     val linuxRunning get() = linux
 
+    var linuxStarting by mutableStateOf(false)
+        private set
+
     private var linuxJob: Job? = null
+
+    val startup = StartupSettings(File(context.filesDir, "startup.json"))
+
+    private val linuxRequests = LinuxRequests()
 
     var linuxStopped by mutableStateOf(prefs.getBoolean(LINUX_STOPPED, false))
         private set
@@ -310,14 +319,14 @@ class Runtime(
                 launcherFiles.sync()
                 agents.load()
             }
-            if (bootstrap.wanted) scope.launch { linuxApps.refresh() } else linuxApps.listed = true
             widgets.start()
             themes.load()
             style.start()
+            if (bootstrap.wanted) scope.launch { linuxApps.refresh() } else linuxApps.listed = true
             if (launcherReady) scope.launch { themes.ensureRelease() }
             when {
                 !bootstrap.wanted -> bootstrap.run()
-                linuxStopped && bootstrap.installedWhileStopped() -> Unit
+                (linuxStopped || startup.linuxOnDemand) && bootstrap.installedWithoutStart() -> Unit
                 else -> {
                     if (linuxStopped) {
                         saveStopped(false)
@@ -359,19 +368,50 @@ class Runtime(
 
     private suspend fun withService(work: suspend () -> Unit) {
         setService(true)
-        withContext(Dispatchers.IO) {
-            if (!prepared) {
-                proot.prepare()
-                prepared = true
+        linuxStarting = true
+        try {
+            withContext(Dispatchers.IO) {
+                if (!prepared) {
+                    proot.prepare()
+                    prepared = true
+                }
+            }
+            work()
+            if (bootstrap.isInstalled) {
+                onLinuxReady()
+            } else {
+                setService(false)
+                linuxRequests.drop()
+            }
+        } finally {
+            linuxStarting = false
+        }
+    }
+
+    fun startOnDemand() {
+        if (linux || linuxStopped || !bootstrap.isInstalled) return
+        runLinux { bootstrap.run() }
+    }
+
+    fun whenLinux(
+        run: () -> Unit,
+        unavailable: () -> Unit = { openSettings(SettingsPage.Linux) },
+        dropped: () -> Unit = {},
+    ) {
+        when {
+            linux -> run()
+            linuxStopped || !bootstrap.isInstalled -> unavailable()
+            else -> {
+                linuxRequests.add(LinuxRequests.Request(run, dropped))
+                startOnDemand()
             }
         }
-        work()
-        if (bootstrap.isInstalled) onLinuxReady() else setService(false)
     }
 
     fun stopLinux() {
         if (linuxStopped || !bootstrap.isInstalled) return
         saveStopped(true)
+        linuxRequests.drop()
         val before = linuxJob
         linuxJob =
             scope.launch {
@@ -482,6 +522,7 @@ class Runtime(
             updates.check()
         }
         scope.launch { gpu.recheck() }
+        linuxRequests.ready()
     }
 
     fun setGpu(on: Boolean) {
@@ -555,7 +596,7 @@ class Runtime(
         shortcut: Shortcut,
         mono: Boolean,
     ): ImageBitmap? {
-        androidKeyOf(shortcut)?.let { return if (mono) androidApps.masks[it] else androidApps.icons[it] }
+        androidKeyOf(shortcut)?.let { return androidApps.icon(it, mono) }
         shortcut.owl?.let { file -> return widgets.specs.app(file)?.let { owlIcon(it, mono) } }
         val id = shortcut.linux?.id ?: return null
         return if (mono) linuxApps.masks[id] else linuxApps.icons[id]
@@ -635,10 +676,7 @@ class Runtime(
         name: String,
         agent: Agent? = null,
     ) {
-        if (!linux) {
-            openSettings(SettingsPage.Linux)
-            return
-        }
+        if (!linux) return whenLinux({ terminal(command, name, agent) })
         if (builtInTerminal) {
             val runs = agent ?: AGENTS.firstOrNull { it.name == name }
             val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command))
@@ -745,9 +783,14 @@ class Runtime(
         onExit: () -> Unit,
     ) {
         if (!linux) {
-            openSettings(SettingsPage.Linux)
-            onExit()
-            return
+            return whenLinux(
+                run = { start(command, keepChildren, onExit) },
+                unavailable = {
+                    openSettings(SettingsPage.Linux)
+                    onExit()
+                },
+                dropped = onExit,
+            )
         }
         val name = LogText.command(command)
         Log.i(TAG, "launch: $name")

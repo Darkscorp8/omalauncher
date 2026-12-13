@@ -99,7 +99,7 @@ fun HomeMenu(
                     for ((title, label, command) in kinds) {
                         BracketAction(stringResource(title), Palette.accent) {
                             state.homeMenuOpen = false
-                            if (linux) state.withAgent(runtime, "New $label", command) else state.show(SettingsPage.Linux)
+                            runtime.whenLinux({ state.withAgent(runtime, "New $label", command) }, unavailable = { state.show(SettingsPage.Linux) })
                         }
                     }
                 }

@@ -36,6 +36,8 @@ class WindowManager : WindowManagerHooks {
 
     var focusGained: (XdgToplevel) -> Unit = {}
 
+    var windowLost: () -> Unit = {}
+
     private val embedded = HashSet<XdgToplevel>()
 
     /**
@@ -73,9 +75,10 @@ class WindowManager : WindowManagerHooks {
         main.post {
             if (embedded.remove(toplevel)) release(toplevel)
             appWindows -= toplevel
-            handles.values.remove(toplevel)
+            val handled = handles.values.remove(toplevel)
             sizes -= toplevel
             if (focused === toplevel) focus(null)
+            if (handled) windowLost()
         }
     }
 

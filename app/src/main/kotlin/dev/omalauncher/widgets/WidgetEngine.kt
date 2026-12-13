@@ -597,8 +597,9 @@ class WidgetEngine(
                 if (written) delay(200)
                 changes.tryReceive()
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
-                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it) } }, complete = false)
-                reload(files)
+                val sources = SourceReads()
+                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false)
+                reload(files, sources)
             }
         }
     }
@@ -606,12 +607,16 @@ class WidgetEngine(
     private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name == STOCK_DRAWER || f.name == STOCK_KEYBAR || f.name == STOCK_STRIP) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
 
     @WorkerThread
-    private fun isApp(file: File) = runCatching { OwlKind.of(file.readText()) == OwlKind.App }.getOrDefault(false)
+    private fun isApp(
+        file: File,
+        sources: SourceReads,
+    ) = runCatching { OwlKind.of(String(sources.source(file).bytes)) == OwlKind.App }.getOrDefault(false)
 
     private val unsized = HashSet<String>()
 
     private suspend fun reload(
         files: List<File>,
+        sources: SourceReads,
         complete: Boolean = true,
     ) {
         val relanguaged = phoneLanguage() != language
@@ -619,7 +624,7 @@ class WidgetEngine(
         val old = specs.associateBy { it.file.name }
         val parsed =
             withContext(Dispatchers.IO) {
-                files.map { f -> async { old[f.name]?.takeIf { !relanguaged && it.stamp == f.lastModified() } ?: compile(f, old[f.name]) } }.awaitAll()
+                files.map { f -> async { old[f.name]?.takeIf { !relanguaged && it.stamp == f.lastModified() } ?: compile(f, old[f.name], sources) } }.awaitAll()
             }
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
@@ -892,11 +897,12 @@ class WidgetEngine(
     private fun compile(
         file: File,
         previous: WidgetSpec?,
+        sources: SourceReads,
     ): WidgetSpec {
-        val stamp = file.lastModified()
-        val bytes = runCatching { file.readBytes() }.getOrElse { return broken(file, previous, stamp, it.message ?: "can't read", "") }
-        val text = String(bytes)
-        val hash = sha256Hex(bytes)
+        val source = runCatching { sources.source(file) }.getOrElse { return broken(file, previous, file.lastModified(), it.message ?: "can't read", "") }
+        val stamp = source.stamp
+        val text = String(source.bytes)
+        val hash = sha256Hex(source.bytes)
         hashes[file.name] = hash
         return try {
             val p = Compiler.compile(text)

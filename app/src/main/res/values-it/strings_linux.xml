@@ -242,4 +242,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, %2$.1f ms per fotogramma</string>
+    <string name="linux_on_demand_title">avvia quando serve</string>
+    <string name="linux_on_demand_on">attivo · linux parte quando un terminale, un agente, un prompt o un widget ne ha bisogno</string>
+    <string name="linux_on_demand_off">disattivo · linux parte con il launcher</string>
 </resources>

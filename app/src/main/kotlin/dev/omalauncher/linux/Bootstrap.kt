@@ -221,7 +221,7 @@ class Bootstrap(
             }
         }
 
-    fun installedWhileStopped(): Boolean {
+    fun installedWithoutStart(): Boolean {
         if (!journal.setupComplete) return false
         _state.value = LinuxState.Installed
         return true

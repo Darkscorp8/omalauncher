@@ -248,4 +248,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, %2$.1f мс на кадр</string>
+    <string name="linux_on_demand_title">запускать по необходимости</string>
+    <string name="linux_on_demand_on">вкл · Linux запускается, когда он нужен терминалу, агенту, строке ввода или виджету</string>
+    <string name="linux_on_demand_off">выкл · Linux запускается вместе с лаунчером</string>
 </resources>

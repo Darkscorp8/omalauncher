@@ -247,4 +247,7 @@
     <string name="linux_gpu_name_mali">Mali</string>
     <string name="linux_gpu_name_adreno">Adreno</string>
     <string name="linux_debug_frames">%1$d fps, %2$.1f ms mỗi khung hình</string>
+    <string name="linux_on_demand_title">khởi động khi cần</string>
+    <string name="linux_on_demand_on">bật · linux khởi động khi terminal, agent, ô lệnh hoặc widget cần đến</string>
+    <string name="linux_on_demand_off">tắt · linux khởi động cùng trình khởi chạy</string>
 </resources>
