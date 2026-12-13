@@ -12,11 +12,16 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.IntSize
 import com.caverock.androidsvg.SVG
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 sealed interface WidgetImage {
-    data class Raster(val bitmap: ImageBitmap) : WidgetImage
+    data class Raster(
+        val bitmap: ImageBitmap,
+        val intrinsic: Size = Size(bitmap.width.toFloat(), bitmap.height.toFloat()),
+    ) : WidgetImage
 
     class Vector(val picture: Picture) : WidgetImage {
         private val recorded by lazy { RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) } }
@@ -99,6 +104,32 @@ class PicturePainter(private val image: WidgetImage.Vector) : Painter() {
 
     override fun DrawScope.onDraw() {
         drawIntoCanvas { drawPicture(it.nativeCanvas, image, 0f, 0f, size.width, size.height, filter?.asAndroidColorFilter(), alpha) }
+    }
+}
+
+class RasterPainter(private val image: WidgetImage.Raster) : Painter() {
+    private var filter: ColorFilter? = null
+    private var alpha = 1f
+
+    override val intrinsicSize = image.intrinsic
+
+    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
+        filter = colorFilter
+        return true
+    }
+
+    override fun applyAlpha(alpha: Float): Boolean {
+        this.alpha = alpha
+        return true
+    }
+
+    override fun DrawScope.onDraw() {
+        drawImage(
+            image.bitmap,
+            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+            alpha = alpha,
+            colorFilter = filter,
+        )
     }
 }
 

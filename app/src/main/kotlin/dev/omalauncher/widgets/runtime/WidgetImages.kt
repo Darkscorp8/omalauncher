@@ -1,9 +1,14 @@
 package dev.omalauncher.widgets.runtime
 
-import android.graphics.Bitmap
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
-import dev.omalauncher.ui.decodeSampled
+import androidx.compose.ui.unit.IntSize
+import dev.omalauncher.system.AdmissionRefused
+import dev.omalauncher.system.WorkPriority
+import dev.omalauncher.ui.Dimensions
+import dev.omalauncher.ui.decodeAt
+import dev.omalauncher.ui.imageDimensions
 import dev.omalauncher.widgets.lang.Program
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,29 +23,59 @@ internal class WidgetImages(
     private val services: Services,
     private val report: (String) -> Unit,
     private val retract: (String) -> Unit = {},
+    private val decoded: DecodedImages<WidgetImage.Raster>,
+    private val priority: () -> WorkPriority,
 ) {
     var scope: CoroutineScope? = null
 
-    private val images = mutableStateMapOf<String, WidgetImage?>()
+    private val version = mutableIntStateOf(0)
 
-    private val stamps = ConcurrentHashMap<String, Long>()
+    private val assetIdentities = ConcurrentHashMap<String, Pair<ByteArray, String>>()
 
-    /** Main thread only. */
     private val requests = HashSet<String>()
 
-    /** Main thread only. */
+    private val wanted = HashMap<String, IntSize>()
+
+    private val loaded = HashMap<String, Loaded>()
+
     private val used = HashMap<String, Long>()
 
-    /** Main thread only. */
     private val shown = HashMap<String, Int>()
 
-    /** Main thread only. */
     private val waiting = LinkedHashSet<String>()
+
+    private val loading = HashSet<String>()
+
+    @Volatile private var closed = false
 
     private var reportedFull = false
 
+    private var checked = 0L
+
+    private class Loaded(
+        val identity: String?,
+        val sample: Int,
+        val key: String?,
+        val vector: WidgetImage.Vector?,
+        val target: IntSize,
+    )
+
+    private class Source(
+        val identity: String,
+        val file: File?,
+        val bytes: ByteArray?,
+    )
+
+    private sealed interface Kind {
+        object Vector : Kind
+
+        class Raster(val size: Dimensions) : Kind
+    }
+
     fun show(src: String) {
-        shown[src] = (shown[src] ?: 0) + 1
+        val n = (shown[src] ?: 0) + 1
+        shown[src] = n
+        if (n == 1) loaded[src]?.key?.let(decoded::hold)
     }
 
     fun hide(src: String) {
@@ -50,6 +85,7 @@ internal class WidgetImages(
             return
         }
         shown.remove(src)
+        loaded[src]?.key?.let { decoded.release(it, obsolete = false) }
         waiting.remove(src)
         if (waiting.isEmpty()) return
         scope?.launch {
@@ -66,7 +102,10 @@ internal class WidgetImages(
         }
     }
 
-    fun image(src: String): WidgetImage? {
+    fun image(
+        src: String,
+        want: IntSize,
+    ): WidgetImage? {
         if (src.isEmpty()) return null
         if (src.startsWith("app:")) return services.appIcon(src.removePrefix("app:"))?.let { WidgetImage.Raster(it) }
         if (src.startsWith("icon:")) return services.launcherIcon(src.removePrefix("icon:"))?.let { WidgetImage.Raster(it) }
@@ -76,9 +115,11 @@ internal class WidgetImages(
             mediaArt?.takeIf { it.first === art }?.let { return it.second }
             return WidgetImage.Raster(art.asImageBitmap()).also { mediaArt = art to it }
         }
+        version.intValue
         used[src] = android.os.SystemClock.uptimeMillis()
+        val need = ImageSizing.needed(src, want)
+        wanted[src] = need
         if (src !in requests) {
-            // Not from inside a draw: that would write state while drawing.
             scope?.launch {
                 if (src in requests) return@launch
                 if (!makeRoom(src)) {
@@ -88,8 +129,10 @@ internal class WidgetImages(
                 requests.add(src)
                 load(src)
             }
+        } else if (!ImageSizing.covers(loaded[src]?.target, need)) {
+            load(src)
         }
-        return images[src]
+        return loaded[src]?.let { l -> l.vector ?: l.key?.let { decoded.peek(it)?.value } }
     }
 
     private fun makeRoom(src: String): Boolean {
@@ -110,78 +153,201 @@ internal class WidgetImages(
         return false
     }
 
-    private fun isVector(src: String) = images[src]?.let { it is WidgetImage.Vector } ?: src.substringBefore('?').endsWith(".svg", ignoreCase = true)
+    private fun isVector(src: String) = loaded[src]?.let { it.identity != null && it.key == null } ?: src.substringBefore('?').endsWith(".svg", ignoreCase = true)
 
     private fun forget(which: (String) -> Boolean) {
         val gone = requests.filter(which)
         requests.removeAll(gone.toSet())
         for (src in gone) {
-            images.remove(src)
-            stamps.remove(src)
+            loaded.remove(src)
+            wanted.remove(src)
             used.remove(src)
         }
     }
 
-    /** Main thread only. */
-    private var mediaArt: Pair<Bitmap, WidgetImage.Raster>? = null
-
-    private var checked = 0L
-
-    /** Main thread only. */
-    private val loading = HashSet<String>()
+    private var mediaArt: Pair<android.graphics.Bitmap, WidgetImage.Raster>? = null
 
     private fun load(src: String) {
         val scope = scope ?: return
         scope.launch {
-            if (!loading.add(src)) return@launch
-            try {
-                loadNow(src)
-            } finally {
-                loading.remove(src)
-            }
+            if (closed || !loading.add(src)) return@launch
+            val settled =
+                try {
+                    loadNow(src)
+                } finally {
+                    loading.remove(src)
+                }
+            val need = wanted[src] ?: return@launch
+            if (settled && !ImageSizing.covers(loaded[src]?.target, need)) load(src)
         }
     }
 
-    private suspend fun loadNow(src: String) {
-        val remote = src.startsWith("https://")
-        if (remote && images[src] != null) return
-        val decoded =
-            withContext(Dispatchers.IO) {
-                val file = if (src.startsWith("asset:") || remote) null else services.guestFile(src)
-                val stamp = file?.lastModified() ?: 0L
-                if (!remote && stamps[src] == stamp) return@withContext null
-                stamps[src] = stamp
-                Result.success(runCatching { decode(src, file) }.getOrNull())
-            } ?: return
-        val image = decoded.getOrNull()
-        val failure = if (remote) "image '$src' couldn't be downloaded, or isn't an image" else "image '$src' couldn't be loaded"
-        if (image == null) report(failure) else retract(failure)
-        images[src] = image
+    private suspend fun loadNow(src: String): Boolean {
+        val need = wanted[src] ?: return true
+        val before = loaded[src]
+        if (src.startsWith("https://") && before?.identity != null && ImageSizing.covers(before.target, need)) return true
+        val prio = priority()
+        val source = withContext(Dispatchers.IO) { runCatching { locate(src) }.getOrNull() } ?: return failedLoad(src, need, before)
+        val kind = withContext(Dispatchers.IO) { runCatching { kindOf(source) }.getOrNull() } ?: return failedLoad(src, need, before)
+        return when (kind) {
+            is Kind.Vector -> vectorLoad(src, need, before, source)
+            is Kind.Raster -> rasterLoad(src, need, before, source, kind.size, prio)
+        }
     }
 
-    private suspend fun decode(
+    private suspend fun vectorLoad(
         src: String,
-        file: File?,
-    ): WidgetImage? {
-        val bytes =
-            when {
-                file != null -> {
-                    if (file.length() >= MAX_FILE_BYTES) return null
-                    val head = ByteArray(64)
-                    val n = file.inputStream().use { it.read(head) }
-                    if (n <= 0 || !isSvg(head.copyOf(n))) return raster(decodeSampled(file, MAX_IMAGE_SIDE / 2, maxBytes = MAX_IMAGE_BYTES.toLong()))
-                    file.readBytes()
-                }
-                src.startsWith("https://") -> if (program.level < 8) return null else services.remoteFile(src)?.readBytes() ?: return null
-                else -> program.asset(src.removePrefix("asset:")) ?: return null
-            }
-        if (isSvg(bytes)) return if (bytes.size <= MAX_SVG_BYTES) decodeSvg(bytes)?.let { WidgetImage.Vector(it) } else null
-        val minSide = if (src.startsWith("https://")) MAX_IMAGE_SIDE / 2 else Int.MAX_VALUE
-        return raster(decodeSampled(bytes, minSide, maxBytes = MAX_IMAGE_BYTES.toLong()))
+        need: IntSize,
+        before: Loaded?,
+        source: Source,
+    ): Boolean {
+        val sameSource = before != null && before.identity == source.identity
+        if (before != null && sameSource && before.vector != null) {
+            keep(src, Loaded(before.identity, 1, null, before.vector, ImageSizing.union(before.target, need)))
+            return true
+        }
+        val vector = withContext(Dispatchers.IO) { runCatching { vectorOf(source) }.getOrNull() } ?: return failedLoad(src, need, before)
+        retract(failureMessage(src))
+        settle(src, before, Loaded(source.identity, 1, null, vector, ImageSizing.union(if (sameSource) before?.target else null, need)))
+        return true
     }
 
-    // A small PNG can hold a huge flat image; drawing one over Android's limit throws on every frame.
-    private fun raster(bitmap: Bitmap?) = bitmap?.takeIf { it.byteCount <= MAX_IMAGE_BYTES }?.let { WidgetImage.Raster(it.asImageBitmap()) }
+    private suspend fun rasterLoad(
+        src: String,
+        need: IntSize,
+        before: Loaded?,
+        source: Source,
+        size: Dimensions,
+        prio: WorkPriority,
+    ): Boolean {
+        val sample = ImageSizing.sample(size, need)
+        val sameSource = before != null && before.identity == source.identity
+        if (before != null && sameSource && before.key != null && before.sample <= sample) {
+            keep(src, Loaded(before.identity, before.sample, before.key, null, ImageSizing.union(before.target, need)))
+            return true
+        }
+        val key = "${source.identity}#$sample"
+        val intrinsic = ImageSizing.intrinsic(size, src)
+        val raster: WidgetImage.Raster? =
+            try {
+                decoded.load(key, prio) { runCatching { decodeRaster(source, size, sample, intrinsic) }.getOrNull() }
+            } catch (refusal: AdmissionRefused) {
+                requests.remove(src)
+                return false
+            }
+        if (raster == null) return failedLoad(src, need, before)
+        retract(failureMessage(src))
+        settle(src, before, Loaded(source.identity, sample, key, null, ImageSizing.union(if (sameSource) before?.target else null, need)))
+        return true
+    }
+
+    private fun failedLoad(
+        src: String,
+        need: IntSize,
+        before: Loaded?,
+    ): Boolean {
+        report(failureMessage(src))
+        settle(src, before, Loaded(null, 1, null, null, need))
+        return true
+    }
+
+    private fun keep(
+        src: String,
+        now: Loaded,
+    ) {
+        if (!closed) loaded[src] = now
+    }
+
+    private fun settle(
+        src: String,
+        before: Loaded?,
+        now: Loaded,
+    ) {
+        if (closed) return
+        swapHold(src, before?.key, now.key)
+        loaded[src] = now
+        version.intValue++
+    }
+
+    private fun swapHold(
+        src: String,
+        old: String?,
+        new: String?,
+    ) {
+        if (old == new) return
+        val held = src in shown
+        if (new != null && held) decoded.hold(new)
+        if (old != null) {
+            if (held) decoded.release(old, obsolete = true) else decoded.discard(old)
+        }
+    }
+
+    private fun failureMessage(src: String) =
+        if (src.startsWith("https://")) "image '$src' couldn't be downloaded, or isn't an image" else "image '$src' couldn't be loaded"
+
+    private suspend fun locate(src: String): Source? {
+        val remote = src.startsWith("https://")
+        val file = if (src.startsWith("asset:") || remote) null else services.guestFile(src)
+        if (file != null) return Source(fileIdentity(file), file, null)
+        if (remote) {
+            if (program.level < 8) return null
+            return services.remoteFile(src)?.let { Source(fileIdentity(it), it, null) }
+        }
+        val bytes = program.asset(src.removePrefix("asset:")) ?: return null
+        return Source(assetIdentity(src, bytes), null, bytes)
+    }
+
+    private fun fileIdentity(file: File) = "file:${file.path}:${file.lastModified()}:${file.length()}"
+
+    private fun assetIdentity(
+        name: String,
+        bytes: ByteArray,
+    ): String {
+        assetIdentities[name]?.takeIf { it.first === bytes }?.let { return it.second }
+        return ImageSizing.contentIdentity(bytes).also { assetIdentities[name] = bytes to it }
+    }
+
+    private fun kindOf(source: Source): Kind? {
+        val file = source.file
+        if (file != null && file.length() >= MAX_FILE_BYTES) return null
+        if (isSvg(head(source))) return Kind.Vector
+        val size = file?.let { imageDimensions(it) } ?: source.bytes?.let { imageDimensions(it) }
+        return size?.let { Kind.Raster(it) }
+    }
+
+    private fun head(source: Source): ByteArray {
+        val file = source.file
+        if (file != null) {
+            return file.inputStream().use { stream ->
+                val buffer = ByteArray(HEAD_BYTES)
+                buffer.copyOf(maxOf(0, stream.read(buffer)))
+            }
+        }
+        val bytes = source.bytes ?: return ByteArray(0)
+        return bytes.copyOf(minOf(HEAD_BYTES, bytes.size))
+    }
+
+    private fun vectorOf(source: Source): WidgetImage.Vector? {
+        val file = source.file
+        if (file != null && file.length() >= MAX_FILE_BYTES) return null
+        val bytes = file?.readBytes() ?: source.bytes ?: return null
+        if (bytes.size > MAX_SVG_BYTES) return null
+        return decodeSvg(bytes)?.let { WidgetImage.Vector(it) }
+    }
+
+    private fun decodeRaster(
+        source: Source,
+        size: Dimensions,
+        sample: Int,
+        intrinsic: Size,
+    ): Decoded<WidgetImage.Raster>? {
+        val bitmap =
+            source.file?.let { decodeAt(it, size, sample, MAX_IMAGE_BYTES.toLong()) }
+                ?: source.bytes?.let { decodeAt(it, size, sample, MAX_IMAGE_BYTES.toLong()) }
+                ?: return null
+        if (bitmap.byteCount > MAX_IMAGE_BYTES) return null
+        return Decoded(WidgetImage.Raster(bitmap.asImageBitmap(), intrinsic), bitmap.byteCount.toLong())
+    }
 
     fun recheck(kind: String) {
         val now = android.os.SystemClock.elapsedRealtime()
@@ -190,6 +356,20 @@ internal class WidgetImages(
             checked = now
             for (src in requests) if (!src.startsWith("asset:")) load(src)
         }
+    }
+
+    fun close() {
+        closed = true
+        for ((src, l) in loaded) {
+            val key = l.key ?: continue
+            if (src in shown) decoded.release(key, obsolete = true) else decoded.discard(key)
+        }
+        loaded.clear()
+        requests.clear()
+        wanted.clear()
+        used.clear()
+        shown.clear()
+        waiting.clear()
     }
 
     private companion object {
@@ -207,7 +387,7 @@ internal class WidgetImages(
 
         private const val MAX_FILE_BYTES = 8 shl 20
 
-        private const val MAX_IMAGE_SIDE = 1080
+        private const val HEAD_BYTES = 64
 
         /** Android refuses to draw a bitmap past 100 MB. */
         private const val MAX_IMAGE_BYTES = 32 shl 20

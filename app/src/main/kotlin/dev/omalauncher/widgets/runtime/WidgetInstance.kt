@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntSize
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
@@ -187,7 +188,7 @@ interface Services {
     ): EmbeddedBrowser
 }
 
-class WidgetInstance(
+class WidgetInstance internal constructor(
     val program: Program,
     private val services: Services,
     private val onError: (String) -> Unit,
@@ -201,6 +202,7 @@ class WidgetInstance(
     private val onRetract: (String) -> Unit = {},
     private val ceilings: () -> Ceilings = { Ceilings.NONE },
     private val priority: () -> WorkPriority = { WorkPriority.NEARBY },
+    private val decoded: DecodedImages<WidgetImage.Raster> = DecodedImages(),
 ) : Host {
     override val budget = Budget()
     val usage = WidgetUsage()
@@ -214,7 +216,7 @@ class WidgetInstance(
     private var handling = 0
     private var inFrame = false
     private val cells = arrayOfNulls<State<Value>>(program.globals.size)
-    private val images = WidgetImages(program, services, ::report, ::retract)
+    private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority)
     private val fonts = WidgetFonts(program, services, ::report)
 
     private var scope: CoroutineScope? = null
@@ -685,7 +687,10 @@ class WidgetInstance(
         if (reported.remove(message)) onRetract(message)
     }
 
-    fun image(src: String): WidgetImage? = images.image(src)
+    fun image(
+        src: String,
+        want: IntSize,
+    ): WidgetImage? = images.image(src, want)
 
     fun imageShown(
         src: String,
@@ -1252,6 +1257,7 @@ class WidgetInstance(
         terminals.clear()
         browsers.values.forEach { it.close() }
         browsers.clear()
+        images.close()
         if (persisted.isNotEmpty()) save(persisted.map { read(it) })
         if (secrets.isNotEmpty()) seal(secrets.map { read(it) })
     }

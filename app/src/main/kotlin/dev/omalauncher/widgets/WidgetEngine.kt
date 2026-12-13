@@ -5,7 +5,7 @@ import androidx.annotation.WorkerThread
 import androidx.core.content.edit
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.sha256Hex
-import android.content.ComponentCallbacks
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.os.FileObserver
@@ -41,7 +41,9 @@ import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.phoneLanguage
 import dev.omalauncher.widgets.market.Shared
+import dev.omalauncher.widgets.runtime.DecodedImages
 import dev.omalauncher.widgets.runtime.DueTimer
+import dev.omalauncher.widgets.runtime.WidgetImage
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.widgets.runtime.WidgetPowerSettings
 import dev.omalauncher.widgets.runtime.WidgetUsage
@@ -91,6 +93,8 @@ class WidgetEngine(
     private val errorDir get() = File(dir, ".errors")
 
     private val limits by lazy { BuildLimits.of(context) }
+
+    private val decoded = DecodedImages<WidgetImage.Raster>()
 
     /** What `owl-check` reads: per file, the SHA-256 the launcher last compiled, the result and the preview. */
     private val checkDir get() = File(dir, ".check")
@@ -596,13 +600,17 @@ class WidgetEngine(
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
             context.registerComponentCallbacks(
-                object : ComponentCallbacks {
+                object : ComponentCallbacks2 {
                     override fun onConfigurationChanged(newConfig: Configuration) {
                         if (phoneLanguage() != language) changes.trySend(false)
                     }
 
+                    override fun onTrimMemory(level: Int) {
+                        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) decoded.trimMemory()
+                    }
+
                     @Deprecated("Deprecated in Java")
-                    override fun onLowMemory() = Unit
+                    override fun onLowMemory() = decoded.trimMemory()
                 },
             )
             changes.trySend(false)
@@ -684,6 +692,7 @@ class WidgetEngine(
                     onRetract = { message -> retractError(spec.file, message) },
                     ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },
                     priority = { priorityOf(name) },
+                    decoded = decoded,
                 )
             prev?.let(inst::adopt)
             instances[spec.file.name] = inst

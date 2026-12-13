@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.omalauncher.widgets.runtime.PicturePainter
+import dev.omalauncher.widgets.runtime.RasterPainter
 import dev.omalauncher.widgets.runtime.WidgetImage
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -670,16 +671,18 @@ private fun Element(
                 inst.imageShown(src, true)
                 onDispose { inst.imageShown(src, false) }
             }
+            val box = remember { mutableStateOf(IntSize.Zero) }
+            val sized = mod.onSizeChanged { box.value = it }
             val image =
                 if (src.startsWith("media:")) {
                     remember(src) {
                         derivedStateOf(referentialEqualityPolicy()) {
                             inst.updates.intValue
-                            inst.image(src)
+                            inst.image(src, IntSize.Zero)
                         }
                     }.value
                 } else {
-                    inst.image(src)
+                    inst.image(src, box.value)
                 }
             val scale =
                 when (p.observe("fit")?.toString()) {
@@ -689,13 +692,12 @@ private fun Element(
                 }
             when (image) {
                 is WidgetImage.Raster -> {
-                    val bitmap = image.bitmap
-                    val tint = p.observe("tint")?.let { p.color(it) } ?: Palette.foreground.takeIf { bitmap.config == ImageBitmapConfig.Alpha8 }
-                    Image(bitmap, p.observe("label")?.toString(), mod, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
+                    val tint = p.observe("tint")?.let { p.color(it) } ?: Palette.foreground.takeIf { image.bitmap.config == ImageBitmapConfig.Alpha8 }
+                    Image(remember(image) { RasterPainter(image) }, p.observe("label")?.toString(), sized, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
                 }
                 is WidgetImage.Vector -> {
                     val tint = p.observe("tint")?.let { p.color(it) }
-                    Image(remember(image) { PicturePainter(image) }, p.observe("label")?.toString(), mod, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
+                    Image(remember(image) { PicturePainter(image) }, p.observe("label")?.toString(), sized, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it) })
                 }
                 null -> {}
             }

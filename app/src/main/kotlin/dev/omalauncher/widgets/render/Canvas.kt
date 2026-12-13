@@ -585,7 +585,7 @@ private class Painter(
             "image" -> {
                 val color = named["color"]?.let { Builtins.argb(it, inst) }
                 if (first == Null) return
-                when (val image = inst.image(first.toString()) ?: return) {
+                when (val image = inst.image(first.toString(), IntSize(v[3].toInt(), v[4].toInt())) ?: return) {
                     is WidgetImage.Raster -> {
                         val bitmap = image.bitmap
                         drawImage(
@@ -803,7 +803,7 @@ private class Painter(
     }
 
     private fun texture(src: String): Pair<android.graphics.BitmapShader, android.graphics.Bitmap>? {
-        val bitmap = kept.textures.bitmap(inst.image(src) ?: return null) ?: return null
+        val bitmap = kept.textures.bitmap(inst.image(src, IntSize.Zero) ?: return null) ?: return null
         return kept.textures.shader(bitmap) to bitmap
     }
 
@@ -922,7 +922,7 @@ internal fun ShaderNode(
                 // Android needs a shader for every image before drawing.
                 for (name in images) {
                     val src = uniforms[name]?.takeIf { it != Null }?.toString()
-                    val sampler = textures.shader(src?.let(inst::image)?.let(textures::bitmap) ?: CLEAR_PIXEL)
+                    val sampler = textures.shader(src?.let { inst.image(it, IntSize.Zero) }?.let(textures::bitmap) ?: CLEAR_PIXEL)
                     // The regex also matches a name in a comment; Android throws for one the code doesn't declare.
                     try {
                         shader.setInputShader(name, sampler)

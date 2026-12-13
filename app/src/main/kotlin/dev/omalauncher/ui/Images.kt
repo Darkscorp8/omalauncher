@@ -13,33 +13,64 @@ import com.caverock.androidsvg.SVG
 import java.io.File
 import kotlin.math.roundToInt
 
+data class Dimensions(
+    val width: Int,
+    val height: Int,
+)
+
+fun imageDimensions(file: File): Dimensions? = dimensionsOf { options -> BitmapFactory.decodeFile(file.path, options) }
+
+fun imageDimensions(bytes: ByteArray): Dimensions? = dimensionsOf { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+
+private fun dimensionsOf(read: (BitmapFactory.Options) -> Bitmap?): Dimensions? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    read(bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    return Dimensions(bounds.outWidth, bounds.outHeight)
+}
+
+fun sampleSize(
+    size: Dimensions,
+    minWidth: Int,
+    minHeight: Int,
+): Int {
+    var sample = 1
+    while (size.width / (sample * 2) >= minWidth && size.height / (sample * 2) >= minHeight) sample *= 2
+    return sample
+}
+
 /** Running out of memory while decoding kills the process: [maxBytes] is checked before. */
 fun decodeSampled(
     file: File,
     minWidth: Int,
     minHeight: Int = minWidth,
     maxBytes: Long = Long.MAX_VALUE,
-): Bitmap? = decodeSampled(minWidth, minHeight, maxBytes) { options -> BitmapFactory.decodeFile(file.path, options) }
+): Bitmap? {
+    val size = imageDimensions(file) ?: return null
+    return decodeChecked(size, sampleSize(size, minWidth, minHeight), maxBytes) { options -> BitmapFactory.decodeFile(file.path, options) }
+}
 
-fun decodeSampled(
-    bytes: ByteArray,
-    minWidth: Int,
-    minHeight: Int = minWidth,
+fun decodeAt(
+    file: File,
+    size: Dimensions,
+    sample: Int,
     maxBytes: Long = Long.MAX_VALUE,
-): Bitmap? = decodeSampled(minWidth, minHeight, maxBytes) { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+): Bitmap? = decodeChecked(size, sample, maxBytes) { options -> BitmapFactory.decodeFile(file.path, options) }
 
-private fun decodeSampled(
-    minWidth: Int,
-    minHeight: Int,
+fun decodeAt(
+    bytes: ByteArray,
+    size: Dimensions,
+    sample: Int,
+    maxBytes: Long = Long.MAX_VALUE,
+): Bitmap? = decodeChecked(size, sample, maxBytes) { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+
+private fun decodeChecked(
+    size: Dimensions,
+    sample: Int,
     maxBytes: Long,
     decode: (BitmapFactory.Options) -> Bitmap?,
 ): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    decode(bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    var sample = 1
-    while (bounds.outWidth / (sample * 2) >= minWidth && bounds.outHeight / (sample * 2) >= minHeight) sample *= 2
-    if (4L * ceilDiv(bounds.outWidth, sample) * ceilDiv(bounds.outHeight, sample) > maxBytes) return null
+    if (4L * ceilDiv(size.width, sample) * ceilDiv(size.height, sample) > maxBytes) return null
     return decode(BitmapFactory.Options().apply { inSampleSize = sample })
 }
 

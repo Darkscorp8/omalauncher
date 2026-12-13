@@ -187,7 +187,6 @@
 13 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Volume.kt
 4 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetFonts.kt
 1 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetImage.kt
-8 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetImages.kt
 28 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetInstance.kt
 1 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WsInbox.kt
 1 app/src/play/kotlin/dev/omalauncher/LauncherUpdates.kt
