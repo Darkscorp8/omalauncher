@@ -227,4 +227,6 @@
     <string name="link_paused">一時停止中。再開するまで、どのデバイスもこのデバイスに接続できず、このデバイスも他のデバイスに従いません。</string>
     <string name="link_activity">アクティビティ</string>
     <string name="link_activity_none">まだありません</string>
+    <string name="linux_restore_entry">バックアップから復元</string>
+    <string name="linux_restore_hint">ほかの設定を始める前に、このランチャーのバックアップを復元します。</string>
 </resources>

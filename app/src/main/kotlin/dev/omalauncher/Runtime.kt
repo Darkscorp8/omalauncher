@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import dev.omalauncher.backup.BackupRun
+import dev.omalauncher.backup.RestoreRun
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
@@ -186,6 +188,10 @@ class Runtime(
         )
     val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner)
 
+    val backups by lazy { BackupRun(context, proot, scope, installed = { bootstrap.isInstalled }, running = { linuxRunning && !linuxStopped }) }
+
+    val restore by lazy { RestoreRun(context, proot, pacman, scope, installed = { bootstrap.isInstalled }, managed = provisioner::isManaged) }
+
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
 
@@ -292,6 +298,7 @@ class Runtime(
     fun start() {
         if (started) return
         started = true
+        restore.recover()
         scope.launch {
             withContext(Dispatchers.IO) {
                 launcherFiles.sync()
@@ -453,6 +460,7 @@ class Runtime(
         themes.renderGuest()
         withContext(Dispatchers.IO) {
             provisioner.sync()
+            restore.applyWaiting()
             audio.start()
             sessionBus.start()
             synchronized(server) { server.input.setKeymap(proot.keymap.path) }

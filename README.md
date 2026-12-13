@@ -126,6 +126,60 @@ click, drag scrolls; apps with touch support (foot, GTK) get real touch.
 Android keeps Super on its own, Super+Space, Super+A and Super+Enter for
 itself, so Omarchy's Super+Space and Super+Enter can't be used.
 
+## Backing up an older build
+
+If Android refuses to install this build over an older one (the signing key
+differs), the older app has to be uninstalled first, and that deletes its data.
+Make a backup first, in the old app's terminal:
+
+```sh
+curl -fLO https://github.com/Darkscorp8/omalauncher/releases/latest/download/legacy-backup.sh
+sh legacy-backup.sh
+```
+
+Without curl, push the script from a computer with USB debugging on, then run
+it from the old app's terminal:
+
+```sh
+adb push scripts/legacy-backup.sh /sdcard/Download/
+sh /sdcard/Download/legacy-backup.sh
+```
+
+The script reads the backup back and checks it before it says it is done, and
+writes it to `/sdcard/Download`. It names what it could not carry over. Options:
+
+- `--encrypt` asks for a passphrase twice and adds the Linux home and the
+  agents' logins, which only go into an encrypted backup. It needs Python with
+  the cryptography module: `pacman -S python python-cryptography`.
+- `--passphrase-file FILE` does the same without the prompt.
+- `--name NAME` chooses the file name (default `omalauncher-<time>`).
+
+Then copy the file to a computer (`adb pull /sdcard/Download/<name>.omabackup .`)
+or to cloud storage, and check that the copy has the size in bytes the script
+printed. Only then uninstall the old app, install this build, choose Restore on
+its first screen and finish Linux setup.
+
+### Copying from a computer
+
+`scripts/pc-backup.py` copies the launcher's data over USB with `adb`, with
+Python 3. It reads the app through `adb shell run-as`, and Android allows that
+only for debuggable builds, so it stops with a message on a release build and
+writes nothing. The script never uninstalls anything.
+
+```sh
+python scripts/pc-backup.py --out ~/backups
+```
+
+- `--encrypt` asks for a passphrase twice and adds the voice data and the
+  phone links. It needs `pip install cryptography`.
+- `--passphrase-file FILE` does the same without the prompt.
+- `--name NAME` chooses the file name (default `omalauncher-pc-<time>`).
+- Set `ADB` to the `adb` program if it is not on your PATH.
+
+It does not copy the Linux home or the package list. The `legacy-backup.sh`
+archive has the package list, and the Linux home with `--encrypt`. Both kinds
+of archive are restored the same way.
+
 ## Building
 
 ```sh

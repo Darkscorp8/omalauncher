@@ -7,7 +7,37 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import dev.omalauncher.upgrade.Versioned
+import org.json.JSONObject
 import kotlin.math.pow
+
+internal object AppUsageFormat {
+    const val KEY = "usage"
+    const val VERSION = 1
+
+    class Loaded(
+        val scores: Map<String, String>,
+        val removed: Set<String>,
+        val document: String?,
+    )
+
+    fun load(all: Map<String, Any?>): Loaded {
+        current(all[KEY] as? String)?.let { return Loaded(it, removed = emptySet(), document = null) }
+        val legacy = legacy(all)
+        if (legacy.isEmpty()) return Loaded(legacy, removed = emptySet(), document = null)
+        return Loaded(legacy, removed = legacy.keys, document = encode(legacy))
+    }
+
+    fun encode(scores: Map<String, String>): String = Versioned.write(VERSION, JSONObject(scores))
+
+    private fun current(text: String?): Map<String, String>? {
+        val json = Versioned.read(text, VERSION) as? JSONObject ?: return null
+        return json.keys().asSequence().associateWith { json.getString(it) }
+    }
+
+    private fun legacy(all: Map<String, Any?>): Map<String, String> =
+        all.filterKeys { it != KEY }.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap()
+}
 
 class AppUsage(
     context: Context,
@@ -17,8 +47,15 @@ class AppUsage(
     private val scores = mutableStateMapOf<String, Pair<Double, Long>>()
 
     init {
-        for ((key, value) in prefs.all) {
-            val (score, at) = (value as? String)?.split(',') ?: continue
+        val loaded = AppUsageFormat.load(prefs.all)
+        loaded.document?.let { document ->
+            prefs.edit(commit = true) {
+                loaded.removed.forEach { remove(it) }
+                putString(AppUsageFormat.KEY, document)
+            }
+        }
+        for ((key, value) in loaded.scores) {
+            val (score, at) = value.split(',').takeIf { it.size == 2 } ?: continue
             scores[key] = (score.toDoubleOrNull() ?: continue) to (at.toLongOrNull() ?: continue)
         }
     }
@@ -40,7 +77,7 @@ class AppUsage(
         val now = System.currentTimeMillis()
         val score = score(key, now) + 1
         scores[key] = score to now
-        prefs.edit { putString(key, "$score,$now") }
+        prefs.edit { putString(AppUsageFormat.KEY, AppUsageFormat.encode(scores.mapValues { (_, v) -> "${v.first},${v.second}" })) }
     }
 
     fun score(

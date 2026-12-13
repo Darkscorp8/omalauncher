@@ -48,6 +48,8 @@ enum class SettingsPage {
 
     Permissions,
 
+    Backup,
+
     Computers,
 
     HallOfFame,
@@ -118,6 +120,7 @@ private fun SettingsPage(
                 onLicenses = { stack.push(SettingsPage.Licenses) },
                 onGestures = { stack.push(SettingsPage.Gestures) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
+                onBackup = { stack.push(SettingsPage.Backup) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
@@ -154,6 +157,7 @@ private fun SettingsPage(
             sharing?.let { spec -> ShareOwl(runtime, spec, ::agent) { sharing = null } }
         }
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
+        SettingsPage.Backup -> BackupScreen(runtime, onDismiss = close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }

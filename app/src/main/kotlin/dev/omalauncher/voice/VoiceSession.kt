@@ -582,7 +582,7 @@ class VoiceSession(
         lines: List<Entry>,
     ) {
         writeLines(previousTranscriptFile(a.bin), lines)
-        writeFile(previousSessionFile(a.bin), json("id" to id, "at" to System.currentTimeMillis()).toString())
+        writeFile(previousSessionFile(a.bin), VoiceFiles.encode(json("id" to id, "at" to System.currentTimeMillis())))
         canResume = true
     }
 
@@ -940,13 +940,13 @@ class VoiceSession(
     private fun saveSession(busy: Boolean = this.busy) {
         val a = agent ?: return
         val id = session ?: return
-        writeFile(sessionFile(a.bin), json("id" to id, "at" to System.currentTimeMillis(), "busy" to busy).toString())
+        writeFile(sessionFile(a.bin), VoiceFiles.encode(json("id" to id, "at" to System.currentTimeMillis(), "busy" to busy)))
     }
 
     private fun saveSettings() =
         writeFile(
             settingsFile,
-            json("agent" to agent?.bin, "approveAll" to approveAll, "typing" to typing, "language" to language, "voice" to voice, "rate" to rate.toDouble(), "sendAfter" to sendAfter).toString(),
+            VoiceFiles.encode(json("agent" to agent?.bin, "approveAll" to approveAll, "typing" to typing, "language" to language, "voice" to voice, "rate" to rate.toDouble(), "sendAfter" to sendAfter)),
         )
 
     private fun writeFile(
@@ -958,15 +958,15 @@ class VoiceSession(
         }
     }
 
-    private fun readJson(file: File) = runCatching { JSONObject(file.readText()) }.getOrNull()
+    private fun readJson(file: File) = VoiceFiles.readFile(file) as? JSONObject
 
     private fun writeLines(
         file: File,
         lines: List<Entry>,
-    ) = writeFile(file, JSONArray(lines.takeLast(200).map { json("who" to it.who, "text" to it.text) }).toString())
+    ) = writeFile(file, VoiceFiles.encode(JSONArray(lines.takeLast(200).map { json("who" to it.who, "text" to it.text) })))
 
     private fun readLines(file: File) =
-        runCatching { JSONArray(file.readText()).objects().map { Entry(it.optString("who"), it.optString("text")) } }.getOrNull().orEmpty()
+        (VoiceFiles.readFile(file) as? JSONArray)?.objects()?.map { Entry(it.optString("who"), it.optString("text")) }.orEmpty()
 
     companion object {
         private const val TAG = "voice"

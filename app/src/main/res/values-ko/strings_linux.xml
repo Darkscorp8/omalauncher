@@ -282,4 +282,6 @@
     <string name="link_paused">일시중지됨. 재개할 때까지 어떤 기기도 이 기기에 접근하지 않으며, 이 기기도 다른 기기를 따르지 않습니다.</string>
     <string name="link_activity">활동</string>
     <string name="link_activity_none">아직 없음</string>
+    <string name="linux_restore_entry">백업에서 복원</string>
+    <string name="linux_restore_hint">다른 설정을 하기 전에 이 런처의 백업을 되돌립니다.</string>
 </resources>

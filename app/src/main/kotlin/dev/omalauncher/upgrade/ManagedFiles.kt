@@ -96,6 +96,8 @@ class ManagedFiles(
 
     fun forgetAll() = manifest.delete()
 
+    fun recorded(file: File): Boolean = load().containsKey(file.relativeTo(base).invariantSeparatorsPath)
+
     private fun load(): Map<String, String> {
         val json = Versioned.readFile(manifest, VERSION) ?: return emptyMap()
         return json.keys().asSequence().associateWith { json.getString(it) }

@@ -238,4 +238,6 @@
     <string name="link_paused">em pausa. nenhum dispositivo alcança este e este não segue nenhum até você retomar.</string>
     <string name="link_activity">atividade</string>
     <string name="link_activity_none">nada ainda</string>
+    <string name="linux_restore_entry">Restaurar a partir de uma cópia</string>
+    <string name="linux_restore_hint">Repõe uma cópia deste launcher antes de configurar qualquer outra coisa.</string>
 </resources>

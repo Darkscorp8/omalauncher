@@ -232,4 +232,6 @@
     <string name="link_paused">duraklatıldı. sen sürdürene kadar hiçbir cihaz buna ulaşamaz ve bu cihaz hiçbirini izlemez.</string>
     <string name="link_activity">etkinlik</string>
     <string name="link_activity_none">henüz yok</string>
+    <string name="linux_restore_entry">Bir yedekten geri yükle</string>
+    <string name="linux_restore_hint">Başka bir şey kurulmadan önce bu başlatıcının bir yedeğini geri yükler.</string>
 </resources>

@@ -307,4 +307,6 @@
     <string name="link_paused">متوقف مؤقتا. لا يصل أي جهاز إلى هذا الجهاز ولا يتبع هو أي جهاز حتى تستأنف.</string>
     <string name="link_activity">النشاط</string>
     <string name="link_activity_none">لا شيء بعد</string>
+    <string name="linux_restore_entry">الاستعادة من نسخة احتياطية</string>
+    <string name="linux_restore_hint">يستعيد نسخة احتياطية من هذا المشغّل قبل إعداد أي شيء آخر.</string>
 </resources>

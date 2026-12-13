@@ -80,6 +80,7 @@ internal fun SetupScreen(runtime: Runtime) {
     // Claude Code first, like Omarchy's default agent.
     var picked by rememberSaveable { mutableStateOf(listOf(AGENTS.first().bin)) }
     var started by remember { mutableStateOf(false) }
+    var restoring by rememberSaveable { mutableStateOf(false) }
     val install = rememberLinuxInstall(runtime)
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -101,14 +102,14 @@ internal fun SetupScreen(runtime: Runtime) {
                 Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = Gutter, vertical = 32.dp),
             ) {
                 Wordmark()
-                if (started) {
-                    ThemeDownloadProgress(themes.choices.firstOrNull { it.name == themes.picked }?.title?.lowercase() ?: themes.picked, error, onRetry = ::fetchTheme, onSkip = runtime::finishWelcome)
-                } else {
-                    Welcome(themes, pickedFocus, linux, { linux = !linux }, picked) { bin -> picked = if (bin in picked) picked - bin else picked + bin }
+                when {
+                    started -> ThemeDownloadProgress(themes.choices.firstOrNull { it.name == themes.picked }?.title?.lowercase() ?: themes.picked, error, onRetry = ::fetchTheme, onSkip = runtime::finishWelcome)
+                    restoring -> RestoreInSetup(runtime) { restoring = false }
+                    else -> Welcome(themes, pickedFocus, linux, { linux = !linux }, picked, onRestore = { restoring = true }) { bin -> picked = if (bin in picked) picked - bin else picked + bin }
                 }
             }
         }
-        if (!started) {
+        if (!started && !restoring) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = Gutter, end = Gutter, top = 12.dp, bottom = 16.dp)) {
                 Appear(3) {
                     StartButton(linux) {
@@ -134,12 +135,28 @@ private fun Wordmark() {
 }
 
 @Composable
+private fun RestoreInSetup(
+    runtime: Runtime,
+    onBack: () -> Unit,
+) {
+    Column {
+        Spacer(Modifier.height(10.dp))
+        BasicText(stringResource(R.string.backup_restore_heading), style = Mono.copy(fontSize = TextSize.Large))
+        Spacer(Modifier.height(16.dp))
+        RestoreFlow(runtime.restore, closeLabel = R.string.backup_restore_continue, onClose = runtime::finishWelcome)
+        Spacer(Modifier.height(16.dp))
+        BracketAction(stringResource(R.string.backup_restore_back), Palette.muted, Modifier.passesKeys(), onBack)
+    }
+}
+
+@Composable
 private fun Welcome(
     themes: ThemeStore,
     pickedFocus: FocusRequester,
     linux: Boolean,
     onToggleLinux: () -> Unit,
     picked: List<String>,
+    onRestore: () -> Unit,
     onToggle: (String) -> Unit,
 ) {
     Appear(0) {
@@ -151,6 +168,9 @@ private fun Welcome(
                 stringResource(R.string.linux_welcome_body),
                 style = Mono.copy(color = Subtle, lineHeight = 20.sp),
             )
+            Spacer(Modifier.height(16.dp))
+            BracketAction(stringResource(R.string.linux_restore_entry), Palette.accent, Modifier.passesKeys(), onRestore)
+            BasicText(stringResource(R.string.linux_restore_hint), style = Mono.copy(color = Subtle, fontSize = TextSize.Small))
         }
     }
     Spacer(Modifier.height(32.dp))

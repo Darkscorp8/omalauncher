@@ -1,0 +1,91 @@
+package dev.omalauncher.backup
+
+enum class Kind { INCLUDE, SENSITIVE, REBUILDABLE, DEVICE_BOUND, TRANSIENT }
+
+enum class Area { HOME, WIDGETS, THEMES, SETTINGS, VOICE, LINKS, CALLS, PERMISSIONS, LINUX_HOME, LINUX_PACKAGES, LINUX_SETUP }
+
+class Section(
+    val id: String,
+    val kind: Kind,
+    val area: Area,
+    vararg val paths: String,
+    val except: List<String> = emptyList(),
+    val keys: Map<String, Kind> = emptyMap(),
+    val copied: Boolean = kind != Kind.TRANSIENT && kind != Kind.REBUILDABLE,
+) {
+    val prefsName: String? get() = paths.singleOrNull()?.takeIf { it.startsWith(PREFS) }?.removePrefix(PREFS)
+
+    private companion object {
+        const val PREFS = "prefs/"
+    }
+}
+
+object BackupSections {
+    const val PACKAGES = "guest-packages"
+    const val LINUX_ROOT = "arch"
+
+    private val widgetCaches = listOf(".errors", ".check", ".inbox", ".preview", ".review", ".removed").map { "widgets/$it" }
+    private val guestCaches = listOf(".cache", ".npm", ".local/share/mise", ".local/bin/mise").map { "arch/root/$it" }
+    private val guestState = listOf(".local/state/omarchy", ".local/state/omalauncher/sync").map { "arch/root/$it" }
+    private const val GUEST_HOST_KEY = "$LINUX_ROOT/var/lib/omalauncher-link/host_key"
+    const val GUEST_HOME = "$LINUX_ROOT/root"
+    private val launcherDeviceKeys =
+        listOf("setup_done", "linux_stopped", "proot_cpu_pinning", "home_role_asked", "gpu_wanted", "gpu_device", "gpu_checked_build")
+
+    val all: List<Section> =
+        listOf(
+            Section("home-layout", Kind.INCLUDE, Area.HOME, "home"),
+            Section("style", Kind.INCLUDE, Area.HOME, "style", except = listOf("style/defaults.toml")),
+            Section("style-defaults", Kind.REBUILDABLE, Area.HOME, "style/defaults.toml", copied = true),
+            Section("widgets", Kind.INCLUDE, Area.WIDGETS, "widgets", except = widgetCaches),
+            Section("widget-caches", Kind.TRANSIENT, Area.WIDGETS, *widgetCaches.toTypedArray()),
+            Section("widget-values", Kind.INCLUDE, Area.WIDGETS, "widget-state", except = listOf("widget-state/*.secret")),
+            Section("widget-secrets", Kind.DEVICE_BOUND, Area.WIDGETS, "widget-state/*.secret"),
+            Section("themes", Kind.INCLUDE, Area.THEMES, "themes"),
+            Section("backgrounds", Kind.INCLUDE, Area.THEMES, "backgrounds"),
+            Section("omarchy-release", Kind.REBUILDABLE, Area.THEMES, "omarchy"),
+            Section("omarchy-download", Kind.TRANSIENT, Area.THEMES, ".omarchy.download"),
+            Section("launcher-managed", Kind.INCLUDE, Area.WIDGETS, "launcher-managed.json"),
+            Section("guest-managed", Kind.TRANSIENT, Area.LINUX_SETUP, "managed.json"),
+            Section("setup-records", Kind.DEVICE_BOUND, Area.LINUX_SETUP, "rootfs-steps.json", "setup-agents"),
+            Section("voice", Kind.SENSITIVE, Area.VOICE, "voice", except = listOf("voice/settings.json", "voice/images")),
+            Section("voice-settings", Kind.INCLUDE, Area.VOICE, "voice/settings.json"),
+            Section("voice-images", Kind.TRANSIENT, Area.VOICE, "voice/images"),
+            Section("phone-links", Kind.SENSITIVE, Area.LINKS, "link"),
+            Section("voip-calls", Kind.DEVICE_BOUND, Area.CALLS, "voip-calls.json"),
+            Section("hall-of-fame", Kind.REBUILDABLE, Area.SETTINGS, "halloffame.txt"),
+            Section("transient-files", Kind.TRANSIENT, Area.SETTINGS, "transfers", "launcher-font", "updates.json", "announcements.json"),
+            Section("guest-overlays", Kind.TRANSIENT, Area.LINUX_SETUP, "tmp", "tmp-discarded", "xdg", "sys", "proc", "keymap.xkb", "bwrap-shim"),
+            Section("guest-home", Kind.SENSITIVE, Area.LINUX_HOME, GUEST_HOME, except = guestCaches + guestState),
+            Section("guest-caches", Kind.REBUILDABLE, Area.LINUX_HOME, *guestCaches.toTypedArray()),
+            Section("guest-state", Kind.TRANSIENT, Area.LINUX_HOME, *guestState.toTypedArray()),
+            Section("guest-system", Kind.REBUILDABLE, Area.LINUX_SETUP, "arch", except = listOf(GUEST_HOME, GUEST_HOST_KEY)),
+            Section("guest-host-key", Kind.DEVICE_BOUND, Area.LINKS, GUEST_HOST_KEY),
+            Section(PACKAGES, Kind.INCLUDE, Area.LINUX_PACKAGES),
+            Section("prefs-launcher", Kind.INCLUDE, Area.SETTINGS, "prefs/launcher", keys = launcherDeviceKeys.associateWith { Kind.DEVICE_BOUND }),
+            Section("prefs-widget-grid", Kind.INCLUDE, Area.HOME, "prefs/widget_grid"),
+            Section("prefs-shortcuts", Kind.INCLUDE, Area.HOME, "prefs/shortcuts"),
+            Section("prefs-themes", Kind.INCLUDE, Area.THEMES, "prefs/themes", keys = mapOf("rendered_by" to Kind.REBUILDABLE)),
+            Section("prefs-modes", Kind.INCLUDE, Area.HOME, "prefs/modes"),
+            Section("prefs-editor", Kind.INCLUDE, Area.SETTINGS, "prefs/editor"),
+            Section("prefs-announcements", Kind.INCLUDE, Area.SETTINGS, "prefs/announcements"),
+            Section("prefs-speech", Kind.INCLUDE, Area.VOICE, "prefs/speech"),
+            Section("prefs-github", Kind.TRANSIENT, Area.SETTINGS, "prefs/github"),
+            Section("prefs-app-usage", Kind.REBUILDABLE, Area.SETTINGS, "prefs/app_usage", copied = true),
+            Section("prefs-links", Kind.SENSITIVE, Area.LINKS, "prefs/link"),
+            Section("prefs-calls", Kind.DEVICE_BOUND, Area.CALLS, "prefs/calls"),
+            Section("prefs-permissions", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/permissions_refused"),
+            Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
+        )
+
+    fun byId(id: String): Section? = all.firstOrNull { it.id == id }
+
+    fun owner(rel: String): Section? = all.filter { s -> s.paths.any { matches(it, rel) } && s.except.none { matches(it, rel) } }.singleOrNull()
+
+    fun matches(
+        pattern: String,
+        rel: String,
+    ) = rel == pattern || rel.startsWith("$pattern/") || ('*' in pattern && glob(pattern).matches(rel))
+
+    fun glob(pattern: String): Regex = Regex(pattern.split('*').joinToString("[^/]*") { Regex.escape(it) })
+}

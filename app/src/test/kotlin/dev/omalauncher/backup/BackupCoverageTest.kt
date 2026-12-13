@@ -1,0 +1,150 @@
+package dev.omalauncher.backup
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class BackupCoverageTest {
+    private val src = File("src")
+
+    private data class Claim(
+        val section: Section,
+        val path: String,
+    )
+
+    private val claims = BackupSections.all.flatMap { section -> section.paths.map { Claim(section, it) } }
+
+    @Test
+    fun everyStoreTheAppWritesIsClaimedBySomeSection() {
+        val unclaimed = stores().filter { store -> claims.none { covers(it.path, store) } }.sorted()
+        assertTrue(
+            "not claimed by a section in BackupSections: add it to a section (or declare it TRANSIENT) with its kind:\n" +
+                unclaimed.joinToString("\n"),
+            unclaimed.isEmpty(),
+        )
+    }
+
+    @Test
+    fun sectionsDoNotOverlap() {
+        val problems = ArrayList<String>()
+        for ((i, a) in claims.withIndex()) {
+            for (b in claims.drop(i + 1)) {
+                if (a.path == b.path) {
+                    problems += "${a.section.id} and ${b.section.id} both claim ${a.path}"
+                } else if (b.path.startsWith(a.path + "/")) {
+                    unexcepted(b, a)?.let(problems::add)
+                } else if (a.path.startsWith(b.path + "/")) {
+                    unexcepted(a, b)?.let(problems::add)
+                }
+            }
+        }
+        assertTrue("overlapping sections:\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun exceptionsLieInsideTheirSection() {
+        val problems =
+            BackupSections.all.flatMap { section ->
+                section.except
+                    .filterNot { e -> section.paths.any { p -> e == p || e.startsWith("$p/") } }
+                    .map { "${section.id} excepts $it, which is outside its paths" }
+            }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun sectionIdsAreUnique() {
+        val repeated = BackupSections.all.groupBy { it.id }.filterValues { it.size > 1 }.keys
+        assertTrue("repeated section ids: $repeated", repeated.isEmpty())
+    }
+
+    @Test
+    fun keyKindsOnlyRefinePreferencesFiles() {
+        val problems = BackupSections.all.filter { s -> s.keys.isNotEmpty() && s.paths.any { !it.startsWith("prefs/") } }.map { it.id }
+        assertTrue("key kinds on a file that is not a preferences file: $problems", problems.isEmpty())
+    }
+
+    @Test
+    fun theScanFindsTheStoresWeKnowAbout() {
+        val found = stores()
+        val known =
+            listOf(
+                "home",
+                "widgets",
+                "widget-state",
+                "arch",
+                "link",
+                "voice",
+                "voip-calls.json",
+                "halloffame.txt",
+                "launcher-managed.json",
+                "managed.json",
+                "prefs/launcher",
+                "prefs/calls",
+            )
+        assertTrue("the scan found too little: missing ${known - found}", found.containsAll(known))
+    }
+
+    private fun unexcepted(
+        inner: Claim,
+        outer: Claim,
+    ): String? =
+        if (outer.section.except.any { inner.path == it || inner.path.startsWith("$it/") }) {
+            null
+        } else {
+            "${inner.path} (${inner.section.id}) is inside ${outer.path} (${outer.section.id}), which does not except it"
+        }
+
+    private fun covers(
+        path: String,
+        store: String,
+    ) = if (store.startsWith("prefs/")) path == store else path == store || path.startsWith("$store/")
+
+    private fun stores(): Set<String> {
+        val found = HashSet<String>()
+        val files = sourceFiles()
+        val perFile = files.associateWith { constants(it.readText()) }
+        val everywhere = perFile.values.flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.toSet() }
+        for (file in files) {
+            val text = file.readText()
+            val local = perFile.getValue(file)
+            fun resolve(identifier: String): String =
+                local[identifier] ?: everywhere[identifier]?.singleOrNull()
+                    ?: throw AssertionError("${file.path}: cannot resolve $identifier to a string")
+            for (match in PREFERENCES.findAll(text)) {
+                val preferences = nameOf(match, ::resolve) ?: throw AssertionError("${file.path}: unreadable preferences name")
+                found += "prefs/$preferences"
+            }
+            for (match in FILES.findAll(text)) {
+                val store = nameOf(match, ::resolve) ?: continue
+                found += store.substringBefore('/')
+            }
+        }
+        return found
+    }
+
+    private fun nameOf(
+        match: MatchResult,
+        resolve: (String) -> String,
+    ): String? {
+        match.groups[2]?.let { return it.value }
+        val identifier = match.groups[3]?.value ?: return null
+        val last = identifier.substringAfterLast('.')
+        if (last.first().isLowerCase()) return null
+        return resolve(last)
+    }
+
+    private fun constants(text: String): Map<String, String> = CONSTANT.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
+
+    private fun sourceFiles(): List<File> =
+        src.walkTopDown()
+            .filter { f -> f.isFile && f.extension == "kt" && f.relativeTo(src).invariantSeparatorsPath.substringBefore('/') in SOURCE_SETS }
+            .toList()
+
+    private companion object {
+        val SOURCE_SETS = setOf("main", "foss", "play", "debug")
+        val PREFERENCES = Regex("""getSharedPreferences\(\s*("([^"]+)"|([\w.]+))""")
+        val FILES = Regex("""filesDir\s*,\s*("([^"]+)"|([\w.]+))\s*[,)]""")
+        val CONSTANT = Regex("""(?:val|var)\s+(\w+)\s*=\s*"([^"]+)"""")
+    }
+}
