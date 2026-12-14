@@ -224,6 +224,14 @@ class WidgetPermissions(
         decisions[widgetId]?.let { permission in it.granted } == true
     }
 
+    fun networkScopeKey(widgetId: String): String? =
+        synchronized(lock) {
+            load()
+            val d = decisions[widgetId] ?: return null
+            if (WidgetPermission.NETWORK !in d.granted) return null
+            if (d.dynamicOrigins) "*" else d.origins.sorted().joinToString(",")
+        }
+
     fun allowsUrl(
         widgetId: String,
         url: String,

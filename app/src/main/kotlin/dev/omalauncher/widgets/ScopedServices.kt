@@ -14,6 +14,7 @@ import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.runtime.Services
+import dev.omalauncher.widgets.runtime.SharedServices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +31,7 @@ class ScopedServices(
     private val delegate: Services,
     private val permissions: WidgetPermissions,
     private val foreground: () -> Boolean = { true },
-) : Services {
+) : Services, SharedServices {
     private fun deniedShell(permission: WidgetPermission) =
         ShellResult("", "permission denied: ${permission.wire}", -1)
 
@@ -54,6 +55,28 @@ class ScopedServices(
         val check: (String) -> Boolean = { target -> permissions.allowsUrl(widgetId, target) }
         if (!check(url)) return deniedShell(WidgetPermission.NETWORK)
         val result = delegate.httpScoped(url, headers, timeoutSeconds, body, method, pin, check)
+        return if (check(url)) result else deniedShell(WidgetPermission.NETWORK)
+    }
+
+    override suspend fun httpSource(
+        url: String,
+        headers: Map<String, String>,
+        timeoutSeconds: Int,
+        pin: String?,
+        shareable: Boolean,
+        secretHosts: Set<String>,
+        permissionScope: String,
+        allowUrl: (String) -> Boolean,
+    ): ShellResult {
+        val check: (String) -> Boolean = { target -> allowUrl(target) && permissions.allowsUrl(widgetId, target) }
+        if (!check(url)) return deniedShell(WidgetPermission.NETWORK)
+        val scopeKey = permissions.networkScopeKey(widgetId) ?: return deniedShell(WidgetPermission.NETWORK)
+        val result =
+            if (delegate is SharedServices) {
+                delegate.httpSource(url, headers, timeoutSeconds, pin, shareable, secretHosts, scopeKey, check)
+            } else {
+                delegate.httpScoped(url, headers, timeoutSeconds, null, "GET", pin, check)
+            }
         return if (check(url)) result else deniedShell(WidgetPermission.NETWORK)
     }
 
@@ -137,6 +160,24 @@ class ScopedServices(
     ): Value {
         val perm = permissionForAndroidSource(name) ?: return delegate.android(name, arg)
         return if (permissions.allows(widgetId, perm)) delegate.android(name, arg) else deniedAndroidValue(name, arg)
+    }
+
+    override fun androidBatch(
+        name: String,
+        arg: Value?,
+        batchId: Long,
+    ): Value {
+        val perm =
+            permissionForAndroidSource(name)
+                ?: return if (delegate is SharedServices) delegate.androidBatch(name, arg, batchId) else delegate.android(name, arg)
+        if (!permissions.allows(widgetId, perm)) return deniedAndroidValue(name, arg)
+        val result =
+            if (delegate is SharedServices) {
+                delegate.androidBatch(name, arg, batchId)
+            } else {
+                delegate.android(name, arg)
+            }
+        return if (permissions.allows(widgetId, perm)) result else deniedAndroidValue(name, arg)
     }
 
     override fun androidUpdates(name: String): Flow<Value>? = androidUpdates(name, null)

@@ -848,6 +848,8 @@ class WidgetInstance internal constructor(
                         var lastAt = 0L
                         var lastWait = 0L
                         var due = true
+                        var batchId = 0L
+                        var manualRefresh = false
                         while (isActive) {
                             snapshotFlow { active() }.first { it }
                             if (g.optional && !linux()) {
@@ -920,7 +922,7 @@ class WidgetInstance internal constructor(
                                         fetches++
                                         val fetched =
                                             try {
-                                                update(slot, g)
+                                                update(slot, g, batchId, manualRefresh)
                                             } finally {
                                                 fetches--
                                                 usage.refreshed(System.nanoTime() - lastAt)
@@ -929,7 +931,7 @@ class WidgetInstance internal constructor(
                                     }
                                     val deadline =
                                         if (g.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
-                                    val wake =
+                                    val result =
                                         waitFor(timer, deadline, refreshing) {
                                             merge(
                                                 refreshes.filter { it != seen }.map { Wake.REFRESH },
@@ -937,7 +939,10 @@ class WidgetInstance internal constructor(
                                                 extras?.let { snapshotFlow { it() }.filter { v -> v != asked }.map { Wake.CHANGED } } ?: emptyFlow(),
                                             ).first()
                                         }
+                                    val wake = result.wake
                                     due = wake == Wake.DUE || wake == Wake.REFRESH || g.kind == "clock"
+                                    batchId = if (wake == Wake.DUE) result.batchId else 0L
+                                    manualRefresh = wake == Wake.REFRESH
                                     if ((built != null || extras != null) && !due) {
                                         waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
                                     }
@@ -987,18 +992,17 @@ class WidgetInstance internal constructor(
         deadline: Long,
         refreshing: () -> Boolean,
         signal: suspend () -> Wake,
-    ): Wake =
+    ): WakeResult =
         coroutineScope {
             val reached =
                 async {
-                    timer.until(deadline)
-                    Wake.DUE
+                    WakeResult(Wake.DUE, timer.until(deadline))
                 }
-            val signalled = async { signal() }
+            val signalled = async { WakeResult(signal(), 0L) }
             val away =
                 async {
                     snapshotFlow { refreshing() }.first { !it }
-                    Wake.AWAY
+                    WakeResult(Wake.AWAY, 0L)
                 }
             try {
                 select {
@@ -1123,7 +1127,7 @@ class WidgetInstance internal constructor(
                             while (isActive) {
                                 snapshotFlow { refreshing() }.first { it }
                                 val deadline = System.nanoTime() + (ms * ceilings().refreshStretch).toLong() * NANOS_PER_MS
-                                if (waitFor(timer, deadline, refreshing) { awaitCancellation() } == Wake.DUE) fire(i, t)
+                                if (waitFor(timer, deadline, refreshing) { awaitCancellation() }.wake == Wake.DUE) fire(i, t)
                             }
                         }
                         TriggerKind.AT ->
@@ -1404,11 +1408,16 @@ class WidgetInstance internal constructor(
         return { listOf(g.headers?.let { eval(it, root, g.name) } ?: Null, g.pin?.let { eval(it, root, g.name) } ?: Null) }
     }
 
+    private val secretHostSet by lazy { program.secretHosts.values.flatten().toSet() }
+
     private suspend fun update(
         slot: Int,
         g: Global.Source,
+        batchId: Long = 0L,
+        manualRefresh: Boolean = false,
     ): Boolean {
         var fetched = true
+        val permGen = permissionGeneration
         val value: Value =
             when (g.kind) {
                 "clock" -> Num(Math.floor(System.currentTimeMillis() / 1000.0))
@@ -1421,11 +1430,22 @@ class WidgetInstance internal constructor(
                             if (g.kind == "http") {
                                 val headers = g.headers?.let { eval(it, root, g.name) }.textFields()
                                 val pin = g.pin?.let { eval(it, root, g.name) }.textOrNull()
-                                services.http(target, headers, g.timeout, pin = pin)
+                                if (services is SharedServices) {
+                                    services.httpSource(
+                                        target,
+                                        headers,
+                                        g.timeout,
+                                        pin = pin,
+                                        shareable = !manualRefresh,
+                                        secretHosts = secretHostSet,
+                                    )
+                                } else {
+                                    services.http(target, headers, g.timeout, pin = pin)
+                                }
                             } else {
                                 withContext(WorkPriorityContext(priority())) { services.cmd(target, g.timeout) }
                             }
-                        if (eval(g.arg!!, root, g.name).toString() != target || asks(g)?.invoke() != sent) return true
+                        if (permissionGeneration != permGen || eval(g.arg!!, root, g.name).toString() != target || asks(g)?.invoke() != sent) return true
                         val out = if (g.json) withContext(Dispatchers.Default) { Json.parseOrText(r.out) } else Str(r.out)
                         fetched = g.kind != "http" || ok(g, r) || r.err == HTTP_TOO_BIG
                         if (g.status) {
@@ -1443,10 +1463,16 @@ class WidgetInstance internal constructor(
                 }
                 else ->
                     try {
-                        services.android(
-                            g.kind.removePrefix("android."),
-                            g.arg?.let { eval(it, root, g.name) },
-                        )
+                        val name = g.kind.removePrefix("android.")
+                        val arg = g.arg?.let { eval(it, root, g.name) }
+                        val v =
+                            if (batchId > 0L && services is SharedServices) {
+                                services.androidBatch(name, arg, batchId)
+                            } else {
+                                services.android(name, arg)
+                            }
+                        if (permissionGeneration != permGen) return true
+                        v
                     } catch (e: RuntimeException) {
                         report("${g.name}: ${e.message ?: e}")
                         return true
@@ -1544,3 +1570,5 @@ private fun httpFailure(r: ShellResult) = "${if (r.code > 0) "HTTP ${r.code}" el
 private fun commandFailure(r: ShellResult) = "exit ${r.code}: ${r.err.lines().take(3).joinToString(" / ")}"
 
 private enum class Wake { DUE, REFRESH, CHANGED, AWAY }
+
+private data class WakeResult(val wake: Wake, val batchId: Long)

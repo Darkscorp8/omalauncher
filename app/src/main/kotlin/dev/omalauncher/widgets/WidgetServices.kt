@@ -13,6 +13,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.app.ActivityManager
 import android.hardware.display.DisplayManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -58,6 +61,13 @@ import dev.omalauncher.system.SharedRequests
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import dev.omalauncher.widgets.runtime.PolledBatchCache
+import dev.omalauncher.widgets.runtime.SharedHttpKey
+import dev.omalauncher.widgets.runtime.SharedServices
+import dev.omalauncher.widgets.runtime.SharedSourceRegistry
+import dev.omalauncher.widgets.runtime.SharedSourceStats
+import dev.omalauncher.widgets.runtime.SourceSharingPolicy
 import kotlinx.coroutines.suspendCancellableCoroutine
 import dev.omalauncher.net.WebSocket
 import dev.omalauncher.net.LocalNetwork
@@ -162,7 +172,7 @@ class WidgetServices(
     private val proot: Proot,
     private val runtime: Runtime,
     private val scope: CoroutineScope,
-) : Services {
+) : Services, SharedServices {
     val shells = ShellPool(proot, size = 3, reserved = 1)
 
     private val actionShell = GuestShell(proot)
@@ -190,6 +200,36 @@ class WidgetServices(
     private val commands =
         SharedRequests<String, ShellResult>(scope, windowMillis = 1000, now = SystemClock::elapsedRealtime, context = Dispatchers.IO)
 
+    val sharingStats = SharedSourceStats()
+    private val polledBatch = PolledBatchCache(sharingStats)
+    private val sharedHttp = SharedSourceRegistry(scope, sharingStats)
+    private val networkGeneration = AtomicLong(1L)
+
+    init {
+        val connectivity = runCatching { context.getSystemService(ConnectivityManager::class.java) }.getOrNull()
+        if (connectivity != null) {
+            val callback =
+                object : ConnectivityManager.NetworkCallback() {
+                    private fun bump() {
+                        sharedHttp.invalidateNetwork(networkGeneration.incrementAndGet())
+                    }
+
+                    override fun onAvailable(network: Network) = bump()
+
+                    override fun onLost(network: Network) = bump()
+
+                    override fun onCapabilitiesChanged(
+                        network: Network,
+                        networkCapabilities: NetworkCapabilities,
+                    ) = bump()
+                }
+            try {
+                connectivity.registerDefaultNetworkCallback(callback)
+            } catch (_: RuntimeException) {
+            }
+        }
+    }
+
     override suspend fun cmd(
         command: String,
         timeoutSeconds: Int,
@@ -204,6 +244,12 @@ class WidgetServices(
     ) = streams.collect(command, onLine)
 
     override fun android(name: String): Value = android(name, null)
+
+    override fun androidBatch(
+        name: String,
+        arg: Value?,
+        batchId: Long,
+    ): Value = polledBatch.getOrSample(batchId, name, arg) { android(name, arg) }
 
     override fun android(
         name: String,
@@ -718,6 +764,49 @@ class WidgetServices(
         pin: String?,
     ): ShellResult = httpScoped(url, headers, timeoutSeconds, body, method, pin) { true }
 
+    override suspend fun httpSource(
+        url: String,
+        headers: Map<String, String>,
+        timeoutSeconds: Int,
+        pin: String?,
+        shareable: Boolean,
+        secretHosts: Set<String>,
+        permissionScope: String,
+        allowUrl: (String) -> Boolean,
+    ): ShellResult {
+        if (!shareable || !SourceSharingPolicy.isEligibleHttpSource(url, headers, "GET", null, pin, secretHosts)) {
+            sharingStats.recordRequestStarted()
+            val r = httpScoped(url, headers, timeoutSeconds, null, "GET", pin, allowUrl)
+            sharingStats.recordRequestBytes(r.out.toByteArray(Charsets.UTF_8).size)
+            sharingStats.recordDelivery()
+            return r
+        }
+        val normalizedPin = pin?.let { Pins.normalize(it) ?: return ShellResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1) }
+        val profileId = runCatching { Process.myUserHandle().hashCode().toLong() }.getOrDefault(0L)
+        val key =
+            SharedHttpKey.of(
+                url = url,
+                headers = headers,
+                pin = normalizedPin,
+                timeoutSeconds = timeoutSeconds,
+                providerScope = "http",
+                profileId = profileId,
+                permissionScope = permissionScope,
+                networkGeneration = networkGeneration.get(),
+            )
+        return try {
+            sharedHttp.run(key, allowUrl) { recordHop ->
+                httpScopedInternal(url, headers, timeoutSeconds, null, "GET", pin, allowUrl, checkRedirectShareable = true, recordHop = recordHop)
+            }
+        } catch (_: NonShareableRedirectException) {
+            sharingStats.recordRequestStarted()
+            val r = httpScoped(url, headers, timeoutSeconds, null, "GET", pin, allowUrl)
+            sharingStats.recordRequestBytes(r.out.toByteArray(Charsets.UTF_8).size)
+            sharingStats.recordDelivery()
+            r
+        }
+    }
+
     override suspend fun httpScoped(
         url: String,
         headers: Map<String, String>,
@@ -726,6 +815,18 @@ class WidgetServices(
         method: String,
         pin: String?,
         allowUrl: (String) -> Boolean,
+    ): ShellResult = httpScopedInternal(url, headers, timeoutSeconds, body, method, pin, allowUrl, checkRedirectShareable = false, recordHop = {})
+
+    private suspend fun httpScopedInternal(
+        url: String,
+        headers: Map<String, String>,
+        timeoutSeconds: Int,
+        body: ByteArray?,
+        method: String,
+        pin: String?,
+        allowUrl: (String) -> Boolean,
+        checkRedirectShareable: Boolean,
+        recordHop: (String) -> Unit,
     ): ShellResult {
         val current = AtomicReference<HttpURLConnection?>()
         val aborted = AtomicBoolean(false)
@@ -765,6 +866,10 @@ class WidgetServices(
                             // The pin is for this one server; wherever else it points isn't known to be it.
                             if (pinned != null) return ShellResult("", "a pinned request was redirected (to $location), not followed", -1)
                             val next = redirect(code, target, URL(target, location), sendMethod, sendBody)
+                            if (checkRedirectShareable && !SourceSharingPolicy.isEligibleRedirect(target.toString(), next.url.toString(), pinned)) {
+                                throw NonShareableRedirectException()
+                            }
+                            recordHop(next.url.toString())
                             target = next.url
                             sendMethod = next.method
                             sendBody = next.body
@@ -1034,6 +1139,8 @@ class WidgetServices(
         }
     }
 }
+
+private class NonShareableRedirectException : Exception()
 
 internal class Redirect(
     val url: URL,

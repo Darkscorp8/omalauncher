@@ -13,7 +13,7 @@ class DueTimer(
     private val slackNanos: Long = SLACK_NANOS,
 ) {
     private class Wait(val dueNanos: Long) {
-        val released = CompletableDeferred<Unit>()
+        val released = CompletableDeferred<Long>()
     }
 
     private val lock = Any()
@@ -29,12 +29,12 @@ class DueTimer(
 
     val wakeups: Long get() = synchronized(lock) { wakeCount }
 
-    suspend fun until(dueNanos: Long) {
+    suspend fun until(dueNanos: Long): Long {
         val wait = Wait(dueNanos)
         synchronized(lock) { waits.add(wait) }
         kick.trySend(Unit)
         try {
-            wait.released.await()
+            return wait.released.await()
         } finally {
             synchronized(lock) { waits.remove(wait) }
             kick.trySend(Unit)
@@ -57,14 +57,15 @@ class DueTimer(
     private fun release() {
         val reachedBy = now() + slackNanos
         synchronized(lock) {
+            val batch = wakeCount + 1
             var completed = 0
             while (true) {
                 val head = waits.peek() ?: break
                 if (head.dueNanos > reachedBy) break
-                waits.poll().released.complete(Unit)
+                waits.poll().released.complete(batch)
                 completed++
             }
-            if (completed > 0) wakeCount++
+            if (completed > 0) wakeCount = batch
         }
     }
 
