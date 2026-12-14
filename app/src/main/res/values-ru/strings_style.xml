@@ -208,4 +208,21 @@
     <string name="style_home_labels">подписи на главном</string>
     <string name="style_drawer_labels">подписи в списке</string>
     <string name="style_labels_auto">авто</string>
+    <string name="style_home_background">фон за главным экраном</string>
+    <string name="style_background_theme">тема</string>
+    <string name="style_background_android">обои android</string>
+    <string name="style_background_dim">затемнение фона</string>
+    <string name="style_sync">также ставить как обои системы</string>
+    <string name="style_sync_home">главный</string>
+    <string name="style_sync_lock">блокировка</string>
+    <string name="style_sync_both">оба</string>
+    <string name="style_sync_for_home">главного экрана</string>
+    <string name="style_sync_for_lock">экрана блокировки</string>
+    <string name="style_sync_for_both">главного экрана и экрана блокировки</string>
+    <string name="style_sync_title">заменить обои системы?</string>
+    <string name="style_sync_message">фон темы сейчас заменит обои %1$s и будет заменять их при каждой смене темы или её фона. живые обои там перестанут работать.</string>
+    <string name="style_sync_confirm">заменить</string>
+    <string name="style_sync_unreadable">не удалось прочитать изображение фона, поэтому обои системы остались прежними.</string>
+    <string name="style_sync_blocked">android не разрешает этому приложению менять обои, поэтому ничего не установлено.</string>
+    <string name="style_sync_failed">android отказался устанавливать обои.</string>
 </resources>

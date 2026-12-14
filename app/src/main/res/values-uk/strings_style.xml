@@ -208,4 +208,21 @@
     <string name="style_home_labels">підписи на головному</string>
     <string name="style_drawer_labels">підписи в шухляді</string>
     <string name="style_labels_auto">авто</string>
+    <string name="style_home_background">фон за головним екраном</string>
+    <string name="style_background_theme">тема</string>
+    <string name="style_background_android">шпалери android</string>
+    <string name="style_background_dim">затемнення фону</string>
+    <string name="style_sync">також ставити як шпалери системи</string>
+    <string name="style_sync_home">головний</string>
+    <string name="style_sync_lock">блокування</string>
+    <string name="style_sync_both">обидва</string>
+    <string name="style_sync_for_home">головного екрана</string>
+    <string name="style_sync_for_lock">екрана блокування</string>
+    <string name="style_sync_for_both">головного екрана та екрана блокування</string>
+    <string name="style_sync_title">замінити шпалери системи?</string>
+    <string name="style_sync_message">тло теми зараз замінить шпалери %1$s і замінюватиме їх щоразу, коли зміниться тема чи її тло. живі шпалери там перестануть працювати.</string>
+    <string name="style_sync_confirm">замінити</string>
+    <string name="style_sync_unreadable">не вдалося прочитати зображення тла, тому шпалери системи залишилися без змін.</string>
+    <string name="style_sync_blocked">android не дозволяє цьому застосунку змінювати шпалери, тому нічого не встановлено.</string>
+    <string name="style_sync_failed">android відмовився встановлювати шпалери.</string>
 </resources>

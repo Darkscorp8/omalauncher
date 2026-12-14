@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import dev.omalauncher.linux.ComputerLink
 import dev.omalauncher.ui.settings.LinkComputerScreen
 import dev.omalauncher.Runtime
+import dev.omalauncher.theme.HomeBackdrop
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.HomeStore
@@ -105,14 +107,16 @@ fun LauncherRoot(
     state.bindScope()
     val actions = remember(runtime, state) { LauncherActions(runtime, state) }
     val ready = runtime.launcherReady
-    // With our live wallpaper active the window is transparent and Android draws the wallpaper behind it.
-    val showOwnBackground = !ready || !runtime.themes.liveWallpaperActive && runtime.themes.wallpaper == null
+    val backdrop = if (ready) runtime.themes.homeBackdrop() else HomeBackdrop.OWN_COLOR
     Box(
         Modifier
             .fillMaxSize()
-            .then(if (showOwnBackground) Modifier.background(Palette.background) else Modifier)
+            .then(if (backdrop == HomeBackdrop.OWN_COLOR) Modifier.background(Palette.background) else Modifier)
             .keysRoot(),
     ) {
+        if (backdrop == HomeBackdrop.ANDROID && LauncherStyle.homeBackgroundDim > 0.0) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LauncherStyle.homeBackgroundDim.toFloat())))
+        }
         if (ready) DesktopScreen(runtime, state, actions) else SetupScreen(runtime)
     }
 }
@@ -137,7 +141,7 @@ private fun DesktopScreen(
         }
     }
 
-    if (!runtime.themes.liveWallpaperActive) {
+    if (runtime.themes.homeBackdrop() == HomeBackdrop.OWN_IMAGE) {
         runtime.themes.wallpaper?.let { bmp ->
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 val src = wallpaperCrop(bmp.width, bmp.height, size.width.toInt(), size.height.toInt(), state.wallpaperOffset)

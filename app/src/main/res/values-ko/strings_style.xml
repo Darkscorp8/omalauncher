@@ -239,4 +239,21 @@
     <string name="style_home_labels">홈의 이름</string>
     <string name="style_drawer_labels">서랍의 이름</string>
     <string name="style_labels_auto">자동</string>
+    <string name="style_home_background">홈 뒤의 배경</string>
+    <string name="style_background_theme">테마</string>
+    <string name="style_background_android">android 배경화면</string>
+    <string name="style_background_dim">배경 어둡게</string>
+    <string name="style_sync">시스템 배경화면으로도 설정</string>
+    <string name="style_sync_home">홈</string>
+    <string name="style_sync_lock">잠금</string>
+    <string name="style_sync_both">둘 다</string>
+    <string name="style_sync_for_home">홈 화면</string>
+    <string name="style_sync_for_lock">잠금 화면</string>
+    <string name="style_sync_for_both">홈 화면과 잠금 화면</string>
+    <string name="style_sync_title">시스템 배경화면을 바꿀까요?</string>
+    <string name="style_sync_message">테마 배경이 지금 %1$s의 배경화면을 대체하고, 테마나 배경이 바뀔 때마다 다시 대체합니다. 그곳의 라이브 배경화면은 멈춥니다.</string>
+    <string name="style_sync_confirm">바꾸기</string>
+    <string name="style_sync_unreadable">배경 이미지를 읽을 수 없어 시스템 배경화면은 그대로 두었습니다.</string>
+    <string name="style_sync_blocked">안드로이드가 이 앱의 배경화면 변경을 허용하지 않아 아무것도 설정되지 않았습니다.</string>
+    <string name="style_sync_failed">안드로이드가 배경화면 설정을 거부했습니다.</string>
 </resources>

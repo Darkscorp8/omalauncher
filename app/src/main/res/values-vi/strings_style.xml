@@ -239,4 +239,21 @@
     <string name="style_home_labels">tên trên màn hình chính</string>
     <string name="style_drawer_labels">tên trong ngăn</string>
     <string name="style_labels_auto">tự động</string>
+    <string name="style_home_background">nền phía sau màn hình chính</string>
+    <string name="style_background_theme">chủ đề</string>
+    <string name="style_background_android">hình nền android</string>
+    <string name="style_background_dim">làm tối hình nền</string>
+    <string name="style_sync">đặt luôn làm hình nền hệ thống</string>
+    <string name="style_sync_home">màn hình chính</string>
+    <string name="style_sync_lock">khóa</string>
+    <string name="style_sync_both">cả hai</string>
+    <string name="style_sync_for_home">màn hình chính</string>
+    <string name="style_sync_for_lock">màn hình khóa</string>
+    <string name="style_sync_for_both">màn hình chính và màn hình khóa</string>
+    <string name="style_sync_title">thay hình nền hệ thống?</string>
+    <string name="style_sync_message">nền của chủ đề sẽ thay hình nền của %1$s ngay bây giờ và mỗi khi chủ đề hoặc nền của nó đổi. hình nền động ở đó sẽ ngừng chạy.</string>
+    <string name="style_sync_confirm">thay</string>
+    <string name="style_sync_unreadable">không đọc được ảnh nền nên hình nền hệ thống được giữ nguyên.</string>
+    <string name="style_sync_blocked">android không cho ứng dụng này đổi hình nền nên chưa đặt gì.</string>
+    <string name="style_sync_failed">android từ chối đặt hình nền.</string>
 </resources>

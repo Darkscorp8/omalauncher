@@ -2,6 +2,7 @@ package dev.omalauncher.system
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -35,6 +36,7 @@ enum class Capability(
     CALLS("calls", Manifest.permission.READ_CALL_LOG),
     SMS("sms", Manifest.permission.READ_SMS),
     SYSTEM_ACTIONS("system.actions"),
+    WALLPAPER("wallpaper", Manifest.permission.SET_WALLPAPER),
     ;
 
     companion object {
@@ -136,6 +138,31 @@ fun permissionFact(
         !granted -> CapabilityFact(CapabilityState.BLOCKED, CapabilityReason.PERMISSION)
         else -> CapabilityFact.AVAILABLE
     }
+
+fun wallpaperFact(
+    declared: Boolean,
+    supported: Boolean,
+    allowed: Boolean,
+): CapabilityFact =
+    when {
+        !declared -> CapabilityFact(CapabilityState.UNSUPPORTED, CapabilityReason.BUILD)
+        !supported -> CapabilityFact(CapabilityState.UNSUPPORTED, CapabilityReason.OS)
+        !allowed -> CapabilityFact(CapabilityState.BLOCKED, CapabilityReason.PERMISSION)
+        else -> CapabilityFact.AVAILABLE
+    }
+
+class WallpaperCapability(
+    private val context: Context,
+) : CapabilityProvider {
+    override fun read(): CapabilityFact {
+        val wallpapers = WallpaperManager.getInstance(context)
+        return wallpaperFact(
+            context.declares(Manifest.permission.SET_WALLPAPER),
+            wallpapers.isWallpaperSupported,
+            wallpapers.isSetWallpaperAllowed,
+        )
+    }
+}
 
 class PermissionCapability(
     private val context: Context,

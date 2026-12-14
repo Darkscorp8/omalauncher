@@ -52,7 +52,7 @@ class CapabilitiesTest {
 
     @Test fun theKeysAreTheStableNames() {
         assertEquals(
-            listOf("linux", "gpu", "speech", "display.external", "airpods", "location", "calendar", "calls", "sms", "system.actions"),
+            listOf("linux", "gpu", "speech", "display.external", "airpods", "location", "calendar", "calls", "sms", "system.actions", "wallpaper"),
             Capability.entries.map { it.wire },
         )
         assertEquals(Capability.EXTERNAL_DISPLAY, Capability.named("display.external"))
@@ -114,6 +114,13 @@ class CapabilitiesTest {
         assertEquals(unsupported, permissionFact(declared = false, granted = true))
         assertEquals(blocked, permissionFact(declared = true, granted = false))
         assertEquals(available, permissionFact(declared = true, granted = true))
+    }
+
+    @Test fun theWallpaperNeedsTheDeclarationTheOsAndThePolicyInThatOrder() {
+        assertEquals(unsupported, wallpaperFact(declared = false, supported = false, allowed = false))
+        assertEquals(CapabilityFact(CapabilityState.UNSUPPORTED, CapabilityReason.OS), wallpaperFact(declared = true, supported = false, allowed = true))
+        assertEquals(blocked, wallpaperFact(declared = true, supported = true, allowed = false))
+        assertEquals(available, wallpaperFact(declared = true, supported = true, allowed = true))
     }
 
     @Test fun onlyTheFossManifestDeclaresWhatPlayRestricts() {

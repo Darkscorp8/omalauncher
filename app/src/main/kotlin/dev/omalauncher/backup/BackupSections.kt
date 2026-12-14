@@ -1,5 +1,6 @@
 package dev.omalauncher.backup
 
+import dev.omalauncher.theme.SystemWallpaper
 import dev.omalauncher.widgets.WidgetIdentity
 
 enum class Kind { INCLUDE, SENSITIVE, REBUILDABLE, DEVICE_BOUND, TRANSIENT }
@@ -42,6 +43,7 @@ object BackupSections {
             Section("home-lock", Kind.INCLUDE, Area.HOME, "home-lock.json"),
             Section("style", Kind.INCLUDE, Area.HOME, "style", except = listOf("style/defaults.toml")),
             Section("style-defaults", Kind.REBUILDABLE, Area.HOME, "style/defaults.toml", copied = true),
+            Section("wallpaper-sync", Kind.DEVICE_BOUND, Area.HOME, SystemWallpaper.FILE),
             Section("icon-overrides", Kind.INCLUDE, Area.HOME, "icons/overrides.toml", "icons/images"),
             Section("icon-proposals", Kind.TRANSIENT, Area.HOME, "icons/proposals"),
             Section("icon-errors", Kind.TRANSIENT, Area.HOME, "icons/errors.txt"),

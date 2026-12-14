@@ -206,4 +206,21 @@
     <string name="style_home_labels">nomes na início</string>
     <string name="style_drawer_labels">nomes na gaveta</string>
     <string name="style_labels_auto">auto</string>
+    <string name="style_home_background">fundo atrás do início</string>
+    <string name="style_background_theme">tema</string>
+    <string name="style_background_android">papel de parede android</string>
+    <string name="style_background_dim">escurecimento do fundo</string>
+    <string name="style_sync">definir também como papel de parede do sistema</string>
+    <string name="style_sync_home">início</string>
+    <string name="style_sync_lock">bloqueio</string>
+    <string name="style_sync_both">ambos</string>
+    <string name="style_sync_for_home">a tela inicial</string>
+    <string name="style_sync_for_lock">a tela de bloqueio</string>
+    <string name="style_sync_for_both">as telas inicial e de bloqueio</string>
+    <string name="style_sync_title">substituir o papel de parede do sistema?</string>
+    <string name="style_sync_message">o fundo do tema vai substituir agora o papel de parede de %1$s e de novo sempre que o tema ou o fundo mudar. um papel de parede animado ali deixa de rodar.</string>
+    <string name="style_sync_confirm">substituir</string>
+    <string name="style_sync_unreadable">não foi possível ler a imagem de fundo, então o papel de parede do sistema ficou como estava.</string>
+    <string name="style_sync_blocked">o android não deixa este app mudar o papel de parede, então nada foi definido.</string>
+    <string name="style_sync_failed">o android recusou definir o papel de parede.</string>
 </resources>

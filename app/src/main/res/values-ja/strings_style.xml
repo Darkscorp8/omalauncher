@@ -202,4 +202,21 @@
     <string name="style_home_labels">ホームの名前</string>
     <string name="style_drawer_labels">ドロワーの名前</string>
     <string name="style_labels_auto">自動</string>
+    <string name="style_home_background">ホームの背後の背景</string>
+    <string name="style_background_theme">テーマ</string>
+    <string name="style_background_android">android の壁紙</string>
+    <string name="style_background_dim">背景の暗さ</string>
+    <string name="style_sync">システムの壁紙にも設定</string>
+    <string name="style_sync_home">ホーム</string>
+    <string name="style_sync_lock">ロック</string>
+    <string name="style_sync_both">両方</string>
+    <string name="style_sync_for_home">ホーム画面</string>
+    <string name="style_sync_for_lock">ロック画面</string>
+    <string name="style_sync_for_both">ホーム画面とロック画面</string>
+    <string name="style_sync_title">システムの壁紙を置き換えますか？</string>
+    <string name="style_sync_message">テーマの背景が %1$s の壁紙に今すぐ置き換わり、テーマや背景が変わるたびに再び置き換わります。そこにあるライブ壁紙は停止します。</string>
+    <string name="style_sync_confirm">置き換える</string>
+    <string name="style_sync_unreadable">背景画像を読み込めなかったため、システムの壁紙はそのままです。</string>
+    <string name="style_sync_blocked">Android がこのアプリによる壁紙の変更を許可していないため、何も設定されませんでした。</string>
+    <string name="style_sync_failed">Android が壁紙の設定を拒否しました。</string>
 </resources>

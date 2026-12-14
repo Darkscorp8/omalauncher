@@ -206,4 +206,21 @@
     <string name="style_home_labels">nomi in home</string>
     <string name="style_drawer_labels">nomi nel cassetto</string>
     <string name="style_labels_auto">auto</string>
+    <string name="style_home_background">sfondo dietro la home</string>
+    <string name="style_background_theme">tema</string>
+    <string name="style_background_android">sfondo android</string>
+    <string name="style_background_dim">oscuramento dello sfondo</string>
+    <string name="style_sync">imposta anche come sfondo di sistema</string>
+    <string name="style_sync_home">home</string>
+    <string name="style_sync_lock">blocco</string>
+    <string name="style_sync_both">entrambi</string>
+    <string name="style_sync_for_home">la schermata home</string>
+    <string name="style_sync_for_lock">la schermata di blocco</string>
+    <string name="style_sync_for_both">le schermate home e di blocco</string>
+    <string name="style_sync_title">sostituire lo sfondo di sistema?</string>
+    <string name="style_sync_message">lo sfondo del tema sostituirà ora lo sfondo di %1$s, e di nuovo a ogni cambio del tema o del suo sfondo. uno sfondo animato lì smette di funzionare.</string>
+    <string name="style_sync_confirm">sostituisci</string>
+    <string name="style_sync_unreadable">l’immagine di sfondo non si è potuta leggere, quindi lo sfondo di sistema è rimasto com’era.</string>
+    <string name="style_sync_blocked">android non consente a questa app di cambiare lo sfondo, quindi non è stato impostato nulla.</string>
+    <string name="style_sync_failed">android ha rifiutato di impostare lo sfondo.</string>
 </resources>

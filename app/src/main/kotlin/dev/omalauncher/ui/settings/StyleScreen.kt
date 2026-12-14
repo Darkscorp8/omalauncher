@@ -96,6 +96,9 @@ import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.theme.SystemProblem
+import dev.omalauncher.theme.SystemTarget
+import dev.omalauncher.theme.SystemWallpaper
 import dev.omalauncher.theme.ThemeDirs
 import dev.omalauncher.theme.ThemeDownload
 import dev.omalauncher.theme.ThemeStore
@@ -165,6 +168,7 @@ fun StyleScreen(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ThemeSection(
                 store,
+                system = runtime.systemWallpaper,
                 onBrowse = onBrowse,
                 onInstall = {
                     store.clearInstallError()
@@ -172,7 +176,7 @@ fun StyleScreen(
                 },
                 onRemove = { removing = it },
             )
-            store.current?.let { BackgroundSection(store, it) }
+            store.current?.let { BackgroundSection(store, it, runtime.systemWallpaper) }
             Heading(R.string.style_home_screen)
             val style = runtime.style
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
@@ -189,6 +193,9 @@ fun StyleScreen(
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             Flag(R.string.style_parallax, R.string.style_on, R.string.style_off, style, Style.PARALLAX)
+            ChoiceOption(R.string.style_home_background, Style.HOME_BACKGROUND, homeBackgroundNames, style)
+            if (style.style[Style.HOME_BACKGROUND] == Style.BACKDROP_ANDROID) NumberSlider(R.string.style_background_dim, style, Style.HOME_BACKGROUND_DIM)
+            SystemSyncOption(runtime)
             Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
             Flag(R.string.style_pages, R.string.style_pages_one, R.string.style_pages_auto, style, Style.FORCE_SINGLE_PAGE)
@@ -363,6 +370,7 @@ private enum class BarAction {
 @Composable
 private fun ThemeSection(
     store: ThemeStore,
+    system: SystemWallpaper,
     onBrowse: () -> Unit,
     onInstall: () -> Unit,
     onRemove: (OmarchyTheme) -> Unit,
@@ -387,7 +395,12 @@ private fun ThemeSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(store.themes, key = { it.name }) { theme ->
-                ThemeCard(theme, selected = theme.name == current?.name, Modifier.width(160.dp)) { scope.launch { store.apply(theme) } }
+                ThemeCard(theme, selected = theme.name == current?.name, Modifier.width(160.dp)) {
+                    scope.launch {
+                        store.apply(theme)
+                        system.push(store.background, replaceLive = false)
+                    }
+                }
             }
         }
     }
@@ -411,6 +424,7 @@ private fun ThemeSection(
 private fun BackgroundSection(
     store: ThemeStore,
     theme: OmarchyTheme,
+    system: SystemWallpaper,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -427,7 +441,12 @@ private fun BackgroundSection(
                 file,
                 selected = file == store.background,
                 modifier = Modifier.width(120.dp).aspectRatio(16f / 10f),
-                onClick = { scope.launch { store.setBackground(file) } },
+                onClick = {
+                    scope.launch {
+                        store.setBackground(file)
+                        system.push(store.background, replaceLive = false)
+                    }
+                },
                 onLongClick = if (theme.isExtraBackground(file)) ({ removing = file }) else null,
             )
         }
@@ -472,6 +491,7 @@ private fun BackgroundSection(
             removing = null
             scope.launch {
                 store.removeBackground(file)
+                system.push(store.background, replaceLive = false)
                 removed++
             }
         }
@@ -804,6 +824,55 @@ private val shapeNames =
     )
 
 private val labelNames = mapOf(Style.AUTO to R.string.style_labels_auto, Style.ON to R.string.style_on, Style.OFF to R.string.style_off)
+
+private val homeBackgroundNames =
+    mapOf(Style.BACKDROP_THEME to R.string.style_background_theme, Style.BACKDROP_ANDROID to R.string.style_background_android)
+
+private val syncChoices = listOf(emptySet<SystemTarget>(), setOf(SystemTarget.HOME), setOf(SystemTarget.LOCK), setOf(SystemTarget.HOME, SystemTarget.LOCK))
+
+private val syncNames =
+    mapOf(
+        setOf(SystemTarget.HOME) to R.string.style_sync_for_home,
+        setOf(SystemTarget.LOCK) to R.string.style_sync_for_lock,
+        setOf(SystemTarget.HOME, SystemTarget.LOCK) to R.string.style_sync_for_both,
+    )
+
+@Composable
+private fun SystemSyncOption(runtime: Runtime) {
+    val system = runtime.systemWallpaper
+    val scope = rememberCoroutineScope()
+    var confirming by remember { mutableStateOf<Set<SystemTarget>?>(null) }
+    val labels = listOf(R.string.style_off, R.string.style_sync_home, R.string.style_sync_lock, R.string.style_sync_both)
+    StyleOption(R.string.style_sync, labels.map { stringResource(it) }, syncChoices.indexOf(system.targets)) { i ->
+        val chosen = syncChoices[i]
+        if (chosen.all { it in system.targets }) system.choose(chosen) else confirming = chosen
+    }
+    system.problem?.let { problem ->
+        BasicText(
+            stringResource(
+                when (problem) {
+                    SystemProblem.UNREADABLE -> R.string.style_sync_unreadable
+                    SystemProblem.NOT_ALLOWED -> R.string.style_sync_blocked
+                    SystemProblem.FAILED -> R.string.style_sync_failed
+                },
+            ),
+            Modifier.padding(bottom = 4.dp),
+            style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
+        )
+    }
+    confirming?.let { chosen ->
+        ConfirmDialog(
+            stringResource(R.string.style_sync_title),
+            stringResource(R.string.style_sync_message, stringResource(syncNames.getValue(chosen))),
+            stringResource(R.string.style_sync_confirm),
+            onDismiss = { confirming = null },
+        ) {
+            confirming = null
+            system.choose(chosen)
+            scope.launch { system.push(runtime.themes.background, replaceLive = true) }
+        }
+    }
+}
 
 @Composable
 private fun FontOption(

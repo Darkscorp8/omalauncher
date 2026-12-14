@@ -206,4 +206,21 @@
     <string name="style_home_labels">nombres en inicio</string>
     <string name="style_drawer_labels">nombres en el cajón</string>
     <string name="style_labels_auto">auto</string>
+    <string name="style_home_background">fondo detrás del inicio</string>
+    <string name="style_background_theme">tema</string>
+    <string name="style_background_android">fondo de android</string>
+    <string name="style_background_dim">oscurecer el fondo</string>
+    <string name="style_sync">usar también como fondo del sistema</string>
+    <string name="style_sync_home">inicio</string>
+    <string name="style_sync_lock">bloqueo</string>
+    <string name="style_sync_both">ambos</string>
+    <string name="style_sync_for_home">la pantalla de inicio</string>
+    <string name="style_sync_for_lock">la pantalla de bloqueo</string>
+    <string name="style_sync_for_both">las pantallas de inicio y de bloqueo</string>
+    <string name="style_sync_title">¿reemplazar el fondo del sistema?</string>
+    <string name="style_sync_message">el fondo del tema reemplazará el fondo de %1$s ahora y cada vez que cambien el tema o su fondo. un fondo animado ahí dejará de funcionar.</string>
+    <string name="style_sync_confirm">reemplazar</string>
+    <string name="style_sync_unreadable">no se pudo leer la imagen de fondo, así que el fondo del sistema quedó como estaba.</string>
+    <string name="style_sync_blocked">android no permite a esta app cambiar el fondo, así que no se cambió nada.</string>
+    <string name="style_sync_failed">android rechazó cambiar el fondo.</string>
 </resources>

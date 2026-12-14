@@ -241,4 +241,21 @@
     <string name="style_home_labels">نام‌ها در خانه</string>
     <string name="style_drawer_labels">نام‌ها در کشو</string>
     <string name="style_labels_auto">خودکار</string>
+    <string name="style_home_background">پس‌زمینهٔ پشت صفحهٔ اصلی</string>
+    <string name="style_background_theme">پوسته</string>
+    <string name="style_background_android">کاغذدیواری android</string>
+    <string name="style_background_dim">تیرگی پس‌زمینه</string>
+    <string name="style_sync">تنظیم به عنوان تصویر زمینه سیستم هم</string>
+    <string name="style_sync_home">خانه</string>
+    <string name="style_sync_lock">قفل</string>
+    <string name="style_sync_both">هر دو</string>
+    <string name="style_sync_for_home">صفحه اصلی</string>
+    <string name="style_sync_for_lock">صفحه قفل</string>
+    <string name="style_sync_for_both">صفحه اصلی و صفحه قفل</string>
+    <string name="style_sync_title">تصویر زمینه سیستم جایگزین شود؟</string>
+    <string name="style_sync_message">پس‌زمینه تم همین حالا جای تصویر زمینه %1$s می‌نشیند و با هر تغییر تم یا پس‌زمینه‌اش دوباره جایگزین می‌شود. تصویر زمینه زنده در آنجا متوقف می‌شود.</string>
+    <string name="style_sync_confirm">جایگزین کن</string>
+    <string name="style_sync_unreadable">تصویر پس‌زمینه خوانده نشد و تصویر زمینه سیستم همان‌طور که بود ماند.</string>
+    <string name="style_sync_blocked">اندروید اجازه نمی‌دهد این برنامه تصویر زمینه را تغییر دهد، پس چیزی تنظیم نشد.</string>
+    <string name="style_sync_failed">اندروید تنظیم تصویر زمینه را نپذیرفت.</string>
 </resources>

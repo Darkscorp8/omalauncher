@@ -244,4 +244,21 @@
     <string name="style_home_labels">home names</string>
     <string name="style_drawer_labels">drawer names</string>
     <string name="style_labels_auto">auto</string>
+    <string name="style_home_background">background behind home</string>
+    <string name="style_background_theme">theme</string>
+    <string name="style_background_android">android wallpaper</string>
+    <string name="style_background_dim">wallpaper dim</string>
+    <string name="style_sync">also set as system wallpaper</string>
+    <string name="style_sync_home">home</string>
+    <string name="style_sync_lock">lock</string>
+    <string name="style_sync_both">both</string>
+    <string name="style_sync_for_home">the home screen</string>
+    <string name="style_sync_for_lock">the lock screen</string>
+    <string name="style_sync_for_both">the home and lock screens</string>
+    <string name="style_sync_title">replace the system wallpaper?</string>
+    <string name="style_sync_message">the theme’s background will replace the wallpaper of %1$s now, and again whenever the theme or its background changes. a live wallpaper there stops running.</string>
+    <string name="style_sync_confirm">replace</string>
+    <string name="style_sync_unreadable">the background image could not be read, so the system wallpaper was left as it was.</string>
+    <string name="style_sync_blocked">android does not let this app change the wallpaper, so nothing was set.</string>
+    <string name="style_sync_failed">android refused to set the wallpaper.</string>
 </resources>

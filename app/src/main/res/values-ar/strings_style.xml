@@ -249,4 +249,21 @@
     <string name="style_home_labels">أسماء الرئيسية</string>
     <string name="style_drawer_labels">أسماء الدرج</string>
     <string name="style_labels_auto">تلقائي</string>
+    <string name="style_home_background">الخلفية خلف الشاشة الرئيسية</string>
+    <string name="style_background_theme">القالب</string>
+    <string name="style_background_android">خلفية android</string>
+    <string name="style_background_dim">تعتيم الخلفية</string>
+    <string name="style_sync">تعيين أيضًا كخلفية للنظام</string>
+    <string name="style_sync_home">الرئيسية</string>
+    <string name="style_sync_lock">القفل</string>
+    <string name="style_sync_both">الاثنان</string>
+    <string name="style_sync_for_home">الشاشة الرئيسية</string>
+    <string name="style_sync_for_lock">شاشة القفل</string>
+    <string name="style_sync_for_both">الشاشة الرئيسية وشاشة القفل</string>
+    <string name="style_sync_title">استبدال خلفية النظام؟</string>
+    <string name="style_sync_message">ستحل خلفية السمة محل خلفية %1$s الآن، ومجددًا كلما تغيّرت السمة أو خلفيتها. ستتوقف أي خلفية متحركة هناك.</string>
+    <string name="style_sync_confirm">استبدال</string>
+    <string name="style_sync_unreadable">تعذّرت قراءة صورة الخلفية، فبقيت خلفية النظام كما كانت.</string>
+    <string name="style_sync_blocked">لا يسمح أندرويد لهذا التطبيق بتغيير الخلفية، فلم يُضبط شيء.</string>
+    <string name="style_sync_failed">رفض أندرويد ضبط الخلفية.</string>
 </resources>

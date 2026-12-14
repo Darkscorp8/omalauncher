@@ -54,6 +54,7 @@ import dev.omalauncher.linux.run
 import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.theme.SystemWallpaper
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.KeyboardBridge
@@ -72,6 +73,7 @@ import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
+import dev.omalauncher.system.WallpaperCapability
 import dev.omalauncher.system.ExternalDisplayCapability
 import dev.omalauncher.system.PermissionCapability
 import dev.omalauncher.system.PowerState
@@ -144,6 +146,7 @@ class Runtime(
     val androidApps = AndroidAppCatalog(context, iconOverrides, iconPacks)
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
+    val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))
     private val audio = AudioBridge(proot)
     private val sessionBus = SessionBus(proot)
     private val openBridge = OpenBridge(context, proot, onOpenFiles = ::openFiles, onOpenVoice = ::openVoice, onEdit = ::edit)
@@ -224,6 +227,7 @@ class Runtime(
                 Capability.CALLS to PermissionCapability(context, Capability.CALLS),
                 Capability.SMS to PermissionCapability(context, Capability.SMS),
                 Capability.SYSTEM_ACTIONS to ScreenLockCapability(context),
+                Capability.WALLPAPER to WallpaperCapability(context),
             ),
         )
     }
@@ -297,6 +301,9 @@ class Runtime(
         }
         scope.launch {
             snapshotFlow { style.style[Style.FONT] }.drop(1).collect { launcherFont.apply() }
+        }
+        scope.launch {
+            snapshotFlow { style.style[Style.HOME_BACKGROUND] }.drop(1).collect { themes.refreshWallpaper() }
         }
         androidApps.iconsFirst = {
             usage.recent.take(20).filter { it.startsWith("a:") }.mapTo(HashSet()) { it.substringAfter(':') } + widgets.shortcuts.items.mapNotNull(::androidKeyOf)

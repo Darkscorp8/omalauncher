@@ -83,7 +83,10 @@ fun HomeMenu(
 
     fun pickTheme(theme: dev.omalauncher.theme.BundledTheme) {
         runtime.themes.pick(theme)
-        scope.launch { if (runtime.themes.complete) runtime.themes.applyPicked() else runtime.themes.fetchPicked() }
+        scope.launch {
+            if (runtime.themes.complete) runtime.themes.applyPicked() else runtime.themes.fetchPicked()
+            runtime.systemWallpaper.push(runtime.themes.background, replaceLive = false)
+        }
     }
     Menu(onDismiss = { state.homeMenuOpen = false }) {
         Row(Modifier.fillMaxWidth()) {

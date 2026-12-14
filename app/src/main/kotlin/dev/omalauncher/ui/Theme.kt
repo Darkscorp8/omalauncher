@@ -133,6 +133,8 @@ object LauncherStyle {
 
     val parallax get() = style[Style.PARALLAX]
 
+    val homeBackgroundDim get() = style[Style.HOME_BACKGROUND_DIM]
+
     val homePage get() = style[Style.HOME_PAGE]
 
     val forceSinglePage get() = style[Style.FORCE_SINGLE_PAGE]

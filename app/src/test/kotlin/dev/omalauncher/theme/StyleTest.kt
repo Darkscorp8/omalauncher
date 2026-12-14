@@ -312,4 +312,21 @@ class StyleTest {
         assertEquals(1, decoded.problems.size)
         assertTrue(decoded.problems.single().startsWith("icons.monochrome-drawer:"))
     }
+
+    @Test fun homeBackgroundDefaultsToTheThemeAndReadsAndroid() {
+        assertEquals("theme", Style()[Style.HOME_BACKGROUND])
+        assertEquals(0.2, Style()[Style.HOME_BACKGROUND_DIM], 0.0)
+        assertFalse(StyleFile.encode(emptyMap(), Style()).containsKey("home.background"))
+        val decoded = StyleFile.decode(Toml.parse("[home]\nbackground = \"Android\"\nbackground-dim = 0.4\n"))
+        assertEquals("android", decoded.style[Style.HOME_BACKGROUND])
+        assertEquals(0.4, decoded.style[Style.HOME_BACKGROUND_DIM], 0.0)
+        assertEquals(emptyList<String>(), decoded.problems)
+    }
+
+    @Test fun homeBackgroundKeepsThePreviousValueForAnyOtherChoiceOrDimOutOfRange() {
+        val bad = StyleFile.decode(Toml.parse("[home]\nbackground = \"live\"\nbackground-dim = 0.9\n"))
+        assertEquals("theme", bad.style[Style.HOME_BACKGROUND])
+        assertEquals(0.2, bad.style[Style.HOME_BACKGROUND_DIM], 0.0)
+        assertEquals(listOf("home.background", "home.background-dim"), bad.problems.map { it.substringBefore(':') })
+    }
 }

@@ -61,6 +61,7 @@ SECTIONS = [
     section("home-lock", "INCLUDE", ["home-lock.json"]),
     section("style", "INCLUDE", ["style"], ["style/defaults.toml"]),
     section("style-defaults", "REBUILDABLE", ["style/defaults.toml"]),
+    section("wallpaper-sync", "DEVICE_BOUND", ["wallpaper-sync.json"]),
     section("icon-overrides", "INCLUDE", ["icons/overrides.toml", "icons/images"]),
     section("icon-proposals", "TRANSIENT", ["icons/proposals"]),
     section("icon-errors", "TRANSIENT", ["icons/errors.txt"]),

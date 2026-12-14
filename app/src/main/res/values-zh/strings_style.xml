@@ -202,4 +202,21 @@
     <string name="style_home_labels">主屏名称</string>
     <string name="style_drawer_labels">抽屉名称</string>
     <string name="style_labels_auto">自动</string>
+    <string name="style_home_background">主屏幕后的背景</string>
+    <string name="style_background_theme">主题</string>
+    <string name="style_background_android">android 壁纸</string>
+    <string name="style_background_dim">壁纸变暗</string>
+    <string name="style_sync">同时设为系统壁纸</string>
+    <string name="style_sync_home">主屏幕</string>
+    <string name="style_sync_lock">锁屏</string>
+    <string name="style_sync_both">两者</string>
+    <string name="style_sync_for_home">主屏幕</string>
+    <string name="style_sync_for_lock">锁屏</string>
+    <string name="style_sync_for_both">主屏幕和锁屏</string>
+    <string name="style_sync_title">要替换系统壁纸吗？</string>
+    <string name="style_sync_message">主题背景会立即替换%1$s的壁纸，之后主题或其背景每次变化时再次替换。那里的动态壁纸将停止运行。</string>
+    <string name="style_sync_confirm">替换</string>
+    <string name="style_sync_unreadable">无法读取背景图片，系统壁纸保持原样。</string>
+    <string name="style_sync_blocked">Android 不允许此应用更改壁纸，因此未设置任何内容。</string>
+    <string name="style_sync_failed">Android 拒绝设置壁纸。</string>
 </resources>

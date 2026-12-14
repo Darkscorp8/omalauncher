@@ -204,4 +204,21 @@
     <string name="style_home_labels">ana ekran adları</string>
     <string name="style_drawer_labels">çekmece adları</string>
     <string name="style_labels_auto">otomatik</string>
+    <string name="style_home_background">ana ekranın arkasındaki arka plan</string>
+    <string name="style_background_theme">tema</string>
+    <string name="style_background_android">android duvar kağıdı</string>
+    <string name="style_background_dim">arka plan karartma</string>
+    <string name="style_sync">sistem duvar kağıdı olarak da ayarla</string>
+    <string name="style_sync_home">ana ekran</string>
+    <string name="style_sync_lock">kilit</string>
+    <string name="style_sync_both">ikisi</string>
+    <string name="style_sync_for_home">ana ekran</string>
+    <string name="style_sync_for_lock">kilit ekranı</string>
+    <string name="style_sync_for_both">ana ekran ve kilit ekranı</string>
+    <string name="style_sync_title">sistem duvar kağıdı değiştirilsin mi?</string>
+    <string name="style_sync_message">temanın arka planı şimdi %1$s için duvar kağıdının yerine geçecek ve tema ya da arka planı her değiştiğinde yeniden geçecek. oradaki canlı duvar kağıdı durur.</string>
+    <string name="style_sync_confirm">değiştir</string>
+    <string name="style_sync_unreadable">arka plan görüntüsü okunamadı, bu yüzden sistem duvar kağıdı olduğu gibi bırakıldı.</string>
+    <string name="style_sync_blocked">android bu uygulamanın duvar kağıdını değiştirmesine izin vermiyor, bu yüzden hiçbir şey ayarlanmadı.</string>
+    <string name="style_sync_failed">android duvar kağıdını ayarlamayı reddetti.</string>
 </resources>

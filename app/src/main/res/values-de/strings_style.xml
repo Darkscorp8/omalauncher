@@ -204,4 +204,21 @@
     <string name="style_home_labels">namen auf dem start</string>
     <string name="style_drawer_labels">namen in der schublade</string>
     <string name="style_labels_auto">automatisch</string>
+    <string name="style_home_background">hintergrund hinter dem start</string>
+    <string name="style_background_theme">theme</string>
+    <string name="style_background_android">android-hintergrund</string>
+    <string name="style_background_dim">abdunklung des hintergrunds</string>
+    <string name="style_sync">auch als system-hintergrund setzen</string>
+    <string name="style_sync_home">start</string>
+    <string name="style_sync_lock">sperre</string>
+    <string name="style_sync_both">beide</string>
+    <string name="style_sync_for_home">den startbildschirm</string>
+    <string name="style_sync_for_lock">den sperrbildschirm</string>
+    <string name="style_sync_for_both">start- und sperrbildschirm</string>
+    <string name="style_sync_title">system-hintergrund ersetzen?</string>
+    <string name="style_sync_message">der hintergrund des themes ersetzt jetzt den hintergrund für %1$s und danach bei jeder änderung des themes oder seines hintergrunds. ein live-hintergrund dort wird beendet.</string>
+    <string name="style_sync_confirm">ersetzen</string>
+    <string name="style_sync_unreadable">das hintergrundbild ließ sich nicht lesen, der system-hintergrund blieb unverändert.</string>
+    <string name="style_sync_blocked">android erlaubt dieser app nicht, den hintergrund zu ändern, deshalb wurde nichts gesetzt.</string>
+    <string name="style_sync_failed">android hat das setzen des hintergrunds abgelehnt.</string>
 </resources>

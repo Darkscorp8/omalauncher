@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemBars
+import dev.omalauncher.theme.HomeBackdrop
 import dev.omalauncher.theme.Style
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.rememberPagerState
@@ -229,7 +230,6 @@ internal fun HomeScreen(
         state.statusBarAway = statusBarAway
         state.barShift = { barShift(fullSlots, pager.currentPage + pager.currentPageOffsetFraction) }
     }
-    // Android passes the wallpaper offsets on to our live wallpaper.
     val view = LocalView.current
     DisposableEffect(engine, view) {
         engine.view = view
@@ -240,11 +240,10 @@ internal fun HomeScreen(
         snapshotFlow {
             val last = pager.pageCount - 1
             val offset = if (last <= 0 || !LauncherStyle.parallax) 0.5f else ((pager.currentPage + pager.currentPageOffsetFraction) / last).coerceIn(0f, 1f)
-            // A live wallpaper just picked starts out centered.
-            offset to runtime.themes.liveWallpaperActive
-        }.collect { (offset, live) ->
+            offset to (runtime.themes.homeBackdrop() == HomeBackdrop.ANDROID)
+        }.collect { (offset, drawnByAndroid) ->
             state.wallpaperOffset = offset
-            if (live) {
+            if (drawnByAndroid) {
                 view.windowToken?.let {
                     wallpapers.setWallpaperOffsetSteps(if (pager.pageCount > 1) 1f / (pager.pageCount - 1) else 1f, 1f)
                     wallpapers.setWallpaperOffsets(it, offset, 0.5f)

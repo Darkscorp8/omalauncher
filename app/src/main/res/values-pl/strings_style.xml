@@ -245,4 +245,21 @@
     <string name="style_home_labels">nazwy na ekranie</string>
     <string name="style_drawer_labels">nazwy w szufladzie</string>
     <string name="style_labels_auto">auto</string>
+    <string name="style_home_background">tło za ekranem głównym</string>
+    <string name="style_background_theme">motyw</string>
+    <string name="style_background_android">tapeta android</string>
+    <string name="style_background_dim">przyciemnienie tła</string>
+    <string name="style_sync">ustaw też jako tapetę systemu</string>
+    <string name="style_sync_home">ekran główny</string>
+    <string name="style_sync_lock">blokada</string>
+    <string name="style_sync_both">oba</string>
+    <string name="style_sync_for_home">ekran główny</string>
+    <string name="style_sync_for_lock">ekran blokady</string>
+    <string name="style_sync_for_both">ekran główny i ekran blokady</string>
+    <string name="style_sync_title">zastąpić tapetę systemu?</string>
+    <string name="style_sync_message">tło motywu zastąpi teraz tapetę: %1$s, a potem przy każdej zmianie motywu lub jego tła. animowana tapeta tam przestanie działać.</string>
+    <string name="style_sync_confirm">zastąp</string>
+    <string name="style_sync_unreadable">nie udało się odczytać obrazu tła, więc tapeta systemu została bez zmian.</string>
+    <string name="style_sync_blocked">android nie pozwala tej aplikacji zmieniać tapety, więc nic nie ustawiono.</string>
+    <string name="style_sync_failed">android odmówił ustawienia tapety.</string>
 </resources>
