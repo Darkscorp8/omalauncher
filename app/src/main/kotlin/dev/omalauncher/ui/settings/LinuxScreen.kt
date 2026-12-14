@@ -20,7 +20,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,6 +144,8 @@ private fun Installed(runtime: Runtime) {
     }
     Spacer(Modifier.height(8.dp))
     CpuPinningRow(runtime)
+    Spacer(Modifier.height(8.dp))
+    LinuxDocumentsRow(runtime)
     Spacer(Modifier.height(16.dp))
     val ask = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
@@ -291,6 +296,61 @@ private fun CpuPinningRow(runtime: Runtime) {
             BracketAction(stringResource(R.string.linux_gpu_turn_off), Palette.red, passed) { proot.changeCpuPinning(false) }
         } else {
             BracketAction(stringResource(R.string.linux_gpu_turn_on), Palette.accent, passed) { proot.changeCpuPinning(true) }
+        }
+    }
+}
+
+@Composable
+private fun LinuxDocumentsRow(runtime: Runtime) {
+    val docs = runtime.linuxDocuments
+    val scope = rememberCoroutineScope()
+    val folders by produceState(emptyList(), docs.changes) {
+        value = withContext(Dispatchers.IO) { runCatching { docs.folders() }.getOrDefault(emptyList()) }
+    }
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(stringResource(R.string.linux_documents_title), style = Mono.copy(fontSize = TextSize.Item))
+        BasicText(
+            stringResource(R.string.linux_documents_about),
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+        for (folder in folders) {
+            val status =
+                when {
+                    !folder.enabled -> R.string.linux_documents_off
+                    folder.writable -> R.string.linux_documents_read_write
+                    else -> R.string.linux_documents_read_only
+                }
+            val color =
+                when {
+                    !folder.enabled -> Palette.muted
+                    folder.writable -> Palette.accent
+                    else -> Palette.green
+                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    BasicText(folder.name, style = Mono.copy(fontSize = TextSize.Item))
+                    BasicText(stringResource(status), style = Mono.copy(color = color, fontSize = TextSize.Small))
+                }
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                if (!folder.enabled) {
+                    BracketAction(stringResource(R.string.linux_documents_enable), Palette.accent, passed) {
+                        scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, true) } }
+                    }
+                } else {
+                    if (folder.writable) {
+                        BracketAction(stringResource(R.string.linux_documents_make_read_only), Palette.muted, passed) {
+                            scope.launch(Dispatchers.IO) { runCatching { docs.setWritable(folder.name, false) } }
+                        }
+                    } else {
+                        BracketAction(stringResource(R.string.linux_documents_allow_write), Palette.accent, passed) {
+                            scope.launch(Dispatchers.IO) { runCatching { docs.setWritable(folder.name, true) } }
+                        }
+                    }
+                    BracketAction(stringResource(R.string.linux_documents_disable), Palette.red, passed) {
+                        scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, false) } }
+                    }
+                }
+            }
         }
     }
 }

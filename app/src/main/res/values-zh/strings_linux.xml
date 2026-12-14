@@ -236,4 +236,14 @@
     <string name="linux_on_demand_title">需要时启动</string>
     <string name="linux_on_demand_on">开启 · 终端、代理、提示或小组件需要时启动 Linux</string>
     <string name="linux_on_demand_off">关闭 · Linux 随启动器一起启动</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Android 文档选择器</string>
+    <string name="linux_documents_about">允许 Android 应用从所选 Linux 文件夹打开文件。移除文件夹或 Linux 会终止现有授权；已打开或已复制的文件仍保留在对方应用中。</string>
+    <string name="linux_documents_off">关闭</string>
+    <string name="linux_documents_read_only">只读</string>
+    <string name="linux_documents_read_write">读写</string>
+    <string name="linux_documents_enable">共享</string>
+    <string name="linux_documents_disable">停止</string>
+    <string name="linux_documents_allow_write">允许写入</string>
+    <string name="linux_documents_make_read_only">只读</string>
 </resources>

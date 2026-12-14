@@ -315,4 +315,14 @@
     <string name="linux_on_demand_title">البدء عند الحاجة</string>
     <string name="linux_on_demand_on">مفعّل · يبدأ Linux عندما يحتاجه طرفية أو وكيل أو طلب أو أداة</string>
     <string name="linux_on_demand_off">متوقف · يبدأ Linux مع المشغّل</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">منتقي مستندات Android</string>
+    <string name="linux_documents_about">اسمح لتطبيقات Android بفتح الملفات من مجلدات Linux المحددة. إزالة مجلد أو Linux تنهي الأذونات الحالية؛ الملفات المفتوحة أو المنسوخة مسبقاً تبقى لدى التطبيق الآخر.</string>
+    <string name="linux_documents_off">متوقف</string>
+    <string name="linux_documents_read_only">للقراءة فقط</string>
+    <string name="linux_documents_read_write">قراءة وكتابة</string>
+    <string name="linux_documents_enable">مشاركة</string>
+    <string name="linux_documents_disable">إيقاف</string>
+    <string name="linux_documents_allow_write">السماح بالكتابة</string>
+    <string name="linux_documents_make_read_only">للقراءة فقط</string>
 </resources>

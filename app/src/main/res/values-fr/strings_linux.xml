@@ -245,4 +245,14 @@
     <string name="linux_on_demand_title">démarrer à la demande</string>
     <string name="linux_on_demand_on">activé · linux démarre quand un terminal, un agent, une invite ou un widget en a besoin</string>
     <string name="linux_on_demand_off">désactivé · linux démarre avec le lanceur</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Sélecteur de documents Android</string>
+    <string name="linux_documents_about">Permet aux applis Android d\'ouvrir des fichiers depuis des dossiers Linux choisis. Retirer un dossier ou Linux révoque les accès existants ; les fichiers déjà ouverts ou copiés restent dans l\'autre appli.</string>
+    <string name="linux_documents_off">désactivé</string>
+    <string name="linux_documents_read_only">lecture seule</string>
+    <string name="linux_documents_read_write">lecture et écriture</string>
+    <string name="linux_documents_enable">partager</string>
+    <string name="linux_documents_disable">arrêter</string>
+    <string name="linux_documents_allow_write">autoriser l\'écriture</string>
+    <string name="linux_documents_make_read_only">lecture seule</string>
 </resources>

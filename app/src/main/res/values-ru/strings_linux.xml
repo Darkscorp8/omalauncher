@@ -251,4 +251,14 @@
     <string name="linux_on_demand_title">запускать по необходимости</string>
     <string name="linux_on_demand_on">вкл · Linux запускается, когда он нужен терминалу, агенту, строке ввода или виджету</string>
     <string name="linux_on_demand_off">выкл · Linux запускается вместе с лаунчером</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Выбор документов Android</string>
+    <string name="linux_documents_about">Разрешите приложениям Android открывать файлы из выбранных папок Linux. Удаление папки или Linux отзывает текущие разрешения; уже открытые или скопированные файлы остаются у другого приложения.</string>
+    <string name="linux_documents_off">выкл</string>
+    <string name="linux_documents_read_only">только чтение</string>
+    <string name="linux_documents_read_write">чтение и запись</string>
+    <string name="linux_documents_enable">открыть</string>
+    <string name="linux_documents_disable">закрыть</string>
+    <string name="linux_documents_allow_write">разрешить запись</string>
+    <string name="linux_documents_make_read_only">только чтение</string>
 </resources>

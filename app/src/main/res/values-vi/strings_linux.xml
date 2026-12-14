@@ -250,4 +250,14 @@
     <string name="linux_on_demand_title">khởi động khi cần</string>
     <string name="linux_on_demand_on">bật · linux khởi động khi terminal, agent, ô lệnh hoặc widget cần đến</string>
     <string name="linux_on_demand_off">tắt · linux khởi động cùng trình khởi chạy</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Trình chọn tài liệu Android</string>
+    <string name="linux_documents_about">Cho phép ứng dụng Android mở tệp từ các thư mục Linux đã chọn. Xóa thư mục hoặc Linux sẽ chấm dứt quyền hiện có; tệp đã mở hoặc sao chép vẫn ở ứng dụng kia.</string>
+    <string name="linux_documents_off">tắt</string>
+    <string name="linux_documents_read_only">chỉ đọc</string>
+    <string name="linux_documents_read_write">đọc và ghi</string>
+    <string name="linux_documents_enable">chia sẻ</string>
+    <string name="linux_documents_disable">dừng</string>
+    <string name="linux_documents_allow_write">cho phép ghi</string>
+    <string name="linux_documents_make_read_only">chỉ đọc</string>
 </resources>

@@ -236,4 +236,14 @@
     <string name="linux_on_demand_title">mulai saat dibutuhkan</string>
     <string name="linux_on_demand_on">aktif · linux dimulai saat terminal, agen, prompt atau widget membutuhkannya</string>
     <string name="linux_on_demand_off">nonaktif · linux dimulai bersama launcher</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Pemilih dokumen Android</string>
+    <string name="linux_documents_about">Izinkan aplikasi Android membuka file dari folder Linux yang dipilih. Menghapus folder atau Linux mengakhiri izin yang ada; file yang sudah dibuka atau disalin tetap di aplikasi lain.</string>
+    <string name="linux_documents_off">mati</string>
+    <string name="linux_documents_read_only">baca saja</string>
+    <string name="linux_documents_read_write">baca dan tulis</string>
+    <string name="linux_documents_enable">bagikan</string>
+    <string name="linux_documents_disable">hentikan</string>
+    <string name="linux_documents_allow_write">izinkan tulis</string>
+    <string name="linux_documents_make_read_only">baca saja</string>
 </resources>

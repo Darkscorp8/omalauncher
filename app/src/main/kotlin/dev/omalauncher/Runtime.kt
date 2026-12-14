@@ -212,6 +212,11 @@ class Runtime(
 
     val transfer = Transfer(TransferJournal(File(context.filesDir, "transfers")))
 
+    val linuxDocuments =
+        dev.omalauncher.storage.LinuxDocuments(context.filesDir) { _, oldDocs ->
+            dev.omalauncher.storage.LinuxDocumentsProvider.notifyRootsAndRevoke(context, oldDocs)
+        }
+
     /** `omalauncher` in the guest; `phone` is its old name. */
     private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope) }
 
@@ -555,6 +560,7 @@ class Runtime(
                 withContext(Dispatchers.IO) { proot.killAll() }
                 bootstrap.remove()
                 withContext(Dispatchers.IO) {
+                    linuxDocuments.rotateInstallation()
                     updates.forget()
                     agents.load()
                 }

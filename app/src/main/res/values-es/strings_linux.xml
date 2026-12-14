@@ -246,4 +246,14 @@
     <string name="linux_on_demand_title">iniciar cuando haga falta</string>
     <string name="linux_on_demand_on">activado · linux se inicia cuando una terminal, un agente, un prompt o un widget lo necesita</string>
     <string name="linux_on_demand_off">desactivado · linux se inicia con el lanzador</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Selector de documentos de Android</string>
+    <string name="linux_documents_about">Permite que las apps de Android abran archivos de carpetas Linux seleccionadas. Quitar una carpeta o Linux revoca los permisos existentes; los archivos ya abiertos o copiados permanecen en la otra app.</string>
+    <string name="linux_documents_off">desactivado</string>
+    <string name="linux_documents_read_only">solo lectura</string>
+    <string name="linux_documents_read_write">lectura y escritura</string>
+    <string name="linux_documents_enable">compartir</string>
+    <string name="linux_documents_disable">detener</string>
+    <string name="linux_documents_allow_write">permitir escritura</string>
+    <string name="linux_documents_make_read_only">solo lectura</string>
 </resources>

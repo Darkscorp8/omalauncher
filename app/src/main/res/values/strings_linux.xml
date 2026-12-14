@@ -295,4 +295,14 @@
     <string name="linux_on_demand_title">start when needed</string>
     <string name="linux_on_demand_on">on · linux starts when a terminal, agent, prompt or widget needs it</string>
     <string name="linux_on_demand_off">off · linux starts with the launcher</string>
+    <string name="linux_documents_root_title">Linux</string>
+    <string name="linux_documents_title">Android document picker</string>
+    <string name="linux_documents_about">Let Android apps open files from selected Linux folders. Removing a folder or Linux ends existing grants; files already open or copied stay with the other app.</string>
+    <string name="linux_documents_off">off</string>
+    <string name="linux_documents_read_only">read-only</string>
+    <string name="linux_documents_read_write">read and write</string>
+    <string name="linux_documents_enable">share</string>
+    <string name="linux_documents_disable">stop</string>
+    <string name="linux_documents_allow_write">allow write</string>
+    <string name="linux_documents_make_read_only">read-only</string>
 </resources>
