@@ -83,6 +83,9 @@ private fun homeTurned(
 }
 
 @Composable
+internal fun landscapeScreen(): Boolean = LauncherStyle.landscapeLayout && windowSize().let { it.width > it.height }
+
+@Composable
 internal fun coverScreen(): Boolean = coverScreen(windowSize(), rememberRotation())
 
 @Composable

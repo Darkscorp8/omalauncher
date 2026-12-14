@@ -219,4 +219,6 @@
     <string name="style_sync_unreadable">背景画像を読み込めなかったため、システムの壁紙はそのままです。</string>
     <string name="style_sync_blocked">Android がこのアプリによる壁紙の変更を許可していないため、何も設定されませんでした。</string>
     <string name="style_sync_failed">Android が壁紙の設定を拒否しました。</string>
+    <string name="style_landscape">横向き</string>
+    <string name="style_landscape_columns">横向きの列数</string>
 </resources>

@@ -221,4 +221,6 @@
     <string name="style_sync_unreadable">das hintergrundbild ließ sich nicht lesen, der system-hintergrund blieb unverändert.</string>
     <string name="style_sync_blocked">android erlaubt dieser app nicht, den hintergrund zu ändern, deshalb wurde nichts gesetzt.</string>
     <string name="style_sync_failed">android hat das setzen des hintergrunds abgelehnt.</string>
+    <string name="style_landscape">querformat</string>
+    <string name="style_landscape_columns">spalten im querformat</string>
 </resources>

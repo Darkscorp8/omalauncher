@@ -221,4 +221,6 @@
     <string name="style_sync_unreadable">arka plan görüntüsü okunamadı, bu yüzden sistem duvar kağıdı olduğu gibi bırakıldı.</string>
     <string name="style_sync_blocked">android bu uygulamanın duvar kağıdını değiştirmesine izin vermiyor, bu yüzden hiçbir şey ayarlanmadı.</string>
     <string name="style_sync_failed">android duvar kağıdını ayarlamayı reddetti.</string>
+    <string name="style_landscape">yatay</string>
+    <string name="style_landscape_columns">yatay sütunlar</string>
 </resources>

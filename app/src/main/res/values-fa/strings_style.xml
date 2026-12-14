@@ -258,4 +258,6 @@
     <string name="style_sync_unreadable">تصویر پس‌زمینه خوانده نشد و تصویر زمینه سیستم همان‌طور که بود ماند.</string>
     <string name="style_sync_blocked">اندروید اجازه نمی‌دهد این برنامه تصویر زمینه را تغییر دهد، پس چیزی تنظیم نشد.</string>
     <string name="style_sync_failed">اندروید تنظیم تصویر زمینه را نپذیرفت.</string>
+    <string name="style_landscape">افقی</string>
+    <string name="style_landscape_columns">ستون‌های حالت افقی</string>
 </resources>

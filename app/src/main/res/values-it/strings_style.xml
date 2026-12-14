@@ -223,4 +223,6 @@
     <string name="style_sync_unreadable">l’immagine di sfondo non si è potuta leggere, quindi lo sfondo di sistema è rimasto com’era.</string>
     <string name="style_sync_blocked">android non consente a questa app di cambiare lo sfondo, quindi non è stato impostato nulla.</string>
     <string name="style_sync_failed">android ha rifiutato di impostare lo sfondo.</string>
+    <string name="style_landscape">orizzontale</string>
+    <string name="style_landscape_columns">colonne in orizzontale</string>
 </resources>

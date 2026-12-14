@@ -377,8 +377,8 @@ class WidgetEngine(
     ) = layout.setPage(fileName, page)
 
     fun show(screen: Screen) {
-        val seeding = screen == Screen.UNFOLDED && loaded && !layout.has(screen)
-        if (seeding) seedUnfoldedScreen()
+        val seeding = screen.ownColumns && loaded && !layout.has(screen)
+        if (seeding) seedFromMain(screen)
         if (layout.screen == screen) {
             if (seeding) repage()
             return
@@ -387,16 +387,17 @@ class WidgetEngine(
         repage()
     }
 
-    private fun seedUnfoldedScreen() {
+    private fun seedFromMain(screen: Screen) {
         val main = itemsByPageOn(Screen.MAIN).values.flatten()
         val minWidth = main.associate { it.key to it.minSize.first }
+        val seeded = if (screen == Screen.UNFOLDED) ::seedUnfolded else ::seedLandscape
         val seed =
-            seedUnfolded(
+            seeded(
                 main.map { Triple(it.key, it.page, layout.cell(it.key, Screen.MAIN)) },
                 layout.columnsOf(Screen.MAIN),
-                layout.columnsOf(Screen.UNFOLDED),
+                layout.columnsOf(screen),
             ) { minWidth[it] ?: 1 }
-        layout.seed(Screen.UNFOLDED, seed)
+        layout.seed(screen, seed)
     }
 
     private fun repage() {
@@ -818,6 +819,10 @@ class WidgetEngine(
             launch {
                 snapshotFlow { loaded }.first { it }
                 snapshotFlow { runtime.style.style[Style.UNFOLDED_COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.UNFOLDED).values.toList(), Screen.UNFOLDED) }
+            }
+            launch {
+                snapshotFlow { loaded }.first { it }
+                snapshotFlow { runtime.style.style[Style.LANDSCAPE_COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.LANDSCAPE).values.toList(), Screen.LANDSCAPE) }
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
             context.registerComponentCallbacks(

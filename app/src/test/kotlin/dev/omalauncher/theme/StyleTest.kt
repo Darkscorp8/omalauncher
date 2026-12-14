@@ -172,6 +172,18 @@ class StyleTest {
         }
     }
 
+    @Test fun landscapeKeepsTheOneHomeUntilItIsAskedForAndTakesFourToTwelveColumns() {
+        assertEquals(false, Style()[Style.LANDSCAPE_LAYOUT])
+        assertEquals(9, Style()[Style.LANDSCAPE_COLUMNS])
+        val on = StyleFile.decode(Toml.parse("[home]\nlandscape-layout = true\nlandscape-columns = 7\n"))
+        assertEquals(true, on.style[Style.LANDSCAPE_LAYOUT])
+        assertEquals(7, on.style[Style.LANDSCAPE_COLUMNS])
+        assertEquals(emptyList<String>(), on.problems)
+        val bad = StyleFile.decode(mapOf("home.landscape-columns" to 13.0))
+        assertEquals(9, bad.style[Style.LANDSCAPE_COLUMNS])
+        assertEquals(listOf("home.landscape-columns: takes a whole number from 4 to 12; keeping 9"), bad.problems)
+    }
+
     @Test fun gamepadKeysAreOffUnlessAskedFor() {
         assertEquals("off", Style()[Style.GAMEPAD])
         val old = Toml.parse("version = 1\n\n[home]\ncolumns = 5\n")

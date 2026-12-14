@@ -261,4 +261,6 @@
     <string name="style_sync_unreadable">the background image could not be read, so the system wallpaper was left as it was.</string>
     <string name="style_sync_blocked">android does not let this app change the wallpaper, so nothing was set.</string>
     <string name="style_sync_failed">android refused to set the wallpaper.</string>
+    <string name="style_landscape">landscape</string>
+    <string name="style_landscape_columns">landscape columns</string>
 </resources>

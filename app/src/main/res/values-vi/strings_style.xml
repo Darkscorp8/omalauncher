@@ -256,4 +256,6 @@
     <string name="style_sync_unreadable">không đọc được ảnh nền nên hình nền hệ thống được giữ nguyên.</string>
     <string name="style_sync_blocked">android không cho ứng dụng này đổi hình nền nên chưa đặt gì.</string>
     <string name="style_sync_failed">android từ chối đặt hình nền.</string>
+    <string name="style_landscape">ngang</string>
+    <string name="style_landscape_columns">số cột khi ngang</string>
 </resources>

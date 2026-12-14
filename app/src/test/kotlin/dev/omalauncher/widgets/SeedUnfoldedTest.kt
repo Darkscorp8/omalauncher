@@ -39,6 +39,15 @@ class SeedUnfoldedTest {
         assertEquals(3 to Cell(0, 0, 2, 2), seed(listOf(Placed("e", 5, Cell(0, 0, 2, 2))))["e"])
     }
 
+    @Test fun landscapeKeepsEveryPageAndSpreadsTheTilesOverTheWiderGrid() {
+        val main = listOf(Placed("a", 1, Cell(0, 0, 6, 2)), Placed("b", 2, Cell(3, 1, 3, 2)), Placed("face", 0, null), Placed("c", 2, Cell(0, 0, 1, 1), minWidth = 2))
+        val seeded = seedLandscape(main.map { Triple(it.key, it.page, it.cell) }, 6, 9) { key -> main.first { it.key == key }.minWidth }
+        assertEquals(1 to Cell(0, 0, 9, 2), seeded["a"])
+        assertEquals(2 to Cell(4, 1, 4, 2), seeded["b"])
+        assertEquals(0 to null, seeded["face"])
+        assertEquals(2 to Cell(0, 0, 2, 1), seeded["c"])
+    }
+
     @Test fun aTileNotLaidOutYetKeepsOnlyItsPage() {
         assertEquals(2 to null, seed(listOf(Placed("f", 4, null)))["f"])
     }

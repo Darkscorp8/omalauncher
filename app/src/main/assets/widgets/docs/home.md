@@ -89,6 +89,22 @@ tiles = [
 ]
 ```
 
+With `home.landscape-layout = true` in style.toml, a screen wider than tall (a phone or tablet on its side)
+has pages of its own under `[landscape]`, on a grid of `home.landscape-columns` (9 by default). The first time it
+shows, it starts from the pages at the top with their tiles spread over the wider grid; after that the two go
+their own ways. A foldable's cover and unfolded screens keep their own sections.
+
+```toml
+[landscape]
+columns = 9
+
+[[landscape.page]]
+tiles = [
+  { widget = "10-today.owl", x = 0, y = 0, w = 4, h = 3 },
+  { widget = "20-fetch.owl", x = 4, y = 0, w = 5, h = 3 },
+]
+```
+
 ## Temporary tiles (owl 31)
 
 A widget can be on home for a while instead of for good. The owner makes a tile temporary from its edit bar

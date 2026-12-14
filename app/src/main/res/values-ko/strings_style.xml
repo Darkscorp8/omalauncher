@@ -256,4 +256,6 @@
     <string name="style_sync_unreadable">배경 이미지를 읽을 수 없어 시스템 배경화면은 그대로 두었습니다.</string>
     <string name="style_sync_blocked">안드로이드가 이 앱의 배경화면 변경을 허용하지 않아 아무것도 설정되지 않았습니다.</string>
     <string name="style_sync_failed">안드로이드가 배경화면 설정을 거부했습니다.</string>
+    <string name="style_landscape">가로</string>
+    <string name="style_landscape_columns">가로 모드 열 수</string>
 </resources>

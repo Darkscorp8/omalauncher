@@ -79,6 +79,8 @@ object HomeFile {
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.
+        |# With home.landscape-layout, a screen wider than tall has its own under [landscape] (its columns
+        |# home.landscape-columns), starting from the pages above.
         |# What couldn't be read is in errors.txt next to this file.
         |
         """.trimMargin()

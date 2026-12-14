@@ -202,6 +202,8 @@ fun StyleScreen(
             Flag(R.string.style_cover_screen, R.string.style_cover_upright, R.string.style_cover_turned, style, Style.COVER_SCREEN)
             Flag(R.string.style_unfolded, R.string.style_unfolded_own, R.string.style_unfolded_pages, style, Style.UNFOLDED_LAYOUT)
             if (style.style[Style.UNFOLDED_LAYOUT]) CountOption(R.string.style_unfolded_columns, Style.UNFOLDED_COLUMNS, style)
+            Flag(R.string.style_landscape, R.string.style_unfolded_own, R.string.style_unfolded_pages, style, Style.LANDSCAPE_LAYOUT)
+            if (style.style[Style.LANDSCAPE_LAYOUT]) CountOption(R.string.style_landscape_columns, Style.LANDSCAPE_COLUMNS, style)
             NumberOption(R.string.style_corners, Corners.entries.map { it.label to it.scale.toDouble() }, Style.CORNER_SCALE, style)
             HomePreview(runtime)
             // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.

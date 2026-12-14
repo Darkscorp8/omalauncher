@@ -223,4 +223,6 @@
     <string name="style_sync_unreadable">l’image de fond n’a pas pu être lue, le fond d’écran du système est resté tel quel.</string>
     <string name="style_sync_blocked">android n’autorise pas cette app à changer le fond d’écran, rien n’a été modifié.</string>
     <string name="style_sync_failed">android a refusé de changer le fond d’écran.</string>
+    <string name="style_landscape">paysage</string>
+    <string name="style_landscape_columns">colonnes en paysage</string>
 </resources>

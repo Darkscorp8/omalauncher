@@ -219,4 +219,6 @@
     <string name="style_sync_unreadable">无法读取背景图片，系统壁纸保持原样。</string>
     <string name="style_sync_blocked">Android 不允许此应用更改壁纸，因此未设置任何内容。</string>
     <string name="style_sync_failed">Android 拒绝设置壁纸。</string>
+    <string name="style_landscape">横屏</string>
+    <string name="style_landscape_columns">横屏列数</string>
 </resources>

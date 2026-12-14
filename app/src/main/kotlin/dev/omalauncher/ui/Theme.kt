@@ -144,6 +144,8 @@ object LauncherStyle {
 
     val unfoldedLayout get() = style[Style.UNFOLDED_LAYOUT]
 
+    val landscapeLayout get() = style[Style.LANDSCAPE_LAYOUT]
+
     val tileBorder: Color get() = color(style[Style.TILE_BORDER], Palette.border)
 
     val focusBorder: Color get() = color(style[Style.TILE_BORDER_FOCUSED], Palette.accent)

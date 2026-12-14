@@ -262,4 +262,6 @@
     <string name="style_sync_unreadable">nie udało się odczytać obrazu tła, więc tapeta systemu została bez zmian.</string>
     <string name="style_sync_blocked">android nie pozwala tej aplikacji zmieniać tapety, więc nic nie ustawiono.</string>
     <string name="style_sync_failed">android odmówił ustawienia tapety.</string>
+    <string name="style_landscape">poziomo</string>
+    <string name="style_landscape_columns">kolumny poziomo</string>
 </resources>

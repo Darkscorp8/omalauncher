@@ -71,6 +71,17 @@ class HomeFileTest {
         assertEquals(6, bare.layout.columns)
     }
 
+    @Test fun writesAndReadsALandscapeSectionOnItsOwnGrid() {
+        val landscape = HomeLayout(9, listOf(TilePage(listOf(WidgetTile("50-memory.owl", Cell(0, 0, 4, 4)), WidgetTile("60-owl.owl", Cell(4, 0, 5, 3))))))
+        val text = Toml.write(HomeFile.encode(emptyMap(), layout, mapOf(Screen.LANDSCAPE to landscape)), HomeFile.HEADER)
+        assertTrue(text, text.contains("[landscape]\ncolumns = 9\n") && text.contains("[[landscape.page]]"))
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(landscape, decoded.screens[Screen.LANDSCAPE])
+        assertEquals(6, decoded.layout.columns)
+        assertEquals(null, HomeFile.decode(Toml.parse("[[page]]\nface = \"a.owl\"\n"), 6).screens[Screen.LANDSCAPE])
+    }
+
     @Test fun aFileWithoutACoverSectionHasNoCoverLayout() {
         val decoded = HomeFile.decode(Toml.parse("[[page]]\nface = \"a.owl\"\n"), 6)
         assertEquals(setOf(Screen.MAIN), decoded.screens.keys)

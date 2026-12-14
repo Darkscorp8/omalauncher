@@ -39,7 +39,7 @@ fun isFacePage(page: Int) = page <= FACE_PAGE
 /** A saved layout that doesn't say its columns has this many. */
 const val CLASSIC_COLUMNS = 6
 
-/** [key] names it in saved data and in layout.toml's `[cover]` and `[unfolded]` sections. */
+/** [key] names it in saved data and in layout.toml's `[cover]`, `[unfolded]` and `[landscape]` sections. */
 enum class Screen(
     val key: String,
     val ownColumns: Boolean = false,
@@ -47,6 +47,7 @@ enum class Screen(
     MAIN("main"),
     COVER("cover"),
     UNFOLDED("unfolded", ownColumns = true),
+    LANDSCAPE("landscape", ownColumns = true),
     ;
 
     fun fromMain(page: Int) = if (this == UNFOLDED && page >= 1) (page + 1) / 2 else page
@@ -57,15 +58,30 @@ fun seedUnfolded(
     mainColumns: Int,
     columns: Int,
     minWidth: (String) -> Int,
+): Map<String, Pair<Int, Cell?>> =
+    seedFrom(main, Screen.UNFOLDED) { key, page, cell -> cell.shiftedBy(if (page % 2 == 0) mainColumns else 0).rescaled(2 * mainColumns, columns, minWidth(key)) }
+
+fun seedLandscape(
+    main: List<Triple<String, Int, Cell?>>,
+    mainColumns: Int,
+    columns: Int,
+    minWidth: (String) -> Int,
+): Map<String, Pair<Int, Cell?>> = seedFrom(main, Screen.LANDSCAPE) { key, _, cell -> cell.rescaled(mainColumns, columns, minWidth(key)) }
+
+private fun Cell.shiftedBy(columns: Int) = copy(x = x + columns)
+
+private fun seedFrom(
+    main: List<Triple<String, Int, Cell?>>,
+    screen: Screen,
+    place: (key: String, page: Int, Cell) -> Cell,
 ): Map<String, Pair<Int, Cell?>> {
     val kept = HashMap<Int, MutableList<Cell>>()
     return main.associate { (key, page, cell) ->
-        val to = Screen.UNFOLDED.fromMain(page)
+        val to = screen.fromMain(page)
         val placed =
             cell
                 ?.takeIf { page >= 1 }
-                ?.let { if (page % 2 == 0) it.copy(x = it.x + mainColumns) else it }
-                ?.rescaled(2 * mainColumns, columns, minWidth(key))
+                ?.let { place(key, page, it) }
                 ?.takeIf { c -> kept[to].orEmpty().none { it.overlaps(c) } }
                 ?.also { kept.getOrPut(to) { ArrayList() } += it }
         key to (to to placed)

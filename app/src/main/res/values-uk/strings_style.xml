@@ -225,4 +225,6 @@
     <string name="style_sync_unreadable">не вдалося прочитати зображення тла, тому шпалери системи залишилися без змін.</string>
     <string name="style_sync_blocked">android не дозволяє цьому застосунку змінювати шпалери, тому нічого не встановлено.</string>
     <string name="style_sync_failed">android відмовився встановлювати шпалери.</string>
+    <string name="style_landscape">альбомна</string>
+    <string name="style_landscape_columns">стовпці в альбомній</string>
 </resources>

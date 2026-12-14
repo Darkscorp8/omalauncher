@@ -223,4 +223,6 @@
     <string name="style_sync_unreadable">não foi possível ler a imagem de fundo, então o papel de parede do sistema ficou como estava.</string>
     <string name="style_sync_blocked">o android não deixa este app mudar o papel de parede, então nada foi definido.</string>
     <string name="style_sync_failed">o android recusou definir o papel de parede.</string>
+    <string name="style_landscape">paisagem</string>
+    <string name="style_landscape_columns">colunas em paisagem</string>
 </resources>

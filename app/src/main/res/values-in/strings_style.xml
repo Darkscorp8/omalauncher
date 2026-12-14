@@ -219,4 +219,6 @@
     <string name="style_sync_unreadable">gambar latar tidak bisa dibaca, jadi wallpaper sistem tidak diubah.</string>
     <string name="style_sync_blocked">android tidak mengizinkan aplikasi ini mengubah wallpaper, jadi tidak ada yang diatur.</string>
     <string name="style_sync_failed">android menolak mengatur wallpaper.</string>
+    <string name="style_landscape">lanskap</string>
+    <string name="style_landscape_columns">kolom lanskap</string>
 </resources>

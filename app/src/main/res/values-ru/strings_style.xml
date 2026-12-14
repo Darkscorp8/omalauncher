@@ -225,4 +225,6 @@
     <string name="style_sync_unreadable">не удалось прочитать изображение фона, поэтому обои системы остались прежними.</string>
     <string name="style_sync_blocked">android не разрешает этому приложению менять обои, поэтому ничего не установлено.</string>
     <string name="style_sync_failed">android отказался устанавливать обои.</string>
+    <string name="style_landscape">альбомная</string>
+    <string name="style_landscape_columns">столбцы в альбомной</string>
 </resources>

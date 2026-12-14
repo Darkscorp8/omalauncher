@@ -266,4 +266,6 @@
     <string name="style_sync_unreadable">تعذّرت قراءة صورة الخلفية، فبقيت خلفية النظام كما كانت.</string>
     <string name="style_sync_blocked">لا يسمح أندرويد لهذا التطبيق بتغيير الخلفية، فلم يُضبط شيء.</string>
     <string name="style_sync_failed">رفض أندرويد ضبط الخلفية.</string>
+    <string name="style_landscape">أفقي</string>
+    <string name="style_landscape_columns">أعمدة الوضع الأفقي</string>
 </resources>

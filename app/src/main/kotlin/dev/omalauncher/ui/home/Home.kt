@@ -127,6 +127,7 @@ internal fun HomeScreen(
         when {
             coverScreen() -> Screen.COVER
             unfoldedScreen() -> Screen.UNFOLDED
+            landscapeScreen() -> Screen.LANDSCAPE
             else -> Screen.MAIN
         }
     SideEffect { engine.show(screen) }
