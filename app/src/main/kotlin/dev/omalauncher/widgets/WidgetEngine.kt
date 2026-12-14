@@ -41,6 +41,8 @@ import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.widgets.runtime.HotReloadPlan
 import dev.omalauncher.widgets.runtime.PersistenceFence
 import dev.omalauncher.widgets.runtime.planHotReload
+import dev.omalauncher.widgets.lang.CompatibilityChecker
+import dev.omalauncher.widgets.lang.CompatibilityTarget
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.ComponentExtractor
@@ -148,6 +150,7 @@ class WidgetEngine(
             shortcuts.onSave = home::changed
         }
     val transactions = ConfigTransaction(LauncherData.configTransactionDir(context), context.filesDir)
+    val compatibility = CompatibilityStore(File(context.filesDir, CompatibilityStore.FILE_NAME))
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e("widgets", "a widget's job failed", e) })
     private val services = WidgetServices(context, proot, runtime, scope)
@@ -787,6 +790,14 @@ class WidgetEngine(
         val seen = hashes[spec.file.name] ?: return
         scope.launch(Dispatchers.IO) {
             val revision = recovery.revisions.latestUsable(spec.id) ?: return@launch
+            val wanted = recovery.revisions.read(spec.id, revision) ?: return@launch
+            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(spec.file.name, wanted)), FileModuleResolver(componentsDir), language)
+            if (!check.ok) {
+                val fail = check.failures.firstOrNull()
+                val msg = listOfNotNull(fail?.message, fail?.repair?.let { "repair: $it" }).joinToString("\n")
+                if (msg.isNotEmpty()) writeError(spec.file, msg)
+                return@launch
+            }
             recovery.revisions.restore(spec.id, spec.file, revision, seen, compilerIdentity)
         }
     }
@@ -815,6 +826,7 @@ class WidgetEngine(
     private val changes = Channel<Boolean>(Channel.CONFLATED)
 
     private var language = phoneLanguage()
+    val currentLanguage: String get() = language
 
     @Suppress("unused") // Held so it isn't collected, which would stop the events.
     private var observer: FileObserver? = null
@@ -1001,12 +1013,16 @@ class WidgetEngine(
         val old = specs.associateBy { it.file.name }
         val forced = retrying.toSet()
         retrying.clear()
+        var libChanged = false
         val parsed =
             withContext(Dispatchers.IO) {
                 val resolver = moduleResolver(sources)
                 val currentLibDigest = libDigest(sources)
-                val libChanged = currentLibDigest != lastLibDigest
+                libChanged = currentLibDigest != lastLibDigest
                 lastLibDigest = currentLibDigest
+                if (complete && (!loaded || libChanged)) {
+                    compatibility.checkDirectory(dir, componentsDir, language, compilerIdentity)
+                }
                 files.map { f ->
                     async {
                         val id = identity.resolve(f.name)
@@ -1028,6 +1044,11 @@ class WidgetEngine(
             }
         }
         val changed = parsed.filter { old[it.file.name] !== it }.map { it.file.name }
+        if (complete && loaded && !libChanged && changed.isNotEmpty()) {
+            withContext(Dispatchers.IO) {
+                compatibility.checkDirectory(dir, componentsDir, language, compilerIdentity)
+            }
+        }
         if (complete) {
             permissions.sync(
                 parsed.mapNotNull { s -> s.program?.let { s.id to (s.file.name to RequestedAccess.from(it)) } }.toMap(),
@@ -1374,7 +1395,11 @@ class WidgetEngine(
             writeCheck(file, hash, "ok", lib = lib)
             WidgetSpec(file, id, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
         } catch (e: CompileError) {
-            broken(file, id, previous, stamp, Source(text).format(e), hash, OwlKind.of(text), lib = lib)
+            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.bytes, compatibility.priorOutcomes()[file.name])), resolver, language)
+            val entry = check.entries.firstOrNull()
+            val formatted = Source(text).format(e)
+            val msg = listOfNotNull(formatted, entry?.repair?.let { "repair: $it" }).joinToString("\n")
+            broken(file, id, previous, stamp, msg, hash, OwlKind.of(text), lib = lib)
         } catch (e: RuntimeException) {
             broken(file, id, previous, stamp, e.toString(), hash, OwlKind.of(text), lib = lib)
         }
@@ -1508,17 +1533,7 @@ class WidgetEngine(
                 )
             val outcome =
                 transactions.commit(edits) { staged ->
-                    val stagedResolver =
-                        ModuleResolver { name ->
-                            if (name == moduleName) ResolvedModule(name, "components/$modRel", String(staged[moduleFile] ?: ByteArray(0)))
-                            else baseResolver.resolve(name)
-                        }
-                    try {
-                        Compiler.compile(String(staged[widgetFile] ?: ByteArray(0)), language, stagedResolver)
-                        emptyList()
-                    } catch (e: CompileError) {
-                        listOf(Source(String(staged[widgetFile] ?: ByteArray(0))).format(e))
-                    }
+                    CompatibilityStore.validateStaged(dir, componentsDir, staged, language)
                 }
             when (outcome) {
                 is ConfigTransaction.Outcome.Committed -> {
@@ -1549,12 +1564,7 @@ class WidgetEngine(
             val edits = listOf(ConfigTransaction.Edit(widgetFile, sha256Hex(widgetBytes), nextWidgetBytes))
             val outcome =
                 transactions.commit(edits) { staged ->
-                    try {
-                        Compiler.compile(String(staged[widgetFile] ?: ByteArray(0)), language, baseResolver)
-                        emptyList()
-                    } catch (e: CompileError) {
-                        listOf(Source(String(staged[widgetFile] ?: ByteArray(0))).format(e))
-                    }
+                    CompatibilityStore.validateStaged(dir, componentsDir, staged, language)
                 }
             when (outcome) {
                 is ConfigTransaction.Outcome.Committed -> {

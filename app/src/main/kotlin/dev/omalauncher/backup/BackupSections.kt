@@ -1,6 +1,7 @@
 package dev.omalauncher.backup
 
 import dev.omalauncher.theme.SystemWallpaper
+import dev.omalauncher.widgets.CompatibilityStore
 import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.WidgetPermissions
 
@@ -92,6 +93,7 @@ object BackupSections {
             Section("widget-power", Kind.INCLUDE, Area.WIDGETS, "widget-power.json"),
             Section("temporary-tiles", Kind.INCLUDE, Area.WIDGETS, "temporary-tiles.json"),
             Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
+            Section("widget-compatibility", Kind.REBUILDABLE, Area.WIDGETS, CompatibilityStore.FILE_NAME),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
             Section("config-transaction", Kind.TRANSIENT, Area.WIDGETS, "config-transaction"),

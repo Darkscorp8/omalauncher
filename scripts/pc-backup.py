@@ -109,6 +109,7 @@ SECTIONS = [
     section("widget-power", "INCLUDE", ["widget-power.json"]),
     section("temporary-tiles", "INCLUDE", ["temporary-tiles.json"]),
     section("widget-revisions", "SENSITIVE", ["widget-revisions"]),
+    section("widget-compatibility", "REBUILDABLE", ["widget-compatibility.json"]),
     section("recovery-state", "DEVICE_BOUND", ["recovery.json"]),
     section("restore-work", "TRANSIENT", ["restore"]),
     section("config-transaction", "TRANSIENT", ["config-transaction"]),

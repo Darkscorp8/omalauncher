@@ -323,14 +323,18 @@ class Market(
         bytes: ByteArray,
     ) = ConfigTransaction.Edit(file, file.takeIf { it.isFile }?.let { sha256Hex(it.readBytes()) }, bytes)
 
-    private fun problems(files: Map<File, ByteArray?>): List<String> =
-        files.mapNotNull { (file, bytes) ->
-            if (bytes == null) return@mapNotNull null
-            runCatching {
-                val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
-                if (file == engine.home.layoutFile) Toml.parse(text)
-            }.exceptionOrNull()?.let { "${file.name} can't be read: ${it.message}" }
-        }
+    private fun problems(files: Map<File, ByteArray?>): List<String> {
+        val decodeErrors =
+            files.mapNotNull { (file, bytes) ->
+                if (bytes == null) return@mapNotNull null
+                runCatching {
+                    val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
+                    if (file == engine.home.layoutFile) Toml.parse(text)
+                }.exceptionOrNull()?.let { "${file.name} can't be read: ${it.message}" }
+            }
+        if (decodeErrors.isNotEmpty()) return decodeErrors
+        return CompatibilityStore.validateStaged(engine.dir, engine.componentsDir, files, engine.currentLanguage)
+    }
 
     private fun installedAfter(
         e: CatalogEntry,
