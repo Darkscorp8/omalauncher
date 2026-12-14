@@ -132,4 +132,11 @@
     <string name="home_quick_view_close">zamknij</string>
     <string name="home_widget_permissions">uprawnienia</string>
     <string name="home_widget_reload">zimne przeładowanie</string>
+    <string name="home_android_widgets">widżety Androida</string>
+    <string name="home_android_widget_configure">konfiguruj</string>
+    <string name="home_android_widget_rebind">skonfiguruj ponownie</string>
+    <string name="home_android_widget_missing">aplikacja niezainstalowana</string>
+    <string name="home_android_widget_search">szukaj widżetów</string>
+    <string name="home_android_widget_empty">brak widżetów</string>
+    <string name="home_android_widget_work">praca</string>
 </resources>

@@ -126,4 +126,11 @@
     <string name="home_quick_view_close">đóng</string>
     <string name="home_widget_permissions">quyền</string>
     <string name="home_widget_reload">tải lại hoàn toàn</string>
+    <string name="home_android_widgets">tiện ích Android</string>
+    <string name="home_android_widget_configure">cấu hình</string>
+    <string name="home_android_widget_rebind">thiết lập lại</string>
+    <string name="home_android_widget_missing">ứng dụng chưa cài đặt</string>
+    <string name="home_android_widget_search">tìm tiện ích</string>
+    <string name="home_android_widget_empty">không có tiện ích</string>
+    <string name="home_android_widget_work">công việc</string>
 </resources>

@@ -106,6 +106,13 @@ enum class WidgetHealth { RUNNING, STALE, BROKEN, QUARANTINED }
 
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
 
+data class AndroidWidgetSizing(
+    val label: String?,
+    val defaultSize: Pair<Int, Int>,
+    val minSize: Pair<Int, Int>,
+    val resizable: Boolean,
+)
+
 class WidgetEngine(
     private val context: Context,
     private val proot: Proot,
@@ -429,6 +436,42 @@ class WidgetEngine(
         layout.seed(screen, seed)
     }
 
+    val androidWidgets = mutableStateListOf<AndroidWidgetItem>()
+    var onAndroidWidgetRemoved: (String) -> Unit = {}
+    var onAndroidWidgetsSynced: (Set<String>) -> Unit = {}
+    var androidWidgetInfo: (android.content.ComponentName, Long?) -> AndroidWidgetSizing? = { _, _ -> null }
+
+    fun androidWidgetsOn(screen: Screen = layout.screen): List<AndroidWidgetItem> {
+        if (screen == layout.screen) return androidWidgets
+        layout.pageStamp
+        return androidWidgets.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) }
+    }
+
+    fun setAndroidWidgets(items: List<AndroidWidgetItem>) {
+        androidWidgets.clear()
+        androidWidgets.addAll(items)
+        onAndroidWidgetsSynced(items.map { it.id }.toSet())
+    }
+
+    fun addAndroidWidget(
+        item: AndroidWidgetItem,
+        cell: Cell,
+    ) {
+        androidWidgets += item
+        layout.setPage(item.key, item.page)
+        layout.set(item.key, cell)
+        layout.save()
+        home.changed()
+    }
+
+    fun removeAndroidWidget(id: String) {
+        val key = androidWidgetKey(id)
+        androidWidgets.removeAll { it.id == id }
+        layout.remove(key)
+        onAndroidWidgetRemoved(id)
+        home.changed()
+    }
+
     private fun repage() {
         for (i in specs.indices) {
             val spec = specs[i]
@@ -465,6 +508,10 @@ class WidgetEngine(
             when (item) {
                 is WidgetItem -> removeWidget(item.spec)
                 is Shortcut, is Folder -> shortcuts.remove(item.key)
+                is AndroidWidgetItem -> {
+                    androidWidgets.removeAll { it.id == item.id }
+                    onAndroidWidgetRemoved(item.id)
+                }
             }
             layout.remove(item.key)
         }
@@ -479,6 +526,13 @@ class WidgetEngine(
         when (item) {
             is WidgetItem -> if (screen == layout.screen) placeOnPage(item.key, page) else layout.setPage(item.key, page, screen)
             is Shortcut, is Folder -> shortcuts.move(item.key, page, screen)
+            is AndroidWidgetItem -> {
+                if (screen == layout.screen) {
+                    val i = androidWidgets.indexOfFirst { it.id == item.id }
+                    if (i >= 0) androidWidgets[i] = androidWidgets[i].copy(page = page)
+                }
+                layout.setPage(item.key, page, screen)
+            }
         }
     }
 
@@ -758,15 +812,15 @@ class WidgetEngine(
     fun itemsByPageOn(screen: Screen): Map<Int, List<HomeItem>> {
         if (screen == layout.screen) return itemsByPage
         val widgets = specs.filter(::onHome).map { spec -> WidgetItem(spec.onPage(layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1, screen))) }
-        return (widgets + shortcuts.onGrid(screen)).groupBy { it.page }
+        return (widgets + shortcuts.onGrid(screen) + androidWidgetsOn(screen)).groupBy { it.page }
     }
 
     private val itemsByPage by derivedStateOf {
-        (specs.filter(::onHome).map(::WidgetItem) + shortcuts.onGrid()).groupBy { it.page }
+        (specs.filter(::onHome).map(::WidgetItem) + shortcuts.onGrid() + androidWidgetsOn()).groupBy { it.page }
     }
 
     private val pageList by derivedStateOf {
-        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
+        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page } + androidWidgetsOn().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList
@@ -1777,7 +1831,7 @@ class WidgetEngine(
             every setting with its default and range. Changes show within a second; ${StyleStore.ERRORS} there says what
             was ignored and why.
 
-            Where everything on home is (pages in order, faces, widgets, pinned apps and folders, each tile's cell) is
+            Where everything on home is (pages in order, faces, widgets, Android widgets, pinned apps and folders, each tile's cell) is
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;
             ${HomeStore.ERRORS} next to it says what was left out and why. docs/home.md in the widgets folder explains it.
             Widgets that build notification panels can use `android.notifications(all: true)` with `notifications("page", ...)` / `notifications("detail", ...)` and scoped `notification(...)` actions (see docs/android.md and docs/handlers.md).

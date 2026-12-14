@@ -99,4 +99,11 @@
     <string name="home_quick_view_close">tutup</string>
     <string name="home_widget_permissions">izin</string>
     <string name="home_widget_reload">muat ulang penuh</string>
+    <string name="home_android_widgets">widget Android</string>
+    <string name="home_android_widget_configure">atur</string>
+    <string name="home_android_widget_rebind">atur ulang</string>
+    <string name="home_android_widget_missing">aplikasi belum terpasang</string>
+    <string name="home_android_widget_search">cari widget</string>
+    <string name="home_android_widget_empty">tidak ada widget</string>
+    <string name="home_android_widget_work">kerja</string>
 </resources>

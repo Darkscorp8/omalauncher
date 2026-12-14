@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.lang.OwlKind
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Screen
@@ -288,6 +289,7 @@ internal fun HomeScreen(
         when (item) {
             is WidgetItem -> engine.removeWidget(item.spec)
             is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
+            is AndroidWidgetItem -> engine.removeAndroidWidget(item.id)
         }
         engine.layout.remove(item.key)
     }
@@ -494,6 +496,12 @@ internal fun HomeScreen(
                                 engine.coldReload(spec)
                             }
                         }
+                        if (item is AndroidWidgetItem && runtime.androidWidgets.canConfigure(item.id)) {
+                            EditAction(stringResource(R.string.home_android_widget_configure)) {
+                                state.editing = null
+                                state.onConfigureAndroidWidget(item)
+                            }
+                        }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
                     }
                 } }
@@ -691,6 +699,7 @@ private fun HomeTile(
                 runtime.open(item)
             }
             is Folder -> { -> arrange.folder = item.key }
+            is AndroidWidgetItem -> { -> }
         }
     var keyed by remember(item.key) { mutableStateOf(false) }
     val inside = remember(item.key) { FocusRequester() }
@@ -778,6 +787,17 @@ private fun HomeTile(
                 modifier = tile,
                 onTap = open,
                 dot = item.apps.any(runtime::hasDot),
+            )
+        is AndroidWidgetItem ->
+            AndroidWidgetTile(
+                item = item,
+                androidWidgets = runtime.androidWidgets,
+                providerInstalled = engine.androidWidgetInfo(item.provider, item.profile) != null,
+                focused = highlighted,
+                inert = selected || terminals.locked || engine.home.lock.locked,
+                onLongPress = { if (!engine.home.lock.locked) state.editing = item.key },
+                onRebind = { state.onRebindAndroidWidget(item) },
+                modifier = tile,
             )
     }
 }

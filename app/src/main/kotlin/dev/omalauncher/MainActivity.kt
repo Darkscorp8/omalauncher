@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -66,6 +67,24 @@ class MainActivity : ComponentActivity() {
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
     private val staleTasks = Coalesced(lifecycleScope) { removeStaleWindowTasks() }
+    private var pendingAndroidWidget: dev.omalauncher.widgets.android.PendingAndroidWidgetBind? = null
+    private var configuringAndroidWidget: Boolean = false
+    private val bindWidgetLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val pending = pendingAndroidWidget ?: return@registerForActivityResult
+            if (result.resultCode == RESULT_OK) {
+                if (runtime.androidWidgets.needsConfigure(pending.appWidgetId)) {
+                    if (!runtime.androidWidgets.startConfigure(this, pending.appWidgetId, REQUEST_CONFIGURE_WIDGET)) {
+                        finishAndroidWidgetBind(pending)
+                    }
+                } else {
+                    finishAndroidWidgetBind(pending)
+                }
+            } else {
+                runtime.androidWidgets.cancelBind(pending.appWidgetId)
+                pendingAndroidWidget = null
+            }
+        }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -88,6 +107,9 @@ class MainActivity : ComponentActivity() {
         runtime.start()
         runtime.wm.windowLost = staleTasks::request
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
+        state.onAddAndroidWidget = ::startAndroidWidgetBind
+        state.onRebindAndroidWidget = ::rebindAndroidWidget
+        state.onConfigureAndroidWidget = ::configureAndroidWidget
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
             SystemBarsEffect(this@MainActivity)
@@ -343,6 +365,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         runtime.widgets.homeStarted()
+        runtime.androidWidgets.startListening()
         runtime.screenStarted()
         BrowserPages.started(true)
     }
@@ -369,8 +392,137 @@ class MainActivity : ComponentActivity() {
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()
+        runtime.androidWidgets.stopListening()
         runtime.screenStopped()
         BrowserPages.started(false)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
+        if (requestCode == REQUEST_CONFIGURE_WIDGET) {
+            val pending = pendingAndroidWidget
+            pendingAndroidWidget = null
+            val reconfiguring = configuringAndroidWidget
+            configuringAndroidWidget = false
+            if (pending != null) {
+                if (resultCode == RESULT_OK) {
+                    finishAndroidWidgetBind(pending)
+                } else {
+                    runtime.androidWidgets.cancelBind(pending.appWidgetId)
+                }
+            } else if (reconfiguring && resultCode == RESULT_OK) {
+                runtime.androidWidgets.reconcile()
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    private fun startAndroidWidgetBind(
+        provider: dev.omalauncher.widgets.android.AndroidWidgetProvider,
+        page: Int,
+    ) {
+        val placementId = "aw-" + java.util.UUID.randomUUID().toString().take(8)
+        val appWidgetId = runtime.androidWidgets.allocateId()
+        val pending =
+            dev.omalauncher.widgets.android.PendingAndroidWidgetBind(
+                placementId = placementId,
+                appWidgetId = appWidgetId,
+                provider = provider.provider,
+                profile = provider.profile,
+                label = provider.label,
+                page = page,
+                size = provider.defaultSize,
+                minSize = provider.minSize,
+                resizable = provider.resizable,
+                isRebind = false,
+            )
+        continueAndroidWidgetBind(pending)
+    }
+
+    private fun rebindAndroidWidget(item: dev.omalauncher.widgets.AndroidWidgetItem) {
+        val appWidgetId = runtime.androidWidgets.allocateId()
+        val pending =
+            dev.omalauncher.widgets.android.PendingAndroidWidgetBind(
+                placementId = item.id,
+                appWidgetId = appWidgetId,
+                provider = item.provider,
+                profile = item.profile,
+                label = item.label,
+                page = item.page,
+                size = item.size ?: (2 to 2),
+                minSize = item.minSize,
+                resizable = item.resizable,
+                isRebind = true,
+            )
+        continueAndroidWidgetBind(pending)
+    }
+
+    private fun continueAndroidWidgetBind(pending: dev.omalauncher.widgets.android.PendingAndroidWidgetBind) {
+        pendingAndroidWidget = pending
+        configuringAndroidWidget = false
+        if (runtime.androidWidgets.tryBind(pending.appWidgetId, pending.provider, pending.profile)) {
+            if (runtime.androidWidgets.needsConfigure(pending.appWidgetId)) {
+                if (!runtime.androidWidgets.startConfigure(this, pending.appWidgetId, REQUEST_CONFIGURE_WIDGET)) {
+                    finishAndroidWidgetBind(pending)
+                }
+            } else {
+                finishAndroidWidgetBind(pending)
+            }
+        } else {
+            bindWidgetLauncher.launch(runtime.androidWidgets.bindIntent(pending.appWidgetId, pending.provider, pending.profile))
+        }
+    }
+
+    private fun configureAndroidWidget(item: dev.omalauncher.widgets.AndroidWidgetItem) {
+        val binding = runtime.androidWidgets.bindingFor(item.id) ?: return
+        pendingAndroidWidget = null
+        configuringAndroidWidget = true
+        runtime.androidWidgets.startConfigure(this, binding.appWidgetId, REQUEST_CONFIGURE_WIDGET)
+    }
+
+    private fun finishAndroidWidgetBind(pending: dev.omalauncher.widgets.android.PendingAndroidWidgetBind) {
+        runtime.androidWidgets.commitBind(pending.placementId, pending.appWidgetId, pending.provider, pending.profile)
+        if (!pending.isRebind) {
+            val widgets = runtime.widgets
+            val item =
+                dev.omalauncher.widgets.AndroidWidgetItem(
+                    id = pending.placementId,
+                    provider = pending.provider,
+                    profile = pending.profile,
+                    label = pending.label,
+                    page = pending.page,
+                    size = pending.size,
+                    minSize = pending.minSize,
+                    resizable = pending.resizable,
+                )
+            val page =
+                if (widgets.layout.claim(item, widgets.itemsOn(pending.page))) {
+                    pending.page
+                } else {
+                    val free =
+                        widgets.pages.firstOrNull { it > pending.page && widgets.layout.claim(item, widgets.itemsOn(it)) }
+                            ?: ((widgets.pages.maxOrNull() ?: 1) + 1)
+                    if (widgets.layout.cell(item.key) == null) {
+                        val cols = widgets.layout.columns
+                        widgets.layout.set(item.key, dev.omalauncher.widgets.Cell(0, 0, pending.size.first.coerceIn(1, cols), pending.size.second.coerceIn(1, 6)))
+                    }
+                    free
+                }
+            val placedItem = item.copy(page = page)
+            val cell = widgets.layout.cell(placedItem.key) ?: dev.omalauncher.widgets.Cell(0, 0, pending.size.first, pending.size.second)
+            widgets.addAndroidWidget(placedItem, cell)
+            if (page != pending.page) state.requestedPage = page
+        }
+        pendingAndroidWidget = null
+    }
+
+    private companion object {
+        private const val REQUEST_CONFIGURE_WIDGET = 1001
     }
 
     private fun shortcut(keyCode: Int): Boolean {

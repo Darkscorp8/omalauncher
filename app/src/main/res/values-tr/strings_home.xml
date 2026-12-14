@@ -100,4 +100,11 @@
     <string name="home_quick_view_close">kapat</string>
     <string name="home_widget_permissions">izinler</string>
     <string name="home_widget_reload">tam yeniden yükle</string>
+    <string name="home_android_widgets">Android widget\'ları</string>
+    <string name="home_android_widget_configure">yapılandır</string>
+    <string name="home_android_widget_rebind">yeniden kur</string>
+    <string name="home_android_widget_missing">uygulama yüklü değil</string>
+    <string name="home_android_widget_search">widget ara</string>
+    <string name="home_android_widget_empty">widget yok</string>
+    <string name="home_android_widget_work">iş</string>
 </resources>

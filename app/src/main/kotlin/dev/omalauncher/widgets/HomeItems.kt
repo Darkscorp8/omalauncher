@@ -32,6 +32,21 @@ data class WidgetItem(
 
 internal fun owlKey(file: String) = "owl:$file"
 
+internal fun androidWidgetKey(id: String) = "androidwidget:$id"
+
+data class AndroidWidgetItem(
+    val id: String,
+    val provider: ComponentName,
+    val profile: Long? = null,
+    val label: String? = null,
+    override val page: Int,
+    override val size: Pair<Int, Int>? = null,
+    override val minSize: Pair<Int, Int> = 1 to 1,
+    override val resizable: Boolean = true,
+) : HomeItem {
+    override val key get() = androidWidgetKey(id)
+}
+
 data class Shortcut(
     override val key: String,
     override val page: Int,

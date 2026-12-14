@@ -103,4 +103,11 @@
     <string name="home_quick_view_close">cerrar</string>
     <string name="home_widget_permissions">permisos</string>
     <string name="home_widget_reload">recarga en frío</string>
+    <string name="home_android_widgets">widgets de Android</string>
+    <string name="home_android_widget_configure">configurar</string>
+    <string name="home_android_widget_rebind">configurar de nuevo</string>
+    <string name="home_android_widget_missing">app no instalada</string>
+    <string name="home_android_widget_search">buscar widgets</string>
+    <string name="home_android_widget_empty">sin widgets</string>
+    <string name="home_android_widget_work">trabajo</string>
 </resources>

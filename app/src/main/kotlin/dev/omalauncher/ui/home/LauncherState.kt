@@ -49,12 +49,18 @@ class LauncherState {
 
     var choosingTemporary by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
 
+    var pickingAndroidWidget by mutableStateOf(false)
+
+    var onAddAndroidWidget: (dev.omalauncher.widgets.android.AndroidWidgetProvider, Int) -> Unit = { _, _ -> }
+    var onRebindAndroidWidget: (dev.omalauncher.widgets.AndroidWidgetItem) -> Unit = {}
+    var onConfigureAndroidWidget: (dev.omalauncher.widgets.AndroidWidgetItem) -> Unit = {}
+
     var shared by mutableStateOf<String?>(null)
 
     var homeMenuOpen by mutableStateOf(false)
 
     val homeCovered: Boolean
-        get() = drawer.value > 0.99f || shared != null || sharing != null
+        get() = drawer.value > 0.99f || shared != null || sharing != null || pickingAndroidWidget
 
     fun closeScreens() {
         homeMenuOpen = false
@@ -63,6 +69,7 @@ class LauncherState {
         reviewing = null
         permissionsFor = null
         choosingTemporary = null
+        pickingAndroidWidget = false
     }
 
     var editing by mutableStateOf<String?>(null)
@@ -81,6 +88,7 @@ class LauncherState {
             permissionsFor == null &&
             connectionsFor == null &&
             choosingTemporary == null &&
+            !pickingAndroidWidget &&
             editing == null &&
             homeEntry.requestFocus()
 
@@ -95,7 +103,7 @@ class LauncherState {
     var statusBarAway by mutableStateOf(false)
 
     val fullScreen: Boolean
-        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && sharing == null
+        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && sharing == null && !pickingAndroidWidget
 
     var currentPage by mutableIntStateOf(1)
 

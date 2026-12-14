@@ -104,4 +104,11 @@
     <string name="home_quick_view_close">закрыть</string>
     <string name="home_widget_permissions">разрешения</string>
     <string name="home_widget_reload">холодная перезагрузка</string>
+    <string name="home_android_widgets">виджеты Android</string>
+    <string name="home_android_widget_configure">настроить</string>
+    <string name="home_android_widget_rebind">настроить заново</string>
+    <string name="home_android_widget_missing">приложение не установлено</string>
+    <string name="home_android_widget_search">поиск виджетов</string>
+    <string name="home_android_widget_empty">нет виджетов</string>
+    <string name="home_android_widget_work">работа</string>
 </resources>

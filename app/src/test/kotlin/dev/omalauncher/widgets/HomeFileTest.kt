@@ -37,6 +37,7 @@ class HomeFileTest {
             is WidgetTile -> t
             is AppTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
             is FolderTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
+            is AndroidWidgetTile -> t
         }
 
     @Test fun keepsKeysItDoesntKnow() {
@@ -96,6 +97,31 @@ class HomeFileTest {
         assertEquals(listOf(-1, 0, 1, 2, 3), HomeFile.numbers(listOf(FacePage("a"), FacePage("b"), TilePage(emptyList()), FacePage("c"), TilePage(emptyList()))))
         assertEquals(listOf(1), HomeFile.numbers(listOf(TilePage(emptyList()))))
         assertEquals(listOf(-1, 0), HomeFile.numbers(listOf(FacePage("a"), FacePage("b"))))
+    }
+
+    @Test fun readsAndWritesAndroidWidgetTiles() {
+        val withAndroid =
+            HomeLayout(
+                6,
+                listOf(
+                    TilePage(
+                        listOf(
+                            AndroidWidgetTile("aw-1", "com.example/.ClockWidget", profile = 10L, label = "Clock", cell = Cell(0, 0, 3, 2)),
+                            AndroidWidgetTile("aw-2", "com.example/.WeatherWidget", cell = null),
+                        ),
+                    ),
+                ),
+            )
+        val text = Toml.write(HomeFile.encode(emptyMap(), withAndroid), HomeFile.HEADER)
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(withAndroid, decoded.layout)
+    }
+
+    @Test fun rejectsAndroidWidgetWithoutProvider() {
+        val decoded = HomeFile.decode(Toml.parse("[[page]]\ntiles = [ { androidwidget = \"aw-1\" } ]\n"), 6)
+        assertTrue(decoded.problems.joinToString("\n"), decoded.problems.any { "provider" in it })
+        assertTrue(decoded.layout.pages.isEmpty())
     }
 
     @Test fun tilesWithoutAPlaceTakeTheFirstFreeSpot() {

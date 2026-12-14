@@ -116,13 +116,19 @@ fun HomeMenu(
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)
         }
+        val lock = engine.home.lock
+        if (!lock.locked) {
+            MenuItem(stringResource(R.string.home_android_widgets)) {
+                state.homeMenuOpen = false
+                state.pickingAndroidWidget = true
+            }
+        }
         for (spec in engine.hiddenTemporary()) {
             MenuItem(stringResource(R.string.home_temporary_show, spec.name)) {
                 state.homeMenuOpen = false
                 state.choosingTemporary = spec
             }
         }
-        val lock = engine.home.lock
         if (!lock.locked) {
             MenuItem(stringResource(R.string.home_undo_edit)) {
                 state.homeMenuOpen = false

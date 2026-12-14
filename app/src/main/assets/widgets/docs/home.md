@@ -21,6 +21,7 @@ tiles = [
   { widget = "50-memory.owl", x = 0, y = 0, w = 3, h = 4 },
   { app = "org.mozilla.firefox", x = 3, y = 0 },
   { folder = "Work", x = 4, y = 0, apps = ["com.slack", "linux:foot"] },
+  { androidwidget = "aw-1a2b3c4d", provider = "com.google.android.deskclock/com.android.alarmclock.AnalogAppWidgetProvider", x = 0, y = 4, w = 2, h = 2 },
   { widget = "20-fetch.owl" },   # no x and y: the first free spot, at its size:
 ]
 ```
@@ -33,6 +34,7 @@ tiles = [
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
   Apps and folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead.
+- `androidwidget` is an Android app's widget: its unique placement id, `provider` (`pkg/class`), and optional `profile` (work profile serial) and `label`. Android's own binding ids stay on the device and are never written to `layout.toml`.
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned

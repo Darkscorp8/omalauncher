@@ -177,6 +177,12 @@ class HomeSeed(
                                         items += SeedItem(member, page, folder)
                                     }
                                 }
+                                is AndroidWidgetTile -> {
+                                    val key = androidWidgetKey(tile.id)
+                                    if (keep(key) && taken.add(key)) {
+                                        place(key, page, tile.cell, pages, cells)
+                                    }
+                                }
                             }
                         }
                 }

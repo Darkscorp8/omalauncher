@@ -23,6 +23,14 @@ data class FolderTile(
     override val cell: Cell? = null,
 ) : Tile
 
+data class AndroidWidgetTile(
+    val id: String,
+    val provider: String,
+    val profile: Long? = null,
+    val label: String? = null,
+    override val cell: Cell? = null,
+) : Tile
+
 sealed interface PageEntry
 
 data class FacePage(
@@ -70,8 +78,8 @@ object HomeFile {
         """
         |# Home's pages, left to right: a face, or tiles on a grid of `columns` columns (home.columns in
         |# ../style/style.toml sets the grid). Moving things on the phone rewrites this file, and home
-        |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" } or { folder = "name", apps = [...] },
-        |# at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
+        |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" }, { folder = "name", apps = [...] } or
+        |# { androidwidget = "id", provider = "pkg/class" }, at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>" or "owl:<file>". Each app on home has an [[item]] with its key, label
@@ -121,6 +129,14 @@ object HomeFile {
                             is WidgetItem -> WidgetTile(item.key, cell)
                             is Shortcut -> AppTile(fileKey(item.key), cell)
                             is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
+                            is AndroidWidgetItem ->
+                                AndroidWidgetTile(
+                                    id = item.id,
+                                    provider = item.provider.flattenToShortString(),
+                                    profile = item.profile,
+                                    label = item.label,
+                                    cell = cell,
+                                )
                         }
                     }
             if (tiles.isNotEmpty()) pages += TilePage(tiles)
@@ -265,11 +281,17 @@ object HomeFile {
             is WidgetTile -> out["widget"] = tile.file
             is AppTile -> out["app"] = tile.app
             is FolderTile -> out["folder"] = tile.name.orEmpty()
+            is AndroidWidgetTile -> {
+                out["androidwidget"] = tile.id
+                out["provider"] = tile.provider
+                tile.profile?.let { out["profile"] = it.toDouble() }
+                tile.label?.let { out["label"] = it }
+            }
         }
         tile.cell?.let { c ->
             out["x"] = c.x.toDouble()
             out["y"] = c.y.toDouble()
-            if (tile is WidgetTile) {
+            if (tile is WidgetTile || tile is AndroidWidgetTile) {
                 out["w"] = c.w.toDouble()
                 out["h"] = c.h.toDouble()
             }
@@ -343,26 +365,45 @@ object HomeFile {
         problems: MutableList<String>,
     ): Tile? {
         if (t !is Map<*, *>) {
-            problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" } or { folder = \"…\", apps = [...] }"
+            problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" }, { folder = \"…\", apps = [...] } or { androidwidget = \"…\", provider = \"…\" }"
             return null
         }
-        val kinds = listOf("widget", "app", "folder").filter { it in t }
+        val kinds = listOf("widget", "app", "folder", "androidwidget").filter { it in t }
         if (kinds.size != 1) {
-            problems += "$where: a tile is one of widget, app or folder"
+            problems += "$where: a tile is one of widget, app, folder or androidwidget"
             return null
         }
         val kind = kinds[0]
-        val known = setOf(kind, "x", "y", "w", "h") + if (kind == "folder") setOf("apps") else emptySet()
+        val known =
+            setOf(kind, "x", "y", "w", "h") +
+                when (kind) {
+                    "folder" -> setOf("apps")
+                    "androidwidget" -> setOf("provider", "profile", "label")
+                    else -> emptySet()
+                }
         for (k in t.keys) if (k !in known) problems += "$where: $k isn't a $kind tile's"
         val name = t[kind] as? String
         if (name == null || (kind != "folder" && name.isBlank())) {
             problems += "$where: $kind takes a name in quotes"
             return null
         }
-        val cell = cell(t, kind == "widget", where, problems)
+        val cell = cell(t, kind == "widget" || kind == "androidwidget", where, problems)
         return when (kind) {
             "widget" -> WidgetTile(name, cell)
             "app" -> AppTile(name, cell)
+            "androidwidget" -> {
+                val provider = (t["provider"] as? String)?.takeIf { it.isNotBlank() }
+                if (provider == null) {
+                    problems += "$where: androidwidget takes provider = \"pkg/class\""
+                    return null
+                }
+                val profile =
+                    t["profile"]?.let { p ->
+                        whole(p)?.toLong().also { if (it == null) problems += "$where: profile takes a whole number" }
+                    }
+                val label = (t["label"] as? String)?.takeIf { it.isNotBlank() }
+                AndroidWidgetTile(name, provider, profile, label, cell)
+            }
             else -> {
                 val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()
                 if (t["apps"] !is List<*> || apps.size != (t["apps"] as List<*>).size) problems += "$where: apps takes a list of apps in quotes"
