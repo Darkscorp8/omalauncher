@@ -106,4 +106,11 @@
     <string name="home_android_widget_search">搜索小组件</string>
     <string name="home_android_widget_empty">没有小组件</string>
     <string name="home_android_widget_work">工作</string>
+    <string name="home_stack">堆叠</string>
+    <string name="home_stack_add">添加</string>
+    <string name="home_stack_unstack">移出</string>
+    <string name="home_stack_remove_item">移除</string>
+    <string name="home_stack_pick_title">添加到堆叠</string>
+    <string name="home_stack_pick_android">Android 微件…</string>
+    <string name="home_stack_pick_empty">主屏幕上没有其他磁贴</string>
 </resources>

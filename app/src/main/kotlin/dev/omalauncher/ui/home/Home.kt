@@ -18,6 +18,7 @@ import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.AndroidWidgetItem
+import dev.omalauncher.widgets.StackItem
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Screen
@@ -290,6 +291,7 @@ internal fun HomeScreen(
             is WidgetItem -> engine.removeWidget(item.spec)
             is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
             is AndroidWidgetItem -> engine.removeAndroidWidget(item.id)
+            is StackItem -> engine.removeStack(item.id)
         }
         engine.layout.remove(item.key)
     }
@@ -502,6 +504,34 @@ internal fun HomeScreen(
                                 state.onConfigureAndroidWidget(item)
                             }
                         }
+                        if (item is WidgetItem || item is AndroidWidgetItem) {
+                            EditAction(stringResource(R.string.home_stack)) {
+                                state.editing = null
+                                state.stackTarget = item
+                            }
+                        }
+                        if (item is StackItem) {
+                            EditAction(stringResource(R.string.home_stack_add)) {
+                                state.editing = null
+                                state.stackTarget = item
+                            }
+                            if (item.members.size > 1) {
+                                EditAction(stringResource(R.string.home_stack_unstack)) {
+                                    state.editing = null
+                                    engine.unstackMember(item.id, item.activeIndex)
+                                }
+                                EditAction(stringResource(R.string.home_stack_remove_item), Palette.red) {
+                                    engine.removeFromStack(item.id, item.activeIndex)
+                                }
+                            }
+                            val activeMember = item.activeMember
+                            if (activeMember is AndroidWidgetItem && runtime.androidWidgets.canConfigure(activeMember.id)) {
+                                EditAction(stringResource(R.string.home_android_widget_configure)) {
+                                    state.editing = null
+                                    state.onConfigureAndroidWidget(activeMember)
+                                }
+                            }
+                        }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
                     }
                 } }
@@ -687,19 +717,23 @@ private fun HomeTile(
     arrange: Arrange,
     turned: Boolean,
     linuxState: LinuxPhase,
+    stackInert: Boolean = false,
+    onStackLongPress: (() -> Unit)? = null,
 ) {
     val engine = runtime.widgets
     val terminals = runtime.terminals
     val density = LocalDensity.current
     val open: () -> Unit =
         when (item) {
-            is WidgetItem -> { -> engine.tap(item.spec) }
+            is WidgetItem -> { -> if (!stackInert) engine.tap(item.spec) }
             is Shortcut -> { ->
-                arrange.folder = null
-                runtime.open(item)
+                if (!stackInert) {
+                    arrange.folder = null
+                    runtime.open(item)
+                }
             }
-            is Folder -> { -> arrange.folder = item.key }
-            is AndroidWidgetItem -> { -> }
+            is Folder -> { -> if (!stackInert) arrange.folder = item.key }
+            is AndroidWidgetItem, is StackItem -> { -> }
         }
     var keyed by remember(item.key) { mutableStateOf(false) }
     val inside = remember(item.key) { FocusRequester() }
@@ -794,11 +828,32 @@ private fun HomeTile(
                 androidWidgets = runtime.androidWidgets,
                 providerInstalled = engine.androidWidgetInfo(item.provider, item.profile) != null,
                 focused = highlighted,
-                inert = selected || terminals.locked || engine.home.lock.locked,
-                onLongPress = { if (!engine.home.lock.locked) state.editing = item.key },
+                inert = stackInert || selected || terminals.locked || engine.home.lock.locked,
+                onLongPress = onStackLongPress ?: { if (!engine.home.lock.locked) state.editing = item.key },
                 onRebind = { state.onRebindAndroidWidget(item) },
                 modifier = tile,
             )
+        is StackItem ->
+            StackTile(
+                item = item,
+                focused = highlighted,
+                inert = selected || terminals.locked || engine.home.lock.locked,
+                onActiveChanged = { engine.setStackActive(item.id, it) },
+                modifier = tile,
+            ) { member, memberMod, memberActive ->
+                HomeTile(
+                    item = member,
+                    placed = memberMod,
+                    selected = false,
+                    runtime = runtime,
+                    state = state,
+                    arrange = arrange,
+                    turned = turned,
+                    linuxState = linuxState,
+                    stackInert = !memberActive || selected || terminals.locked || engine.home.lock.locked,
+                    onStackLongPress = { if (!engine.home.lock.locked) state.editing = item.key },
+                )
+            }
     }
 }
 

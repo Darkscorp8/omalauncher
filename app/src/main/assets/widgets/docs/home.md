@@ -22,6 +22,7 @@ tiles = [
   { app = "org.mozilla.firefox", x = 3, y = 0 },
   { folder = "Work", x = 4, y = 0, apps = ["com.slack", "linux:foot"] },
   { androidwidget = "aw-1a2b3c4d", provider = "com.google.android.deskclock/com.android.alarmclock.AnalogAppWidgetProvider", x = 0, y = 4, w = 2, h = 2 },
+  { stack = "st-1a2b3c4d", x = 2, y = 4, w = 4, h = 2, active = 0, tiles = [ { widget = "10-today.owl" }, { widget = "20-fetch.owl" } ] },
   { widget = "20-fetch.owl" },   # no x and y: the first free spot, at its size:
 ]
 ```
@@ -35,6 +36,7 @@ tiles = [
   Apps and folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead.
 - `androidwidget` is an Android app's widget: its unique placement id, `provider` (`pkg/class`), and optional `profile` (work profile serial) and `label`. Android's own binding ids stay on the device and are never written to `layout.toml`.
+- `stack` is a vertical stack of tiles (`widget`, `androidwidget`, `app`, `folder`; no nested stacks) with a unique id, `tiles` list, and optional `active` index (0-based). Swiping vertically on the tile switches the active member.
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned

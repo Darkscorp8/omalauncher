@@ -107,4 +107,11 @@
     <string name="home_android_widget_search">widget ara</string>
     <string name="home_android_widget_empty">widget yok</string>
     <string name="home_android_widget_work">iş</string>
+    <string name="home_stack">yığınla</string>
+    <string name="home_stack_add">ekle</string>
+    <string name="home_stack_unstack">ayır</string>
+    <string name="home_stack_remove_item">kaldır</string>
+    <string name="home_stack_pick_title">yığına ekle</string>
+    <string name="home_stack_pick_android">Android widget\'ı…</string>
+    <string name="home_stack_pick_empty">ana ekranda başka karo yok</string>
 </resources>

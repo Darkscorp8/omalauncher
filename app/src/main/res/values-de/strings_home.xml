@@ -108,4 +108,11 @@
     <string name="home_android_widget_search">widgets suchen</string>
     <string name="home_android_widget_empty">keine widgets</string>
     <string name="home_android_widget_work">arbeit</string>
+    <string name="home_stack">stapeln</string>
+    <string name="home_stack_add">hinzufügen</string>
+    <string name="home_stack_unstack">entstapeln</string>
+    <string name="home_stack_remove_item">kachel entfernen</string>
+    <string name="home_stack_pick_title">zum stapel hinzufügen</string>
+    <string name="home_stack_pick_android">Android-Widget…</string>
+    <string name="home_stack_pick_empty">keine weiteren kacheln auf dem startbildschirm</string>
 </resources>

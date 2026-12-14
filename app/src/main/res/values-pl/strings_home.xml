@@ -139,4 +139,11 @@
     <string name="home_android_widget_search">szukaj widżetów</string>
     <string name="home_android_widget_empty">brak widżetów</string>
     <string name="home_android_widget_work">praca</string>
+    <string name="home_stack">stos</string>
+    <string name="home_stack_add">dodaj</string>
+    <string name="home_stack_unstack">wyjmij</string>
+    <string name="home_stack_remove_item">usuń</string>
+    <string name="home_stack_pick_title">dodaj do stosu</string>
+    <string name="home_stack_pick_android">widżet Androida…</string>
+    <string name="home_stack_pick_empty">brak innych kafelków na ekranie głównym</string>
 </resources>

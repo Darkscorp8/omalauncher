@@ -144,6 +144,7 @@ private fun DesktopScreen(
             state.reviewing != null -> state.reviewing = null
             state.permissionsFor != null -> state.permissionsFor = null
             state.choosingTemporary != null -> state.choosingTemporary = null
+            state.stackTarget != null -> state.stackTarget = null
             runtime.widgets.quickView != null -> runtime.widgets.closeQuickView()
             runtime.widgets.openScreen != null -> runtime.widgets.openScreen = null
             state.pulled != null -> state.closePull()
@@ -406,6 +407,22 @@ private fun ThemesOverlay(
         CompositionLocalProvider(LocalInputFocus provides true) {
             WidgetScreenPanel(spec, inst, onDismiss = { runtime.widgets.openScreen = null })
         }
+    }
+    state.stackTarget?.let { target ->
+        StackMemberPicker(
+            target = target,
+            runtime = runtime,
+            onPickItem = { picked ->
+                runtime.widgets.stackItems(target, picked)
+                state.stackTarget = null
+            },
+            onPickAndroidWidget = {
+                state.pendingStackTarget = target
+                state.stackTarget = null
+                state.pickingAndroidWidget = true
+            },
+            onDismiss = { state.stackTarget = null },
+        )
     }
     state.shared?.let { link ->
         if (ComputerLink.Invite.isInvite(link)) {

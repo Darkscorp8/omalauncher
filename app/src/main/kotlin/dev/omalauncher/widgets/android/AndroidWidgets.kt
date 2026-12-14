@@ -154,7 +154,7 @@ class AndroidWidgets(
 
     fun reconcile() {
         val hostIds = runCatching { host.appWidgetIds.toSet() }.getOrElse { emptySet() }
-        val active = if (engine.loaded) engine.androidWidgets.map { it.id }.toSet() else null
+        val active = if (engine.loaded) engine.allAndroidWidgetIds() else null
         val orphaned =
             ids.reconcile(
                 hostIds = hostIds,

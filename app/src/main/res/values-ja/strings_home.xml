@@ -105,4 +105,11 @@
     <string name="home_android_widget_search">ウィジェットを検索</string>
     <string name="home_android_widget_empty">ウィジェットがありません</string>
     <string name="home_android_widget_work">仕事</string>
+    <string name="home_stack">重ねる</string>
+    <string name="home_stack_add">追加</string>
+    <string name="home_stack_unstack">外す</string>
+    <string name="home_stack_remove_item">削除</string>
+    <string name="home_stack_pick_title">スタックに追加</string>
+    <string name="home_stack_pick_android">Android ウィジェット…</string>
+    <string name="home_stack_pick_empty">ホームに他のタイルがありません</string>
 </resources>

@@ -109,4 +109,11 @@
     <string name="home_android_widget_search">chercher des widgets</string>
     <string name="home_android_widget_empty">aucun widget</string>
     <string name="home_android_widget_work">travail</string>
+    <string name="home_stack">empiler</string>
+    <string name="home_stack_add">ajouter</string>
+    <string name="home_stack_unstack">dépiler</string>
+    <string name="home_stack_remove_item">retirer</string>
+    <string name="home_stack_pick_title">ajouter à la pile</string>
+    <string name="home_stack_pick_android">widget Android…</string>
+    <string name="home_stack_pick_empty">aucune autre tuile sur l\'accueil</string>
 </resources>

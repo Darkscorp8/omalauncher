@@ -38,6 +38,7 @@ class HomeFileTest {
             is AppTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
             is FolderTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
             is AndroidWidgetTile -> t
+            is StackTile -> t.copy(tiles = t.tiles.map(::unsized))
         }
 
     @Test fun keepsKeysItDoesntKnow() {
@@ -122,6 +123,55 @@ class HomeFileTest {
         val decoded = HomeFile.decode(Toml.parse("[[page]]\ntiles = [ { androidwidget = \"aw-1\" } ]\n"), 6)
         assertTrue(decoded.problems.joinToString("\n"), decoded.problems.any { "provider" in it })
         assertTrue(decoded.layout.pages.isEmpty())
+    }
+
+    @Test fun readsAndWritesHeterogeneousAndOwlOnlyStacks() {
+        val stacked =
+            HomeLayout(
+                6,
+                listOf(
+                    TilePage(
+                        listOf(
+                            StackTile(
+                                id = "st-owl",
+                                tiles = listOf(WidgetTile("10-today.owl"), WidgetTile("20-fetch.owl"), WidgetTile("terminal.owl")),
+                                active = 2,
+                                cell = Cell(0, 0, 3, 3),
+                            ),
+                            StackTile(
+                                id = "st-mixed",
+                                tiles =
+                                    listOf(
+                                        AndroidWidgetTile("aw-1", "com.example/.ClockWidget", label = "Clock 1"),
+                                        AndroidWidgetTile("aw-2", "com.example/.ClockWidget", label = "Clock 2"),
+                                        WidgetTile("50-memory.owl"),
+                                    ),
+                                active = 0,
+                                cell = Cell(3, 0, 3, 3),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        val text = Toml.write(HomeFile.encode(emptyMap(), stacked), HomeFile.HEADER)
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(stacked, decoded.layout)
+    }
+
+    @Test fun rejectsNestedStacksAndClampsActiveIndex() {
+        val text =
+            """
+            [[page]]
+            tiles = [
+              { stack = "st-1", active = 9, tiles = [ { widget = "a.owl" }, { stack = "st-inner", tiles = [ { widget = "b.owl" } ] } ] }
+            ]
+            """.trimIndent()
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertTrue(decoded.problems.joinToString("\n"), decoded.problems.any { "another stack" in it })
+        val tile = (decoded.layout.pages.single() as TilePage).tiles.single() as StackTile
+        assertEquals(1, tile.tiles.size)
+        assertEquals(0, tile.active)
     }
 
     @Test fun tilesWithoutAPlaceTakeTheFirstFreeSpot() {

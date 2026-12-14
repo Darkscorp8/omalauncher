@@ -13,6 +13,7 @@ data class SeedItem(
     val item: AppItem,
     val page: Int,
     val folder: String? = null,
+    val stack: String? = null,
 )
 
 class SavedCopies(
@@ -181,6 +182,35 @@ class HomeSeed(
                                     val key = androidWidgetKey(tile.id)
                                     if (keep(key) && taken.add(key)) {
                                         place(key, page, tile.cell, pages, cells)
+                                    }
+                                }
+                                is StackTile -> {
+                                    val key = stackKey(tile.id)
+                                    if (keep(key) && taken.add(key)) {
+                                        pages[key] = page
+                                        tile.cell?.takeIf { it.w > 0 && it.h > 0 }?.let { cells[key] = it }
+                                        for (sub in tile.tiles) {
+                                            when (sub) {
+                                                is WidgetTile -> taken += sub.file
+                                                is AppTile -> {
+                                                    val record = recordOf(sub.app, records) ?: continue
+                                                    if (taken.add(record.key)) items += SeedItem(record, page, stack = key)
+                                                }
+                                                is FolderTile -> {
+                                                    val members = sub.apps.mapNotNull { recordOf(it, records) }.filter { it.key !in taken }.distinctBy { it.key }
+                                                    val first = members.firstOrNull() ?: continue
+                                                    val folder = "folder:" + first.key
+                                                    if (!taken.add(folder)) continue
+                                                    folders += FolderEntry(folder, page, sub.name, stack = key)
+                                                    for (member in members) {
+                                                        taken += member.key
+                                                        items += SeedItem(member, page, folder, stack = key)
+                                                    }
+                                                }
+                                                is AndroidWidgetTile -> taken += androidWidgetKey(sub.id)
+                                                is StackTile -> {}
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -143,4 +143,11 @@
     <string name="home_android_widget_search">ابحث في الودجات</string>
     <string name="home_android_widget_empty">لا توجد ودجات</string>
     <string name="home_android_widget_work">العمل</string>
+    <string name="home_stack">تكديس</string>
+    <string name="home_stack_add">إضافة</string>
+    <string name="home_stack_unstack">فك التكديس</string>
+    <string name="home_stack_remove_item">حذف العنصر</string>
+    <string name="home_stack_pick_title">إضافة إلى المكدس</string>
+    <string name="home_stack_pick_android">أداة Android…</string>
+    <string name="home_stack_pick_empty">لا توجد عناصر أخرى على الشاشة الرئيسية</string>
 </resources>

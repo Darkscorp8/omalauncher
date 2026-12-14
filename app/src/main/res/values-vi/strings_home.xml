@@ -133,4 +133,11 @@
     <string name="home_android_widget_search">tìm tiện ích</string>
     <string name="home_android_widget_empty">không có tiện ích</string>
     <string name="home_android_widget_work">công việc</string>
+    <string name="home_stack">xếp chồng</string>
+    <string name="home_stack_add">thêm</string>
+    <string name="home_stack_unstack">tách ra</string>
+    <string name="home_stack_remove_item">bỏ ô</string>
+    <string name="home_stack_pick_title">thêm vào chồng</string>
+    <string name="home_stack_pick_android">tiện ích Android…</string>
+    <string name="home_stack_pick_empty">không có ô nào khác trên màn hình chính</string>
 </resources>

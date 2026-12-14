@@ -135,4 +135,11 @@
     <string name="home_android_widget_search">جستجوی ویجت‌ها</string>
     <string name="home_android_widget_empty">ویجتی نیست</string>
     <string name="home_android_widget_work">کاری</string>
+    <string name="home_stack">دسته‌بندی</string>
+    <string name="home_stack_add">افزودن</string>
+    <string name="home_stack_unstack">جدا کردن</string>
+    <string name="home_stack_remove_item">حذف کاشی</string>
+    <string name="home_stack_pick_title">افزودن به دسته</string>
+    <string name="home_stack_pick_android">ابزارک Android…</string>
+    <string name="home_stack_pick_empty">کاشی دیگری در صفحه اصلی نیست</string>
 </resources>

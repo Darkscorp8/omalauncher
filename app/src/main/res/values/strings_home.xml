@@ -135,4 +135,11 @@
     <string name="home_android_widget_search">search widgets</string>
     <string name="home_android_widget_empty">no widgets</string>
     <string name="home_android_widget_work">work</string>
+    <string name="home_stack">stack</string>
+    <string name="home_stack_add">add</string>
+    <string name="home_stack_unstack">unstack</string>
+    <string name="home_stack_remove_item">drop tile</string>
+    <string name="home_stack_pick_title">add to stack</string>
+    <string name="home_stack_pick_android">Android widget…</string>
+    <string name="home_stack_pick_empty">no other tiles on home</string>
 </resources>

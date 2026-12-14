@@ -437,9 +437,19 @@ class WidgetEngine(
     }
 
     val androidWidgets = mutableStateListOf<AndroidWidgetItem>()
+    val stacks = mutableStateListOf<StackItem>()
     var onAndroidWidgetRemoved: (String) -> Unit = {}
     var onAndroidWidgetsSynced: (Set<String>) -> Unit = {}
     var androidWidgetInfo: (android.content.ComponentName, Long?) -> AndroidWidgetSizing? = { _, _ -> null }
+
+    fun allAndroidWidgetIds(): Set<String> =
+        (androidWidgets.map { it.id } + stacks.flatMap { it.members }.filterIsInstance<AndroidWidgetItem>().map { it.id }).toSet()
+
+    private fun stackedWidgetNames(): Set<String> =
+        stacks.flatMapTo(HashSet()) { it.members.filterIsInstance<WidgetItem>().map { w -> w.key } }
+
+    fun stackPageOf(fileName: String): Int? =
+        stacks.firstOrNull { s -> s.members.any { it is WidgetItem && it.key == fileName } }?.page
 
     fun androidWidgetsOn(screen: Screen = layout.screen): List<AndroidWidgetItem> {
         if (screen == layout.screen) return androidWidgets
@@ -447,10 +457,40 @@ class WidgetEngine(
         return androidWidgets.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) }
     }
 
+    fun stacksOn(screen: Screen = layout.screen): List<StackItem> {
+        if (screen != layout.screen) layout.pageStamp
+        val byName = specs.associateBy { it.file.name }
+        return stacks.map { stack ->
+            val p = if (screen == layout.screen) stack.page else (layout.page(stack.key, screen) ?: screen.fromMain(stack.page))
+            val resolved =
+                stack.members.map { member ->
+                    when (member) {
+                        is WidgetItem -> WidgetItem((byName[member.key] ?: member.spec).onPage(p))
+                        is AndroidWidgetItem -> member.copy(page = p)
+                        is Shortcut -> member.copy(page = p)
+                        is Folder -> member.copy(page = p, apps = member.apps.map { it.copy(page = p) })
+                        is StackItem -> member
+                    }
+                }
+            stack.copy(members = resolved, page = p)
+        }
+    }
+
+    fun setHomeTiles(
+        androidItems: List<AndroidWidgetItem>,
+        stackItems: List<StackItem>,
+    ) {
+        androidWidgets.clear()
+        androidWidgets.addAll(androidItems)
+        stacks.clear()
+        stacks.addAll(stackItems)
+        onAndroidWidgetsSynced(allAndroidWidgetIds())
+    }
+
     fun setAndroidWidgets(items: List<AndroidWidgetItem>) {
         androidWidgets.clear()
         androidWidgets.addAll(items)
-        onAndroidWidgetsSynced(items.map { it.id }.toSet())
+        onAndroidWidgetsSynced(allAndroidWidgetIds())
     }
 
     fun addAndroidWidget(
@@ -469,6 +509,184 @@ class WidgetEngine(
         androidWidgets.removeAll { it.id == id }
         layout.remove(key)
         onAndroidWidgetRemoved(id)
+        home.changed()
+    }
+
+    fun setStackActive(
+        stackId: String,
+        active: Int,
+    ) {
+        val i = stacks.indexOfFirst { it.id == stackId }
+        if (i < 0) return
+        val s = stacks[i]
+        if (s.members.isEmpty()) return
+        val clamped = active.coerceIn(0, s.members.lastIndex)
+        if (s.active == clamped) return
+        stacks[i] = s.copy(active = clamped)
+        home.changed()
+    }
+
+    private fun stackMetrics(members: List<HomeItem>): Pair<Pair<Int, Int>, Boolean> {
+        val minW = members.maxOfOrNull { it.minSize.first } ?: 1
+        val minH = members.maxOfOrNull { it.minSize.second } ?: 1
+        val resizable = members.isEmpty() || members.any { it.resizable }
+        return (minW to minH) to resizable
+    }
+
+    private fun detachStandalone(item: HomeItem) {
+        when (item) {
+            is AndroidWidgetItem -> androidWidgets.removeAll { it.id == item.id }
+            is Shortcut -> {
+                val i = shortcuts.items.indexOfFirst { it.key == item.key }
+                if (i >= 0) shortcuts.items[i] = shortcuts.items[i].copy(folder = null, stack = "pending")
+            }
+            is Folder -> {}
+            is WidgetItem, is StackItem -> {}
+        }
+        layout.remove(item.key)
+    }
+
+    fun stackItems(
+        target: HomeItem,
+        added: HomeItem,
+    ): StackItem? {
+        if (added is StackItem || target.key == added.key) return null
+        if (target is StackItem) {
+            val i = stacks.indexOfFirst { it.id == target.id }
+            if (i < 0) return null
+            detachStandalone(added)
+            if (added is Shortcut) {
+                val si = shortcuts.items.indexOfFirst { it.key == added.key }
+                if (si >= 0) shortcuts.items[si] = shortcuts.items[si].copy(stack = target.id, page = target.page)
+            }
+            val members = target.members + added
+            val (minSize, resizable) = stackMetrics(members)
+            val updated = target.copy(members = members, active = members.lastIndex, minSize = minSize, resizable = resizable)
+            stacks[i] = updated
+            layout.save()
+            home.changed()
+            return updated
+        }
+        val id = "st-" + java.util.UUID.randomUUID().toString().take(8)
+        val cell = layout.cell(target.key)
+        val page = target.page
+        val screenCells = Screen.entries.mapNotNull { s -> layout.cell(target.key, s)?.let { s to it } }
+        val screenPages = Screen.entries.mapNotNull { s -> layout.page(target.key, s)?.let { s to it } }
+        detachStandalone(target)
+        detachStandalone(added)
+        for (m in listOf(target, added)) {
+            if (m is Shortcut) {
+                val si = shortcuts.items.indexOfFirst { it.key == m.key }
+                if (si >= 0) shortcuts.items[si] = shortcuts.items[si].copy(stack = id, page = page)
+            }
+        }
+        val members = listOf(target, added)
+        val (minSize, resizable) = stackMetrics(members)
+        val size = cell?.let { it.w to it.h } ?: target.size ?: added.size
+        val stack = StackItem(id, members, active = 1, page = page, size = size, minSize = minSize, resizable = resizable)
+        for ((s, p) in screenPages) layout.setPage(stack.key, p, s)
+        for ((s, c) in screenCells) layout.set(stack.key, c, s)
+        if (screenPages.none { it.first == layout.screen }) layout.setPage(stack.key, page)
+        if (cell != null && screenCells.none { it.first == layout.screen }) layout.set(stack.key, cell)
+        stacks += stack
+        layout.save()
+        home.changed()
+        return stack
+    }
+
+    fun addAndroidWidgetToStack(
+        stackId: String,
+        item: AndroidWidgetItem,
+    ): Boolean {
+        val i = stacks.indexOfFirst { it.id == stackId }
+        if (i < 0) return false
+        val s = stacks[i]
+        val members = s.members + item.copy(page = s.page)
+        val (minSize, resizable) = stackMetrics(members)
+        stacks[i] = s.copy(members = members, active = members.lastIndex, minSize = minSize, resizable = resizable)
+        home.changed()
+        return true
+    }
+
+    private fun releaseMemberResources(member: HomeItem) {
+        when (member) {
+            is AndroidWidgetItem -> onAndroidWidgetRemoved(member.id)
+            is WidgetItem -> removeWidget(member.spec)
+            is Shortcut, is Folder -> shortcuts.remove(member.key)
+            is StackItem -> member.members.forEach(::releaseMemberResources)
+        }
+    }
+
+    fun removeFromStack(
+        stackId: String,
+        index: Int,
+    ) {
+        val i = stacks.indexOfFirst { it.id == stackId }
+        if (i < 0) return
+        val s = stacks[i]
+        if (index !in s.members.indices) return
+        val removed = s.members[index]
+        val remaining = s.members.filterIndexed { idx, _ -> idx != index }
+        releaseMemberResources(removed)
+        if (remaining.isEmpty()) {
+            stacks.removeAt(i)
+            layout.remove(s.key)
+        } else {
+            val nextActive = if (index < s.activeIndex) s.activeIndex - 1 else s.activeIndex.coerceIn(0, remaining.lastIndex)
+            val (minSize, resizable) = stackMetrics(remaining)
+            stacks[i] = s.copy(members = remaining, active = nextActive, minSize = minSize, resizable = resizable)
+        }
+        home.changed()
+    }
+
+    fun unstackMember(
+        stackId: String,
+        index: Int,
+    ) {
+        val i = stacks.indexOfFirst { it.id == stackId }
+        if (i < 0) return
+        val s = stacks[i]
+        if (index !in s.members.indices) return
+        val member = s.members[index]
+        val remaining = s.members.filterIndexed { idx, _ -> idx != index }
+        val stackCell = layout.cell(s.key)
+        if (remaining.isEmpty()) {
+            stacks.removeAt(i)
+            layout.remove(s.key)
+        } else {
+            val nextActive = if (index < s.activeIndex) s.activeIndex - 1 else s.activeIndex.coerceIn(0, remaining.lastIndex)
+            val (minSize, resizable) = stackMetrics(remaining)
+            stacks[i] = s.copy(members = remaining, active = nextActive, minSize = minSize, resizable = resizable)
+        }
+        when (member) {
+            is AndroidWidgetItem -> {
+                val restored = member.copy(page = s.page)
+                androidWidgets += restored
+                layout.setPage(restored.key, s.page)
+                if (remaining.isEmpty() && stackCell != null) layout.set(restored.key, stackCell)
+            }
+            is WidgetItem -> {
+                layout.setPage(member.key, s.page)
+                if (remaining.isEmpty() && stackCell != null) layout.set(member.key, stackCell)
+            }
+            is Shortcut -> {
+                val si = shortcuts.items.indexOfFirst { it.key == member.key }
+                if (si >= 0) shortcuts.items[si] = shortcuts.items[si].copy(stack = null, page = s.page)
+                layout.setPage(member.key, s.page)
+                if (remaining.isEmpty() && stackCell != null) layout.set(member.key, stackCell.copy(w = 1, h = 1))
+            }
+            is Folder, is StackItem -> {}
+        }
+        layout.save()
+        home.changed()
+    }
+
+    fun removeStack(stackId: String) {
+        val i = stacks.indexOfFirst { it.id == stackId }
+        if (i < 0) return
+        val s = stacks.removeAt(i)
+        s.members.forEach(::releaseMemberResources)
+        layout.remove(s.key)
         home.changed()
     }
 
@@ -512,6 +730,10 @@ class WidgetEngine(
                     androidWidgets.removeAll { it.id == item.id }
                     onAndroidWidgetRemoved(item.id)
                 }
+                is StackItem -> {
+                    stacks.removeAll { it.id == item.id }
+                    item.members.forEach(::releaseMemberResources)
+                }
             }
             layout.remove(item.key)
         }
@@ -530,6 +752,13 @@ class WidgetEngine(
                 if (screen == layout.screen) {
                     val i = androidWidgets.indexOfFirst { it.id == item.id }
                     if (i >= 0) androidWidgets[i] = androidWidgets[i].copy(page = page)
+                }
+                layout.setPage(item.key, page, screen)
+            }
+            is StackItem -> {
+                if (screen == layout.screen) {
+                    val i = stacks.indexOfFirst { it.id == item.id }
+                    if (i >= 0) stacks[i] = stacks[i].copy(page = page)
                 }
                 layout.setPage(item.key, page, screen)
             }
@@ -811,16 +1040,19 @@ class WidgetEngine(
 
     fun itemsByPageOn(screen: Screen): Map<Int, List<HomeItem>> {
         if (screen == layout.screen) return itemsByPage
-        val widgets = specs.filter(::onHome).map { spec -> WidgetItem(spec.onPage(layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1, screen))) }
-        return (widgets + shortcuts.onGrid(screen) + androidWidgetsOn(screen)).groupBy { it.page }
+        val stacked = stackedWidgetNames()
+        val widgets = specs.filter { onHome(it) && it.file.name !in stacked }.map { spec -> WidgetItem(spec.onPage(layout.pageOn(spec.file.name, spec.program?.page ?: if (spec.isFace) FACE_PAGE else 1, screen))) }
+        return (widgets + shortcuts.onGrid(screen) + androidWidgetsOn(screen) + stacksOn(screen)).groupBy { it.page }
     }
 
     private val itemsByPage by derivedStateOf {
-        (specs.filter(::onHome).map(::WidgetItem) + shortcuts.onGrid() + androidWidgetsOn()).groupBy { it.page }
+        val stacked = stackedWidgetNames()
+        (specs.filter { onHome(it) && it.file.name !in stacked }.map(::WidgetItem) + shortcuts.onGrid() + androidWidgetsOn() + stacksOn()).groupBy { it.page }
     }
 
     private val pageList by derivedStateOf {
-        (specs.filter(::onHome).map { it.page } + shortcuts.onGrid().map { it.page } + androidWidgetsOn().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
+        val stacked = stackedWidgetNames()
+        (specs.filter { onHome(it) && it.file.name !in stacked }.map { it.page } + shortcuts.onGrid().map { it.page } + androidWidgetsOn().map { it.page } + stacksOn().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList
@@ -1422,7 +1654,8 @@ class WidgetEngine(
 
     private fun priorityOf(name: String): WorkPriority {
         val spec = specs.firstOrNull { it.file.name == name } ?: return WorkPriority.DEFERRABLE
-        val onView = !onHome(spec) || pages.indexOf(spec.page) == pages.indexOf(activePage)
+        val page = stackPageOf(name) ?: spec.page
+        val onView = !onHome(spec) || pages.indexOf(page) == pages.indexOf(activePage)
         return when {
             foregroundOf(name) -> WorkPriority.INTERACTIVE
             isLive(spec) && onView -> WorkPriority.NEARBY
@@ -1443,7 +1676,7 @@ class WidgetEngine(
         if (!onHome(spec)) return false
         val pages = pages
         val here = pages.indexOf(activePage)
-        val there = pages.indexOf(spec.page)
+        val there = pages.indexOf(stackPageOf(spec.file.name) ?: spec.page)
         return here < 0 || there < 0 || kotlin.math.abs(here - there) <= 1
     }
 
@@ -1831,7 +2064,7 @@ class WidgetEngine(
             every setting with its default and range. Changes show within a second; ${StyleStore.ERRORS} there says what
             was ignored and why.
 
-            Where everything on home is (pages in order, faces, widgets, Android widgets, pinned apps and folders, each tile's cell) is
+            Where everything on home is (pages in order, faces, widgets, Android widgets, stacks, pinned apps and folders, each tile's cell) is
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;
             ${HomeStore.ERRORS} next to it says what was left out and why. docs/home.md in the widgets folder explains it.
             Widgets that build notification panels can use `android.notifications(all: true)` with `notifications("page", ...)` / `notifications("detail", ...)` and scoped `notification(...)` actions (see docs/android.md and docs/handlers.md).

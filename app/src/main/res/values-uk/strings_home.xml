@@ -111,4 +111,11 @@
     <string name="home_android_widget_search">пошук віджетів</string>
     <string name="home_android_widget_empty">немає віджетів</string>
     <string name="home_android_widget_work">робота</string>
+    <string name="home_stack">у стос</string>
+    <string name="home_stack_add">додати</string>
+    <string name="home_stack_unstack">дістати</string>
+    <string name="home_stack_remove_item">прибрати</string>
+    <string name="home_stack_pick_title">додати до стосу</string>
+    <string name="home_stack_pick_android">віджет Android…</string>
+    <string name="home_stack_pick_empty">на головному екрані немає інших плиток</string>
 </resources>

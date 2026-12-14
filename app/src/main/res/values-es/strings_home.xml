@@ -110,4 +110,11 @@
     <string name="home_android_widget_search">buscar widgets</string>
     <string name="home_android_widget_empty">sin widgets</string>
     <string name="home_android_widget_work">trabajo</string>
+    <string name="home_stack">apilar</string>
+    <string name="home_stack_add">añadir</string>
+    <string name="home_stack_unstack">desapilar</string>
+    <string name="home_stack_remove_item">quitar</string>
+    <string name="home_stack_pick_title">añadir a la pila</string>
+    <string name="home_stack_pick_android">widget de Android…</string>
+    <string name="home_stack_pick_empty">no hay más mosaicos en inicio</string>
 </resources>

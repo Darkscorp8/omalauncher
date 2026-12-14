@@ -222,10 +222,11 @@ class HomeStore(
                     is AppTile -> shortcutKey(tile.app)
                     is FolderTile -> tile.apps.firstNotNullOfOrNull(::shortcutKey)?.let { first -> shortcuts.items.firstOrNull { it.key == first }?.folder }
                     is AndroidWidgetTile -> androidWidgetKey(tile.id)
+                    is StackTile -> stackKey(tile.id)
                 }
             val item = key?.let(onHome::get)
             return when {
-                item == null -> null.also { problems += "$where: ${(tile as? WidgetTile)?.file ?: (tile as? AppTile)?.app ?: (tile as? AndroidWidgetTile)?.id ?: "the folder"} isn't on home; the pages at the top put things on home" }
+                item == null -> null.also { problems += "$where: ${(tile as? WidgetTile)?.file ?: (tile as? AppTile)?.app ?: (tile as? AndroidWidgetTile)?.id ?: (tile as? StackTile)?.id ?: "the folder"} isn't on home; the pages at the top put things on home" }
                 !placed.add(item.key) -> null.also { problems += "$where: ${item.key} is on this screen already; left out here" }
                 else -> item
             }
@@ -278,6 +279,7 @@ class HomeStore(
         val apps = ArrayList<Shortcut>()
         val folders = ArrayList<FolderEntry>()
         val androidWidgets = ArrayList<AndroidWidgetItem>()
+        val stacks = ArrayList<StackItem>()
         val cells = HashMap<String, Cell?>()
         val known = shortcuts.items.associateBy { it.key }
 
@@ -286,21 +288,23 @@ class HomeStore(
             page: Int,
             face: Boolean,
             where: String,
-        ): Boolean {
+            allowAnyKind: Boolean = false,
+            recordTopLevel: Boolean = true,
+        ): WidgetSpec? {
             val spec = specs[name]
             when {
                 spec == null -> {
                     gone = true
                     problems += "$where: $name$MISSING"
                 }
-                spec.isFace != face -> problems += if (face) "$where: $name isn't a face; write it as a tile" else "$where: $name is a face; write it as a page, face = \"$name\""
+                !allowAnyKind && spec.isFace != face -> problems += if (face) "$where: $name isn't a face; write it as a tile" else "$where: $name is a face; write it as a page, face = \"$name\""
                 !placed.add(name) -> problems += "$where: $name is on home already; left out here"
                 else -> {
-                    widgets += spec to page
-                    return true
+                    if (recordTopLevel) widgets += spec to page
+                    return spec
                 }
             }
-            return false
+            return null
         }
 
         fun app(
@@ -308,14 +312,43 @@ class HomeStore(
             page: Int,
             folder: String?,
             where: String,
+            stack: String? = null,
         ): Shortcut? {
             val key = shortcutKey(name)
             val app = key?.let { known[it] ?: newShortcut(it) }
             return when {
                 app == null -> null.also { problems += "$where: $name isn't an app on this phone; see the drawer" }
                 !placed.add(app.key) -> null.also { problems += "$where: $name is on home already; left out here" }
-                else -> app.copy(page = page, folder = folder).also { apps += it }
+                else -> app.copy(page = page, folder = folder, stack = stack).also { apps += it }
             }
+        }
+
+        fun androidWidget(
+            tile: AndroidWidgetTile,
+            page: Int,
+            where: String,
+        ): AndroidWidgetItem? {
+            val component = android.content.ComponentName.unflattenFromString(tile.provider)
+            if (component == null) {
+                problems += "$where: ${tile.provider} isn't a valid widget provider"
+                return null
+            }
+            val key = androidWidgetKey(tile.id)
+            if (!placed.add(key)) {
+                problems += "$where: ${tile.id} is on home already; left out here"
+                return null
+            }
+            val sizing = engine.androidWidgetInfo(component, tile.profile)
+            return AndroidWidgetItem(
+                id = tile.id,
+                provider = component,
+                profile = tile.profile,
+                label = tile.label ?: sizing?.label,
+                page = page,
+                size = sizing?.defaultSize,
+                minSize = sizing?.minSize ?: (1 to 1),
+                resizable = sizing?.resizable ?: true,
+            )
         }
 
         file.pages.forEachIndexed { i, entry ->
@@ -332,7 +365,7 @@ class HomeStore(
                         var resizable = tile is WidgetTile
                         when (tile) {
                             is WidgetTile -> {
-                                if (!widget(tile.file, page, face = false, at)) return@forEachIndexed
+                                if (widget(tile.file, page, face = false, at) == null) return@forEachIndexed
                                 key = tile.file
                                 size = sizeOf(key, Screen.MAIN, specs, cols)
                             }
@@ -350,31 +383,62 @@ class HomeStore(
                                 size = 1 to 1
                             }
                             is AndroidWidgetTile -> {
-                                val component = android.content.ComponentName.unflattenFromString(tile.provider)
-                                if (component == null) {
-                                    problems += "$at: ${tile.provider} isn't a valid widget provider"
-                                    return@forEachIndexed
-                                }
-                                key = androidWidgetKey(tile.id)
+                                val item = androidWidget(tile, page, at) ?: return@forEachIndexed
+                                key = item.key
+                                androidWidgets += item
+                                resizable = item.resizable
+                                size = layout.cell(key, Screen.MAIN)?.let { it.w to it.h } ?: item.size ?: (cols / 2 to 3)
+                            }
+                            is StackTile -> {
+                                key = stackKey(tile.id)
                                 if (!placed.add(key)) {
                                     problems += "$at: ${tile.id} is on home already; left out here"
                                     return@forEachIndexed
                                 }
-                                val sizing = engine.androidWidgetInfo(component, tile.profile)
-                                val item =
-                                    AndroidWidgetItem(
-                                        id = tile.id,
-                                        provider = component,
-                                        profile = tile.profile,
-                                        label = tile.label ?: sizing?.label,
-                                        page = page,
-                                        size = sizing?.defaultSize,
-                                        minSize = sizing?.minSize ?: (1 to 1),
-                                        resizable = sizing?.resizable ?: true,
-                                    )
-                                androidWidgets += item
-                                resizable = item.resizable
-                                size = layout.cell(key, Screen.MAIN)?.let { it.w to it.h } ?: item.size ?: (cols / 2 to 3)
+                                if (tile.tiles.isEmpty()) {
+                                    problems += "$at: stack ${tile.id} has no tiles"
+                                    return@forEachIndexed
+                                }
+                                val members =
+                                    tile.tiles.mapIndexedNotNull { k, sub ->
+                                        val subAt = "$at, tile ${k + 1}"
+                                        when (sub) {
+                                            is WidgetTile -> widget(sub.file, page, face = false, subAt, allowAnyKind = true, recordTopLevel = false)?.let { WidgetItem(it.onPage(page)) }
+                                            is AppTile -> app(sub.app, page, null, subAt, stack = tile.id)
+                                            is FolderTile -> {
+                                                val first = sub.apps.firstNotNullOfOrNull(::shortcutKey)
+                                                val folder = first?.let { known[it] }?.folder ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j-$k")
+                                                val folderMembers = sub.apps.mapNotNull { app(it, page, folder, subAt, stack = tile.id) }
+                                                if (folderMembers.isEmpty()) null
+                                                else {
+                                                    folders += FolderEntry(folder, page, sub.name, stack = tile.id)
+                                                    Folder(folder, page, folderMembers, sub.name)
+                                                }
+                                            }
+                                            is AndroidWidgetTile -> androidWidget(sub, page, subAt)
+                                            is StackTile -> {
+                                                problems += "$subAt: a stack can't hold another stack"
+                                                null
+                                            }
+                                        }
+                                    }
+                                if (members.isEmpty()) return@forEachIndexed
+                                val active = tile.active.coerceIn(0, members.lastIndex)
+                                val minW = members.maxOfOrNull { it.minSize.first } ?: 1
+                                val minH = members.maxOfOrNull { it.minSize.second } ?: 1
+                                val stackResizable = members.any { it.resizable }
+                                val defaultSize =
+                                    members.firstNotNullOfOrNull { m ->
+                                        when (m) {
+                                            is WidgetItem -> m.size
+                                            is AndroidWidgetItem -> m.size
+                                            else -> null
+                                        }
+                                    } ?: (cols / 2 to 3)
+                                val item = StackItem(tile.id, members, active, page, defaultSize, minW to minH, stackResizable)
+                                stacks += item
+                                resizable = stackResizable
+                                size = layout.cell(key, Screen.MAIN)?.let { it.w to it.h } ?: defaultSize
                             }
                         }
                         if (key in cells) return@forEachIndexed
@@ -388,7 +452,7 @@ class HomeStore(
         try {
             for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
             shortcuts.replace(apps, folders)
-            engine.setAndroidWidgets(androidWidgets)
+            engine.setHomeTiles(androidWidgets, stacks)
             for ((key, cell) in cells) if (cell == null) layout.clearCell(key, Screen.MAIN) else layout.set(key, cell, Screen.MAIN)
             layout.save()
         } finally {

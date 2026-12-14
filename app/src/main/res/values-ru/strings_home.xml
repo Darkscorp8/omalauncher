@@ -111,4 +111,11 @@
     <string name="home_android_widget_search">поиск виджетов</string>
     <string name="home_android_widget_empty">нет виджетов</string>
     <string name="home_android_widget_work">работа</string>
+    <string name="home_stack">в стопку</string>
+    <string name="home_stack_add">добавить</string>
+    <string name="home_stack_unstack">достать</string>
+    <string name="home_stack_remove_item">убрать плитку</string>
+    <string name="home_stack_pick_title">добавить в стопку</string>
+    <string name="home_stack_pick_android">виджет Android…</string>
+    <string name="home_stack_pick_empty">на главном экране нет других плиток</string>
 </resources>

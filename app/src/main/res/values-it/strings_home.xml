@@ -109,4 +109,11 @@
     <string name="home_android_widget_search">cerca widget</string>
     <string name="home_android_widget_empty">nessun widget</string>
     <string name="home_android_widget_work">lavoro</string>
+    <string name="home_stack">impila</string>
+    <string name="home_stack_add">aggiungi</string>
+    <string name="home_stack_unstack">separa</string>
+    <string name="home_stack_remove_item">rimuovi</string>
+    <string name="home_stack_pick_title">aggiungi alla pila</string>
+    <string name="home_stack_pick_android">widget Android…</string>
+    <string name="home_stack_pick_empty">nessun altro riquadro sulla home</string>
 </resources>

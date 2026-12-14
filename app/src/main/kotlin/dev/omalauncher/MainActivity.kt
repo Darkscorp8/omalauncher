@@ -514,9 +514,19 @@ class MainActivity : ComponentActivity() {
                     free
                 }
             val placedItem = item.copy(page = page)
-            val cell = widgets.layout.cell(placedItem.key) ?: dev.omalauncher.widgets.Cell(0, 0, pending.size.first, pending.size.second)
-            widgets.addAndroidWidget(placedItem, cell)
-            if (page != pending.page) state.requestedPage = page
+            val stackTarget = state.pendingStackTarget
+            state.pendingStackTarget = null
+            if (stackTarget != null) {
+                if (stackTarget is dev.omalauncher.widgets.StackItem) {
+                    widgets.addAndroidWidgetToStack(stackTarget.id, placedItem)
+                } else {
+                    widgets.stackItems(stackTarget, placedItem)
+                }
+            } else {
+                val cell = widgets.layout.cell(placedItem.key) ?: dev.omalauncher.widgets.Cell(0, 0, pending.size.first, pending.size.second)
+                widgets.addAndroidWidget(placedItem, cell)
+                if (page != pending.page) state.requestedPage = page
+            }
         }
         pendingAndroidWidget = null
     }

@@ -34,6 +34,22 @@ internal fun owlKey(file: String) = "owl:$file"
 
 internal fun androidWidgetKey(id: String) = "androidwidget:$id"
 
+internal fun stackKey(id: String) = "stack:$id"
+
+data class StackItem(
+    val id: String,
+    val members: List<HomeItem>,
+    val active: Int = 0,
+    override val page: Int,
+    override val size: Pair<Int, Int>? = null,
+    override val minSize: Pair<Int, Int> = 1 to 1,
+    override val resizable: Boolean = true,
+) : HomeItem {
+    override val key get() = stackKey(id)
+    val activeIndex: Int get() = if (members.isEmpty()) 0 else active.coerceIn(0, members.lastIndex)
+    val activeMember: HomeItem? get() = members.getOrNull(activeIndex)
+}
+
 data class AndroidWidgetItem(
     val id: String,
     val provider: ComponentName,
@@ -57,6 +73,7 @@ data class Shortcut(
     val androidShortcut: ShortcutRef? = null,
     val owl: String? = null,
     val folder: String? = null,
+    val stack: String? = null,
 ) : HomeItem {
     override val size get() = 1 to 1
     override val minSize get() = 1 to 1
@@ -87,6 +104,7 @@ data class FolderEntry(
     val key: String,
     val page: Int,
     val name: String? = null,
+    val stack: String? = null,
 )
 
 class Shortcuts(
@@ -104,11 +122,11 @@ class Shortcuts(
     }
 
     fun onGrid(screen: Screen = layout.screen): List<HomeItem> {
-        if (screen == Screen.MAIN) return items.filter { it.folder == null } + folderEntries.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name) }
+        if (screen == Screen.MAIN) return items.filter { it.folder == null && it.stack == null } + folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name) }
         // Compose: reading it makes a page chosen on this screen recompute home's items.
         layout.pageStamp
-        return items.filter { it.folder == null }.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
-            folderEntries.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name) }
+        return items.filter { it.folder == null && it.stack == null }.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
+            folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name) }
     }
 
     fun group(
@@ -176,6 +194,7 @@ class Shortcuts(
 
     private fun tidy() {
         for (f in folderEntries.toList()) {
+            if (f.stack != null) continue
             val apps = items.filter { it.folder == f.key }
             if (apps.size >= 2) continue
             layout.save()
@@ -339,4 +358,5 @@ private fun SeedItem.toShortcut() =
         androidShortcut = item.shortcut,
         owl = item.key.takeIf { it.startsWith(OWL) }?.removePrefix(OWL),
         folder = folder,
+        stack = stack,
     )
