@@ -220,6 +220,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         away = false
+        runtime.androidApps.openAnimation.onHomeResumed()
         if (runtime.focus.releaseWaylandFocus(window.decorView)) runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
@@ -364,6 +365,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (application is App) persistUiState()
         away = true
+        runtime.androidApps.openAnimation.onHomeStopped()
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()

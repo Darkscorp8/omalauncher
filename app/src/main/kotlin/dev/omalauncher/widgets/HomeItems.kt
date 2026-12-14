@@ -46,6 +46,15 @@ data class Shortcut(
     override val size get() = 1 to 1
     override val minSize get() = 1 to 1
     override val resizable get() = false
+
+    fun launchKey(): String? =
+        when {
+            component != null -> "a:" + dev.omalauncher.apps.androidAppKey(component, profile)
+            androidShortcut != null -> "s:" + dev.omalauncher.apps.androidShortcutKey(androidShortcut, profile)
+            linux != null -> "l:" + linux.id
+            owl != null -> "o:" + owl
+            else -> null
+        }
 }
 
 data class Folder(

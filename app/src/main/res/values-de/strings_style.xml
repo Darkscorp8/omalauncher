@@ -240,4 +240,13 @@
     <string name="style_search_input_explicit">nur explizit (@ zum fragen)</string>
     <string name="style_search_reset_usage">suchverlauf zurücksetzen</string>
     <string name="style_search_reset_usage_done">suchverlauf gelöscht</string>
+    <string name="style_animation_preset">app-animation</string>
+    <string name="style_animation_reveal">aufdecken</string>
+    <string name="style_animation_scale">zoomen</string>
+    <string name="style_animation_fade">einblenden</string>
+    <string name="style_animation_speed">animationsgeschwindigkeit</string>
+    <string name="style_animation_blur">startbildschirm-unschärfe</string>
+    <string name="style_animation_radius">eckenradius der animation</string>
+    <string name="style_animation_dim">startbildschirm-abdunklung</string>
+    <string name="style_animation_foreign_note">das schließen anderer apps nutzt androids eigene animation.</string>
 </resources>

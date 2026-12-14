@@ -244,4 +244,13 @@
     <string name="style_search_input_explicit">только явно (@ для вопроса)</string>
     <string name="style_search_reset_usage">сбросить статистику поиска</string>
     <string name="style_search_reset_usage_done">статистика поиска очищена</string>
+    <string name="style_animation_preset">анимация приложений</string>
+    <string name="style_animation_reveal">раскрытие</string>
+    <string name="style_animation_scale">масштаб</string>
+    <string name="style_animation_fade">затухание</string>
+    <string name="style_animation_speed">скорость анимации</string>
+    <string name="style_animation_blur">размытие главного экрана</string>
+    <string name="style_animation_radius">скругление углов анимации</string>
+    <string name="style_animation_dim">затемнение главного экрана</string>
+    <string name="style_animation_foreign_note">Закрытие других приложений использует стандартную анимацию Android.</string>
 </resources>

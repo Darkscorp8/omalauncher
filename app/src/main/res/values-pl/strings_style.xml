@@ -281,4 +281,13 @@
     <string name="style_search_input_explicit">tylko jawnie (@ aby zapytać)</string>
     <string name="style_search_reset_usage">resetuj użycie wyszukiwania</string>
     <string name="style_search_reset_usage_done">wyczyszczono użycie wyszukiwania</string>
+    <string name="style_animation_preset">animacja aplikacji</string>
+    <string name="style_animation_reveal">odsłonięcie</string>
+    <string name="style_animation_scale">powiększenie</string>
+    <string name="style_animation_fade">zanikanie</string>
+    <string name="style_animation_speed">szybkość animacji</string>
+    <string name="style_animation_blur">rozmycie ekranu głównego</string>
+    <string name="style_animation_radius">zaokrąglenie rogów animacji</string>
+    <string name="style_animation_dim">przyciemnienie ekranu głównego</string>
+    <string name="style_animation_foreign_note">Zamykanie innej aplikacji używa własnej animacji Androida.</string>
 </resources>

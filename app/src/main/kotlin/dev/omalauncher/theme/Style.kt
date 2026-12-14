@@ -168,7 +168,18 @@ class Style(
 
         val APP_TILES = Setting.Flag("home.app-tiles", true, "Apps on home in a tile like a widget; false draws bare icons on the wallpaper.")
         val RECENT_APPS = Setting.Flag("home.recent-apps", true, "The strip of recently used apps above the prompt bar; what it shows is strip.owl in the widgets folder.")
-        val APP_ANIMATION = Setting.Flag("home.app-animation", false, "Android apps open with an animation, growing out of where they were tapped; false opens them instantly. The launcher's own screens and owl apps always open instantly.")
+        val APP_ANIMATION = Setting.Flag("home.app-animation", false, "Android apps open with an animation, growing out of where they were tapped; false opens them instantly. Replaced by animation.preset; kept for older configs.")
+        val ANIMATION_PRESET =
+            Setting.Choice(
+                "animation.preset",
+                "none",
+                listOf("none", "reveal", "scale", "fade"),
+                "How apps and Linux or owl windows open: \"none\" is instant, \"reveal\" expands from the icon, \"scale\" zooms from it, \"fade\" scales softly with a fade.",
+            )
+        val ANIMATION_SPEED = Setting.Number("animation.speed", 1.0, 0.25..2.0, "How fast app open and close animations run: 1 is normal, 2 is twice as fast, 0.5 twice as slow.")
+        val ANIMATION_BLUR = Setting.Number("animation.blur", 12.0, 0.0..32.0, "How much home blurs behind an opening or closing app, in dp (Android 12+).")
+        val ANIMATION_RADIUS = Setting.Number("animation.radius", 24.0, 0.0..48.0, "Corner radius in dp of a Linux or owl window while it grows from or shrinks back to its icon.")
+        val ANIMATION_DIM = Setting.Number("animation.dim", 0.35, 0.0..0.8, "How much home dims behind an opening or closing app: 0 none, 0.8 dark.")
         val EMPTY_PAGE_LEFT = Setting.Flag("home.empty-page-left", true, "The empty page left of home's leftmost, inviting a new face; false ends home at its own first page.")
         val EMPTY_PAGE_RIGHT =
             Setting.Flag(
@@ -427,7 +438,7 @@ object StyleFile {
 
     val ALL: List<Setting<*>> =
         with(Style) {
-            listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
+            listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, ANIMATION_PRESET, ANIMATION_SPEED, ANIMATION_BLUR, ANIMATION_RADIUS, ANIMATION_DIM, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
                 listOf(CLIPBOARD_PRIMARY, GAMEPAD, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE)

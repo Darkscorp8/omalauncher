@@ -1,11 +1,20 @@
 package dev.omalauncher.ui.home
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.platform.LocalDensity
+import dev.omalauncher.apps.HomeTransitionPhase
+import dev.omalauncher.ui.EffectTier
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -167,8 +176,46 @@ private fun DesktopScreen(
     EffectFrames(governor, frames)
     val reduceMotion = rememberReduceMotion()
     val quality = remember(governor.tier, reduceMotion) { EffectQuality(governor.tier, reduceMotion) }
+    val openAnim = runtime.androidApps.openAnimation
+    val activeTransition = openAnim.activeTransition
+    val phase = openAnim.phase
+    val homeTransitionProgress = remember { Animatable(0f) }
+    LaunchedEffect(phase, activeTransition, quality.decorative) {
+        val spec = activeTransition
+        if (spec == null || !spec.enabled || !quality.decorative || phase == HomeTransitionPhase.IDLE) {
+            homeTransitionProgress.snapTo(0f)
+            if (phase == HomeTransitionPhase.RETURNING) openAnim.clearTransition()
+            return@LaunchedEffect
+        }
+        when (phase) {
+            HomeTransitionPhase.LAUNCHING -> {
+                homeTransitionProgress.animateTo(1f, tween(spec.durationMs))
+            }
+            HomeTransitionPhase.RETURNING -> {
+                homeTransitionProgress.snapTo(1f)
+                homeTransitionProgress.animateTo(0f, tween(spec.durationMs))
+                openAnim.clearTransition()
+            }
+            HomeTransitionPhase.IDLE -> Unit
+        }
+    }
+    val tProgress = homeTransitionProgress.value
+    val blurDp = if (activeTransition != null && quality.tier == EffectTier.FULL && quality.decorative) activeTransition.blurRadiusDp * tProgress else 0f
+    val blurPx = with(LocalDensity.current) { blurDp.dp.toPx() }
+    val homeModifier =
+        if (Build.VERSION.SDK_INT >= 31 && blurPx > 0.5f) {
+            Modifier.fillMaxSize().graphicsLayer {
+                renderEffect = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
+            }
+        } else {
+            Modifier.fillMaxSize()
+        }
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop, LocalEffectQuality provides quality) {
-        HomeScreen(runtime, state, actions, Modifier.fillMaxSize())
+        HomeScreen(runtime, state, actions, homeModifier)
+    }
+    val dimAlpha = if (activeTransition != null && quality.decorative) activeTransition.dimAlpha * tProgress else 0f
+    if (dimAlpha > 0.005f) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dimAlpha)))
     }
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }

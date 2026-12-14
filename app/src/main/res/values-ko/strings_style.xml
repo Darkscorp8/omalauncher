@@ -275,4 +275,13 @@
     <string name="style_search_input_explicit">명시적 전용 (@로 질문)</string>
     <string name="style_search_reset_usage">검색 사용 기록 초기화</string>
     <string name="style_search_reset_usage_done">검색 사용 기록을 지웠습니다</string>
+    <string name="style_animation_preset">앱 애니메이션</string>
+    <string name="style_animation_reveal">드러내기</string>
+    <string name="style_animation_scale">확대</string>
+    <string name="style_animation_fade">페이드</string>
+    <string name="style_animation_speed">애니메이션 속도</string>
+    <string name="style_animation_blur">홈 흐림</string>
+    <string name="style_animation_radius">애니메이션 모서리 반경</string>
+    <string name="style_animation_dim">홈 어둡기</string>
+    <string name="style_animation_foreign_note">다른 앱을 닫을 때는 Android 기본 애니메이션을 사용합니다.</string>
 </resources>

@@ -244,4 +244,13 @@
     <string name="style_search_input_explicit">лише явно (@ для запиту)</string>
     <string name="style_search_reset_usage">скинути статистику пошуку</string>
     <string name="style_search_reset_usage_done">статистику пошуку очищено</string>
+    <string name="style_animation_preset">анімація програм</string>
+    <string name="style_animation_reveal">розкриття</string>
+    <string name="style_animation_scale">масштаб</string>
+    <string name="style_animation_fade">згасання</string>
+    <string name="style_animation_speed">швидкість анімації</string>
+    <string name="style_animation_blur">розмиття головного екрана</string>
+    <string name="style_animation_radius">заокруглення кутів анімації</string>
+    <string name="style_animation_dim">затемнення головного екрана</string>
+    <string name="style_animation_foreign_note">Закриття інших програм використовує власну анімацію Android.</string>
 </resources>

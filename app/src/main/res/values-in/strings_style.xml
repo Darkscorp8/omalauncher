@@ -238,4 +238,13 @@
     <string name="style_search_input_explicit">eksplisit saja (@ untuk bertanya)</string>
     <string name="style_search_reset_usage">atur ulang penggunaan pencarian</string>
     <string name="style_search_reset_usage_done">penggunaan pencarian dihapus</string>
+    <string name="style_animation_preset">animasi aplikasi</string>
+    <string name="style_animation_reveal">buka</string>
+    <string name="style_animation_scale">perbesar</string>
+    <string name="style_animation_fade">pudar</string>
+    <string name="style_animation_speed">kecepatan animasi</string>
+    <string name="style_animation_blur">buram beranda</string>
+    <string name="style_animation_radius">radius sudut animasi</string>
+    <string name="style_animation_dim">redup beranda</string>
+    <string name="style_animation_foreign_note">Menutup aplikasi lain memakai animasi bawaan Android.</string>
 </resources>

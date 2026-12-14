@@ -19,7 +19,6 @@ import dev.omalauncher.ui.KeyRouteRequest
 import dev.omalauncher.ui.RoutingDecision
 import android.view.SurfaceView
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -99,7 +98,7 @@ class LinuxWindowActivity : InstantActivity() {
         this.window = window
         setInstantContent {
             LeftToRight { AppWindow(runtime, window) }
-            BackHandler { backInstantly() }
+            PredictiveLeaveBack { backInstantly() }
             LaunchedEffect(window) {
                 snapshotFlow { window in runtime.wm.appWindows }.first { !it }
                 closeInstantly()
@@ -127,7 +126,7 @@ class LinuxWindowActivity : InstantActivity() {
         }
         setInstantContent {
             LeftToRight { TerminalWindow(terminal) }
-            BackHandler { backInstantly() }
+            PredictiveLeaveBack { backInstantly() }
             val theme = runtime.themes.current
             val opacity = LauncherStyle.style[Style.TERMINAL_OPACITY].toFloat()
             LaunchedEffect(theme, opacity) { terminalView?.colors = TerminalColors.from(theme?.colors.orEmpty(), opacity) }

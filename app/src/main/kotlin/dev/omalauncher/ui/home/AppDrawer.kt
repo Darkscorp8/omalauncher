@@ -200,7 +200,7 @@ internal fun AppHit.icons(runtime: Runtime): Pair<ImageBitmap?, ImageBitmap?> =
     }
 
 internal val AppHit.opensAnimated: Boolean
-    get() = LauncherStyle.appAnimation && (this is AppHit.Android || this is AppHit.Shortcut)
+    get() = LauncherStyle.appAnimation
 
 internal fun AppHit.open(runtime: Runtime) {
     runtime.usage.record(key)

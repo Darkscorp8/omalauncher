@@ -240,4 +240,13 @@
     <string name="style_search_input_explicit">yalnızca açık (@ ile sor)</string>
     <string name="style_search_reset_usage">arama kullanımını sıfırla</string>
     <string name="style_search_reset_usage_done">arama kullanımı temizlendi</string>
+    <string name="style_animation_preset">uygulama animasyonu</string>
+    <string name="style_animation_reveal">açılma</string>
+    <string name="style_animation_scale">yakınlaştırma</string>
+    <string name="style_animation_fade">solma</string>
+    <string name="style_animation_speed">animasyon hızı</string>
+    <string name="style_animation_blur">ana ekran bulanıklığı</string>
+    <string name="style_animation_radius">animasyon köşe yarıçapı</string>
+    <string name="style_animation_dim">ana ekran karartma</string>
+    <string name="style_animation_foreign_note">Başka bir uygulamayı kapatmak Android\'in kendi animasyonunu kullanır.</string>
 </resources>

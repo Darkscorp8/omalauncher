@@ -201,7 +201,7 @@ fun StyleScreen(
             ChoiceOption(R.string.style_home_background, Style.HOME_BACKGROUND, homeBackgroundNames, style)
             if (style.style[Style.HOME_BACKGROUND] == Style.BACKDROP_ANDROID) NumberSlider(R.string.style_background_dim, style, Style.HOME_BACKGROUND_DIM)
             SystemSyncOption(runtime)
-            Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
+            AnimationSection(style)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
             Flag(R.string.style_pages, R.string.style_pages_one, R.string.style_pages_auto, style, Style.FORCE_SINGLE_PAGE)
             Flag(R.string.style_cover_screen, R.string.style_cover_upright, R.string.style_cover_turned, style, Style.COVER_SCREEN)
@@ -925,6 +925,40 @@ private val shapeNames =
     )
 
 private val labelNames = mapOf(Style.AUTO to R.string.style_labels_auto, Style.ON to R.string.style_on, Style.OFF to R.string.style_off)
+
+private val animationPresetNames =
+    mapOf(
+        "none" to R.string.style_off,
+        "reveal" to R.string.style_animation_reveal,
+        "scale" to R.string.style_animation_scale,
+        "fade" to R.string.style_animation_fade,
+    )
+
+@Composable
+private fun AnimationSection(style: StyleStore) {
+    val options = Style.ANIMATION_PRESET.options
+    val activePreset =
+        style.style[Style.ANIMATION_PRESET].let {
+            if (it == "none" && style.style[Style.APP_ANIMATION]) "reveal" else it
+        }
+    StyleOption(R.string.style_animation_preset, options.map { stringResource(animationPresetNames.getValue(it)) }, options.indexOf(activePreset)) { i ->
+        val picked = options[i]
+        style.update {
+            it.with(Style.ANIMATION_PRESET, picked).with(Style.APP_ANIMATION, picked != "none")
+        }
+    }
+    if (activePreset != "none") {
+        NumberSlider(R.string.style_animation_speed, style, Style.ANIMATION_SPEED)
+        NumberSlider(R.string.style_animation_radius, style, Style.ANIMATION_RADIUS)
+        NumberSlider(R.string.style_animation_dim, style, Style.ANIMATION_DIM)
+        if (android.os.Build.VERSION.SDK_INT >= 31) NumberSlider(R.string.style_animation_blur, style, Style.ANIMATION_BLUR)
+        BasicText(
+            stringResource(R.string.style_animation_foreign_note),
+            Modifier.padding(bottom = 8.dp),
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+    }
+}
 
 private val homeBackgroundNames =
     mapOf(Style.BACKDROP_THEME to R.string.style_background_theme, Style.BACKDROP_ANDROID to R.string.style_background_android)

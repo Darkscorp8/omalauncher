@@ -180,7 +180,7 @@ fun rememberReduceMotion(): Boolean {
     return reduce
 }
 
-private fun animatorsOff(resolver: ContentResolver) = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+internal fun animatorsOff(resolver: ContentResolver) = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 @Composable
 fun EffectFrames(

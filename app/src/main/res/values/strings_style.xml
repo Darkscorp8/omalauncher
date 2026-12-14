@@ -280,4 +280,13 @@
     <string name="style_search_input_explicit">explicit only (@ to ask)</string>
     <string name="style_search_reset_usage">reset search usage</string>
     <string name="style_search_reset_usage_done">search usage cleared</string>
+    <string name="style_animation_preset">app animation</string>
+    <string name="style_animation_reveal">reveal</string>
+    <string name="style_animation_scale">zoom</string>
+    <string name="style_animation_fade">fade</string>
+    <string name="style_animation_speed">animation speed</string>
+    <string name="style_animation_blur">home blur</string>
+    <string name="style_animation_radius">animation corner radius</string>
+    <string name="style_animation_dim">home dim</string>
+    <string name="style_animation_foreign_note">Closing another app uses Android\'s own animation.</string>
 </resources>

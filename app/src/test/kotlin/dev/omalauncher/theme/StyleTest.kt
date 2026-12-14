@@ -100,6 +100,25 @@ class StyleTest {
         assertTrue(kept.style[Style.APP_ANIMATION])
     }
 
+    @Test fun animationPresetAndParametersRoundTrip() {
+        val decoded =
+            StyleFile.decode(
+                mapOf(
+                    "animation.preset" to "scale",
+                    "animation.speed" to 1.5,
+                    "animation.blur" to 16.0,
+                    "animation.radius" to 28.0,
+                    "animation.dim" to 0.45,
+                ),
+            )
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals("scale", decoded.style[Style.ANIMATION_PRESET])
+        assertEquals(1.5, decoded.style[Style.ANIMATION_SPEED], 0.0)
+        assertEquals(16.0, decoded.style[Style.ANIMATION_BLUR], 0.0)
+        assertEquals(28.0, decoded.style[Style.ANIMATION_RADIUS], 0.0)
+        assertEquals(0.45, decoded.style[Style.ANIMATION_DIM], 0.0)
+    }
+
     @Test fun terminalIsBuiltInUnlessFootPicked() {
         assertTrue(Style()[Style.TERMINAL_BUILT_IN])
         val decoded = StyleFile.decode(mapOf("terminal.built-in" to false))

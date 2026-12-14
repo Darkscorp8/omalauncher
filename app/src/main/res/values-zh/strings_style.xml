@@ -238,4 +238,13 @@
     <string name="style_search_input_explicit">仅显式 (@ 提问)</string>
     <string name="style_search_reset_usage">重置搜索使用记录</string>
     <string name="style_search_reset_usage_done">搜索使用记录已清除</string>
+    <string name="style_animation_preset">应用动画</string>
+    <string name="style_animation_reveal">揭开</string>
+    <string name="style_animation_scale">缩放</string>
+    <string name="style_animation_fade">淡入淡出</string>
+    <string name="style_animation_speed">动画速度</string>
+    <string name="style_animation_blur">主屏模糊</string>
+    <string name="style_animation_radius">动画圆角半径</string>
+    <string name="style_animation_dim">主屏暗度</string>
+    <string name="style_animation_foreign_note">关闭其他应用将使用 Android 自带的动画。</string>
 </resources>

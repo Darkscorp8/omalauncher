@@ -263,6 +263,11 @@ internal fun HomeScreen(
         }
     }
     LaunchedEffect(pager.currentPage) { terminals.deactivate() }
+    val displayId = view.display?.displayId ?: 0
+    LaunchedEffect(pager.currentPage, arrange.folder, view.width, view.height) {
+        runtime.androidApps.openAnimation.bounds.bumpGeneration(displayId)
+        if (arrange.folder == null) runtime.androidApps.openAnimation.bounds.clearSurface("folder", displayId)
+    }
     val typing = terminals.active != null
     LaunchedEffect(typing) { if (!typing) terminals.keyboard?.hide() }
     DisposableEffect(state) {
@@ -731,18 +736,39 @@ private fun HomeTile(
                     ),
             )
         }
-        is Shortcut ->
+        is Shortcut -> {
+            val launchKey = item.launchKey()
+            val surface = if (item.folder != null) "folder" else "home"
+            val shortcutView = LocalView.current
+            val displayId = shortcutView.display?.displayId ?: 0
+            val gen = runtime.androidApps.openAnimation.bounds.currentGeneration(displayId)
+            val positioned =
+                if (launchKey != null) {
+                    tile.onGloballyPositioned { coords ->
+                        val b = coords.boundsInWindow()
+                        runtime.androidApps.openAnimation.bounds.record(
+                            launchKey,
+                            dev.omalauncher.apps.BoundRect.fromFloats(b.left, b.top, b.right, b.bottom),
+                            surface,
+                            displayId,
+                            gen,
+                        )
+                    }
+                } else {
+                    tile
+                }
             ShortcutTile(
                 shortcut = item,
                 label = runtime.shortcutLabel(item),
                 icon = runtime.shortcutIcon(item, LauncherStyle.monochromeIcons),
                 focused = highlighted,
-                modifier = tile,
+                modifier = positioned,
                 onTap = open,
                 paused = runtime.androidApps.paused(item.profile),
                 clone = runtime.androidApps.cloned(item.profile),
                 dot = runtime.hasDot(item),
             )
+        }
         is Folder ->
             FolderTile(
                 folder = item,

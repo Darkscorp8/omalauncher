@@ -125,7 +125,13 @@ object LauncherStyle {
 
     val recentApps get() = style[Style.RECENT_APPS]
 
-    val appAnimation get() = style[Style.APP_ANIMATION]
+    val appAnimation get() = style[Style.ANIMATION_PRESET] != "none" || style[Style.APP_ANIMATION]
+
+    fun appTransition(
+        bounds: dev.omalauncher.apps.BoundRect? = null,
+        reduceMotion: Boolean = false,
+    ): dev.omalauncher.apps.AppTransition =
+        dev.omalauncher.apps.AppTransition.resolve(style, bounds, reduceMotion)
 
     val emptyPageLeft get() = style[Style.EMPTY_PAGE_LEFT]
 

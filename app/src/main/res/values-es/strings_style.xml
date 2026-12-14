@@ -242,4 +242,13 @@
     <string name="style_search_input_explicit">solo explícito (@ para preguntar)</string>
     <string name="style_search_reset_usage">restablecer uso de búsqueda</string>
     <string name="style_search_reset_usage_done">uso de búsqueda borrado</string>
+    <string name="style_animation_preset">animación de apps</string>
+    <string name="style_animation_reveal">revelar</string>
+    <string name="style_animation_scale">zoom</string>
+    <string name="style_animation_fade">fundido</string>
+    <string name="style_animation_speed">velocidad de animación</string>
+    <string name="style_animation_blur">desenfoque del inicio</string>
+    <string name="style_animation_radius">radio de esquina de animación</string>
+    <string name="style_animation_dim">atenuación del inicio</string>
+    <string name="style_animation_foreign_note">Cerrar otra app usa la animación propia de Android.</string>
 </resources>

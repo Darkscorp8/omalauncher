@@ -277,4 +277,13 @@
     <string name="style_search_input_explicit">فقط صریح (@ برای پرسش)</string>
     <string name="style_search_reset_usage">بازنشانی استفاده جستجو</string>
     <string name="style_search_reset_usage_done">استفاده جستجو پاک شد</string>
+    <string name="style_animation_preset">انیمیشن برنامه</string>
+    <string name="style_animation_reveal">آشکارسازی</string>
+    <string name="style_animation_scale">بزرگ‌نمایی</string>
+    <string name="style_animation_fade">محو شدن</string>
+    <string name="style_animation_speed">سرعت انیمیشن</string>
+    <string name="style_animation_blur">تاری صفحه اصلی</string>
+    <string name="style_animation_radius">شعاع گوشه انیمیشن</string>
+    <string name="style_animation_dim">تیرگی صفحه اصلی</string>
+    <string name="style_animation_foreign_note">بستن برنامه‌های دیگر از انیمیشن خود اندروید استفاده می‌کند.</string>
 </resources>

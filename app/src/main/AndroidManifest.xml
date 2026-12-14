@@ -184,6 +184,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
             android:documentLaunchMode="always"
             android:exported="false"
+            android:enableOnBackInvokedCallback="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
 
@@ -354,6 +355,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
             android:documentLaunchMode="intoExisting"
             android:exported="false"
+            android:enableOnBackInvokedCallback="true"
             android:label="@string/activity_app"
             android:resizeableActivity="true"
             android:theme="@style/Theme.Omalauncher.Window"

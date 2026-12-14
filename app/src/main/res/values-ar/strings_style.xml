@@ -285,4 +285,13 @@
     <string name="style_search_input_explicit">صريح فقط (@ للسؤال)</string>
     <string name="style_search_reset_usage">إعادة تعيين استخدام البحث</string>
     <string name="style_search_reset_usage_done">تم مسح استخدام البحث</string>
+    <string name="style_animation_preset">حركة التطبيقات</string>
+    <string name="style_animation_reveal">كشف</string>
+    <string name="style_animation_scale">تكبير</string>
+    <string name="style_animation_fade">تلاشي</string>
+    <string name="style_animation_speed">سرعة الحركة</string>
+    <string name="style_animation_blur">ضبابية الشاشة الرئيسية</string>
+    <string name="style_animation_radius">نصف قطر زوايا الحركة</string>
+    <string name="style_animation_dim">تعتيم الشاشة الرئيسية</string>
+    <string name="style_animation_foreign_note">يستخدم إغلاق التطبيقات الأخرى حركة أندرويد نفسها.</string>
 </resources>

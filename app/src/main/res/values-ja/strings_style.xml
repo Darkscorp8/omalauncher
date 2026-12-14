@@ -238,4 +238,13 @@
     <string name="style_search_input_explicit">明示的のみ (@ で質問)</string>
     <string name="style_search_reset_usage">検索利用履歴をリセット</string>
     <string name="style_search_reset_usage_done">検索利用履歴を消去しました</string>
+    <string name="style_animation_preset">アプリアニメーション</string>
+    <string name="style_animation_reveal">リビール</string>
+    <string name="style_animation_scale">ズーム</string>
+    <string name="style_animation_fade">フェード</string>
+    <string name="style_animation_speed">アニメーション速度</string>
+    <string name="style_animation_blur">ホームのぼかし</string>
+    <string name="style_animation_radius">アニメーションの角丸</string>
+    <string name="style_animation_dim">ホームの暗さ</string>
+    <string name="style_animation_foreign_note">他のアプリを閉じるときはAndroid標準のアニメーションが使われます。</string>
 </resources>

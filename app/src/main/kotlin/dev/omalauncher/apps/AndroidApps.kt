@@ -440,7 +440,10 @@ class AndroidAppCatalog(
         user: UserHandle,
     ) {
         if (resume(user)) return
-        val options = openAnimation.options(LauncherStyle.appAnimation)
+        val profile = if (user == Process.myUserHandle()) null else serialOf(user)
+        val transition = openAnimation.transitionFor(LauncherStyle.style, "a:" + androidAppKey(component, profile), dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        val options = openAnimation.options(transition)
+        val sourceBounds = openAnimation.sourceBoundsRect(transition)
         runCatching {
             if (user == Process.myUserHandle()) {
                 // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
@@ -448,11 +451,11 @@ class AndroidAppCatalog(
                     Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_LAUNCHER)
                         .setComponent(component)
-                        .addFlags(launchFlags(LauncherStyle.appAnimation, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)),
+                        .addFlags(launchFlags(transition.enabled, Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)),
                     options,
                 )
             } else {
-                launcherApps.startMainActivity(component, user, null, options)
+                launcherApps.startMainActivity(component, user, sourceBounds, options)
             }
         }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }
     }
@@ -476,8 +479,11 @@ class AndroidAppCatalog(
         user: UserHandle,
     ) {
         if (resume(user)) return
-        val options = openAnimation.options(LauncherStyle.appAnimation)
-        runCatching { launcherApps.startShortcut(ref.packageName, ref.id, null, options, user) }
+        val profile = if (user == Process.myUserHandle()) null else serialOf(user)
+        val transition = openAnimation.transitionFor(LauncherStyle.style, "s:" + androidShortcutKey(ref, profile), dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        val options = openAnimation.options(transition)
+        val sourceBounds = openAnimation.sourceBoundsRect(transition)
+        runCatching { launcherApps.startShortcut(ref.packageName, ref.id, sourceBounds, options, user) }
             .onFailure { Log.w(TAG, "cannot open shortcut $ref in $user", it) }
     }
 

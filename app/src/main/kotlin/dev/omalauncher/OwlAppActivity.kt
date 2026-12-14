@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +38,7 @@ class OwlAppActivity : InstantActivity() {
             LaunchedEffect(spec.name, icon, Palette.accent) { describeTask(spec.name, icon?.asAndroidBitmap()) }
             val statusBar = inst.showsStatusBar()
             LaunchedEffect(statusBar) { showStatusBar(this@OwlAppActivity, statusBar) }
-            BackHandler { if (!inst.goUp()) backInstantly() }
+            PredictiveLeaveBack { if (!inst.goUp()) backInstantly() }
             CompositionLocalProvider(LocalInputFocus provides true) { Box(Modifier.holdsKeys()) { OwlAppWindow(spec, inst) } }
         }
     }

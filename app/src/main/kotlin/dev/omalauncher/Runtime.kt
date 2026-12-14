@@ -397,12 +397,17 @@ class Runtime(
                 "btop" -> "BtopWindow"
                 else -> agent?.windowAlias ?: "LinuxWindowActivity"
             }
+        val key =
+            pendingLinuxLaunch?.takeIf { System.currentTimeMillis() - it.second in 0..5_000L }?.also { pendingLinuxLaunch = null }?.first
+                ?: name?.let { n -> linuxApps.apps.firstOrNull { it.name == n }?.let { "l:${it.id}" } }
+        val transition = androidApps.openAnimation.transitionFor(style.style, key, dev.omalauncher.ui.animatorsOff(context.contentResolver))
         InstantActivity.startInstantly(
             context,
             Intent()
                 .setClassName(context, "dev.omalauncher.$activity")
                 .setData(uri.toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+            transition,
         )
     }
 
@@ -751,6 +756,7 @@ class Runtime(
             ?: shortcut.androidShortcut?.let { androidShortcutKey(it, shortcut.profile) }
 
     private val launchedNames = ConcurrentHashMap<String, String>()
+    @Volatile private var pendingLinuxLaunch: Pair<String, Long>? = null
 
     private val launchedAgents = ConcurrentHashMap<String, Agent>()
 
@@ -792,6 +798,7 @@ class Runtime(
     }
 
     fun launch(app: LinuxApp) {
+        pendingLinuxLaunch = "l:${app.id}" to System.currentTimeMillis()
         if (app.exec == FILES_COMMAND) return openFiles()
         if (app.exec == EDIT_COMMAND) return edit()
         if (app.exec == VOICE_COMMAND) return openVoice()
@@ -838,7 +845,9 @@ class Runtime(
     }
 
     fun openOwlApp(name: String) {
-        if (widgets.isApp(name)) InstantActivity.startInstantly(context, OwlAppActivity.intent(context, name))
+        if (!widgets.isApp(name)) return
+        val transition = androidApps.openAnimation.transitionFor(style.style, "o:$name", dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        InstantActivity.startInstantly(context, OwlAppActivity.intent(context, name), transition)
     }
 
     fun openVoice() {

@@ -1166,7 +1166,10 @@ class WidgetServices(
             apps.open(app)
             return
         }
-        context.packageManager.getLaunchIntentForPackage(arg)?.let { context.startActivity(it.addFlags(launchFlags(LauncherStyle.appAnimation)), apps.openAnimation.options(LauncherStyle.appAnimation)) }
+        context.packageManager.getLaunchIntentForPackage(arg)?.let { intent ->
+            val transition = apps.openAnimation.transitionFor(LauncherStyle.style, null, dev.omalauncher.ui.animatorsOff(context.contentResolver))
+            context.startActivity(intent.addFlags(launchFlags(transition.enabled)), apps.openAnimation.options(transition))
+        }
     }
 
     private fun openWebSearchAction(

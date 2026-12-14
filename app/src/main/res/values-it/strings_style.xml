@@ -242,4 +242,13 @@
     <string name="style_search_input_explicit">solo esplicito (@ per chiedere)</string>
     <string name="style_search_reset_usage">reimposta uso ricerca</string>
     <string name="style_search_reset_usage_done">uso ricerca cancellato</string>
+    <string name="style_animation_preset">animazione app</string>
+    <string name="style_animation_reveal">rivela</string>
+    <string name="style_animation_scale">zoom</string>
+    <string name="style_animation_fade">dissolvenza</string>
+    <string name="style_animation_speed">velocità animazione</string>
+    <string name="style_animation_blur">sfocatura home</string>
+    <string name="style_animation_radius">raggio angoli animazione</string>
+    <string name="style_animation_dim">oscuramento home</string>
+    <string name="style_animation_foreign_note">La chiusura di un\'altra app usa l\'animazione di Android.</string>
 </resources>
