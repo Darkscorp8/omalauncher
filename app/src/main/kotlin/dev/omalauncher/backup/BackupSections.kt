@@ -53,6 +53,8 @@ object BackupSections {
             Section("widget-caches", Kind.TRANSIENT, Area.WIDGETS, *widgetCaches.toTypedArray()),
             Section("widget-values", Kind.INCLUDE, Area.WIDGETS, "widget-state", except = listOf("widget-state/*.secret")),
             Section("widget-secrets", Kind.DEVICE_BOUND, Area.WIDGETS, "widget-state/*.secret"),
+            Section("widget-storage", Kind.SENSITIVE, Area.WIDGETS, dev.omalauncher.widgets.WidgetStorage.DURABLE_DIR),
+            Section("widget-storage-cache", Kind.REBUILDABLE, Area.WIDGETS, dev.omalauncher.widgets.WidgetStorage.CACHE_DIR),
             Section("themes", Kind.INCLUDE, Area.THEMES, "themes"),
             Section("backgrounds", Kind.INCLUDE, Area.THEMES, "backgrounds"),
             Section("omarchy-release", Kind.REBUILDABLE, Area.THEMES, "omarchy"),

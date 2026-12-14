@@ -43,4 +43,5 @@
     <string name="widgets_connections_disconnect">kes</string>
     <string name="widgets_connections_reauthorize">yeniden yetkilendir</string>
     <string name="widgets_connections_restored">geri yüklemeden sonra devre dışı — devam etmek için yeniden yetkilendir</string>
+    <string name="widgets_perm_storage">Özel widget depolama alanı</string>
 </resources>

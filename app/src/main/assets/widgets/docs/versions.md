@@ -56,4 +56,5 @@ higher than the file needs only shuts out older launchers: a store widget at the
   `import ... from "..."` and `export component ...` for reusable component libraries in `components/` (see `components/` in docs/declarations.md), and caller-bound component event parameters (`onSelect`, `onTap`, etc.);
   `fn name(...) = expr` and `export fn ...` for user-defined expression functions (see User-defined functions in docs/expressions.md);
   optional component parameter types (`number`, `text`, `bool`, `color`, `list`, `map`, `gradient`, `event`, with `?` for nullable) in `component Name(...)` (see Components in docs/nodes.md);
-  scoped widget events: `input` and `output` ports, `emit(port, [value])` (including in `atomic { }`), and `on port each` for user-connected widgets (see docs/declarations.md and docs/handlers.md)
+  scoped widget events: `input` and `output` ports, `emit(port, [value])` (including in `atomic { }`), and `on port each` for user-connected widgets (see docs/declarations.md and docs/handlers.md);
+  private per-widget storage and quotas: `storage(...)`, `storageList(...)`, `storageQuota()` sources and `storage(...)` actions (`put`, `putCache`, `get`, `getCache`, `delete`, `deleteCache`, `list`, `listCache`, `clear`, `clearCache`, `quota`) (see docs/declarations.md and docs/handlers.md)

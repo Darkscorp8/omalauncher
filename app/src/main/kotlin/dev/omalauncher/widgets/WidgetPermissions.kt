@@ -36,6 +36,7 @@ enum class WidgetPermission(
     APPS("apps"),
     NETWORK("network"),
     FILES("files"),
+    STORAGE("storage"),
     GUEST("guest", Capability.LINUX, broad = true),
     ;
 
@@ -79,6 +80,7 @@ data class RequestedAccess(
                 when {
                     g.kind == "cmd" || g.kind == "stream" -> perms += WidgetPermission.GUEST
                     g.kind == "file" -> perms += WidgetPermission.FILES
+                    g.kind == "storage" || g.kind == "storageList" || g.kind == "storageQuota" -> perms += WidgetPermission.STORAGE
                     g.kind == "http" || g.kind == "ws" -> {
                         perms += WidgetPermission.NETWORK
                         val url = (g.arg?.const as? Str)?.v
@@ -109,6 +111,7 @@ data class RequestedAccess(
                         if (origin != null) origins += origin else dynamicOrigins = true
                     }
                     c.startsWith("read file ") -> perms += WidgetPermission.FILES
+                    c.startsWith("read/write private widget storage") -> perms += WidgetPermission.STORAGE
                     c.startsWith("read the phone's approximate location") -> perms += WidgetPermission.LOCATION
                     c.startsWith("read events in the phone's calendars") -> perms += WidgetPermission.CALENDAR
                     c.startsWith("read the phone's calls") || c.startsWith("place phone calls") || c.startsWith("delete calls ") ->

@@ -46,4 +46,5 @@
     <string name="widgets_connections_disconnect">disconnect</string>
     <string name="widgets_connections_reauthorize">reauthorize</string>
     <string name="widgets_connections_restored">disabled after restore — reauthorize to resume</string>
+    <string name="widgets_perm_storage">Private widget storage</string>
 </resources>

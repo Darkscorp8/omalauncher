@@ -67,6 +67,11 @@ interface Host {
         value: Value,
     ) {}
 
+    fun storageInto(
+        args: List<Value>,
+        slot: Int?,
+    ) {}
+
     val budget: Budget
 
     fun report(message: String) {}

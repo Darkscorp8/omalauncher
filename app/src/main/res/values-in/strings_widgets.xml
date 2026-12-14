@@ -43,4 +43,5 @@
     <string name="widgets_connections_disconnect">putuskan</string>
     <string name="widgets_connections_reauthorize">otorisasi ulang</string>
     <string name="widgets_connections_restored">dinonaktifkan setelah pemulihan — otorisasi ulang untuk melanjutkan</string>
+    <string name="widgets_perm_storage">Penyimpanan widget pribadi</string>
 </resources>

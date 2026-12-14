@@ -43,4 +43,5 @@
     <string name="widgets_connections_disconnect">断开</string>
     <string name="widgets_connections_reauthorize">重新授权</string>
     <string name="widgets_connections_restored">恢复后已禁用 — 重新授权以恢复</string>
+    <string name="widgets_perm_storage">小部件私有存储</string>
 </resources>

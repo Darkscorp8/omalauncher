@@ -46,4 +46,5 @@
     <string name="widgets_connections_disconnect">قطع اتصال</string>
     <string name="widgets_connections_reauthorize">تأیید مجدد</string>
     <string name="widgets_connections_restored">پس از بازیابی غیرفعال شد — برای ادامه دوباره تأیید کنید</string>
+    <string name="widgets_perm_storage">فضای ذخیره‌سازی خصوصی ویجت</string>
 </resources>

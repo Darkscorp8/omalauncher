@@ -162,6 +162,8 @@ class WidgetEngine(
 
     val permissions = WidgetPermissions(File(context.filesDir, WidgetPermissions.FILE_NAME))
 
+    val storage = WidgetStorage(context.filesDir, isGranted = { id -> permissions.allows(id, WidgetPermission.STORAGE) })
+
     val connections = WidgetConnections(File(context.filesDir, WidgetConnections.FILE_NAME))
 
     val eventBroker =
@@ -646,6 +648,7 @@ class WidgetEngine(
         specs.remove(spec)
         forgetFile(spec.file.name)
         permissions.remove(spec.id)
+        storage.removeNamespace(spec.id)
         connections.forgetWidget(spec.id)
         identity.remove(spec.id)
     }
@@ -1105,7 +1108,7 @@ class WidgetEngine(
             val inst =
                 WidgetInstance(
                     program,
-                    ScopedServices(spec.id, services, permissions) { foregroundOf(name) },
+                    ScopedServices(spec.id, services, permissions, storage) { foregroundOf(name) },
                     { message ->
                         recovery.startup.faulted(name)
                         writeError(spec.file, message, append = true)

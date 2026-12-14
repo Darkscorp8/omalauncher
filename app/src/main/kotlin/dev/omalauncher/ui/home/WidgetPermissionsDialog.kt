@@ -179,5 +179,6 @@ private fun permLabel(perm: WidgetPermission): Int =
         WidgetPermission.APPS -> R.string.widgets_perm_apps
         WidgetPermission.NETWORK -> R.string.widgets_perm_network
         WidgetPermission.FILES -> R.string.widgets_perm_files
+        WidgetPermission.STORAGE -> R.string.widgets_perm_storage
         WidgetPermission.GUEST -> R.string.widgets_perm_guest
     }

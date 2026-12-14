@@ -185,7 +185,7 @@ class BackupRestore(
             journal = journal.copy(guest = journal.guest.mapValues { (_, s) -> if (s == State.PENDING) State.FAILED else s })
         }
         Journal.write(journalFile, journal)
-        if ("widgets" in applied || "widget-identity" in applied) {
+        if ("widgets" in applied || "widget-identity" in applied || "widget-storage" in applied) {
             runCatching { dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir) }
         }
         if ("widget-connections" in applied || "widgets" in applied || "widget-identity" in applied) {

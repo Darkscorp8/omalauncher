@@ -45,4 +45,5 @@
     <string name="widgets_connections_disconnect">ngắt kết nối</string>
     <string name="widgets_connections_reauthorize">cấp phép lại</string>
     <string name="widgets_connections_restored">đã tắt sau khi khôi phục — cấp phép lại để tiếp tục</string>
+    <string name="widgets_perm_storage">Bộ nhớ riêng của tiện ích</string>
 </resources>

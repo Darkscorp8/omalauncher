@@ -43,4 +43,5 @@
     <string name="widgets_connections_disconnect">desconectar</string>
     <string name="widgets_connections_reauthorize">reautorizar</string>
     <string name="widgets_connections_restored">desativado após restauração — reautorize para continuar</string>
+    <string name="widgets_perm_storage">Armazenamento privado do widget</string>
 </resources>

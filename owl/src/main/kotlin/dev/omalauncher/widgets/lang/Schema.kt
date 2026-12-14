@@ -160,6 +160,10 @@ internal val SINCE =
             INPUT_PORT to 31,
             OUTPUT_PORT to 31,
             EMIT_ACTION to 31,
+            STORAGE_SOURCE to 31,
+            STORAGE_LIST_SOURCE to 31,
+            STORAGE_QUOTA_SOURCE to 31,
+            STORAGE_ACTION to 31,
         )
 
 internal const val RTL_LEVEL = 27
@@ -244,10 +248,18 @@ internal const val OUTPUT_PORT = "output"
 
 internal const val EMIT_ACTION = "emit"
 
+internal const val STORAGE_SOURCE = "storage source"
+
+internal const val STORAGE_LIST_SOURCE = "storageList"
+
+internal const val STORAGE_QUOTA_SOURCE = "storageQuota"
+
+internal const val STORAGE_ACTION = "storage"
+
 internal val PORT_TYPES = setOf(ParamKind.NUMBER, ParamKind.TEXT, ParamKind.BOOL, ParamKind.LIST, ParamKind.MAP)
 
 internal val PORT_PERMISSIONS =
-    setOf("location", "calendar", "calls", "sms", "notifications", "airpods", "speech", "clipboard", "apps", "network", "files", "guest")
+    setOf("location", "calendar", "calls", "sms", "notifications", "airpods", "speech", "clipboard", "apps", "network", "files", "storage", "guest")
 
 internal const val IMPORT_DECL = "import"
 

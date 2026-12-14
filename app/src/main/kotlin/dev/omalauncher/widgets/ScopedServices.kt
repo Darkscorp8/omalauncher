@@ -7,12 +7,16 @@ import dev.omalauncher.system.Owner
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.home.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.FALSE
+import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
+import dev.omalauncher.widgets.lang.MAX_TEXT
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
+import dev.omalauncher.widgets.lang.TRUE
 import dev.omalauncher.widgets.lang.Value
+import dev.omalauncher.widgets.lang.Bool
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.SharedServices
 import kotlinx.coroutines.CancellationException
@@ -30,6 +34,7 @@ class ScopedServices(
     val widgetId: String,
     private val delegate: Services,
     private val permissions: WidgetPermissions,
+    private val storage: WidgetStorage? = null,
     private val foreground: () -> Boolean = { true },
 ) : Services, SharedServices {
     private fun deniedShell(permission: WidgetPermission) =
@@ -329,6 +334,117 @@ class ScopedServices(
     ) {
         delegate.emitEvent(this.widgetId, port, value, hop, permissions)
     }
+
+    override suspend fun storageRead(
+        key: String,
+        scope: String,
+    ): WidgetStorage.Result {
+        val store = storage ?: return WidgetStorage.Result(false, WidgetStorage.STATUS_MISSING)
+        if (!permissions.allows(widgetId, WidgetPermission.STORAGE)) {
+            return WidgetStorage.Result(false, WidgetStorage.STATUS_DENIED)
+        }
+        return store.read(widgetId, key, parseScope(scope))
+    }
+
+    override suspend fun storageList(
+        prefix: String,
+        scope: String,
+    ): WidgetStorage.Result {
+        val store = storage ?: return WidgetStorage.Result(false, WidgetStorage.STATUS_MISSING)
+        if (!permissions.allows(widgetId, WidgetPermission.STORAGE)) {
+            return WidgetStorage.Result(false, WidgetStorage.STATUS_DENIED)
+        }
+        return store.listKeys(widgetId, prefix, parseScope(scope))
+    }
+
+    override fun storageQuota(): Value {
+        val store = storage ?: return Null
+        if (!permissions.allows(widgetId, WidgetPermission.STORAGE)) return Null
+        return summaryToValue(store.inspect(widgetId))
+    }
+
+    override suspend fun storageAction(args: List<Value>): Value {
+        val store = storage ?: return resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_MISSING))
+        if (!permissions.allows(widgetId, WidgetPermission.STORAGE)) {
+            return resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_DENIED))
+        }
+        val op = args.firstOrNull()?.toString() ?: return resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_INVALID_KEY))
+        return when (op) {
+            "put", "putCache" -> {
+                val key = args.getOrNull(1)?.takeIf { it != Null }?.toString()
+                    ?: return resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_INVALID_KEY))
+                val raw = args.getOrNull(2) ?: Null
+                val isJson = raw is Obj || raw is Lst || raw is Num || raw is Bool
+                val payload = (if (isJson) Json.write(raw, MAX_TEXT) else null) ?: if (raw == Null) "" else raw.toString()
+                val expectedVersion = (args.getOrNull(3) as? Num)?.v?.toLong()
+                val scope = if (op == "putCache") WidgetStorage.Scope.CACHE else WidgetStorage.Scope.DURABLE
+                resultToValue(store.write(widgetId, key, payload, isJson, scope, expectedVersion))
+            }
+            "get", "getCache" -> {
+                val key = args.getOrNull(1)?.takeIf { it != Null }?.toString()
+                    ?: return resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_INVALID_KEY))
+                val scope = if (op == "getCache") WidgetStorage.Scope.CACHE else WidgetStorage.Scope.DURABLE
+                resultToValue(store.read(widgetId, key, scope))
+            }
+            "delete", "deleteCache" -> {
+                val key = args.getOrNull(1)?.takeIf { it != Null }?.toString()
+                    ?: return resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_INVALID_KEY))
+                val scope = if (op == "deleteCache") WidgetStorage.Scope.CACHE else WidgetStorage.Scope.DURABLE
+                resultToValue(store.delete(widgetId, key, scope))
+            }
+            "list", "listCache" -> {
+                val prefix = args.getOrNull(1)?.takeIf { it != Null }?.toString() ?: ""
+                val scope = if (op == "listCache") WidgetStorage.Scope.CACHE else WidgetStorage.Scope.DURABLE
+                resultToValue(store.listKeys(widgetId, prefix, scope))
+            }
+            "clear" -> resultToValue(store.clearScope(widgetId, WidgetStorage.Scope.DURABLE))
+            "clearCache" -> resultToValue(store.clearScope(widgetId, WidgetStorage.Scope.CACHE))
+            "quota" -> summaryToValue(store.inspect(widgetId))
+            else -> resultToValue(WidgetStorage.Result(false, WidgetStorage.STATUS_INVALID_KEY))
+        }
+    }
+
+    override fun storageUpdates(): Flow<Unit>? = storage?.updates(widgetId)
+
+    private fun parseScope(scope: String): WidgetStorage.Scope =
+        if (scope == "cache") WidgetStorage.Scope.CACHE else WidgetStorage.Scope.DURABLE
+
+    private fun resultToValue(r: WidgetStorage.Result): Value {
+        val value =
+            if (!r.ok || r.text == null) {
+                Null
+            } else if (r.isJson) {
+                Json.parseOrText(r.text)
+            } else {
+                Str(r.text)
+            }
+        return Obj(
+            mapOf(
+                "ok" to if (r.ok) TRUE else FALSE,
+                "status" to Str(r.status),
+                "value" to value,
+                "bytes" to Num(r.bytes.toDouble()),
+                "version" to Num(r.version.toDouble()),
+                "keys" to Lst(r.keys.map { Str(it) }),
+            ),
+        )
+    }
+
+    private fun summaryToValue(s: WidgetStorage.Summary): Value =
+        Obj(
+            mapOf(
+                "ok" to TRUE,
+                "status" to Str(WidgetStorage.STATUS_OK),
+                "durableBytes" to Num(s.durableBytes.toDouble()),
+                "durableLimit" to Num(s.durableLimitBytes.toDouble()),
+                "durableCount" to Num(s.durableCount.toDouble()),
+                "durableCountLimit" to Num(s.durableCountLimit.toDouble()),
+                "cacheBytes" to Num(s.cacheBytes.toDouble()),
+                "cacheLimit" to Num(s.cacheLimitBytes.toDouble()),
+                "cacheCount" to Num(s.cacheCount.toDouble()),
+                "cacheCountLimit" to Num(s.cacheCountLimit.toDouble()),
+            ),
+        )
 
     companion object {
         private val PLATFORM_REQUEST_ACTIONS = setOf("location", "calendar", "calls", "sms")

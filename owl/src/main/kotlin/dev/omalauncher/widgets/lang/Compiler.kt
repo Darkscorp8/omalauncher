@@ -1053,7 +1053,7 @@ class Compiler private constructor(
 
     private fun source(d: Decl.Source): Global.Source {
         val e = d.expr
-        if (d.status && !(e is Expr.Call && e.name in setOf("cmd", "http", "ws"))) fail("status only works on cmd(...), http(...) and ws(...)", d.pos)
+        if (d.status && !(e is Expr.Call && e.name in setOf("cmd", "http", "ws", "storage"))) fail("status only works on cmd(...), http(...), ws(...) and storage(...)", d.pos)
         if (d.optional) {
             if (!(e is Expr.Call && e.name in setOf("cmd", "stream", "file"))) fail("optional only works on cmd(...), stream(...) and file(...), which need Linux", d.pos)
             since("optional", d.pos)
@@ -1098,6 +1098,34 @@ class Compiler private constructor(
                 since("file", e.pos)
                 if (!d.optional) guest = true
                 Global.Source(d.name, "file", path, 0.0, d.json, 0, optional = d.optional, exprKey = e.canonical())
+            }
+            e is Expr.Call && e.name == "storage" -> {
+                if (e.args.size !in 1..2 || e.named.isNotEmpty()) fail("storage(\"key\", [\"durable\"|\"cache\"]) takes a key and optionally a scope", e.pos)
+                since(STORAGE_SOURCE, e.pos)
+                val key = whole { ex(e.args[0], root) }
+                val scopeArg = e.args.getOrNull(1)?.let { whole { ex(it, root) } }
+                (scopeArg?.const as? Str)?.v?.let {
+                    if (it != "durable" && it != "cache") fail("storage scope must be \"durable\" or \"cache\"", e.args[1].pos)
+                }
+                commands += "read/write private widget storage"
+                Global.Source(d.name, "storage", key, 0.0, d.json, 0, d.status, headers = scopeArg, exprKey = e.canonical())
+            }
+            e is Expr.Call && e.name == "storageList" -> {
+                if (e.args.size > 2 || e.named.isNotEmpty()) fail("storageList([prefix], [\"durable\"|\"cache\"]) takes at most two values", e.pos)
+                since(STORAGE_LIST_SOURCE, e.pos)
+                val prefix = e.args.getOrNull(0)?.let { whole { ex(it, root) } }
+                val scopeArg = e.args.getOrNull(1)?.let { whole { ex(it, root) } }
+                (scopeArg?.const as? Str)?.v?.let {
+                    if (it != "durable" && it != "cache") fail("storageList scope must be \"durable\" or \"cache\"", e.args[1].pos)
+                }
+                commands += "read/write private widget storage"
+                Global.Source(d.name, "storageList", prefix, 0.0, false, 0, headers = scopeArg, exprKey = e.canonical())
+            }
+            e is Expr.Call && e.name == "storageQuota" -> {
+                if (e.args.isNotEmpty() || e.named.isNotEmpty()) fail("storageQuota() takes no values", e.pos)
+                since(STORAGE_QUOTA_SOURCE, e.pos)
+                commands += "read/write private widget storage"
+                Global.Source(d.name, "storageQuota", null, 0.0, false, 0, exprKey = e.canonical())
             }
             e is Expr.Name && e.name == "clock" -> Global.Source(d.name, "clock", null, (every ?: 1.0).coerceAtLeast(0.1), false, 0, exprKey = e.canonical())
             e is Expr.Call && e.name == "notifications" && (e.args.firstOrNull() as? Expr.Name)?.name == "android" -> {
@@ -1818,6 +1846,10 @@ class Compiler private constructor(
                     val args = notificationArgs(call, scope)
                     val run: (Env) -> Unit = { env -> env.host.notificationInto(args.map { it(env) }, slot) }
                     run
+                } else if (call?.name == "storage") {
+                    val args = storageArgs(call, scope)
+                    val run: (Env) -> Unit = { env -> env.host.storageInto(args.map { it(env) }, slot) }
+                    run
                 } else if (call?.name == "paste") {
                     if (call.args.isNotEmpty() || call.named.isNotEmpty()) fail("paste takes no values: x = paste()", call.pos)
                     since("paste", call.pos)
@@ -1855,6 +1887,11 @@ class Compiler private constructor(
                 if (call.name == "notification") {
                     val args = notificationArgs(call, scope)
                     val run: (Env) -> Unit = { env -> env.host.act(call.name, args.map { it(env) }) }
+                    return run
+                }
+                if (call.name == "storage") {
+                    val args = storageArgs(call, scope)
+                    val run: (Env) -> Unit = { env -> env.host.storageInto(args.map { it(env) }, null) }
                     return run
                 }
                 val arity = Builtins.actions[call.name] ?: fail("'${call.name}' isn't an action (${Builtins.actions.keys.joinToString()})", call.pos)
@@ -2039,6 +2076,7 @@ class Compiler private constructor(
         when (kind) {
             "cmd", "stream" -> "guest"
             "file" -> "files"
+            "storage", "storageList", "storageQuota" -> "storage"
             "http", "ws" -> "network"
             "android.location" -> "location"
             "android.calendar" -> "calendar"
@@ -2120,6 +2158,38 @@ class Compiler private constructor(
             "action" -> commands += "press the buttons on notifications"
             null -> if (call.args.size >= 3) commands += "press the buttons on notifications, or reply to them as you with text built from widget values"
         }
+        return args
+    }
+
+    private fun storageArgs(
+        call: Expr.Call,
+        scope: Scope,
+    ): List<Ev> {
+        if (call.named.isNotEmpty()) fail("storage takes no named arguments", call.named[0].second.pos)
+        val arity = Builtins.actions.getValue("storage")
+        if (call.args.size !in arity) fail("storage takes ${arity.first}-${arity.last} values", call.pos)
+        val args = call.args.map { ex(it, scope) }
+        val op = (args.firstOrNull()?.const as? Str)?.v
+        val forms =
+            mapOf(
+                "put" to (3..4 to "storage(\"put\", key, value, [version])"),
+                "putCache" to (3..4 to "storage(\"putCache\", key, value, [version])"),
+                "get" to (2..2 to "storage(\"get\", key)"),
+                "getCache" to (2..2 to "storage(\"getCache\", key)"),
+                "delete" to (2..2 to "storage(\"delete\", key)"),
+                "deleteCache" to (2..2 to "storage(\"deleteCache\", key)"),
+                "list" to (1..2 to "storage(\"list\", [prefix])"),
+                "listCache" to (1..2 to "storage(\"listCache\", [prefix])"),
+                "clear" to (1..1 to "storage(\"clear\")"),
+                "clearCache" to (1..1 to "storage(\"clearCache\")"),
+                "quota" to (1..1 to "storage(\"quota\")"),
+            )
+        if (op != null) {
+            val form = forms[op] ?: fail("storage takes put, putCache, get, getCache, delete, deleteCache, list, listCache, clear, clearCache or quota", call.pos)
+            if (call.args.size !in form.first) fail("it's ${form.second}", call.pos)
+        }
+        since(STORAGE_ACTION, call.pos)
+        commands += "read/write private widget storage"
         return args
     }
 

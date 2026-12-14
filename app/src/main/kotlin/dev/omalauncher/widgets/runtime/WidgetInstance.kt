@@ -48,6 +48,7 @@ import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.widgets.HTTP_TOO_BIG
 import dev.omalauncher.widgets.WidgetPermission
+import dev.omalauncher.widgets.WidgetStorage
 import dev.omalauncher.widgets.deniedAndroidValue
 import dev.omalauncher.widgets.permissionForAndroidSource
 import dev.omalauncher.widgets.lang.Budget
@@ -245,6 +246,22 @@ interface Services {
         hop: Int,
         permissions: Set<String>,
     ) {}
+
+    suspend fun storageRead(
+        key: String,
+        scope: String,
+    ): WidgetStorage.Result = WidgetStorage.Result(false, WidgetStorage.STATUS_MISSING)
+
+    suspend fun storageList(
+        prefix: String,
+        scope: String,
+    ): WidgetStorage.Result = WidgetStorage.Result(false, WidgetStorage.STATUS_MISSING)
+
+    fun storageQuota(): Value = Null
+
+    suspend fun storageAction(args: List<Value>): Value = Null
+
+    fun storageUpdates(): Flow<Unit>? = null
 }
 
 class WidgetInstance internal constructor(
@@ -720,6 +737,19 @@ class WidgetInstance internal constructor(
         }
     }
 
+    override fun storageInto(
+        args: List<Value>,
+        slot: Int?,
+    ) {
+        val scope = scope ?: return
+        scope.launch {
+            val result = services.storageAction(args)
+            if (slot != null && !stopped) {
+                write(slot, result)
+            }
+        }
+    }
+
     override fun act(
         name: String,
         args: List<Value>,
@@ -1076,6 +1106,67 @@ class WidgetInstance internal constructor(
                                         snapshotFlow { binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) }.collectLatest { path ->
                                             if (path != Null) binding.instance.services.fileUpdates(path.toString()).collect { text -> binding.instance.set(binding.slot, binding.source, text) }
                                         }
+                                    }
+                                "storage" ->
+                                    inst.untilPaused(active, g) {
+                                        val updates = binding.instance.services.storageUpdates()
+                                        suspend fun loadOnce() {
+                                            val curInst = binding.instance
+                                            val key = curInst.eval(g.arg!!, curInst.root, g.name)
+                                            if (key == Null) {
+                                                curInst.write(binding.slot, Null)
+                                                return
+                                            }
+                                            val scopeName = g.headers?.let { curInst.eval(it, curInst.root, g.name).textOrNull() } ?: "durable"
+                                            val r = curInst.services.storageRead(key.toString(), scopeName)
+                                            if (g.status) {
+                                                val v =
+                                                    if (!r.ok || r.text == null) {
+                                                        Null
+                                                    } else if (g.json || r.isJson) {
+                                                        Json.parseOrText(r.text)
+                                                    } else {
+                                                        Str(r.text)
+                                                    }
+                                                curInst.write(
+                                                    binding.slot,
+                                                    Obj(
+                                                        mapOf(
+                                                            "ok" to if (r.ok) TRUE else FALSE,
+                                                            "status" to Str(r.status),
+                                                            "value" to v,
+                                                            "bytes" to Num(r.bytes.toDouble()),
+                                                            "version" to Num(r.version.toDouble()),
+                                                        ),
+                                                    ),
+                                                )
+                                            } else if (r.ok && r.text != null) {
+                                                curInst.set(binding.slot, binding.source, r.text)
+                                            } else {
+                                                curInst.write(binding.slot, Null)
+                                            }
+                                        }
+                                        loadOnce()
+                                        updates?.collect { loadOnce() } ?: awaitCancellation()
+                                    }
+                                "storageList" ->
+                                    inst.untilPaused(active, g) {
+                                        val updates = binding.instance.services.storageUpdates()
+                                        suspend fun loadOnce() {
+                                            val curInst = binding.instance
+                                            val prefix = g.arg?.let { curInst.eval(it, curInst.root, g.name).textOrNull() } ?: ""
+                                            val scopeName = g.headers?.let { curInst.eval(it, curInst.root, g.name).textOrNull() } ?: "durable"
+                                            val r = curInst.services.storageList(prefix, scopeName)
+                                            curInst.write(binding.slot, Lst(if (r.ok) r.keys.map { Str(it) } else emptyList()))
+                                        }
+                                        loadOnce()
+                                        updates?.collect { loadOnce() } ?: awaitCancellation()
+                                    }
+                                "storageQuota" ->
+                                    inst.untilPaused(active, g) {
+                                        val updates = binding.instance.services.storageUpdates()
+                                        binding.instance.write(binding.slot, binding.instance.services.storageQuota())
+                                        updates?.collect { binding.instance.write(binding.slot, binding.instance.services.storageQuota()) } ?: awaitCancellation()
                                     }
                                 else -> {
                                     if (g.arg?.const == Null) {
@@ -1571,6 +1662,7 @@ class WidgetInstance internal constructor(
                     g.kind == "cmd" || g.kind == "stream" -> WidgetPermission.GUEST
                     g.kind == "http" || g.kind == "ws" -> WidgetPermission.NETWORK
                     g.kind == "file" -> WidgetPermission.FILES
+                    g.kind == "storage" || g.kind == "storageList" || g.kind == "storageQuota" -> WidgetPermission.STORAGE
                     g.kind.startsWith("android.") -> permissionForAndroidSource(g.kind.removePrefix("android."))
                     else -> null
                 }
