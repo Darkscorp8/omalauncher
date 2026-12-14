@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -163,13 +164,41 @@ private fun EditorBody(
     val prefs = remember { EditorPrefs(context) }
     val name = path.substringAfterLast('/')
 
-    val state = remember { TextFieldState(file.text) }
-    var saved by remember { mutableStateOf(file.text) }
+    val draft = remember(path) { runtime.drafts.takeEditorDraft(path) }
+    val state =
+        remember {
+            val text = draft?.text ?: file.text
+            val sel =
+                draft?.let {
+                    TextRange(it.selectionStart.coerceIn(0, text.length), it.selectionEnd.coerceIn(0, text.length))
+                } ?: TextRange.Zero
+            TextFieldState(text, initialSelection = sel)
+        }
+    var saved by remember { mutableStateOf(draft?.savedText ?: file.text) }
     val dirty by remember { derivedStateOf { !state.text.contentEquals(saved) } }
     val indent = remember { indentUnit(file.text) }
     var wrap by remember { mutableStateOf(prefs.wrap) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val scroll = rememberScrollState()
+    LaunchedEffect(draft) {
+        val target = draft?.scrollValue ?: return@LaunchedEffect
+        if (target > 0) scroll.scrollTo(target.coerceIn(0, scroll.maxValue))
+    }
+    DisposableEffect(path) {
+        onDispose {
+            val activity = context as? android.app.Activity
+            if (activity?.isFinishing != true) {
+                runtime.drafts.saveEditorDraft(
+                    path = path,
+                    text = state.text.toString(),
+                    selectionStart = state.selection.start,
+                    selectionEnd = state.selection.end,
+                    scrollValue = scroll.value,
+                    savedText = saved,
+                )
+            }
+        }
+    }
     val editorFocus = remember { FocusRequester() }
 
     var query by remember { mutableStateOf<String?>(null) }

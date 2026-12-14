@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,12 +87,12 @@ fun FilesScreen(
     val phoneFolders by produceState(emptyList<PhoneFolders.Folder>(), runtime.phoneFolders.changes) {
         value = withContext(Dispatchers.IO) { runCatching { runtime.phoneFolders.folders() }.getOrDefault(emptyList()) }
     }
-    var asked by remember(startPath) { mutableStateOf(fs.normalize(startPath)) }
+    var asked by rememberSaveable(startPath) { mutableStateOf(fs.normalize(startPath)) }
     // /sdcard's view of a granted folder has only what Linux saved there.
     val path = FilesFs.viaGrant(asked, phoneFolders.mapNotNull { f -> f.storagePath?.let { it to f.name } }) ?: asked
     val history = remember(startPath) { mutableStateListOf<String>() }
-    var showHidden by remember { mutableStateOf(true) }
-    var query by remember { mutableStateOf<String?>(null) }
+    var showHidden by rememberSaveable { mutableStateOf(true) }
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = remember { mutableStateListOf<String>() }
     var reload by remember { mutableIntStateOf(0) }
     var viewing by remember { mutableStateOf<File?>(null) }

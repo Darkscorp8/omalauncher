@@ -145,7 +145,13 @@ internal fun HomeScreen(
     val slots = if (engine.loaded) slotsOf(pageNumbers, per, ::full) else emptyList()
     fun slotOf(page: Int) = slots.indexOfFirst { page in it }
     fun homePage() = homePageIn(engine.pages, LauncherStyle.homePage)
-    val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(homePage()).coerceAtLeast(0)) { slots.size } }
+    val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(state.restoredPage ?: homePage()).coerceAtLeast(0)) { slots.size } }
+    LaunchedEffect(state.restoredPage, engine.loaded) {
+        val target = state.restoredPage ?: return@LaunchedEffect
+        if (!engine.loaded) return@LaunchedEffect
+        slotOf(target).takeIf { it >= 0 }?.let { pager.scrollToPage(it) }
+        state.restoredPage = null
+    }
     LaunchedEffect(pager) {
         try {
             snapshotFlow { pager.isScrollInProgress }.collect { state.pageScrolling = it }

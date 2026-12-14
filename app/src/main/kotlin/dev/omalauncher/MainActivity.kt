@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.TextRange
 import dev.omalauncher.ui.BrowserPages
 import dev.omalauncher.ui.ImagePicker
 import dev.omalauncher.ui.WidgetAsks
@@ -35,11 +36,16 @@ import dev.omalauncher.ui.KeyIndicated
 import dev.omalauncher.ui.InputRouter
 import dev.omalauncher.ui.KeyRouteRequest
 import dev.omalauncher.ui.LauncherDirection
+import dev.omalauncher.ui.RestoreEnvironment
 import dev.omalauncher.ui.RoutingDecision
+import dev.omalauncher.ui.UiDestination
+import dev.omalauncher.ui.UiRestorer
+import dev.omalauncher.ui.WidgetTarget
 import dev.omalauncher.ui.keyPressed
 import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
 import dev.omalauncher.ui.movesFocus
+import dev.omalauncher.ui.home.homePageIn
 import dev.omalauncher.ui.home.panelOf
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.SystemBarsEffect
@@ -48,6 +54,7 @@ import dev.omalauncher.ui.showStatusBar
 import dev.omalauncher.ui.home.LauncherRoot
 import dev.omalauncher.ui.home.LauncherState
 import dev.omalauncher.ui.home.PromptRequest
+import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
@@ -88,11 +95,70 @@ class MainActivity : ComponentActivity() {
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
-        handleDebugExec(intent)
-        handleSharedWidget(intent)
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent))
+        if (savedInstanceState == null && !fromHistory) {
+            handleDebugExec(intent)
+            handleSharedWidget(intent)
+        }
+        if (!explicitLaunch) {
+            state.pendingRestore = runtime.uiRestoration.load()
+            if (state.pendingRestore?.destination != UiDestination.DRAWER) {
+                runtime.drafts.peekPromptDraft()?.let { draft ->
+                    state.query = draft.text
+                    state.querySelection = TextRange(draft.selectionStart, draft.selectionEnd)
+                }
+            }
+        }
         lifecycleScope.launch {
             snapshotFlow { runtime.launcherReady }.first { it }
             withResumed { requestHomeRole() }
+        }
+        lifecycleScope.launch {
+            snapshotFlow { runtime.launcherReady && runtime.widgets.loaded }.first { it }
+            val pending = state.pendingRestore ?: return@launch
+            state.pendingRestore = null
+            val widgets = runtime.widgets
+            val env =
+                RestoreEnvironment(
+                    pages = widgets.pages,
+                    homePage = homePageIn(widgets.pages, LauncherStyle.homePage),
+                    widgets =
+                        widgets.specs.map { spec ->
+                            WidgetTarget(
+                                id = spec.id,
+                                fileName = spec.file.name,
+                                hasScreen = widgets.instance(spec)?.program?.screen != null,
+                                canQuickView = widgets.canQuickView(spec),
+                                isPanel = spec.kind == OwlKind.Panel,
+                                page = spec.page,
+                            )
+                        },
+                    canOpenDrawer = widgets.drawerPanel() != null,
+                )
+            val resolved = UiRestorer.resolve(pending, env)
+            state.applyRestored(resolved, widgets)
+            if (UiRestorer.canRestoreFocus(pending, resolved, runtime.focus, window.decorView)) {
+                runtime.focus.existingScope(window.decorView)?.activeTarget?.requestFocus?.invoke()
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (application is App) persistUiState()
+    }
+
+    private fun persistUiState() {
+        if (!runtime.launcherReady) return
+        runtime.uiRestoration.save(state.snapshot(runtime.widgets, runtime.focus, window.decorView))
+        if (state.drawer.value <= 0.01f && state.query.isNotEmpty()) {
+            val sel = state.querySelection
+            runtime.drafts.savePromptDraft(
+                state.query,
+                sel?.start ?: state.query.length,
+                sel?.end ?: state.query.length,
+            )
         }
     }
 
@@ -106,6 +172,9 @@ class MainActivity : ComponentActivity() {
         startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
     }
 
+    private fun hasDebugExec(intent: Intent): Boolean =
+        BuildConfig.DEBUG && (intent.hasExtra("exec") || intent.hasExtra("theme"))
+
     /** Debug builds: `--es exec foot`, or `--es theme kanagawa` (scripts/collage-captures.sh). */
     private fun handleDebugExec(intent: Intent) {
         if (!BuildConfig.DEBUG) return
@@ -117,6 +186,13 @@ class MainActivity : ComponentActivity() {
                     ?: Log.w("debug", "no theme $name")
             }
         }
+    }
+
+    private fun hasSharedWidget(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_VIEW) return false
+        val data = intent.data
+        return intent.getStringExtra("widget") != null ||
+            (data?.host == Share.HOST && data.path.orEmpty().startsWith(Share.PATH))
     }
 
     /** The store page's "open in Omalauncher" button can't keep a widget link's fragment: it passes the data as the `widget` extra. */
@@ -171,12 +247,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        state.cancelPendingRestore()
         val nothingOpen =
             state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && runtime.widgets.quickView == null && state.editing == null
         val homePressed = !away && intent.hasCategory(Intent.CATEGORY_HOME)
         if (homePressed && nothingOpen) state.onHomeAgain()
         if (homePressed) {
+            runtime.uiRestoration.clear()
+            runtime.drafts.clearPromptDraft()
+            state.query = ""
+            state.querySelection = null
             runtime.terminals.deactivate()
             currentFocus?.let {
                 getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)
@@ -186,6 +267,7 @@ class MainActivity : ComponentActivity() {
         state.close()
         if (!away) state.closePull()
         state.closeScreens()
+        state.connectionsFor = null
         runtime.widgets.openScreen = null
         runtime.widgets.closeQuickView()
         state.editing = null
@@ -272,6 +354,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (application is App) persistUiState()
         away = true
         state.closeNow()
         runtime.usage.settle()

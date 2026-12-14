@@ -116,6 +116,7 @@ SECTIONS = [
     section("recovery-state", "DEVICE_BOUND", ["recovery.json"]),
     section("restore-work", "TRANSIENT", ["restore"]),
     section("config-transaction", "TRANSIENT", ["config-transaction"]),
+    section("ui-state", "TRANSIENT", ["ui-state.json"]),
 ]
 
 OMISSIONS = {

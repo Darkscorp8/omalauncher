@@ -18,9 +18,12 @@ import dev.omalauncher.ui.files.EditorScreen
 class EditorActivity : InstantActivity() {
     private val waiting = mutableListOf<String>()
 
+    private var editorPath: String? = null
+
     override fun create(savedInstanceState: Bundle?) {
         val path = intent.data?.path?.takeIf { it.startsWith('/') }
-        intent.getStringExtra(EXTRA_DONE)?.let(waiting::add)
+        editorPath = path
+        if (savedInstanceState == null) intent.getStringExtra(EXTRA_DONE)?.let(waiting::add)
         if (!runtime.bootstrap.wanted) return close()
         val name = path?.substringAfterLast('/') ?: getString(R.string.editor_title)
         setTaskDescription(ActivityManager.TaskDescription(name, null, Palette.background.toArgb()))
@@ -39,7 +42,10 @@ class EditorActivity : InstantActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) answer("ok")
+        if (isFinishing) {
+            answer("ok")
+            editorPath?.let { if (application is App) runtime.drafts.clearEditorDraft(it) }
+        }
         super.onDestroy()
     }
 

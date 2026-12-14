@@ -15,9 +15,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.TextRange
 import kotlinx.coroutines.Dispatchers
 import dev.omalauncher.Runtime
+import dev.omalauncher.ui.FocusRegistry
+import dev.omalauncher.ui.RestoredDestination
+import dev.omalauncher.ui.ScrollAnchor
+import dev.omalauncher.ui.SurfaceKind
+import dev.omalauncher.ui.TextSelectionSnapshot
+import dev.omalauncher.ui.UiDestination
+import dev.omalauncher.ui.UiSnapshot
 import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.widgets.WidgetEngine
 
 class LauncherState {
     val drawer = Animatable(0f)
@@ -90,7 +99,15 @@ class LauncherState {
 
     var currentPage by mutableIntStateOf(1)
 
+    var restoredPage by mutableStateOf<Int?>(null)
+
     var query by mutableStateOf("")
+
+    var querySelection by mutableStateOf<TextRange?>(null)
+
+    var drawerScrollAnchor by mutableStateOf<ScrollAnchor?>(null)
+
+    var pendingRestore by mutableStateOf<UiSnapshot?>(null)
 
     var promptRequest by mutableStateOf<PromptRequest?>(null)
 
@@ -188,6 +205,111 @@ class LauncherState {
             velocity == 0f && drawer.value > 0.05f -> if (lastDragUp) open() else close()
             drawer.value > 0.2f -> open()
             else -> close()
+        }
+    }
+
+    fun cancelPendingRestore() {
+        pendingRestore = null
+    }
+
+    fun snapshot(
+        widgets: WidgetEngine,
+        focusRegistry: FocusRegistry? = null,
+        scopeId: Any? = null,
+    ): UiSnapshot {
+        fun idFor(fileName: String?): String? = fileName?.let { name -> widgets.specs.firstOrNull { it.file.name == name }?.id }
+        val (dest, widgetId) =
+            when {
+                widgets.quickView != null -> UiDestination.QUICK_VIEW to idFor(widgets.quickView)
+                widgets.openScreen != null -> UiDestination.WIDGET_SCREEN to idFor(widgets.openScreen)
+                pulled != null -> UiDestination.PULLED_PANEL to idFor(pulled)
+                reviewing != null -> UiDestination.WIDGET_USAGE to reviewing?.id
+                connectionsFor != null -> UiDestination.WIDGET_CONNECTIONS to connectionsFor?.id
+                drawer.targetValue > 0.5f || drawer.value > 0.01f -> UiDestination.DRAWER to null
+                else -> UiDestination.HOME to null
+            }
+        val focusTarget = scopeId?.let { focusRegistry?.existingScope(it)?.activeTarget }
+        val selection =
+            if (dest == UiDestination.DRAWER) {
+                querySelection?.let { TextSelectionSnapshot(it.start, it.end) }
+            } else {
+                null
+            }
+        return UiSnapshot(
+            destination = dest,
+            page = currentPage,
+            widgetId = widgetId,
+            drawerQuery = if (dest == UiDestination.DRAWER) query else "",
+            drawerSelection = selection,
+            scroll = if (dest == UiDestination.DRAWER) drawerScrollAnchor else null,
+            focusSurface = focusTarget?.kind,
+            focusOwnerId = widgetId,
+        ).sanitized()
+    }
+
+    fun applyRestored(
+        resolved: RestoredDestination,
+        widgets: WidgetEngine,
+    ) {
+        restoredPage = resolved.page
+        currentPage = resolved.page
+        closeScreens()
+        connectionsFor = null
+        editing = null
+        widgets.openScreen = null
+        widgets.closeQuickView()
+        pulled = null
+        when (resolved) {
+            is RestoredDestination.Home -> {
+                scope.launch {
+                    drawer.snapTo(0f)
+                    pull.snapTo(0f)
+                }
+            }
+            is RestoredDestination.Drawer -> {
+                query = resolved.query
+                querySelection = resolved.selection?.let { TextRange(it.start, it.end) }
+                drawerScrollAnchor = resolved.scroll
+                scope.launch {
+                    drawer.snapTo(1f)
+                    pull.snapTo(0f)
+                }
+            }
+            is RestoredDestination.WidgetScreen -> {
+                widgets.openScreen = resolved.fileName
+                scope.launch {
+                    drawer.snapTo(0f)
+                    pull.snapTo(0f)
+                }
+            }
+            is RestoredDestination.QuickView -> {
+                widgets.specs.firstOrNull { it.file.name == resolved.fileName }?.let(widgets::showQuickView)
+                scope.launch {
+                    drawer.snapTo(0f)
+                    pull.snapTo(0f)
+                }
+            }
+            is RestoredDestination.PulledPanel -> {
+                pulled = resolved.fileName
+                scope.launch {
+                    drawer.snapTo(0f)
+                    pull.snapTo(1f)
+                }
+            }
+            is RestoredDestination.WidgetUsage -> {
+                reviewing = widgets.specs.firstOrNull { it.file.name == resolved.fileName }
+                scope.launch {
+                    drawer.snapTo(0f)
+                    pull.snapTo(0f)
+                }
+            }
+            is RestoredDestination.Connections -> {
+                connectionsFor = widgets.specs.firstOrNull { it.file.name == resolved.fileName }
+                scope.launch {
+                    drawer.snapTo(0f)
+                    pull.snapTo(0f)
+                }
+            }
         }
     }
 }

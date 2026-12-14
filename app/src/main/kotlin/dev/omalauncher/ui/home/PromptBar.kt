@@ -67,7 +67,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
@@ -140,6 +142,8 @@ internal fun PromptBar(
         }
         runtime.terminal("${agentInvocation(target.bin, p)}; exec bash", target.name, target)
         state.query = ""
+        state.querySelection = null
+        runtime.drafts.clearPromptDraft()
         focusManager.clearFocus()
         keyboard?.hide()
         state.closeNow()
@@ -265,10 +269,19 @@ internal fun PromptBar(
             ) {
                 AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 val shown = if (listening) speech.text else text
+                val selection = state.querySelection ?: TextRange(shown.length)
+                val fieldValue =
+                    TextFieldValue(
+                        text = shown,
+                        selection = TextRange(selection.start.coerceIn(0, shown.length), selection.end.coerceIn(0, shown.length)),
+                    )
                 BasicTextField(
-                    value = shown,
+                    value = fieldValue,
                     onValueChange = {
-                        if (!listening) state.query = it
+                        if (!listening) {
+                            state.query = it.text
+                            state.querySelection = it.selection
+                        }
                         speech.error = null
                     },
                     readOnly = listening,

@@ -124,6 +124,8 @@ import dev.omalauncher.storage.PhoneSide
 import dev.omalauncher.storage.Transfer
 import dev.omalauncher.storage.TransferJournal
 import dev.omalauncher.system.ResourceLedger
+import dev.omalauncher.ui.InMemoryDrafts
+import dev.omalauncher.ui.UiSnapshotStore
 
 class Runtime(
     private val context: Context,
@@ -133,6 +135,8 @@ class Runtime(
     val proot = Proot(context)
     val wm = WindowManager()
     val focus = dev.omalauncher.ui.FocusOwners.registry
+    val uiRestoration = UiSnapshotStore(File(context.filesDir, UiSnapshotStore.FILE_NAME))
+    val drafts = InMemoryDrafts()
     val server = WaylandServer(proot.waylandSocket.path, wm, primaryAllowed = { style.style[Style.CLIPBOARD_PRIMARY] }).also { wm.server = it }
     val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
