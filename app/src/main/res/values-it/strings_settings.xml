@@ -161,4 +161,8 @@
     <string name="diagnostics_profiler_active">acquisizione (%1 rimasti)</string>
     <string name="diagnostics_profiler_none">nessun campione ancora</string>
     <string name="diagnostics_profiler_stale">modificato dopo l\'acquisizione; link alla riga scartato</string>
+    <string name="diagnostics_memory_summary">esatto %1$d KB · stima %2$d KB · limite %3$d KB (margine %4$d KB)</string>
+    <string name="diagnostics_memory_activity">picco %1$d KB · recuperato %2$d KB (%3$d) · limitato %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">budget memoria</string>
 </resources>

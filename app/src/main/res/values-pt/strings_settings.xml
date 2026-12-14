@@ -161,4 +161,8 @@
     <string name="diagnostics_profiler_active">capturando (%1 restantes)</string>
     <string name="diagnostics_profiler_none">nenhuma amostra ainda</string>
     <string name="diagnostics_profiler_stale">editado desde a captura; link da linha descartado</string>
+    <string name="diagnostics_memory_summary">exato %1$d KB · est %2$d KB · limite %3$d KB (margem %4$d KB)</string>
+    <string name="diagnostics_memory_activity">pico %1$d KB · recuperado %2$d KB (%3$d) · limitado %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">orçamento de memória</string>
 </resources>

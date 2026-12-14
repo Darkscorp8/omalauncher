@@ -32,6 +32,11 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.ui.LocalEffectQuality
 import dev.omalauncher.ui.PixelsNative
 import dev.omalauncher.widgets.lang.num
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,6 +60,47 @@ internal object FrostCache {
     )
 
     private val made = HashMap<Key, CompletableDeferred<ImageBitmap?>>()
+
+    fun register(budget: MemoryBudget) {
+        budget.registerPool(
+            object : MemoryPool {
+                override val id = "frost-blur"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.EXACT
+                override val stage = ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED
+
+                override fun bytes(): Long = totalBytes()
+
+                override fun entries(): Int = synchronized(made) { made.size }
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long = trimMemory()
+            },
+        )
+    }
+
+    fun totalBytes(): Long =
+        synchronized(made) {
+            var sum = 0L
+            for (job in made.values) {
+                val bmp = runCatching { if (job.isCompleted && !job.isCancelled) job.getCompleted() else null }.getOrNull() ?: continue
+                sum += bmp.width.toLong() * bmp.height.toLong() * 4L
+            }
+            sum
+        }
+
+    fun trimMemory(): Long =
+        synchronized(made) {
+            var freed = 0L
+            for (job in made.values) {
+                val bmp = runCatching { if (job.isCompleted && !job.isCancelled) job.getCompleted() else null }.getOrNull() ?: continue
+                freed += bmp.width.toLong() * bmp.height.toLong() * 4L
+            }
+            made.clear()
+            freed
+        }
 
     suspend fun get(
         file: File,

@@ -159,4 +159,8 @@
     <string name="diagnostics_profiler_active">merekam (%1 tersisa)</string>
     <string name="diagnostics_profiler_none">belum ada sampel</string>
     <string name="diagnostics_profiler_stale">diedit sejak tangkapan; tautan baris dibuang</string>
+    <string name="diagnostics_memory_summary">pasti %1$d KB · perkiraan %2$d KB · batas %3$d KB (cadangan %4$d KB)</string>
+    <string name="diagnostics_memory_activity">puncak %1$d KB · dibebaskan %2$d KB (%3$d) · dibatasi %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">anggaran memori</string>
 </resources>

@@ -178,4 +178,8 @@
     <string name="diagnostics_profiler_active">przechwytywanie (pozostało %1)</string>
     <string name="diagnostics_profiler_none">brak próbek</string>
     <string name="diagnostics_profiler_stale">edytowano po przechwyceniu; odrzucono link do wiersza</string>
+    <string name="diagnostics_memory_summary">dokładnie %1$d KB · szac %2$d KB · limit %3$d KB (zapas %4$d KB)</string>
+    <string name="diagnostics_memory_activity">szczyt %1$d KB · odzyskano %2$d KB (%3$d) · ograniczono %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">budżet pamięci</string>
 </resources>

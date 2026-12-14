@@ -92,6 +92,7 @@ data class DiagnosticsSnapshot(
     val power: PowerReading,
     val widgets: WidgetDiagnosticsSnapshot,
     val linux: LinuxDiagnosticsSnapshot,
+    val memory: MemoryBudgetSnapshot = MemoryBudgetSnapshot.EMPTY,
 ) {
     fun since(baseline: DiagnosticsSnapshot?): DiagnosticsDelta {
         if (baseline == null) {
@@ -124,6 +125,7 @@ data class DiagnosticsSnapshot(
                 procShimWakes = linux.procShimWakes,
                 windowFrames = linux.windowFrames,
                 windowDrawNanos = linux.windowDrawNanos,
+                memory = memory,
             )
         }
         val baseWidgets = baseline.widgets.widgets.associateBy { it.name }
@@ -163,6 +165,7 @@ data class DiagnosticsSnapshot(
             procShimWakes = max(0L, linux.procShimWakes - baseline.linux.procShimWakes),
             windowFrames = max(0L, linux.windowFrames - baseline.linux.windowFrames),
             windowDrawNanos = max(0L, linux.windowDrawNanos - baseline.linux.windowDrawNanos),
+            memory = memory,
         )
     }
 }
@@ -196,6 +199,7 @@ data class DiagnosticsDelta(
     val procShimWakes: Long,
     val windowFrames: Long,
     val windowDrawNanos: Long,
+    val memory: MemoryBudgetSnapshot = MemoryBudgetSnapshot.EMPTY,
 ) {
     fun topWidgets(limit: Int = MAX_TOP_WIDGETS): List<WidgetWorkEntry> =
         widgetEntries
@@ -237,5 +241,6 @@ fun captureDiagnostics(
                 openTerminals = resources.open[ResourceKind.TERMINAL] ?: 0,
                 overdueResources = resources.overdueCount,
             ),
+        memory = runtime.memory.snapshot(),
     )
 }

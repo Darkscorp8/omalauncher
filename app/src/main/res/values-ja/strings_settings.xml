@@ -159,4 +159,8 @@
     <string name="diagnostics_profiler_active">キャプチャ中 (残り %1)</string>
     <string name="diagnostics_profiler_none">サンプルはまだありません</string>
     <string name="diagnostics_profiler_stale">キャプチャ後に編集済み・行リンク破棄</string>
+    <string name="diagnostics_memory_summary">実測 %1$d KB · 推定 %2$d KB · 上限 %3$d KB (余裕 %4$d KB)</string>
+    <string name="diagnostics_memory_activity">最大 %1$d KB · 解放 %2$d KB (%3$d) · 抑制 %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">メモリ予算</string>
 </resources>

@@ -8,6 +8,11 @@ import android.util.Log
 import androidx.annotation.MainThread
 import androidx.compose.ui.text.font.FontFamily
 import dev.omalauncher.R
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
@@ -58,14 +63,43 @@ class LauncherFont(
     fun forget() {
         show(null, null)
         cache.delete()
-        loaded.clear()
+        synchronized(loaded) { loaded.clear() }
     }
 
     private val loaded = HashMap<String, FontFamily?>()
 
+    fun register(budget: MemoryBudget) {
+        budget.registerPool(
+            object : MemoryPool {
+                override val id = "fonts"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.ESTIMATED
+                override val stage = ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED
+
+                override fun bytes(): Long = synchronized(loaded) { loaded.values.count { it != null } * ESTIMATED_FONT_BYTES }
+
+                override fun entries(): Int = synchronized(loaded) { loaded.size }
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long =
+                    synchronized(loaded) {
+                        val before = loaded.values.count { it != null } * ESTIMATED_FONT_BYTES
+                        loaded.clear()
+                        before
+                    }
+            },
+        )
+    }
+
     suspend fun family(name: String): FontFamily? {
-        if (name in loaded) return loaded[name]
-        return withContext(Dispatchers.IO) { load(cached(name) ?: find(name)) }.also { loaded[name] = it }
+        synchronized(loaded) {
+            if (name in loaded) return loaded[name]
+        }
+        return withContext(Dispatchers.IO) { load(cached(name) ?: find(name)) }.also {
+            synchronized(loaded) { loaded[name] = it }
+        }
     }
 
     private fun find(family: String): List<Face> {
@@ -146,6 +180,7 @@ class LauncherFont(
 
     companion object {
         private const val TAG = "launcher-font"
+        private const val ESTIMATED_FONT_BYTES = 256L * 1024L
 
         /** The file AOSP's fonts.xml names for "monospace". */
         private const val SYSTEM_MONO = "/system/fonts/DroidSansMono.ttf"

@@ -159,4 +159,8 @@
     <string name="diagnostics_profiler_active">正在捕获（剩余 %1）</string>
     <string name="diagnostics_profiler_none">暂无样本</string>
     <string name="diagnostics_profiler_stale">捕获后已编辑；已丢弃行链接</string>
+    <string name="diagnostics_memory_summary">精确 %1$d KB · 估算 %2$d KB · 上限 %3$d KB (余量 %4$d KB)</string>
+    <string name="diagnostics_memory_activity">峰值 %1$d KB · 已回收 %2$d KB (%3$d) · 已限流 %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">内存预算</string>
 </resources>

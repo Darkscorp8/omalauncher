@@ -1,8 +1,13 @@
 package dev.omalauncher.widgets.runtime
 
 import dev.omalauncher.apps.IconBudget
+import dev.omalauncher.system.AccountingAccuracy
 import dev.omalauncher.system.Admission
 import dev.omalauncher.system.AdmissionRefused
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.system.WorkPriority
 import dev.omalauncher.system.traced
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +45,7 @@ internal class DecodedImages<T : Any>(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val admission: Admission =
         Admission(name = "image-decodes", slots = 2, reserved = 1, maxDeferred = 16, agingNanos = AGING_NANOS),
+    private val memoryBudget: MemoryBudget? = null,
 ) {
     private val lock = Any()
     private val entries = HashMap<String, Cached<T>>()
@@ -52,6 +58,31 @@ internal class DecodedImages<T : Any>(
     private var hits = 0L
     private var refused = 0L
     private var peakBytes = 0L
+
+    init {
+        memoryBudget?.registerPool(
+            object : MemoryPool {
+                override val id = "widget-images"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.EXACT
+                override val stage = ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED
+
+                override fun bytes(): Long = synchronized(lock) { budget.total }
+
+                override fun entries(): Int = synchronized(lock) { entries.size }
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long =
+                    synchronized(lock) {
+                        val before = budget.total
+                        trim(if (aggressive) 0L else targetBytes)
+                        (before - budget.total).coerceAtLeast(0L)
+                    }
+            },
+        )
+    }
 
     suspend fun load(
         key: String,
@@ -127,6 +158,19 @@ internal class DecodedImages<T : Any>(
         make: suspend () -> Decoded<T>?,
     ): Deferred<Cached<T>> =
         scope.async {
+            val reservation =
+                if (memoryBudget != null && priority != WorkPriority.INTERACTIVE) {
+                    memoryBudget.tryReserve("widget-images", 0L, priority, optional = true)
+                        ?: run {
+                            synchronized(lock) {
+                                pending.remove(key)
+                                refused++
+                            }
+                            throw AdmissionRefused("widget-images")
+                        }
+                } else {
+                    null
+                }
             val cached =
                 try {
                     admission.run(priority) { traced("image.decode") { make() } }.let { Cached(it?.value, it?.bytes ?: 0L) }
@@ -136,6 +180,8 @@ internal class DecodedImages<T : Any>(
                         if (failure is AdmissionRefused) refused++
                     }
                     throw failure
+                } finally {
+                    reservation?.close()
                 }
             synchronized(lock) {
                 pending.remove(key)

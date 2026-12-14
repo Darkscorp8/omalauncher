@@ -162,4 +162,8 @@
     <string name="diagnostics_profiler_active">захоплення (залишилось %1)</string>
     <string name="diagnostics_profiler_none">ще немає зразків</string>
     <string name="diagnostics_profiler_stale">змінено після захоплення; посилання на рядок відкинуто</string>
+    <string name="diagnostics_memory_summary">точно %1$d КБ · оцінка %2$d КБ · ліміт %3$d КБ (резерв %4$d КБ)</string>
+    <string name="diagnostics_memory_activity">пік %1$d КБ · звільнено %2$d КБ (%3$d) · обмежено %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d КБ (%5$d)</string>
+    <string name="diagnostics_section_memory">бюджет пам\'яті</string>
 </resources>

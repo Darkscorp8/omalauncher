@@ -168,4 +168,8 @@
     <string name="diagnostics_profiler_active">erfassung läuft (noch %1)</string>
     <string name="diagnostics_profiler_none">noch keine messwerte</string>
     <string name="diagnostics_profiler_stale">seit erfassung bearbeitet; zeilenlink verworfen</string>
+    <string name="diagnostics_memory_summary">exakt %1$d KB · geschätzt %2$d KB · limit %3$d KB (reserve %4$d KB)</string>
+    <string name="diagnostics_memory_activity">spitze %1$d KB · freigegeben %2$d KB (%3$d) · gedrosselt %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">speicherbudget</string>
 </resources>

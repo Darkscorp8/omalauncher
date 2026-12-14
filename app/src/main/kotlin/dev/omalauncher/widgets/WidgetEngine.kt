@@ -55,6 +55,10 @@ import dev.omalauncher.widgets.lang.ResolvedModule
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.phoneLanguage
 import dev.omalauncher.widgets.market.Shared
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.widgets.runtime.DecodedImages
 import dev.omalauncher.system.WidgetDiagnosticsSnapshot
 import dev.omalauncher.system.WidgetWorkEntry
@@ -125,7 +129,7 @@ class WidgetEngine(
 
     private val limits by lazy { BuildLimits.of(context) }
 
-    private val decoded = DecodedImages<WidgetImage.Raster>()
+    private val decoded = DecodedImages<WidgetImage.Raster>(memoryBudget = runtime.memory)
 
     /** What `owl-check` reads: per file, the SHA-256 the launcher last compiled, the result and the preview. */
     private val checkDir get() = File(dir, ".check")
@@ -1142,6 +1146,47 @@ class WidgetEngine(
     private var inboxObserver: FileObserver? = null
 
     fun start() {
+        runtime.memory.registerPool(
+            object : MemoryPool {
+                override val id = "live-widgets"
+                override val role = PoolRole.LIVE
+                override val accuracy = AccountingAccuracy.ESTIMATED
+                override val stage = ReclaimStage.NONE
+
+                override fun bytes(): Long = instances.size * ESTIMATED_INSTANCE_BYTES
+
+                override fun entries(): Int = instances.size
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long = 0L
+            },
+        )
+        runtime.memory.registerPool(
+            object : MemoryPool {
+                override val id = "obsolete-previews"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.EXACT
+                override val stage = ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED
+
+                override fun bytes(): Long = obsoletePreviewFiles().sumOf { it.length() }
+
+                override fun entries(): Int = obsoletePreviewFiles().size
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long {
+                    var freed = 0L
+                    for (file in obsoletePreviewFiles()) {
+                        val size = file.length()
+                        if (file.delete()) freed += size
+                    }
+                    return freed
+                }
+            },
+        )
         scope.launch {
             withContext(Dispatchers.IO) {
                 transactions.recover().problems.forEach { Log.w("widgets", it) }
@@ -1239,11 +1284,13 @@ class WidgetEngine(
                     }
 
                     override fun onTrimMemory(level: Int) {
-                        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) decoded.trimMemory()
+                        runtime.memory.onTrimMemory(level)
                     }
 
                     @Deprecated("Deprecated in Java")
-                    override fun onLowMemory() = decoded.trimMemory()
+                    override fun onLowMemory() {
+                        runtime.memory.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+                    }
                 },
             )
             changes.trySend(false)
@@ -1262,6 +1309,16 @@ class WidgetEngine(
                 if (outcome.renames.isNotEmpty() || outcome.orphaned.isNotEmpty()) home.changed()
             }
         }
+    }
+
+    private fun obsoletePreviewFiles(): List<File> {
+        if (!previewDir.isDirectory) return emptyList()
+        val live = specs.mapTo(HashSet()) { it.file.name }
+        return previewDir.listFiles { f ->
+            if (!f.isFile || !f.name.endsWith(".png")) return@listFiles false
+            val base = f.name.removeSuffix(".screen.png").removeSuffix(".png")
+            base !in live && base !in previewing && base !in queued
+        }?.toList().orEmpty()
     }
 
     private fun widgetFiles() = dir.listFiles { f -> isWidgetFile(f) }.orEmpty().sortedBy { it.name }
@@ -2099,6 +2156,8 @@ class WidgetEngine(
             prints its JSON answer (`omalauncher-sync --help` lists them: its widgets, a widget's file or values, its
             theme…); `--device=<name>` picks one when there are several.
             """.trimIndent() + "\n"
+
+        private const val ESTIMATED_INSTANCE_BYTES = 128L * 1024L
 
         internal fun agentGuide(limits: BuildLimits) = AGENT_GUIDE + limits.guide
 

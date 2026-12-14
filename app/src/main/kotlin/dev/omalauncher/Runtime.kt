@@ -136,6 +136,7 @@ import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.storage.PhoneSide
 import dev.omalauncher.storage.Transfer
 import dev.omalauncher.storage.TransferJournal
+import dev.omalauncher.system.MemoryBudget
 import dev.omalauncher.system.ResourceLedger
 import dev.omalauncher.ui.InMemoryDrafts
 import dev.omalauncher.ui.UiSnapshotStore
@@ -161,14 +162,21 @@ class Runtime(
             }
         }
     val resources = ResourceLedger()
+    val memory = MemoryBudget().also {
+        dev.omalauncher.widgets.render.FrostCache.register(it)
+        dev.omalauncher.ui.terminal.GlyphAtlas.register(it)
+    }
     val terminals = TerminalTiles(this)
     val terminalFont = TerminalFont(proot, style)
-    val launcherFont = LauncherFont(proot, style, context.resources).also { it.restore() }
+    val launcherFont = LauncherFont(proot, style, context.resources).also {
+        it.restore()
+        it.register(memory)
+    }
     val gestures = Gestures(context, style) { capabilities }
     val linuxApps = LinuxAppCatalog(context, proot)
     val iconPacks = IconPacks(context)
     val iconOverrides = IconOverrides(context, iconPacks)
-    val androidApps = AndroidAppCatalog(context, iconOverrides, iconPacks)
+    val androidApps = AndroidAppCatalog(context, iconOverrides, iconPacks).also { it.register(memory) }
     val usage = AppUsage(context)
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
     val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))

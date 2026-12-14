@@ -40,6 +40,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.iconMask
 import kotlinx.coroutines.CancellationException
@@ -913,6 +918,30 @@ class AndroidAppCatalog(
                 .orEmpty()
                 .firstOrNull { it.id == shortcut.ref.id }
         }.getOrNull()
+
+    fun register(budget: MemoryBudget) {
+        budget.registerPool(
+            object : MemoryPool {
+                override val id = "app-icons"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.EXACT
+                override val stage = ReclaimStage.STAGE_2_COLD_ARTIFACTS
+
+                override fun bytes(): Long = iconBudget.total
+
+                override fun entries(): Int = icons.size
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long {
+                    val before = iconBudget.total
+                    trimIcons(if (aggressive) 0L else targetBytes)
+                    return (before - iconBudget.total).coerceAtLeast(0L)
+                }
+            },
+        )
+    }
 
     fun trimIcons(limit: Long) {
         val keep = iconsFirst() + shortcuts.mapTo(HashSet()) { it.key }

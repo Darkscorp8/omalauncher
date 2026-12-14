@@ -179,4 +179,8 @@
     <string name="diagnostics_profiler_active">جارٍ الالتقاط (متبقي %1 ث)</string>
     <string name="diagnostics_profiler_none">لا توجد عينات بعد</string>
     <string name="diagnostics_profiler_stale">تم التعديل بعد الالتقاط؛ تم تجاهل رابط السطر</string>
+    <string name="diagnostics_memory_summary">دقيق %1$d KB · مقدر %2$d KB · الحد %3$d KB (الاحتياطي %4$d KB)</string>
+    <string name="diagnostics_memory_activity">الذروة %1$d KB · المسترد %2$d KB (%3$d) · المقيد %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">ميزانية الذاكرة</string>
 </resources>

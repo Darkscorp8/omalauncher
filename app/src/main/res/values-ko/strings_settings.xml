@@ -175,4 +175,8 @@
     <string name="diagnostics_profiler_active">캡처 중 (%1 남음)</string>
     <string name="diagnostics_profiler_none">아직 샘플 없음</string>
     <string name="diagnostics_profiler_stale">캡처 이후 편집됨; 줄 링크 폐기됨</string>
+    <string name="diagnostics_memory_summary">정확 %1$d KB · 추정 %2$d KB · 한도 %3$d KB (여유 %4$d KB)</string>
+    <string name="diagnostics_memory_activity">최고 %1$d KB · 회수 %2$d KB (%3$d) · 제한 %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">메모리 예산</string>
 </resources>

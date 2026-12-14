@@ -158,6 +158,43 @@ fun DiagnosticsScreen(
                         style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                     )
                 }
+                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_section_memory), style = Mono.copy(fontSize = TextSize.Item))
+                    val mem = delta.memory
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_memory_summary,
+                            mem.exactBytes / BYTES_PER_KB,
+                            mem.estimatedBytes / BYTES_PER_KB,
+                            mem.totalLimitBytes / BYTES_PER_KB,
+                            mem.headroomBytes / BYTES_PER_KB,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_memory_activity,
+                            mem.peakBytes / BYTES_PER_KB,
+                            mem.reclaimedBytes / BYTES_PER_KB,
+                            mem.reclaimCount,
+                            mem.throttledAllocations,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    for (pool in mem.pools) {
+                        BasicText(
+                            stringResource(
+                                R.string.diagnostics_memory_pool_row,
+                                pool.id,
+                                pool.role.name.lowercase(),
+                                pool.accuracy.name.lowercase(),
+                                pool.bytes / BYTES_PER_KB,
+                                pool.entries,
+                            ),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                    }
+                }
             }
 
             if (scope == DiagnosticsScope.ALL || scope == DiagnosticsScope.WIDGETS) {
@@ -390,4 +427,5 @@ private fun formatProfilerRow(
 
 private const val NANOS_PER_MS = 1_000_000L
 private const val MS_PER_SEC = 1_000L
+private const val BYTES_PER_KB = 1_024L
 private const val MAX_PROFILER_ROWS = 10

@@ -176,4 +176,8 @@
     <string name="diagnostics_profiler_active">capturing (%1 left)</string>
     <string name="diagnostics_profiler_none">no samples yet</string>
     <string name="diagnostics_profiler_stale">edited since capture; line link discarded</string>
+    <string name="diagnostics_memory_summary">exact %1$d KB · est %2$d KB · limit %3$d KB (headroom %4$d KB)</string>
+    <string name="diagnostics_memory_activity">peak %1$d KB · reclaimed %2$d KB (%3$d) · throttled %4$d</string>
+    <string name="diagnostics_memory_pool_row">%1$s · %2$s · %3$s · %4$d KB (%5$d)</string>
+    <string name="diagnostics_section_memory">memory budget</string>
 </resources>

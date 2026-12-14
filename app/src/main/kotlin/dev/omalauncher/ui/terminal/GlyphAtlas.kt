@@ -9,6 +9,11 @@ import android.graphics.Shader
 import androidx.annotation.MainThread
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 
 @MainThread
 internal class GlyphAtlas private constructor(
@@ -47,7 +52,9 @@ internal class GlyphAtlas private constructor(
 
     fun leave(moved: () -> Unit) {
         users -= moved
-        if (users.isEmpty() && shared[key] === this) shared.remove(key)
+        synchronized(shared) {
+            if (users.isEmpty() && shared[key] === this) shared.remove(key)
+        }
     }
 
     private fun moved() {
@@ -156,7 +163,40 @@ internal class GlyphAtlas private constructor(
             cellWidth: Int,
             cellHeight: Int,
             moved: () -> Unit,
-        ): GlyphAtlas = shared.getOrPut(key) { GlyphAtlas(key, cellWidth, cellHeight) }.also { it.users += moved }
+        ): GlyphAtlas =
+            synchronized(shared) {
+                shared.getOrPut(key) { GlyphAtlas(key, cellWidth, cellHeight) }.also { it.users += moved }
+            }
+
+        fun register(budget: MemoryBudget) {
+            budget.registerPool(
+                object : MemoryPool {
+                    override val id = "glyph-atlases"
+                    override val role = PoolRole.LIVE
+                    override val accuracy = AccountingAccuracy.EXACT
+                    override val stage = ReclaimStage.NONE
+
+                    override fun bytes(): Long = totalBytes()
+
+                    override fun entries(): Int = synchronized(shared) { shared.size }
+
+                    override fun reclaim(
+                        targetBytes: Long,
+                        aggressive: Boolean,
+                    ): Long = 0L
+                },
+            )
+        }
+
+        fun totalBytes(): Long =
+            synchronized(shared) {
+                var sum = 0L
+                for (atlas in shared.values) {
+                    val bmp = atlas.bitmap
+                    sum += bmp.width.toLong() * bmp.height.toLong() * 4L
+                }
+                sum
+            }
 
         const val COLORED = 1 shl 28
         private const val START = 512
