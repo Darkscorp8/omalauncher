@@ -247,4 +247,9 @@
     <string name="style_animation_radius">radius sudut animasi</string>
     <string name="style_animation_dim">redup beranda</string>
     <string name="style_animation_foreign_note">Menutup aplikasi lain memakai animasi bawaan Android.</string>
+    <string name="search_source_actions">tindakan cepat</string>
+    <string name="gestures_app_action">tindakan: %1</string>
+    <string name="gestures_pick_action">tindakan aplikasi…</string>
+    <string name="gestures_action_unavailable">tidak tersedia: %1</string>
+    <string name="gestures_reselect_action">pilih ulang</string>
 </resources>

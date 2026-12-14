@@ -140,4 +140,17 @@
     <string name="home_stack_pick_title">thêm vào chồng</string>
     <string name="home_stack_pick_android">tiện ích Android…</string>
     <string name="home_stack_pick_empty">không có ô nào khác trên màn hình chính</string>
+    <string name="process_text_title">Văn bản đã chọn</string>
+    <string name="process_text_readonly">chỉ đọc</string>
+    <string name="process_text_copy">sao chép</string>
+    <string name="process_text_replace">thay thế</string>
+    <string name="process_text_empty">chưa chọn văn bản</string>
+    <string name="process_text_confirm_title">gửi tới %1</string>
+    <string name="process_text_send">gửi</string>
+    <string name="process_text_cancel">hủy</string>
+    <string name="process_text_no_linux">hãy cài Linux trước</string>
+    <string name="process_text_copied">đã sao chép</string>
+    <string name="process_text_done">đã gửi tới %1</string>
+    <string name="process_text_failed">không thể chạy %1</string>
+    <string name="shortcut_pin_folder">ghim vào thư mục</string>
 </resources>

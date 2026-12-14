@@ -118,6 +118,7 @@ import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
 import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.recovery.Recovery
+import dev.omalauncher.search.AppActionsSearchSource
 import dev.omalauncher.search.CalculatorSearchSource
 import dev.omalauncher.search.ContactsSearchSource
 import dev.omalauncher.search.FileSearchIndex
@@ -193,10 +194,21 @@ class Runtime(
 
     val savedScenarios = SavedScenarios(File(context.filesDir, SavedScenarios.FILE_NAME))
 
+    val selectedTextActions = dev.omalauncher.actions.SelectedTextStore(File(context.filesDir, dev.omalauncher.actions.SelectedTextStore.FILE_NAME))
+
+    val boundAppActions = dev.omalauncher.actions.BoundAppActions(File(context.filesDir, dev.omalauncher.actions.BoundAppActions.FILE_NAME))
+
     val searchEngine by lazy {
         SearchEngine(
             context,
             listOf(
+                AppActionsSearchSource(
+                    apps = { androidApps.apps },
+                    isPaused = androidApps::paused,
+                    canListShortcuts = { androidApps.listsShortcuts },
+                    loadOffered = androidApps::offered,
+                    openShortcut = { s -> androidApps.openIfAvailable(s.ref, androidApps.apps.firstOrNull { it.user == s.user }?.profile) },
+                ),
                 CalculatorSearchSource(context),
                 WindowSearchSource(wm),
                 SettingsSearchSource(SystemPanels(context)),
@@ -313,6 +325,7 @@ class Runtime(
         private set
 
     private var linux by mutableStateOf(false)
+    val isLinuxInstalled: Boolean get() = linux
 
     val linuxRunning get() = linux
 
@@ -802,6 +815,36 @@ class Runtime(
         shortcut.component?.let { c -> androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile) }
         shortcut.androidShortcut?.let { androidApps.open(it, shortcut.profile) }
         shortcut.owl?.let(::openOwlApp)
+    }
+
+    fun runBoundAppAction(opaqueId: String): Boolean {
+        val bound = boundAppActions.get(opaqueId) ?: return false
+        return androidApps.openIfAvailable(dev.omalauncher.apps.ShortcutRef(bound.packageName, bound.shortcutId), bound.profile)
+    }
+
+    fun isBoundAppActionAvailable(opaqueId: String): Boolean {
+        val bound = boundAppActions.get(opaqueId) ?: return false
+        return androidApps.isShortcutAvailable(dev.omalauncher.apps.ShortcutRef(bound.packageName, bound.shortcutId), bound.profile)
+    }
+
+    fun appendSelectedTextToFile(
+        path: String,
+        text: String,
+    ): Boolean {
+        val target =
+            if (path.startsWith("/")) {
+                if (linux) proot.guestFile(path) else null
+            } else {
+                File(context.filesDir, path)
+            } ?: return false
+        val root = if (path.startsWith("/")) proot.guestFile("/") else context.filesDir
+        if (root != null && !target.canonicalPath.startsWith(root.canonicalPath + File.separator)) return false
+        return runCatching {
+            val existing = if (target.isFile) target.readText() else ""
+            val updated = if (existing.isEmpty()) text else if (existing.endsWith("\n")) "$existing$text" else "$existing\n$text"
+            dev.omalauncher.storage.AtomicFiles.write(target, updated.toByteArray())
+            true
+        }.getOrDefault(false)
     }
 
     fun launch(app: LinuxApp) {

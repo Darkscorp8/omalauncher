@@ -99,6 +99,7 @@ internal class LauncherActions(
             action is GestureAction.Device -> ({ if (!ScreenLock.perform(action.action.globalAction)) onServiceOff() })
             action is GestureAction.Panel -> runtime.panelOf(action.file)?.let { file -> ({ state.openPull(file) }) }
             action is GestureAction.QuickView -> ({ runtime.widgets.previewFromGesture(action.file) })
+            action is GestureAction.AppAction -> ({ runtime.runBoundAppAction(action.opaqueId) })
             else -> null
         }
 }

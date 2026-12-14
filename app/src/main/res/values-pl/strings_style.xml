@@ -290,4 +290,9 @@
     <string name="style_animation_radius">zaokrąglenie rogów animacji</string>
     <string name="style_animation_dim">przyciemnienie ekranu głównego</string>
     <string name="style_animation_foreign_note">Zamykanie innej aplikacji używa własnej animacji Androida.</string>
+    <string name="search_source_actions">szybkie akcje</string>
+    <string name="gestures_app_action">akcja: %1</string>
+    <string name="gestures_pick_action">akcja aplikacji…</string>
+    <string name="gestures_action_unavailable">niedostępne: %1</string>
+    <string name="gestures_reselect_action">wybierz ponownie</string>
 </resources>

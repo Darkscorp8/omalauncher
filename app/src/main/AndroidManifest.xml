@@ -150,6 +150,22 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Omalauncher.Dialog" />
 
+        <activity
+            android:name=".ProcessTextActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/process_text_title"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Omalauncher.Dialog">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity-alias
             android:name=".ShareToLinux"
             android:enabled="false"

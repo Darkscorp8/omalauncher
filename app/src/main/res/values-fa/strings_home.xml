@@ -142,4 +142,17 @@
     <string name="home_stack_pick_title">افزودن به دسته</string>
     <string name="home_stack_pick_android">ابزارک Android…</string>
     <string name="home_stack_pick_empty">کاشی دیگری در صفحه اصلی نیست</string>
+    <string name="process_text_title">متن انتخاب‌شده</string>
+    <string name="process_text_readonly">فقط خواندنی</string>
+    <string name="process_text_copy">کپی</string>
+    <string name="process_text_replace">جایگزینی</string>
+    <string name="process_text_empty">متنی انتخاب نشده</string>
+    <string name="process_text_confirm_title">ارسال به %1؟</string>
+    <string name="process_text_send">ارسال</string>
+    <string name="process_text_cancel">لغو</string>
+    <string name="process_text_no_linux">ابتدا لینوکس را نصب کنید</string>
+    <string name="process_text_copied">کپی شد</string>
+    <string name="process_text_done">به %1 ارسال شد</string>
+    <string name="process_text_failed">اجرای %1 ممکن نشد</string>
+    <string name="shortcut_pin_folder">سنجاق به پوشه</string>
 </resources>

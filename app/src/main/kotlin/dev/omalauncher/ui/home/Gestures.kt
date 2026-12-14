@@ -138,6 +138,14 @@ internal fun gestureText(
     action: GestureAction,
     offered: Boolean,
     nameOf: (String) -> String?,
+): String = gestureText(context, action, offered, nameOf) { null }
+
+internal fun gestureText(
+    context: Context,
+    action: GestureAction,
+    offered: Boolean,
+    nameOf: (String) -> String?,
+    nameOfAction: (String) -> String?,
 ): String {
     val text =
         when (action) {
@@ -151,14 +159,23 @@ internal fun gestureText(
             is GestureAction.Device -> context.getString(systemActionLabel(action.action))
             is GestureAction.Panel -> nameOf(action.file) ?: action.file.removeSuffix(".owl")
             is GestureAction.QuickView -> context.getString(R.string.gestures_quick_view, nameOf(action.file) ?: action.file.removeSuffix(".owl"))
+            is GestureAction.AppAction -> nameOfAction(action.opaqueId) ?: context.getString(R.string.gestures_action_unavailable, action.opaqueId)
         }
     return if (action.needsService && !offered) context.getString(R.string.gestures_not_in_build, text) else text
 }
 
 internal fun Runtime.gestureLabel(choice: String) =
-    gestureText(gestures.context, GestureAction.of(choice), gestures.systemActionsOffered) { file ->
-        widgets.specs.firstOrNull { it.file.name == file }?.let(::panelName)
-    }
+    gestureText(
+        gestures.context,
+        GestureAction.of(choice),
+        gestures.systemActionsOffered,
+        nameOf = { file -> widgets.specs.firstOrNull { it.file.name == file }?.let(::panelName) },
+        nameOfAction = { id ->
+            boundAppActions.get(id)?.takeIf { isBoundAppActionAvailable(id) }?.label?.let {
+                gestures.context.getString(R.string.gestures_app_action, it)
+            }
+        },
+    )
 
 internal fun Runtime.panelName(spec: WidgetSpec) =
     if (spec.file.name == WidgetEngine.DRAWER && spec.name == widgets.specs.firstOrNull { it.file.name == WidgetEngine.STOCK_DRAWER }?.name) {
@@ -307,12 +324,31 @@ fun GesturesScreen(
 ) {
     val gestures = runtime.gestures
     val choices = gestureChoices(runtime)
+    var pickingForSlot by remember { mutableStateOf<GestureSlot?>(null) }
+    var rebindId by remember { mutableStateOf<String?>(null) }
     val service = gestures.systemActionsOffered && GestureSlot.entries.any { GestureAction.of(gestures[it]).needsService }
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
         for ((index, slot) in GestureSlot.entries.withIndex()) {
             if (index > 0) Spacer(Modifier.height(8.dp))
-            GestureRow(stringResource(slot.label), choices, gestures[slot]) { gestures[slot] = it }
-            EditPanel(runtime, gestures[slot], onAgent, onShare)
+            val current = gestures[slot]
+            GestureRow(stringResource(slot.label), choices, current) { picked ->
+                if (picked == PICK_ACTION_VALUE) {
+                    rebindId = null
+                    pickingForSlot = slot
+                } else {
+                    gestures[slot] = picked
+                }
+            }
+            val parsed = GestureAction.of(current)
+            if (parsed is GestureAction.AppAction && !runtime.isBoundAppActionAvailable(parsed.opaqueId)) {
+                Row(Modifier.padding(start = 6.dp, top = 2.dp)) {
+                    PanelAction(stringResource(R.string.gestures_reselect_action)) {
+                        rebindId = parsed.opaqueId
+                        pickingForSlot = slot
+                    }
+                }
+            }
+            EditPanel(runtime, current, onAgent, onShare)
         }
         if (service) ServiceRow(gestures.context)
         Spacer(Modifier.height(8.dp))
@@ -322,6 +358,62 @@ fun GesturesScreen(
             Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )
+    }
+    val slot = pickingForSlot
+    if (slot != null) {
+        AppActionPickerDialog(
+            runtime = runtime,
+            onDismiss = { pickingForSlot = null },
+            onPick = { app, shortcut ->
+                val bound =
+                    rebindId?.let { id ->
+                        runtime.boundAppActions.rebind(id, app.profile, shortcut.ref.packageName, shortcut.ref.id, "${app.label}: ${shortcut.label}")
+                    } ?: runtime.boundAppActions.bind(app.profile, shortcut.ref.packageName, shortcut.ref.id, "${app.label}: ${shortcut.label}")
+                gestures[slot] = GestureAction.ACTION + bound.id
+                pickingForSlot = null
+            },
+        )
+    }
+}
+
+private const val PICK_ACTION_VALUE = "__pick_action__"
+
+@Composable
+private fun AppActionPickerDialog(
+    runtime: Runtime,
+    onDismiss: () -> Unit,
+    onPick: (dev.omalauncher.apps.AndroidApp, dev.omalauncher.apps.OfferedShortcut) -> Unit,
+) {
+    var selectedApp by remember { mutableStateOf<dev.omalauncher.apps.AndroidApp?>(null) }
+    val apps = remember { runtime.androidApps.apps.filterNot { runtime.androidApps.paused(it.profile) } }
+    OverlayPanel(stringResource(R.string.gestures_pick_action), { if (selectedApp != null) selectedApp = null else onDismiss() }, contentWidth = ReadingWidth) {
+        val currentApp = selectedApp
+        if (currentApp == null) {
+            for (app in apps) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { selectedApp = app }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(app.spoken, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                }
+            }
+        } else {
+            val (_, offered) = offeredShortcuts(currentApp.key) { shortcutMenu(runtime, currentApp, page = { 0 }) }
+            for (s in offered.orEmpty()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(currentApp, s) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(s.label, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                }
+            }
+        }
     }
 }
 
@@ -348,6 +440,12 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
         for (spec in runtime.widgets.specs) {
             if (runtime.widgets.offersQuickView(spec)) add(GestureChoice(GestureAction.QUICK + spec.file.name, stringResource(R.string.gestures_quick_view, runtime.panelName(spec))))
         }
+        for (bound in runtime.boundAppActions.list()) {
+            if (runtime.isBoundAppActionAvailable(bound.id)) {
+                add(GestureChoice(GestureAction.ACTION + bound.id, stringResource(R.string.gestures_app_action, bound.label)))
+            }
+        }
+        add(GestureChoice(PICK_ACTION_VALUE, stringResource(R.string.gestures_pick_action)))
     }
 }
 

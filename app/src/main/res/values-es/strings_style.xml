@@ -251,4 +251,9 @@
     <string name="style_animation_radius">radio de esquina de animación</string>
     <string name="style_animation_dim">atenuación del inicio</string>
     <string name="style_animation_foreign_note">Cerrar otra app usa la animación propia de Android.</string>
+    <string name="search_source_actions">acciones rápidas</string>
+    <string name="gestures_app_action">acción: %1</string>
+    <string name="gestures_pick_action">acción de aplicación…</string>
+    <string name="gestures_action_unavailable">no disponible: %1</string>
+    <string name="gestures_reselect_action">volver a elegir</string>
 </resources>

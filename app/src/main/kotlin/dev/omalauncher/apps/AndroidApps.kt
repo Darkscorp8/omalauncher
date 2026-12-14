@@ -22,6 +22,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
@@ -164,6 +165,69 @@ fun <T> offeredOrder(
 /** As stock launchers show. */
 const val MAX_OFFERED = 4
 
+data class OfferedCacheKey(
+    val profile: Long?,
+    val packageName: String,
+    val activityClass: String = "",
+)
+
+class OfferedShortcutCache<T>(
+    private val ttlMs: Long = DEFAULT_TTL_MS,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+) {
+    private data class Entry<T>(
+        val items: List<T>,
+        val loadedAtMs: Long,
+    )
+
+    private val lock = Any()
+    private val entries = HashMap<OfferedCacheKey, Entry<T>>()
+
+    fun get(key: OfferedCacheKey): List<T>? =
+        synchronized(lock) {
+            val entry = entries[key] ?: return@synchronized null
+            if (clock() - entry.loadedAtMs >= ttlMs) {
+                entries.remove(key)
+                return@synchronized null
+            }
+            entry.items
+        }
+
+    fun put(
+        key: OfferedCacheKey,
+        items: List<T>,
+    ) {
+        synchronized(lock) {
+            entries[key] = Entry(items, clock())
+        }
+    }
+
+    fun invalidatePackage(
+        profile: Long?,
+        packageName: String,
+    ) {
+        synchronized(lock) {
+            entries.keys.removeAll { it.profile == profile && it.packageName == packageName }
+        }
+    }
+
+    fun invalidateProfile(profile: Long?) {
+        synchronized(lock) {
+            entries.keys.removeAll { it.profile == profile }
+        }
+    }
+
+    fun invalidateAll() {
+        synchronized(lock) {
+            entries.clear()
+        }
+    }
+
+    companion object {
+        const val DEFAULT_TTL_MS = 30_000L
+    }
+}
+
 /** Android sets an app's pinned shortcuts all at once, and drops any left out. */
 fun pinnedIds(
     pinned: List<String>,
@@ -272,6 +336,8 @@ class AndroidAppCatalog(
 
     private val iconsAsked = HashSet<String>()
 
+    private val offeredCache = OfferedShortcutCache<OfferedShortcut>()
+
     fun start() {
         started = true
         launcherApps.registerCallback(
@@ -292,6 +358,7 @@ class AndroidAppCatalog(
                     shortcuts: List<ShortcutInfo>,
                     user: UserHandle,
                 ) {
+                    offeredCache.invalidatePackage(serialOf(user), packageName)
                     if (shortcuts.any { it.isPinned } || this@AndroidAppCatalog.shortcuts.any { it.ref.packageName == packageName && it.user == user }) reloadShortcuts(packageName, user)
                 }
             },
@@ -331,6 +398,7 @@ class AndroidAppCatalog(
         packageName: String,
         user: UserHandle,
     ) {
+        offeredCache.invalidatePackage(serialOf(user), packageName)
         pendingPackages += PackageUser(packageName, user)
         settling?.cancel()
         settling = scope.launch {
@@ -509,6 +577,8 @@ class AndroidAppCatalog(
     @WorkerThread
     fun offered(app: AndroidApp): List<OfferedShortcut> {
         if (!listsShortcuts || paused(app.profile)) return emptyList()
+        val cacheKey = OfferedCacheKey(app.profile, app.component.packageName, app.component.className)
+        offeredCache.get(cacheKey)?.let { return it }
         val query =
             ShortcutQuery()
                 .setPackage(app.component.packageName)
@@ -521,13 +591,43 @@ class AndroidAppCatalog(
                 .orEmpty()
                 .filter { it.isEnabled }
         val density = context.resources.displayMetrics.densityDpi
-        return offeredOrder(infos, { it.isDynamic }, { it.rank }).map { info ->
-            val icon =
-                runCatching { launcherApps.getShortcutIconDrawable(info, density)?.let { render(it, app.profile, app.clone) } }
-                    .onFailure { Log.w(TAG, "cannot load the icon of ${info.id}", it) }
-                    .getOrNull()
-            OfferedShortcut(shortcutLabel(info), ShortcutRef(info.`package`, info.id), app.user, icon?.first, icon?.second)
-        }
+        val result =
+            offeredOrder(infos, { it.isDynamic }, { it.rank }).map { info ->
+                val icon =
+                    runCatching { launcherApps.getShortcutIconDrawable(info, density)?.let { render(it, app.profile, app.clone) } }
+                        .onFailure { Log.w(TAG, "cannot load the icon of ${info.id}", it) }
+                        .getOrNull()
+                OfferedShortcut(shortcutLabel(info), ShortcutRef(info.`package`, info.id), app.user, icon?.first, icon?.second)
+            }
+        offeredCache.put(cacheKey, result)
+        return result
+    }
+
+    fun isShortcutAvailable(
+        ref: ShortcutRef,
+        profile: Long?,
+    ): Boolean {
+        if (!listsShortcuts || !canListShortcuts() || paused(profile)) return false
+        val user = userOf(profile) ?: return false
+        if (userManager.isQuietModeEnabled(user)) return false
+        val query =
+            ShortcutQuery()
+                .setPackage(ref.packageName)
+                .setShortcutIds(listOf(ref.id))
+                .setQueryFlags(ShortcutQuery.FLAG_MATCH_MANIFEST or ShortcutQuery.FLAG_MATCH_DYNAMIC or ShortcutQuery.FLAG_MATCH_PINNED)
+        val info = runCatching { launcherApps.getShortcuts(query, user) }.getOrNull().orEmpty().firstOrNull { it.id == ref.id }
+        val ok = info != null && info.isEnabled
+        if (!ok) offeredCache.invalidatePackage(profile, ref.packageName)
+        return ok
+    }
+
+    fun openIfAvailable(
+        ref: ShortcutRef,
+        profile: Long?,
+    ): Boolean {
+        if (!isShortcutAvailable(ref, profile)) return false
+        open(ref, profile)
+        return true
     }
 
     fun open(shortcut: OfferedShortcut) = open(shortcut.ref, shortcut.user)
@@ -609,6 +709,7 @@ class AndroidAppCatalog(
     }
 
     private fun reload() {
+        offeredCache.invalidateAll()
         loading?.cancel()
         pendingPackages.clear()
         val gen = ++generation

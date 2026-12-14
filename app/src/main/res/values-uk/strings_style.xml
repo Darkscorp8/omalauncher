@@ -253,4 +253,9 @@
     <string name="style_animation_radius">заокруглення кутів анімації</string>
     <string name="style_animation_dim">затемнення головного екрана</string>
     <string name="style_animation_foreign_note">Закриття інших програм використовує власну анімацію Android.</string>
+    <string name="search_source_actions">швидкі дії</string>
+    <string name="gestures_app_action">дія: %1</string>
+    <string name="gestures_pick_action">дія застосунку…</string>
+    <string name="gestures_action_unavailable">недоступно: %1</string>
+    <string name="gestures_reselect_action">вибрати знову</string>
 </resources>

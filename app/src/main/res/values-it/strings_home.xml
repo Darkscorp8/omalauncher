@@ -116,4 +116,17 @@
     <string name="home_stack_pick_title">aggiungi alla pila</string>
     <string name="home_stack_pick_android">widget Android…</string>
     <string name="home_stack_pick_empty">nessun altro riquadro sulla home</string>
+    <string name="process_text_title">Testo selezionato</string>
+    <string name="process_text_readonly">sola lettura</string>
+    <string name="process_text_copy">copia</string>
+    <string name="process_text_replace">sostituisci</string>
+    <string name="process_text_empty">nessun testo selezionato</string>
+    <string name="process_text_confirm_title">inviare a %1</string>
+    <string name="process_text_send">invia</string>
+    <string name="process_text_cancel">annulla</string>
+    <string name="process_text_no_linux">installa prima Linux</string>
+    <string name="process_text_copied">copiato</string>
+    <string name="process_text_done">inviato a %1</string>
+    <string name="process_text_failed">impossibile eseguire %1</string>
+    <string name="shortcut_pin_folder">aggiungi a cartella</string>
 </resources>

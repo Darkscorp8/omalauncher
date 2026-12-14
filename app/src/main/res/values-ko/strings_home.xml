@@ -140,4 +140,17 @@
     <string name="home_stack_pick_title">스택에 추가</string>
     <string name="home_stack_pick_android">Android 위젯…</string>
     <string name="home_stack_pick_empty">홈에 다른 타일이 없습니다</string>
+    <string name="process_text_title">선택한 텍스트</string>
+    <string name="process_text_readonly">읽기 전용</string>
+    <string name="process_text_copy">복사</string>
+    <string name="process_text_replace">바꾸기</string>
+    <string name="process_text_empty">선택된 텍스트 없음</string>
+    <string name="process_text_confirm_title">%1 보낼까요?</string>
+    <string name="process_text_send">보내기</string>
+    <string name="process_text_cancel">취소</string>
+    <string name="process_text_no_linux">먼저 Linux를 설치하세요</string>
+    <string name="process_text_copied">복사됨</string>
+    <string name="process_text_done">%1 보냄</string>
+    <string name="process_text_failed">%1 실행 실패</string>
+    <string name="shortcut_pin_folder">폴더에 고정</string>
 </resources>

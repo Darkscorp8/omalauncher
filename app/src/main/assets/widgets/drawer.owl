@@ -172,6 +172,8 @@ panel "app drawer" {
   // waits for them, so it opens whole rather than growing.
   state menu = ""
   state menuShortcuts = null
+  state bestActions = null
+  state bestActionsKey = ""
   state tab = "personal"
   // The result picked with the arrow or Tab keys, -1 for the ask row; null follows the ranking.
   state pick = null
@@ -200,11 +202,12 @@ panel "app drawer" {
   // Every profile's apps match while typing, best first; the list runs up from the bar, so the best sits right above it.
   let hits = searching ? rank(d.apps, typed) : []
   let hitRows = chunk(hits, cols).map((cells, r) => {key: "q:" + r, start: r * cols, cells: cells})
-  let extraSections = searching && sr.query == typed ? sr.sections : []
+  let extraSections = searching && sr.query == typed ? sr.sections.filter(s => s.id != "actions") : []
   let extraHits = flatten(extraSections.map(s => s.hits))
   let exactHit = find(extraHits, h => h.exact)
   // Enter opens the best match when it names an app well, as the bar does; an exact non-app hit (calc, URL, exact setting) opens only when no app is a strong match; anything else goes to the agent.
   let opens = len(hits) > 0 && strongMatch(hits[0], typed)
+  let bestAndroid = opens && hits[0].kind == "android" && !hits[0].paused ? hits[0] : null
   let opensExact = !opens && exactHit != null
   // What Enter acts on: a result by its place in hits, or -1 for the ask row.
   let chosen = pick ?? (opens ? 0 : -1)
@@ -217,8 +220,19 @@ panel "app drawer" {
     }
   }
 
-  // Typing starts the pick over, at the best match.
-  on typed { pick = null }
+  // Typing starts the pick over, at the best match, and loads quick actions on demand for the strongest matching app.
+  on typed {
+    pick = null
+    if bestAndroid != null {
+      if bestAndroid.key != bestActionsKey {
+        bestActionsKey = bestAndroid.key
+        bestActions = shortcuts(bestAndroid.key)
+      }
+    } else {
+      bestActionsKey = ""
+      bestActions = null
+    }
+  }
 
   // How much the drawer covers home: near-opaque, as home's widgets showing through make the icons hard to read.
   opacity: 0.97
@@ -406,6 +420,25 @@ panel "app drawer" {
           gap: 0
           for a, i in row.cells { Cell { a: a; picked: row.start + i == chosen } }
           for s in range(0, cols - len(row.cells)) { Spacer { weight: 1 } }
+        }
+      }
+      if bestAndroid != null && bestActions != null && len(bestActions) > 0 {
+        Column {
+          fill: width
+          gap: 2
+          for s in bestActions key s.key {
+            Row {
+              fill: width
+              align: center
+              gap: 10
+              padding: [12, 6]
+              onTap: open(s.key)
+              Image { src: s.icon; size: 22; tint: d.monochrome ? accent : null; label: s.name }
+              Text { text: s.name; color: foreground; weight: 1; maxLines: 1 }
+              Text { text: "[+]"; color: accent; onTap: appAction("pin", s.key) }
+            }
+          }
+          Text { text: bestAndroid.name; color: muted; fontSize: 12; padding: [12, 8, 12, 2] }
         }
       }
       for sec in extraSections key sec.id {

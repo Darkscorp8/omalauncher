@@ -385,9 +385,9 @@ class Style(
         val SEARCH_SOURCES =
             Setting.Picks(
                 "search.sources",
-                listOf("windows", "settings", "calculator", "contacts", "files", "packages", "web"),
+                listOf("actions", "windows", "settings", "calculator", "contacts", "files", "packages", "web"),
                 "Which sources the drawer searches beyond apps. Contacts and files default off and show on home when enabled.",
-                default = listOf("windows", "settings", "calculator"),
+                default = listOf("actions", "windows", "settings", "calculator"),
             )
         val SEARCH_WEB_ENGINE =
             Setting.Text(

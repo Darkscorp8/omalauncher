@@ -118,4 +118,17 @@
     <string name="home_stack_pick_title">добавить в стопку</string>
     <string name="home_stack_pick_android">виджет Android…</string>
     <string name="home_stack_pick_empty">на главном экране нет других плиток</string>
+    <string name="process_text_title">Выбранный текст</string>
+    <string name="process_text_readonly">только чтение</string>
+    <string name="process_text_copy">копировать</string>
+    <string name="process_text_replace">заменить</string>
+    <string name="process_text_empty">текст не выбран</string>
+    <string name="process_text_confirm_title">отправить в %1</string>
+    <string name="process_text_send">отправить</string>
+    <string name="process_text_cancel">отмена</string>
+    <string name="process_text_no_linux">сначала установите Linux</string>
+    <string name="process_text_copied">скопировано</string>
+    <string name="process_text_done">отправлено в %1</string>
+    <string name="process_text_failed">не удалось выполнить %1</string>
+    <string name="shortcut_pin_folder">закрепить в папку</string>
 </resources>

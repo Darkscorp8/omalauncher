@@ -118,4 +118,17 @@
     <string name="home_stack_pick_title">додати до стосу</string>
     <string name="home_stack_pick_android">віджет Android…</string>
     <string name="home_stack_pick_empty">на головному екрані немає інших плиток</string>
+    <string name="process_text_title">Виділений текст</string>
+    <string name="process_text_readonly">лише читання</string>
+    <string name="process_text_copy">копіювати</string>
+    <string name="process_text_replace">замінити</string>
+    <string name="process_text_empty">текст не вибрано</string>
+    <string name="process_text_confirm_title">надіслати до %1</string>
+    <string name="process_text_send">надіслати</string>
+    <string name="process_text_cancel">скасувати</string>
+    <string name="process_text_no_linux">спочатку встановіть Linux</string>
+    <string name="process_text_copied">скопійовано</string>
+    <string name="process_text_done">надіслано до %1</string>
+    <string name="process_text_failed">не вдалося виконати %1</string>
+    <string name="shortcut_pin_folder">закріпити в теку</string>
 </resources>

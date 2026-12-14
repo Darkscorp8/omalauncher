@@ -223,7 +223,11 @@ class Shortcuts(
     fun addAndroidShortcut(
         shortcut: AndroidShortcut,
         page: Int,
-    ) = add(Shortcut(keyOf(shortcut), page, shortcut.label, profile = shortcut.profile, androidShortcut = shortcut.ref))
+        folder: String? = null,
+    ) {
+        val targetPage = folder?.let { f -> folderEntries.firstOrNull { it.key == f }?.page } ?: page
+        add(Shortcut(keyOf(shortcut), targetPage, shortcut.label, folder = folder, profile = shortcut.profile, androidShortcut = shortcut.ref))
+    }
 
     fun addOwl(
         spec: WidgetSpec,

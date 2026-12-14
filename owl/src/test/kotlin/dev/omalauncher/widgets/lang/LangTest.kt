@@ -2844,4 +2844,14 @@ class LangTest {
         assertEquals(2, host.reported.size)
         assertEquals(2, host.retracted.size)
     }
+
+    @Test fun appShortcutRequiresOwl31() {
+        val src = "widget {\n meta { owl: 31 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }"
+        val program = Compiler.compile(src)
+        val host = TestHost(program)
+        val env = Env.root(host)
+        (program.root[0] as WNode.Element).handlers["onTap"]!!.run(env, emptyList())
+        assertEquals(listOf("appShortcut act_123"), host.actions)
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }").contains("needs owl 31"))
+    }
 }

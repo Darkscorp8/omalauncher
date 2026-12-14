@@ -251,4 +251,9 @@
     <string name="style_animation_radius">raggio angoli animazione</string>
     <string name="style_animation_dim">oscuramento home</string>
     <string name="style_animation_foreign_note">La chiusura di un\'altra app usa l\'animazione di Android.</string>
+    <string name="search_source_actions">azioni rapide</string>
+    <string name="gestures_app_action">azione: %1</string>
+    <string name="gestures_pick_action">azione app…</string>
+    <string name="gestures_action_unavailable">non disponibile: %1</string>
+    <string name="gestures_reselect_action">riseleziona</string>
 </resources>

@@ -115,4 +115,17 @@
     <string name="home_stack_pick_title">zum stapel hinzufügen</string>
     <string name="home_stack_pick_android">Android-Widget…</string>
     <string name="home_stack_pick_empty">keine weiteren kacheln auf dem startbildschirm</string>
+    <string name="process_text_title">ausgewählter Text</string>
+    <string name="process_text_readonly">schreibgeschützt</string>
+    <string name="process_text_copy">kopieren</string>
+    <string name="process_text_replace">ersetzen</string>
+    <string name="process_text_empty">kein text ausgewählt</string>
+    <string name="process_text_confirm_title">an %1 senden?</string>
+    <string name="process_text_send">senden</string>
+    <string name="process_text_cancel">abbrechen</string>
+    <string name="process_text_no_linux">installiere zuerst linux</string>
+    <string name="process_text_copied">kopiert</string>
+    <string name="process_text_done">an %1 gesendet</string>
+    <string name="process_text_failed">%1 konnte nicht ausgeführt werden</string>
+    <string name="shortcut_pin_folder">in ordner anheften</string>
 </resources>

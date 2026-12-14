@@ -113,4 +113,17 @@
     <string name="home_stack_pick_title">tambahkan ke tumpukan</string>
     <string name="home_stack_pick_android">widget Android…</string>
     <string name="home_stack_pick_empty">tidak ada ubin lain di beranda</string>
+    <string name="process_text_title">Teks dipilih</string>
+    <string name="process_text_readonly">hanya baca</string>
+    <string name="process_text_copy">salin</string>
+    <string name="process_text_replace">ganti</string>
+    <string name="process_text_empty">tidak ada teks dipilih</string>
+    <string name="process_text_confirm_title">kirim ke %1</string>
+    <string name="process_text_send">kirim</string>
+    <string name="process_text_cancel">batal</string>
+    <string name="process_text_no_linux">pasang Linux dulu</string>
+    <string name="process_text_copied">disalin</string>
+    <string name="process_text_done">dikirim ke %1</string>
+    <string name="process_text_failed">tidak dapat menjalankan %1</string>
+    <string name="shortcut_pin_folder">sematkan ke folder</string>
 </resources>

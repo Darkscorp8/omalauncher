@@ -844,6 +844,7 @@ class WidgetServices(
             "webSearch" -> openWebSearchAction(arg, args.getOrNull(1).textOrNull())
             "ask" -> ask(arg, args.getOrNull(1).textOrNull())
             "appAction" -> args.getOrNull(1).textOrNull()?.let { appAction(arg, it) }
+            "appShortcut" -> if (arg.isNotBlank()) runtime.runBoundAppAction(arg)
             "workApps" -> workApps(arg)
         }
         scope.launch {

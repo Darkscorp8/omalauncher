@@ -146,4 +146,17 @@
     <string name="home_stack_pick_title">dodaj do stosu</string>
     <string name="home_stack_pick_android">widżet Androida…</string>
     <string name="home_stack_pick_empty">brak innych kafelków na ekranie głównym</string>
+    <string name="process_text_title">Zaznaczony tekst</string>
+    <string name="process_text_readonly">tylko do odczytu</string>
+    <string name="process_text_copy">kopiuj</string>
+    <string name="process_text_replace">zastąp</string>
+    <string name="process_text_empty">nie zaznaczono tekstu</string>
+    <string name="process_text_confirm_title">wysłać do %1</string>
+    <string name="process_text_send">wyślij</string>
+    <string name="process_text_cancel">anuluj</string>
+    <string name="process_text_no_linux">najpierw zainstaluj Linuxa</string>
+    <string name="process_text_copied">skopiowano</string>
+    <string name="process_text_done">wysłano do %1</string>
+    <string name="process_text_failed">nie udało się uruchomić %1</string>
+    <string name="shortcut_pin_folder">przypnij do folderu</string>
 </resources>

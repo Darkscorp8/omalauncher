@@ -143,6 +143,7 @@ internal val SINCE =
         mapOf("launcher(\"lock\")" to 30) +
         mapOf(
             "android.capabilities" to 31,
+            "appShortcut" to 31,
             ATOMIC_BLOCK to 31,
             "launcher(\"done\")" to 31,
             "android.notifications(all)" to 31,

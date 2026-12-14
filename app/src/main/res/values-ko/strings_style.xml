@@ -284,4 +284,9 @@
     <string name="style_animation_radius">애니메이션 모서리 반경</string>
     <string name="style_animation_dim">홈 어둡기</string>
     <string name="style_animation_foreign_note">다른 앱을 닫을 때는 Android 기본 애니메이션을 사용합니다.</string>
+    <string name="search_source_actions">빠른 작업</string>
+    <string name="gestures_app_action">작업: %1</string>
+    <string name="gestures_pick_action">앱 작업…</string>
+    <string name="gestures_action_unavailable">사용 불가: %1</string>
+    <string name="gestures_reselect_action">다시 선택</string>
 </resources>

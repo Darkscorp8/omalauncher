@@ -247,4 +247,9 @@
     <string name="style_animation_radius">アニメーションの角丸</string>
     <string name="style_animation_dim">ホームの暗さ</string>
     <string name="style_animation_foreign_note">他のアプリを閉じるときはAndroid標準のアニメーションが使われます。</string>
+    <string name="search_source_actions">クイックアクション</string>
+    <string name="gestures_app_action">アクション: %1</string>
+    <string name="gestures_pick_action">アプリアクション…</string>
+    <string name="gestures_action_unavailable">利用不可: %1</string>
+    <string name="gestures_reselect_action">再選択</string>
 </resources>

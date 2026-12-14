@@ -169,7 +169,7 @@ fun permissionForAction(name: String): WidgetPermission? =
         "airpods" -> WidgetPermission.AIRPODS
         "speech" -> WidgetPermission.SPEECH
         "copy" -> WidgetPermission.CLIPBOARD
-        "open", "androidApp", "appAction", "workApps" -> WidgetPermission.APPS
+        "open", "androidApp", "appAction", "appShortcut", "workApps" -> WidgetPermission.APPS
         "run", "terminal", "ask", "app" -> WidgetPermission.GUEST
         "url", "webSearch" -> WidgetPermission.NETWORK
         else -> null

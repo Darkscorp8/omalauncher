@@ -286,4 +286,9 @@
     <string name="style_animation_radius">شعاع گوشه انیمیشن</string>
     <string name="style_animation_dim">تیرگی صفحه اصلی</string>
     <string name="style_animation_foreign_note">بستن برنامه‌های دیگر از انیمیشن خود اندروید استفاده می‌کند.</string>
+    <string name="search_source_actions">اقدامات سریع</string>
+    <string name="gestures_app_action">اقدام: %1</string>
+    <string name="gestures_pick_action">اقدام برنامه…</string>
+    <string name="gestures_action_unavailable">در دسترس نیست: %1</string>
+    <string name="gestures_reselect_action">انتخاب مجدد</string>
 </resources>

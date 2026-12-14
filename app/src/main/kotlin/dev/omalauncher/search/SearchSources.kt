@@ -287,3 +287,47 @@ class WebSearchSource(
         const val ID = "web"
     }
 }
+
+class AppActionsSearchSource(
+    private val apps: () -> List<dev.omalauncher.apps.AndroidApp>,
+    private val isPaused: (Long?) -> Boolean,
+    private val canListShortcuts: () -> Boolean,
+    private val loadOffered: (dev.omalauncher.apps.AndroidApp) -> List<dev.omalauncher.apps.OfferedShortcut>,
+    private val openShortcut: (dev.omalauncher.apps.OfferedShortcut) -> Unit,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_actions
+
+    override fun available(): Boolean = canListShortcuts()
+
+    override suspend fun query(text: String): List<SearchHit> {
+        val q = text.trim()
+        if (q.isEmpty() || !canListShortcuts()) return emptyList()
+        val ranked =
+            dev.omalauncher.widgets.lang.rankMatches(
+                apps().filterNot { isPaused(it.profile) },
+                q,
+                name = { it.label },
+                alias = { if (it.profile != null) "${it.label} ${if (it.clone) "clone" else "work"}" else null },
+            )
+        val best = ranked.firstOrNull() ?: return emptyList()
+        if (!dev.omalauncher.widgets.lang.isStrongMatch(best.second, q)) return emptyList()
+        val app = best.first
+        val offered = withContext(Dispatchers.IO) { runCatching { loadOffered(app) }.getOrDefault(emptyList()) }
+        return offered.mapIndexed { index, s ->
+            SearchHit(
+                id = "$ID:${app.key}:${s.ref.id}",
+                sourceId = id,
+                title = s.label,
+                subtitle = app.label,
+                score = 400 - index,
+                exact = false,
+                onOpen = { openShortcut(s) },
+            )
+        }
+    }
+
+    companion object {
+        const val ID = "actions"
+    }
+}

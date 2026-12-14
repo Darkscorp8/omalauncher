@@ -633,6 +633,7 @@ private fun SearchSection(
 @StringRes
 private fun searchSourceLabel(id: String): Int =
     when (id) {
+        "actions" -> R.string.search_source_actions
         "windows" -> R.string.search_source_windows
         "settings" -> R.string.search_source_settings
         "calculator" -> R.string.search_source_calculator

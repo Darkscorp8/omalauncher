@@ -118,10 +118,11 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent))
+        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || hasLauncherWord(intent))
         if (savedInstanceState == null && !fromHistory) {
             handleDebugExec(intent)
             handleSharedWidget(intent)
+            handleLauncherWord(intent)
         }
         if (!explicitLaunch) {
             state.pendingRestore = runtime.uiRestoration.load()
@@ -296,6 +297,16 @@ class MainActivity : ComponentActivity() {
         state.editing = null
         handleDebugExec(intent)
         handleSharedWidget(intent)
+        handleLauncherWord(intent)
+    }
+
+    private fun hasLauncherWord(intent: Intent?): Boolean =
+        runCatching { intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) }.getOrNull() != null
+
+    private fun handleLauncherWord(intent: Intent?) {
+        val raw = runCatching { intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) }.getOrNull() ?: return
+        val word = dev.omalauncher.ui.home.LauncherWord.of(raw) ?: return
+        dev.omalauncher.ui.home.LauncherActions(runtime, state).run(word)
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {

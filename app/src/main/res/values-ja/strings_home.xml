@@ -112,4 +112,17 @@
     <string name="home_stack_pick_title">スタックに追加</string>
     <string name="home_stack_pick_android">Android ウィジェット…</string>
     <string name="home_stack_pick_empty">ホームに他のタイルがありません</string>
+    <string name="process_text_title">選択したテキスト</string>
+    <string name="process_text_readonly">読み取り専用</string>
+    <string name="process_text_copy">コピー</string>
+    <string name="process_text_replace">置換</string>
+    <string name="process_text_empty">テキストが選択されていません</string>
+    <string name="process_text_confirm_title">%1 に送信しますか？</string>
+    <string name="process_text_send">送信</string>
+    <string name="process_text_cancel">キャンセル</string>
+    <string name="process_text_no_linux">先にLinuxをインストールしてください</string>
+    <string name="process_text_copied">コピーしました</string>
+    <string name="process_text_done">%1 に送信しました</string>
+    <string name="process_text_failed">%1 を実行できませんでした</string>
+    <string name="shortcut_pin_folder">フォルダに固定</string>
 </resources>

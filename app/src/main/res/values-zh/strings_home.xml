@@ -113,4 +113,17 @@
     <string name="home_stack_pick_title">添加到堆叠</string>
     <string name="home_stack_pick_android">Android 微件…</string>
     <string name="home_stack_pick_empty">主屏幕上没有其他磁贴</string>
+    <string name="process_text_title">已选文本</string>
+    <string name="process_text_readonly">只读</string>
+    <string name="process_text_copy">复制</string>
+    <string name="process_text_replace">替换</string>
+    <string name="process_text_empty">未选择文本</string>
+    <string name="process_text_confirm_title">发送到 %1？</string>
+    <string name="process_text_send">发送</string>
+    <string name="process_text_cancel">取消</string>
+    <string name="process_text_no_linux">请先安装 Linux</string>
+    <string name="process_text_copied">已复制</string>
+    <string name="process_text_done">已发送到 %1</string>
+    <string name="process_text_failed">无法运行 %1</string>
+    <string name="shortcut_pin_folder">固定到文件夹</string>
 </resources>

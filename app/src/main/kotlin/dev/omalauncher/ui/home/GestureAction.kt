@@ -21,6 +21,10 @@ internal sealed interface GestureAction {
         val file: String,
     ) : GestureAction
 
+    data class AppAction(
+        val opaqueId: String,
+    ) : GestureAction
+
     val needsService: Boolean
         get() = this is Device || this is Launcher && word == LauncherWord.Lock
 
@@ -31,6 +35,7 @@ internal sealed interface GestureAction {
             is Device -> action.wire
             is Panel -> file
             is QuickView -> QUICK + file
+            is AppAction -> ACTION + opaqueId
         }
 
     companion object {
@@ -38,6 +43,7 @@ internal sealed interface GestureAction {
         const val LOCK = "lock"
         const val LAUNCHER = "launcher:"
         const val QUICK = "quick:"
+        const val ACTION = "action:"
 
         fun of(text: String): GestureAction =
             when {
@@ -45,6 +51,7 @@ internal sealed interface GestureAction {
                 text == LOCK -> Launcher(LauncherWord.Lock)
                 text.startsWith(LAUNCHER) -> LauncherWord.of(text.removePrefix(LAUNCHER))?.let(::Launcher) ?: None
                 text.startsWith(QUICK) -> text.removePrefix(QUICK).takeIf { it.isNotEmpty() }?.let(::QuickView) ?: None
+                text.startsWith(ACTION) -> text.removePrefix(ACTION).takeIf { it.isNotEmpty() }?.let(::AppAction) ?: None
                 else -> SystemAction.named(text)?.let(::Device) ?: Panel(text)
             }
     }

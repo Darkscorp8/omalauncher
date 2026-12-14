@@ -251,4 +251,9 @@
     <string name="style_animation_radius">raio dos cantos da animação</string>
     <string name="style_animation_dim">escurecimento da tela inicial</string>
     <string name="style_animation_foreign_note">Fechar outro app usa a própria animação do Android.</string>
+    <string name="search_source_actions">ações rápidas</string>
+    <string name="gestures_app_action">ação: %1</string>
+    <string name="gestures_pick_action">ação do app…</string>
+    <string name="gestures_action_unavailable">indisponível: %1</string>
+    <string name="gestures_reselect_action">escolher novamente</string>
 </resources>

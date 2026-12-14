@@ -47,6 +47,7 @@ internal fun shortcutMenu(
     runtime: Runtime,
     app: AndroidApp,
     page: () -> Int,
+    folder: () -> String? = { null },
     onOpen: () -> Unit = {},
     onPinned: () -> Unit = {},
 ) = ShortcutMenu(
@@ -57,7 +58,7 @@ internal fun shortcutMenu(
     },
     pin = { offered ->
         runtime.androidApps.pin(offered) {
-            runtime.widgets.shortcuts.addAndroidShortcut(it, page())
+            runtime.widgets.shortcuts.addAndroidShortcut(it, page(), folder())
             onPinned()
         }
     },

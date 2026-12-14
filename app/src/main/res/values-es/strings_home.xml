@@ -117,4 +117,17 @@
     <string name="home_stack_pick_title">añadir a la pila</string>
     <string name="home_stack_pick_android">widget de Android…</string>
     <string name="home_stack_pick_empty">no hay más mosaicos en inicio</string>
+    <string name="process_text_title">Texto seleccionado</string>
+    <string name="process_text_readonly">solo lectura</string>
+    <string name="process_text_copy">copiar</string>
+    <string name="process_text_replace">reemplazar</string>
+    <string name="process_text_empty">no hay texto seleccionado</string>
+    <string name="process_text_confirm_title">¿enviar a %1</string>
+    <string name="process_text_send">enviar</string>
+    <string name="process_text_cancel">cancelar</string>
+    <string name="process_text_no_linux">instala Linux primero</string>
+    <string name="process_text_copied">copiado</string>
+    <string name="process_text_done">enviado a %1</string>
+    <string name="process_text_failed">no se pudo ejecutar %1</string>
+    <string name="shortcut_pin_folder">fijar en carpeta</string>
 </resources>

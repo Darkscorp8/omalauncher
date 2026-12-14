@@ -98,6 +98,8 @@ object BackupSections {
             Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
             Section("widget-compatibility", Kind.REBUILDABLE, Area.WIDGETS, CompatibilityStore.FILE_NAME),
             Section("search-aliases", Kind.INCLUDE, Area.SETTINGS, dev.omalauncher.search.SearchAliases.FILE_NAME),
+            Section("selected-text-actions", Kind.INCLUDE, Area.SETTINGS, dev.omalauncher.actions.SelectedTextStore.FILE_NAME),
+            Section("bound-app-actions", Kind.INCLUDE, Area.SETTINGS, dev.omalauncher.actions.BoundAppActions.FILE_NAME),
             Section("saved-scenarios", Kind.SENSITIVE, Area.SETTINGS, dev.omalauncher.search.SavedScenarios.FILE_NAME),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),

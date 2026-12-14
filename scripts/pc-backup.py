@@ -118,6 +118,8 @@ SECTIONS = [
     section("config-transaction", "TRANSIENT", ["config-transaction"]),
     section("ui-state", "TRANSIENT", ["ui-state.json"]),
     section("linux-documents", "DEVICE_BOUND", ["linux-documents.json"]),
+    section("selected-text-actions", "INCLUDE", ["selected-text-actions.json"]),
+    section("bound-app-actions", "INCLUDE", ["bound-app-actions.json"]),
 ]
 
 OMISSIONS = {

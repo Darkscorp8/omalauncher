@@ -433,7 +433,7 @@ internal fun HomeScreen(
                 val app = (item as? Shortcut)?.component?.let { runtime.androidApps.pinned(it, item.profile) }
                 val (menu, offered) =
                     offeredShortcuts(item.key) {
-                        app?.let { shortcutMenu(runtime, it, page = { item.page }, onOpen = { arrange.folder = null }) }
+                        app?.let { shortcutMenu(runtime, it, page = { item.page }, folder = { (item as? Shortcut)?.folder }, onOpen = { arrange.folder = null }) }
                     }
                 if (offered != null) LauncherDirection { Column {
                     if (menu != null && offered.isNotEmpty()) {

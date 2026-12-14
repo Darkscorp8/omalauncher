@@ -249,4 +249,9 @@
     <string name="style_animation_radius">eckenradius der animation</string>
     <string name="style_animation_dim">startbildschirm-abdunklung</string>
     <string name="style_animation_foreign_note">das schließen anderer apps nutzt androids eigene animation.</string>
+    <string name="search_source_actions">schnellaktionen</string>
+    <string name="gestures_app_action">aktion: %1</string>
+    <string name="gestures_pick_action">app-aktion…</string>
+    <string name="gestures_action_unavailable">nicht verfügbar: %1</string>
+    <string name="gestures_reselect_action">neu wählen</string>
 </resources>
