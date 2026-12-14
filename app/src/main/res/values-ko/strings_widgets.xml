@@ -40,4 +40,10 @@
     <string name="widgets_perm_network">네트워크</string>
     <string name="widgets_perm_files">linux 파일</string>
     <string name="widgets_perm_guest">linux 셸(광범위한 접근)</string>
+    <string name="widgets_connections_title">연결</string>
+    <string name="widgets_connections_none">이벤트 포트나 연결이 없습니다.</string>
+    <string name="widgets_connections_connect">연결</string>
+    <string name="widgets_connections_disconnect">연결 해제</string>
+    <string name="widgets_connections_reauthorize">다시 승인</string>
+    <string name="widgets_connections_restored">복원 후 비활성화됨 — 계속하려면 다시 승인하세요</string>
 </resources>

@@ -40,4 +40,10 @@
     <string name="widgets_perm_network">شبکه</string>
     <string name="widgets_perm_files">فایل‌های لینوکس</string>
     <string name="widgets_perm_guest">پوسته لینوکس (دسترسی گسترده)</string>
+    <string name="widgets_connections_title">اتصال‌ها</string>
+    <string name="widgets_connections_none">پورت رویداد یا اتصالی وجود ندارد.</string>
+    <string name="widgets_connections_connect">اتصال</string>
+    <string name="widgets_connections_disconnect">قطع اتصال</string>
+    <string name="widgets_connections_reauthorize">تأیید مجدد</string>
+    <string name="widgets_connections_restored">پس از بازیابی غیرفعال شد — برای ادامه دوباره تأیید کنید</string>
 </resources>

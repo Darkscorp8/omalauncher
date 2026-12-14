@@ -40,4 +40,10 @@
     <string name="widgets_perm_network">network</string>
     <string name="widgets_perm_files">Linux files</string>
     <string name="widgets_perm_guest">Linux shell (broad access)</string>
+    <string name="widgets_connections_title">connections</string>
+    <string name="widgets_connections_none">no event ports or connections.</string>
+    <string name="widgets_connections_connect">connect</string>
+    <string name="widgets_connections_disconnect">disconnect</string>
+    <string name="widgets_connections_reauthorize">reauthorize</string>
+    <string name="widgets_connections_restored">disabled after restore — reauthorize to resume</string>
 </resources>

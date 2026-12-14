@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">сеть</string>
     <string name="widgets_perm_files">файлы linux</string>
     <string name="widgets_perm_guest">оболочка linux (широкий доступ)</string>
+    <string name="widgets_connections_title">связи</string>
+    <string name="widgets_connections_none">нет портов событий или связей.</string>
+    <string name="widgets_connections_connect">связать</string>
+    <string name="widgets_connections_disconnect">отключить</string>
+    <string name="widgets_connections_reauthorize">подтвердить снова</string>
+    <string name="widgets_connections_restored">отключено после восстановления — подтвердите снова для возобновления</string>
 </resources>

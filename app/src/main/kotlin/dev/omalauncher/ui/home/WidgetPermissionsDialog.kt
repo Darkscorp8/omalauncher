@@ -36,6 +36,7 @@ fun WidgetPermissionsDialog(
     spec: WidgetSpec,
     permissions: WidgetPermissions,
     capabilities: Capabilities,
+    onConnections: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val decision by remember(spec.id) { permissions.observeDecision(spec.id) }.collectAsState(permissions.decision(spec.id))
@@ -91,6 +92,9 @@ fun WidgetPermissionsDialog(
                     BracketAction(stringResource(R.string.widgets_permissions_revoke_all), Palette.red) {
                         permissions.revokeAll(spec.id)
                     }
+                }
+                if (onConnections != null) {
+                    BracketAction(stringResource(R.string.widgets_connections_title), Palette.foreground, onClick = onConnections)
                 }
                 BracketAction(stringResource(R.string.widgets_usage_close), Palette.foreground, onClick = onDismiss)
             }

@@ -62,6 +62,11 @@ interface Host {
         message: Value,
     ) {}
 
+    fun emit(
+        port: String,
+        value: Value,
+    ) {}
+
     val budget: Budget
 
     fun report(message: String) {}
@@ -285,7 +290,33 @@ sealed interface Global {
     ) : Global {
         val value = Str("asset:$name")
     }
+
+    class InputPort(
+        override val name: String,
+        val type: ParamType?,
+    ) : Global
 }
+
+data class PortSpec(
+    val name: String,
+    val type: ParamType?,
+    val slot: Int = -1,
+    val requires: Set<String> = emptySet(),
+)
+
+fun Value.matchesParamType(type: ParamType): Boolean =
+    when (this) {
+        Null -> type.nullable
+        is Num -> type.kind == ParamKind.NUMBER
+        is Str -> type.kind == ParamKind.TEXT
+        is Bool -> type.kind == ParamKind.BOOL
+        is Col -> type.kind == ParamKind.COLOR
+        is Lst -> type.kind == ParamKind.LIST
+        is Obj -> type.kind == ParamKind.MAP
+        is Gradient -> type.kind == ParamKind.GRADIENT
+        is Fn -> type.kind == ParamKind.EVENT
+        is Mesh -> false
+    }
 
 enum class TriggerKind(
     val word: String,
@@ -363,6 +394,8 @@ class Program(
     val iconImage: ByteArray? = null,
     val warnings: List<String> = emptyList(),
     val dependencies: Map<String, String> = emptyMap(),
+    val inputs: List<PortSpec> = emptyList(),
+    val outputs: List<PortSpec> = emptyList(),
 ) {
     val iconKey: String? by lazy { icon ?: iconImage?.let { "image:" + it.contentHashCode() } }
 

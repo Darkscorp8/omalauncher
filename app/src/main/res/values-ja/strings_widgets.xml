@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">ネットワーク</string>
     <string name="widgets_perm_files">linuxファイル</string>
     <string name="widgets_perm_guest">linuxシェル（広範なアクセス）</string>
+    <string name="widgets_connections_title">接続</string>
+    <string name="widgets_connections_none">イベントポートや接続はありません。</string>
+    <string name="widgets_connections_connect">接続</string>
+    <string name="widgets_connections_disconnect">切断</string>
+    <string name="widgets_connections_reauthorize">再承認</string>
+    <string name="widgets_connections_restored">復元後に無効化 — 再開するには再承認してください</string>
 </resources>

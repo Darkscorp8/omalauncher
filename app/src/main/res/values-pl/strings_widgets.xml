@@ -40,4 +40,10 @@
     <string name="widgets_perm_network">sieć</string>
     <string name="widgets_perm_files">pliki linuxa</string>
     <string name="widgets_perm_guest">powłoka linux (szeroki dostęp)</string>
+    <string name="widgets_connections_title">połączenia</string>
+    <string name="widgets_connections_none">brak portów zdarzeń i połączeń.</string>
+    <string name="widgets_connections_connect">połącz</string>
+    <string name="widgets_connections_disconnect">rozłącz</string>
+    <string name="widgets_connections_reauthorize">autoryzuj ponownie</string>
+    <string name="widgets_connections_restored">wyłączone po przywróceniu — autoryzuj ponownie, aby wznowić</string>
 </resources>

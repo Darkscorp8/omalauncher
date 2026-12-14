@@ -110,7 +110,18 @@ class Compiler private constructor(
     private val slots = HashMap<String, Int>()
     private val states = HashSet<String>()
 
+    private class OutputPortInfo(
+        val name: String,
+        val type: ParamType?,
+        val requires: LinkedHashSet<String>,
+    )
+
     private val secrets = HashSet<String>()
+
+    private val outputPorts = LinkedHashMap<String, OutputPortInfo>()
+    private val inputPorts = ArrayList<PortSpec>()
+    private val slotPermissions = HashMap<Int, LinkedHashSet<String>>()
+    private var triggerPermissions: Set<String> = emptySet()
 
     private var secretOk = false
 
@@ -287,7 +298,7 @@ class Compiler private constructor(
         }
 
         for (d in body.decls) {
-            if (d !is Decl.Meta && d !is Decl.Trigger && (d.name in slots || d.name in currentFunctions)) fail("'${d.name}' is already declared", d.pos)
+            if (d !is Decl.Meta && d !is Decl.Trigger && (d.name in slots || d.name in currentFunctions || d.name in outputPorts)) fail("'${d.name}' is already declared", d.pos)
             when (d) {
                 is Decl.Source -> reserve(d.name, d.pos).also { sources += d.name }
                 is Decl.State ->
@@ -299,6 +310,19 @@ class Compiler private constructor(
                         }
                     }
                 is Decl.Asset -> reserve(d.name, d.pos)
+                is Decl.InputPort -> {
+                    since(INPUT_PORT, d.pos)
+                    checkPortType(d.type, d.pos)
+                    reserve(d.name, d.pos)
+                }
+                is Decl.OutputPort -> {
+                    since(OUTPUT_PORT, d.pos)
+                    checkPortType(d.type, d.pos)
+                    for (perm in d.requires) {
+                        if (perm !in PORT_PERMISSIONS) fail("unknown permission '$perm' in output requires (expected ${PORT_PERMISSIONS.joinToString()})", d.pos)
+                    }
+                    outputPorts[d.name] = OutputPortInfo(d.name, d.type, LinkedHashSet(d.requires))
+                }
                 is Decl.Fn -> {
                     if (d.exported) fail("'export' is only for library modules in components/", d.pos)
                     since(FN_DECL, d.pos)
@@ -309,14 +333,28 @@ class Compiler private constructor(
         }
         for (d in body.decls) {
             when (d) {
-                is Decl.Source -> globals[slots[d.name]!!] = source(d)
+                is Decl.Source -> {
+                    val g = source(d)
+                    val slot = slots[d.name]!!
+                    globals[slot] = g
+                    permissionForSourceKind(g.kind)?.let { slotPermissions.getOrPut(slot) { LinkedHashSet() } += it }
+                }
                 is Decl.State -> globals[slots[d.name]!!] = Global.State(d.name, chancy { ex(d.init, root) }, d.persist, d.secret)
                 is Decl.Asset -> globals[slots[d.name]!!] = asset(d)
+                is Decl.InputPort -> {
+                    val slot = slots[d.name]!!
+                    globals[slot] = Global.InputPort(d.name, d.type)
+                    inputPorts += PortSpec(d.name, d.type, slot = slot)
+                }
+                is Decl.OutputPort -> {}
                 is Decl.Let -> {
                     if (d.name in currentFunctions) fail("'${d.name}' is already declared", d.pos)
                     val g = let(d)
                     reserve(d.name, d.pos)
-                    globals[slots[d.name]!!] = g
+                    val slot = slots[d.name]!!
+                    globals[slot] = g
+                    val perms = exprPermissions(d.value, root)
+                    if (perms.isNotEmpty()) slotPermissions.getOrPut(slot) { LinkedHashSet() }.addAll(perms)
                 }
                 is Decl.Component -> {
                     if (d.exported && !inModule) fail("'export' is only for library modules in components/", d.pos)
@@ -400,6 +438,8 @@ class Compiler private constructor(
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
             dependencies = dependencies.toMap(),
+            inputs = inputPorts.toList(),
+            outputs = outputPorts.values.map { PortSpec(it.name, it.type, requires = it.requires.toSet()) },
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -656,6 +696,8 @@ class Compiler private constructor(
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
             dependencies = dependencies.toMap(),
+            inputs = inputPorts.toList(),
+            outputs = outputPorts.values.map { PortSpec(it.name, it.type, requires = it.requires.toSet()) },
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -728,6 +770,8 @@ class Compiler private constructor(
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
             dependencies = dependencies.toMap(),
+            inputs = inputPorts.toList(),
+            outputs = outputPorts.values.map { PortSpec(it.name, it.type, requires = it.requires.toSet()) },
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -777,6 +821,8 @@ class Compiler private constructor(
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
             dependencies = dependencies.toMap(),
+            inputs = inputPorts.toList(),
+            outputs = outputPorts.values.map { PortSpec(it.name, it.type, requires = it.requires.toSet()) },
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -1206,12 +1252,22 @@ class Compiler private constructor(
         val each =
             if (d.each) {
                 since(ON_EACH, d.pos)
-                wsSlot(d.expr, root) ?: fail("on … each runs for every message of a ws(...) source, by its name: on feed each { ... }", d.expr.pos)
+                wsSlot(d.expr, root)
+                    ?: inputSlot(d.expr, root)
+                    ?: fail("on … each runs for every message of a ws(...) source or input port, by its name: on feed each { ... }", d.expr.pos)
             } else {
                 null
             }
         val dictation = d.kind == "on" && (d.expr as? Expr.Member)?.let { m -> m.name == "final" && (m.e as? Expr.Name)?.name in speechSources } == true
-        return Trigger(TriggerKind.of(d.kind), expr, handler(Handler(d.kind, d.stmts, d.pos), root, TRIGGER_PARAMS[d.kind].orEmpty()), d.pos, d.first, dictation, each, key = d.expr.canonical())
+        val prevTriggerPerms = triggerPermissions
+        triggerPermissions = if (d.kind == "every") emptySet() else exprPermissions(d.expr, root)
+        val bodyAction =
+            try {
+                handler(Handler(d.kind, d.stmts, d.pos), root, TRIGGER_PARAMS[d.kind].orEmpty())
+            } finally {
+                triggerPermissions = prevTriggerPerms
+            }
+        return Trigger(TriggerKind.of(d.kind), expr, bodyAction, d.pos, d.first, dictation, each, key = d.expr.canonical())
     }
 
     private val speechSources by lazy { androidSources("speech") }
@@ -1771,6 +1827,8 @@ class Compiler private constructor(
                     run
                 } else {
                     val v = ex(s.value, scope)
+                    val writePerms = exprPermissions(s.value, scope) + triggerPermissions
+                    if (writePerms.isNotEmpty()) slotPermissions.getOrPut(slot) { LinkedHashSet() }.addAll(writePerms)
                     val run: (Env) -> Unit = { env -> env.host.write(slot, v(env)) }
                     run
                 }
@@ -1788,6 +1846,7 @@ class Compiler private constructor(
                     return run
                 }
                 if (inModule) fail("a library component can't run '${call.name}(...)'; pass an event parameter and run actions in the widget", call.pos)
+                if (call.name == "emit") return emit(call, scope)
                 outsideAtomic("${call.name}(...) acts at once and can't be taken back", s.pos)
                 if (call.name == "post") return post(call, scope, null)
                 if (call.name == "send") return send(call, scope)
@@ -1929,6 +1988,106 @@ class Compiler private constructor(
         val url = wsUrl(slot)
         val message = request(url, root) { withSecrets { ex(call.args[1], scope) } }
         return { env -> env.host.send(slot, message(env)) }
+    }
+
+    private fun emit(
+        call: Expr.Call,
+        scope: Scope,
+    ): (Env) -> Unit {
+        since(EMIT_ACTION, call.pos)
+        if (call.args.size !in 1..2 || call.named.isNotEmpty()) fail("emit(port, [value]) takes an output port and an optional value", call.pos)
+        val portName = (call.args[0] as? Expr.Name)?.name ?: fail("emit's first value is an output port, by its name: emit(alert, msg)", call.args[0].pos)
+        val port = outputPorts[portName] ?: fail("'$portName' isn't a declared output port", call.args[0].pos)
+        val valueExpr = call.args.getOrNull(1)
+        val valueEv =
+            if (valueExpr != null) {
+                val ev = ex(valueExpr, scope)
+                if (port.type != null && ev.const != null && !matchesType(ev.const, port.type)) {
+                    fail("output port '${port.name}' expected ${port.type.label()}, got ${actualTypeName(ev.const)}", valueExpr.pos)
+                }
+                port.requires.addAll(exprPermissions(valueExpr, scope))
+                ev
+            } else {
+                if (port.type != null && !port.type.nullable && port.type.kind != ParamKind.BOOL) {
+                    fail("output port '${port.name}' expects ${port.type.label()}, so pass a value: emit(${port.name}, ...)", call.pos)
+                }
+                null
+            }
+        port.requires.addAll(triggerPermissions)
+        return { env -> env.host.emit(port.name, valueEv?.invoke(env) ?: TRUE) }
+    }
+
+    private fun checkPortType(
+        type: ParamType?,
+        pos: Int,
+    ) {
+        if (type != null && type.kind !in PORT_TYPES) {
+            fail("event ports carry plain data (number, text, bool, list or map), not ${type.kind.keyword}", pos)
+        }
+    }
+
+    private fun inputSlot(
+        e: Expr,
+        scope: Scope,
+    ): Int? {
+        val name = (e as? Expr.Name)?.name ?: return null
+        val ref = lookup(name, scope) as? Ref.Slot ?: return null
+        return ref.index.takeIf { globals[it] is Global.InputPort }
+    }
+
+    private fun permissionForSourceKind(kind: String): String? =
+        when (kind) {
+            "cmd", "stream" -> "guest"
+            "file" -> "files"
+            "http", "ws" -> "network"
+            "android.location" -> "location"
+            "android.calendar" -> "calendar"
+            "android.calls" -> "calls"
+            "android.sms" -> "sms"
+            "android.notifications" -> "notifications"
+            "android.airpods" -> "airpods"
+            "android.speech" -> "speech"
+            "android.clipboard" -> "clipboard"
+            "android.apps", "android.recent", "android.drawer", "android.strip" -> "apps"
+            else -> null
+        }
+
+    private fun exprPermissions(
+        e: Expr,
+        scope: Scope,
+    ): Set<String> {
+        val out = LinkedHashSet<String>()
+        fun walk(expr: Expr) {
+            when (expr) {
+                is Expr.Lit -> {}
+                is Expr.Name -> (lookup(expr.name, scope) as? Ref.Slot)?.let { slotPermissions[it.index]?.let(out::addAll) }
+                is Expr.Unary -> walk(expr.e)
+                is Expr.Binary -> {
+                    walk(expr.a)
+                    walk(expr.b)
+                }
+                is Expr.Cond -> {
+                    walk(expr.c)
+                    walk(expr.a)
+                    walk(expr.b)
+                }
+                is Expr.Member -> walk(expr.e)
+                is Expr.Index -> {
+                    walk(expr.e)
+                    walk(expr.index)
+                }
+                is Expr.Lambda -> walk(expr.body)
+                is Expr.Call -> {
+                    expr.args.forEach(::walk)
+                    expr.named.forEach { walk(it.second) }
+                }
+                is Expr.ListLit -> expr.items.forEach(::walk)
+                is Expr.MapLit -> expr.entries.forEach { walk(it.second) }
+                is Expr.Interp -> expr.parts.forEach(::walk)
+            }
+        }
+        walk(e)
+        return out
     }
 
     private fun wsSlot(

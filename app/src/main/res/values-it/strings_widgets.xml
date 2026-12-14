@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">rete</string>
     <string name="widgets_perm_files">file linux</string>
     <string name="widgets_perm_guest">shell linux (accesso ampio)</string>
+    <string name="widgets_connections_title">connessioni</string>
+    <string name="widgets_connections_none">nessuna porta eventi o connessione.</string>
+    <string name="widgets_connections_connect">collega</string>
+    <string name="widgets_connections_disconnect">scollega</string>
+    <string name="widgets_connections_reauthorize">riautorizza</string>
+    <string name="widgets_connections_restored">disattivato dopo il ripristino — riautorizza per riprendere</string>
 </resources>

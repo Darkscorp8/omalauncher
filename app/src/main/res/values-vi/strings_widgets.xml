@@ -39,4 +39,10 @@
     <string name="widgets_perm_network">mạng</string>
     <string name="widgets_perm_files">tệp linux</string>
     <string name="widgets_perm_guest">shell linux (quyền rộng)</string>
+    <string name="widgets_connections_title">kết nối</string>
+    <string name="widgets_connections_none">không có cổng sự kiện hoặc kết nối nào.</string>
+    <string name="widgets_connections_connect">kết nối</string>
+    <string name="widgets_connections_disconnect">ngắt kết nối</string>
+    <string name="widgets_connections_reauthorize">cấp phép lại</string>
+    <string name="widgets_connections_restored">đã tắt sau khi khôi phục — cấp phép lại để tiếp tục</string>
 </resources>

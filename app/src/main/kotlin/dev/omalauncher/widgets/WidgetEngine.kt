@@ -60,6 +60,7 @@ import dev.omalauncher.system.WidgetDiagnosticsSnapshot
 import dev.omalauncher.system.WidgetWorkEntry
 import dev.omalauncher.widgets.runtime.DueTimer
 import dev.omalauncher.widgets.runtime.EvalCounts
+import dev.omalauncher.widgets.runtime.WidgetEventBroker
 import dev.omalauncher.widgets.runtime.WidgetImage
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.widgets.runtime.WidgetPowerSettings
@@ -160,6 +161,14 @@ class WidgetEngine(
     val temporary = TemporaryTiles(File(context.filesDir, TemporaryTiles.FILE_NAME))
 
     val permissions = WidgetPermissions(File(context.filesDir, WidgetPermissions.FILE_NAME))
+
+    val connections = WidgetConnections(File(context.filesDir, WidgetConnections.FILE_NAME))
+
+    val eventBroker =
+        WidgetEventBroker(
+            connections,
+            dev.omalauncher.widgets.runtime.PermissionChecker { id, req -> req.all { permissions.allows(id, it) } },
+        )
 
     var launcherAction by services::launcherAction
 
@@ -637,6 +646,7 @@ class WidgetEngine(
         specs.remove(spec)
         forgetFile(spec.file.name)
         permissions.remove(spec.id)
+        connections.forgetWidget(spec.id)
         identity.remove(spec.id)
     }
 
@@ -667,6 +677,7 @@ class WidgetEngine(
         listing: Set<String>,
     ) {
         val stores: List<FileKeyed> = listOf(layout, shortcuts, power, temporary, recovery.startup) + markets
+        outcome.orphaned.forEach { connections.forgetWidget(it.id) }
         identity.applyOutcome(outcome, stores, ::forgetFile)
         if (listing.isNotEmpty()) {
             power.retain(listing)
@@ -918,7 +929,11 @@ class WidgetEngine(
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
             launch {
+                connections.changes.collect { eventBroker.onConnectionsChanged() }
+            }
+            launch {
                 permissions.changes.collect { change ->
+                    eventBroker.onPermissionsChanged()
                     val spec = specs.firstOrNull { it.id == change.widgetId } ?: return@collect
                     instances[spec.file.name]?.revoke(change.revoked)
                     if (change.revoked.any { it == WidgetPermission.GUEST || it == WidgetPermission.NETWORK } || change.granted.isNotEmpty()) {
@@ -1086,6 +1101,7 @@ class WidgetEngine(
             val fence = persistenceFences.getOrPut(spec.id) { PersistenceFence() }
             if (plan !is HotReloadPlan.Hot) prev?.stop()
             val gen = fence.advance()
+            val current = { specs.firstOrNull { it.file.name == name } ?: spec }
             val inst =
                 WidgetInstance(
                     program,
@@ -1116,6 +1132,8 @@ class WidgetEngine(
                     onTemporaryDone = { lease?.let { finishTemporary(name, it) } },
                     persistenceFence = fence,
                     persistenceGen = gen,
+                    eventAccepting = { isLive(current()) && name !in power.paused },
+                    onStop = { eventBroker.unregister(spec.id) },
                 )
             if (plan is HotReloadPlan.Hot && prev != null) {
                 inst.commitHotReload(prev, plan) { oldInst, newInst -> runtime.terminals.transferFocus(oldInst, newInst) }
@@ -1126,11 +1144,11 @@ class WidgetEngine(
                 reloadReasons[name] = plan?.reason ?: if (frozen) "frozen" else "fresh"
             }
             instances[name] = inst
+            eventBroker.register(inst)
             if (frozen) {
                 inst.freeze()
                 continue
             }
-            val current = { specs.firstOrNull { it.file.name == name } ?: spec }
             inst.start(
                 scope,
                 dueTimer,

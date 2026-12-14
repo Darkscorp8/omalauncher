@@ -396,11 +396,33 @@ private fun ThemesOverlay(
         WidgetUsageDialog(spec.name, runtime.widgets.usage(spec), onDismiss = { state.reviewing = null })
     }
     state.permissionsFor?.let { spec ->
+        val hasPorts =
+            spec.program?.inputs?.isNotEmpty() == true ||
+                spec.program?.outputs?.isNotEmpty() == true ||
+                runtime.widgets.connections.forWidget(spec.id).isNotEmpty()
         WidgetPermissionsDialog(
             spec,
             runtime.widgets.permissions,
             runtime.capabilities,
+            onConnections =
+                if (hasPorts) {
+                    {
+                        state.permissionsFor = null
+                        state.connectionsFor = spec
+                    }
+                } else {
+                    null
+                },
             onDismiss = { state.permissionsFor = null },
+        )
+    }
+    state.connectionsFor?.let { spec ->
+        WidgetConnectionsDialog(
+            spec = spec,
+            specs = runtime.widgets.specs,
+            connections = runtime.widgets.connections,
+            permissions = runtime.widgets.permissions,
+            onDismiss = { state.connectionsFor = null },
         )
     }
     state.choosingTemporary?.let { spec ->

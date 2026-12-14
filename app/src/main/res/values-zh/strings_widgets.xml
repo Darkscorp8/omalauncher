@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">网络</string>
     <string name="widgets_perm_files">linux 文件</string>
     <string name="widgets_perm_guest">linux shell（广泛权限）</string>
+    <string name="widgets_connections_title">连接</string>
+    <string name="widgets_connections_none">没有事件端口或连接。</string>
+    <string name="widgets_connections_connect">连接</string>
+    <string name="widgets_connections_disconnect">断开</string>
+    <string name="widgets_connections_reauthorize">重新授权</string>
+    <string name="widgets_connections_restored">恢复后已禁用 — 重新授权以恢复</string>
 </resources>

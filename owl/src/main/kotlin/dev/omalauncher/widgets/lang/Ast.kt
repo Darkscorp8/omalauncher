@@ -317,6 +317,19 @@ sealed interface Decl {
     ) : Decl {
         override val name get() = "requires"
     }
+
+    class InputPort(
+        override val name: String,
+        val type: ParamType?,
+        override val pos: Int,
+    ) : Decl
+
+    class OutputPort(
+        override val name: String,
+        val type: ParamType?,
+        val requires: Set<String>,
+        override val pos: Int,
+    ) : Decl
 }
 
 const val STRINGS = "str"

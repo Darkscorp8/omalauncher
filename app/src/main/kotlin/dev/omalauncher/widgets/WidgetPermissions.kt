@@ -91,6 +91,11 @@ data class RequestedAccess(
 
             if (program.terminal) perms += WidgetPermission.GUEST
             if (program.browser) perms += WidgetPermission.NETWORK
+            for (out in program.outputs) {
+                for (wire in out.requires) {
+                    WidgetPermission.named(wire)?.let { perms += it }
+                }
+            }
 
             for (raw in program.commands) {
                 val c = raw.removePrefix(Compiler.IF_LINUX)

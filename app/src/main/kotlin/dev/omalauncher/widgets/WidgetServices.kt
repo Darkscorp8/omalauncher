@@ -411,6 +411,16 @@ class WidgetServices(
         allowUrl: (String) -> Boolean,
     ) = EmbeddedBrowser(runtime.terminals, url, js, zoom, allowUrl)
 
+    override fun emitEvent(
+        widgetId: String,
+        port: String,
+        value: Value,
+        hop: Int,
+        permissions: Set<String>,
+    ) {
+        runtime.widgets.eventBroker.publish(widgetId, port, value, hop, permissions)
+    }
+
     // Resolved again for every read, so a folder swapped for a link out of Linux isn't followed.
     override fun fileUpdates(path: String) = watchFile { guestFile(path) }
 

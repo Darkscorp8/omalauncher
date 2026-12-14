@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">jaringan</string>
     <string name="widgets_perm_files">file linux</string>
     <string name="widgets_perm_guest">shell linux (akses luas)</string>
+    <string name="widgets_connections_title">koneksi</string>
+    <string name="widgets_connections_none">tidak ada port acara atau koneksi.</string>
+    <string name="widgets_connections_connect">hubungkan</string>
+    <string name="widgets_connections_disconnect">putuskan</string>
+    <string name="widgets_connections_reauthorize">otorisasi ulang</string>
+    <string name="widgets_connections_restored">dinonaktifkan setelah pemulihan — otorisasi ulang untuk melanjutkan</string>
 </resources>

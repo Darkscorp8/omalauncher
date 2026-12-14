@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">netzwerk</string>
     <string name="widgets_perm_files">linux-dateien</string>
     <string name="widgets_perm_guest">linux-shell (breiter zugriff)</string>
+    <string name="widgets_connections_title">verbindungen</string>
+    <string name="widgets_connections_none">keine ereignis-ports oder verbindungen.</string>
+    <string name="widgets_connections_connect">verbinden</string>
+    <string name="widgets_connections_disconnect">trennen</string>
+    <string name="widgets_connections_reauthorize">erneut autorisieren</string>
+    <string name="widgets_connections_restored">nach wiederherstellung deaktiviert — zum fortsetzen erneut autorisieren</string>
 </resources>

@@ -55,6 +55,8 @@ object ComponentExtractor {
                 is Decl.Let -> globals[d.name] = "let" to false
                 is Decl.Asset -> globals[d.name] = "asset" to false
                 is Decl.Strings -> globals[d.name] = "strings" to false
+                is Decl.InputPort -> globals[d.name] = "input" to false
+                is Decl.OutputPort -> globals[d.name] = "output" to false
                 else -> {}
             }
         }
@@ -288,7 +290,7 @@ object ComponentExtractor {
         }
         val localFnNames =
             ast.body.decls
-                .filter { it is Decl.Fn || it is Decl.Let || it is Decl.State || it is Decl.Source || it is Decl.Asset || it is Decl.Strings }
+                .filter { it is Decl.Fn || it is Decl.Let || it is Decl.State || it is Decl.Source || it is Decl.Asset || it is Decl.Strings || it is Decl.InputPort || it is Decl.OutputPort }
                 .map { it.name }
                 .toMutableSet()
         for (f in fnHelpers) {

@@ -272,6 +272,9 @@ internal fun planHotReload(
             is Global.Let -> {
                 candidateCells[i] = safeEval(g.value, candidateEnv) ?: Null
             }
+            is Global.InputPort -> {
+                candidateCells[i] = Null
+            }
         }
     }
 

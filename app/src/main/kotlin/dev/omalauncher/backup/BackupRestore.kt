@@ -188,6 +188,9 @@ class BackupRestore(
         if ("widgets" in applied || "widget-identity" in applied) {
             runCatching { dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir) }
         }
+        if ("widget-connections" in applied || "widgets" in applied || "widget-identity" in applied) {
+            runCatching { dev.omalauncher.widgets.WidgetConnections.disableOnRestore(env.filesDir) }
+        }
         if (journal.waitingForLinux().isEmpty()) dir.deleteRecursively()
         return RestoreReport(applied, journal.waitingForLinux(), failed, skipped, replaced)
     }

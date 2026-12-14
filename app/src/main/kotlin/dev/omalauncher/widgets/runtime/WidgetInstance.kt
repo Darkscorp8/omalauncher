@@ -237,10 +237,18 @@ interface Services {
         zoom: Double,
         allowUrl: (String) -> Boolean = { true },
     ): EmbeddedBrowser? = browser(url, js, zoom)
+
+    fun emitEvent(
+        widgetId: String,
+        port: String,
+        value: Value,
+        hop: Int,
+        permissions: Set<String>,
+    ) {}
 }
 
 class WidgetInstance internal constructor(
-    val program: Program,
+    override val program: Program,
     private val services: Services,
     private val onError: (String) -> Unit,
     private val savedFile: File? = null,
@@ -260,7 +268,12 @@ class WidgetInstance internal constructor(
     private val onTemporaryDone: () -> Unit = {},
     private val persistenceFence: PersistenceFence = PersistenceFence(),
     private val persistenceGen: Long = persistenceFence.current(),
-) : Host {
+    private val eventAccepting: () -> Boolean = { true },
+    private val onStop: () -> Unit = {},
+) : Host,
+    EventEndpoint {
+    override val widgetId: String get() = owner.id
+    override val isPaused: Boolean get() = stopped || frozen || !eventAccepting()
     override val budget = Budget()
     val usage = WidgetUsage()
     val root = Env.root(this)
@@ -477,13 +490,68 @@ class WidgetInstance internal constructor(
         }
     }
 
+    private var atomicDepth = 0
+    private val pendingEmits = ArrayList<Triple<String, Value, Pair<Int, Set<String>>>>()
+    private var currentEventHop = 0
+    private var currentEventPermissions: Set<String> = emptySet()
+
+    override fun emit(
+        port: String,
+        value: Value,
+    ) {
+        if (stopped || frozen) return
+        if (atomicDepth > 0) {
+            pendingEmits += Triple(port, value, currentEventHop to currentEventPermissions)
+        } else {
+            services.emitEvent(owner.id, port, value, currentEventHop, currentEventPermissions)
+        }
+    }
+
+    override fun deliverEvent(
+        port: String,
+        value: Value,
+        hop: Int,
+        permissions: Set<String>,
+    ): Boolean {
+        if (stopped || frozen) return false
+        val slot = program.inputs.firstOrNull { it.name == port }?.slot ?: return false
+        write(slot, value)
+        val prevHop = currentEventHop
+        val prevPerms = currentEventPermissions
+        currentEventHop = hop
+        currentEventPermissions = permissions
+        try {
+            for ((i, t) in program.triggers.withIndex()) {
+                if (t.each == slot) fire(i, t, listOf(value))
+            }
+        } finally {
+            currentEventHop = prevHop
+            currentEventPermissions = prevPerms
+        }
+        return true
+    }
+
     override fun atomic(statements: () -> Unit) {
+        atomicDepth++
         val snapshot = Snapshot.takeMutableSnapshot()
+        var committed = false
         try {
             snapshot.enter(statements)
             snapshot.apply().check()
+            committed = true
+        } catch (t: Throwable) {
+            if (atomicDepth == 1) pendingEmits.clear()
+            throw t
         } finally {
             snapshot.dispose()
+            atomicDepth--
+        }
+        if (committed && atomicDepth == 0 && pendingEmits.isNotEmpty()) {
+            val toFlush = pendingEmits.toList()
+            pendingEmits.clear()
+            for ((port, value, meta) in toFlush) {
+                services.emitEvent(owner.id, port, value, meta.first, meta.second)
+            }
         }
     }
 
@@ -1520,6 +1588,7 @@ class WidgetInstance internal constructor(
 
     fun stop() {
         stopped = true
+        onStop()
         resources.retire(owner)
         services.sound(this, null, null)
         jobs.forEach { it.cancel() }

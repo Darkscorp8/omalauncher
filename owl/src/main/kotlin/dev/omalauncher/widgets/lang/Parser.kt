@@ -13,7 +13,7 @@ class Parser private constructor(
 
         private val BLOCK_DECLS = setOf("meta", "requires", "strings")
 
-        private val DECLS = setOf("source", "state", "let", "asset", "component", "fn", "export", "import", "meta", "requires", "strings")
+        private val DECLS = setOf("source", "state", "let", "asset", "component", "fn", "export", "import", "meta", "requires", "strings", "input", "output")
 
         val TRIGGERS = TriggerKind.entries.mapTo(HashSet()) { it.word }
     }
@@ -238,6 +238,17 @@ class Parser private constructor(
         return Decl.Import(entries, from, kw.pos)
     }
 
+    private fun parsePortType(): ParamType? {
+        if (!accept(":")) return null
+        val typeTok = t
+        val typeName = ident("parameter type")
+        val kind =
+            ParamKind.byKeyword[typeName]
+                ?: fail("unknown parameter type '$typeName': expected ${ParamKind.entries.joinToString { it.keyword }}", typeTok)
+        val nullable = accept("?")
+        return ParamType(kind, nullable)
+    }
+
     private fun decl(): Decl {
         val kw = next()
         if (kw.text == "strings") return strings(kw)
@@ -275,18 +286,7 @@ class Parser private constructor(
                     while (!t.isP(")")) {
                         val paramTok = t
                         val param = ident("parameter")
-                        val type =
-                            if (accept(":")) {
-                                val typeTok = t
-                                val typeName = ident("parameter type")
-                                val kind =
-                                    ParamKind.byKeyword[typeName]
-                                        ?: fail("unknown parameter type '$typeName': expected ${ParamKind.entries.joinToString { it.keyword }}", typeTok)
-                                val nullable = accept("?")
-                                ParamType(kind, nullable)
-                            } else {
-                                null
-                            }
+                        val type = parsePortType()
                         val def = if (accept("=")) expr() else null
                         params += ComponentParam(param, type, def, paramTok.pos)
                         if (!accept(",")) break
@@ -312,6 +312,24 @@ class Parser private constructor(
                 val endPos = tokens[(p - 1).coerceAtLeast(0)].let { it.pos + it.text.length }
                 Decl.Fn(name, params, body, kw.pos, endPos, exported = exported)
             }
+            "input" -> {
+                val type = parsePortType()
+                Decl.InputPort(name, type, kw.pos)
+            }
+            "output" -> {
+                val type = parsePortType()
+                val reqs = LinkedHashSet<String>()
+                if (t.isId("requires") && !t.nl) {
+                    next()
+                    while (true) {
+                        val tok = t
+                        val perm = ident("permission name")
+                        reqs += perm
+                        if (!accept(",")) break
+                    }
+                }
+                Decl.OutputPort(name, type, reqs, kw.pos)
+            }
             else -> {
                 punct("=")
                 when (actualKw.text) {
@@ -330,7 +348,25 @@ class Parser private constructor(
                         expect(T.Str)
                         Decl.Asset(name, literalString(next()).filterNot { it.isWhitespace() }, kw.pos)
                     }
-                    else -> {
+                    "input" -> {
+                val type = parsePortType()
+                Decl.InputPort(name, type, kw.pos)
+            }
+            "output" -> {
+                val type = parsePortType()
+                val reqs = LinkedHashSet<String>()
+                if (t.isId("requires") && !t.nl) {
+                    next()
+                    while (true) {
+                        val tok = t
+                        val perm = ident("permission name")
+                        reqs += perm
+                        if (!accept(",")) break
+                    }
+                }
+                Decl.OutputPort(name, type, reqs, kw.pos)
+            }
+            else -> {
                         val e = expr()
                         var every: Expr? = null
                         var json = false

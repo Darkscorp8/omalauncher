@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">ağ</string>
     <string name="widgets_perm_files">linux dosyaları</string>
     <string name="widgets_perm_guest">linux kabuğu (geniş erişim)</string>
+    <string name="widgets_connections_title">bağlantılar</string>
+    <string name="widgets_connections_none">etkinlik bağlantı noktası veya bağlantı yok.</string>
+    <string name="widgets_connections_connect">bağla</string>
+    <string name="widgets_connections_disconnect">kes</string>
+    <string name="widgets_connections_reauthorize">yeniden yetkilendir</string>
+    <string name="widgets_connections_restored">geri yüklemeden sonra devre dışı — devam etmek için yeniden yetkilendir</string>
 </resources>

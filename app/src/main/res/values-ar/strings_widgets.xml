@@ -40,4 +40,10 @@
     <string name="widgets_perm_network">الشبكة</string>
     <string name="widgets_perm_files">ملفات لينكس</string>
     <string name="widgets_perm_guest">صدفة لينكس (وصول واسع)</string>
+    <string name="widgets_connections_title">الاتصالات</string>
+    <string name="widgets_connections_none">لا توجد منافذ أحداث أو اتصالات.</string>
+    <string name="widgets_connections_connect">ربط</string>
+    <string name="widgets_connections_disconnect">فصل</string>
+    <string name="widgets_connections_reauthorize">إعادة التفويض</string>
+    <string name="widgets_connections_restored">معطّل بعد الاستعادة — أعد التفويض للمتابعة</string>
 </resources>

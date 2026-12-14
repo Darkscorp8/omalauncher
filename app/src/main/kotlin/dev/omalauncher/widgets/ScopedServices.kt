@@ -320,6 +320,16 @@ class ScopedServices(
         return delegate.browserScoped(url, js, zoom, check)
     }
 
+    override fun emitEvent(
+        widgetId: String,
+        port: String,
+        value: Value,
+        hop: Int,
+        permissions: Set<String>,
+    ) {
+        delegate.emitEvent(this.widgetId, port, value, hop, permissions)
+    }
+
     companion object {
         private val PLATFORM_REQUEST_ACTIONS = setOf("location", "calendar", "calls", "sms")
     }

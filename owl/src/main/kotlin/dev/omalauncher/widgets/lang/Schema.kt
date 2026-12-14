@@ -157,6 +157,9 @@ internal val SINCE =
             FN_DECL to 31,
             EXPORT_FN to 31,
             PARAM_TYPE to 31,
+            INPUT_PORT to 31,
+            OUTPUT_PORT to 31,
+            EMIT_ACTION to 31,
         )
 
 internal const val RTL_LEVEL = 27
@@ -234,6 +237,17 @@ internal const val HANDLER_IF = "if in a handler"
 internal const val HANDLER_LET = "let in a handler"
 
 internal const val ATOMIC_BLOCK = "atomic { }"
+
+internal const val INPUT_PORT = "input"
+
+internal const val OUTPUT_PORT = "output"
+
+internal const val EMIT_ACTION = "emit"
+
+internal val PORT_TYPES = setOf(ParamKind.NUMBER, ParamKind.TEXT, ParamKind.BOOL, ParamKind.LIST, ParamKind.MAP)
+
+internal val PORT_PERMISSIONS =
+    setOf("location", "calendar", "calls", "sms", "notifications", "airpods", "speech", "clipboard", "apps", "network", "files", "guest")
 
 internal const val IMPORT_DECL = "import"
 

@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">мережа</string>
     <string name="widgets_perm_files">файли linux</string>
     <string name="widgets_perm_guest">оболонка linux (широкий доступ)</string>
+    <string name="widgets_connections_title">зв\'язки</string>
+    <string name="widgets_connections_none">немає портів подій або зв\'язків.</string>
+    <string name="widgets_connections_connect">зв\'язати</string>
+    <string name="widgets_connections_disconnect">від\'єднати</string>
+    <string name="widgets_connections_reauthorize">повторно авторизувати</string>
+    <string name="widgets_connections_restored">вимкнено після відновлення — повторно авторизуйте, щоб продовжити</string>
 </resources>

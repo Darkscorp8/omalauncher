@@ -37,4 +37,10 @@
     <string name="widgets_perm_network">red</string>
     <string name="widgets_perm_files">archivos de linux</string>
     <string name="widgets_perm_guest">shell de linux (acceso amplio)</string>
+    <string name="widgets_connections_title">conexiones</string>
+    <string name="widgets_connections_none">sin puertos de eventos ni conexiones.</string>
+    <string name="widgets_connections_connect">conectar</string>
+    <string name="widgets_connections_disconnect">desconectar</string>
+    <string name="widgets_connections_reauthorize">reautorizar</string>
+    <string name="widgets_connections_restored">desactivado tras restaurar — reautoriza para continuar</string>
 </resources>
