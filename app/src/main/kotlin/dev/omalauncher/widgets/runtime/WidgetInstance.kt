@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.annotation.MainThread
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.AdmissionRefused
+import dev.omalauncher.system.Lease
 import dev.omalauncher.system.Owner
 import dev.omalauncher.system.ResourceKind
 import dev.omalauncher.system.ResourceLedger
@@ -13,6 +14,12 @@ import dev.omalauncher.system.WorkPriorityContext
 import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.PersistedValues
 import dev.omalauncher.widgets.lang.TriggerKind
+import dev.omalauncher.widgets.lang.WNode
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.update
@@ -248,9 +255,11 @@ class WidgetInstance internal constructor(
     private val priority: () -> WorkPriority = { WorkPriority.NEARBY },
     private val decoded: DecodedImages<WidgetImage.Raster> = DecodedImages(),
     private val resources: ResourceLedger = ResourceLedger(),
-    private val owner: Owner = resources.owner("widget"),
+    internal val owner: Owner = resources.owner("widget"),
     val lease: String? = null,
     private val onTemporaryDone: () -> Unit = {},
+    private val persistenceFence: PersistenceFence = PersistenceFence(),
+    private val persistenceGen: Long = persistenceFence.current(),
 ) : Host {
     override val budget = Budget()
     val usage = WidgetUsage()
@@ -271,6 +280,36 @@ class WidgetInstance internal constructor(
 
     var permissionGeneration by mutableIntStateOf(0)
         private set
+
+    var focusGeneration by mutableLongStateOf(owner.generation)
+        private set
+
+    private val nodeIndex by lazy { indexProgramNodes(program) }
+
+    fun nodeKey(node: WNode): String? = nodeIndex.keys[node]
+
+    fun terminalKey(node: WNode): Any = nodeKey(node) ?: node
+
+    fun browserKey(node: WNode): Any = nodeKey(node) ?: node
+
+    private val inputFields = HashMap<String, MutableState<TextFieldValue>>()
+    private val scrollStates = HashMap<String, ScrollState>()
+    private val lazyListStates = HashMap<String, LazyListState>()
+    private val lazyGridStates = HashMap<String, LazyGridState>()
+
+    fun inputState(
+        key: String,
+        initial: String,
+    ): MutableState<TextFieldValue> = inputFields.getOrPut(key) { mutableStateOf(TextFieldValue(initial)) }
+
+    fun scrollState(
+        key: String,
+        initial: Int = 0,
+    ): ScrollState = scrollStates.getOrPut(key) { ScrollState(initial) }
+
+    fun lazyListState(key: String): LazyListState = lazyListStates.getOrPut(key) { LazyListState() }
+
+    fun lazyGridState(key: String): LazyGridState = lazyGridStates.getOrPut(key) { LazyGridState() }
 
     private val sprites = java.util.IdentityHashMap<Value, Sprite>()
 
@@ -328,27 +367,33 @@ class WidgetInstance internal constructor(
 
     private fun hosts(name: String): Value = Lst(program.secretHosts[name].orEmpty().map { Str(it) })
 
+    @Volatile private var persistenceFenced = false
+
+    @Volatile private var stopped = false
+
     @Synchronized
     private fun seal(values: List<Value>) {
         val file = secretFile ?: return
-        if (values == lastSealed) return
-        runCatching {
-            if (values.all { it == Null || it == Str("") }) {
-                file.delete()
-            } else {
-                val json =
-                    Json.write(
-                        Obj(
-                            secrets.indices.associate {
-                                val name = program.globals[secrets[it]].name
-                                name to Obj(mapOf("value" to values[it], "hosts" to hosts(name)))
-                            },
-                        ),
-                    ) ?: return
-                AtomicFiles.write(file, services.seal(json.toByteArray()) ?: error("no key to encrypt them with"))
-            }
-            lastSealed = values
-        }.onFailure { report("couldn't keep the secrets: ${it.message}") }
+        if (persistenceFenced || values == lastSealed) return
+        persistenceFence.writeIfCurrent(persistenceGen) {
+            runCatching {
+                if (values.all { it == Null || it == Str("") }) {
+                    file.delete()
+                } else {
+                    val json =
+                        Json.write(
+                            Obj(
+                                secrets.indices.associate {
+                                    val name = program.globals[secrets[it]].name
+                                    name to Obj(mapOf("value" to values[it], "hosts" to hosts(name)))
+                                },
+                            ),
+                        ) ?: return@writeIfCurrent
+                    AtomicFiles.write(file, services.seal(json.toByteArray()) ?: error("no key to encrypt them with"))
+                }
+                lastSealed = values
+            }.onFailure { report("couldn't keep the secrets: ${it.message}") }
+        }
     }
 
     @MainThread
@@ -370,13 +415,15 @@ class WidgetInstance internal constructor(
     @Synchronized
     private fun save(values: List<Value>) {
         val file = savedFile ?: return
+        if (persistenceFenced || values == lastSaved) return
         // A list of lists thousands deep overflows the stack when compared or written as JSON.
-        runCatching {
-            if (values == lastSaved) return
-            val text = PersistedValues.encode(program, values, System.currentTimeMillis() / 1000)
-            AtomicFiles.write(file, text.toByteArray())
-            lastSaved = values
-        }.onFailure { report("couldn't save persisted values: ${it.message}") }
+        persistenceFence.writeIfCurrent(persistenceGen) {
+            runCatching {
+                val text = PersistedValues.encode(program, values, System.currentTimeMillis() / 1000)
+                AtomicFiles.write(file, text.toByteArray())
+                lastSaved = values
+            }.onFailure { report("couldn't save persisted values: ${it.message}") }
+        }
     }
 
     override fun read(slot: Int): Value = cells[slot]!!.value
@@ -387,6 +434,7 @@ class WidgetInstance internal constructor(
         slot: Int,
         value: Value,
     ) {
+        if (stopped) return
         @Suppress("UNCHECKED_CAST")
         (cells[slot] as MutableState<Value>).value = value
     }
@@ -643,7 +691,7 @@ class WidgetInstance internal constructor(
         if (name == "pickImages" && inTrigger) return report("pickImages() works in onTap, not in a trigger")
         if (name in ASKS && key == "request" && inTrigger) return report("$name(\"request\") works in onTap, not in a trigger")
         if (name == "speech" && inTrigger && key !in SPEECH_ANYWHERE) return report("speech(\"$key\") works in onTap, not in a trigger")
-        if (name == "speech") return key?.let { services.speech(this, it) } ?: Unit
+        if (name == "speech") return key?.let { services.speech(owner.id, it) } ?: Unit
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")
         val how = args.getOrNull(1).textOrNull()
@@ -774,6 +822,62 @@ class WidgetInstance internal constructor(
 
     fun font(src: String): androidx.compose.ui.text.font.FontFamily? = fonts.font(src)
 
+    internal class SourceBinding(
+        @Volatile var instance: WidgetInstance,
+        @Volatile var slot: Int,
+        @Volatile var source: Global.Source,
+        @Volatile var lease: Lease?,
+        val job: Job,
+    )
+
+    private val sourceSessions = HashMap<Int, SourceBinding>()
+
+    internal fun commitHotReload(
+        old: WidgetInstance,
+        plan: HotReloadPlan.Hot,
+        onFocusTransfer: (WidgetInstance, WidgetInstance) -> Unit = { _, _ -> },
+    ) {
+        old.persistenceFenced = true
+        for ((newSlot, oldSlot) in plan.stateMatches) {
+            write(newSlot, old.read(oldSlot))
+        }
+        for ((newSlot, oldSlot) in plan.sampledMatches) {
+            write(newSlot, old.read(oldSlot))
+            old.lastSample[oldSlot]?.let { lastSample[newSlot] = it }
+        }
+        for ((newIdx, oldIdx) in plan.triggerMatches) {
+            seen[newIdx] = old.seen[oldIdx]
+        }
+        for ((newSlot, oldSlot) in plan.sourceKeepLive) {
+            write(newSlot, old.read(oldSlot))
+            old.paused[oldSlot]?.let { paused[newSlot] = it }
+            old.sourceSessions.remove(oldSlot)?.let { binding ->
+                binding.lease?.transfer(owner)
+                binding.instance = this
+                binding.slot = newSlot
+                binding.source = program.globals[newSlot] as Global.Source
+                sourceSessions[newSlot] = binding
+            }
+            old.senders.remove(oldSlot)?.let { senders[newSlot] = it }
+        }
+        if (plan.sourceKeepLive.isNotEmpty()) {
+            refreshes = old.refreshes
+        }
+        for ((newKey, oldKey) in plan.nodeMatches) {
+            old.terminals.remove(oldKey)?.let { term ->
+                term.surface.transfer(owner)
+                terminals[newKey] = term
+            }
+            old.browsers.remove(oldKey)?.let { b -> browsers[newKey] = b }
+            old.inputFields.remove(oldKey)?.let { f -> inputFields[newKey] = f }
+            old.scrollStates.remove(oldKey)?.let { s -> scrollStates[newKey] = s }
+            old.lazyListStates.remove(oldKey)?.let { s -> lazyListStates[newKey] = s }
+            old.lazyGridStates.remove(oldKey)?.let { s -> lazyGridStates[newKey] = s }
+        }
+        focusGeneration = old.focusGeneration
+        onFocusTransfer(old, this)
+    }
+
     fun adopt(old: WidgetInstance) {
         program.globals.forEachIndexed { i, g ->
             if (g is Global.Source || g is Global.State || g is Global.Sampled) {
@@ -797,7 +901,7 @@ class WidgetInstance internal constructor(
 
     private val paused = mutableStateMapOf<Int, Boolean>()
 
-    private val refreshes = MutableStateFlow(0)
+    private var refreshes = MutableStateFlow(0)
 
     private fun refresh() = refreshes.update { it + 1 }
 
@@ -838,11 +942,15 @@ class WidgetInstance internal constructor(
                 }
         }
         startTriggers(scope, timer, refreshing)
-        program.globals.forEachIndexed { slot, g ->
-            if (g !is Global.Source) return@forEachIndexed
-            jobs +=
-                scope.launch {
-                    resources.open(ResourceKind.SOURCE, owner).use {
+        program.globals.forEachIndexed { initialSlot, initialSource ->
+            if (initialSource !is Global.Source) return@forEachIndexed
+            if (initialSlot in sourceSessions) return@forEachIndexed
+            lateinit var binding: SourceBinding
+            val job =
+                scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                    val lease = resources.open(ResourceKind.SOURCE, owner)
+                    binding.lease = lease
+                    lease.use {
                         var last: Value? = null
                         var lastAsked: List<Value>? = null
                         var lastAt = 0L
@@ -852,105 +960,117 @@ class WidgetInstance internal constructor(
                         var manualRefresh = false
                         while (isActive) {
                             snapshotFlow { active() }.first { it }
-                            if (g.optional && !linux()) {
-                                write(slot, Null)
-                                snapshotFlow { linux() }.first { it }
+                            val inst = binding.instance
+                            val slot = binding.slot
+                            val g = binding.source
+                            if (g.optional && !inst.linux()) {
+                                inst.write(slot, Null)
+                                snapshotFlow { inst.linux() }.first { it }
                                 continue
                             }
                             val pushed =
                                 when {
-                                    g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
+                                    g.kind == "android.speech" -> inst.services.speechUpdates(inst.owner.id)
                                     g.kind.startsWith("android.") ->
-                                        services.androidUpdates(
+                                        inst.services.androidUpdates(
                                             g.kind.removePrefix("android."),
-                                            g.arg?.let { eval(it, root, g.name) },
+                                            g.arg?.let { inst.eval(it, inst.root, g.name) },
                                         )
                                     else -> null
                                 }
                             if (pushed != null) {
-                                untilPaused(active, g) {
+                                inst.untilPaused(active, g) {
                                     pushed.collect { v ->
-                                        write(slot, v)
-                                        sample(g)
+                                        val cur = binding.instance
+                                        val curSlot = binding.slot
+                                        val curSource = binding.source
+                                        cur.write(curSlot, v)
+                                        cur.sample(curSource)
                                     }
                                 }
                                 continue
                             }
                             when (g.kind) {
                                 "stream" -> {
-                                    val command = eval(g.arg!!, root, g.name)
+                                    val command = inst.eval(g.arg!!, inst.root, g.name)
                                     if (command == Null) {
-                                        untilPaused(active, g) { snapshotFlow { eval(g.arg!!, root, g.name) }.first { it != Null } }
+                                        inst.untilPaused(active, g) { snapshotFlow { binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) }.first { it != Null } }
                                         continue
                                     }
-                                    val current = if (g.arg!!.const == null) ({ active() && eval(g.arg!!, root, g.name) == command }) else active
-                                    usage.guestRan()
-                                    val ended = untilPaused(current, g) { services.stream(command.toString()) { line -> set(slot, g, line) } }
+                                    val current = if (g.arg!!.const == null) ({ active() && binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) == command }) else active
+                                    inst.usage.guestRan()
+                                    val ended = inst.untilPaused(current, g) { inst.services.stream(command.toString()) { line -> binding.instance.set(binding.slot, binding.source, line) } }
                                     if (ended) delay(5000)
                                 }
-                                "ws" -> untilPaused(active, g) { listen(slot, g) }
+                                "ws" -> inst.untilPaused(active, g) { binding.instance.listen(binding) }
                                 "file" ->
-                                    untilPaused(active, g) {
-                                        snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
-                                            if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
+                                    inst.untilPaused(active, g) {
+                                        snapshotFlow { binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) }.collectLatest { path ->
+                                            if (path != Null) binding.instance.services.fileUpdates(path.toString()).collect { text -> binding.instance.set(binding.slot, binding.source, text) }
                                         }
                                     }
                                 else -> {
                                     if (g.arg?.const == Null) {
-                                        paused[slot] = true
+                                        inst.paused[slot] = true
                                         awaitCancellation()
                                     }
                                     snapshotFlow { refreshing() }.first { it }
-                                    val seen = refreshes.value
-                                    val built = g.arg?.takeIf { it.const == null }
-                                    val arg = built?.let { eval(it, root, g.name) }
+                                    val curInst = binding.instance
+                                    val curSlot = binding.slot
+                                    val curG = binding.source
+                                    val seen = curInst.refreshes.value
+                                    val built = curG.arg?.takeIf { it.const == null }
+                                    val arg = built?.let { curInst.eval(it, curInst.root, curG.name) }
                                     if (arg == Null) {
-                                        paused[slot] = true
-                                        untilPaused(active, g) { snapshotFlow { eval(built, root, g.name) }.first { it != Null } }
-                                        paused.remove(slot)
+                                        curInst.paused[curSlot] = true
+                                        curInst.untilPaused(active, curG) { snapshotFlow { binding.instance.eval(built, binding.instance.root, binding.source.name) }.first { it != Null } }
+                                        binding.instance.paused.remove(binding.slot)
                                         due = false
                                         continue
                                     }
-                                    val extras = asks(g)
+                                    val extras = curInst.asks(curG)
                                     val asked = extras?.invoke()
-                                    val periodMs = refreshPeriodMs(g)
+                                    val periodMs = curInst.refreshPeriodMs(curG)
                                     val periodNanos = periodMs * NANOS_PER_MS
                                     if (due || arg != last || asked != lastAsked || System.nanoTime() >= lastAt + lastWait) {
                                         last = arg
                                         lastAsked = asked
                                         lastAt = System.nanoTime()
-                                        fetches++
+                                        curInst.fetches++
                                         val fetched =
                                             try {
-                                                update(slot, g, batchId, manualRefresh)
+                                                curInst.update(curSlot, curG, batchId, manualRefresh)
                                             } finally {
-                                                fetches--
-                                                usage.refreshed(System.nanoTime() - lastAt)
+                                                curInst.fetches--
+                                                curInst.usage.refreshed(System.nanoTime() - lastAt)
                                             }
                                         lastWait = if (fetched) periodNanos else minOf(periodNanos, RETRY_MS * NANOS_PER_MS)
                                     }
                                     val deadline =
-                                        if (g.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
+                                        if (curG.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
                                     val result =
-                                        waitFor(timer, deadline, refreshing) {
+                                        curInst.waitFor(timer, deadline, refreshing) {
                                             merge(
-                                                refreshes.filter { it != seen }.map { Wake.REFRESH },
-                                                built?.let { snapshotFlow { eval(it, root, g.name) }.filter { v -> v != arg }.map { Wake.CHANGED } } ?: emptyFlow(),
+                                                binding.instance.refreshes.filter { it != seen }.map { Wake.REFRESH },
+                                                built?.let { snapshotFlow { binding.instance.eval(it, binding.instance.root, binding.source.name) }.filter { v -> v != arg }.map { Wake.CHANGED } } ?: emptyFlow(),
                                                 extras?.let { snapshotFlow { it() }.filter { v -> v != asked }.map { Wake.CHANGED } } ?: emptyFlow(),
                                             ).first()
                                         }
                                     val wake = result.wake
-                                    due = wake == Wake.DUE || wake == Wake.REFRESH || g.kind == "clock"
+                                    due = wake == Wake.DUE || wake == Wake.REFRESH || curG.kind == "clock"
                                     batchId = if (wake == Wake.DUE) result.batchId else 0L
                                     manualRefresh = wake == Wake.REFRESH
                                     if ((built != null || extras != null) && !due) {
-                                        waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
+                                        binding.instance.waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
                                     }
                                 }
                             }
                         }
                     }
                 }
+            binding = SourceBinding(this@WidgetInstance, initialSlot, initialSource, null, job)
+            sourceSessions[initialSlot] = binding
+            job.start()
         }
     }
 
@@ -1025,21 +1145,24 @@ class WidgetInstance internal constructor(
 
     private val senders = java.util.concurrent.ConcurrentHashMap<Int, (String) -> Boolean>()
 
-    private suspend fun listen(
-        slot: Int,
-        g: Global.Source,
-    ) {
-        var out: Value = (read(slot) as? Obj)?.fields?.get("out") ?: Null
+    private suspend fun listen(binding: SourceBinding) {
+        val initialInst = binding.instance
+        val initialSlot = binding.slot
+        val initialG = binding.source
+        var out: Value = (initialInst.read(initialSlot) as? Obj)?.fields?.get("out") ?: Null
         fun status(
             open: Boolean,
             err: String,
         ) {
-            if (g.status) write(slot, Obj(mapOf("out" to out, "open" to bool(open), "err" to Str(err))))
+            val cur = binding.instance
+            val g = binding.source
+            if (g.status) cur.write(binding.slot, Obj(mapOf("out" to out, "open" to bool(open), "err" to Str(err))))
         }
-        val each = program.triggers.withIndex().filter { it.value.each == slot }
         snapshotFlow {
-            val url = eval(g.arg!!, root, g.name)
-            Triple(url, g.headers?.let { eval(it, root, g.name) }.textFields(), g.pin?.let { eval(it, root, g.name) }.textOrNull())
+            val cur = binding.instance
+            val g = binding.source
+            val url = cur.eval(g.arg!!, cur.root, g.name)
+            Triple(url, g.headers?.let { cur.eval(it, cur.root, g.name) }.textFields(), g.pin?.let { cur.eval(it, cur.root, g.name) }.textOrNull())
         }.collectLatest { (url, headers, pin) ->
             if (url == Null) return@collectLatest status(false, "")
             val job = currentCoroutineContext()[Job]
@@ -1054,30 +1177,36 @@ class WidgetInstance internal constructor(
                     coroutineScope {
                         launch {
                             var binaryTold = false
-                            messages.take({ report("${g.name}: messages came faster than the widget took them; the oldest were skipped") }) { m ->
+                            messages.take({ binding.instance.report("${binding.source.name}: messages came faster than the widget took them; the oldest were skipped") }) { m ->
+                                val cur = binding.instance
+                                val g = binding.source
+                                val slot = binding.slot
                                 if (!binaryTold && binary.get()) {
                                     binaryTold = true
-                                    report("${g.name}: the server sends binary messages, which ws(...) skips; only text ones become its value")
+                                    cur.report("${g.name}: the server sends binary messages, which ws(...) skips; only text ones become its value")
                                 }
                                 if (m == null) return@take status(true, "")
                                 if (g.status) {
                                     out = m
                                     status(true, "")
                                 } else {
-                                    write(slot, m)
+                                    cur.write(slot, m)
                                 }
-                                sample(g)
-                                for ((i, t) in each) fire(i, t, listOf(m, Null))
+                                cur.sample(g)
+                                for ((i, t) in cur.program.triggers.withIndex()) {
+                                    if (t.each == slot) cur.fire(i, t, listOf(m, Null))
+                                }
                             }
                         }
                         try {
-                            services.webSocket(
+                            val g = binding.source
+                            binding.instance.services.webSocket(
                                 url.toString(),
                                 headers,
                                 pin,
                                 opened = { send ->
                                     if (job?.isActive != false) {
-                                        senders[slot] = send
+                                        binding.instance.senders[binding.slot] = send
                                         messages.put(null, 0)
                                     }
                                 },
@@ -1090,9 +1219,9 @@ class WidgetInstance internal constructor(
                     }
                 } catch (e: java.io.IOException) {
                     err = e.message ?: e.toString()
-                    if (!g.status) report("${g.name}: $err")
+                    if (!binding.source.status) binding.instance.report("${binding.source.name}: $err")
                 } finally {
-                    senders.remove(slot)
+                    binding.instance.senders.remove(binding.slot)
                     status(false, err)
                 }
                 if (System.currentTimeMillis() - began > WS_STEADY_MS) wait = WS_RETRY_MS
@@ -1190,7 +1319,7 @@ class WidgetInstance internal constructor(
             }
         }
         inTrigger = true
-        byDictation = t.dictation && (values.firstOrNull() as? Str)?.v?.let { it == services.heard(this) } == true
+        byDictation = t.dictation && (values.firstOrNull() as? Str)?.v?.let { it == services.heard(owner.id) } == true
         val began = System.nanoTime()
         try {
             t.action.run(root, values)
@@ -1390,17 +1519,22 @@ class WidgetInstance internal constructor(
     fun owns(b: EmbeddedBrowser?) = b != null && b in browsers.values
 
     fun stop() {
+        stopped = true
         resources.retire(owner)
         services.sound(this, null, null)
         jobs.forEach { it.cancel() }
         jobs.clear()
+        sourceSessions.values.forEach { it.job.cancel() }
+        sourceSessions.clear()
         terminals.values.forEach { it.close() }
         terminals.clear()
         browsers.values.forEach { it.close() }
         browsers.clear()
         images.close()
-        if (persisted.isNotEmpty()) save(persisted.map { read(it) })
-        if (secrets.isNotEmpty()) seal(secrets.map { read(it) })
+        if (!persistenceFenced && persistenceFence.current() == persistenceGen) {
+            if (persisted.isNotEmpty()) save(persisted.map { read(it) })
+            if (secrets.isNotEmpty()) seal(secrets.map { read(it) })
+        }
     }
 
     private fun asks(g: Global.Source): (() -> List<Value>)? {

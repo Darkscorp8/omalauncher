@@ -896,7 +896,7 @@ class Compiler private constructor(
                 request(e.args[0], root) {
                     val url = requestUrl("http GET", "http", e.args[0], root)
                     val headers = e.args.getOrNull(1)?.let { withSecrets { ex(it, root) } }
-                    Global.Source(d.name, "http", url, (every ?: 60.0).coerceAtLeast(5.0), d.json, timeout.coerceIn(1, 300), d.status, headers, pin = pin(e, url, root))
+                    Global.Source(d.name, "http", url, (every ?: 60.0).coerceAtLeast(5.0), d.json, timeout.coerceIn(1, 300), d.status, headers, pin = pin(e, url, root), exprKey = e.canonical())
                 }
             }
             e is Expr.Call && e.name == "ws" -> {
@@ -907,7 +907,7 @@ class Compiler private constructor(
                 request(e.args[0], root) {
                     val url = requestUrl("websocket", "ws", e.args[0], root)
                     val headers = e.args.getOrNull(1)?.let { withSecrets { ex(it, root) } }
-                    Global.Source(d.name, "ws", url, 0.0, d.json, 0, d.status, headers, pin = pin(e, url, root))
+                    Global.Source(d.name, "ws", url, 0.0, d.json, 0, d.status, headers, pin = pin(e, url, root), exprKey = e.canonical())
                 }
             }
             e is Expr.Call && e.name in setOf("cmd", "stream") -> {
@@ -915,7 +915,7 @@ class Compiler private constructor(
                 val arg = whole { ex(e.args[0], root) }
                 listCommand(e.args[0], arg, root, "${e.name}(…)", listed)
                 if (!d.optional) guest = true
-                Global.Source(d.name, e.name, arg, (every ?: 60.0).coerceAtLeast(1.0), d.json, timeout.coerceIn(1, 300), d.status, optional = d.optional)
+                Global.Source(d.name, e.name, arg, (every ?: 60.0).coerceAtLeast(1.0), d.json, timeout.coerceIn(1, 300), d.status, optional = d.optional, exprKey = e.canonical())
             }
             e is Expr.Call && e.name == "file" -> {
                 if (e.args.size != 1 || e.named.isNotEmpty()) fail("file(\"~/path\") takes one path", e.pos)
@@ -925,9 +925,9 @@ class Compiler private constructor(
                 commands += listed + "read file " + ((path.const as? Str)?.v ?: "(a path built from widget values)")
                 since("file", e.pos)
                 if (!d.optional) guest = true
-                Global.Source(d.name, "file", path, 0.0, d.json, 0, optional = d.optional)
+                Global.Source(d.name, "file", path, 0.0, d.json, 0, optional = d.optional, exprKey = e.canonical())
             }
-            e is Expr.Name && e.name == "clock" -> Global.Source(d.name, "clock", null, (every ?: 1.0).coerceAtLeast(0.1), false, 0)
+            e is Expr.Name && e.name == "clock" -> Global.Source(d.name, "clock", null, (every ?: 1.0).coerceAtLeast(0.1), false, 0, exprKey = e.canonical())
             e is Expr.Call && e.name == "notifications" && (e.args.firstOrNull() as? Expr.Name)?.name == "android" -> {
                 if (e.args.size != 1) fail("android.notifications takes named options like all: true or limit: 100", e.pos)
                 since("android.notifications(all)", e.pos)
@@ -954,7 +954,7 @@ class Compiler private constructor(
                 opts.putIfAbsent("untitled", bool(allVal))
                 opts.putIfAbsent("limit", Num(100.0))
                 commands += "read Android notifications (apps, titles, text and details)"
-                Global.Source(d.name, "android.notifications", Ev.of(Obj(opts)), (every ?: 60.0).coerceAtLeast(1.0), false, 0)
+                Global.Source(d.name, "android.notifications", Ev.of(Obj(opts)), (every ?: 60.0).coerceAtLeast(1.0), false, 0, exprKey = e.canonical())
             }
             e is Expr.Member && (e.e as? Expr.Name)?.name == "android" -> {
                 if (e.name !in ANDROID) fail("unknown android source '${e.name}' (${ANDROID.joinToString()})", e.pos)
@@ -970,7 +970,7 @@ class Compiler private constructor(
                 if (e.name == "sms") commands += SMS_COMMAND
                 if (e.name == "airpods") commands += AIRPODS_COMMAND
                 if (e.name == "motion") commands += "read how the phone is tilted while it shows"
-                Global.Source(d.name, "android.${e.name}", null, (every ?: 60.0).coerceAtLeast(1.0), false, 0)
+                Global.Source(d.name, "android.${e.name}", null, (every ?: 60.0).coerceAtLeast(1.0), false, 0, exprKey = e.canonical())
             }
             else -> fail("a source is cmd(\"...\"), stream(\"...\"), http(\"...\"), file(\"...\"), clock, or android.${ANDROID.joinToString("/")}", e.pos)
         }
@@ -1050,10 +1050,10 @@ class Compiler private constructor(
             val of = v.args.getOrNull(0) ?: fail("${v.name}(value) needs a value", v.pos)
             return if (v.name == "history") {
                 val keep = v.args.getOrNull(1)?.let { constant(it, "history length").num()?.toInt() } ?: 60
-                Global.Sampled(d.name, ex(of, root), keep.coerceIn(2, Builtins.MAX_LIST), prev = false, persist = d.persist)
+                Global.Sampled(d.name, ex(of, root), keep.coerceIn(2, Builtins.MAX_LIST), prev = false, persist = d.persist, ofKey = of.canonical())
             } else {
                 if (d.persist) fail("only history(...) and state persist; prev(...) refills from the next sample", d.pos)
-                Global.Sampled(d.name, ex(of, root), 2, prev = true)
+                Global.Sampled(d.name, ex(of, root), 2, prev = true, ofKey = of.canonical())
             }
         }
         if (d.persist) fail("a let is recomputed from what it reads; persist a state or a history(...) instead", d.pos)
@@ -1085,7 +1085,7 @@ class Compiler private constructor(
                 null
             }
         val dictation = d.kind == "on" && (d.expr as? Expr.Member)?.let { m -> m.name == "final" && (m.e as? Expr.Name)?.name in speechSources } == true
-        return Trigger(TriggerKind.of(d.kind), expr, handler(Handler(d.kind, d.stmts, d.pos), root, TRIGGER_PARAMS[d.kind].orEmpty()), d.pos, d.first, dictation, each)
+        return Trigger(TriggerKind.of(d.kind), expr, handler(Handler(d.kind, d.stmts, d.pos), root, TRIGGER_PARAMS[d.kind].orEmpty()), d.pos, d.first, dictation, each, key = d.expr.canonical())
     }
 
     private val speechSources by lazy { androidSources("speech") }

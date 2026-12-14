@@ -116,6 +116,13 @@ class TerminalTiles(
         holds.unlockAll()
     }
 
+    fun transferFocus(
+        from: Any,
+        to: Any,
+    ) {
+        field?.takeIf { it.widget === from }?.widget = to
+    }
+
     fun typingIn(instance: WidgetInstance) = instance.owns(active) || instance.owns(browser) || field?.widget === instance
 
     init {
@@ -296,7 +303,7 @@ internal class HomeLock {
 }
 
 class TileField(
-    val widget: Any,
+    var widget: Any,
     val release: () -> Unit,
 )
 

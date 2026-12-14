@@ -202,11 +202,14 @@ internal fun InputNode(
     val requester = remember { FocusRequester() }
     LaunchedEffect(want) { if (want) requester.requestFocus() }
 
-    var field by remember(p.el, p.env) { mutableStateOf(TextFieldValue(given.orEmpty())) }
+    val nodeKey = p.inst.nodeKey(p.el)
+    var field by remember(p.inst, nodeKey) {
+        nodeKey?.let { p.inst.inputState(it, given.orEmpty()) } ?: mutableStateOf(TextFieldValue(given.orEmpty()))
+    }
     var focused by remember { mutableStateOf(false) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val tiles = LocalHomeTiles.current
-    val tile = remember(tiles, p.inst) { tiles?.let { TileField(p.inst) { focus.clearFocus() } } }
+    val tile = remember(tiles, p.inst.focusGeneration) { tiles?.let { TileField(p.inst) { focus.clearFocus() } } }
     DisposableEffect(tile) { onDispose { tile?.let { tiles?.unfocused(it) } } }
     LaunchedEffect(given) { if (given != null && given != field.text) field = TextFieldValue(given, TextRange(given.length)) }
 

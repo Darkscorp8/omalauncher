@@ -38,6 +38,9 @@ import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
+import dev.omalauncher.widgets.runtime.HotReloadPlan
+import dev.omalauncher.widgets.runtime.PersistenceFence
+import dev.omalauncher.widgets.runtime.planHotReload
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.ComponentExtractor
@@ -764,6 +767,17 @@ class WidgetEngine(
             else -> WidgetHealth.RUNNING
         }
 
+    private val persistenceFences = HashMap<String, PersistenceFence>()
+    private val coldReloads = HashSet<String>()
+    val reloadReasons = mutableStateMapOf<String, String>()
+
+    fun coldReload(spec: WidgetSpec) = coldReload(spec.file.name)
+
+    fun coldReload(name: String) {
+        coldReloads += name
+        changes.trySend(false)
+    }
+
     fun retry(spec: WidgetSpec) {
         retrying += spec.file.name
         changes.trySend(false)
@@ -1036,12 +1050,21 @@ class WidgetEngine(
                     TemporaryTiles.Standing.Permanent -> null
                 }
             val frozen = spec.error != null || recovery.startup.isQuarantined(name)
+            val cold = coldReloads.remove(name)
             val prev = previous.remove(name)
-            if (prev?.program === program && prev.frozen == frozen && prev.lease == lease) {
+            if (prev?.program === program && prev.frozen == frozen && prev.lease == lease && !cold) {
                 instances[name] = prev
                 continue
             }
-            prev?.stop()
+            val plan =
+                if (prev != null && !frozen && prev.lease == lease) {
+                    planHotReload(prev, program, spec.id, cold = cold)
+                } else {
+                    null
+                }
+            val fence = persistenceFences.getOrPut(spec.id) { PersistenceFence() }
+            if (plan !is HotReloadPlan.Hot) prev?.stop()
+            val gen = fence.advance()
             val inst =
                 WidgetInstance(
                     program,
@@ -1070,8 +1093,17 @@ class WidgetEngine(
                     owner = runtime.resources.owner(spec.id),
                     lease = lease,
                     onTemporaryDone = { lease?.let { finishTemporary(name, it) } },
+                    persistenceFence = fence,
+                    persistenceGen = gen,
                 )
-            prev?.let(inst::adopt)
+            if (plan is HotReloadPlan.Hot && prev != null) {
+                inst.commitHotReload(prev, plan) { oldInst, newInst -> runtime.terminals.transferFocus(oldInst, newInst) }
+                prev.stop()
+                reloadReasons[name] = plan.reason
+            } else {
+                prev?.let(inst::adopt)
+                reloadReasons[name] = plan?.reason ?: if (frozen) "frozen" else "fresh"
+            }
             instances[name] = inst
             if (frozen) {
                 inst.freeze()

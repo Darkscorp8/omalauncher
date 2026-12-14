@@ -252,6 +252,7 @@ sealed interface Global {
         val headers: Ev? = null,
         val optional: Boolean = false,
         val pin: Ev? = null,
+        val exprKey: String = "",
     ) : Global
 
     class State(
@@ -273,6 +274,7 @@ sealed interface Global {
         val keep: Int,
         val prev: Boolean,
         val persist: Boolean = false,
+        val ofKey: String = "",
     ) : Global
 
     class Asset(
@@ -311,6 +313,7 @@ class Trigger(
      */
     val dictation: Boolean = false,
     val each: Int? = null,
+    val key: String = "",
 )
 
 class Program(

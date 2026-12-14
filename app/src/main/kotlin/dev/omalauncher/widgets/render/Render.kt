@@ -473,11 +473,12 @@ private fun LazyNodes(
     gap: androidx.compose.ui.unit.Dp,
     reverse: Boolean,
     scrollToItem: Int? = null,
+    parentKey: String? = null,
 ) {
     val arrangement = justify ?: Arrangement.spacedBy(gap, if (reverse) Alignment.Bottom else Alignment.Top)
     val slices = nodes.mapIndexed { at, n -> if (n is WNode.For) forSlice(n, at, env, inst) else Slice.One(n) }
-    val listState = rememberLazyListState()
-    val gridState = rememberLazyGridState()
+    val listState = if (parentKey != null) remember(inst, parentKey) { inst.lazyListState(parentKey) } else rememberLazyListState()
+    val gridState = if (parentKey != null) remember(inst, parentKey) { inst.lazyGridState(parentKey) } else rememberLazyGridState()
     val hidden = LocalScreenHidden.current
     LaunchedEffect(scrollToItem) {
         if (scrollToItem != null && scrollToItem >= 0) listState.animateScrollToItem(scrollToItem)
@@ -551,12 +552,17 @@ private fun Element(
                 LazyNodes(
                     el.children, env, inst, mod.then(pull), null, arrangement.takeIf { p.has("justify") }, alignment, gap, p.observe("reverse")?.truthy == true,
                     (p.observe("scroll") as? Num)?.v?.takeIf { it.isFinite() }?.toInt(),
+                    parentKey = inst.nodeKey(el),
                 )
             } else {
                 val hug = columnHugs(inst.program.level, sized, parent is RowScope, parent is ColumnScope && LocalHug.current)
+                val scrollKey = inst.nodeKey(el)
+                val scrollState = if (p.observe("scroll")?.truthy == true) {
+                    if (scrollKey != null) remember(inst, scrollKey) { inst.scrollState(scrollKey) } else rememberScrollState()
+                } else null
                 HoldingPopups(el, mod, env, inst) { m, children ->
                     Column(
-                        m.then(pull).then(if (p.observe("scroll")?.truthy == true) Modifier.scrolls(rememberScrollState()) else Modifier),
+                        m.then(pull).then(if (scrollState != null) Modifier.scrolls(scrollState) else Modifier),
                         verticalArrangement = arrangement,
                         horizontalAlignment = alignment,
                     ) { CompositionLocalProvider(LocalHug provides hug) { Nodes(children, env, inst, this) } }
@@ -578,7 +584,11 @@ private fun Element(
                         Nodes(children, env, inst, this)
                     }
                 } else {
-                    val scroll = if (p.observe("scroll")?.truthy == true) Modifier.scrolls(rememberScrollState(), sideways = true) else Modifier
+                    val scrollKey = inst.nodeKey(el)
+                    val scroll = if (p.observe("scroll")?.truthy == true) {
+                        val s = if (scrollKey != null) remember(inst, scrollKey) { inst.scrollState(scrollKey) } else rememberScrollState()
+                        Modifier.scrolls(s, sideways = true)
+                    } else Modifier
                     Row(m.then(scroll), horizontalArrangement = arr, verticalAlignment = vertical) { Nodes(children, env, inst, this) }
                 }
             }
@@ -589,7 +599,7 @@ private fun Element(
             val columns = (p.observe("columns")?.num() ?: 2.0).toInt().coerceIn(1, 12)
             val gap = inset(p.observe("gap")?.num() ?: 6.0)
             if (p.observe("lazy")?.truthy == true) {
-                LazyNodes(el.children, env, inst, mod.then(pull), columns, null, Alignment.Start, gap, p.observe("reverse")?.truthy == true)
+                LazyNodes(el.children, env, inst, mod.then(pull), columns, null, Alignment.Start, gap, p.observe("reverse")?.truthy == true, parentKey = inst.nodeKey(el))
             } else {
                 Grid(mod, columns, gap) { Nodes(el.children, env, inst, null) }
             }
@@ -727,7 +737,8 @@ private fun Element(
             val command = p.observe("command")
             val fontSize = p.observe("fontSize")?.num()
             if (command != Null) {
-                val term = remember(el, command, fontSize, inst.permissionGeneration) { inst.terminal(el, command?.toString(), fontSize) }
+                val termKey = inst.terminalKey(el)
+                val term = remember(inst, termKey, command, fontSize, inst.permissionGeneration) { inst.terminal(termKey, command?.toString(), fontSize) }
                 if (term != null) {
                     TerminalView(term, mod.then(if (sized) Modifier else Modifier.fillMaxSize()))
                 } else {
@@ -742,7 +753,8 @@ private fun Element(
             // A NaN or negative zoom throws as the page's text size is worked out.
             val zoom = p.observe("zoom")?.num()?.takeIf { it.isFinite() && it > 0 } ?: 1.0
             if (url != null) {
-                val page = remember(el, url, js, zoom, inst.permissionGeneration) { inst.browser(el, url, js, zoom) }
+                val browserKey = inst.browserKey(el)
+                val page = remember(inst, browserKey, url, js, zoom, inst.permissionGeneration) { inst.browser(browserKey, url, js, zoom) }
                 if (page != null) {
                     BrowserView(
                         page,

@@ -74,6 +74,26 @@ sealed interface Expr {
     ) : Expr
 }
 
+internal fun Expr.canonical(): String =
+    when (this) {
+        is Expr.Lit -> "lit:$value"
+        is Expr.Name -> "name:$name"
+        is Expr.Interp -> parts.joinToString(",", "interp(", ")") { it.canonical() }
+        is Expr.ListLit -> items.joinToString(",", "[", "]") { it.canonical() }
+        is Expr.MapLit -> entries.joinToString(",", "{", "}") { "${it.first}:${it.second.canonical()}" }
+        is Expr.Unary -> "($op${e.canonical()})"
+        is Expr.Binary -> "(${a.canonical()}$op${b.canonical()})"
+        is Expr.Cond -> "(${c.canonical()}?${a.canonical()}:${b.canonical()})"
+        is Expr.Member -> "${e.canonical()}.$name"
+        is Expr.Index -> "${e.canonical()}[${index.canonical()}]"
+        is Expr.Call -> {
+            val pos = args.joinToString(",") { it.canonical() }
+            val kw = named.sortedBy { it.first }.joinToString(",") { "${it.first}=${it.second.canonical()}" }
+            "$name($pos;$kw)"
+        }
+        is Expr.Lambda -> "(${params.joinToString(",")}->${body.canonical()})"
+    }
+
 sealed interface Stmt {
     val pos: Int
 

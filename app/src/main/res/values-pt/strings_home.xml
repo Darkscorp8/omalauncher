@@ -102,4 +102,5 @@
     <string name="home_quick_view_full">abrir em tela cheia</string>
     <string name="home_quick_view_close">fechar</string>
     <string name="home_widget_permissions">permissões</string>
+    <string name="home_widget_reload">recarregar do zero</string>
 </resources>
