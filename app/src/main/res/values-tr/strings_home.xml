@@ -98,4 +98,5 @@
     <string name="home_quick_view">hızlı görünüm</string>
     <string name="home_quick_view_full">tam ekranda aç</string>
     <string name="home_quick_view_close">kapat</string>
+    <string name="home_widget_permissions">izinler</string>
 </resources>

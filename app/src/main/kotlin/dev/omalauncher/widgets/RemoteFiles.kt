@@ -20,21 +20,25 @@ class RemoteFiles(
 
     private val failedAt = ConcurrentHashMap<String, Long>()
 
-    suspend fun get(url: String): File? =
-        locks.getOrPut(url) { Mutex() }.withLock {
+    suspend fun get(
+        url: String,
+        scopeKey: String = "shared",
+    ): File? =
+        locks.getOrPut("$scopeKey|$url") { Mutex() }.withLock {
             withContext(Dispatchers.IO) {
-                val file = File(dir, sha256Hex(url.toByteArray()))
+                val scopedDir = File(dir, scopeKey)
+                val file = File(scopedDir, sha256Hex(url.toByteArray()))
                 val kept = file.takeIf { it.isFile }
                 if (kept != null && wallMillis() - kept.lastModified() < FRESH_MS) return@withContext kept
-                val failed = failedAt[url]
+                val failed = failedAt["$scopeKey|$url"]
                 if (failed != null && monotonicMillis() - failed < RETRY_MS) return@withContext kept
                 val bytes = fetch(url)
                 coroutineContext.ensureActive()
                 if (bytes == null) {
-                    failedAt[url] = monotonicMillis()
+                    failedAt["$scopeKey|$url"] = monotonicMillis()
                     return@withContext kept
                 }
-                failedAt.remove(url)
+                failedAt.remove("$scopeKey|$url")
                 runCatching {
                     AtomicFiles.write(file, bytes)
                     prune()
@@ -43,8 +47,14 @@ class RemoteFiles(
             }
         }
 
+    fun invalidate(scopeKey: String) {
+        val prefix = "$scopeKey|"
+        failedAt.keys.removeIf { it.startsWith(prefix) }
+        File(dir, scopeKey).deleteRecursively()
+    }
+
     private fun prune() {
-        val files = dir.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() } ?: return
+        val files = dir.walkTopDown().filter { it.isFile }.sortedBy { it.lastModified() }.toList()
         var total = files.sumOf { it.length() }
         for (f in files) {
             if (total <= CACHE_BYTES) break

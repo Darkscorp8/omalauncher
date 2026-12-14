@@ -264,7 +264,9 @@ class Market(
                             edit(records.file, recordsText.toByteArray()) +
                             edit(engine.home.layoutFile, layoutText.toByteArray())
                     engine.transactions.commit(edits, ::problems).also {
-                        if (it is ConfigTransaction.Outcome.Committed) published = Published(entry, layoutText)
+                        if (it is ConfigTransaction.Outcome.Committed) {
+                            published = Published(entry, layoutText, picked.associate { n -> names[n] to bytes.getValue(n) })
+                        }
                     }
                 }
             return when (outcome) {
@@ -282,6 +284,7 @@ class Market(
             when (installEnding(committed = published != null, cancelled = cancelled)) {
                 InstallEnding.PUBLISHED ->
                     published?.let { done ->
+                        engine.approveMarketInstall(done.files)
                         installed[e.id] = done.entry
                         engine.home.adopt(done.layoutText)
                     }
@@ -297,6 +300,7 @@ class Market(
     private class Published(
         val entry: Installed,
         val layoutText: String,
+        val files: Map<String, ByteArray>,
     )
 
     private fun place(

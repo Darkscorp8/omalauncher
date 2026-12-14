@@ -340,6 +340,13 @@ class WidgetServices(
         zoom: Double,
     ) = EmbeddedBrowser(runtime.terminals, url, js, zoom)
 
+    override fun browserScoped(
+        url: String?,
+        js: Boolean,
+        zoom: Double,
+        allowUrl: (String) -> Boolean,
+    ) = EmbeddedBrowser(runtime.terminals, url, js, zoom, allowUrl)
+
     // Resolved again for every read, so a folder swapped for a link out of Linux isn't followed.
     override fun fileUpdates(path: String) = watchFile { guestFile(path) }
 
@@ -691,6 +698,16 @@ class WidgetServices(
         body: ByteArray?,
         method: String,
         pin: String?,
+    ): ShellResult = httpScoped(url, headers, timeoutSeconds, body, method, pin) { true }
+
+    override suspend fun httpScoped(
+        url: String,
+        headers: Map<String, String>,
+        timeoutSeconds: Int,
+        body: ByteArray?,
+        method: String,
+        pin: String?,
+        allowUrl: (String) -> Boolean,
     ): ShellResult {
         val current = AtomicReference<HttpURLConnection?>()
         val aborted = AtomicBoolean(false)
@@ -708,6 +725,7 @@ class WidgetServices(
                 // Followed here rather than by HttpURLConnection, which would take the widget's headers (an API key, a
                 // secret) along to whatever server a redirect names: they go only to the server the widget wrote out.
                 repeat(MAX_REDIRECTS + 1) {
+                    if (!allowUrl(target.toString())) return ShellResult("", "permission denied for ${origin(target)}", -1)
                     val connection = openHttp(target.toString(), timeoutSeconds * 1000, timeoutSeconds * 1000)
                     current.set(connection)
                     try {
@@ -834,7 +852,14 @@ class WidgetServices(
         )
     }
 
-    override suspend fun remoteFile(url: String): File? = if (url.startsWith("https://")) remoteFiles.get(url) else null
+    override suspend fun remoteFile(
+        url: String,
+        scopeKey: String,
+    ): File? = if (url.startsWith("https://")) remoteFiles.get(url, scopeKey) else null
+
+    override fun invalidateRemoteFiles(scopeKey: String) {
+        remoteFiles.invalidate(scopeKey)
+    }
 
     private suspend fun fetchFile(url: String): ByteArray? =
         try {

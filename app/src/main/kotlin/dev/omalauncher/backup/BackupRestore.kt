@@ -185,6 +185,9 @@ class BackupRestore(
             journal = journal.copy(guest = journal.guest.mapValues { (_, s) -> if (s == State.PENDING) State.FAILED else s })
         }
         Journal.write(journalFile, journal)
+        if ("widgets" in applied || "widget-identity" in applied) {
+            runCatching { dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir) }
+        }
         if (journal.waitingForLinux().isEmpty()) dir.deleteRecursively()
         return RestoreReport(applied, journal.waitingForLinux(), failed, skipped, replaced)
     }

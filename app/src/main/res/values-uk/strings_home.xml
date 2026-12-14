@@ -102,4 +102,5 @@
     <string name="home_quick_view">швидкий перегляд</string>
     <string name="home_quick_view_full">відкрити на весь екран</string>
     <string name="home_quick_view_close">закрити</string>
+    <string name="home_widget_permissions">дозволи</string>
 </resources>

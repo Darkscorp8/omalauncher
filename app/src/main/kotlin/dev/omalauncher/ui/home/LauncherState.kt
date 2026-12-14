@@ -35,6 +35,8 @@ class LauncherState {
 
     var reviewing by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
 
+    var permissionsFor by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
+
     var choosingTemporary by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
 
     var shared by mutableStateOf<String?>(null)
@@ -49,6 +51,7 @@ class LauncherState {
         shared = null
         sharing = null
         reviewing = null
+        permissionsFor = null
         choosingTemporary = null
     }
 

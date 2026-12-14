@@ -727,8 +727,12 @@ private fun Element(
             val command = p.observe("command")
             val fontSize = p.observe("fontSize")?.num()
             if (command != Null) {
-                val term = remember(el, command, fontSize) { inst.terminal(el, command?.toString(), fontSize) }
-                TerminalView(term, mod.then(if (sized) Modifier else Modifier.fillMaxSize()))
+                val term = remember(el, command, fontSize, inst.permissionGeneration) { inst.terminal(el, command?.toString(), fontSize) }
+                if (term != null) {
+                    TerminalView(term, mod.then(if (sized) Modifier else Modifier.fillMaxSize()))
+                } else {
+                    PermissionBlockedNode(mod.then(if (sized) Modifier else Modifier.fillMaxSize()))
+                }
             }
         }
         "Browser" -> {
@@ -738,16 +742,30 @@ private fun Element(
             // A NaN or negative zoom throws as the page's text size is worked out.
             val zoom = p.observe("zoom")?.num()?.takeIf { it.isFinite() && it > 0 } ?: 1.0
             if (url != null) {
-                val page = remember(el, url, js, zoom) { inst.browser(el, url, js, zoom) }
-                BrowserView(
-                    page,
-                    mod.then(if (sized) Modifier else Modifier.fillMaxSize()),
-                    onTitle = el.handlers["onTitle"]?.let { a -> { v: String -> a.run(p.env, listOf(Str(v))) } },
-                    onNavigate = el.handlers["onNavigate"]?.let { a -> { v: String -> a.run(p.env, listOf(Str(v))) } },
-                    onProgress = el.handlers["onProgress"]?.let { a -> { v: Double -> a.run(p.env, listOf(Num(v))) } },
-                )
+                val page = remember(el, url, js, zoom, inst.permissionGeneration) { inst.browser(el, url, js, zoom) }
+                if (page != null) {
+                    BrowserView(
+                        page,
+                        mod.then(if (sized) Modifier else Modifier.fillMaxSize()),
+                        onTitle = el.handlers["onTitle"]?.let { a -> { v: String -> a.run(p.env, listOf(Str(v))) } },
+                        onNavigate = el.handlers["onNavigate"]?.let { a -> { v: String -> a.run(p.env, listOf(Str(v))) } },
+                        onProgress = el.handlers["onProgress"]?.let { a -> { v: Double -> a.run(p.env, listOf(Num(v))) } },
+                    )
+                } else {
+                    PermissionBlockedNode(mod.then(if (sized) Modifier else Modifier.fillMaxSize()))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun PermissionBlockedNode(modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        BasicText(
+            androidx.compose.ui.res.stringResource(dev.omalauncher.R.string.widgets_permission_blocked),
+            style = dev.omalauncher.ui.Mono.copy(color = Palette.muted, fontSize = dev.omalauncher.ui.TextSize.Small),
+        )
     }
 }
 

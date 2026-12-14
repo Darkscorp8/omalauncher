@@ -100,4 +100,5 @@
     <string name="home_quick_view">aperçu rapide</string>
     <string name="home_quick_view_full">ouvrir en plein écran</string>
     <string name="home_quick_view_close">fermer</string>
+    <string name="home_widget_permissions">autorisations</string>
 </resources>

@@ -57,6 +57,7 @@ class EmbeddedBrowser internal constructor(
     val url: String?,
     val js: Boolean,
     val zoom: Double,
+    private val allowUrl: (String) -> Boolean = { true },
 ) {
     var title by mutableStateOf<String?>(null)
         private set
@@ -178,7 +179,7 @@ class EmbeddedBrowser internal constructor(
     }
 
     fun load(link: String = url.orEmpty()) {
-        if (link.startsWith("https://")) view?.loadUrl(link)
+        if (link.startsWith("https://") && allowUrl(link)) view?.loadUrl(link)
     }
 
     fun back() {
@@ -190,7 +191,7 @@ class EmbeddedBrowser internal constructor(
     }
 
     fun reload() {
-        view?.reload()
+        if (allowUrl(currentUrl)) view?.reload()
     }
 
     fun stop() {
@@ -245,7 +246,7 @@ class EmbeddedBrowser internal constructor(
         ): Boolean {
             val link = request.url
             return when (linkGoes(link.scheme, request.hasGesture(), request.isForMainFrame)) {
-                LinkGoes.PAGE -> false
+                LinkGoes.PAGE -> !allowUrl(link.toString())
                 LinkGoes.NOWHERE -> true
                 LinkGoes.OTHER_APP -> {
                     view.context.openUrl(link.toString())
@@ -260,7 +261,7 @@ class EmbeddedBrowser internal constructor(
             view: WebView,
             request: WebResourceRequest,
         ): WebResourceResponse? =
-            if (request.url.scheme.equals("http", ignoreCase = true)) {
+            if (request.url.scheme.equals("http", ignoreCase = true) || (request.isForMainFrame && !allowUrl(request.url.toString()))) {
                 WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
             } else {
                 null

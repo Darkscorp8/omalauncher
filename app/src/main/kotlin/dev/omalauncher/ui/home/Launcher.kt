@@ -133,6 +133,7 @@ private fun DesktopScreen(
             state.shared != null -> state.shared = null
             state.sharing != null -> state.sharing = null
             state.reviewing != null -> state.reviewing = null
+            state.permissionsFor != null -> state.permissionsFor = null
             state.choosingTemporary != null -> state.choosingTemporary = null
             runtime.widgets.quickView != null -> runtime.widgets.closeQuickView()
             runtime.widgets.openScreen != null -> runtime.widgets.openScreen = null
@@ -393,6 +394,14 @@ private fun ThemesOverlay(
     }
     state.reviewing?.let { spec ->
         WidgetUsageDialog(spec.name, runtime.widgets.usage(spec), onDismiss = { state.reviewing = null })
+    }
+    state.permissionsFor?.let { spec ->
+        WidgetPermissionsDialog(
+            spec,
+            runtime.widgets.permissions,
+            runtime.capabilities,
+            onDismiss = { state.permissionsFor = null },
+        )
     }
     state.choosingTemporary?.let { spec ->
         TemporaryDurationDialog(

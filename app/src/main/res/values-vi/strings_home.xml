@@ -124,4 +124,5 @@
     <string name="home_quick_view">xem nhanh</string>
     <string name="home_quick_view_full">mở toàn màn hình</string>
     <string name="home_quick_view_close">đóng</string>
+    <string name="home_widget_permissions">quyền</string>
 </resources>

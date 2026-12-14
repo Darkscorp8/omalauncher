@@ -1,0 +1,262 @@
+package dev.omalauncher.widgets
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import dev.omalauncher.linux.ShellResult
+import dev.omalauncher.system.Owner
+import dev.omalauncher.ui.EmbeddedBrowser
+import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.lang.FALSE
+import dev.omalauncher.widgets.lang.Lst
+import dev.omalauncher.widgets.lang.Null
+import dev.omalauncher.widgets.lang.Num
+import dev.omalauncher.widgets.lang.Obj
+import dev.omalauncher.widgets.lang.Str
+import dev.omalauncher.widgets.lang.Value
+import dev.omalauncher.widgets.runtime.Services
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import java.io.File
+import java.io.IOException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ScopedServices(
+    val widgetId: String,
+    private val delegate: Services,
+    private val permissions: WidgetPermissions,
+    private val foreground: () -> Boolean = { true },
+) : Services {
+    private fun deniedShell(permission: WidgetPermission) =
+        ShellResult("", "permission denied: ${permission.wire}", -1)
+
+    override suspend fun cmd(
+        command: String,
+        timeoutSeconds: Int,
+    ): ShellResult {
+        if (!permissions.allows(widgetId, WidgetPermission.GUEST)) return deniedShell(WidgetPermission.GUEST)
+        val result = delegate.cmd(command, timeoutSeconds)
+        return if (permissions.allows(widgetId, WidgetPermission.GUEST)) result else deniedShell(WidgetPermission.GUEST)
+    }
+
+    override suspend fun http(
+        url: String,
+        headers: Map<String, String>,
+        timeoutSeconds: Int,
+        body: ByteArray?,
+        method: String,
+        pin: String?,
+    ): ShellResult {
+        val check: (String) -> Boolean = { target -> permissions.allowsUrl(widgetId, target) }
+        if (!check(url)) return deniedShell(WidgetPermission.NETWORK)
+        val result = delegate.httpScoped(url, headers, timeoutSeconds, body, method, pin, check)
+        return if (check(url)) result else deniedShell(WidgetPermission.NETWORK)
+    }
+
+    override suspend fun webSocket(
+        url: String,
+        headers: Map<String, String>,
+        pin: String?,
+        opened: ((String) -> Boolean) -> Unit,
+        onText: (String) -> Unit,
+        onBinary: () -> Unit,
+    ) {
+        if (!permissions.allowsUrl(widgetId, url)) throw IOException("permission denied: network")
+        delegate.webSocket(
+            url,
+            headers,
+            pin,
+            opened = { send ->
+                if (permissions.allowsUrl(widgetId, url)) {
+                    opened { msg -> permissions.allowsUrl(widgetId, url) && send(msg) }
+                }
+            },
+            onText = { msg ->
+                if (!permissions.allowsUrl(widgetId, url)) throw IOException("permission revoked: network")
+                onText(msg)
+            },
+            onBinary = {
+                if (!permissions.allowsUrl(widgetId, url)) throw IOException("permission revoked: network")
+                onBinary()
+            },
+        )
+    }
+
+    override suspend fun remoteFile(
+        url: String,
+        scopeKey: String,
+    ): File? {
+        if (!permissions.allowsUrl(widgetId, url)) return null
+        val file = delegate.remoteFile(url, widgetId)
+        return if (permissions.allowsUrl(widgetId, url)) file else null
+    }
+
+    override fun invalidateRemoteFiles(scopeKey: String) = delegate.invalidateRemoteFiles(widgetId)
+
+    override fun seal(plain: ByteArray) = delegate.seal(plain)
+
+    override fun unseal(sealed: ByteArray) = delegate.unseal(sealed)
+
+    override fun sound(
+        owner: Any,
+        file: File?,
+        bytes: ByteArray?,
+        failed: (String) -> Unit,
+    ) = delegate.sound(owner, file, bytes, failed)
+
+    override fun run(
+        command: String,
+        done: (ShellResult?) -> Unit,
+    ) {
+        if (!permissions.allows(widgetId, WidgetPermission.GUEST)) return done(deniedShell(WidgetPermission.GUEST))
+        delegate.run(command) { result ->
+            done(if (permissions.allows(widgetId, WidgetPermission.GUEST)) result else deniedShell(WidgetPermission.GUEST))
+        }
+    }
+
+    override suspend fun stream(
+        command: String,
+        onLine: (String) -> Unit,
+    ) {
+        if (!permissions.allows(widgetId, WidgetPermission.GUEST)) return
+        delegate.stream(command) { line ->
+            if (!permissions.allows(widgetId, WidgetPermission.GUEST)) throw CancellationException("permission revoked")
+            onLine(line)
+        }
+    }
+
+    override fun android(name: String): Value {
+        val perm = permissionForAndroidSource(name) ?: return delegate.android(name)
+        return if (permissions.allows(widgetId, perm)) delegate.android(name) else deniedAndroidValue(name)
+    }
+
+    override fun androidUpdates(name: String): Flow<Value>? {
+        val perm = permissionForAndroidSource(name) ?: return delegate.androidUpdates(name)
+        return permissions.observe(widgetId, perm).flatMapLatest { allowed ->
+            if (!allowed) {
+                flowOf(deniedAndroidValue(name))
+            } else {
+                delegate.androidUpdates(name)?.map { v ->
+                    if (permissions.allows(widgetId, perm)) v else deniedAndroidValue(name)
+                } ?: emptyFlow()
+            }
+        }
+    }
+
+    override fun speechUpdates(owner: Any): Flow<Value>? =
+        permissions.observe(widgetId, WidgetPermission.SPEECH).flatMapLatest { allowed ->
+            if (!allowed) {
+                flowOf(deniedAndroidValue("speech"))
+            } else {
+                delegate.speechUpdates(owner)?.map { v ->
+                    if (permissions.allows(widgetId, WidgetPermission.SPEECH)) v else deniedAndroidValue("speech")
+                } ?: emptyFlow()
+            }
+        }
+
+    override fun speech(
+        owner: Any,
+        word: String,
+    ) {
+        if (permissions.allows(widgetId, WidgetPermission.SPEECH)) delegate.speech(owner, word)
+    }
+
+    override fun heard(owner: Any): String? =
+        if (permissions.allows(widgetId, WidgetPermission.SPEECH)) delegate.heard(owner) else null
+
+    override fun androidImage(src: String): Bitmap? = delegate.androidImage(src)
+
+    override fun appIcon(pkg: String): ImageBitmap? =
+        if (permissions.allows(widgetId, WidgetPermission.APPS)) delegate.appIcon(pkg) else null
+
+    override fun launcherIcon(key: String): ImageBitmap? =
+        if (permissions.allows(widgetId, WidgetPermission.APPS)) delegate.launcherIcon(key) else null
+
+    override fun launcherMask(key: String): ImageBitmap? =
+        if (permissions.allows(widgetId, WidgetPermission.APPS)) delegate.launcherMask(key) else null
+
+    override fun shortcuts(
+        key: String,
+        done: (Value) -> Unit,
+    ) {
+        if (!permissions.allows(widgetId, WidgetPermission.APPS)) return done(Lst(emptyList()))
+        delegate.shortcuts(key) { list ->
+            done(if (permissions.allows(widgetId, WidgetPermission.APPS)) list else Lst(emptyList()))
+        }
+    }
+
+    override fun clipboardText(): String =
+        if (permissions.allows(widgetId, WidgetPermission.CLIPBOARD)) delegate.clipboardText() else ""
+
+    override fun act(
+        name: String,
+        args: List<Value>,
+        done: () -> Unit,
+    ) {
+        val perm = permissionForAction(name)
+        if (perm != null && !permissions.allows(widgetId, perm)) return
+        val first = args.firstOrNull()?.toString().orEmpty()
+        if (name == "url" && (first.startsWith("http://") || first.startsWith("https://")) && !permissions.allowsUrl(widgetId, first)) {
+            return
+        }
+        if (name in PLATFORM_REQUEST_ACTIONS && first == "request" && !foreground()) return
+        delegate.act(name, args) {
+            if (perm == null || permissions.allows(widgetId, perm)) done()
+        }
+    }
+
+    override fun guestFile(path: String): File? =
+        if (permissions.allows(widgetId, WidgetPermission.FILES)) delegate.guestFile(path) else null
+
+    override fun fileUpdates(path: String): Flow<String> =
+        permissions.observe(widgetId, WidgetPermission.FILES).flatMapLatest { allowed ->
+            if (!allowed) {
+                flowOf("")
+            } else {
+                delegate.fileUpdates(path).map { content ->
+                    if (permissions.allows(widgetId, WidgetPermission.FILES)) content else ""
+                }
+            }
+        }
+
+    override fun terminal(
+        command: String?,
+        fontSize: Double?,
+        owner: Owner,
+    ): EmbeddedTerminal? =
+        if (permissions.allows(widgetId, WidgetPermission.GUEST)) delegate.terminal(command, fontSize, owner) else null
+
+    override fun browser(
+        url: String?,
+        js: Boolean,
+        zoom: Double,
+    ): EmbeddedBrowser? {
+        val check: (String) -> Boolean = { target -> permissions.allowsUrl(widgetId, target) }
+        if (url != null && !check(url)) return null
+        if (!permissions.allows(widgetId, WidgetPermission.NETWORK)) return null
+        return delegate.browserScoped(url, js, zoom, check)
+    }
+
+    companion object {
+        private val PLATFORM_REQUEST_ACTIONS = setOf("location", "calendar", "calls", "sms")
+    }
+}
+
+fun deniedAndroidValue(name: String): Value =
+    when (name) {
+        "location" -> Obj(mapOf("granted" to FALSE, "available" to FALSE, "lat" to Null, "lon" to Null, "accuracy" to Null, "time" to Null))
+        "calendar" -> Obj(mapOf("granted" to FALSE, "events" to Lst(emptyList())))
+        "calls" -> Obj(mapOf("available" to FALSE, "granted" to FALSE, "contactsGranted" to FALSE, "canCall" to FALSE, "items" to Lst(emptyList())))
+        "sms" -> Obj(mapOf("available" to FALSE, "granted" to FALSE, "canSend" to FALSE, "contactsGranted" to FALSE, "threads" to Lst(emptyList()), "messages" to Lst(emptyList())))
+        "notifications" -> Obj(mapOf("available" to FALSE, "count" to Num(0.0), "items" to Lst(emptyList())))
+        "airpods" -> Obj(mapOf("available" to FALSE, "connected" to FALSE, "left" to Null, "right" to Null, "case" to Null, "name" to Null, "anc" to Null))
+        "speech" -> Obj(mapOf("available" to FALSE, "listening" to FALSE, "text" to Str(""), "final" to Str("")))
+        "apps", "recent" -> Lst(emptyList())
+        "drawer" -> Obj(mapOf("apps" to Lst(emptyList()), "linux" to Str("missing"), "monochrome" to FALSE, "labels" to FALSE, "work" to Null, "updates" to Num(0.0)))
+        "strip" -> Obj(mapOf("apps" to Lst(emptyList()), "vertical" to FALSE, "monochrome" to FALSE, "bare" to FALSE, "border" to Null))
+        else -> Null
+    }

@@ -470,6 +470,10 @@ internal fun HomeScreen(
                                 state.editing = null
                                 state.reviewing = spec
                             }
+                            EditAction(stringResource(R.string.home_widget_permissions)) {
+                                state.editing = null
+                                state.permissionsFor = spec
+                            }
                         }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
                     }

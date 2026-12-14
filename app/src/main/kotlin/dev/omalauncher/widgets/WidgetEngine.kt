@@ -143,6 +143,8 @@ class WidgetEngine(
 
     val temporary = TemporaryTiles(File(context.filesDir, TemporaryTiles.FILE_NAME))
 
+    val permissions = WidgetPermissions(File(context.filesDir, WidgetPermissions.FILE_NAME))
+
     var launcherAction by services::launcherAction
 
     internal var appHandlers by services::appHandlers
@@ -502,8 +504,17 @@ class WidgetEngine(
     ) = withContext(Dispatchers.IO) {
         val name = shared.fileName
         if (!File(dir, name).exists()) setPage(name, if (OwlKind.of(shared.text) == OwlKind.Face) newFacePage() else page)
+        val id = identity.resolve(name)
+        shared.program?.let { permissions.approveInstall(id, WidgetOrigin.SHARED, RequestedAccess.from(it)) }
         installDependenciesWhenLoaded(name)
         File(dir, name).writeText(shared.text)
+    }
+
+    fun approveMarketInstall(files: Map<String, ByteArray>) {
+        for ((name, raw) in files) {
+            val program = runCatching { Compiler.compile(String(raw)) }.getOrNull() ?: continue
+            permissions.approveInstall(identity.resolve(name), WidgetOrigin.STORE, RequestedAccess.from(program))
+        }
     }
 
     suspend fun saveForReview(shared: Shared): String =
@@ -609,6 +620,7 @@ class WidgetEngine(
         shortcuts.removeOwl(spec)
         specs.remove(spec)
         forgetFile(spec.file.name)
+        permissions.remove(spec.id)
         identity.remove(spec.id)
     }
 
@@ -825,6 +837,16 @@ class WidgetEngine(
                 snapshotFlow { runtime.style.style[Style.LANDSCAPE_COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.LANDSCAPE).values.toList(), Screen.LANDSCAPE) }
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
+            launch {
+                permissions.changes.collect { change ->
+                    val spec = specs.firstOrNull { it.id == change.widgetId } ?: return@collect
+                    instances[spec.file.name]?.revoke(change.revoked)
+                    if (change.revoked.any { it == WidgetPermission.GUEST || it == WidgetPermission.NETWORK } || change.granted.isNotEmpty()) {
+                        instances.remove(spec.file.name)?.stop()
+                        changes.trySend(false)
+                    }
+                }
+            }
             context.registerComponentCallbacks(
                 object : ComponentCallbacks2 {
                     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -844,13 +866,14 @@ class WidgetEngine(
                 // Editors write in several steps (truncate, write, rename); let them finish.
                 if (written) delay(200)
                 changes.tryReceive()
+                val existingBeforeMigration = if (!loaded) identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id } else emptySet()
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
                 val listing = files.mapTo(HashSet()) { it.name }
                 val outcome = withContext(Dispatchers.IO) { identity.reconcile(listing) }
                 home.holdingSaves { applyIdentity(outcome, listing) }
                 val sources = SourceReads()
-                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false)
-                reload(files, sources)
+                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false, existingBeforeMigration = existingBeforeMigration)
+                reload(files, sources, existingBeforeMigration = existingBeforeMigration)
                 if (outcome.renames.isNotEmpty() || outcome.orphaned.isNotEmpty()) home.changed()
             }
         }
@@ -870,6 +893,7 @@ class WidgetEngine(
         files: List<File>,
         sources: SourceReads,
         complete: Boolean = true,
+        existingBeforeMigration: Set<String> = emptySet(),
     ) {
         val relanguaged = phoneLanguage() != language
         language = phoneLanguage()
@@ -896,6 +920,13 @@ class WidgetEngine(
             }
         }
         val changed = parsed.filter { old[it.file.name] !== it }.map { it.file.name }
+        if (complete) {
+            permissions.sync(
+                parsed.mapNotNull { s -> s.program?.let { s.id to (s.file.name to RequestedAccess.from(it)) } }.toMap(),
+                bundledFiles,
+                existingBeforeMigration,
+            )
+        }
         specs.clear()
         specs += parsed.sortedWith(compareBy({ it.page }, { it.order }, { it.file.name }))
         val previous = HashMap(instances)
@@ -920,7 +951,7 @@ class WidgetEngine(
             val inst =
                 WidgetInstance(
                     program,
-                    services,
+                    ScopedServices(spec.id, services, permissions) { foregroundOf(name) },
                     { message ->
                         recovery.startup.faulted(name)
                         writeError(spec.file, message, append = true)
@@ -1481,6 +1512,9 @@ class WidgetEngine(
             and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. examples/
             holds more widgets to learn from or move up to use. Scripts and hooks can set a running widget's state or
             refresh it with `owl-send <file> set <state> <value>` and `owl-send <file> refresh`.
+            Each widget has its own permissions (personal Android data, network origins, Linux files and shell
+            commands): a new widget or one edited to add sensitive access starts with the new access blocked until
+            the user allows it from the widget's menu.
 
             ## The launcher's look and home
 

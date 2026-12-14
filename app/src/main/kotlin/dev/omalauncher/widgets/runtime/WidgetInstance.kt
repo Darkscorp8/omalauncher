@@ -40,6 +40,9 @@ import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.widgets.HTTP_TOO_BIG
+import dev.omalauncher.widgets.WidgetPermission
+import dev.omalauncher.widgets.deniedAndroidValue
+import dev.omalauncher.widgets.permissionForAndroidSource
 import dev.omalauncher.widgets.lang.Budget
 import dev.omalauncher.widgets.lang.Env
 import dev.omalauncher.widgets.lang.Ev
@@ -106,6 +109,16 @@ interface Services {
         pin: String? = null,
     ): ShellResult
 
+    suspend fun httpScoped(
+        url: String,
+        headers: Map<String, String>,
+        timeoutSeconds: Int,
+        body: ByteArray? = null,
+        method: String = "POST",
+        pin: String? = null,
+        allowUrl: (String) -> Boolean = { true },
+    ): ShellResult = http(url, headers, timeoutSeconds, body, method, pin)
+
     /**
      * [onText] and [onBinary] run on the connection's own thread. Returns when the connection ends, throws an
      * IOException when it breaks.
@@ -119,7 +132,12 @@ interface Services {
         onBinary: () -> Unit,
     ): Unit = throw java.io.IOException("WebSockets aren't available here")
 
-    suspend fun remoteFile(url: String): File? = null
+    suspend fun remoteFile(
+        url: String,
+        scopeKey: String = "shared",
+    ): File? = null
+
+    fun invalidateRemoteFiles(scopeKey: String) {}
 
     fun seal(plain: ByteArray): ByteArray? = null
 
@@ -184,13 +202,20 @@ interface Services {
         command: String?,
         fontSize: Double?,
         owner: Owner,
-    ): EmbeddedTerminal
+    ): EmbeddedTerminal?
 
     fun browser(
         url: String?,
         js: Boolean,
         zoom: Double,
-    ): EmbeddedBrowser
+    ): EmbeddedBrowser?
+
+    fun browserScoped(
+        url: String?,
+        js: Boolean,
+        zoom: Double,
+        allowUrl: (String) -> Boolean = { true },
+    ): EmbeddedBrowser? = browser(url, js, zoom)
 }
 
 class WidgetInstance internal constructor(
@@ -229,6 +254,9 @@ class WidgetInstance internal constructor(
     private val fonts = WidgetFonts(program, services, ::report)
 
     private var scope: CoroutineScope? = null
+
+    var permissionGeneration by mutableIntStateOf(0)
+        private set
 
     private val sprites = java.util.IdentityHashMap<Value, Sprite>()
 
@@ -1275,9 +1303,9 @@ class WidgetInstance internal constructor(
         node: Any,
         command: String?,
         fontSize: Double?,
-    ): EmbeddedTerminal {
+    ): EmbeddedTerminal? {
         terminals[node]?.let { if (it.command == command && it.fontSize == fontSize) return it else it.close() }
-        return services.terminal(command, fontSize, owner).also { terminals[node] = it }
+        return services.terminal(command, fontSize, owner)?.also { terminals[node] = it }
     }
 
     fun browser(
@@ -1285,12 +1313,41 @@ class WidgetInstance internal constructor(
         url: String?,
         js: Boolean,
         zoom: Double,
-    ): EmbeddedBrowser {
+    ): EmbeddedBrowser? {
         browsers[node]?.let {
             if (it.url == url && it.js == js && it.zoom == zoom) return it
             it.close()
         }
-        return services.browser(url, js, zoom).also { browsers[node] = it }
+        return services.browser(url, js, zoom)?.also { browsers[node] = it }
+    }
+
+    fun revoke(revoked: Set<WidgetPermission>) {
+        if (revoked.isEmpty()) return
+        if (WidgetPermission.GUEST in revoked) {
+            terminals.values.forEach { it.close() }
+            terminals.clear()
+        }
+        if (WidgetPermission.NETWORK in revoked) {
+            browsers.values.forEach { it.close() }
+            browsers.clear()
+            services.invalidateRemoteFiles("")
+        }
+        program.globals.forEachIndexed { slot, g ->
+            if (g !is Global.Source) return@forEachIndexed
+            val perm =
+                when {
+                    g.kind == "cmd" || g.kind == "stream" -> WidgetPermission.GUEST
+                    g.kind == "http" || g.kind == "ws" -> WidgetPermission.NETWORK
+                    g.kind == "file" -> WidgetPermission.FILES
+                    g.kind.startsWith("android.") -> permissionForAndroidSource(g.kind.removePrefix("android."))
+                    else -> null
+                }
+            if (perm != null && perm in revoked) {
+                val cleared = if (g.kind.startsWith("android.")) deniedAndroidValue(g.kind.removePrefix("android.")) else Null
+                write(slot, cleared)
+            }
+        }
+        permissionGeneration++
     }
 
     fun owns(term: EmbeddedTerminal?) = term != null && term in terminals.values
