@@ -167,4 +167,12 @@
     <string name="diagnostics_linux_resources">열린 리스: 소스 %1$d · 스트림 %2$d · 터미널 %3$d · 지연 %4$d</string>
     <string name="diagnostics_loop_active">활성</string>
     <string name="diagnostics_loop_parked">대기</string>
+    <string name="diagnostics_section_profiler">owl 프로파일러</string>
+    <string name="diagnostics_profiler_start">시작</string>
+    <string name="diagnostics_profiler_stop">중지</string>
+    <string name="diagnostics_profiler_clear">지우기</string>
+    <string name="diagnostics_profiler_off">캡처 꺼짐 (기본값)</string>
+    <string name="diagnostics_profiler_active">캡처 중 (%1 남음)</string>
+    <string name="diagnostics_profiler_none">아직 샘플 없음</string>
+    <string name="diagnostics_profiler_stale">캡처 이후 편집됨; 줄 링크 폐기됨</string>
 </resources>

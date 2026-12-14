@@ -83,8 +83,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import dev.omalauncher.widgets.runtime.OwlProfiler
 import dev.omalauncher.widgets.runtime.PicturePainter
 import dev.omalauncher.widgets.runtime.RasterPainter
+import dev.omalauncher.widgets.runtime.SampleKind
 import dev.omalauncher.widgets.runtime.WidgetImage
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -200,7 +202,20 @@ fun WidgetContent(
                     },
                 )
                 .then(if (insets != null) Modifier.windowInsetsPadding(insets) else Modifier)
-                .padding(inset(program.padding)),
+                .padding(inset(program.padding))
+                .layout { measurable, constraints ->
+                    if (!OwlProfiler.enabled) {
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    } else {
+                        val started = System.nanoTime()
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            placeable.place(0, 0)
+                            OwlProfiler.recordDuration(program.name, program.sourceDigest, SampleKind.LAYOUT, null, null, System.nanoTime() - started)
+                        }
+                    }
+                },
         ) {
             CompositionLocalProvider(LocalLongPress provides program.isFace, LocalRipple provides program.isFace) {
                 Nodes(program.root, inst.root, inst, this)
@@ -377,7 +392,7 @@ private fun Node(
             val inner =
                 remember(node, env) {
                     val where = "${node.component} parameter"
-                    Env(inst, inst.root, Array(node.args.size) { i -> { inst.eval(node.args[i], env, where) } })
+                    Env(inst, inst.root, Array(node.args.size) { i -> { inst.eval(node.args[i], env, where) } }, node.callSite)
                 }
             if (node.wrapper.isEmpty()) {
                 Nodes(node.body, inner, inst, parent)

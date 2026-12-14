@@ -166,4 +166,12 @@
     <string name="diagnostics_linux_resources">phiên mở: %1$d nguồn · %2$d luồng · %3$d terminal · %4$d quá hạn</string>
     <string name="diagnostics_loop_active">hoạt động</string>
     <string name="diagnostics_loop_parked">tạm dừng</string>
+    <string name="diagnostics_section_profiler">trình phân tích owl</string>
+    <string name="diagnostics_profiler_start">bắt đầu</string>
+    <string name="diagnostics_profiler_stop">dừng</string>
+    <string name="diagnostics_profiler_clear">xóa</string>
+    <string name="diagnostics_profiler_off">tắt ghi (mặc định)</string>
+    <string name="diagnostics_profiler_active">đang ghi (còn %1)</string>
+    <string name="diagnostics_profiler_none">chưa có mẫu nào</string>
+    <string name="diagnostics_profiler_stale">đã sửa sau khi ghi; đã hủy liên kết dòng</string>
 </resources>

@@ -74,6 +74,8 @@ class Compiler private constructor(
     )
 
     private class Component(
+        val name: String,
+        val defSite: SourceSite,
         val params: List<String>,
         val paramTypes: List<ParamType?>,
         val declLocs: List<String>,
@@ -85,6 +87,7 @@ class Compiler private constructor(
     private class CompiledFn(
         val params: List<String>,
         val body: Ev,
+        val defSite: SourceSite,
     )
 
     private class FnEntry(
@@ -227,6 +230,52 @@ class Compiler private constructor(
     private val fnCallStack = ArrayList<Int>()
     private var currentSrc: String = src
     private var currentFile: String? = null
+    private val lineStartsCache = java.util.IdentityHashMap<String, IntArray>()
+
+    private fun lineColAt(pos: Int): Pair<Int, Int> {
+        val text = currentSrc
+        val starts =
+            lineStartsCache.getOrPut(text) {
+                val list = ArrayList<Int>(64)
+                list += 0
+                for (i in text.indices) if (text[i] == '\n') list += i + 1
+                list.toIntArray()
+            }
+        val clamped = pos.coerceIn(0, text.length)
+        var lo = 0
+        var hi = starts.size - 1
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            if (starts[mid] <= clamped) lo = mid + 1 else hi = mid - 1
+        }
+        val lineIdx = hi.coerceAtLeast(0)
+        return (lineIdx + 1) to (clamped - starts[lineIdx] + 1)
+    }
+
+    private fun siteAt(
+        pos: Int,
+        symbol: String? = null,
+    ): SourceSite {
+        val (line, col) = lineColAt(pos)
+        return SourceSite(currentFile, line, col, symbol)
+    }
+
+    private fun exprSymbol(e: Expr): String? =
+        when (e) {
+            is Expr.Call -> e.name
+            is Expr.Name -> e.name
+            is Expr.Member -> e.name
+            else -> null
+        }
+
+    private fun computeSourceDigest(): String {
+        if (dependencies.isEmpty()) return sha256Hex(src.toByteArray())
+        val sb = StringBuilder(sha256Hex(src.toByteArray()))
+        for ((name, digest) in dependencies.entries.sortedBy { it.key }) {
+            sb.append(';').append(name).append('=').append(digest)
+        }
+        return sha256Hex(sb.toString().toByteArray())
+    }
     private val moduleCache = HashMap<String, ModuleScope>()
     private val dependencies = LinkedHashMap<String, String>()
     private val importStack = ArrayList<String>()
@@ -448,6 +497,7 @@ class Compiler private constructor(
             browser = browser,
             shaders = shaders,
             nodeCount = tileNodes,
+            sourceDigest = computeSourceDigest(),
         )
     }
 
@@ -507,7 +557,7 @@ class Compiler private constructor(
                 if (!seen.add(p)) fail("duplicate parameter '$p' in function '${d.name}'", d.pos)
             }
             val body = ex(d.body, Scope(entry.scope, d.params))
-            return CompiledFn(d.params, body).also { entry.compiled = it }
+            return CompiledFn(d.params, body, siteAt(d.pos, d.name)).also { entry.compiled = it }
         } finally {
             fnStack.removeAt(fnStack.lastIndex)
             if (callPos != null) fnCallStack.removeAt(fnCallStack.lastIndex)
@@ -1411,7 +1461,7 @@ class Compiler private constructor(
             }
         repeated++
         try {
-            return Component(paramNames, paramTypes, declLocs, defaults, items(body.items, scope, Children.UI), eventParams)
+            return Component(d.name, siteAt(d.pos, d.name), paramNames, paramTypes, declLocs, defaults, items(body.items, scope, Children.UI), eventParams)
         } finally {
             repeated--
         }
@@ -1519,6 +1569,7 @@ class Compiler private constructor(
                 }
             },
             it.pos,
+            siteAt(c.pos, c.name),
         )
     }
 
@@ -1627,7 +1678,7 @@ class Compiler private constructor(
                 Children.UI -> items(body.items, scope, Children.UI)
                 Children.DRAW -> items(body.items, Scope(scope, listOf("width", "height")), Children.DRAW)
             }
-        return WNode.Element(n.type, props, handlers, animations, children, n.pos)
+        return WNode.Element(n.type, props, handlers, animations, children, n.pos, siteAt(n.pos, n.type))
     }
 
     private fun use(
@@ -1692,7 +1743,7 @@ class Compiler private constructor(
         body.props.firstOrNull { it.name == "frost" && it.name !in c.params }?.let { since("frost", it.pos) }
         body.props.firstOrNull { it.name == "drag" && it.name !in c.params }?.let { fail("drag goes on the node inside ${n.type} that has onDrag", it.pos) }
         body.props.firstOrNull { it.name == "ripple" && it.name !in c.params }?.let { fail("ripple goes on the node inside ${n.type} that has onTap", it.pos) }
-        return WNode.Use(n.type, args, wrapper, c.body, n.pos)
+        return WNode.Use(n.type, args, wrapper, c.body, n.pos, c.defSite, siteAt(n.pos, n.type))
     }
 
     private fun gradient(e: Expr): Boolean =
@@ -2363,6 +2414,14 @@ class Compiler private constructor(
         e: Expr,
         s: Scope,
     ): Ev =
+        compileExpr(e, s).also {
+            if (it.const == null && it.site == null) it.site = siteAt(e.pos, exprSymbol(e))
+        }
+
+    private fun compileExpr(
+        e: Expr,
+        s: Scope,
+    ): Ev =
         when (e) {
             is Expr.Lit -> Ev.of(e.value)
             is Expr.Name -> name(e, s)
@@ -2588,10 +2647,18 @@ class Compiler private constructor(
                 }
                 val args = e.args.map { ex(it, s) }
                 val body = compiled.body
+                val defSite = compiled.defSite
+                val callSite = siteAt(e.pos, e.name)
                 val run: (Env) -> Value = { env ->
                     env.host.budget.tick()
                     val evaluated = Array<Any?>(expected) { i -> args[i](env) }
-                    body(Env(env.host, null, evaluated))
+                    val innerEnv = Env(env.host, null, evaluated)
+                    val trace = if (EvalTrace.enabled) EvalTrace.listener else null
+                    if (trace == null) {
+                        body(innerEnv)
+                    } else {
+                        trace.call(env.host, defSite, callSite) { body(innerEnv) }
+                    }
                 }
                 if (args.all { it.const != null }) {
                     return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x ->

@@ -14,6 +14,7 @@ import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.WNode
 import dev.omalauncher.widgets.runtime.EvalCounts
 import dev.omalauncher.widgets.runtime.NoServices
+import dev.omalauncher.widgets.runtime.OwlProfiler
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -92,7 +93,7 @@ class InvalidationFixtureTest {
                 is WNode.Use -> {
                     val inner =
                         memo(n, env, "use") {
-                            Env(inst, inst.root, Array(n.args.size) { i -> { inst.eval(n.args[i], env, "${n.component} parameter") } })
+                            Env(inst, inst.root, Array(n.args.size) { i -> { inst.eval(n.args[i], env, "${n.component} parameter") } }, n.callSite)
                         }
                     all(n.body, inner, at)
                 }
@@ -298,6 +299,23 @@ class InvalidationFixtureTest {
             assertEquals(0L, inst.evaluations)
         } finally {
             EvalCounts.enabled = true
+        }
+    }
+
+    @Test fun profileFixtureReportAttributesComponentCalls() {
+        OwlProfiler.resetAll()
+        OwlProfiler.start()
+        try {
+            val (inst, mirror) = build(componentStates)
+            inst.setState("v7", Num(1.0))
+            mirror.render(inst.program.root)
+            val snap = OwlProfiler.snapshot()
+            val report = OwlProfiler.formatReport(snap, mapOf(inst.program.name to inst.program.sourceDigest))
+            println(report)
+            assertTrue(report.contains("evals="))
+            assertTrue(report.contains("<-"))
+        } finally {
+            OwlProfiler.resetAll()
         }
     }
 }

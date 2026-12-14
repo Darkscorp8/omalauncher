@@ -153,4 +153,12 @@
     <string name="diagnostics_linux_resources">baux ouverts : %1$d sources · %2$d flux · %3$d terminaux · %4$d en retard</string>
     <string name="diagnostics_loop_active">actif</string>
     <string name="diagnostics_loop_parked">en veille</string>
+    <string name="diagnostics_section_profiler">profileur owl</string>
+    <string name="diagnostics_profiler_start">démarrer</string>
+    <string name="diagnostics_profiler_stop">arrêter</string>
+    <string name="diagnostics_profiler_clear">effacer</string>
+    <string name="diagnostics_profiler_off">capture désactivée (par défaut)</string>
+    <string name="diagnostics_profiler_active">capture en cours (%1 restantes)</string>
+    <string name="diagnostics_profiler_none">aucun échantillon pour l\'instant</string>
+    <string name="diagnostics_profiler_stale">modifié depuis la capture ; lien de ligne ignoré</string>
 </resources>

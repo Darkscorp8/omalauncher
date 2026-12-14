@@ -126,6 +126,7 @@ internal class EditorPrefs(
 fun EditorScreen(
     runtime: Runtime,
     path: String,
+    initialLine: Int = 0,
     onFallback: () -> Unit,
     onExit: () -> Unit,
 ) {
@@ -144,7 +145,7 @@ fun EditorScreen(
                     onExit()
                 }
             }
-        is EditorFile.Text -> EditorBody(runtime, fs, path, file, onExit)
+        is EditorFile.Text -> EditorBody(runtime, fs, path, file, initialLine, onExit)
         EditorFile.TooBig, EditorFile.Binary -> LaunchedEffect(file) { onFallback() }
     }
 }
@@ -156,6 +157,7 @@ private fun EditorBody(
     fs: GuestFs,
     path: String,
     file: EditorFile.Text,
+    initialLine: Int,
     onExit: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -237,6 +239,16 @@ private fun EditorBody(
         val top = l.getLineTop(l.getLineForOffset(offset))
         if (top >= scroll.value && l.getLineBottom(l.getLineForOffset(offset)) <= scroll.value + scroll.viewportSize) return
         scope.launch { scroll.animateScrollTo((top - scroll.viewportSize / 3f).toInt().coerceIn(0, scroll.maxValue)) }
+    }
+
+    var jumpedToInitial by remember(path, initialLine) { mutableStateOf(false) }
+    LaunchedEffect(initialLine, layout) {
+        if (!jumpedToInitial && initialLine > 0 && draft == null && layout != null) {
+            jumpedToInitial = true
+            val offset = lineStartOffset(state.text, initialLine)
+            state.edit { selection = TextRange(offset) }
+            reveal(offset)
+        }
     }
 
     fun find(backward: Boolean = false) {

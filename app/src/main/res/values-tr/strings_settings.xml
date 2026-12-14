@@ -152,4 +152,12 @@
     <string name="diagnostics_linux_resources">açık kiralamalar: %1$d kaynak · %2$d akış · %3$d uçbirim · %4$d gecikmiş</string>
     <string name="diagnostics_loop_active">etkin</string>
     <string name="diagnostics_loop_parked">beklemede</string>
+    <string name="diagnostics_section_profiler">owl profilleyici</string>
+    <string name="diagnostics_profiler_start">başlat</string>
+    <string name="diagnostics_profiler_stop">durdur</string>
+    <string name="diagnostics_profiler_clear">temizle</string>
+    <string name="diagnostics_profiler_off">yakalama kapalı (varsayılan)</string>
+    <string name="diagnostics_profiler_active">yakalanıyor (%1 kaldı)</string>
+    <string name="diagnostics_profiler_none">henüz örnek yok</string>
+    <string name="diagnostics_profiler_stale">yakalamadan sonra düzenlendi; satır bağlantısı atıldı</string>
 </resources>

@@ -269,7 +269,7 @@ internal fun CanvasNode(
         }
         runs.animating = inst.timeReads != reads
         if (keeping) runs.end() else if (!runs.animating) runs.clear()
-        inst.recordDraw(System.nanoTime() - started)
+        inst.recordDraw(System.nanoTime() - started, p.el.site)
     }
 }
 
@@ -302,7 +302,12 @@ private class Painter(
     fun eval(
         ev: dev.omalauncher.widgets.lang.Ev,
         env: Env,
-    ): Value = inst.budget.eval(ev, env)
+    ): Value =
+        if (dev.omalauncher.widgets.runtime.OwlProfiler.enabled) {
+            inst.eval(ev, env, "draw")
+        } else {
+            inst.budget.eval(ev, env)
+        }
 
     fun DrawScope.paint(
         nodes: List<WNode>,
@@ -948,7 +953,7 @@ internal fun ShaderNode(
                 }
             }
             drawRect(brush)
-            inst.recordDraw(System.nanoTime() - started)
+            inst.recordDraw(System.nanoTime() - started, p.el.site)
         },
     )
 }

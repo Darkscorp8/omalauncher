@@ -154,4 +154,12 @@
     <string name="diagnostics_linux_resources">открытых ресурсов: %1$d источн. · %2$d поток. · %3$d терм. · %4$d просроч.</string>
     <string name="diagnostics_loop_active">активен</string>
     <string name="diagnostics_loop_parked">на паузе</string>
+    <string name="diagnostics_section_profiler">профилировщик owl</string>
+    <string name="diagnostics_profiler_start">старт</string>
+    <string name="diagnostics_profiler_stop">стоп</string>
+    <string name="diagnostics_profiler_clear">очистить</string>
+    <string name="diagnostics_profiler_off">захват выключен (по умолчанию)</string>
+    <string name="diagnostics_profiler_active">захват (осталось %1)</string>
+    <string name="diagnostics_profiler_none">пока нет сэмплов</string>
+    <string name="diagnostics_profiler_stale">изменено после захвата; ссылка на строку сброшена</string>
 </resources>

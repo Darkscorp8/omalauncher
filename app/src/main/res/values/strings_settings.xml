@@ -168,4 +168,12 @@
     <string name="diagnostics_linux_resources">open leases: %1$d sources · %2$d streams · %3$d terminals · %4$d overdue</string>
     <string name="diagnostics_loop_active">active</string>
     <string name="diagnostics_loop_parked">parked</string>
+    <string name="diagnostics_section_profiler">owl profiler</string>
+    <string name="diagnostics_profiler_start">start</string>
+    <string name="diagnostics_profiler_stop">stop</string>
+    <string name="diagnostics_profiler_clear">clear</string>
+    <string name="diagnostics_profiler_off">capture off (default)</string>
+    <string name="diagnostics_profiler_active">capturing (%1 left)</string>
+    <string name="diagnostics_profiler_none">no samples yet</string>
+    <string name="diagnostics_profiler_stale">edited since capture; line link discarded</string>
 </resources>

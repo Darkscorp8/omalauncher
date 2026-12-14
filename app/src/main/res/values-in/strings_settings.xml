@@ -151,4 +151,12 @@
     <string name="diagnostics_linux_resources">sewa terbuka: %1$d sumber · %2$d aliran · %3$d terminal · %4$d terlambat</string>
     <string name="diagnostics_loop_active">aktif</string>
     <string name="diagnostics_loop_parked">terparkir</string>
+    <string name="diagnostics_section_profiler">profiler owl</string>
+    <string name="diagnostics_profiler_start">mulai</string>
+    <string name="diagnostics_profiler_stop">hentikan</string>
+    <string name="diagnostics_profiler_clear">hapus</string>
+    <string name="diagnostics_profiler_off">tangkapan mati (bawaan)</string>
+    <string name="diagnostics_profiler_active">merekam (%1 tersisa)</string>
+    <string name="diagnostics_profiler_none">belum ada sampel</string>
+    <string name="diagnostics_profiler_stale">diedit sejak tangkapan; tautan baris dibuang</string>
 </resources>

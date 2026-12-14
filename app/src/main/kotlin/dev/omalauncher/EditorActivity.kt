@@ -22,6 +22,7 @@ class EditorActivity : InstantActivity() {
 
     override fun create(savedInstanceState: Bundle?) {
         val path = intent.data?.path?.takeIf { it.startsWith('/') }
+        val line = intent.getIntExtra(EXTRA_LINE, 0)
         editorPath = path
         if (savedInstanceState == null) intent.getStringExtra(EXTRA_DONE)?.let(waiting::add)
         if (!runtime.bootstrap.wanted) return close()
@@ -31,7 +32,7 @@ class EditorActivity : InstantActivity() {
             if (path == null) {
                 EditorHome(runtime, onExit = ::close)
             } else {
-                EditorScreen(runtime, path, onFallback = { fallBack(path) }, onExit = ::close)
+                EditorScreen(runtime, path, initialLine = line, onFallback = { fallBack(path) }, onExit = ::close)
             }
         }
     }
@@ -81,15 +82,18 @@ class EditorActivity : InstantActivity() {
 
     companion object {
         private const val EXTRA_DONE = "done"
+        private const val EXTRA_LINE = "line"
 
         fun intent(
             context: Context,
             path: String?,
             done: String? = null,
+            line: Int = 0,
         ): Intent =
             Intent(context, EditorActivity::class.java)
                 // With documentLaunchMode, the data names the document: one task per file.
                 .setData(Uri.Builder().scheme("guest").path(path.orEmpty()).build())
                 .putExtra(EXTRA_DONE, done)
+                .apply { if (line > 0) putExtra(EXTRA_LINE, line) }
     }
 }

@@ -1016,6 +1016,7 @@ class WidgetEngine(
             powerChoice = power.choice,
             sharedSources = services.sharingStats.snapshot(),
             widgets = entries,
+            sourceDigests = instances.mapValues { it.value.program.sourceDigest },
         )
     }
 

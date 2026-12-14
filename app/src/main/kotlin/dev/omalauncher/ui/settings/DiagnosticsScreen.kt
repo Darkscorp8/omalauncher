@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.settings
 
 import android.os.PowerManager
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -16,8 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.BuildConfig
+import dev.omalauncher.EditorActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.system.DiagnosticsInterval
@@ -31,7 +35,12 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.runtime.OwlProfiler
+import dev.omalauncher.widgets.runtime.ProfileEntry
+import dev.omalauncher.widgets.runtime.RevisionProfile
 import kotlinx.coroutines.delay
+import java.io.File
 
 @Composable
 fun DiagnosticsScreen(
@@ -42,12 +51,15 @@ fun DiagnosticsScreen(
     var scope by remember { mutableStateOf(DiagnosticsScope.ALL) }
     var baseline by remember { mutableStateOf<DiagnosticsSnapshot?>(null) }
     var current by remember { mutableStateOf(captureDiagnostics(runtime)) }
+    var profile by remember { mutableStateOf(OwlProfiler.snapshot()) }
+    val context = LocalContext.current
 
     LaunchedEffect(interval) {
         val ms = interval.refreshMs ?: return@LaunchedEffect
         while (true) {
             delay(ms)
             current = captureDiagnostics(runtime)
+            if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
         }
     }
 
@@ -75,6 +87,7 @@ fun DiagnosticsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BracketAction(stringResource(R.string.diagnostics_refresh), Palette.accent) {
                             current = captureDiagnostics(runtime)
+                            if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
                         }
                         BracketAction(stringResource(R.string.diagnostics_reset), Palette.foreground) {
                             val snap = captureDiagnostics(runtime)
@@ -226,6 +239,79 @@ fun DiagnosticsScreen(
                         }
                     }
                 }
+
+                if (BuildConfig.DEBUG) {
+                    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            BasicText(stringResource(R.string.diagnostics_section_profiler), style = Mono.copy(fontSize = TextSize.Item))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (profile.active) {
+                                    BracketAction(stringResource(R.string.diagnostics_profiler_stop), Palette.accent) {
+                                        OwlProfiler.stop()
+                                        profile = OwlProfiler.snapshot()
+                                    }
+                                } else {
+                                    BracketAction(stringResource(R.string.diagnostics_profiler_start), Palette.accent) {
+                                        OwlProfiler.start()
+                                        profile = OwlProfiler.snapshot()
+                                    }
+                                }
+                                BracketAction(stringResource(R.string.diagnostics_profiler_clear), Palette.foreground) {
+                                    OwlProfiler.clear()
+                                    profile = OwlProfiler.snapshot()
+                                }
+                            }
+                        }
+                        val statusText =
+                            if (profile.active) {
+                                val leftSec = ((profile.expiresAtMs - System.currentTimeMillis()) / MS_PER_SEC).coerceAtLeast(0L)
+                                stringResource(R.string.diagnostics_profiler_active, leftSec)
+                            } else {
+                                stringResource(R.string.diagnostics_profiler_off)
+                            }
+                        BasicText(statusText, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                        val rows =
+                            profile.revisions
+                                .flatMap { rev ->
+                                    val stale = delta.sourceDigests[rev.widgetName] != rev.sourceDigest
+                                    rev.entries.map { entry -> Triple(rev, entry, stale) }
+                                }.sortedWith(
+                                    compareByDescending<Triple<RevisionProfile, ProfileEntry, Boolean>> { it.second.selfNanos }
+                                        .thenByDescending { it.second.inclusiveNanos }
+                                        .thenByDescending { it.second.count },
+                                ).take(MAX_PROFILER_ROWS)
+                        if (rows.isEmpty()) {
+                            BasicText(stringResource(R.string.diagnostics_profiler_none), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                        } else {
+                            for ((rev, entry, stale) in rows) {
+                                val k = entry.key
+                                val relFile = k.file ?: rev.widgetName
+                                val canOpen = !stale && k.line > 0 && runtime.bootstrap.wanted && File(runtime.widgets.dir, relFile).isFile
+                                val rowMod =
+                                    if (canOpen) {
+                                        Modifier.clickable {
+                                            val guestPath = "/root/${WidgetEngine.GUEST_DIR}/$relFile"
+                                            context.startActivity(EditorActivity.intent(context, guestPath, line = k.line))
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                Column(rowMod) {
+                                    BasicText(
+                                        formatProfilerRow(rev, entry),
+                                        style = Mono.copy(color = if (canOpen) Palette.accent else Palette.muted, fontSize = TextSize.Small),
+                                    )
+                                    if (stale) {
+                                        BasicText(
+                                            stringResource(R.string.diagnostics_profiler_stale),
+                                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             if (scope == DiagnosticsScope.ALL || scope == DiagnosticsScope.LINUX) {
@@ -291,5 +377,17 @@ private fun thermalLabel(status: Int): String =
         },
     )
 
+private fun formatProfilerRow(
+    rev: RevisionProfile,
+    entry: ProfileEntry,
+): String {
+    val k = entry.key
+    val loc = "${k.file ?: rev.widgetName}:${k.line}"
+    val sym = k.symbol?.let { " [$it]" }.orEmpty()
+    val caller = if (k.callLine > 0) " <- ${k.callFile ?: rev.widgetName}:${k.callLine}" else ""
+    return "${k.kind.label} $loc$sym$caller  x${entry.count}  self=${entry.selfNanos / 1_000L}us incl=${entry.inclusiveNanos / 1_000L}us"
+}
+
 private const val NANOS_PER_MS = 1_000_000L
 private const val MS_PER_SEC = 1_000L
+private const val MAX_PROFILER_ROWS = 10

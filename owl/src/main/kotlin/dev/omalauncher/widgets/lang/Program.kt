@@ -134,6 +134,7 @@ class Env(
     val host: Host,
     val parent: Env?,
     val slots: Array<out Any?>,
+    val callSite: SourceSite? = null,
 ) {
     fun local(
         depth: Int,
@@ -148,17 +149,39 @@ class Env(
         }
     }
 
-    fun child(vararg values: Value) = Env(host, this, values)
+    fun child(vararg values: Value) = Env(host, this, values, callSite)
 
-    fun childLazy(slots: Array<() -> Value>) = Env(host, this, slots)
+    fun childLazy(slots: Array<() -> Value>) = Env(host, this, slots, callSite)
 
-    fun lets(values: List<Ev>) = Env(host, this, Array<Any?>(values.size) { values[it] })
+    fun lets(values: List<Ev>) = Env(host, this, Array<Any?>(values.size) { values[it] }, callSite)
 
     companion object {
         private val NONE = emptyArray<Any?>()
 
         fun root(host: Host) = Env(host, null, NONE)
     }
+}
+
+data class SourceSite(
+    val file: String?,
+    val line: Int,
+    val col: Int,
+    val symbol: String? = null,
+)
+
+object EvalTrace {
+    interface Listener {
+        fun <T> call(
+            host: Host,
+            defSite: SourceSite?,
+            callSite: SourceSite?,
+            block: () -> T,
+        ): T
+    }
+
+    @JvmField @Volatile var enabled: Boolean = false
+
+    @JvmField @Volatile var listener: Listener? = null
 }
 
 class Ev internal constructor(
@@ -170,6 +193,9 @@ class Ev internal constructor(
     constructor(const: Value?, f: (Env) -> Value) : this(const, f, null)
 
     var items: List<Ev>? = null
+        internal set
+
+    var site: SourceSite? = null
         internal set
 
     operator fun invoke(env: Env): Value = const ?: f(env)
@@ -211,6 +237,7 @@ sealed interface WNode {
         val animations: Map<String, Ev>,
         val children: List<WNode>,
         override val pos: Int,
+        val site: SourceSite? = null,
     ) : WNode
 
     class If(
@@ -239,6 +266,8 @@ sealed interface WNode {
         val wrapper: Map<String, Ev>,
         val body: List<WNode>,
         override val pos: Int,
+        val defSite: SourceSite? = null,
+        val callSite: SourceSite? = null,
     ) : WNode
 
     class Draw(
@@ -247,6 +276,7 @@ sealed interface WNode {
         val named: Map<String, Ev>,
         val children: List<WNode>?,
         override val pos: Int,
+        val site: SourceSite? = null,
     ) : WNode
 }
 
@@ -401,6 +431,7 @@ class Program(
     val dependencies: Map<String, String> = emptyMap(),
     val inputs: List<PortSpec> = emptyList(),
     val outputs: List<PortSpec> = emptyList(),
+    val sourceDigest: String = "",
 ) {
     val iconKey: String? by lazy { icon ?: iconImage?.let { "image:" + it.contentHashCode() } }
 

@@ -67,6 +67,7 @@ data class WidgetDiagnosticsSnapshot(
     val powerChoice: PowerChoice,
     val sharedSources: SharedSourceStats.Snapshot,
     val widgets: List<WidgetWorkEntry>,
+    val sourceDigests: Map<String, String> = emptyMap(),
 )
 
 data class LinuxDiagnosticsSnapshot(
@@ -118,6 +119,7 @@ data class DiagnosticsSnapshot(
                 evaluations = widgets.widgets.sumOf { it.evaluations },
                 sharedSources = widgets.sharedSources,
                 widgetEntries = widgets.widgets,
+                sourceDigests = widgets.sourceDigests,
                 linux = linux,
                 procShimWakes = linux.procShimWakes,
                 windowFrames = linux.windowFrames,
@@ -156,6 +158,7 @@ data class DiagnosticsSnapshot(
                     sharedBytes = max(0L, widgets.sharedSources.sharedBytes - baseline.widgets.sharedSources.sharedBytes),
                 ),
             widgetEntries = deltaEntries,
+            sourceDigests = widgets.sourceDigests,
             linux = linux,
             procShimWakes = max(0L, linux.procShimWakes - baseline.linux.procShimWakes),
             windowFrames = max(0L, linux.windowFrames - baseline.linux.windowFrames),
@@ -188,6 +191,7 @@ data class DiagnosticsDelta(
     val evaluations: Long,
     val sharedSources: SharedSourceStats.Snapshot,
     val widgetEntries: List<WidgetWorkEntry>,
+    val sourceDigests: Map<String, String> = emptyMap(),
     val linux: LinuxDiagnosticsSnapshot,
     val procShimWakes: Long,
     val windowFrames: Long,

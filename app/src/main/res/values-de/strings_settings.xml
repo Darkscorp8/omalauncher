@@ -160,4 +160,12 @@
     <string name="diagnostics_linux_resources">offene leases: %1$d quellen · %2$d ströme · %3$d terminals · %4$d überfällig</string>
     <string name="diagnostics_loop_active">aktiv</string>
     <string name="diagnostics_loop_parked">geparkt</string>
+    <string name="diagnostics_section_profiler">owl-profiler</string>
+    <string name="diagnostics_profiler_start">starten</string>
+    <string name="diagnostics_profiler_stop">stoppen</string>
+    <string name="diagnostics_profiler_clear">leeren</string>
+    <string name="diagnostics_profiler_off">erfassung aus (standard)</string>
+    <string name="diagnostics_profiler_active">erfassung läuft (noch %1)</string>
+    <string name="diagnostics_profiler_none">noch keine messwerte</string>
+    <string name="diagnostics_profiler_stale">seit erfassung bearbeitet; zeilenlink verworfen</string>
 </resources>

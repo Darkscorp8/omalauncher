@@ -151,4 +151,12 @@
     <string name="diagnostics_linux_resources">打开租约: %1$d 个源 · %2$d 个流 · %3$d 个终端 · %4$d 个超时</string>
     <string name="diagnostics_loop_active">活动</string>
     <string name="diagnostics_loop_parked">休眠</string>
+    <string name="diagnostics_section_profiler">owl 分析器</string>
+    <string name="diagnostics_profiler_start">开始</string>
+    <string name="diagnostics_profiler_stop">停止</string>
+    <string name="diagnostics_profiler_clear">清除</string>
+    <string name="diagnostics_profiler_off">捕获关闭（默认）</string>
+    <string name="diagnostics_profiler_active">正在捕获（剩余 %1）</string>
+    <string name="diagnostics_profiler_none">暂无样本</string>
+    <string name="diagnostics_profiler_stale">捕获后已编辑；已丢弃行链接</string>
 </resources>

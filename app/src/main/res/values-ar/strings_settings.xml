@@ -171,4 +171,12 @@
     <string name="diagnostics_linux_resources">التراخيص المفتوحة: %1$d مصادر · %2$d تدفقات · %3$d طرفيات · %4$d متأخرة</string>
     <string name="diagnostics_loop_active">نشط</string>
     <string name="diagnostics_loop_parked">متوقف</string>
+    <string name="diagnostics_section_profiler">محلل owl</string>
+    <string name="diagnostics_profiler_start">بدء</string>
+    <string name="diagnostics_profiler_stop">إيقاف</string>
+    <string name="diagnostics_profiler_clear">مسح</string>
+    <string name="diagnostics_profiler_off">الالتقاط متوقف (افتراضي)</string>
+    <string name="diagnostics_profiler_active">جارٍ الالتقاط (متبقي %1 ث)</string>
+    <string name="diagnostics_profiler_none">لا توجد عينات بعد</string>
+    <string name="diagnostics_profiler_stale">تم التعديل بعد الالتقاط؛ تم تجاهل رابط السطر</string>
 </resources>

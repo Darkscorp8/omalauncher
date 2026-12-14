@@ -167,4 +167,12 @@
     <string name="diagnostics_linux_resources">اجاره‌های باز: %1$d منبع · %2$d جریان · %3$d ترمینال · %4$d معوق</string>
     <string name="diagnostics_loop_active">فعال</string>
     <string name="diagnostics_loop_parked">متوقف</string>
+    <string name="diagnostics_section_profiler">تحلیلگر owl</string>
+    <string name="diagnostics_profiler_start">شروع</string>
+    <string name="diagnostics_profiler_stop">توقف</string>
+    <string name="diagnostics_profiler_clear">پاک کردن</string>
+    <string name="diagnostics_profiler_off">ضبط خاموش (پیش‌فرض)</string>
+    <string name="diagnostics_profiler_active">در حال ضبط (%1 ثانیه مانده)</string>
+    <string name="diagnostics_profiler_none">هنوز نمونه‌ای نیست</string>
+    <string name="diagnostics_profiler_stale">پس از ضبط ویرایش شده؛ پیوند خط حذف شد</string>
 </resources>

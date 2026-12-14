@@ -151,4 +151,12 @@
     <string name="diagnostics_linux_resources">開いたリース: ソース %1$d · ストリーム %2$d · 端末 %3$d · 期限超過 %4$d</string>
     <string name="diagnostics_loop_active">稼働中</string>
     <string name="diagnostics_loop_parked">待機中</string>
+    <string name="diagnostics_section_profiler">owl プロファイラ</string>
+    <string name="diagnostics_profiler_start">開始</string>
+    <string name="diagnostics_profiler_stop">停止</string>
+    <string name="diagnostics_profiler_clear">クリア</string>
+    <string name="diagnostics_profiler_off">キャプチャオフ (既定)</string>
+    <string name="diagnostics_profiler_active">キャプチャ中 (残り %1)</string>
+    <string name="diagnostics_profiler_none">サンプルはまだありません</string>
+    <string name="diagnostics_profiler_stale">キャプチャ後に編集済み・行リンク破棄</string>
 </resources>

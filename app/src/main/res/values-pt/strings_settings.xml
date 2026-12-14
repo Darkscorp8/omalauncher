@@ -153,4 +153,12 @@
     <string name="diagnostics_linux_resources">concessões abertas: %1$d fontes · %2$d fluxos · %3$d terminais · %4$d atrasadas</string>
     <string name="diagnostics_loop_active">ativo</string>
     <string name="diagnostics_loop_parked">estacionado</string>
+    <string name="diagnostics_section_profiler">perfilador owl</string>
+    <string name="diagnostics_profiler_start">iniciar</string>
+    <string name="diagnostics_profiler_stop">parar</string>
+    <string name="diagnostics_profiler_clear">limpar</string>
+    <string name="diagnostics_profiler_off">captura desativada (padrão)</string>
+    <string name="diagnostics_profiler_active">capturando (%1 restantes)</string>
+    <string name="diagnostics_profiler_none">nenhuma amostra ainda</string>
+    <string name="diagnostics_profiler_stale">editado desde a captura; link da linha descartado</string>
 </resources>

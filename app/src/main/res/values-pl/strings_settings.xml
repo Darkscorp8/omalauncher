@@ -170,4 +170,12 @@
     <string name="diagnostics_linux_resources">otwarte dzierżawy: %1$d źródeł · %2$d strumieni · %3$d terminali · %4$d zaległych</string>
     <string name="diagnostics_loop_active">aktywna</string>
     <string name="diagnostics_loop_parked">zaparkowana</string>
+    <string name="diagnostics_section_profiler">profiler owl</string>
+    <string name="diagnostics_profiler_start">start</string>
+    <string name="diagnostics_profiler_stop">stop</string>
+    <string name="diagnostics_profiler_clear">wyczyść</string>
+    <string name="diagnostics_profiler_off">przechwytywanie wył. (domyślnie)</string>
+    <string name="diagnostics_profiler_active">przechwytywanie (pozostało %1)</string>
+    <string name="diagnostics_profiler_none">brak próbek</string>
+    <string name="diagnostics_profiler_stale">edytowano po przechwyceniu; odrzucono link do wiersza</string>
 </resources>

@@ -154,4 +154,12 @@
     <string name="diagnostics_linux_resources">відкритих ресурсів: %1$d джерел · %2$d потоків · %3$d терміналів · %4$d простр.</string>
     <string name="diagnostics_loop_active">активний</string>
     <string name="diagnostics_loop_parked">на паузі</string>
+    <string name="diagnostics_section_profiler">профілювальник owl</string>
+    <string name="diagnostics_profiler_start">старт</string>
+    <string name="diagnostics_profiler_stop">стоп</string>
+    <string name="diagnostics_profiler_clear">очистити</string>
+    <string name="diagnostics_profiler_off">захоплення вимкнено (за замовчуванням)</string>
+    <string name="diagnostics_profiler_active">захоплення (залишилось %1)</string>
+    <string name="diagnostics_profiler_none">ще немає зразків</string>
+    <string name="diagnostics_profiler_stale">змінено після захоплення; посилання на рядок відкинуто</string>
 </resources>

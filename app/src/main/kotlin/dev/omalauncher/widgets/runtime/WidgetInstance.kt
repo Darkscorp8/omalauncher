@@ -13,6 +13,7 @@ import dev.omalauncher.system.WorkPriority
 import dev.omalauncher.system.WorkPriorityContext
 import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.PersistedValues
+import dev.omalauncher.widgets.lang.SourceSite
 import dev.omalauncher.widgets.lang.TriggerKind
 import dev.omalauncher.widgets.lang.WNode
 import androidx.compose.foundation.ScrollState
@@ -835,7 +836,13 @@ class WidgetInstance internal constructor(
         }
     }
 
-    fun recordDraw(nanos: Long) {
+    fun recordDraw(
+        nanos: Long,
+        site: SourceSite? = null,
+    ) {
+        if (OwlProfiler.enabled) {
+            OwlProfiler.recordDuration(program.name, program.sourceDigest, SampleKind.DRAW, site, null, nanos)
+        }
         val frame = nanos + tickNanos
         tickNanos = 0
         ticked = false
@@ -865,14 +872,30 @@ class WidgetInstance internal constructor(
     ): Value {
         ev.const?.let { return it }
         if (EvalCounts.enabled) evaluations++
-        if (!ticked || inDraw || timedEvals > 0) return guarded(where) { budget.eval(ev, env) } ?: Null
-        val started = System.nanoTime()
-        timedEvals++
-        try {
-            return guarded(where) { budget.eval(ev, env) } ?: Null
-        } finally {
-            timedEvals--
-            tickNanos += System.nanoTime() - started
+        if (!OwlProfiler.enabled) {
+            if (!ticked || inDraw || timedEvals > 0) return guarded(where) { budget.eval(ev, env) } ?: Null
+            val started = System.nanoTime()
+            timedEvals++
+            try {
+                return guarded(where) { budget.eval(ev, env) } ?: Null
+            } finally {
+                timedEvals--
+                tickNanos += System.nanoTime() - started
+            }
+        }
+        return OwlProfiler.measure(program.name, program.sourceDigest, SampleKind.EVAL, ev.site, env.callSite) {
+            if (!ticked || inDraw || timedEvals > 0) {
+                guarded(where) { budget.eval(ev, env) } ?: Null
+            } else {
+                val started = System.nanoTime()
+                timedEvals++
+                try {
+                    guarded(where) { budget.eval(ev, env) } ?: Null
+                } finally {
+                    timedEvals--
+                    tickNanos += System.nanoTime() - started
+                }
+            }
         }
     }
 
@@ -1209,7 +1232,11 @@ class WidgetInstance internal constructor(
                                                 curInst.update(curSlot, curG, batchId, manualRefresh)
                                             } finally {
                                                 curInst.fetches--
-                                                curInst.usage.refreshed(System.nanoTime() - lastAt)
+                                                val elapsed = System.nanoTime() - lastAt
+                                                curInst.usage.refreshed(elapsed)
+                                                if (OwlProfiler.enabled) {
+                                                    OwlProfiler.recordExternalIo(curInst.program.name, curInst.program.sourceDigest, curG.name, elapsed)
+                                                }
                                             }
                                         lastWait = if (fetched) periodNanos else minOf(periodNanos, RETRY_MS * NANOS_PER_MS)
                                     }

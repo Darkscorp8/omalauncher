@@ -67,6 +67,21 @@ internal fun lineStarts(text: CharSequence): IntArray {
     return starts
 }
 
+internal fun lineStartOffset(
+    text: CharSequence,
+    line: Int,
+): Int {
+    if (line <= 1) return 0
+    var current = 1
+    for (i in text.indices) {
+        if (text[i] == '\n') {
+            current++
+            if (current == line) return i + 1
+        }
+    }
+    return text.length
+}
+
 internal fun findMatch(
     text: CharSequence,
     query: String,
