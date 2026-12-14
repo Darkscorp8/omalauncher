@@ -94,4 +94,18 @@
     <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
     <string name="files_transfer_kept_link">%1$d yerinde kalır: telefon klasörleri bağlantı ve özel dosyaları tutamaz</string>
     <string name="files_transfer_kept_other">%1$s olduğu gibi kopyalanamadı, bu yüzden özgün dosya kaldı</string>
+    <string name="prompt_hint_explicit">uygulama ara veya sormak için @…</string>
+    <string name="prompt_mode_agent">ajan</string>
+    <string name="prompt_mode_terminal">uçbirim</string>
+    <string name="prompt_mode_action">eylem</string>
+    <string name="prompt_mode_files">dosyalar</string>
+    <string name="prompt_mode_calc">hesap</string>
+    <string name="prompt_mode_settings">ayarlar</string>
+    <string name="prompt_mode_scenario">senaryo</string>
+    <string name="prompt_mode_run">çalıştır</string>
+    <string name="prompt_mode_save">kaydet</string>
+    <string name="prompt_mode_no_linux">komutları veya ajanları çalıştırmak için linux yükle</string>
+    <string name="prompt_mode_no_agent">ayarlarda bir ajan yükle</string>
+    <string name="prompt_mode_files_off">stilde dosya aramayı etkinleştir</string>
+    <string name="prompt_mode_empty_scenarios">kayıtlı senaryo yok</string>
 </resources>

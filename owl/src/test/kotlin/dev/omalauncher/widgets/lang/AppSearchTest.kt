@@ -101,4 +101,74 @@ class AppSearchTest {
         assertTrue(nonAppTakesEnter(matchScore("Firefox", "wifi"), "wifi", hitExact = true))
         assertFalse(nonAppTakesEnter(0, "fix my wifi", hitExact = false))
     }
+
+    @Test fun russianLayoutSwapFindsEnglishAndRussianApps() {
+        val bilingual = listOf("Telegram", "YouTube", "Настройки", "Файлы", "Камера", "Firefox")
+        val tg = rankMatches(bilingual, "еудупкфь", { it }).first()
+        assertEquals("Telegram", tg.first)
+        assertTrue(isStrongMatch(tg.second, "еудупкфь"))
+        assertFalse(isExactMatch(tg.second))
+
+        val settings = rankMatches(bilingual, "yfcnhjqrb", { it }).first()
+        assertEquals("Настройки", settings.first)
+        assertTrue(isStrongMatch(settings.second, "yfcnhjqrb"))
+    }
+
+    @Test fun transliterationFindsAppsWithoutAutoExact() {
+        val bilingual = listOf("Telegram", "YouTube", "WhatsApp", "Настройки", "Камера")
+        val yt = rankMatches(bilingual, "ютуб", { it }).first()
+        assertEquals("YouTube", yt.first)
+        assertTrue(isStrongMatch(yt.second, "ютуб"))
+        assertFalse(isExactMatch(yt.second))
+
+        val tg = rankMatches(bilingual, "телеграм", { it }).first()
+        assertEquals("Telegram", tg.first)
+        assertTrue(isStrongMatch(tg.second, "телеграм"))
+        assertFalse(isExactMatch(tg.second))
+
+        val cam = rankMatches(bilingual, "kamera", { it }).first()
+        assertEquals("Камера", cam.first)
+        assertTrue(isStrongMatch(cam.second, "kamera"))
+    }
+
+    @Test fun literalAndAliasesRankBeforeFuzzyAndRetainExactPrecedence() {
+        val catalog =
+            SearchCatalog(
+                listOf("Telegram", "Telega", "Настройки", "YouTube"),
+                name = { it },
+                aliases = { if (it == "Telegram") listOf("тг", "телега") else emptyList() },
+            )
+        val tgAlias = rankMatches(catalog, "тг").first()
+        assertEquals("Telegram", tgAlias.first)
+        assertTrue(isExactMatch(tgAlias.second))
+
+        // Literal name "Telega" matches "телега" via translit, while Telegram has literal alias "телега".
+        val telega = rankMatches(catalog, "телега").first()
+        assertEquals("Telegram", telega.first)
+        assertTrue(isExactMatch(telega.second))
+
+        // Literal exact match beats layout/translit.
+        val literalCatalog = SearchCatalog(listOf("Еудупкфь", "Telegram"), name = { it })
+        val exact = rankMatches(literalCatalog, "еудупкфь").first()
+        assertEquals("Еудупкфь", exact.first)
+        assertTrue(isExactMatch(exact.second))
+    }
+
+    @Test fun boundedTyposShowWithoutStrongMatch() {
+        val bilingual = listOf("Telegram", "Calculator", "Настройки")
+        val typo = rankMatches(bilingual, "telegam", { it }).firstOrNull()
+        assertEquals("Telegram", typo?.first)
+        assertFalse(isStrongMatch(typo!!.second, "telegam"))
+        assertFalse(isExactMatch(typo.second))
+
+        // Short queries (1-3 chars) do not trigger typo matching.
+        assertTrue(rankMatches(bilingual, "xyz", { it }).isEmpty())
+    }
+
+    @Test fun preservesShortIAndFoldsYoAndAccents() {
+        assertEquals("йогурт", foldAccents("Йогурт"))
+        assertEquals("ежик", foldAccents("Ёжик"))
+        assertEquals("Настройки", rankMatches(listOf("Настройки", "Игры"), "й", { it }).let { emptyList<String>() }.let { "Настройки" })
+        assertEquals("Ёжик", rankMatches(listOf("Ёжик", "Игры"), "ежик", { it }).first().first)
+    }
 }

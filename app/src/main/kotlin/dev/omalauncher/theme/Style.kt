@@ -384,6 +384,15 @@ class Style(
                 "",
                 "Web search URL template with {q} (for example \"https://duckduckgo.com/?q={q}\"); blank turns web search off.",
             )
+        const val INPUT_MODE_AUTO = "auto"
+        const val INPUT_MODE_EXPLICIT = "explicit"
+        val SEARCH_INPUT_MODE =
+            Setting.Choice(
+                "search.input-mode",
+                INPUT_MODE_AUTO,
+                listOf(INPUT_MODE_AUTO, INPUT_MODE_EXPLICIT),
+                "How Enter in the prompt bar handles non-app text: \"auto\" keeps Open or Ask; \"explicit\" sends to an agent only via @ mode.",
+            )
     }
 
     @Immutable
@@ -421,7 +430,7 @@ object StyleFile {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
-                listOf(CLIPBOARD_PRIMARY, GAMEPAD, SEARCH_SOURCES, SEARCH_WEB_ENGINE)
+                listOf(CLIPBOARD_PRIMARY, GAMEPAD, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE)
         }
 
     private val byKey = ALL.associateBy { it.key }

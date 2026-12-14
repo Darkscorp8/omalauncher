@@ -123,6 +123,8 @@ import dev.omalauncher.search.ContactsSearchSource
 import dev.omalauncher.search.FileSearchIndex
 import dev.omalauncher.search.FilesSearchSource
 import dev.omalauncher.search.PackagesSearchSource
+import dev.omalauncher.search.SavedScenarios
+import dev.omalauncher.search.SearchAliases
 import dev.omalauncher.search.SearchEngine
 import dev.omalauncher.search.SettingsSearchSource
 import dev.omalauncher.search.WebSearchSource
@@ -185,6 +187,10 @@ class Runtime(
     val phoneFolders = PhoneFolders(context)
 
     val fileSearchIndex = FileSearchIndex(File(context.filesDir, FileSearchIndex.FILE_NAME), phoneFolders)
+
+    val searchAliases = SearchAliases(File(context.filesDir, SearchAliases.FILE_NAME))
+
+    val savedScenarios = SavedScenarios(File(context.filesDir, SavedScenarios.FILE_NAME))
 
     val searchEngine by lazy {
         SearchEngine(

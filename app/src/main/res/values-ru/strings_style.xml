@@ -239,4 +239,9 @@
     <string name="style_search_section">поиск</string>
     <string name="style_search_sources">источники поиска</string>
     <string name="style_search_sources_note">контакты и файлы видны на главном экране; включение контактов запросит разрешение</string>
+    <string name="style_search_input_mode">enter в строке ввода</string>
+    <string name="style_search_input_auto">открыть или спросить агента</string>
+    <string name="style_search_input_explicit">только явно (@ для вопроса)</string>
+    <string name="style_search_reset_usage">сбросить статистику поиска</string>
+    <string name="style_search_reset_usage_done">статистика поиска очищена</string>
 </resources>

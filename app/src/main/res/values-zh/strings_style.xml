@@ -233,4 +233,9 @@
     <string name="style_search_section">搜索</string>
     <string name="style_search_sources">搜索来源</string>
     <string name="style_search_sources_note">联系人和文件会显示在主屏幕上；开启联系人会请求权限</string>
+    <string name="style_search_input_mode">输入栏回车</string>
+    <string name="style_search_input_auto">打开或询问智能体</string>
+    <string name="style_search_input_explicit">仅显式 (@ 提问)</string>
+    <string name="style_search_reset_usage">重置搜索使用记录</string>
+    <string name="style_search_reset_usage_done">搜索使用记录已清除</string>
 </resources>

@@ -272,4 +272,9 @@
     <string name="style_search_section">جستجو</string>
     <string name="style_search_sources">منابع جستجو</string>
     <string name="style_search_sources_note">مخاطبین و فایل‌ها در خانه نمایش داده می‌شوند؛ فعال‌سازی مخاطبین اجازه می‌خواهد</string>
+    <string name="style_search_input_mode">ورود در نوار فرمان</string>
+    <string name="style_search_input_auto">باز کردن یا پرسش از عامل</string>
+    <string name="style_search_input_explicit">فقط صریح (@ برای پرسش)</string>
+    <string name="style_search_reset_usage">بازنشانی استفاده جستجو</string>
+    <string name="style_search_reset_usage_done">استفاده جستجو پاک شد</string>
 </resources>

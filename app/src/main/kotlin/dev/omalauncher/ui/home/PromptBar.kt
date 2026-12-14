@@ -81,6 +81,10 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.agentInvocation
+import dev.omalauncher.search.InputModeKind
+import dev.omalauncher.search.InputModeParser
+import dev.omalauncher.search.PromptDispatch
+import dev.omalauncher.search.SubmitOutcome
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.gestures.detectTapGestures
 import dev.omalauncher.system.hasPermission
@@ -117,6 +121,8 @@ internal fun PromptBar(
     val keyboard = LocalSoftwareKeyboardController.current
     val haptics = LocalHapticFeedback.current
     val text = state.query
+    val mode = state.inputMode
+    val explicitOnly = LauncherStyle.searchExplicitOnly
     var focused by remember { mutableStateOf(false) }
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val agent = runtime.agents.default
@@ -130,6 +136,16 @@ internal fun PromptBar(
         state.show(SettingsPage.Linux)
     }
 
+    fun clearBar() {
+        state.query = ""
+        state.inputMode = null
+        state.querySelection = null
+        runtime.drafts.clearPromptDraft()
+        focusManager.clearFocus()
+        keyboard?.hide()
+        state.closeNow()
+    }
+
     fun send(prompt: String) {
         val p = prompt.trim()
         if (p.isEmpty()) return
@@ -141,18 +157,30 @@ internal fun PromptBar(
             return
         }
         runtime.terminal("${agentInvocation(target.bin, p)}; exec bash", target.name, target)
-        state.query = ""
-        state.querySelection = null
-        runtime.drafts.clearPromptDraft()
-        focusManager.clearFocus()
-        keyboard?.hide()
-        state.closeNow()
+        clearBar()
     }
 
-    fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
+    fun runTerminal(cmd: String) {
+        val c = cmd.trim()
+        if (c.isEmpty()) return
+        if (!linux) return offerLinux()
+        runtime.terminal("$c; exec bash", c.substringBefore(' '))
+        clearBar()
+    }
+
+    fun drawer() = if (panelShown && mode == null) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
 
     fun submit() {
-        if (drawer()?.submit(text) == true) state.query = "" else send(text)
+        if (mode != null) {
+            submitMode(mode, text, runtime, state, linux, context, onSendAgent = ::send, onRunTerminal = ::runTerminal, onDone = ::clearBar)
+            return
+        }
+        val handled = drawer()?.submit(text) == true
+        when (PromptDispatch.decideSubmit(text, null, explicitOnly, handled)) {
+            SubmitOutcome.HANDLED_BY_DRAWER -> state.query = ""
+            SubmitOutcome.SEND_TO_AGENT -> send(InputModeParser.parseLeadingToken(text).body)
+            else -> {}
+        }
     }
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
@@ -166,12 +194,12 @@ internal fun PromptBar(
     fun listen(hold: Boolean) {
         focusManager.clearFocus()
         keyboard?.hide()
-        sendWhenDone = hold
+        sendWhenDone = hold && !explicitOnly
         val typed = text
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         speech.start(hold) { heard ->
             val full = listOf(typed, heard).filter { it.isNotBlank() }.joinToString(" ") { it.trim() }
-            if (sendWhenDone && heard.isNotEmpty()) send(full) else state.query = full
+            if (PromptDispatch.allowVoiceAutoSend(explicitOnly, hold = sendWhenDone, cancelled = false, heard = heard)) send(full) else state.query = full
         }
     }
 
@@ -258,6 +286,18 @@ internal fun PromptBar(
                 style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
             )
         }
+        if (mode != null && !listening) {
+            PromptModePanel(
+                mode = mode,
+                query = text,
+                runtime = runtime,
+                state = state,
+                linux = linux,
+                onSendAgent = ::send,
+                onRunTerminal = ::runTerminal,
+                onDone = ::clearBar,
+            )
+        }
         Box(Modifier.onSizeChanged { frame = it.height }) {
             Row(
                 Modifier
@@ -267,7 +307,11 @@ internal fun PromptBar(
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                if (mode != null) {
+                    PromptModeChip(mode) { state.inputMode = null }
+                } else {
+                    AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                }
                 val shown = if (listening) speech.text else text
                 val selection = state.querySelection ?: TextRange(shown.length)
                 val fieldValue =
@@ -279,8 +323,10 @@ internal fun PromptBar(
                     value = fieldValue,
                     onValueChange = {
                         if (!listening) {
-                            state.query = it.text
-                            state.querySelection = it.selection
+                            val (nextMode, nextText) = InputModeParser.detectTypedPrefix(text, it.text, mode)
+                            state.inputMode = nextMode
+                            state.query = nextText
+                            state.querySelection = if (nextMode != mode) TextRange(nextText.length) else it.selection
                         }
                         speech.error = null
                     },
@@ -311,6 +357,7 @@ internal fun PromptBar(
                                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 val oneLine = '\n' !in text
                                 when {
+                                    e.key == Key.Backspace && text.isEmpty() && mode != null -> state.inputMode = null
                                     e.key == Key.Enter && !e.isShiftPressed -> submit()
                                     text.isEmpty() && panelShown && (e.key == Key.Tab || e.key == Key.DirectionUp) ->
                                         focusManager.moveFocus(if (e.key == Key.Tab && e.isShiftPressed) FocusDirection.Previous else FocusDirection.Up)
@@ -328,6 +375,8 @@ internal fun PromptBar(
                             val hint =
                                 when {
                                     listening -> stringResource(R.string.prompt_listening)
+                                    mode != null -> ""
+                                    explicitOnly -> stringResource(R.string.prompt_hint_explicit)
                                     !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
@@ -337,8 +386,18 @@ internal fun PromptBar(
                         }
                     },
                 )
-                if (text.isNotEmpty() && !listening) ClearTextButton { state.query = "" }
-                val enter = drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
+                if ((text.isNotEmpty() || mode != null) && !listening) {
+                    ClearTextButton {
+                        state.query = ""
+                        state.inputMode = null
+                    }
+                }
+                val enter =
+                    when {
+                        mode != null -> "▸ " + stringResource(R.string.prompt_mode_run)
+                        explicitOnly -> drawer()?.enterHint().orEmpty()
+                        else -> drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
+                    }
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),

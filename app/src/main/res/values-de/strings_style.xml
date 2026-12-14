@@ -235,4 +235,9 @@
     <string name="style_search_section">suche</string>
     <string name="style_search_sources">suchquellen</string>
     <string name="style_search_sources_note">kontakte und dateien erscheinen auf dem startbildschirm; kontakte fragen nach der berechtigung</string>
+    <string name="style_search_input_mode">eingabe in der leiste</string>
+    <string name="style_search_input_auto">öffnen oder agenten fragen</string>
+    <string name="style_search_input_explicit">nur explizit (@ zum fragen)</string>
+    <string name="style_search_reset_usage">suchverlauf zurücksetzen</string>
+    <string name="style_search_reset_usage_done">suchverlauf gelöscht</string>
 </resources>

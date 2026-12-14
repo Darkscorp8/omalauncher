@@ -90,6 +90,22 @@ class AppUsage(
 
     fun last(key: String): Long? = scores[key]?.second
 
+    fun reset() {
+        scores.clear()
+        recent = emptyList()
+        settled++
+        prefs.edit { clear() }
+    }
+
+    fun resetProfile(profileSuffix: String) {
+        val removed = scores.keys.filter { it.endsWith(profileSuffix) }
+        if (removed.isEmpty()) return
+        removed.forEach { scores.remove(it) }
+        recent = order()
+        settled++
+        prefs.edit { putString(AppUsageFormat.KEY, AppUsageFormat.encode(scores.mapValues { (_, v) -> "${v.first},${v.second}" })) }
+    }
+
     private companion object {
         const val HALF_LIFE = 14 * 24 * 60 * 60 * 1000.0
     }

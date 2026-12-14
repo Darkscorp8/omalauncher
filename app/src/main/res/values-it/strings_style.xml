@@ -237,4 +237,9 @@
     <string name="style_search_section">ricerca</string>
     <string name="style_search_sources">fonti di ricerca</string>
     <string name="style_search_sources_note">contatti e file appaiono nella home; attivare i contatti chiede il permesso</string>
+    <string name="style_search_input_mode">invio nella barra</string>
+    <string name="style_search_input_auto">apri o chiedi all\'agente</string>
+    <string name="style_search_input_explicit">solo esplicito (@ per chiedere)</string>
+    <string name="style_search_reset_usage">reimposta uso ricerca</string>
+    <string name="style_search_reset_usage_done">uso ricerca cancellato</string>
 </resources>

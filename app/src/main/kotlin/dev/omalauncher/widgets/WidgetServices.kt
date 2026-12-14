@@ -348,20 +348,26 @@ class WidgetServices(
         allowFiles: () -> Boolean,
     ): Flow<Value> =
         snapshotFlow {
-            Triple(
+            listOf(
                 query().trim(),
                 LauncherStyle.searchSources,
                 LauncherStyle.searchWebEngine,
+                LauncherStyle.searchExplicitOnly,
             )
         }.distinctUntilChanged()
-            .flatMapLatest { (q, sources, webEngine) ->
+            .flatMapLatest { state ->
+                val q = state[0] as String
+                @Suppress("UNCHECKED_CAST")
+                val sources = state[1] as List<String>
+                val webEngine = state[2] as String
+                val explicitOnly = state[3] as Boolean
                 flow {
                     val gen = runtime.searchEngine.nextGeneration()
                     if (q.isEmpty()) {
-                        emit(searchValue(runtime.searchEngine.search("", emptySet(), gen), webEngine, allowContacts(), allowFiles()))
+                        emit(searchValue(runtime.searchEngine.search("", emptySet(), gen), webEngine, explicitOnly, allowContacts(), allowFiles()))
                     } else {
                         val snap = runtime.searchEngine.search(q, sources.toSet(), gen)
-                        emit(searchValue(snap, webEngine, allowContacts(), allowFiles()))
+                        emit(searchValue(snap, webEngine, explicitOnly, allowContacts(), allowFiles()))
                     }
                 }
             }.flowOn(Dispatchers.Default)
@@ -369,6 +375,7 @@ class WidgetServices(
     private fun searchValue(
         snap: SearchSnapshot,
         webEngine: String,
+        explicitOnly: Boolean,
         allowContacts: Boolean,
         allowFiles: Boolean,
     ): Value {
@@ -411,6 +418,7 @@ class WidgetServices(
                         )
                     },
                 ),
+                "explicitOnly" to bool(explicitOnly),
                 "web" to
                     if (snap.query.isNotEmpty() && SearchUrls.buildWebSearchUrl(webEngine, snap.query) != null) {
                         Obj(mapOf("query" to Str(snap.query), "enabled" to bool(true)))
@@ -671,6 +679,7 @@ class WidgetServices(
                 "mask" to Str("mask:" + hit.key),
                 "profile" to (hit.profileKind?.let(::Str) ?: Null),
                 "alias" to (hit.alias?.let(::Str) ?: Null),
+                "aliases" to Lst(runtime.searchAliases.aliasesFor(hit.key).map(::Str)),
                 "paused" to bool(hit.paused(runtime)),
                 "hasIcon" to bool(appIconOf(runtime, hit.key, mono) != null),
                 "initials" to Str(initials(hit.label)),

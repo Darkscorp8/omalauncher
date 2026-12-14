@@ -270,4 +270,9 @@
     <string name="style_search_section">tìm kiếm</string>
     <string name="style_search_sources">nguồn tìm kiếm</string>
     <string name="style_search_sources_note">danh bạ và tệp hiện trên màn hình chính; bật danh bạ sẽ hỏi quyền</string>
+    <string name="style_search_input_mode">enter trên thanh lệnh</string>
+    <string name="style_search_input_auto">mở hoặc hỏi tác nhân</string>
+    <string name="style_search_input_explicit">chỉ rõ ràng (@ để hỏi)</string>
+    <string name="style_search_reset_usage">đặt lại mức dùng tìm kiếm</string>
+    <string name="style_search_reset_usage_done">đã xóa mức dùng tìm kiếm</string>
 </resources>

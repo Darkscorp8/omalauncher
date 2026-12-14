@@ -276,4 +276,9 @@
     <string name="style_search_section">szukaj</string>
     <string name="style_search_sources">źródła wyszukiwania</string>
     <string name="style_search_sources_note">kontakty i pliki pojawiają się na ekranie głównym; włączenie kontaktów pyta o uprawnienia</string>
+    <string name="style_search_input_mode">enter w pasku</string>
+    <string name="style_search_input_auto">otwórz lub zapytaj agenta</string>
+    <string name="style_search_input_explicit">tylko jawnie (@ aby zapytać)</string>
+    <string name="style_search_reset_usage">resetuj użycie wyszukiwania</string>
+    <string name="style_search_reset_usage_done">wyczyszczono użycie wyszukiwania</string>
 </resources>

@@ -103,6 +103,8 @@ class LauncherState {
 
     var query by mutableStateOf("")
 
+    var inputMode by mutableStateOf<dev.omalauncher.search.InputModeKind?>(null)
+
     var querySelection by mutableStateOf<TextRange?>(null)
 
     var drawerScrollAnchor by mutableStateOf<ScrollAnchor?>(null)

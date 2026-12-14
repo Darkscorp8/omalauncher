@@ -235,4 +235,9 @@
     <string name="style_search_section">arama</string>
     <string name="style_search_sources">arama kaynakları</string>
     <string name="style_search_sources_note">kişiler ve dosyalar ana ekranda görünür; kişileri açmak izin ister</string>
+    <string name="style_search_input_mode">komut çubuğunda enter</string>
+    <string name="style_search_input_auto">aç veya ajana sor</string>
+    <string name="style_search_input_explicit">yalnızca açık (@ ile sor)</string>
+    <string name="style_search_reset_usage">arama kullanımını sıfırla</string>
+    <string name="style_search_reset_usage_done">arama kullanımı temizlendi</string>
 </resources>

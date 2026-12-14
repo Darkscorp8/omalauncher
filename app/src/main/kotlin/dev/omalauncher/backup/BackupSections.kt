@@ -97,6 +97,8 @@ object BackupSections {
             Section("temporary-tiles", Kind.INCLUDE, Area.WIDGETS, "temporary-tiles.json"),
             Section("widget-revisions", Kind.SENSITIVE, Area.WIDGETS, "widget-revisions"),
             Section("widget-compatibility", Kind.REBUILDABLE, Area.WIDGETS, CompatibilityStore.FILE_NAME),
+            Section("search-aliases", Kind.INCLUDE, Area.SETTINGS, dev.omalauncher.search.SearchAliases.FILE_NAME),
+            Section("saved-scenarios", Kind.SENSITIVE, Area.SETTINGS, dev.omalauncher.search.SavedScenarios.FILE_NAME),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
             Section("config-transaction", Kind.TRANSIENT, Area.WIDGETS, "config-transaction"),

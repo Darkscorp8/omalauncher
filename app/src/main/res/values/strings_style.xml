@@ -275,4 +275,9 @@
     <string name="style_search_section">search</string>
     <string name="style_search_sources">search sources</string>
     <string name="style_search_sources_note">contacts and files show on home; turning contacts on asks for permission</string>
+    <string name="style_search_input_mode">prompt bar enter</string>
+    <string name="style_search_input_auto">open or ask agent</string>
+    <string name="style_search_input_explicit">explicit only (@ to ask)</string>
+    <string name="style_search_reset_usage">reset search usage</string>
+    <string name="style_search_reset_usage_done">search usage cleared</string>
 </resources>

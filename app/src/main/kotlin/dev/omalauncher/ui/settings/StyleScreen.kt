@@ -211,7 +211,7 @@ fun StyleScreen(
             if (style.style[Style.LANDSCAPE_LAYOUT]) CountOption(R.string.style_landscape_columns, Style.LANDSCAPE_COLUMNS, style)
             NumberOption(R.string.style_corners, Corners.entries.map { it.label to it.scale.toDouble() }, Style.CORNER_SCALE, style)
             HomePreview(runtime)
-            SearchSection(style)
+            SearchSection(style, onResetUsage = { runtime.usage.reset() })
             // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.
             Heading(R.string.style_widgets)
             Stepper(R.string.style_gaps_in, style, Style.GAPS_IN)
@@ -551,7 +551,10 @@ private fun TerminalSection(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchSection(style: StyleStore) {
+private fun SearchSection(
+    style: StyleStore,
+    onResetUsage: () -> Unit,
+) {
     val context = LocalContext.current
     val askContacts =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -602,6 +605,28 @@ private fun SearchSection(style: StyleStore) {
         },
         onGo = {},
         placeholder = stringResource(R.string.style_search_web_engine_hint),
+    )
+    ChoiceOption(
+        R.string.style_search_input_mode,
+        Style.SEARCH_INPUT_MODE,
+        mapOf(
+            Style.INPUT_MODE_AUTO to R.string.style_search_input_auto,
+            Style.INPUT_MODE_EXPLICIT to R.string.style_search_input_explicit,
+        ),
+        style,
+    )
+    var usageCleared by remember { mutableStateOf(false) }
+    BasicText(
+        text = stringResource(if (usageCleared) R.string.style_search_reset_usage_done else R.string.style_search_reset_usage),
+        modifier =
+            Modifier
+                .padding(top = 8.dp)
+                .frame(1.dp, Palette.border, Palette.background, radius = 10.dp)
+                .clickable {
+                    onResetUsage()
+                    usageCleared = true
+                }.padding(horizontal = 12.dp, vertical = 7.dp),
+        style = Mono.copy(color = if (usageCleared) Palette.accent else Palette.foreground, fontSize = TextSize.Small),
     )
 }
 

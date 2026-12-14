@@ -237,4 +237,9 @@
     <string name="style_search_section">recherche</string>
     <string name="style_search_sources">sources de recherche</string>
     <string name="style_search_sources_note">contacts et fichiers s\'affichent à l\'accueil ; activer contacts demande la permission</string>
+    <string name="style_search_input_mode">validation dans la barre</string>
+    <string name="style_search_input_auto">ouvrir ou demander à l\'agent</string>
+    <string name="style_search_input_explicit">explicite uniquement (@ pour demander)</string>
+    <string name="style_search_reset_usage">réinitialiser l\'usage de recherche</string>
+    <string name="style_search_reset_usage_done">usage de recherche effacé</string>
 </resources>

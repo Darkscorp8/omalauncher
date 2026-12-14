@@ -237,4 +237,9 @@
     <string name="style_search_section">pesquisa</string>
     <string name="style_search_sources">fontes de pesquisa</string>
     <string name="style_search_sources_note">contatos e arquivos aparecem na tela inicial; ativar contatos pede permissão</string>
+    <string name="style_search_input_mode">enter na barra</string>
+    <string name="style_search_input_auto">abrir ou perguntar ao agente</string>
+    <string name="style_search_input_explicit">apenas explícito (@ para perguntar)</string>
+    <string name="style_search_reset_usage">redefinir uso da busca</string>
+    <string name="style_search_reset_usage_done">uso da busca limpo</string>
 </resources>

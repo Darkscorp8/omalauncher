@@ -96,4 +96,18 @@
     <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
     <string name="files_transfer_kept_link">%1$d fica no lugar: as pastas do telefone não aceitam links nem arquivos especiais</string>
     <string name="files_transfer_kept_other">%1$s não foi copiado como estava, então o original fica</string>
+    <string name="prompt_hint_explicit">buscar apps ou @ para perguntar…</string>
+    <string name="prompt_mode_agent">agente</string>
+    <string name="prompt_mode_terminal">terminal</string>
+    <string name="prompt_mode_action">ação</string>
+    <string name="prompt_mode_files">arquivos</string>
+    <string name="prompt_mode_calc">cálculo</string>
+    <string name="prompt_mode_settings">configurações</string>
+    <string name="prompt_mode_scenario">cenário</string>
+    <string name="prompt_mode_run">executar</string>
+    <string name="prompt_mode_save">salvar</string>
+    <string name="prompt_mode_no_linux">instale o linux para executar comandos ou agentes</string>
+    <string name="prompt_mode_no_agent">instale um agente nas configurações</string>
+    <string name="prompt_mode_files_off">ative a busca de arquivos no estilo</string>
+    <string name="prompt_mode_empty_scenarios">nenhum cenário salvo</string>
 </resources>

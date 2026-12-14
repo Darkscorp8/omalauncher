@@ -137,6 +137,8 @@ object LauncherStyle {
 
     val searchWebEngine get() = style[Style.SEARCH_WEB_ENGINE]
 
+    val searchExplicitOnly get() = style[Style.SEARCH_INPUT_MODE] == Style.INPUT_MODE_EXPLICIT
+
     val homeBackgroundDim get() = style[Style.HOME_BACKGROUND_DIM]
 
     val homePage get() = style[Style.HOME_PAGE]

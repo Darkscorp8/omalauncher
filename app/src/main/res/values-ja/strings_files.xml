@@ -92,4 +92,18 @@
     <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
     <string name="files_transfer_kept_link">%1$d 件はそのまま残します: 端末のフォルダーはリンクや特殊ファイルを置けません</string>
     <string name="files_transfer_kept_other">%1$s はそのままの状態でコピーできなかったため、元のファイルを残しました</string>
+    <string name="prompt_hint_explicit">アプリを検索、または @ で質問…</string>
+    <string name="prompt_mode_agent">エージェント</string>
+    <string name="prompt_mode_terminal">端末</string>
+    <string name="prompt_mode_action">アクション</string>
+    <string name="prompt_mode_files">ファイル</string>
+    <string name="prompt_mode_calc">計算</string>
+    <string name="prompt_mode_settings">設定</string>
+    <string name="prompt_mode_scenario">シナリオ</string>
+    <string name="prompt_mode_run">実行</string>
+    <string name="prompt_mode_save">保存</string>
+    <string name="prompt_mode_no_linux">コマンドやエージェントを使うには linux をインストールしてください</string>
+    <string name="prompt_mode_no_agent">設定でエージェントをインストールしてください</string>
+    <string name="prompt_mode_files_off">スタイルでファイル検索を有効にしてください</string>
+    <string name="prompt_mode_empty_scenarios">保存されたシナリオはありません</string>
 </resources>

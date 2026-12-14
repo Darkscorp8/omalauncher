@@ -233,4 +233,9 @@
     <string name="style_search_section">cari</string>
     <string name="style_search_sources">sumber pencarian</string>
     <string name="style_search_sources_note">kontak dan berkas tampil di beranda; mengaktifkan kontak meminta izin</string>
+    <string name="style_search_input_mode">enter di bilah perintah</string>
+    <string name="style_search_input_auto">buka atau tanya agen</string>
+    <string name="style_search_input_explicit">eksplisit saja (@ untuk bertanya)</string>
+    <string name="style_search_reset_usage">atur ulang penggunaan pencarian</string>
+    <string name="style_search_reset_usage_done">penggunaan pencarian dihapus</string>
 </resources>

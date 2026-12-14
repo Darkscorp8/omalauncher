@@ -233,4 +233,9 @@
     <string name="style_search_section">検索</string>
     <string name="style_search_sources">検索対象</string>
     <string name="style_search_sources_note">連絡先とファイルはホームに表示されます。連絡先を有効にすると権限を求めます</string>
+    <string name="style_search_input_mode">プロンプトバーの enter</string>
+    <string name="style_search_input_auto">開くかエージェントに聞く</string>
+    <string name="style_search_input_explicit">明示的のみ (@ で質問)</string>
+    <string name="style_search_reset_usage">検索利用履歴をリセット</string>
+    <string name="style_search_reset_usage_done">検索利用履歴を消去しました</string>
 </resources>

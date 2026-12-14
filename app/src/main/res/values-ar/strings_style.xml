@@ -280,4 +280,9 @@
     <string name="style_search_section">البحث</string>
     <string name="style_search_sources">مصادر البحث</string>
     <string name="style_search_sources_note">تظهر جهات الاتصال والملفات على الشاشة الرئيسية؛ تفعيل جهات الاتصال يطلب الإذن</string>
+    <string name="style_search_input_mode">إدخال شريط الأوامر</string>
+    <string name="style_search_input_auto">فتح أو سؤال الوكيل</string>
+    <string name="style_search_input_explicit">صريح فقط (@ للسؤال)</string>
+    <string name="style_search_reset_usage">إعادة تعيين استخدام البحث</string>
+    <string name="style_search_reset_usage_done">تم مسح استخدام البحث</string>
 </resources>

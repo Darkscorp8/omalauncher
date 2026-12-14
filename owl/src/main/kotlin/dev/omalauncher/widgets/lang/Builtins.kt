@@ -721,21 +721,15 @@ object Builtins {
                 Builtin(2, 2) { a ->
                     val l = a.list(0)
                     a.tick(l.size * 4)
-                    val ranked =
-                        rankMatches(
-                            l,
-                            a.str(1),
-                            name = { rankName(it) },
-                            boost = { ((rankField(it, "score")?.num() ?: 0.0) * 10).toInt() },
-                            alias = { rankAlias(it) },
-                        )
+                    val catalog = rankCatalogFor(l)
+                    val ranked = rankMatches(catalog, a.str(1)) { ((rankField(it, "score")?.num() ?: 0.0) * 10).toInt() }
                     lst(ranked.map { it.first })
                 },
             "strongMatch" to
                 Builtin(2, 2) { a ->
                     val item = a.args[0]
                     val q = a.str(1)
-                    val s = maxOf(matchScore(rankName(item), q), rankAlias(item)?.let { matchScore(it, q) } ?: 0)
+                    val s = matchScore(rankName(item), q, rankAliases(item))
                     bool(isStrongMatch(s, q))
                 },
             "calc" to
@@ -933,7 +927,23 @@ private fun rankField(
 
 private fun rankName(v: Value) = (if (v is Obj) rankField(v, "name") else v).textOrNull().orEmpty()
 
-private fun rankAlias(v: Value) = rankField(v, "alias").textOrNull()
+private fun rankAliases(v: Value): List<String> {
+    if (v !is Obj) return emptyList()
+    val single = rankField(v, "alias").textOrNull()
+    val many = (rankField(v, "aliases") as? Lst)?.items?.mapNotNull { it.textOrNull() }.orEmpty()
+    return if (single != null) listOf(single) + many else many
+}
+
+@Volatile
+private var cachedRankCatalog: Pair<List<Value>, SearchCatalog<Value>>? = null
+
+private fun rankCatalogFor(list: List<Value>): SearchCatalog<Value> {
+    val cached = cachedRankCatalog
+    if (cached != null && cached.first === list) return cached.second
+    val catalog = SearchCatalog(list, ::rankName, ::rankAliases)
+    cachedRankCatalog = list to catalog
+    return catalog
+}
 
 /** bash reads it back as one word, exactly [s]. */
 fun shQuote(s: String) = "'" + s.replace("'", "'\\''") + "'"

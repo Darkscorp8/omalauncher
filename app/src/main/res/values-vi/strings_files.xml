@@ -98,4 +98,18 @@
     <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
     <string name="files_transfer_kept_link">%1$d giữ nguyên chỗ cũ: thư mục điện thoại không chứa liên kết hay tệp đặc biệt</string>
     <string name="files_transfer_kept_other">%1$s không được sao chép nguyên vẹn, nên bản gốc được giữ lại</string>
+    <string name="prompt_hint_explicit">tìm ứng dụng hoặc @ để hỏi…</string>
+    <string name="prompt_mode_agent">tác nhân</string>
+    <string name="prompt_mode_terminal">terminal</string>
+    <string name="prompt_mode_action">hành động</string>
+    <string name="prompt_mode_files">tệp</string>
+    <string name="prompt_mode_calc">tính toán</string>
+    <string name="prompt_mode_settings">cài đặt</string>
+    <string name="prompt_mode_scenario">kịch bản</string>
+    <string name="prompt_mode_run">chạy</string>
+    <string name="prompt_mode_save">lưu</string>
+    <string name="prompt_mode_no_linux">cài đặt linux để chạy lệnh hoặc tác nhân</string>
+    <string name="prompt_mode_no_agent">cài đặt tác nhân trong cài đặt</string>
+    <string name="prompt_mode_files_off">bật tìm kiếm tệp trong kiểu dáng</string>
+    <string name="prompt_mode_empty_scenarios">chưa có kịch bản đã lưu</string>
 </resources>
