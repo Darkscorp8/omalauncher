@@ -174,6 +174,8 @@ class WindowManager : WindowManagerHooks {
 
     fun touchUp(id: Int) = server.postInput { touchUp(id) }
 
+    fun touchCancel() = server.postInput { touchCancel() }
+
     fun onTextCursorRow(hit: SurfaceHit) =
         synchronized(server) {
             val (_, y, _, height) = server.input.textCursor(hit.surface) ?: return@synchronized false

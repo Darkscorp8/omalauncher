@@ -119,8 +119,8 @@ class KeyboardBridge(
             return
         }
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> key(code, true)
-            KeyEvent.ACTION_UP -> key(code, false)
+            KeyEvent.ACTION_DOWN -> key(code, true, event.deviceId)
+            KeyEvent.ACTION_UP -> key(code, false, event.deviceId)
         }
     }
 
@@ -238,18 +238,32 @@ class KeyboardBridge(
 
     private fun liftImplied() = implied.toList().forEach { key(it, false) }
 
-    fun releaseHeld() = down.toList().forEach { key(it, false) }
+    fun releaseHeld() {
+        swallowUp = null
+        down.toList().forEach { key(it, false) }
+    }
+
+    fun releaseDevice(deviceId: Int) {
+        val codes = downDevices.filterValues { it == deviceId }.keys.toList()
+        if (codes.isEmpty()) return
+        if (swallowUp in codes) swallowUp = null
+        codes.forEach { key(it, false) }
+    }
 
     private val down = mutableSetOf<Int>()
+    private val downDevices = HashMap<Int, Int>()
 
     private fun key(
         code: Int,
         pressed: Boolean,
+        deviceId: Int = 0,
     ) {
         if (pressed) {
             down += code
+            downDevices[code] = deviceId
         } else {
             down -= code
+            downDevices.remove(code)
             implied -= code
         }
         target?.key(code, pressed) ?: wm.server.postInput { key(code, pressed) }

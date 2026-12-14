@@ -172,6 +172,10 @@ internal fun HomeScreen(
     BackHandler(enabled = terminals.typing) { terminals.deactivate() }
     val page = terminals.browser
     BackHandler(enabled = page != null && page.canGoBack) { page?.back() }
+    BackHandler(enabled = arrange.carry != null) {
+        arrange.drop()
+        runtime.inputRouter.cancelAll()
+    }
     BackHandler(enabled = state.homeMenuOpen) { state.homeMenuOpen = false }
     BackHandler(enabled = arrange.folder != null && !state.homeMenuOpen) { arrange.folder = null }
     // After the folder's, so back puts down an app selected in it before closing it.

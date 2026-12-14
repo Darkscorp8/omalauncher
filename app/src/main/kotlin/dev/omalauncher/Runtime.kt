@@ -57,6 +57,7 @@ import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.theme.SystemWallpaper
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.ui.home.Gestures
+import dev.omalauncher.ui.InputRouter
 import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.voice.Speaker
@@ -136,6 +137,12 @@ class Runtime(
     val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)
     val keyboard = KeyboardBridge(wm, guestImages) { style.style[Style.GAMEPAD] == Style.GAMEPAD_KEYBOARD }
+    val inputRouter =
+        InputRouter(focus, keyboard).also { router ->
+            context.getSystemService(android.hardware.input.InputManager::class.java)?.let {
+                InputRouter.registerDeviceListener(it, router)
+            }
+        }
     val resources = ResourceLedger()
     val terminals = TerminalTiles(this)
     val terminalFont = TerminalFont(proot, style)

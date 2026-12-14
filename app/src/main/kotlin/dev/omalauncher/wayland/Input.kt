@@ -275,6 +275,14 @@ class Input(
         }
     }
 
+    fun touchCancel() {
+        val clients = touchFocus.values.map { it.client }.distinct()
+        touchFocus.clear()
+        clients.forEach { client ->
+            touchesOf(client).forEach { it.send(it.event(4)) }
+        }
+    }
+
     fun surfaceDestroyed(surface: Surface) {
         if (pointerFocus === surface) pointerFocus = null
         if (keyboardFocus === surface) keyboardFocus = null

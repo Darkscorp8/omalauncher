@@ -54,85 +54,137 @@ private suspend fun PointerInputScope.handlePointer(
     onCursorTap: () -> Unit,
 ) = awaitPointerEventScope {
     var mouseButtons = 0
-    while (true) {
-        val event = awaitPointerEvent()
-        val change = event.changes.firstOrNull() ?: continue
-        if (change.type == PointerType.Mouse) {
-            mouseButtons = handleMouse(wm, window, event, mouseButtons)
-            change.consume()
-            continue
-        }
-        if (event.type != PointerEventType.Press || change.isConsumed) continue
-
-        val start = change.position
-        val hit = window.hitTest(start.x, start.y)
-        change.consume()
-        if (!wm.onPress(window, hit) || hit == null) continue
-
-        // foot turns hold-and-drag into selection.
-        if (wm.wantsTouch(hit.surface)) {
-            val id = change.id.value.toInt()
-            wm.touchDown(hit, id)
-            var moved = false
-            var tapped = false
-            while (true) {
-                val next = awaitPointerEvent()
-                val c = next.changes.firstOrNull { it.id == change.id } ?: break
-                if (c.isConsumed) break
-                if (!c.pressed) {
-                    tapped = !moved && c.uptimeMillis - change.uptimeMillis < longPressMs
-                    break
-                }
-                c.consume()
-                if ((c.position - start).getDistance() > touchSlop) moved = true
-                val d = (c.position - start) / hit.scale
-                wm.touchMotion(id, hit.x + d.x, hit.y + d.y)
-            }
-            wm.touchUp(id)
-            if (tapped && wm.onTextCursorRow(hit)) onCursorTap()
-            continue
-        }
-
-        var scrolling = false
-        var longPressed = false
-        var last = start
+    try {
         while (true) {
-            val next =
-                if (!scrolling && !longPressed) {
-                    withTimeoutOrNull(longPressMs) { awaitPointerEvent() }
-                } else {
-                    awaitPointerEvent()
-                }
-            if (next == null) {
-                longPressed = true
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull() ?: continue
+            if (change.type == PointerType.Mouse) {
+                mouseButtons = handleMouse(wm, window, event, mouseButtons)
+                change.consume()
+                continue
+            }
+            if (event.type != PointerEventType.Press || change.isConsumed) continue
+
+            val start = change.position
+            val hit = window.hitTest(start.x, start.y)
+            change.consume()
+            if (!wm.onPress(window, hit) || hit == null) continue
+
+            if (change.type == PointerType.Stylus && event.buttons.isSecondaryPressed) {
                 wm.click(hit, BTN_RIGHT)
                 continue
             }
-            val c = next.changes.firstOrNull { it.id == change.id } ?: break
-            if (c.isConsumed) {
-                if (scrolling) wm.scrollStop()
-                break
-            }
-            c.consume()
-            if (!c.pressed) {
-                if (scrolling) {
-                    wm.scrollStop()
-                } else if (!longPressed) {
-                    wm.click(hit, BTN_LEFT)
-                    if (wm.onTextCursorRow(hit)) onCursorTap()
+
+            // foot turns hold-and-drag into selection.
+            if (wm.wantsTouch(hit.surface)) {
+                val active = LinkedHashMap<Long, SurfaceHit>()
+                val primaryId = change.id.value.toInt()
+                active[change.id.value] = hit
+                wm.touchDown(hit, primaryId)
+                var moved = false
+                var tapped = false
+                try {
+                    while (active.isNotEmpty()) {
+                        val next = awaitPointerEvent()
+                        for (c in next.changes) {
+                            if (c.isConsumed) {
+                                wm.touchCancel()
+                                active.clear()
+                                break
+                            }
+                            val pid = c.id.value
+                            if (c.pressed && pid !in active) {
+                                val extraHit = window.hitTest(c.position.x, c.position.y)
+                                if (extraHit != null) {
+                                    active[pid] = extraHit
+                                    wm.touchDown(extraHit, pid.toInt())
+                                    moved = true
+                                }
+                                c.consume()
+                                continue
+                            }
+                            val owned = active[pid] ?: continue
+                            c.consume()
+                            if (!c.pressed) {
+                                active.remove(pid)
+                                wm.touchUp(pid.toInt())
+                                if (active.isEmpty() && pid == change.id.value) {
+                                    tapped = !moved && c.uptimeMillis - change.uptimeMillis < longPressMs
+                                }
+                            } else {
+                                if (pid == change.id.value && (c.position - start).getDistance() > touchSlop) moved = true
+                                val d = (c.position - start) / owned.scale
+                                wm.touchMotion(pid.toInt(), owned.x + d.x, owned.y + d.y)
+                            }
+                        }
+                    }
+                } finally {
+                    if (active.isNotEmpty()) {
+                        wm.touchCancel()
+                        active.clear()
+                    }
                 }
-                break
+                if (tapped && wm.onTextCursorRow(hit)) onCursorTap()
+                continue
             }
-            if (!scrolling && !longPressed && (c.position - start).getDistance() > touchSlop) {
-                scrolling = true
-                wm.pointerMove(hit)
+
+            var scrolling = false
+            var longPressed = false
+            var last = start
+            try {
+                while (true) {
+                    val next =
+                        if (!scrolling && !longPressed) {
+                            withTimeoutOrNull(longPressMs) { awaitPointerEvent() }
+                        } else {
+                            awaitPointerEvent()
+                        }
+                    if (next == null) {
+                        longPressed = true
+                        wm.click(hit, BTN_RIGHT)
+                        continue
+                    }
+                    val c = next.changes.firstOrNull { it.id == change.id } ?: break
+                    if (c.isConsumed) {
+                        if (scrolling) wm.scrollStop()
+                        break
+                    }
+                    c.consume()
+                    if (!c.pressed) {
+                        if (scrolling) {
+                            wm.scrollStop()
+                            scrolling = false
+                        } else if (!longPressed) {
+                            wm.click(hit, BTN_LEFT)
+                            if (wm.onTextCursorRow(hit)) onCursorTap()
+                        }
+                        break
+                    }
+                    if (!scrolling && !longPressed && (c.position - start).getDistance() > touchSlop) {
+                        scrolling = true
+                        wm.pointerMove(hit)
+                    }
+                    if (scrolling) {
+                        val d = c.position - last
+                        wm.scroll(-d.x / hit.scale, -d.y / hit.scale, AXIS_SOURCE_FINGER)
+                    }
+                    last = c.position
+                }
+            } finally {
+                if (scrolling) wm.scrollStop()
             }
-            if (scrolling) {
-                val d = c.position - last
-                wm.scroll(-d.x / hit.scale, -d.y / hit.scale, AXIS_SOURCE_FINGER)
-            }
-            last = c.position
         }
+    } finally {
+        releaseMouseButtons(wm, mouseButtons)
+    }
+}
+
+private fun releaseMouseButtons(
+    wm: WindowManager,
+    buttons: Int,
+) {
+    for ((bit, code) in BUTTONS) {
+        if (buttons and bit != 0) wm.pointerButton(code, false)
     }
 }
 

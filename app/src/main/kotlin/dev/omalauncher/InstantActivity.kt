@@ -12,7 +12,11 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.window.SplashScreen
+import dev.omalauncher.ui.InputRouter
+import dev.omalauncher.ui.KeyRouteRequest
+import dev.omalauncher.ui.RoutingDecision
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -69,14 +73,46 @@ abstract class InstantActivity : ComponentActivity() {
         }
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (application is App) {
+            val decor = window.decorView
+            val displayId = decor.display?.displayId ?: 0
+            if (InputRouter.trackMotion(runtime.inputRouter, decor, displayId, event) == RoutingDecision.CANCELLED &&
+                (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_POINTER_UP)
+            ) {
+                return true
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val decor = window.decorView
         val down = event.action == KeyEvent.ACTION_DOWN
-        if (down) keyPressed(window.decorView)
-        if (down && movesFocus(event.keyCode) && keysStartAgain(window.decorView)) return true
-        if (down && event.isPrintingKey && !keysFocused(window.decorView)) keysStartAgain(window.decorView)
+        if (down) keyPressed(decor)
+        if (application is App) {
+            val displayId = decor.display?.displayId ?: 0
+            val decision =
+                runtime.inputRouter.routeKey(
+                    request = KeyRouteRequest.from(decor, displayId, event),
+                    onFocusRecovery = {
+                        (movesFocus(event.keyCode) && keysStartAgain(decor)) ||
+                            (event.isPrintingKey && !keysFocused(decor) && keysStartAgain(decor).let { false })
+                    },
+                )
+            if (decision != RoutingDecision.PASS_THROUGH) return true
+        } else {
+            if (down && movesFocus(event.keyCode) && keysStartAgain(decor)) return true
+            if (down && event.isPrintingKey && !keysFocused(decor)) keysStartAgain(decor)
+        }
         return super.dispatchKeyEvent(event) || escapeAsBack(event)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (application is App) runtime.inputRouter.onFocusLost(window.decorView)
     }
 
     fun closeInstantly() = leave { finishAndRemoveTask() }

@@ -12,7 +12,11 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.SurfaceHolder
+import dev.omalauncher.ui.InputRouter
+import dev.omalauncher.ui.KeyRouteRequest
+import dev.omalauncher.ui.RoutingDecision
 import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -219,6 +223,7 @@ class LinuxWindowActivity : InstantActivity() {
             runtime.focus.claimWindowFocus(decor, displayId, kind, terminal ?: window)
             window?.let { runtime.focus.claimWaylandFocus(decor, displayId, it) }
         } else {
+            runtime.inputRouter.onFocusLost(decor)
             runtime.focus.releaseWindowFocus(decor)
         }
         val v = terminalView ?: return
@@ -266,28 +271,59 @@ class LinuxWindowActivity : InstantActivity() {
         if (isFinishing && w in runtime.wm.appWindows) runtime.wm.close(w)
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val decor = getWindow().decorView
+        val displayId = decor.display?.displayId ?: 0
+        if (InputRouter.trackMotion(runtime.inputRouter, decor, displayId, event) == RoutingDecision.CANCELLED &&
+            (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_POINTER_UP)
+        ) {
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN) {
-            if (event.repeatCount == 0) backInstantly()
-            return true
-        }
-        if (terminal != null) {
-            if (event.keyCode == KeyEvent.KEYCODE_W && event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN) {
-                if (event.repeatCount == 0) closeInstantly()
-                return true
-            }
-            if (runtime.keyboard.target === terminalView && runtime.keyboard.handle(event)) return true
-            return super.dispatchKeyEvent(event)
-        }
-        if (runtime.keyboard.handle(event)) return true
+        val decor = getWindow().decorView
+        val displayId = decor.display?.displayId ?: 0
+        val decision =
+            runtime.inputRouter.routeKey(
+                request = KeyRouteRequest.from(decor, displayId, event),
+                isGuestActive = { terminal != null || window != null },
+                onShortcut = { keyCode ->
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_ESCAPE -> {
+                            if (event.repeatCount == 0) backInstantly()
+                            true
+                        }
+                        KeyEvent.KEYCODE_W ->
+                            if (terminal != null) {
+                                if (event.repeatCount == 0) closeInstantly()
+                                true
+                            } else {
+                                false
+                            }
+                        else -> false
+                    }
+                },
+                onGuestKey = { req ->
+                    val ev = req.event ?: return@routeKey false
+                    if (terminal != null) {
+                        runtime.keyboard.target === terminalView && runtime.keyboard.handle(ev)
+                    } else {
+                        runtime.keyboard.handle(ev)
+                    }
+                },
+            )
+        if (decision != RoutingDecision.PASS_THROUGH) return true
         return super.dispatchKeyEvent(event)
     }
 
     /** Android sends the lift of keys held as the window goes, like Super, elsewhere. */
     override fun onPause() {
         super.onPause()
+        runtime.inputRouter.onFocusLost(getWindow().decorView)
         if (runtime.focus.releaseKeyboard(getWindow().decorView)) runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)

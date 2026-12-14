@@ -32,7 +32,10 @@ import dev.omalauncher.ui.WidgetAsks
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.KeyIndicated
+import dev.omalauncher.ui.InputRouter
+import dev.omalauncher.ui.KeyRouteRequest
 import dev.omalauncher.ui.LauncherDirection
+import dev.omalauncher.ui.RoutingDecision
 import dev.omalauncher.ui.keyPressed
 import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
@@ -133,6 +136,7 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) {
             runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.ui.SurfaceKind.HOME)
         } else {
+            runtime.inputRouter.onFocusLost(window.decorView)
             runtime.focus.releaseWindowFocus(window.decorView)
         }
     }
@@ -191,21 +195,38 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         runtime.androidApps.openAnimation.touched(window.decorView, event)
+        val decor = window.decorView
+        val displayId = decor.display?.displayId ?: 0
+        if (InputRouter.trackMotion(runtime.inputRouter, decor, displayId, event) == RoutingDecision.CANCELLED &&
+            (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_POINTER_UP)
+        ) {
+            return true
+        }
         return super.dispatchTouchEvent(event)
     }
 
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
-        if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
-        if (event.keyCode != KeyEvent.KEYCODE_BACK && runtime.terminals.active != null && runtime.keyboard.handle(event)) return true
+        val decor = window.decorView
+        val displayId = decor.display?.displayId ?: 0
+        if (event.action == KeyEvent.ACTION_DOWN) keyPressed(decor)
+        val imeVisible = ViewCompat.getRootWindowInsets(decor)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        val decision =
+            runtime.inputRouter.routeKey(
+                request = KeyRouteRequest.from(decor, displayId, event, imeComposing = imeVisible && runtime.terminals.active == null && runtime.terminals.field != null),
+                isGuestActive = { runtime.terminals.active != null },
+                onShortcut = ::shortcut,
+                onGuestKey = { req -> req.event?.let(runtime.keyboard::handle) == true },
+                onFocusRecovery = {
+                    val homeEligible = !runtime.terminals.typing && runtime.widgets.openScreen == null && runtime.widgets.quickView == null
+                    movesFocus(event.keyCode) &&
+                        (keysStartAgain(decor) || !keysFocused(decor) && homeEligible && state.focusHome())
+                },
+            )
+        if (decision != RoutingDecision.PASS_THROUGH) return true
         val arrowFlip = event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
         if (arrowFlip && pageStep(event)?.let(::flipPages) == true) return true
-        if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
-            val homeEligible = !runtime.terminals.typing && runtime.widgets.openScreen == null && runtime.widgets.quickView == null
-            if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && homeEligible && state.focusHome()) return true
-        }
         if (super.dispatchKeyEvent(event) || escapeAsBack(event)) return true
         val pageKey = event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_PAGE_UP || event.keyCode == KeyEvent.KEYCODE_PAGE_DOWN)
         return pageKey && pageStep(event)?.let(::flipPages) == true
@@ -238,6 +259,7 @@ class MainActivity : ComponentActivity() {
     /** Android sends the lift of keys held as home goes, like Super, elsewhere. */
     override fun onPause() {
         super.onPause()
+        runtime.inputRouter.onFocusLost(window.decorView)
         if (runtime.focus.releaseKeyboard(window.decorView)) runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)
