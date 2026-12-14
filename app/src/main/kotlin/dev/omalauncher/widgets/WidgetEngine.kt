@@ -47,7 +47,10 @@ import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.phoneLanguage
 import dev.omalauncher.widgets.market.Shared
 import dev.omalauncher.widgets.runtime.DecodedImages
+import dev.omalauncher.system.WidgetDiagnosticsSnapshot
+import dev.omalauncher.system.WidgetWorkEntry
 import dev.omalauncher.widgets.runtime.DueTimer
+import dev.omalauncher.widgets.runtime.EvalCounts
 import dev.omalauncher.widgets.runtime.WidgetImage
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.widgets.runtime.WidgetPowerSettings
@@ -674,6 +677,37 @@ class WidgetEngine(
     }
 
     fun usage(spec: WidgetSpec): WidgetUsage? = instances[spec.file.name]?.usage
+
+    fun diagnostics(): WidgetDiagnosticsSnapshot {
+        val entries =
+            instances.entries.map { (name, inst) ->
+                val u = inst.usage
+                WidgetWorkEntry(
+                    name = name,
+                    refreshes = u.refreshes,
+                    refreshNanos = u.refreshNanos,
+                    triggerRuns = u.triggerRuns,
+                    triggerNanos = u.triggerNanos,
+                    frameRuns = u.frameRuns,
+                    frameNanos = u.frameNanos,
+                    guestRuns = u.guestRuns,
+                    heldRuns = u.heldRuns,
+                    evaluations = if (EvalCounts.enabled) inst.evaluations else 0L,
+                    animated = inst.program.animated,
+                )
+            }
+        return WidgetDiagnosticsSnapshot(
+            schedulerWakeups = dueTimer.wakeups,
+            schedulerWaiting = dueTimer.waiting,
+            loadedWidgets = entries.size,
+            pausedWidgets = power.paused.size,
+            animatedWidgets = entries.count { it.animated },
+            evaluationsEnabled = EvalCounts.enabled,
+            powerChoice = power.choice,
+            sharedSources = services.sharingStats.snapshot(),
+            widgets = entries,
+        )
+    }
 
     fun setRefreshesPaused(
         spec: WidgetSpec,

@@ -93,6 +93,7 @@ fun SettingsScreen(
     onBackup: () -> Unit,
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
+    onDiagnostics: () -> Unit,
 ) {
     val context = LocalContext.current
     val linux by runtime.bootstrap.state.collectAsState()
@@ -139,6 +140,7 @@ fun SettingsScreen(
                     onGestures,
                 ),
                 widgetPowerRow(runtime.widgets.power),
+                SettingsRow(R.string.settings_battery_wakeups, stringResource(R.string.settings_battery_wakeups_subtitle), onDiagnostics),
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
                 if (installed) {

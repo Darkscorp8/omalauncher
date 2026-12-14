@@ -154,6 +154,8 @@ class DeviceSync(
     private val wantedGate = WakeGate()
     private val wanted get() = wantedGate.isOpen
 
+    val isWanted: Boolean get() = wanted
+
     /**
      * Devices are looked for on the network only while the screen is on: Android hardly hears them with it off anyway, and
      * the follower tries each where it was last.

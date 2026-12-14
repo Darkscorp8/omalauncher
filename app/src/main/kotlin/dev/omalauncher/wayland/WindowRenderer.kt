@@ -180,7 +180,9 @@ class WindowRenderer(
                 redrawAll = changed && !draw(layers)
                 drawn = layers
                 scene = layers
-                counter.frame(nanos, System.nanoTime() - started)
+                val busy = System.nanoTime() - started
+                counter.frame(nanos, busy)
+                server.recordWindowFrame(busy)
             }
         }
         synchronized(server) {

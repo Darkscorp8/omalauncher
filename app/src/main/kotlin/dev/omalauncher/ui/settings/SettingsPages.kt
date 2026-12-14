@@ -57,6 +57,8 @@ enum class SettingsPage {
     HallOfFame,
 
     PanelStore,
+
+    Diagnostics,
 }
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
@@ -125,7 +127,9 @@ private fun SettingsPage(
                 onBackup = { stack.push(SettingsPage.Backup) },
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
+                onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
             )
+        SettingsPage.Diagnostics -> DiagnosticsScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(
                 runtime,

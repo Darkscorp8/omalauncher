@@ -1,0 +1,295 @@
+package dev.omalauncher.ui.settings
+
+import android.os.PowerManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.R
+import dev.omalauncher.Runtime
+import dev.omalauncher.system.DiagnosticsInterval
+import dev.omalauncher.system.DiagnosticsScope
+import dev.omalauncher.system.DiagnosticsSnapshot
+import dev.omalauncher.system.captureDiagnostics
+import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.OverlayPanel
+import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.ReadingWidth
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.card
+import kotlinx.coroutines.delay
+
+@Composable
+fun DiagnosticsScreen(
+    runtime: Runtime,
+    onDismiss: () -> Unit,
+) {
+    var interval by remember { mutableStateOf(DiagnosticsInterval.MANUAL) }
+    var scope by remember { mutableStateOf(DiagnosticsScope.ALL) }
+    var baseline by remember { mutableStateOf<DiagnosticsSnapshot?>(null) }
+    var current by remember { mutableStateOf(captureDiagnostics(runtime)) }
+
+    LaunchedEffect(interval) {
+        val ms = interval.refreshMs ?: return@LaunchedEffect
+        while (true) {
+            delay(ms)
+            current = captureDiagnostics(runtime)
+        }
+    }
+
+    val delta = remember(current, baseline) { current.since(baseline) }
+
+    OverlayPanel(stringResource(R.string.diagnostics_title), onDismiss, contentWidth = ReadingWidth) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText(
+                stringResource(R.string.diagnostics_note),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
+
+            Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    val windowText =
+                        if (delta.isReset) {
+                            stringResource(R.string.diagnostics_window_reset, delta.elapsedMs / MS_PER_SEC)
+                        } else {
+                            stringResource(R.string.diagnostics_window_start)
+                        }
+                    BasicText(windowText, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BracketAction(stringResource(R.string.diagnostics_refresh), Palette.accent) {
+                            current = captureDiagnostics(runtime)
+                        }
+                        BracketAction(stringResource(R.string.diagnostics_reset), Palette.foreground) {
+                            val snap = captureDiagnostics(runtime)
+                            baseline = snap
+                            current = snap
+                        }
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_interval) + ":", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    for (option in DiagnosticsInterval.entries) {
+                        val label =
+                            when (option) {
+                                DiagnosticsInterval.MANUAL -> stringResource(R.string.diagnostics_interval_manual)
+                                DiagnosticsInterval.TWO_SECONDS -> stringResource(R.string.diagnostics_interval_2s)
+                                DiagnosticsInterval.FIVE_SECONDS -> stringResource(R.string.diagnostics_interval_5s)
+                            }
+                        BracketAction(label, if (interval == option) Palette.accent else Palette.muted) {
+                            interval = option
+                            current = captureDiagnostics(runtime)
+                        }
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_scope) + ":", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    for (option in DiagnosticsScope.entries) {
+                        val label =
+                            when (option) {
+                                DiagnosticsScope.ALL -> stringResource(R.string.diagnostics_scope_all)
+                                DiagnosticsScope.WIDGETS -> stringResource(R.string.diagnostics_scope_widgets)
+                                DiagnosticsScope.LINUX -> stringResource(R.string.diagnostics_scope_linux)
+                            }
+                        BracketAction(label, if (scope == option) Palette.accent else Palette.muted) {
+                            scope = option
+                        }
+                    }
+                }
+            }
+
+            if (scope == DiagnosticsScope.ALL) {
+                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_section_power), style = Mono.copy(fontSize = TextSize.Item))
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_power_state,
+                            yesNo(delta.power.powerSave),
+                            yesNo(delta.power.charging),
+                            yesNo(delta.power.batteryLow),
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_thermal_state,
+                            thermalLabel(delta.power.thermal),
+                            yesNo(delta.power.savingFrames),
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_policy_ceilings,
+                            delta.powerChoice.word,
+                            delta.ceilings.maxFps.toInt(),
+                            delta.ceilings.refreshStretch,
+                            delta.windowCapFps,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                }
+            }
+
+            if (scope == DiagnosticsScope.ALL || scope == DiagnosticsScope.WIDGETS) {
+                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_section_widgets), style = Mono.copy(fontSize = TextSize.Item))
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_scheduler_line,
+                            delta.schedulerWakeups,
+                            delta.schedulerWaiting,
+                            delta.loadedWidgets,
+                            delta.animatedWidgets,
+                            delta.pausedWidgets,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_widget_work_line,
+                            delta.refreshes,
+                            delta.refreshNanos / NANOS_PER_MS,
+                            delta.triggerRuns,
+                            delta.triggerNanos / NANOS_PER_MS,
+                            delta.frameRuns,
+                            delta.frameNanos / NANOS_PER_MS,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_widget_extra_line,
+                            delta.guestRuns,
+                            delta.heldRuns,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        if (delta.evaluationsEnabled) {
+                            stringResource(R.string.diagnostics_eval_line, delta.evaluations)
+                        } else {
+                            stringResource(R.string.diagnostics_eval_disabled)
+                        },
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                    BasicText(
+                        stringResource(
+                            R.string.diagnostics_shared_line,
+                            delta.sharedSources.requestsMade,
+                            delta.sharedSources.duplicatesAvoided,
+                            delta.sharedSources.deliveries,
+                            delta.sharedSources.sharedBytes,
+                        ),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                }
+
+                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_section_top_widgets), style = Mono.copy(fontSize = TextSize.Item))
+                    val top = delta.topWidgets()
+                    if (top.isEmpty()) {
+                        BasicText(
+                            stringResource(R.string.diagnostics_top_widgets_none),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                    } else {
+                        for (w in top) {
+                            BasicText(
+                                stringResource(
+                                    R.string.diagnostics_top_widget_row,
+                                    w.name,
+                                    w.totalCallbacks,
+                                    w.totalNanos / NANOS_PER_MS,
+                                    w.refreshes,
+                                    w.triggerRuns,
+                                    w.frameRuns,
+                                ),
+                                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (scope == DiagnosticsScope.ALL || scope == DiagnosticsScope.LINUX) {
+                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(stringResource(R.string.diagnostics_section_linux), style = Mono.copy(fontSize = TextSize.Item))
+                    if (!delta.linux.installed) {
+                        BasicText(
+                            stringResource(R.string.diagnostics_linux_not_installed),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                    } else {
+                        BasicText(
+                            stringResource(
+                                R.string.diagnostics_linux_loops,
+                                loopState(delta.linux.procShimActive),
+                                delta.procShimWakes,
+                                loopState(delta.linux.deviceSyncActive),
+                                yesNo(delta.linux.updatesChecking),
+                            ),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                        BasicText(
+                            stringResource(
+                                R.string.diagnostics_linux_windows,
+                                delta.linux.openWindows,
+                                delta.windowFrames,
+                                delta.windowDrawNanos / NANOS_PER_MS,
+                            ),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                        BasicText(
+                            stringResource(
+                                R.string.diagnostics_linux_resources,
+                                delta.linux.openSources,
+                                delta.linux.openStreams,
+                                delta.linux.openTerminals,
+                                delta.linux.overdueResources,
+                            ),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun yesNo(on: Boolean): String = stringResource(if (on) R.string.diagnostics_yes else R.string.diagnostics_no)
+
+@Composable
+private fun loopState(active: Boolean): String = stringResource(if (active) R.string.diagnostics_loop_active else R.string.diagnostics_loop_parked)
+
+@Composable
+private fun thermalLabel(status: Int): String =
+    stringResource(
+        when {
+            status >= PowerManager.THERMAL_STATUS_CRITICAL -> R.string.diagnostics_thermal_critical
+            status == PowerManager.THERMAL_STATUS_SEVERE -> R.string.diagnostics_thermal_severe
+            status == PowerManager.THERMAL_STATUS_MODERATE -> R.string.diagnostics_thermal_moderate
+            status == PowerManager.THERMAL_STATUS_LIGHT -> R.string.diagnostics_thermal_light
+            else -> R.string.diagnostics_thermal_none
+        },
+    )
+
+private const val NANOS_PER_MS = 1_000_000L
+private const val MS_PER_SEC = 1_000L

@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.Choreographer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 private const val TAG = "wl.server"
@@ -68,9 +69,20 @@ class WaylandServer(
     var framesSaving = false
         private set
 
+    private val windowFrames = AtomicLong()
+    private val windowDrawNanos = AtomicLong()
+
     fun setFramesSaving(saving: Boolean) {
         framesSaving = saving
     }
+
+    fun recordWindowFrame(busyNanos: Long) {
+        windowFrames.incrementAndGet()
+        if (busyNanos > 0) windowDrawNanos.addAndGet(busyNanos)
+    }
+
+    val renderedFrames: Long get() = windowFrames.get()
+    val renderedNanos: Long get() = windowDrawNanos.get()
 
     private val inputThread = Executors.newSingleThreadExecutor { Thread(it, "wl-input") }
 

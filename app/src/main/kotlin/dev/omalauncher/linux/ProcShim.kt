@@ -5,6 +5,7 @@ import android.os.SystemClock
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 /**
@@ -38,10 +39,17 @@ class ProcShim(
         hidden.associate { "/proc/$it" to File(dir, it) }
     }
 
+    @Volatile
     private var started = false
     private val lock = Object()
 
+    @Volatile
     private var active = true
+    private val wakeCount = AtomicLong()
+
+    val wakes: Long get() = wakeCount.get()
+    val isStarted: Boolean get() = started
+    val isActive: Boolean get() = active
 
     @Volatile
     private var lastRead = 0L
@@ -77,6 +85,7 @@ class ProcShim(
         thread(name = "proc-shim", isDaemon = true) {
             while (true) {
                 synchronized(lock) { while (!active) lock.wait() }
+                wakeCount.incrementAndGet()
                 runCatching { update() }
                 synchronized(lock) { lock.wait(UPDATE_MS) }
             }
