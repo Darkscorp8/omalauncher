@@ -154,6 +154,8 @@ internal val SINCE =
             IMPORT_DECL to 31,
             EXPORT_COMPONENT to 31,
             EVENT_SLOT to 31,
+            FN_DECL to 31,
+            EXPORT_FN to 31,
         )
 
 internal const val RTL_LEVEL = 27
@@ -235,6 +237,10 @@ internal const val ATOMIC_BLOCK = "atomic { }"
 internal const val IMPORT_DECL = "import"
 
 internal const val EXPORT_COMPONENT = "export component"
+
+internal const val FN_DECL = "fn"
+
+internal const val EXPORT_FN = "export fn"
 
 internal const val EVENT_SLOT = "component event"
 

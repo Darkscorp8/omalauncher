@@ -18,8 +18,9 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 | `let x = expr` | a derived value, recomputed only when what it reads changes. It can use sources, state and earlier lets |
 | `let h = history(x, 60)` | the last 60 values of `x`, sampled whenever a source updates (for Sparkline). With `persist` it survives restarts, unless it's older than it would take to fill |
 | `let p = prev(x)` | the previous value of `x`, for rates: `let rate = (bytes - p) / 5` |
+| `fn name(a, b) = expr` | a reusable pure expression function (owl 31); call it as `name(1, 2)`. Cannot shadow built-ins, recurse, or read `secret` states |
 | `component Name(a, b = 1) { ... }` | a reusable node; use it as `Name { a: 1 }` |
-| `import Name [as Alias] from "mod"` | import an exported component from `components/mod.owl` |
+| `import Name [as Alias] from "mod"` | import an exported component or function from `components/mod.owl` |
 
 ## Component libraries (`components/`)
 
@@ -51,8 +52,8 @@ widget "battery" {
 ```
 
 Library rules:
-- A module holds only `import` and `component` / `export component` declarations. Non-exported components stay private to that module.
-- Library components cannot read widget `state`, `source`, `let`, `asset` or `str`, write widget state, run actions (`run`, `open`, etc.), or use `Terminal` / `Browser`. Pass values as parameters, and pass caller-bound event parameters (`onSelect`, `onTap`, etc.) when a component needs to trigger an action in the widget:
+- A module holds only `import`, `component` / `export component`, and `fn` / `export fn` declarations. Non-exported components and functions stay private to that module.
+- Library components and functions cannot read widget `state`, `source`, `let`, `asset` or `str`, write widget state, run actions (`run`, `open`, etc.), or use `Terminal` / `Browser`. Pass values as parameters, and pass caller-bound event parameters (`onSelect`, `onTap`, etc.) when a component needs to trigger an action in the widget:
   `export component Tab(id, label, active = false, onSelect) { Text { text: label; color: active ? accent : muted; onTap: onSelect(id) } }`
   and call it as `Tab { id: "a"; label: "A"; active: tab == "a"; onSelect: tab = value }`.
 | `asset logo = base64"iVBOR..."` | an embedded image (under 2 MB) for `Image { src: logo }`, or a font for `font: logo` (owl 10, see Fonts in docs/nodes.md), so the widget is one self-contained file |

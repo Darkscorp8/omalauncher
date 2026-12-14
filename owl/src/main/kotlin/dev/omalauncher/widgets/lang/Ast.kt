@@ -229,6 +229,15 @@ sealed interface Decl {
         val exported: Boolean = false,
     ) : Decl
 
+    class Fn(
+        override val name: String,
+        val params: List<String>,
+        val body: Expr,
+        override val pos: Int,
+        val endPos: Int,
+        val exported: Boolean = false,
+    ) : Decl
+
     class ImportEntry(
         val name: String,
         val alias: String?,

@@ -25,6 +25,8 @@ class Compiler private constructor(
 
         private const val MAX_MODULES = 32
 
+        private const val MAX_FN_DEPTH = 64
+
         fun compile(
             src: String,
             language: String = phoneLanguage(),
@@ -78,9 +80,23 @@ class Compiler private constructor(
         val eventParams: Set<String> = emptySet(),
     )
 
+    private class CompiledFn(
+        val params: List<String>,
+        val body: Ev,
+    )
+
+    private class FnEntry(
+        val name: String,
+        val decl: Decl.Fn?,
+        val scope: Scope,
+        var compiled: CompiledFn? = null,
+    )
+
     private class ModuleScope(
         val components: Map<String, Component>,
         val exported: Set<String>,
+        val functions: Map<String, CompiledFn>,
+        val exportedFunctions: Set<String>,
     )
 
     private val root = Scope(null, emptyList())
@@ -192,6 +208,11 @@ class Compiler private constructor(
     private val sources = HashSet<String>()
     private val components = HashMap<String, Component>()
     private var currentComponents: MutableMap<String, Component> = components
+    private val functions = HashMap<String, FnEntry>()
+    private var currentFunctions: MutableMap<String, FnEntry> = functions
+    private val fnStack = ArrayList<Pair<String, Int>>()
+    private val fnCallStack = ArrayList<Int>()
+    private var currentSrc: String = src
     private val moduleCache = HashMap<String, ModuleScope>()
     private val dependencies = LinkedHashMap<String, String>()
     private val importStack = ArrayList<String>()
@@ -263,7 +284,7 @@ class Compiler private constructor(
         }
 
         for (d in body.decls) {
-            if (d !is Decl.Meta && d !is Decl.Trigger && d.name in slots) fail("'${d.name}' is already declared", d.pos)
+            if (d !is Decl.Meta && d !is Decl.Trigger && (d.name in slots || d.name in currentFunctions)) fail("'${d.name}' is already declared", d.pos)
             when (d) {
                 is Decl.Source -> reserve(d.name, d.pos).also { sources += d.name }
                 is Decl.State ->
@@ -275,6 +296,11 @@ class Compiler private constructor(
                         }
                     }
                 is Decl.Asset -> reserve(d.name, d.pos)
+                is Decl.Fn -> {
+                    if (d.exported) fail("'export' is only for library modules in components/", d.pos)
+                    since(FN_DECL, d.pos)
+                    registerFn(d, root, currentFunctions)
+                }
                 else -> {}
             }
         }
@@ -284,6 +310,7 @@ class Compiler private constructor(
                 is Decl.State -> globals[slots[d.name]!!] = Global.State(d.name, chancy { ex(d.init, root) }, d.persist, d.secret)
                 is Decl.Asset -> globals[slots[d.name]!!] = asset(d)
                 is Decl.Let -> {
+                    if (d.name in currentFunctions) fail("'${d.name}' is already declared", d.pos)
                     val g = let(d)
                     reserve(d.name, d.pos)
                     globals[slots[d.name]!!] = g
@@ -293,8 +320,10 @@ class Compiler private constructor(
                     if (d.name in currentComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
                     currentComponents[d.name] = component(d)
                 }
-                is Decl.Import -> importInto(d, currentComponents)
+                is Decl.Fn -> compileFn(currentFunctions[d.name]!!, callPos = null)
+                is Decl.Import -> importInto(d, currentComponents, currentFunctions)
                 is Decl.Strings -> {
+                    if (d.name in currentFunctions) fail("'${d.name}' is already declared", d.pos)
                     val g = strings(d)
                     reserve(d.name, d.pos)
                     globals[slots[d.name]!!] = g
@@ -379,28 +408,100 @@ class Compiler private constructor(
         )
     }
 
+    private fun checkFnName(
+        name: String,
+        pos: Int,
+        targetFunctions: Map<String, FnEntry>,
+    ) {
+        if (
+            name in Builtins.all ||
+            name in Builtins.actions ||
+            name in Builtins.constants ||
+            name in Builtins.theme ||
+            name in setOf("paste", "notifications", "speech", "history", "prev", "cmd", "stream", "http", "file", "time")
+        ) {
+            fail("'$name' is a built-in name", pos)
+        }
+        if (!inModule && name in slots) fail("'$name' is already declared", pos)
+        if (name in targetFunctions) fail("'$name' is already declared", pos)
+    }
+
+    private fun registerFn(
+        d: Decl.Fn,
+        scope: Scope,
+        targetFunctions: MutableMap<String, FnEntry>,
+    ) {
+        checkFnName(d.name, d.pos, targetFunctions)
+        targetFunctions[d.name] = FnEntry(d.name, d, scope)
+    }
+
+    private fun lineAt(pos: Int): Int = currentSrc.take(pos.coerceIn(0, currentSrc.length)).count { it == '\n' } + 1
+
+    private fun compileFn(
+        entry: FnEntry,
+        callPos: Int?,
+    ): CompiledFn {
+        entry.compiled?.let { return it }
+        val d = entry.decl ?: error("imported function missing compiled body")
+        val cycleIdx = fnStack.indexOfFirst { it.first == entry.name }
+        if (cycleIdx >= 0) {
+            val parts = ArrayList<String>()
+            for (i in cycleIdx until fnStack.size) {
+                val (fnName, defPos) = fnStack[i]
+                val edgePos = if (i + 1 < fnStack.size) fnCallStack[i] else callPos!!
+                parts += "$fnName (line ${lineAt(defPos)} -> called at line ${lineAt(edgePos)})"
+            }
+            val (targetName, targetDefPos) = fnStack[cycleIdx]
+            parts += "$targetName (line ${lineAt(targetDefPos)})"
+            fail("recursive function call: ${parts.joinToString(" -> ")}", callPos ?: d.pos)
+        }
+        if (fnStack.size >= MAX_FN_DEPTH) fail("function calls are nested too deeply (max $MAX_FN_DEPTH)", callPos ?: d.pos)
+        if (callPos != null) fnCallStack += callPos
+        fnStack += entry.name to d.pos
+        try {
+            val seen = HashSet<String>()
+            for (p in d.params) {
+                if (!seen.add(p)) fail("duplicate parameter '$p' in function '${d.name}'", d.pos)
+            }
+            val body = ex(d.body, Scope(entry.scope, d.params))
+            return CompiledFn(d.params, body).also { entry.compiled = it }
+        } finally {
+            fnStack.removeAt(fnStack.lastIndex)
+            if (callPos != null) fnCallStack.removeAt(fnCallStack.lastIndex)
+        }
+    }
+
     private fun importInto(
         d: Decl.Import,
-        target: MutableMap<String, Component>,
+        targetComponents: MutableMap<String, Component>,
+        targetFunctions: MutableMap<String, FnEntry>,
     ) {
         since(IMPORT_DECL, d.pos)
         if (modules == null) fail("imports aren't available here", d.pos)
         ModuleResolver.validateName(d.from)?.let { fail(it, d.pos) }
         val mod = loadModule(d.from, d.pos)
         for (entry in d.entries) {
-            if (entry.name !in mod.exported) {
-                val msg =
-                    if (entry.name in mod.components) {
-                        "component '${entry.name}' in '${d.from}' is private; mark it: export component ${entry.name}"
-                    } else {
-                        "module '${d.from}' has no component '${entry.name}'"
-                    }
-                fail(msg, entry.pos)
-            }
             val local = entry.localName
-            if (local in KINDS) fail("'$local' is already a built-in node", entry.pos)
-            if (local in target) fail("'$local' is already imported or declared", entry.pos)
-            target[local] = mod.components[entry.name]!!
+            when {
+                entry.name in mod.exported -> {
+                    if (local in KINDS) fail("'$local' is already a built-in node", entry.pos)
+                    if (local in targetComponents) fail("'$local' is already imported or declared", entry.pos)
+                    targetComponents[local] = mod.components[entry.name]!!
+                }
+                entry.name in mod.exportedFunctions -> {
+                    checkFnName(local, entry.pos, targetFunctions)
+                    targetFunctions[local] = FnEntry(local, null, root, mod.functions[entry.name]!!)
+                }
+                else -> {
+                    val msg =
+                        when {
+                            entry.name in mod.components -> "component '${entry.name}' in '${d.from}' is private; mark it: export component ${entry.name}"
+                            entry.name in mod.functions -> "function '${entry.name}' in '${d.from}' is private; mark it: export fn ${entry.name}"
+                            else -> "module '${d.from}' has no component or function '${entry.name}'"
+                        }
+                    fail(msg, entry.pos)
+                }
+            }
         }
     }
 
@@ -416,21 +517,36 @@ class Compiler private constructor(
         dependencies[name] = mod.digest
         importStack += name
         val prevComponents = currentComponents
+        val prevFunctions = currentFunctions
         val prevInModule = inModule
+        val prevSrc = currentSrc
         val modComponents = HashMap<String, Component>()
+        val modFunctions = HashMap<String, FnEntry>()
         currentComponents = modComponents
+        currentFunctions = modFunctions
         inModule = true
+        currentSrc = mod.text
         try {
             val modAst = Parser.parseModule(mod.text)
             val body = modAst.body
             if (body.props.isNotEmpty() || body.handlers.isNotEmpty() || body.animations.isNotEmpty() || body.items.isNotEmpty()) {
                 val p = body.props.firstOrNull()?.pos ?: body.handlers.firstOrNull()?.pos ?: body.animations.firstOrNull()?.pos ?: body.items.first().pos
-                fail("a library module only holds 'import' and 'component' declarations", p)
+                fail("a library module only holds 'import', 'component' and 'fn' declarations", p)
             }
             val exported = HashSet<String>()
+            val exportedFunctions = HashSet<String>()
+            for (d in body.decls) {
+                if (d is Decl.Fn) {
+                    if (d.exported) {
+                        since(EXPORT_FN, d.pos)
+                        exportedFunctions += d.name
+                    }
+                    registerFn(d, moduleRoot, modFunctions)
+                }
+            }
             for (d in body.decls) {
                 when (d) {
-                    is Decl.Import -> importInto(d, modComponents)
+                    is Decl.Import -> importInto(d, modComponents, modFunctions)
                     is Decl.Component -> {
                         if (d.name in modComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
                         if (d.exported) {
@@ -439,15 +555,19 @@ class Compiler private constructor(
                         }
                         modComponents[d.name] = component(d)
                     }
-                    else -> fail("only 'import' and 'component' declarations are allowed in a library module", d.pos)
+                    is Decl.Fn -> compileFn(modFunctions[d.name]!!, callPos = null)
+                    else -> fail("only 'import', 'component' and 'fn' declarations are allowed in a library module", d.pos)
                 }
             }
-            return ModuleScope(modComponents, exported).also { moduleCache[name] = it }
+            val compiledFunctions = modFunctions.mapValues { it.value.compiled!! }
+            return ModuleScope(modComponents, exported, compiledFunctions, exportedFunctions).also { moduleCache[name] = it }
         } catch (e: CompileError) {
             throw CompileError(e.message ?: "compile error", e.pos, e.file ?: mod.path, e.sourceText ?: mod.text, e.chain.ifEmpty { importStack.toList() })
         } finally {
             currentComponents = prevComponents
+            currentFunctions = prevFunctions
             inModule = prevInModule
+            currentSrc = prevSrc
             importStack.removeAt(importStack.lastIndex)
         }
     }
@@ -2114,12 +2234,35 @@ class Compiler private constructor(
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
         if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
         if (e.name in setOf("cmd", "stream", "http", "file")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)
-        val b =
-            Builtins.all[e.name] ?: run {
-                val isLet = ast.body.decls.any { it is Decl.Let && it.name == e.name } || e.name in nodeLets || lookup(e.name, s) is Ref.Local
-                val hint = if (isLet) ": '${e.name}' is a let, and a let can't be called; write the expression out where it's used, or make a component for nodes you repeat" else ""
-                fail("unknown function '${e.name}'$hint", e.pos)
+        val b = Builtins.all[e.name]
+        if (b == null) {
+            val userFn = currentFunctions[e.name]
+            if (userFn != null) {
+                if (e.named.isNotEmpty()) fail("${e.name} takes no named arguments", e.named[0].second.pos)
+                val compiled = compileFn(userFn, e.pos)
+                val expected = compiled.params.size
+                if (e.args.size != expected) {
+                    fail("${e.name} takes $expected argument${if (expected == 1) "" else "s"}, not ${e.args.size}", e.pos)
+                }
+                val args = e.args.map { ex(it, s) }
+                val body = compiled.body
+                val run: (Env) -> Value = { env ->
+                    env.host.budget.tick()
+                    val evaluated = Array<Any?>(expected) { i -> args[i](env) }
+                    body(Env(env.host, null, evaluated))
+                }
+                if (args.all { it.const != null }) {
+                    return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x ->
+                        if (x is WidgetError) fail(x.message ?: "can't evaluate", e.pos)
+                        Ev(null, run)
+                    }
+                }
+                return Ev(null, run)
             }
+            val isLet = ast.body.decls.any { it is Decl.Let && it.name == e.name } || e.name in nodeLets || lookup(e.name, s) is Ref.Local
+            val hint = if (isLet) ": '${e.name}' is a let, and a let can't be called; write the expression out where it's used, or make a component for nodes you repeat" else ""
+            fail("unknown function '${e.name}'$hint", e.pos)
+        }
         since(e.name, e.pos)
         if (e.name == "fmtTime" && e.args.size > 2) since(FMT_TIME_ZONE, e.pos)
         if (e.name == "flatten" && e.args.size > 1) since(FLATTEN_DEPTH, e.pos)

@@ -95,3 +95,15 @@ For values that look random but stay put, like stars in a sky or a scattering of
 every `i`, and `hash(seed, i)` with a `seed` state that a tap sets to `random(1000000)` gives a new
 pattern for each tap. `shuffle(list, seed)` likewise shuffles the same way for the same seed, in a let:
 `let order = shuffle(cards, seed)`.
+
+## User-defined functions
+
+Declare expression-only helper functions at the top of a widget or library module (owl 31):
+
+```owl
+meta { owl: 31 }
+fn pct(part, total) = total > 0 ? round(part / total * 100) : 0
+Text { text: "${pct(3, 4)}%" }
+```
+
+Arguments are evaluated once per call and calls are charged to the same evaluation budget as built-ins. Functions cannot recurse (directly or indirectly), shadow built-ins, or read `secret` states, and `export fn` in `components/*.owl` can be imported and aliased with `import`.

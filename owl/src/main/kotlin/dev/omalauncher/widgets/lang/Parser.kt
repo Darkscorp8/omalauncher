@@ -13,7 +13,7 @@ class Parser private constructor(
 
         private val BLOCK_DECLS = setOf("meta", "requires", "strings")
 
-        private val DECLS = setOf("source", "state", "let", "asset", "component", "export", "import", "meta", "requires", "strings")
+        private val DECLS = setOf("source", "state", "let", "asset", "component", "fn", "export", "import", "meta", "requires", "strings")
 
         val TRIGGERS = TriggerKind.entries.mapTo(HashSet()) { it.word }
     }
@@ -215,14 +215,15 @@ class Parser private constructor(
         val entries = ArrayList<Decl.ImportEntry>()
         while (true) {
             val nameTok = t
-            val name = ident("component name")
-            if (!name[0].isUpperCase()) fail("component names start with a capital letter", nameTok)
+            val name = ident("component or function name")
+            val isComponent = name[0].isUpperCase()
             val alias =
                 if (t.isId("as")) {
                     next()
                     val aliasTok = t
                     val a = ident("alias")
-                    if (!a[0].isUpperCase()) fail("component names start with a capital letter", aliasTok)
+                    if (isComponent && !a[0].isUpperCase()) fail("component names start with a capital letter", aliasTok)
+                    if (!isComponent && a[0].isUpperCase()) fail("function names start with a lowercase letter", aliasTok)
                     a
                 } else {
                     null
@@ -257,11 +258,14 @@ class Parser private constructor(
         val exported = kw.text == "export"
         val actualKw =
             if (exported) {
-                if (!t.isId("component")) fail("only components can be exported: export component Name(...) { ... }", t)
+                if (!t.isId("component") && !t.isId("fn")) {
+                    fail("only components and functions can be exported: export component Name(...) { ... } or export fn name(...) = ...", t)
+                }
                 next()
             } else {
                 kw
             }
+        val nameTok = t
         val name = ident()
         return when (actualKw.text) {
             "component" -> {
@@ -279,6 +283,20 @@ class Parser private constructor(
                 val b = body()
                 punct("}")
                 Decl.Component(name, params, b, kw.pos, exported = exported)
+            }
+            "fn" -> {
+                if (name[0].isUpperCase()) fail("function names start with a lowercase letter", nameTok)
+                val params = ArrayList<String>()
+                punct("(")
+                while (!t.isP(")")) {
+                    params += ident("parameter")
+                    if (!accept(",")) break
+                }
+                punct(")")
+                punct("=")
+                val body = expr()
+                val endPos = tokens[(p - 1).coerceAtLeast(0)].let { it.pos + it.text.length }
+                Decl.Fn(name, params, body, kw.pos, endPos, exported = exported)
             }
             else -> {
                 punct("=")

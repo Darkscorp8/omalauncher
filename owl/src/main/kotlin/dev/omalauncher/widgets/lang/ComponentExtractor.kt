@@ -221,19 +221,56 @@ object ComponentExtractor {
         val modAst = Parser.parseModule(mod.text)
         val modTokens = Lexer(mod.text).run()
         val modComponents = modAst.body.decls.filterIsInstance<Decl.Component>().associateBy { it.name }
+        val modFunctions = modAst.body.decls.filterIsInstance<Decl.Fn>().associateBy { it.name }
         val targetDecl = modComponents[foundEntry.name]
-            ?: return LocalCopyPlan(componentName, foundImport.from, emptyList(), null, listOf("module '${foundImport.from}' has no component '${foundEntry.name}'"))
+        val targetFn = modFunctions[foundEntry.name]
+        if (targetDecl == null && targetFn == null) {
+            return LocalCopyPlan(componentName, foundImport.from, emptyList(), null, listOf("module '${foundImport.from}' has no component or function '${foundEntry.name}'"))
+        }
 
         val helpers = linkedSetOf<String>()
-        val queue = ArrayDeque<String>()
-        collectUsedComponents(targetDecl.body, modComponents.keys, queue)
-        while (queue.isNotEmpty()) {
-            val h = queue.removeFirst()
-            if (h == foundEntry.name || !helpers.add(h)) continue
-            modComponents[h]?.let { comp ->
-                val nested = linkedSetOf<String>()
-                collectUsedComponents(comp.body, modComponents.keys, nested)
-                queue.addAll(nested)
+        val fnHelpers = linkedSetOf<String>()
+        if (targetDecl != null) {
+            val queue = ArrayDeque<String>()
+            collectUsedComponents(targetDecl.body, modComponents.keys, queue)
+            while (queue.isNotEmpty()) {
+                val h = queue.removeFirst()
+                if (h == foundEntry.name || !helpers.add(h)) continue
+                modComponents[h]?.let { comp ->
+                    val nested = linkedSetOf<String>()
+                    collectUsedComponents(comp.body, modComponents.keys, nested)
+                    queue.addAll(nested)
+                }
+            }
+            val fnQueue = ArrayDeque<String>()
+            targetDecl.params.forEach { it.second?.let { e -> collectUsedFunctionsInExpr(e, modFunctions.keys, fnQueue) } }
+            collectUsedFunctionsInBody(targetDecl.body, modFunctions.keys, fnQueue)
+            for (h in helpers) {
+                modComponents[h]?.let { comp ->
+                    comp.params.forEach { it.second?.let { e -> collectUsedFunctionsInExpr(e, modFunctions.keys, fnQueue) } }
+                    collectUsedFunctionsInBody(comp.body, modFunctions.keys, fnQueue)
+                }
+            }
+            while (fnQueue.isNotEmpty()) {
+                val f = fnQueue.removeFirst()
+                if (!fnHelpers.add(f)) continue
+                modFunctions[f]?.let { fn ->
+                    val nested = linkedSetOf<String>()
+                    collectUsedFunctionsInExpr(fn.body, modFunctions.keys, nested)
+                    fnQueue.addAll(nested)
+                }
+            }
+        } else {
+            val fnQueue = ArrayDeque<String>()
+            collectUsedFunctionsInExpr(targetFn!!.body, modFunctions.keys, fnQueue)
+            while (fnQueue.isNotEmpty()) {
+                val f = fnQueue.removeFirst()
+                if (f == foundEntry.name || !fnHelpers.add(f)) continue
+                modFunctions[f]?.let { fn ->
+                    val nested = linkedSetOf<String>()
+                    collectUsedFunctionsInExpr(fn.body, modFunctions.keys, nested)
+                    fnQueue.addAll(nested)
+                }
             }
         }
 
@@ -249,11 +286,32 @@ object ComponentExtractor {
             if (candidate != h) helperRenames[h] = candidate
             localNames += candidate
         }
+        val localFnNames =
+            ast.body.decls
+                .filter { it is Decl.Fn || it is Decl.Let || it is Decl.State || it is Decl.Source || it is Decl.Asset || it is Decl.Strings }
+                .map { it.name }
+                .toMutableSet()
+        for (f in fnHelpers) {
+            var candidate = f
+            var n = 2
+            while (candidate in localFnNames || candidate in Builtins.all || candidate in Builtins.actions || candidate == componentName) {
+                candidate = "${f}$n"
+                n++
+            }
+            if (candidate != f) helperRenames[f] = candidate
+            localFnNames += candidate
+        }
         val renames = HashMap(helperRenames)
         if (foundEntry.alias != null) renames[foundEntry.name] = foundEntry.alias
 
         val inlined = StringBuilder()
         val indent = indentAt(widgetSrc, foundImport.pos)
+        for (f in fnHelpers) {
+            val fn = modFunctions[f] ?: continue
+            val raw = mod.text.substring(fn.pos, fn.endPos).trim()
+            val rewritten = renameComponents(stripExport(raw), renames)
+            inlined.append(indentBlock(rewritten, indent)).append("\n\n")
+        }
         for (h in helpers) {
             val comp = modComponents[h] ?: continue
             val span = spanOfDecl(mod.text, modTokens, comp.pos)
@@ -261,10 +319,16 @@ object ComponentExtractor {
             val rewritten = renameComponents(stripExport(raw), renames)
             inlined.append(indentBlock(rewritten, indent)).append("\n\n")
         }
-        val targetSpan = spanOfDecl(mod.text, modTokens, targetDecl.pos)
-        val targetRaw = mod.text.substring(targetSpan.start, targetSpan.end).trim()
-        val targetRewritten = renameComponents(stripExport(targetRaw), renames)
-        inlined.append(indentBlock(targetRewritten, indent)).append('\n')
+        if (targetDecl != null) {
+            val targetSpan = spanOfDecl(mod.text, modTokens, targetDecl.pos)
+            val targetRaw = mod.text.substring(targetSpan.start, targetSpan.end).trim()
+            val targetRewritten = renameComponents(stripExport(targetRaw), renames)
+            inlined.append(indentBlock(targetRewritten, indent)).append('\n')
+        } else {
+            val targetRaw = mod.text.substring(targetFn!!.pos, targetFn.endPos).trim()
+            val targetRewritten = renameComponents(stripExport(targetRaw), renames)
+            inlined.append(indentBlock(targetRewritten, indent)).append('\n')
+        }
 
         val importSpan = spanOfImport(widgetSrc, tokens, foundImport.pos)
         val replacementImport =
@@ -295,7 +359,92 @@ object ComponentExtractor {
         if (compileError != null) {
             return LocalCopyPlan(componentName, foundImport.from, emptyList(), null, listOf(compileError))
         }
-        return LocalCopyPlan(componentName, foundImport.from, helpers.map { helperRenames[it] ?: it }, nextWidgetSrc, emptyList())
+        return LocalCopyPlan(componentName, foundImport.from, (helpers + fnHelpers).map { helperRenames[it] ?: it }, nextWidgetSrc, emptyList())
+    }
+
+    private fun collectUsedFunctionsInBody(
+        body: Body,
+        candidates: Set<String>,
+        out: MutableCollection<String>,
+    ) {
+        for (p in body.props) collectUsedFunctionsInExpr(p.value, candidates, out)
+        for (a in body.animations) collectUsedFunctionsInExpr(a.value, candidates, out)
+        for (h in body.handlers) collectUsedFunctionsInStmts(h.stmts, candidates, out)
+        for (item in body.items) {
+            when (item) {
+                is Item.Node -> collectUsedFunctionsInBody(item.body, candidates, out)
+                is Item.If -> {
+                    collectUsedFunctionsInExpr(item.cond, candidates, out)
+                    collectUsedFunctionsInBody(item.then, candidates, out)
+                    item.orElse?.let { collectUsedFunctionsInBody(it, candidates, out) }
+                }
+                is Item.For -> {
+                    collectUsedFunctionsInExpr(item.list, candidates, out)
+                    item.key?.let { collectUsedFunctionsInExpr(it, candidates, out) }
+                    collectUsedFunctionsInBody(item.body, candidates, out)
+                }
+                is Item.Call -> {
+                    item.call.args.forEach { collectUsedFunctionsInExpr(it, candidates, out) }
+                    item.call.named.forEach { collectUsedFunctionsInExpr(it.second, candidates, out) }
+                    item.body?.let { collectUsedFunctionsInBody(it, candidates, out) }
+                }
+                is Item.Let -> collectUsedFunctionsInExpr(item.value, candidates, out)
+            }
+        }
+    }
+
+    private fun collectUsedFunctionsInStmts(
+        stmts: List<Stmt>,
+        candidates: Set<String>,
+        out: MutableCollection<String>,
+    ) {
+        for (s in stmts) {
+            when (s) {
+                is Stmt.Assign -> collectUsedFunctionsInExpr(s.value, candidates, out)
+                is Stmt.Do -> collectUsedFunctionsInExpr(s.call, candidates, out)
+                is Stmt.If -> {
+                    collectUsedFunctionsInExpr(s.cond, candidates, out)
+                    collectUsedFunctionsInStmts(s.then, candidates, out)
+                    collectUsedFunctionsInStmts(s.orElse, candidates, out)
+                }
+                is Stmt.Let -> collectUsedFunctionsInExpr(s.value, candidates, out)
+                is Stmt.Atomic -> collectUsedFunctionsInStmts(s.body, candidates, out)
+            }
+        }
+    }
+
+    private fun collectUsedFunctionsInExpr(
+        e: Expr,
+        candidates: Set<String>,
+        out: MutableCollection<String>,
+    ) {
+        when (e) {
+            is Expr.Lit, is Expr.Name -> {}
+            is Expr.Interp -> e.parts.forEach { collectUsedFunctionsInExpr(it, candidates, out) }
+            is Expr.ListLit -> e.items.forEach { collectUsedFunctionsInExpr(it, candidates, out) }
+            is Expr.MapLit -> e.entries.forEach { collectUsedFunctionsInExpr(it.second, candidates, out) }
+            is Expr.Unary -> collectUsedFunctionsInExpr(e.e, candidates, out)
+            is Expr.Binary -> {
+                collectUsedFunctionsInExpr(e.a, candidates, out)
+                collectUsedFunctionsInExpr(e.b, candidates, out)
+            }
+            is Expr.Cond -> {
+                collectUsedFunctionsInExpr(e.c, candidates, out)
+                collectUsedFunctionsInExpr(e.a, candidates, out)
+                collectUsedFunctionsInExpr(e.b, candidates, out)
+            }
+            is Expr.Member -> collectUsedFunctionsInExpr(e.e, candidates, out)
+            is Expr.Index -> {
+                collectUsedFunctionsInExpr(e.e, candidates, out)
+                collectUsedFunctionsInExpr(e.index, candidates, out)
+            }
+            is Expr.Call -> {
+                if (e.name in candidates) out += e.name
+                e.args.forEach { collectUsedFunctionsInExpr(it, candidates, out) }
+                e.named.forEach { collectUsedFunctionsInExpr(it.second, candidates, out) }
+            }
+            is Expr.Lambda -> collectUsedFunctionsInExpr(e.body, candidates, out)
+        }
     }
 
     private fun collectUsedComponents(

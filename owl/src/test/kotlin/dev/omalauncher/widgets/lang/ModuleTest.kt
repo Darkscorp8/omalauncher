@@ -232,7 +232,7 @@ class ModuleTest {
                 "widget { meta { owl: 31 }; import A from \"m\"; A {} }",
                 mapOf("m" to "state x = 1\nexport component A() { Text { text: \"x\" } }"),
             )
-        assertTrue(stateInMod, stateInMod.contains("only 'import' and 'component'"))
+        assertTrue(stateInMod, stateInMod.contains("only 'import', 'component' and 'fn'"))
 
         val oldLevel = failMessage("widget { meta { owl: 30 }; import A from \"m\"; A {} }", mapOf("m" to "export component A() { Text { text: \"x\" } }"))
         assertTrue(oldLevel, oldLevel.contains("owl 31"))
