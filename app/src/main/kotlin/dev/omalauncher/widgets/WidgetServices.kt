@@ -203,15 +203,20 @@ class WidgetServices(
         onLine: (String) -> Unit,
     ) = streams.collect(command, onLine)
 
-    override fun android(name: String): Value =
+    override fun android(name: String): Value = android(name, null)
+
+    override fun android(
+        name: String,
+        arg: Value?,
+    ): Value =
         when (name) {
+            "notifications" -> notifications.value(arg)
             "battery" -> battery(context)
             "power" -> power()
             "device" -> device()
             "system" -> system()
             "network" -> network()
             "media" -> media.value()
-            "notifications" -> notifications.value()
             "volume" -> volume.value()
             "alarm" -> alarm.value()
             "modes" -> modes.value()
@@ -229,8 +234,17 @@ class WidgetServices(
 
     private val shared = HashMap<String, Flow<Value>?>()
 
-    override fun androidUpdates(name: String): Flow<Value>? =
-        shared.getOrPut(name) { updatesOf(name)?.shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1) }
+    override fun androidUpdates(name: String): Flow<Value>? = androidUpdates(name, null)
+
+    override fun androidUpdates(
+        name: String,
+        arg: Value?,
+    ): Flow<Value>? =
+        if (name == "notifications" && arg != null) {
+            notifications.updates(arg).shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1)
+        } else {
+            shared.getOrPut(name) { updatesOf(name)?.shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1) }
+        }
 
     private fun updatesOf(name: String): Flow<Value>? =
         when (name) {
@@ -268,7 +282,11 @@ class WidgetServices(
             else -> null
         }
 
-    override fun androidImage(src: String) = media.art(src)
+    override fun androidImage(src: String) = if (src.startsWith("notif:")) notifications.image(src) else media.art(src)
+
+    override fun notificationsRead(args: List<Value>): Value = notifications.read(args)
+
+    override fun notificationControl(args: List<Value>): Value = notifications.controlWithOutcome(args)
 
     override fun speechUpdates(owner: Any) = runtime.dictation.updates(owner)
 
@@ -645,7 +663,7 @@ class WidgetServices(
             "launcher" -> launcherAction?.invoke(arg)
             "media" -> media.control(arg, args.getOrNull(1))
             "volume" -> volume.control(args[0], args.getOrNull(1).textOrNull())
-            "notification" -> notifications.control(arg, args.getOrNull(1).textOrNull(), args.getOrNull(2))
+            "notification" -> notifications.controlWithOutcome(args)
             "settings" -> panels.open(arg, media.playingPackage())
             "androidApp" -> openAndroidApp(arg)
             "copy" -> copy(arg)

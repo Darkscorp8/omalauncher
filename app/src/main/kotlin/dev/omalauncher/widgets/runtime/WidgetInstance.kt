@@ -162,7 +162,21 @@ interface Services {
 
     fun android(name: String): Value
 
+    fun android(
+        name: String,
+        arg: Value?,
+    ): Value = android(name)
+
     fun androidUpdates(name: String): Flow<Value>? = null
+
+    fun androidUpdates(
+        name: String,
+        arg: Value?,
+    ): Flow<Value>? = androidUpdates(name)
+
+    fun notificationsRead(args: List<Value>): Value = Null
+
+    fun notificationControl(args: List<Value>): Value = Null
 
     fun speechUpdates(owner: Any): Flow<Value>? = null
 
@@ -546,6 +560,19 @@ class WidgetInstance internal constructor(
         slot: Int,
     ) = services.shortcuts(key) { list -> write(slot, list) }
 
+    override fun notificationsInto(
+        args: List<Value>,
+        slot: Int,
+    ) = write(slot, services.notificationsRead(args))
+
+    override fun notificationInto(
+        args: List<Value>,
+        slot: Int,
+    ) {
+        val result = services.notificationControl(args)
+        if (result != Null) write(slot, result)
+    }
+
     override fun pasteInto(slot: Int) {
         if (inTrigger) return report("paste() works in a handler of a touch like onTap, not in a trigger")
         write(slot, Str(services.clipboardText()))
@@ -831,7 +858,11 @@ class WidgetInstance internal constructor(
                             val pushed =
                                 when {
                                     g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
-                                    g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
+                                    g.kind.startsWith("android.") ->
+                                        services.androidUpdates(
+                                            g.kind.removePrefix("android."),
+                                            g.arg?.let { eval(it, root, g.name) },
+                                        )
                                     else -> null
                                 }
                             if (pushed != null) {
@@ -1412,7 +1443,10 @@ class WidgetInstance internal constructor(
                 }
                 else ->
                     try {
-                        services.android(g.kind.removePrefix("android."))
+                        services.android(
+                            g.kind.removePrefix("android."),
+                            g.arg?.let { eval(it, root, g.name) },
+                        )
                     } catch (e: RuntimeException) {
                         report("${g.name}: ${e.message ?: e}")
                         return true

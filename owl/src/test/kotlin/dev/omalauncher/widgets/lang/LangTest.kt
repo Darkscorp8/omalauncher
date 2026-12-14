@@ -2588,4 +2588,65 @@ class LangTest {
         val secret = compileError("widget {\n meta { owl: 31 }\n state key = \"\" secret\n state a = \"\"\n onTap: { atomic { a = key } }\n Text { text: a } }")
         assertTrue(secret, secret.contains("key is a secret"))
     }
+
+    @Test fun extendedNotificationsRequireOwl31AndSupportTwoPanelStyles() {
+        val progressWidget =
+            Compiler.compile(
+                """
+                widget "ongoing-progress" {
+                  meta { owl: 31 }
+                  source n = android.notifications(all: true, limit: 100)
+                  state detail = null
+                  Column {
+                    for item in filter(n.items ?? [], i => i.ongoing && i.progress != null) key item.key {
+                      Row {
+                        Text { text: item.title }
+                        Text { text: "${'$'}{item.progress.value}/${'$'}{item.progress.max}" }
+                        onTap: { detail = notifications("detail", item.key) }
+                      }
+                    }
+                  }
+                }
+                """.trimIndent(),
+            )
+        assertTrue(progressWidget.commands.any { it.startsWith("read Android notifications") })
+
+        val conversationsWidget =
+            Compiler.compile(
+                """
+                widget "grouped-inbox" {
+                  meta { owl: 31 }
+                  source n = android.notifications(all: true, ongoing: false, summary: false)
+                  state page = null
+                  state outcome = null
+                  Column {
+                    for grp in groupBy(n.items ?? [], i => i.groupKey ?? i.package) {
+                      Row {
+                        Text { text: grp.key }
+                        onTap: { outcome = notification("dismissMany", map(grp.items, i => {key: i.key, time: i.time})) }
+                      }
+                    }
+                    if !(n.complete ?? true) {
+                      Button { text: "more"; onTap: { page = notifications("page", n.cursor, 50) } }
+                    }
+                    Button { text: "snooze"; onTap: { outcome = notification("snoozeMany", map(n.items ?? [], i => i.key), 600) } }
+                    Button { text: "reply"; onTap: { outcome = notification("reply", "k", "yes", "act-1", "in-1") } }
+                  }
+                }
+                """.trimIndent(),
+            )
+        assertTrue(conversationsWidget.commands.any { it.startsWith("read Android notifications") })
+        assertTrue(conversationsWidget.commands.any { it.startsWith("reply to notifications as you") })
+
+        for (snippet in listOf(
+            "widget {\n meta { owl: 30 }\n source n = android.notifications(all: true)\n Text { text: n.status } }",
+            "widget {\n meta { owl: 30 }\n state p = null\n Text { text: 1; onTap: { p = notifications(\"page\", \"1:50\") } } }",
+            "widget {\n meta { owl: 30 }\n state d = null\n Text { text: 1; onTap: { d = notifications(\"detail\", \"k\") } } }",
+            "widget {\n meta { owl: 30 }\n Text { text: 1; onTap: notification(\"dismissMany\", [\"k\"]) } }",
+            "widget {\n meta { owl: 30 }\n Text { text: 1; onTap: notification(\"snoozeMany\", [\"k\"], 60) } }",
+            "widget {\n meta { owl: 30 }\n Text { text: 1; onTap: notification(\"reply\", \"k\", \"ok\", 0) } }",
+        )) {
+            compileError(snippet).let { assertTrue(it, it.contains("needs owl 31")) }
+        }
+    }
 }

@@ -177,7 +177,7 @@
 14 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Modes.kt
 2 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Motion.kt
 3 app/src/main/kotlin/dev/omalauncher/widgets/runtime/NotificationDots.kt
-4 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Notifications.kt
+3 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Notifications.kt
 11 app/src/main/kotlin/dev/omalauncher/widgets/runtime/PhoneCalendar.kt
 10 app/src/main/kotlin/dev/omalauncher/widgets/runtime/PhoneLocation.kt
 1 app/src/main/kotlin/dev/omalauncher/widgets/runtime/SecretBox.kt

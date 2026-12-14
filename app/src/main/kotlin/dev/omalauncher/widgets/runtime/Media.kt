@@ -82,6 +82,7 @@ class MediaListener : NotificationListenerService() {
 
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) {
         if (rankingMap != null) NotificationDots.ranked(rankingMap)
+        changes.update { it + 1 }
     }
 
     override fun onDestroy() {

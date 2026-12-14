@@ -1526,6 +1526,7 @@ class WidgetEngine(
             Where everything on home is (pages in order, faces, widgets, pinned apps and folders, each tile's cell) is
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;
             ${HomeStore.ERRORS} next to it says what was left out and why. docs/home.md in the widgets folder explains it.
+            Widgets that build notification panels can use `android.notifications(all: true)` with `notifications("page", ...)` / `notifications("detail", ...)` and scoped `notification(...)` actions (see docs/android.md and docs/handlers.md).
 
             An app's icon is the user's to change (Settings > Style > Icons), and the files behind it are not yours to edit.
             To propose one, make a new folder in ~/${IconProposals.GUEST_DIR}, named with letters, digits, - and _, holding a

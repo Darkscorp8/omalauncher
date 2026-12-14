@@ -129,23 +129,58 @@ class ScopedServices(
         }
     }
 
-    override fun android(name: String): Value {
-        val perm = permissionForAndroidSource(name) ?: return delegate.android(name)
-        return if (permissions.allows(widgetId, perm)) delegate.android(name) else deniedAndroidValue(name)
+    override fun android(name: String): Value = android(name, null)
+
+    override fun android(
+        name: String,
+        arg: Value?,
+    ): Value {
+        val perm = permissionForAndroidSource(name) ?: return delegate.android(name, arg)
+        return if (permissions.allows(widgetId, perm)) delegate.android(name, arg) else deniedAndroidValue(name, arg)
     }
 
-    override fun androidUpdates(name: String): Flow<Value>? {
-        val perm = permissionForAndroidSource(name) ?: return delegate.androidUpdates(name)
+    override fun androidUpdates(name: String): Flow<Value>? = androidUpdates(name, null)
+
+    override fun androidUpdates(
+        name: String,
+        arg: Value?,
+    ): Flow<Value>? {
+        val perm = permissionForAndroidSource(name) ?: return delegate.androidUpdates(name, arg)
         return permissions.observe(widgetId, perm).flatMapLatest { allowed ->
             if (!allowed) {
-                flowOf(deniedAndroidValue(name))
+                flowOf(deniedAndroidValue(name, arg))
             } else {
-                delegate.androidUpdates(name)?.map { v ->
-                    if (permissions.allows(widgetId, perm)) v else deniedAndroidValue(name)
+                delegate.androidUpdates(name, arg)?.map { v ->
+                    if (permissions.allows(widgetId, perm)) v else deniedAndroidValue(name, arg)
                 } ?: emptyFlow()
             }
         }
     }
+
+    override fun notificationsRead(args: List<Value>): Value =
+        if (permissions.allows(widgetId, WidgetPermission.NOTIFICATIONS)) {
+            delegate.notificationsRead(args)
+        } else {
+            Obj(
+                mapOf(
+                    "available" to FALSE,
+                    "status" to Str("denied"),
+                    "count" to Num(0.0),
+                    "total" to Num(0.0),
+                    "complete" to dev.omalauncher.widgets.lang.TRUE,
+                    "cursor" to Null,
+                    "revision" to Num(0.0),
+                    "items" to Lst(emptyList()),
+                ),
+            )
+        }
+
+    override fun notificationControl(args: List<Value>): Value =
+        if (permissions.allows(widgetId, WidgetPermission.NOTIFICATIONS)) {
+            delegate.notificationControl(args)
+        } else {
+            Obj(mapOf("ok" to FALSE, "status" to Str("unavailable"), "reason" to Str("denied")))
+        }
 
     override fun speechUpdates(owner: Any): Flow<Value>? =
         permissions.observe(widgetId, WidgetPermission.SPEECH).flatMapLatest { allowed ->
@@ -168,7 +203,10 @@ class ScopedServices(
     override fun heard(owner: Any): String? =
         if (permissions.allows(widgetId, WidgetPermission.SPEECH)) delegate.heard(owner) else null
 
-    override fun androidImage(src: String): Bitmap? = delegate.androidImage(src)
+    override fun androidImage(src: String): Bitmap? {
+        if (src.startsWith("notif:") && !permissions.allows(widgetId, WidgetPermission.NOTIFICATIONS)) return null
+        return delegate.androidImage(src)
+    }
 
     override fun appIcon(pkg: String): ImageBitmap? =
         if (permissions.allows(widgetId, WidgetPermission.APPS)) delegate.appIcon(pkg) else null
@@ -246,13 +284,32 @@ class ScopedServices(
     }
 }
 
-fun deniedAndroidValue(name: String): Value =
+fun deniedAndroidValue(
+    name: String,
+    arg: Value? = null,
+): Value =
     when (name) {
         "location" -> Obj(mapOf("granted" to FALSE, "available" to FALSE, "lat" to Null, "lon" to Null, "accuracy" to Null, "time" to Null))
         "calendar" -> Obj(mapOf("granted" to FALSE, "events" to Lst(emptyList())))
         "calls" -> Obj(mapOf("available" to FALSE, "granted" to FALSE, "contactsGranted" to FALSE, "canCall" to FALSE, "items" to Lst(emptyList())))
         "sms" -> Obj(mapOf("available" to FALSE, "granted" to FALSE, "canSend" to FALSE, "contactsGranted" to FALSE, "threads" to Lst(emptyList()), "messages" to Lst(emptyList())))
-        "notifications" -> Obj(mapOf("available" to FALSE, "count" to Num(0.0), "items" to Lst(emptyList())))
+        "notifications" ->
+            if (arg != null) {
+                Obj(
+                    mapOf(
+                        "available" to FALSE,
+                        "status" to Str("denied"),
+                        "count" to Num(0.0),
+                        "total" to Num(0.0),
+                        "complete" to dev.omalauncher.widgets.lang.TRUE,
+                        "cursor" to Null,
+                        "revision" to Num(0.0),
+                        "items" to Lst(emptyList()),
+                    ),
+                )
+            } else {
+                Obj(mapOf("available" to FALSE, "count" to Num(0.0), "items" to Lst(emptyList())))
+            }
         "airpods" -> Obj(mapOf("available" to FALSE, "connected" to FALSE, "left" to Null, "right" to Null, "case" to Null, "name" to Null, "anc" to Null))
         "speech" -> Obj(mapOf("available" to FALSE, "listening" to FALSE, "text" to Str(""), "final" to Str("")))
         "apps", "recent" -> Lst(emptyList())

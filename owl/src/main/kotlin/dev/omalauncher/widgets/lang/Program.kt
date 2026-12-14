@@ -34,6 +34,18 @@ interface Host {
         slot: Int,
     ) {}
 
+    fun notificationsInto(
+        args: List<Value>,
+        slot: Int,
+    ) {}
+
+    fun notificationInto(
+        args: List<Value>,
+        slot: Int,
+    ) {
+        act("notification", args)
+    }
+
     fun pasteInto(slot: Int) {}
 
     fun post(

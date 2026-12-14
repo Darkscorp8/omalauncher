@@ -141,7 +141,17 @@ internal val SINCE =
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf("launcher(\"lock\")" to 30) +
-        mapOf("android.capabilities" to 31, ATOMIC_BLOCK to 31, "launcher(\"done\")" to 31)
+        mapOf(
+            "android.capabilities" to 31,
+            ATOMIC_BLOCK to 31,
+            "launcher(\"done\")" to 31,
+            "android.notifications(all)" to 31,
+            "notifications(\"page\")" to 31,
+            "notifications(\"detail\")" to 31,
+            "notification(\"dismissMany\")" to 31,
+            "notification(\"snoozeMany\")" to 31,
+            "notification(\"reply\", action)" to 31,
+        )
 
 internal const val RTL_LEVEL = 27
 
@@ -313,16 +323,18 @@ internal val ACTION_WORDS =
         "dnd" to setOf("on", "off", "toggle", "all", "priority", "alarms", "none").let { Words(it, "dnd takes true, false, ${it.joinToString()}") },
         "notification" to
             Words(
-                setOf("open", "dismiss", "clear", "action", "reply", "snooze", "snoozeAll", "unsnooze", "unsnoozeAll"),
-                "notification takes open, dismiss, clear, action, reply, snooze, snoozeAll, unsnooze or unsnoozeAll",
+                setOf("open", "dismiss", "dismissMany", "clear", "action", "reply", "snooze", "snoozeMany", "snoozeAll", "unsnooze", "unsnoozeAll"),
+                "notification takes open, dismiss, dismissMany, clear, action, reply, snooze, snoozeMany, snoozeAll, unsnooze or unsnoozeAll",
                 forms =
                     mapOf(
                         "open" to (2..2 to "notification(\"open\", key)"),
                         "dismiss" to (2..2 to "notification(\"dismiss\", key)"),
+                        "dismissMany" to (2..2 to "notification(\"dismissMany\", keys)"),
                         "clear" to (1..1 to "notification(\"clear\")"),
                         "action" to (3..3 to "notification(\"action\", key, i)"),
-                        "reply" to (3..3 to "notification(\"reply\", key, text)"),
+                        "reply" to (3..5 to "notification(\"reply\", key, text) or notification(\"reply\", key, text, action, [input])"),
                         "snooze" to (3..3 to "notification(\"snooze\", key, seconds)"),
+                        "snoozeMany" to (3..3 to "notification(\"snoozeMany\", keys, seconds)"),
                         "snoozeAll" to (2..2 to "notification(\"snoozeAll\", seconds)"),
                         "unsnooze" to (2..2 to "notification(\"unsnooze\", key)"),
                         "unsnoozeAll" to (1..1 to "notification(\"unsnoozeAll\")"),

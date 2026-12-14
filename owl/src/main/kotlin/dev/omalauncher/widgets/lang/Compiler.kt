@@ -825,6 +825,34 @@ class Compiler private constructor(
                 Global.Source(d.name, "file", path, 0.0, d.json, 0, optional = d.optional)
             }
             e is Expr.Name && e.name == "clock" -> Global.Source(d.name, "clock", null, (every ?: 1.0).coerceAtLeast(0.1), false, 0)
+            e is Expr.Call && e.name == "notifications" && (e.args.firstOrNull() as? Expr.Name)?.name == "android" -> {
+                if (e.args.size != 1) fail("android.notifications takes named options like all: true or limit: 100", e.pos)
+                since("android.notifications(all)", e.pos)
+                val opts = linkedMapOf<String, Value>()
+                var allVal = true
+                for ((k, v) in e.named) {
+                    val c = constant(v, "android.notifications")
+                    when (k) {
+                        "all", "ongoing", "summary", "untitled" -> {
+                            val b = (c as? Bool)?.v ?: fail("$k takes true or false", v.pos)
+                            if (k == "all") allVal = b
+                            opts[k] = bool(b)
+                        }
+                        "limit" -> {
+                            val n = (c as? Num)?.v?.toInt() ?: fail("limit takes a number", v.pos)
+                            opts["limit"] = Num(n.coerceIn(1, Builtins.MAX_LIST).toDouble())
+                        }
+                        else -> fail("unknown option '$k' on android.notifications (all, limit, ongoing, summary, untitled)", v.pos)
+                    }
+                }
+                opts.putIfAbsent("all", bool(allVal))
+                opts.putIfAbsent("ongoing", bool(allVal))
+                opts.putIfAbsent("summary", bool(allVal))
+                opts.putIfAbsent("untitled", bool(allVal))
+                opts.putIfAbsent("limit", Num(100.0))
+                commands += "read Android notifications (apps, titles, text and details)"
+                Global.Source(d.name, "android.notifications", Ev.of(Obj(opts)), (every ?: 60.0).coerceAtLeast(1.0), false, 0)
+            }
             e is Expr.Member && (e.e as? Expr.Name)?.name == "android" -> {
                 if (e.name !in ANDROID) fail("unknown android source '${e.name}' (${ANDROID.joinToString()})", e.pos)
                 since("android.${e.name}", e.pos)
@@ -1341,6 +1369,28 @@ class Compiler private constructor(
                     commands += "read an app's shortcuts (the actions its long-press menu offers)"
                     val run: (Env) -> Unit = { env -> env.host.shortcutsInto(key(env).toString(), slot) }
                     run
+                } else if (call?.name == "notifications") {
+                    if (call.named.isNotEmpty() || call.args.size !in 2..3) {
+                        fail("notifications takes \"page\" with cursor (and optional limit), or \"detail\" with key", call.pos)
+                    }
+                    val args = call.args.map { ex(it, scope) }
+                    val kind = (args[0].const as? Str)?.v
+                    when (kind) {
+                        "detail" -> {
+                            if (call.args.size != 2) fail("notifications(\"detail\", key) takes one key", call.pos)
+                            since("notifications(\"detail\")", call.pos)
+                        }
+                        "page" -> since("notifications(\"page\")", call.pos)
+                        null -> since("notifications(\"page\")", call.pos)
+                        else -> fail("notifications takes \"page\" or \"detail\"", call.args[0].pos)
+                    }
+                    commands += "read Android notifications (apps, titles, text and details)"
+                    val run: (Env) -> Unit = { env -> env.host.notificationsInto(args.map { it(env) }, slot) }
+                    run
+                } else if (call?.name == "notification") {
+                    val args = notificationArgs(call, scope)
+                    val run: (Env) -> Unit = { env -> env.host.notificationInto(args.map { it(env) }, slot) }
+                    run
                 } else if (call?.name == "paste") {
                     if (call.args.isNotEmpty() || call.named.isNotEmpty()) fail("paste takes no values: x = paste()", call.pos)
                     since("paste", call.pos)
@@ -1361,6 +1411,11 @@ class Compiler private constructor(
                 if (call.name == "send") return send(call, scope)
                 if (call.name == "paste") fail("paste() puts the clipboard's text into a state: pasted = paste()", call.pos)
                 if (call.name == "shortcuts") fail("shortcuts(...) puts an app's shortcuts into a state, when they've loaded: menuShortcuts = shortcuts(a.key)", call.pos)
+                if (call.name == "notification") {
+                    val args = notificationArgs(call, scope)
+                    val run: (Env) -> Unit = { env -> env.host.act(call.name, args.map { it(env) }) }
+                    return run
+                }
                 val arity = Builtins.actions[call.name] ?: fail("'${call.name}' isn't an action (${Builtins.actions.keys.joinToString()})", call.pos)
                 if (call.args.size !in arity) fail("${call.name} takes ${arity.first}-${arity.last} values", call.pos)
                 val args = call.args.map { ex(it, scope) }
@@ -1372,19 +1427,11 @@ class Compiler private constructor(
                 if (c != null && "${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)
                 since(call.name, call.pos)
                 if (call.name == "web" && webAt == null) webAt = call.pos
-                if (call.name == "notification" && call.args.size != 2) since("notification(\"action\")", call.pos)
                 if (call.name == "torch" && (args[0].const is Num || (args[0].const as? Str)?.v?.toDoubleOrNull() != null)) since(TORCH_LEVEL, call.pos)
                 if (call.name == "haptic" && call.args.isNotEmpty()) since(HAPTIC_STRENGTH, call.pos)
                 if (call.name == "volume" && call.args.size == 2) {
                     (args[1].const as? Str)?.v?.let { if (it !in VOLUME_STREAMS) fail("volume's stream is ${VOLUME_STREAMS.joinToString()}", call.args[1].pos) }
                     since(VOLUME_STREAM, call.pos)
-                }
-                if (call.name == "notification") {
-                    when ((args[0].const as? Str)?.v) {
-                        "reply" -> commands += "reply to notifications as you: " + ((args[2].const as? Str)?.v ?: "text built from widget values")
-                        "action" -> commands += "press the buttons on notifications"
-                        null -> if (call.args.size == 3) commands += "press the buttons on notifications, or reply to them as you with text built from widget values"
-                    }
                 }
                 if (call.name == "sound") webFile(call.args[0], scope, "sound")
                 if (call.name == "pressKey") {
@@ -1509,6 +1556,30 @@ class Compiler private constructor(
         val name = (e as? Expr.Name)?.name ?: return null
         val ref = lookup(name, scope) as? Ref.Slot ?: return null
         return ref.index.takeIf { (globals[it] as? Global.Source)?.kind == "ws" }
+    }
+
+    private fun notificationArgs(
+        call: Expr.Call,
+        scope: Scope,
+    ): List<Ev> {
+        if (call.named.isNotEmpty()) fail("notification takes no named arguments", call.named[0].second.pos)
+        val arity = Builtins.actions.getValue("notification")
+        if (call.args.size !in arity) fail("notification takes ${arity.first}-${arity.last} values", call.pos)
+        val args = call.args.map { ex(it, scope) }
+        val c = (args.firstOrNull()?.const as? Str)?.v
+        val w = ACTION_WORDS.getValue("notification")
+        if (c != null && c !in w.words) fail(w.message, call.pos)
+        w.forms[c]?.let { (formArity, usage) -> if (call.args.size !in formArity) fail("it's $usage", call.pos) }
+        if (c != null && "notification(\"$c\")" in SINCE) since("notification(\"$c\")", call.pos)
+        since("notification", call.pos)
+        if (call.args.size != 2) since("notification(\"action\")", call.pos)
+        if (c == "reply" && call.args.size > 3) since("notification(\"reply\", action)", call.pos)
+        when (c) {
+            "reply" -> commands += "reply to notifications as you: " + ((args[2].const as? Str)?.v ?: "text built from widget values")
+            "action" -> commands += "press the buttons on notifications"
+            null -> if (call.args.size >= 3) commands += "press the buttons on notifications, or reply to them as you with text built from widget values"
+        }
+        return args
     }
 
     private fun wsUrl(slot: Int): Expr {
@@ -1865,6 +1936,7 @@ class Compiler private constructor(
     ): Ev {
         if (e.args.isNotEmpty() && isTexts(e.args[0], s) && (e.name in texts!! || e.name !in Builtins.all)) return textCall(e, s)
         if (e.name == "paste") fail("paste() puts the clipboard's text into a state, in onTap or onLongPress: pasted = paste()", e.pos)
+        if (e.name == "notifications") fail("notifications(...) puts notification data into a state: page = notifications(\"page\", n.cursor)", e.pos)
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
         if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
