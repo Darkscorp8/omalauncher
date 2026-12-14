@@ -41,7 +41,7 @@ class SystemPanels(
         return true
     }
 
-    private companion object {
+    companion object {
         const val SYSTEM_UI = "com.android.systemui"
         const val ACTION_MEDIA_OUTPUT = "com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG"
         const val ACTION_SYSTEM_MEDIA_OUTPUT = "com.android.systemui.action.LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG"

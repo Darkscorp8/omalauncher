@@ -223,4 +223,16 @@
     <string name="style_sync_failed">android duvar kağıdını ayarlamayı reddetti.</string>
     <string name="style_landscape">yatay</string>
     <string name="style_landscape_columns">yatay sütunlar</string>
+    <string name="style_search_web_engine">web arama motoru</string>
+    <string name="style_search_web_engine_hint">{q} içeren URL, boş bırakılırsa kapanır</string>
+    <string name="search_source_windows">pencereler</string>
+    <string name="search_source_settings">ayarlar</string>
+    <string name="search_source_calculator">hesap makinesi</string>
+    <string name="search_source_contacts">kişiler</string>
+    <string name="search_source_files">dosyalar</string>
+    <string name="search_source_packages">paketler</string>
+    <string name="search_source_web">web ve URL</string>
+    <string name="style_search_section">arama</string>
+    <string name="style_search_sources">arama kaynakları</string>
+    <string name="style_search_sources_note">kişiler ve dosyalar ana ekranda görünür; kişileri açmak izin ister</string>
 </resources>

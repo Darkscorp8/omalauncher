@@ -1,0 +1,159 @@
+package dev.omalauncher.search
+
+import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.PhoneFolders
+import dev.omalauncher.upgrade.Versioned
+import dev.omalauncher.widgets.lang.matchScore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import kotlin.coroutines.coroutineContext
+
+data class IndexedFile(
+    val tree: String,
+    val docId: String,
+    val name: String,
+    val path: String,
+    val isDir: Boolean,
+)
+
+class FileSearchIndex(
+    private val cacheFile: File,
+    private val folders: PhoneFolders,
+) {
+    private val mutex = Mutex()
+
+    @Volatile
+    private var entries: List<IndexedFile> = emptyList()
+
+    @Volatile
+    private var loaded = false
+
+    @Volatile
+    private var lastBuildMs = 0L
+
+    suspend fun search(
+        query: String,
+        limit: Int = MAX_RESULTS,
+    ): List<IndexedFile> {
+        ensureLoaded()
+        val current = entries
+        if (current.isEmpty()) return emptyList()
+        return current
+            .asSequence()
+            .mapNotNull { entry ->
+                val s = matchScore(entry.name, query)
+                if (s > 0) entry to s else null
+            }.sortedWith(compareByDescending<Pair<IndexedFile, Int>> { it.second }.thenBy { it.first.name.length }.thenBy { it.first.name.lowercase() })
+            .take(limit)
+            .map { it.first }
+            .toList()
+    }
+
+    suspend fun refreshIfStale(maxAgeMs: Long = REFRESH_MS) {
+        ensureLoaded()
+        val now = System.currentTimeMillis()
+        if (now - lastBuildMs < maxAgeMs && entries.isNotEmpty()) return
+        rebuild()
+    }
+
+    suspend fun rebuild() {
+        mutex.withLock {
+            val collected = ArrayList<IndexedFile>()
+            withContext(Dispatchers.IO) {
+                val roots = runCatching { folders.folders() }.getOrDefault(emptyList())
+                val queue = ArrayDeque<Pair<PhoneFolders.Doc, Int>>()
+                for (root in roots) queue.addLast(root.root to 0)
+                while (queue.isNotEmpty() && collected.size < MAX_FILES) {
+                    coroutineContext.ensureActive()
+                    val (dir, depth) = queue.removeFirst()
+                    if (depth >= MAX_DEPTH) continue
+                    val children = runCatching { folders.list(dir) }.getOrDefault(emptyList())
+                    for (child in children) {
+                        if (collected.size >= MAX_FILES) break
+                        collected += IndexedFile(
+                            tree = child.tree.toString(),
+                            docId = child.id,
+                            name = child.name,
+                            path = child.path,
+                            isDir = child.isDir,
+                        )
+                        if (child.isDir && depth + 1 < MAX_DEPTH) {
+                            queue += child to (depth + 1)
+                        }
+                    }
+                }
+            }
+            entries = collected
+            lastBuildMs = System.currentTimeMillis()
+            loaded = true
+            save(collected)
+        }
+    }
+
+    private suspend fun ensureLoaded() {
+        if (loaded) return
+        mutex.withLock {
+            if (loaded) return
+            entries = withContext(Dispatchers.IO) { load() }
+            loaded = true
+        }
+    }
+
+    private fun load(): List<IndexedFile> {
+        if (!cacheFile.isFile) return emptyList()
+        return try {
+            val text = cacheFile.readText()
+            val decoded = Versioned.read(text, VERSION) as? JSONObject ?: return emptyList()
+            val arr = decoded.optJSONArray("entries") ?: return emptyList()
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val tree = o.optString("tree")
+                    val docId = o.optString("id")
+                    val name = o.optString("name")
+                    val path = o.optString("path")
+                    if (tree.isEmpty() || docId.isEmpty() || name.isEmpty()) continue
+                    add(IndexedFile(tree, docId, name, path, o.optBoolean("dir")))
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
+    private suspend fun save(list: List<IndexedFile>) {
+        withContext(Dispatchers.IO) {
+            val arr = JSONArray()
+            for (e in list) {
+                arr.put(
+                    JSONObject()
+                        .put("tree", e.tree)
+                        .put("id", e.docId)
+                        .put("name", e.name)
+                        .put("path", e.path)
+                        .put("dir", e.isDir),
+                )
+            }
+            val payload = Versioned.write(VERSION, JSONObject().put("entries", arr))
+            runCatching { AtomicFiles.write(cacheFile, payload.toByteArray()) }
+        }
+    }
+
+    companion object {
+        const val FILE_NAME = "search-files-index.json"
+        const val VERSION = 1
+        const val MAX_FILES = 5000
+        const val MAX_DEPTH = 6
+        const val MAX_RESULTS = 12
+        const val REFRESH_MS = 5 * 60_000L
+    }
+}

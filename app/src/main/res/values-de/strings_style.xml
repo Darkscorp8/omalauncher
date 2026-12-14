@@ -223,4 +223,16 @@
     <string name="style_sync_failed">android hat das setzen des hintergrunds abgelehnt.</string>
     <string name="style_landscape">querformat</string>
     <string name="style_landscape_columns">spalten im querformat</string>
+    <string name="style_search_web_engine">websuchmaschine</string>
+    <string name="style_search_web_engine_hint">url mit {q}, leer schaltet aus</string>
+    <string name="search_source_windows">fenster</string>
+    <string name="search_source_settings">einstellungen</string>
+    <string name="search_source_calculator">rechner</string>
+    <string name="search_source_contacts">kontakte</string>
+    <string name="search_source_files">dateien</string>
+    <string name="search_source_packages">pakete</string>
+    <string name="search_source_web">web &amp; url</string>
+    <string name="style_search_section">suche</string>
+    <string name="style_search_sources">suchquellen</string>
+    <string name="style_search_sources_note">kontakte und dateien erscheinen auf dem startbildschirm; kontakte fragen nach der berechtigung</string>
 </resources>

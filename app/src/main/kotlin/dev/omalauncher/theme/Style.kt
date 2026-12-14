@@ -80,7 +80,8 @@ sealed class Setting<T>(
         key: String,
         val options: List<String>,
         doc: String,
-    ) : Setting<List<String>>(key, options, doc) {
+        default: List<String> = options,
+    ) : Setting<List<String>>(key, default, doc) {
         override fun decode(value: Any): List<String> {
             val picked = (value as? List<*>)?.map { (it as? String)?.trim()?.lowercase() }
             require(picked != null && picked.all { it in options }) {
@@ -370,6 +371,19 @@ class Style(
         val TWO_FINGER_TAP = Setting.Text("gestures.two-finger-tap", "none", "What a tap with two fingers on home does. $GESTURE_ACTIONS")
         val PINCH_IN = Setting.Text("gestures.pinch-in", "none", "What pinching two fingers together on home does. $GESTURE_ACTIONS")
         val PINCH_OUT = Setting.Text("gestures.pinch-out", "none", "What spreading two fingers apart on home does. $GESTURE_ACTIONS")
+        val SEARCH_SOURCES =
+            Setting.Picks(
+                "search.sources",
+                listOf("windows", "settings", "calculator", "contacts", "files", "packages", "web"),
+                "Which sources the drawer searches beyond apps. Contacts and files default off and show on home when enabled.",
+                default = listOf("windows", "settings", "calculator"),
+            )
+        val SEARCH_WEB_ENGINE =
+            Setting.Text(
+                "search.web-engine",
+                "",
+                "Web search URL template with {q} (for example \"https://duckduckgo.com/?q={q}\"); blank turns web search off.",
+            )
     }
 
     @Immutable
@@ -407,7 +421,7 @@ object StyleFile {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
-                listOf(CLIPBOARD_PRIMARY, GAMEPAD)
+                listOf(CLIPBOARD_PRIMARY, GAMEPAD, SEARCH_SOURCES, SEARCH_WEB_ENGINE)
         }
 
     private val byKey = ALL.associateBy { it.key }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import dev.omalauncher.system.Contacts
 import dev.omalauncher.system.changeObserver
 import dev.omalauncher.system.declares
 import dev.omalauncher.system.hasPermission
@@ -240,25 +241,7 @@ class PhoneSms(
             }
         }
         if (!withNames) return out
-        return SmsNames.named(out, runCatching { namesByNumber() }.getOrDefault(emptyMap()))
-    }
-
-    private fun namesByNumber(): Map<String, String> {
-        val names = HashMap<String, String>()
-        context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY),
-            null,
-            null,
-            null,
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val key = PhoneCalls.numberKey(c.getString(0).orEmpty())
-                val name = c.getString(1).orEmpty()
-                if (key.isNotEmpty() && name.isNotBlank()) names.putIfAbsent(key, name)
-            }
-        }
-        return names
+        return SmsNames.named(out, runCatching { Contacts.namesByNumber(context) }.getOrDefault(emptyMap()))
     }
 
     private fun addressOf(target: Value?): String? {

@@ -225,4 +225,16 @@
     <string name="style_sync_failed">android ha rifiutato di impostare lo sfondo.</string>
     <string name="style_landscape">orizzontale</string>
     <string name="style_landscape_columns">colonne in orizzontale</string>
+    <string name="style_search_web_engine">motore di ricerca web</string>
+    <string name="style_search_web_engine_hint">URL con {q}, vuoto per disattivare</string>
+    <string name="search_source_windows">finestre</string>
+    <string name="search_source_settings">impostazioni</string>
+    <string name="search_source_calculator">calcolatrice</string>
+    <string name="search_source_contacts">contatti</string>
+    <string name="search_source_files">file</string>
+    <string name="search_source_packages">pacchetti</string>
+    <string name="search_source_web">web e URL</string>
+    <string name="style_search_section">ricerca</string>
+    <string name="style_search_sources">fonti di ricerca</string>
+    <string name="style_search_sources_note">contatti e file appaiono nella home; attivare i contatti chiede il permesso</string>
 </resources>

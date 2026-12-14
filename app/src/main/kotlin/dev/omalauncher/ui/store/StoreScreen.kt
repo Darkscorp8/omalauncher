@@ -101,16 +101,17 @@ import dev.omalauncher.ui.PanelGap
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.RefreshButton
+import dev.omalauncher.ui.SearchField
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.home.GestureAction
 import dev.omalauncher.ui.home.Gestures
-import dev.omalauncher.ui.home.SearchField
 import dev.omalauncher.ui.home.gestureText
 import dev.omalauncher.ui.keyScrolled
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
+import dev.omalauncher.widgets.lang.matchScore
 
 @Composable
 fun StoreScreen(
@@ -467,16 +468,25 @@ private fun listed(
     faces: Market?,
 ): List<Listed> = market.entries.map { Listed(market, it) } + faces?.let { f -> f.entries.map { Listed(f, it) } }.orEmpty()
 
-internal fun searchMatches(query: String, text: String): Boolean = words(query) in words(text)
+internal fun searchMatches(query: String, text: String): Boolean = matchScore(text, query) > 0
 
-private fun words(s: String): String = s.lowercase().replace('-', ' ').replace('_', ' ')
+private fun searchRank(
+    query: String,
+    e: CatalogEntry,
+): Int =
+    maxOf(
+        matchScore(e.name, query) * 2,
+        matchScore(e.category.orEmpty(), query),
+        matchScore(e.author, query),
+        matchScore(e.description, query),
+    )
 
 private fun shownEntries(
     market: Market,
     faces: Market?,
     filter: StoreFilter,
 ): List<Listed> {
-    val q = filter.query.trim().lowercase()
+    val q = filter.query.trim()
     // The store repo sets the catalog's order in order.txt.
     return listed(market, faces)
         .filter { (m, e) ->
@@ -488,8 +498,14 @@ private fun shownEntries(
                 OTHER -> m === market && e.category == null
                 else -> m === market && e.category == filter.tab
             }
-        }.filter { (_, e) -> q.isEmpty() || listOf(e.name, e.description, e.author, e.category.orEmpty()).any { searchMatches(q, it) } }
-        .let { l -> if (filter.tab == NEW) l.sortedByDescending { it.e.added } else l }
+        }.filter { (_, e) -> q.isEmpty() || searchRank(q, e) > 0 }
+        .let { l ->
+            when {
+                q.isNotEmpty() -> l.sortedByDescending { searchRank(q, it.e) }
+                filter.tab == NEW -> l.sortedByDescending { it.e.added }
+                else -> l
+            }
+        }
 }
 
 private const val ALL = "all"

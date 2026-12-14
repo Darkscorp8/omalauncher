@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.annotation.StringRes
 import androidx.activity.result.PickVisualMediaRequest
@@ -29,7 +30,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.ColorFilter
+import dev.omalauncher.system.hasPermission
+import dev.omalauncher.ui.SearchField
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -206,6 +211,7 @@ fun StyleScreen(
             if (style.style[Style.LANDSCAPE_LAYOUT]) CountOption(R.string.style_landscape_columns, Style.LANDSCAPE_COLUMNS, style)
             NumberOption(R.string.style_corners, Corners.entries.map { it.label to it.scale.toDouble() }, Style.CORNER_SCALE, style)
             HomePreview(runtime)
+            SearchSection(style)
             // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.
             Heading(R.string.style_widgets)
             Stepper(R.string.style_gaps_in, style, Style.GAPS_IN)
@@ -542,6 +548,74 @@ private fun TerminalSection(
     OptionHint(stringResource(R.string.style_gamepad_hint), Modifier.padding(bottom = 4.dp))
     LeftToRight { TerminalPreview(font, launcherFont) }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchSection(style: StyleStore) {
+    val context = LocalContext.current
+    val askContacts =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                style.update { s ->
+                    val now = s[Style.SEARCH_SOURCES]
+                    s.with(Style.SEARCH_SOURCES, Style.SEARCH_SOURCES.options.filter { it in now && it != "contacts" })
+                }
+            }
+        }
+    Heading(R.string.style_search_section)
+    BasicText(stringResource(R.string.style_search_sources), Modifier.padding(top = 4.dp, bottom = 6.dp), style = Mono.copy(color = Palette.muted))
+    val picked = style.style[Style.SEARCH_SOURCES]
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (id in Style.SEARCH_SOURCES.options) {
+            val on = id in picked
+            BasicText(
+                text = stringResource(searchSourceLabel(id)),
+                modifier =
+                    Modifier
+                        .frame(1.dp, if (on) Palette.accent else Palette.border, if (on) Palette.surface else Palette.background, radius = 10.dp)
+                        .clickable {
+                            val turningOn = !on
+                            style.update { s ->
+                                val now = s[Style.SEARCH_SOURCES]
+                                s.with(Style.SEARCH_SOURCES, Style.SEARCH_SOURCES.options.filter { (it in now) != (it == id) })
+                            }
+                            if (turningOn && id == "contacts" && !context.hasPermission(Manifest.permission.READ_CONTACTS)) {
+                                askContacts.launch(Manifest.permission.READ_CONTACTS)
+                            }
+                        }.padding(horizontal = 12.dp, vertical = 7.dp),
+                style = Mono.copy(color = if (on) Palette.accent else Palette.muted, fontSize = TextSize.Small),
+            )
+        }
+    }
+    BasicText(
+        stringResource(R.string.style_search_sources_note),
+        Modifier.padding(top = 6.dp, bottom = 10.dp),
+        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+    )
+    BasicText(stringResource(R.string.style_search_web_engine), Modifier.padding(bottom = 6.dp), style = Mono.copy(color = Palette.muted))
+    var engine by remember(style.style[Style.SEARCH_WEB_ENGINE]) { mutableStateOf(style.style[Style.SEARCH_WEB_ENGINE]) }
+    SearchField(
+        query = engine,
+        onChange = {
+            engine = it
+            style.update { s -> s.with(Style.SEARCH_WEB_ENGINE, it.trim()) }
+        },
+        onGo = {},
+        placeholder = stringResource(R.string.style_search_web_engine_hint),
+    )
+}
+
+@StringRes
+private fun searchSourceLabel(id: String): Int =
+    when (id) {
+        "windows" -> R.string.search_source_windows
+        "settings" -> R.string.search_source_settings
+        "calculator" -> R.string.search_source_calculator
+        "contacts" -> R.string.search_source_contacts
+        "files" -> R.string.search_source_files
+        "packages" -> R.string.search_source_packages
+        else -> R.string.search_source_web
+    }
 
 @Composable
 private fun SplashOption(

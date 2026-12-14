@@ -258,4 +258,16 @@
     <string name="style_sync_failed">안드로이드가 배경화면 설정을 거부했습니다.</string>
     <string name="style_landscape">가로</string>
     <string name="style_landscape_columns">가로 모드 열 수</string>
+    <string name="style_search_web_engine">웹 검색 엔진</string>
+    <string name="style_search_web_engine_hint">{q} 포함 URL, 비우면 끔</string>
+    <string name="search_source_windows">창</string>
+    <string name="search_source_settings">설정</string>
+    <string name="search_source_calculator">계산기</string>
+    <string name="search_source_contacts">연락처</string>
+    <string name="search_source_files">파일</string>
+    <string name="search_source_packages">패키지</string>
+    <string name="search_source_web">웹 및 URL</string>
+    <string name="style_search_section">검색</string>
+    <string name="style_search_sources">검색 대상</string>
+    <string name="style_search_sources_note">연락처와 파일이 홈에 표시됩니다. 연락처를 켜면 권한을 요청합니다</string>
 </resources>

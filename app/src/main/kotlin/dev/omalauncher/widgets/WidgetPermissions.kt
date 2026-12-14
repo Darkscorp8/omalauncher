@@ -155,7 +155,7 @@ fun permissionForAndroidSource(name: String): WidgetPermission? =
         "notifications" -> WidgetPermission.NOTIFICATIONS
         "airpods" -> WidgetPermission.AIRPODS
         "speech" -> WidgetPermission.SPEECH
-        "apps", "recent", "drawer", "strip" -> WidgetPermission.APPS
+        "apps", "recent", "drawer", "strip", "search" -> WidgetPermission.APPS
         else -> null
     }
 
@@ -171,7 +171,7 @@ fun permissionForAction(name: String): WidgetPermission? =
         "copy" -> WidgetPermission.CLIPBOARD
         "open", "androidApp", "appAction", "workApps" -> WidgetPermission.APPS
         "run", "terminal", "ask", "app" -> WidgetPermission.GUEST
-        "url" -> WidgetPermission.NETWORK
+        "url", "webSearch" -> WidgetPermission.NETWORK
         else -> null
     }
 

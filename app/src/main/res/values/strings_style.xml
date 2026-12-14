@@ -263,4 +263,16 @@
     <string name="style_sync_failed">android refused to set the wallpaper.</string>
     <string name="style_landscape">landscape</string>
     <string name="style_landscape_columns">landscape columns</string>
+    <string name="style_search_web_engine">web search engine</string>
+    <string name="style_search_web_engine_hint">URL with {q}, blank turns off</string>
+    <string name="search_source_windows">windows</string>
+    <string name="search_source_settings">settings</string>
+    <string name="search_source_calculator">calculator</string>
+    <string name="search_source_contacts">contacts</string>
+    <string name="search_source_files">files</string>
+    <string name="search_source_packages">packages</string>
+    <string name="search_source_web">web &amp; URL</string>
+    <string name="style_search_section">search</string>
+    <string name="style_search_sources">search sources</string>
+    <string name="style_search_sources_note">contacts and files show on home; turning contacts on asks for permission</string>
 </resources>

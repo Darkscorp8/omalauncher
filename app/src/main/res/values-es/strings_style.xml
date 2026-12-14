@@ -225,4 +225,16 @@
     <string name="style_sync_failed">android rechazó cambiar el fondo.</string>
     <string name="style_landscape">horizontal</string>
     <string name="style_landscape_columns">columnas en horizontal</string>
+    <string name="style_search_web_engine">motor de búsqueda web</string>
+    <string name="style_search_web_engine_hint">URL con {q}, vacío para desactivar</string>
+    <string name="search_source_windows">ventanas</string>
+    <string name="search_source_settings">ajustes</string>
+    <string name="search_source_calculator">calculadora</string>
+    <string name="search_source_contacts">contactos</string>
+    <string name="search_source_files">archivos</string>
+    <string name="search_source_packages">paquetes</string>
+    <string name="search_source_web">web y URL</string>
+    <string name="style_search_section">buscar</string>
+    <string name="style_search_sources">fuentes de búsqueda</string>
+    <string name="style_search_sources_note">contactos y archivos aparecen en inicio; activar contactos pide permiso</string>
 </resources>

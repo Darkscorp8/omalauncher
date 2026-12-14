@@ -135,6 +135,7 @@ class InputRouter(
         request: KeyRouteRequest,
         isGuestActive: () -> Boolean = { false },
         onShortcut: (Int) -> Boolean = { false },
+        onAltShortcut: (Int) -> Boolean = { false },
         onGuestKey: (KeyRouteRequest) -> Boolean = { req -> req.event?.let { keyboard?.handle(it) } == true },
         onFocusRecovery: () -> Boolean = { false },
     ): RoutingDecision {
@@ -199,7 +200,9 @@ class InputRouter(
         }
 
         if (request.action == KeyEvent.ACTION_DOWN) {
-            if (request.isMetaPressed && onShortcut(request.keyCode)) {
+            if ((request.isMetaPressed && onShortcut(request.keyCode)) ||
+                (request.isAltPressed && !request.isCtrlPressed && onAltShortcut(request.keyCode))
+            ) {
                 return record(InputSequenceKind.KEY, actionLabel, kind, request.deviceId, 0, RoutingDecision.HANDLED, "shortcut")
             }
             if (request.imeComposing || kind == SurfaceKind.TEXT_FIELD || kind == SurfaceKind.EMBEDDED_BROWSER) {

@@ -93,4 +93,12 @@ class AppSearchTest {
         assertEquals(400, matchScore("Notes² beta", "beta"))
         assertEquals(400, matchScore("𝒜pp Store", "store"))
     }
+
+    @Test fun appsTierFirstOverExactNonAppHits() {
+        val calcScore = top("cal")?.second ?: 0
+        assertFalse(nonAppTakesEnter(calcScore, "cal", hitExact = true))
+        assertTrue(nonAppTakesEnter(0, "2 + 2", hitExact = true))
+        assertTrue(nonAppTakesEnter(matchScore("Firefox", "wifi"), "wifi", hitExact = true))
+        assertFalse(nonAppTakesEnter(0, "fix my wifi", hitExact = false))
+    }
 }

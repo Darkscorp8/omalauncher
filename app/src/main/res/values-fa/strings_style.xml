@@ -260,4 +260,16 @@
     <string name="style_sync_failed">اندروید تنظیم تصویر زمینه را نپذیرفت.</string>
     <string name="style_landscape">افقی</string>
     <string name="style_landscape_columns">ستون‌های حالت افقی</string>
+    <string name="style_search_web_engine">موتور جستجوی وب</string>
+    <string name="style_search_web_engine_hint">نشانی با {q}، خالی برای خاموش کردن</string>
+    <string name="search_source_windows">پنجره‌ها</string>
+    <string name="search_source_settings">تنظیمات</string>
+    <string name="search_source_calculator">ماشین‌حساب</string>
+    <string name="search_source_contacts">مخاطبین</string>
+    <string name="search_source_files">فایل‌ها</string>
+    <string name="search_source_packages">بسته‌ها</string>
+    <string name="search_source_web">وب و نشانی</string>
+    <string name="style_search_section">جستجو</string>
+    <string name="style_search_sources">منابع جستجو</string>
+    <string name="style_search_sources_note">مخاطبین و فایل‌ها در خانه نمایش داده می‌شوند؛ فعال‌سازی مخاطبین اجازه می‌خواهد</string>
 </resources>

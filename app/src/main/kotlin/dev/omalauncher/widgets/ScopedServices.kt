@@ -239,6 +239,24 @@ class ScopedServices(
             }
         }
 
+    override fun searchUpdates(
+        query: () -> String,
+        allowContacts: () -> Boolean,
+        allowFiles: () -> Boolean,
+    ): Flow<Value>? =
+        permissions.observe(widgetId, WidgetPermission.APPS).flatMapLatest { allowed ->
+            if (!allowed) {
+                flowOf(deniedAndroidValue("search"))
+            } else {
+                val bundled = permissions.decision(widgetId)?.origin == WidgetOrigin.BUNDLED
+                delegate.searchUpdates(
+                    query,
+                    allowContacts = { bundled || permissions.allows(widgetId, WidgetPermission.CALLS) },
+                    allowFiles = { bundled || permissions.allows(widgetId, WidgetPermission.FILES) },
+                ) ?: emptyFlow()
+            }
+        }
+
     override fun speech(
         owner: Any,
         word: String,

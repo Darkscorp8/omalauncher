@@ -133,6 +133,10 @@ object LauncherStyle {
 
     val parallax get() = style[Style.PARALLAX]
 
+    val searchSources get() = style[Style.SEARCH_SOURCES]
+
+    val searchWebEngine get() = style[Style.SEARCH_WEB_ENGINE]
+
     val homeBackgroundDim get() = style[Style.HOME_BACKGROUND_DIM]
 
     val homePage get() = style[Style.HOME_PAGE]

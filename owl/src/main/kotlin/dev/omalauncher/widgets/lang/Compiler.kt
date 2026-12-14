@@ -1163,6 +1163,7 @@ class Compiler private constructor(
                 if (e.name == "apps") commands += "read installed Android apps (names, packages and icons)"
                 if (e.name == "recent" || e.name == "strip") commands += "read the recently opened apps"
                 if (e.name == "drawer") commands += "read the launcher's apps (names and icons)"
+                if (e.name == "search") commands += "search launcher sources"
                 if (e.name == "speech") commands += "listen through the microphone after a tap, and read what you say"
                 if (e.name == "location") commands += "read the phone's approximate location, once you allow it"
                 if (e.name == "calendar") commands += "read events in the phone's calendars, once you allow it"
@@ -1965,6 +1966,7 @@ class Compiler private constructor(
                 if (call.name == "screen" || call.name == "close") screenAction = screenAction ?: call.pos
                 if (call.name == "screen") openScreen = openScreen ?: call.pos
                 if (call.name == "appAction") commands += "act on an app from the drawer's menu: " + ((args[0].const as? Str)?.v ?: "any of its entries")
+                if (call.name == "webSearch") commands += "search the web"
                 if (call.name == "ask") commands += (args[0].const as? Str)?.v?.let { "ask the agent: $it" } ?: "ask the agent something built from widget values"
                 if (call.name in setOf("run", "terminal", "app")) {
                     listCommand(call.args[0], args[0], scope, "${call.name}(…)")
@@ -2086,7 +2088,7 @@ class Compiler private constructor(
             "android.airpods" -> "airpods"
             "android.speech" -> "speech"
             "android.clipboard" -> "clipboard"
-            "android.apps", "android.recent", "android.drawer", "android.strip" -> "apps"
+            "android.apps", "android.recent", "android.drawer", "android.strip", "android.search" -> "apps"
             else -> null
         }
 

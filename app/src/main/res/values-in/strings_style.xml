@@ -221,4 +221,16 @@
     <string name="style_sync_failed">android menolak mengatur wallpaper.</string>
     <string name="style_landscape">lanskap</string>
     <string name="style_landscape_columns">kolom lanskap</string>
+    <string name="style_search_web_engine">mesin pencari web</string>
+    <string name="style_search_web_engine_hint">URL dengan {q}, kosongkan untuk mematikan</string>
+    <string name="search_source_windows">jendela</string>
+    <string name="search_source_settings">setelan</string>
+    <string name="search_source_calculator">kalkulator</string>
+    <string name="search_source_contacts">kontak</string>
+    <string name="search_source_files">berkas</string>
+    <string name="search_source_packages">paket</string>
+    <string name="search_source_web">web &amp; URL</string>
+    <string name="style_search_section">cari</string>
+    <string name="style_search_sources">sumber pencarian</string>
+    <string name="style_search_sources_note">kontak dan berkas tampil di beranda; mengaktifkan kontak meminta izin</string>
 </resources>

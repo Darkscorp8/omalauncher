@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.net.toUri
 import dev.omalauncher.apps.AppLabels
+import dev.omalauncher.system.ContactPerson
+import dev.omalauncher.system.Contacts
 import dev.omalauncher.system.changeObserver
 import dev.omalauncher.system.declares
 import dev.omalauncher.system.hasPermission
@@ -290,9 +292,9 @@ class PhoneCalls(
         }.conflate()
 
     private fun value(g: Grants): Value {
-        val people = if (g.contacts) runCatching { people() }.getOrDefault(emptyList()) else emptyList()
-        val byNumber = HashMap<String, Person>()
-        val byName = HashMap<String, Person>()
+        val people = if (g.contacts) runCatching { Contacts.readPeople(context) }.getOrDefault(emptyList()) else emptyList()
+        val byNumber = HashMap<String, ContactPerson>()
+        val byName = HashMap<String, ContactPerson>()
         for (p in people) for (n in p.numbers) byNumber.putIfAbsent(numberKey(n), p)
         for ((name, same) in people.groupBy { it.name.lowercase() }) same.singleOrNull()?.let { byName[name] = it }
         val dialer = runCatching { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull().orEmpty()
@@ -329,7 +331,7 @@ class PhoneCalls(
                 "canCall" to bool(g.calling),
                 "voip" to bool(recording && media.granted),
                 "calls" to Lst(calls),
-                "contacts" to Lst(people.map { it.value }),
+                "contacts" to Lst(people.map { it.toValue() }),
             ),
         )
     }
@@ -337,8 +339,8 @@ class PhoneCalls(
     private fun keptPhoneCall(
         c: VoipCall,
         dialer: String,
-        byNumber: Map<String, Person>,
-        byName: Map<String, Person>,
+        byNumber: Map<String, ContactPerson>,
+        byName: Map<String, ContactPerson>,
     ): Value {
         val known = c.number.takeIf { it.isNotBlank() }?.let { byNumber[numberKey(it)] } ?: c.name.takeIf { it.isNotBlank() }?.let { byName[it.lowercase()] }
         val number = c.number.ifBlank { known?.numbers?.singleOrNull().orEmpty() }
@@ -351,7 +353,7 @@ class PhoneCalls(
 
     private fun logged(
         dialer: String,
-        byNumber: Map<String, Person>,
+        byNumber: Map<String, ContactPerson>,
     ): List<Pair<Long, Value>> {
         val out = ArrayList<Pair<Long, Value>>()
         val uri = CallLog.Calls.CONTENT_URI.buildUpon().appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, MAX_CALLS.toString()).build()
@@ -406,39 +408,14 @@ class PhoneCalls(
             ),
         )
 
-    private class Person(
-        val id: Long,
-        val name: String,
-        val numbers: List<String>,
-        val starred: Boolean,
-    ) {
-        val value: Value
-            get() = Obj(mapOf("contact" to Str(id.toString()), "name" to Str(name), "numbers" to Lst(numbers.map(::Str)), "dial" to Lst(numbers.map { Str(dialable(it)) }), "starred" to bool(starred)))
-    }
-
-    private fun people(): List<Person> {
-        val byId = LinkedHashMap<Long, Triple<String, Boolean, LinkedHashMap<String, String>>>()
-        val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.STARRED)
-        context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, projection, null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC")?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val number = cursor.getString(2)?.trim()?.takeIf { n -> n.any(Char::isDigit) } ?: continue
-                val (_, _, numbers) = byId.getOrPut(cursor.getLong(0)) { Triple(cursor.getString(1).orEmpty(), cursor.getInt(3) != 0, LinkedHashMap()) }
-                numbers.putIfAbsent(numberKey(number), number)
-            }
-        }
-        return byId.map { (id, t) -> Person(id, t.first, t.third.values.toList(), t.second) }
-            .filter { it.name.isNotBlank() }
-            .groupBy { it.name.lowercase() to it.numbers.map(::numberKey).toSet() }
-            .map { (_, same) -> same.firstOrNull { it.starred } ?: same.first() }
-            .sortedBy { !it.name.first().isLetter() }
-            .take(MAX_CONTACTS)
-    }
+    private fun ContactPerson.toValue(): Value =
+        Obj(mapOf("contact" to Str(id.toString()), "name" to Str(name), "numbers" to Lst(numbers.map(::Str)), "dial" to Lst(numbers.map { Str(dialable(it)) }), "starred" to bool(starred)))
 
     companion object {
         fun callLogReadable(context: Context): Boolean = context.declares(Manifest.permission.READ_CALL_LOG) && context.hasPermission(Manifest.permission.READ_CALL_LOG)
 
         const val MAX_CALLS = 500
-        const val MAX_CONTACTS = 5000
+        const val MAX_CONTACTS = Contacts.MAX_CONTACTS
 
         const val UNDO_MS = 5_000L
         const val WHATSAPP = "com.whatsapp"
@@ -454,7 +431,7 @@ class PhoneCalls(
                 CallLog.Calls.ANSWERED_EXTERNALLY_TYPE to "in",
             )
 
-        fun numberKey(number: String): String = number.filter(Char::isDigit).takeLast(8)
+        fun numberKey(number: String): String = Contacts.numberKey(number)
 
         internal fun <T> whatsappMatch(
             number: String,
@@ -464,14 +441,6 @@ class PhoneCalls(
         ): T? =
             if (number.isNotBlank()) byDigits[numberKey(number)] else name.takeIf { it.isNotBlank() }?.let { byName[it.lowercase()]?.singleOrNull() }
 
-        fun dialable(number: String): String {
-            val t = number.trim()
-            val digits = t.filter { it.isDigit() || it == '*' || it == '#' }
-            return when {
-                t.startsWith("+") -> "+$digits"
-                digits.startsWith("00") && digits.length > 6 -> "+" + digits.drop(2)
-                else -> digits
-            }
-        }
+        fun dialable(number: String): String = Contacts.dialable(number)
     }
 }

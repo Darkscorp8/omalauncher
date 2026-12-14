@@ -1,0 +1,289 @@
+package dev.omalauncher.search
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.provider.DocumentsContract
+import androidx.core.net.toUri
+import dev.omalauncher.R
+import dev.omalauncher.linux.Pacman
+import dev.omalauncher.system.ContactPerson
+import dev.omalauncher.system.Contacts
+import dev.omalauncher.system.copyText
+import dev.omalauncher.system.hasPermission
+import dev.omalauncher.system.openUrl
+import dev.omalauncher.ui.WindowManager
+import dev.omalauncher.widgets.lang.Calc
+import dev.omalauncher.widgets.lang.isExactMatch
+import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.widgets.runtime.SystemPanels
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+class WindowSearchSource(
+    private val wm: WindowManager,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_windows
+
+    override suspend fun query(text: String): List<SearchHit> {
+        val windows = wm.appWindows.toList()
+        return windows
+            .mapNotNull { w ->
+                val handle = wm.handleOf(w) ?: return@mapNotNull null
+                val title = w.title.ifBlank { w.appId }
+                val score = maxOf(matchScore(title, text), matchScore(w.appId, text))
+                if (score <= 0) return@mapNotNull null
+                SearchHit(
+                    id = "$ID:$handle",
+                    sourceId = id,
+                    title = title,
+                    subtitle = if (w.title.isNotBlank() && w.appId.isNotBlank() && w.title != w.appId) w.appId else "",
+                    score = score,
+                    exact = isExactMatch(score),
+                    onOpen = { wm.openAppWindow(handle) },
+                )
+            }.sortedByDescending { it.score }
+            .take(MAX_HITS)
+    }
+
+    companion object {
+        const val ID = "windows"
+        private const val MAX_HITS = 8
+    }
+}
+
+class SettingsSearchSource(
+    private val panels: SystemPanels,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_settings
+
+    override suspend fun query(text: String): List<SearchHit> =
+        SystemPanels.PAGES.keys
+            .mapNotNull { page ->
+                val score = matchScore(page, text)
+                if (score <= 0) return@mapNotNull null
+                SearchHit(
+                    id = "$ID:$page",
+                    sourceId = id,
+                    title = page,
+                    score = score,
+                    exact = isExactMatch(score),
+                    onOpen = { panels.open(page) },
+                )
+            }.sortedByDescending { it.score }
+            .take(MAX_HITS)
+
+    companion object {
+        const val ID = "settings"
+        private const val MAX_HITS = 6
+    }
+}
+
+class CalculatorSearchSource(
+    private val context: Context,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_calculator
+
+    override suspend fun query(text: String): List<SearchHit> {
+        val result = Calc.evaluate(text) ?: return emptyList()
+        return listOf(
+            SearchHit(
+                id = "$ID:result",
+                sourceId = id,
+                title = result.text,
+                subtitle = text.trim(),
+                score = 600,
+                exact = true,
+                onOpen = { context.copyText("calc", result.text) },
+            ),
+        )
+    }
+
+    companion object {
+        const val ID = "calculator"
+    }
+}
+
+class ContactsSearchSource(
+    private val context: Context,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_contacts
+    override val scope = SearchScope.CONTACTS
+
+    private val mutex = Mutex()
+
+    @Volatile
+    private var cached: List<ContactPerson> = emptyList()
+
+    @Volatile
+    private var loadedAtMs = 0L
+
+    override fun available(): Boolean = context.hasPermission(Manifest.permission.READ_CONTACTS)
+
+    override suspend fun query(text: String): List<SearchHit> {
+        if (!available()) return emptyList()
+        val people = people()
+        return people
+            .mapNotNull { p ->
+                val score = matchScore(p.name, text)
+                val primary = p.numbers.firstOrNull() ?: return@mapNotNull null
+                if (score <= 0) return@mapNotNull null
+                SearchHit(
+                    id = "$ID:${p.id}",
+                    sourceId = id,
+                    title = p.name,
+                    subtitle = primary,
+                    score = score,
+                    exact = false,
+                    scope = SearchScope.CONTACTS,
+                    onOpen = {
+                        val dial = Contacts.dialable(primary)
+                        if (dial.isNotEmpty()) {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_DIAL, "tel:$dial".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }
+                    },
+                )
+            }.sortedByDescending { it.score }
+            .take(MAX_HITS)
+    }
+
+    private suspend fun people(): List<ContactPerson> {
+        val now = System.currentTimeMillis()
+        if (now - loadedAtMs < CACHE_TTL_MS && cached.isNotEmpty()) return cached
+        return mutex.withLock {
+            val freshNow = System.currentTimeMillis()
+            if (freshNow - loadedAtMs < CACHE_TTL_MS && cached.isNotEmpty()) return@withLock cached
+            val list = withContext(Dispatchers.IO) { runCatching { Contacts.readPeople(context) }.getOrDefault(emptyList()) }
+            cached = list
+            loadedAtMs = System.currentTimeMillis()
+            list
+        }
+    }
+
+    companion object {
+        const val ID = "contacts"
+        private const val CACHE_TTL_MS = 60_000L
+        private const val MAX_HITS = 8
+    }
+}
+
+class FilesSearchSource(
+    private val context: Context,
+    private val index: FileSearchIndex,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_files
+    override val scope = SearchScope.FILES
+
+    override suspend fun query(text: String): List<SearchHit> =
+        index.search(text, MAX_HITS).map { entry ->
+            SearchHit(
+                id = "$ID:${entry.docId}",
+                sourceId = id,
+                title = entry.name,
+                subtitle = entry.path,
+                score = matchScore(entry.name, text),
+                exact = false,
+                scope = SearchScope.FILES,
+                onOpen = {
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(entry.tree.toUri(), entry.docId)
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, uri).addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+
+    companion object {
+        const val ID = "files"
+        private const val MAX_HITS = 8
+    }
+}
+
+class PackagesSearchSource(
+    private val pacman: Pacman,
+    private val linuxInstalled: () -> Boolean,
+    private val onInstall: (String) -> Unit,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_packages
+
+    override fun available(): Boolean = linuxInstalled()
+
+    override suspend fun query(text: String): List<SearchHit> {
+        if (!available() || text.trim().length < 2) return emptyList()
+        return runCatching { pacman.search(text) }
+            .getOrDefault(emptyList())
+            .take(MAX_HITS)
+            .map { pkg ->
+                SearchHit(
+                    id = "$ID:${pkg.repo}/${pkg.name}",
+                    sourceId = id,
+                    title = pkg.name,
+                    subtitle = pkg.description.ifBlank { pkg.repo.orEmpty() },
+                    score = matchScore(pkg.name, text),
+                    exact = false,
+                    onOpen = { onInstall(pkg.name) },
+                )
+            }
+    }
+
+    companion object {
+        const val ID = "packages"
+        private const val MAX_HITS = 8
+    }
+}
+
+class WebSearchSource(
+    private val context: Context,
+    private val webTemplate: () -> String,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_web
+
+    override suspend fun query(text: String): List<SearchHit> {
+        val out = ArrayList<SearchHit>(2)
+        SearchUrls.detectUrl(text)?.let { url ->
+            out += SearchHit(
+                id = "$ID:url",
+                sourceId = id,
+                title = url,
+                subtitle = text.trim(),
+                score = 600,
+                exact = true,
+                onOpen = { context.openUrl(url) },
+            )
+        }
+        val template = webTemplate()
+        if (SearchUrls.buildWebSearchUrl(template, text) != null) {
+            out += SearchHit(
+                id = "$ID:query",
+                sourceId = id,
+                title = text.trim(),
+                subtitle = template,
+                score = 100,
+                exact = false,
+                onOpen = { SearchUrls.openWebSearch(context, template, text) },
+            )
+        }
+        return out
+    }
+
+    companion object {
+        const val ID = "web"
+    }
+}

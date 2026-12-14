@@ -225,4 +225,16 @@
     <string name="style_sync_failed">android a refusé de changer le fond d’écran.</string>
     <string name="style_landscape">paysage</string>
     <string name="style_landscape_columns">colonnes en paysage</string>
+    <string name="style_search_web_engine">moteur de recherche web</string>
+    <string name="style_search_web_engine_hint">URL avec {q}, vide pour désactiver</string>
+    <string name="search_source_windows">fenêtres</string>
+    <string name="search_source_settings">paramètres</string>
+    <string name="search_source_calculator">calculatrice</string>
+    <string name="search_source_contacts">contacts</string>
+    <string name="search_source_files">fichiers</string>
+    <string name="search_source_packages">paquets</string>
+    <string name="search_source_web">web et URL</string>
+    <string name="style_search_section">recherche</string>
+    <string name="style_search_sources">sources de recherche</string>
+    <string name="style_search_sources_note">contacts et fichiers s\'affichent à l\'accueil ; activer contacts demande la permission</string>
 </resources>

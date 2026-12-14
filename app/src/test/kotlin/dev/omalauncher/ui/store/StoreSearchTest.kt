@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.store
 
+import dev.omalauncher.widgets.lang.matchScore
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,5 +14,12 @@ class StoreSearchTest {
 
     @Test fun ignoresCase() = assertTrue(searchMatches("now playing", "Now-Playing"))
 
-    @Test fun stillNeedsTheWordsInOrder() = assertFalse(searchMatches("playing now", "now-playing"))
+    @Test fun unrelatedQueryDoesNotMatch() = assertFalse(searchMatches("calendar", "now-playing"))
+
+    @Test fun exactOutranksPrefixAndSubstring() {
+        val exact = matchScore("clock", "clock")
+        val prefix = matchScore("clock-widget", "clock")
+        val sub = matchScore("world-clock", "clock")
+        assertTrue(exact > prefix && prefix > sub)
+    }
 }

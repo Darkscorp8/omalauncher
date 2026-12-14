@@ -268,4 +268,16 @@
     <string name="style_sync_failed">رفض أندرويد ضبط الخلفية.</string>
     <string name="style_landscape">أفقي</string>
     <string name="style_landscape_columns">أعمدة الوضع الأفقي</string>
+    <string name="style_search_web_engine">محرك بحث الويب</string>
+    <string name="style_search_web_engine_hint">رابط يحتوي على {q}، اتركه فارغاً للتعطيل</string>
+    <string name="search_source_windows">النوافذ</string>
+    <string name="search_source_settings">الإعدادات</string>
+    <string name="search_source_calculator">الحاسبة</string>
+    <string name="search_source_contacts">جهات الاتصال</string>
+    <string name="search_source_files">الملفات</string>
+    <string name="search_source_packages">الحزم</string>
+    <string name="search_source_web">الويب والروابط</string>
+    <string name="style_search_section">البحث</string>
+    <string name="style_search_sources">مصادر البحث</string>
+    <string name="style_search_sources_note">تظهر جهات الاتصال والملفات على الشاشة الرئيسية؛ تفعيل جهات الاتصال يطلب الإذن</string>
 </resources>

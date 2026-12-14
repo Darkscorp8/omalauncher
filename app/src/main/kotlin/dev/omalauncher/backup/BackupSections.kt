@@ -101,6 +101,7 @@ object BackupSections {
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
             Section("config-transaction", Kind.TRANSIENT, Area.WIDGETS, "config-transaction"),
             Section("ui-state", Kind.TRANSIENT, Area.HOME, dev.omalauncher.ui.UiSnapshotStore.FILE_NAME),
+            Section("search-files-index", Kind.REBUILDABLE, Area.SETTINGS, dev.omalauncher.search.FileSearchIndex.FILE_NAME),
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }

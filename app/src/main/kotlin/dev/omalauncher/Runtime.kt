@@ -87,6 +87,7 @@ import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
@@ -117,6 +118,15 @@ import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
 import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.recovery.Recovery
+import dev.omalauncher.search.CalculatorSearchSource
+import dev.omalauncher.search.ContactsSearchSource
+import dev.omalauncher.search.FileSearchIndex
+import dev.omalauncher.search.FilesSearchSource
+import dev.omalauncher.search.PackagesSearchSource
+import dev.omalauncher.search.SearchEngine
+import dev.omalauncher.search.SettingsSearchSource
+import dev.omalauncher.search.WebSearchSource
+import dev.omalauncher.search.WindowSearchSource
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
@@ -173,6 +183,25 @@ class Runtime(
     val calendar = PhoneCalendar(context)
 
     val phoneFolders = PhoneFolders(context)
+
+    val fileSearchIndex = FileSearchIndex(File(context.filesDir, FileSearchIndex.FILE_NAME), phoneFolders)
+
+    val searchEngine by lazy {
+        SearchEngine(
+            context,
+            listOf(
+                CalculatorSearchSource(context),
+                WindowSearchSource(wm),
+                SettingsSearchSource(SystemPanels(context)),
+                ContactsSearchSource(context),
+                FilesSearchSource(context, fileSearchIndex),
+                PackagesSearchSource(pacman, { linux }) { pkg ->
+                    terminal("sudo pacman -S $pkg", pkg)
+                },
+                WebSearchSource(context) { style.style[Style.SEARCH_WEB_ENGINE] },
+            ),
+        )
+    }
 
     val transfer = Transfer(TransferJournal(File(context.filesDir, "transfers")))
 

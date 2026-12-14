@@ -221,4 +221,16 @@
     <string name="style_sync_failed">Android が壁紙の設定を拒否しました。</string>
     <string name="style_landscape">横向き</string>
     <string name="style_landscape_columns">横向きの列数</string>
+    <string name="style_search_web_engine">ウェブ検索エンジン</string>
+    <string name="style_search_web_engine_hint">{q} を含むURL、空で無効</string>
+    <string name="search_source_windows">ウィンドウ</string>
+    <string name="search_source_settings">設定</string>
+    <string name="search_source_calculator">電卓</string>
+    <string name="search_source_contacts">連絡先</string>
+    <string name="search_source_files">ファイル</string>
+    <string name="search_source_packages">パッケージ</string>
+    <string name="search_source_web">ウェブとURL</string>
+    <string name="style_search_section">検索</string>
+    <string name="style_search_sources">検索対象</string>
+    <string name="style_search_sources_note">連絡先とファイルはホームに表示されます。連絡先を有効にすると権限を求めます</string>
 </resources>

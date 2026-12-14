@@ -221,4 +221,16 @@
     <string name="style_sync_failed">Android 拒绝设置壁纸。</string>
     <string name="style_landscape">横屏</string>
     <string name="style_landscape_columns">横屏列数</string>
+    <string name="style_search_web_engine">网页搜索引擎</string>
+    <string name="style_search_web_engine_hint">含 {q} 的网址，留空关闭</string>
+    <string name="search_source_windows">窗口</string>
+    <string name="search_source_settings">设置</string>
+    <string name="search_source_calculator">计算器</string>
+    <string name="search_source_contacts">联系人</string>
+    <string name="search_source_files">文件</string>
+    <string name="search_source_packages">软件包</string>
+    <string name="search_source_web">网页与网址</string>
+    <string name="style_search_section">搜索</string>
+    <string name="style_search_sources">搜索来源</string>
+    <string name="style_search_sources_note">联系人和文件会显示在主屏幕上；开启联系人会请求权限</string>
 </resources>

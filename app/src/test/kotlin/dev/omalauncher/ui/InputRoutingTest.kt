@@ -244,4 +244,34 @@ class InputRoutingTest {
         assertEquals(listOf(2, 3, 4, 5), entries.map { it.deviceId })
         assertTrue(entries.all { it.reason == "ui_pass_through" })
     }
+
+    @Test
+    fun altSpaceTriggersAltShortcut() {
+        val focus = FocusRegistry()
+        val router = InputRouter(focus)
+        focus.claimWindowFocus("home", displayId = 0, kind = SurfaceKind.HOME)
+
+        var toggled = false
+        val altSpace =
+            KeyRouteRequest(
+                scopeId = "home",
+                displayId = 0,
+                deviceId = 1,
+                keyCode = KeyEvent.KEYCODE_SPACE,
+                action = KeyEvent.ACTION_DOWN,
+                isAltPressed = true,
+            )
+        assertEquals(
+            RoutingDecision.HANDLED,
+            router.routeKey(altSpace, onAltShortcut = { code ->
+                if (code == KeyEvent.KEYCODE_SPACE) {
+                    toggled = true
+                    true
+                } else {
+                    false
+                }
+            }),
+        )
+        assertTrue(toggled)
+    }
 }

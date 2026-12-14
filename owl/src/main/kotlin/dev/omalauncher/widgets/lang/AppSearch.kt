@@ -101,6 +101,14 @@ fun isStrongMatch(
     query: String,
 ) = score >= INITIALS && '\n' !in query && words(query).size <= 2
 
+fun isExactMatch(score: Int): Boolean = score >= EXACT
+
+fun nonAppTakesEnter(
+    topAppScore: Int,
+    query: String,
+    hitExact: Boolean,
+): Boolean = !isStrongMatch(topAppScore, query) && hitExact
+
 fun <T> rankMatches(
     items: List<T>,
     query: String,

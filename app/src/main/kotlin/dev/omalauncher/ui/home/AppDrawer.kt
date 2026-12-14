@@ -372,41 +372,6 @@ internal fun rememberDrawerPull(
 }
 
 @Composable
-internal fun SearchField(
-    query: String,
-    onChange: (String) -> Unit,
-    onGo: () -> Unit,
-    placeholder: String,
-) {
-    val style = Mono.copy(fontSize = TextSize.Item)
-    BasicTextField(
-        value = query,
-        onValueChange = onChange,
-        singleLine = true,
-        textStyle = style,
-        cursorBrush = SolidColor(Palette.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { onGo() }),
-        modifier =
-            Modifier
-                .leavesUpDown()
-                .fillMaxWidth()
-                .clip(LauncherStyle.shape(24.dp))
-                .background(Palette.surface)
-                .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        decorationBox = { inner ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).padding(end = 10.dp)) {
-                    if (query.isEmpty()) BasicText(placeholder, style = style.copy(color = Palette.muted))
-                    inner()
-                }
-                if (query.isNotEmpty()) ClearTextButton { onChange("") }
-            }
-        },
-    )
-}
-
-@Composable
 internal fun SettingsButton(
     runtime: Runtime,
     onClick: () -> Unit,

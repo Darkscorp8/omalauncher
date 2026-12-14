@@ -299,6 +299,14 @@ class MainActivity : ComponentActivity() {
                 request = KeyRouteRequest.from(decor, displayId, event, imeComposing = imeVisible && runtime.terminals.active == null && runtime.terminals.field != null),
                 isGuestActive = { runtime.terminals.active != null },
                 onShortcut = ::shortcut,
+                onAltShortcut = { code ->
+                    if (code == KeyEvent.KEYCODE_SPACE) {
+                        state.toggle()
+                        true
+                    } else {
+                        false
+                    }
+                },
                 onGuestKey = { req -> req.event?.let(runtime.keyboard::handle) == true },
                 onFocusRecovery = {
                     val homeEligible = !runtime.terminals.typing && runtime.widgets.openScreen == null && runtime.widgets.quickView == null

@@ -264,4 +264,16 @@
     <string name="style_sync_failed">android odmówił ustawienia tapety.</string>
     <string name="style_landscape">poziomo</string>
     <string name="style_landscape_columns">kolumny poziomo</string>
+    <string name="style_search_web_engine">wyszukiwarka internetowa</string>
+    <string name="style_search_web_engine_hint">URL z {q}, puste wyłącza</string>
+    <string name="search_source_windows">okna</string>
+    <string name="search_source_settings">ustawienia</string>
+    <string name="search_source_calculator">kalkulator</string>
+    <string name="search_source_contacts">kontakty</string>
+    <string name="search_source_files">pliki</string>
+    <string name="search_source_packages">pakiety</string>
+    <string name="search_source_web">sieć i URL</string>
+    <string name="style_search_section">szukaj</string>
+    <string name="style_search_sources">źródła wyszukiwania</string>
+    <string name="style_search_sources_note">kontakty i pliki pojawiają się na ekranie głównym; włączenie kontaktów pyta o uprawnienia</string>
 </resources>

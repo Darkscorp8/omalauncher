@@ -225,4 +225,16 @@
     <string name="style_sync_failed">o android recusou definir o papel de parede.</string>
     <string name="style_landscape">paisagem</string>
     <string name="style_landscape_columns">colunas em paisagem</string>
+    <string name="style_search_web_engine">mecanismo de busca web</string>
+    <string name="style_search_web_engine_hint">URL com {q}, vazio desativa</string>
+    <string name="search_source_windows">janelas</string>
+    <string name="search_source_settings">configurações</string>
+    <string name="search_source_calculator">calculadora</string>
+    <string name="search_source_contacts">contatos</string>
+    <string name="search_source_files">arquivos</string>
+    <string name="search_source_packages">pacotes</string>
+    <string name="search_source_web">web e URL</string>
+    <string name="style_search_section">pesquisa</string>
+    <string name="style_search_sources">fontes de pesquisa</string>
+    <string name="style_search_sources_note">contatos e arquivos aparecem na tela inicial; ativar contatos pede permissão</string>
 </resources>

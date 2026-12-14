@@ -188,6 +188,12 @@ interface Services {
 
     fun speechUpdates(owner: Any): Flow<Value>? = null
 
+    fun searchUpdates(
+        query: () -> String,
+        allowContacts: () -> Boolean = { false },
+        allowFiles: () -> Boolean = { false },
+    ): Flow<Value>? = null
+
     fun speech(
         owner: Any,
         word: String,
@@ -1069,6 +1075,7 @@ class WidgetInstance internal constructor(
                             val pushed =
                                 when {
                                     g.kind == "android.speech" -> inst.services.speechUpdates(inst.owner.id)
+                                    g.kind == "android.search" -> inst.services.searchUpdates({ inst.query() })
                                     g.kind.startsWith("android.") ->
                                         inst.services.androidUpdates(
                                             g.kind.removePrefix("android."),

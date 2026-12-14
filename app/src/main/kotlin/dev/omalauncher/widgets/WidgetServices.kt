@@ -12,6 +12,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.app.ActivityManager
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -68,11 +70,15 @@ import dev.omalauncher.widgets.runtime.SharedServices
 import dev.omalauncher.widgets.runtime.SharedSourceRegistry
 import dev.omalauncher.widgets.runtime.SharedSourceStats
 import dev.omalauncher.widgets.runtime.SourceSharingPolicy
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import dev.omalauncher.net.WebSocket
 import dev.omalauncher.net.LocalNetwork
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.net.pin
+import dev.omalauncher.search.SearchScope
+import dev.omalauncher.search.SearchSnapshot
+import dev.omalauncher.search.SearchUrls
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.lang.Builtins
@@ -335,6 +341,85 @@ class WidgetServices(
     override fun notificationControl(args: List<Value>): Value = notifications.controlWithOutcome(args)
 
     override fun speechUpdates(owner: Any) = runtime.dictation.updates(owner)
+
+    override fun searchUpdates(
+        query: () -> String,
+        allowContacts: () -> Boolean,
+        allowFiles: () -> Boolean,
+    ): Flow<Value> =
+        snapshotFlow {
+            Triple(
+                query().trim(),
+                LauncherStyle.searchSources,
+                LauncherStyle.searchWebEngine,
+            )
+        }.distinctUntilChanged()
+            .flatMapLatest { (q, sources, webEngine) ->
+                flow {
+                    val gen = runtime.searchEngine.nextGeneration()
+                    if (q.isEmpty()) {
+                        emit(searchValue(runtime.searchEngine.search("", emptySet(), gen), webEngine, allowContacts(), allowFiles()))
+                    } else {
+                        val snap = runtime.searchEngine.search(q, sources.toSet(), gen)
+                        emit(searchValue(snap, webEngine, allowContacts(), allowFiles()))
+                    }
+                }
+            }.flowOn(Dispatchers.Default)
+
+    private fun searchValue(
+        snap: SearchSnapshot,
+        webEngine: String,
+        allowContacts: Boolean,
+        allowFiles: Boolean,
+    ): Value {
+        val visibleSections =
+            snap.sections.mapNotNull { sec ->
+                val filtered =
+                    sec.hits.filter { hit ->
+                        when (hit.scope) {
+                            SearchScope.PUBLIC -> true
+                            SearchScope.CONTACTS -> allowContacts
+                            SearchScope.FILES -> allowFiles
+                        }
+                    }
+                if (filtered.isEmpty()) null else sec.copy(hits = filtered)
+            }
+        return Obj(
+            mapOf(
+                "query" to Str(snap.query),
+                "sections" to Lst(
+                    visibleSections.map { sec ->
+                        Obj(
+                            mapOf(
+                                "id" to Str(sec.id),
+                                "title" to Str(sec.label),
+                                "hits" to Lst(
+                                    sec.hits.map { hit ->
+                                        Obj(
+                                            mapOf(
+                                                "id" to Str(hit.id),
+                                                "source" to Str(hit.sourceId),
+                                                "title" to Str(hit.title),
+                                                "subtitle" to Str(hit.subtitle),
+                                                "score" to Num(hit.score.toDouble()),
+                                                "exact" to bool(hit.exact),
+                                            ),
+                                        )
+                                    },
+                                ),
+                            ),
+                        )
+                    },
+                ),
+                "web" to
+                    if (snap.query.isNotEmpty() && SearchUrls.buildWebSearchUrl(webEngine, snap.query) != null) {
+                        Obj(mapOf("query" to Str(snap.query), "enabled" to bool(true)))
+                    } else {
+                        Null
+                    },
+            ),
+        )
+    }
 
     override fun speech(
         owner: Any,
@@ -746,7 +831,8 @@ class WidgetServices(
                         else -> HapticFeedbackConstants.VIRTUAL_KEY
                     },
                 )
-            "open" -> openApp(arg)
+            "open" -> if (!runtime.searchEngine.open(arg)) openApp(arg)
+            "webSearch" -> openWebSearchAction(arg, args.getOrNull(1).textOrNull())
             "ask" -> ask(arg, args.getOrNull(1).textOrNull())
             "appAction" -> args.getOrNull(1).textOrNull()?.let { appAction(arg, it) }
             "workApps" -> workApps(arg)
@@ -1072,6 +1158,23 @@ class WidgetServices(
             return
         }
         context.packageManager.getLaunchIntentForPackage(arg)?.let { context.startActivity(it.addFlags(launchFlags(LauncherStyle.appAnimation)), apps.openAnimation.options(LauncherStyle.appAnimation)) }
+    }
+
+    private fun openWebSearchAction(
+        query: String,
+        browserPkg: String?,
+    ) {
+        val q = query.trim()
+        if (q.isEmpty()) return
+        val template = LauncherStyle.searchWebEngine
+        if (SearchUrls.openWebSearch(context, template, q, browserPkg)) return
+        val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, q).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        browserPkg?.trim()?.takeIf { it.isNotEmpty() }?.let { intent.setPackage(it) }
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, context.getString(R.string.widgets_no_app_opens, q), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openApp(key: String) {

@@ -227,4 +227,16 @@
     <string name="style_sync_failed">android відмовився встановлювати шпалери.</string>
     <string name="style_landscape">альбомна</string>
     <string name="style_landscape_columns">стовпці в альбомній</string>
+    <string name="style_search_web_engine">пошукова система</string>
+    <string name="style_search_web_engine_hint">URL з {q}, порожньо — вимк</string>
+    <string name="search_source_windows">вікна</string>
+    <string name="search_source_settings">налаштування</string>
+    <string name="search_source_calculator">калькулятор</string>
+    <string name="search_source_contacts">контакти</string>
+    <string name="search_source_files">файли</string>
+    <string name="search_source_packages">пакети</string>
+    <string name="search_source_web">веб і URL</string>
+    <string name="style_search_section">пошук</string>
+    <string name="style_search_sources">джерела пошуку</string>
+    <string name="style_search_sources_note">контакти й файли з\'являються на головному екрані; увімкнення контактів просить дозвіл</string>
 </resources>

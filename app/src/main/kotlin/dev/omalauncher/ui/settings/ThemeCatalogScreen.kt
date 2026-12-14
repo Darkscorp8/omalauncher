@@ -72,7 +72,8 @@ import dev.omalauncher.ui.decodeForScreen
 import dev.omalauncher.ui.decodeSampled
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.hexColor
-import dev.omalauncher.ui.home.SearchField
+import dev.omalauncher.ui.SearchField
+import dev.omalauncher.widgets.lang.matchScore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -124,9 +125,14 @@ fun ThemeCatalogScreen(
             )
             return@OverlayPanel
         }
-        val q = query.trim().lowercase()
-        val matched = catalog.entries.filter { q.isEmpty() || q in it.title.lowercase() || q in it.repo.label.lowercase() }
-        val shown = sortThemes(matched, sort)
+        val q = query.trim()
+        val matched = catalog.entries.filter { q.isEmpty() || matchScore(it.title, q) > 0 || matchScore(it.repo.label, q) > 0 }
+        val shown =
+            if (q.isEmpty()) {
+                sortThemes(matched, sort)
+            } else {
+                sortThemes(matched, sort).sortedByDescending { maxOf(matchScore(it.title, q), matchScore(it.repo.label, q)) }
+            }
         SearchField(query, { query = it }, onGo = { keyboard?.hide() }, placeholder = pluralStringResource(R.plurals.store_theme_search, catalog.entries.size, catalog.entries.size))
         Spacer(Modifier.height(8.dp))
         LazyVerticalGrid(

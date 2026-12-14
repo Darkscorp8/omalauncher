@@ -1277,6 +1277,21 @@ class LangTest {
         assertTrue(compileError(done.replace("owl: 31", "owl: 30")).contains("owl 31"))
     }
 
+    @Test fun calcEvaluatesMathAndUnitsAndNeedsOwl31() {
+        val owl = "meta { owl: 31 }"
+        assertEquals("14", text("calc(\"2 + 3 * 4\").text", owl))
+        assertEquals("2048 MiB", text("calc(\"2 GiB in MiB\").text", owl))
+        assertEquals("null", text("calc(\"hello\")", owl))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n let r = calc(\"1+1\")\n Text { text: 1 } }").contains("owl 31"))
+    }
+
+    @Test fun searchSourceAndWebSearchNeedOwl31() {
+        val src = "panel \"p\" {\n meta { owl: 31 }\n source s = android.search\n Text { text: s.query; onTap: webSearch(\"hi\") } }"
+        Compiler.compile(src)
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("owl 31"))
+        Compiler.compile("widget {\n meta { owl: 31 }\n Text { text: 1; onTap: webSearch(\"hi\", \"com.example.browser\") } }")
+    }
+
     @Test fun chunkMakesRows() {
         val owl = "meta { owl: 11 }"
         assertEquals("[[1, 2], [3, 4], [5]]", text("chunk([1, 2, 3, 4, 5], 2)", owl))
