@@ -3,16 +3,20 @@ package dev.omalauncher.widgets.lang
 class CompileError(
     message: String,
     val pos: Int,
+    val file: String? = null,
+    val sourceText: String? = null,
+    val chain: List<String> = emptyList(),
 ) : RuntimeException(message)
 
 class Source(
     val text: String,
 ) {
     fun lineCol(pos: Int): Pair<Int, Int> {
+        val src = text
         var line = 1
         var col = 1
-        for (i in 0 until pos.coerceAtMost(text.length)) {
-            if (text[i] == '\n') {
+        for (i in 0 until pos.coerceAtMost(src.length)) {
+            if (src[i] == '\n') {
                 line++
                 col = 1
             } else {
@@ -23,23 +27,27 @@ class Source(
     }
 
     fun format(e: CompileError): String {
-        val (line, col) = lineCol(e.pos)
-        val from = e.pos.coerceIn(0, text.length) - (col - 1)
-        var to = text.indexOf('\n', from).let { if (it < 0) text.length else it }
-        while (to > from && text[to - 1].isWhitespace()) to--
+        val effective = e.sourceText ?: text
+        val srcObj = if (effective === text) this else Source(effective)
+        val (line, col) = srcObj.lineCol(e.pos)
+        val from = e.pos.coerceIn(0, effective.length) - (col - 1)
+        var to = effective.indexOf('\n', from).let { if (it < 0) effective.length else it }
+        while (to > from && effective[to - 1].isWhitespace()) to--
         val length = to - from
         val caret = (col - 1).coerceIn(0, length)
         val (src, mark) =
             if (length <= MAX_LINE) {
-                text.substring(from, to) to caret
+                effective.substring(from, to) to caret
             } else {
                 val start = (caret - MAX_LINE / 2).coerceIn(0, length - MAX_LINE)
                 val end = (start + MAX_LINE).coerceAtMost(length)
                 val head = if (start > 0) "…" else ""
                 val tail = if (end < length) "…" else ""
-                (head + text.substring(from + start, from + end) + tail) to (caret - start + head.length)
+                (head + effective.substring(from + start, from + end) + tail) to (caret - start + head.length)
             }
-        return "$line:$col: ${e.message}\n  $src\n  ${" ".repeat(mark.coerceIn(0, src.length))}^"
+        val prefix = e.file?.let { "$it:" } ?: ""
+        val via = if (e.chain.isNotEmpty()) "\n  imported from: ${e.chain.joinToString(" -> ")}" else ""
+        return "$prefix$line:$col: ${e.message}\n  $src\n  ${" ".repeat(mark.coerceIn(0, src.length))}^$via"
     }
 
     companion object {

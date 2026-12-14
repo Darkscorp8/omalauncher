@@ -2,7 +2,11 @@ package dev.omalauncher.widgets.market
 
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.ComponentExtractor
+import dev.omalauncher.widgets.lang.Decl
 import dev.omalauncher.widgets.lang.Lexer
+import dev.omalauncher.widgets.lang.ModuleResolver
+import dev.omalauncher.widgets.lang.Parser
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.T
@@ -58,6 +62,31 @@ object Share {
         } finally {
             d.end()
         }
+    }
+
+    class BundleResult(
+        val text: String,
+        val modules: List<String>,
+    )
+
+    fun bundle(
+        text: String,
+        resolver: ModuleResolver?,
+    ): BundleResult {
+        if (resolver == null) return BundleResult(text, emptyList())
+        var current = text
+        val modules = LinkedHashSet<String>()
+        while (true) {
+            val ast = Parser.parse(current)
+            val imp = ast.body.decls.filterIsInstance<Decl.Import>().firstOrNull() ?: break
+            val entry = imp.entries.first()
+            val plan = ComponentExtractor.planLocalCopy(current, entry.localName, resolver)
+            val next = plan.updatedWidgetSrc ?: throw CompileError(plan.errors.firstOrNull() ?: "can't bundle '${entry.localName}'", imp.pos)
+            modules += plan.moduleName
+            current = next
+        }
+        Compiler.compile(current)
+        return BundleResult(current, modules.toList())
     }
 
     fun prepare(text: String): String {

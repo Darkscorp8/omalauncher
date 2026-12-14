@@ -40,9 +40,13 @@ import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.ComponentExtractor
+import dev.omalauncher.widgets.lang.FileModuleResolver
 import dev.omalauncher.widgets.lang.Json
+import dev.omalauncher.widgets.lang.ModuleResolver
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
+import dev.omalauncher.widgets.lang.ResolvedModule
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.phoneLanguage
 import dev.omalauncher.widgets.market.Shared
@@ -103,6 +107,7 @@ class WidgetEngine(
     private val recovery: Recovery,
 ) {
     val dir = LauncherData.widgetsDir(context)
+    val componentsDir get() = File(dir, "components")
     private val errorDir get() = File(dir, ".errors")
 
     private val limits by lazy { BuildLimits.of(context) }
@@ -119,6 +124,8 @@ class WidgetEngine(
 
     private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val retrying = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    @Volatile
+    private var lastLibDigest = "none"
 
     private val identity = recovery.identity
     private val stateDir = identity.stateDir
@@ -798,6 +805,9 @@ class WidgetEngine(
     @Suppress("unused") // Held so it isn't collected, which would stop the events.
     private var observer: FileObserver? = null
 
+    @Suppress("unused")
+    private var componentsObserver: FileObserver? = null
+
     @Suppress("unused") // The same, for preview requests.
     private var checkObserver: FileObserver? = null
 
@@ -809,6 +819,7 @@ class WidgetEngine(
             withContext(Dispatchers.IO) {
                 transactions.recover().problems.forEach { Log.w("widgets", it) }
                 dir.mkdirs()
+                componentsDir.mkdirs()
                 checkDir.mkdirs()
                 // Requests from before this start have been given up on: owl-send waits a few seconds at most.
                 // The guest can write here: a link in the inbox's place must not take what it points to with it.
@@ -851,6 +862,15 @@ class WidgetEngine(
                 }.also { it.startWatching() }
             observer =
                 object : FileObserver(dir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
+                    override fun onEvent(
+                        event: Int,
+                        path: String?,
+                    ) {
+                        if (path != null && path.endsWith(".owl")) changes.trySend(true)
+                    }
+                }.also { it.startWatching() }
+            componentsObserver =
+                object : FileObserver(componentsDir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
                     override fun onEvent(
                         event: Int,
                         path: String?,
@@ -923,6 +943,39 @@ class WidgetEngine(
 
     private val unsized = HashSet<String>()
 
+    private fun moduleResolver(sources: SourceReads): ModuleResolver =
+        FileModuleResolver(componentsDir) { file -> sources.source(file).bytes }
+
+    private fun libDigest(sources: SourceReads): String {
+        if (!componentsDir.isDirectory) return "none"
+        val files =
+            componentsDir.walkTopDown()
+                .filter { it.isFile && it.name.endsWith(".owl") }
+                .sortedBy { it.relativeTo(componentsDir).invariantSeparatorsPath }
+                .toList()
+        if (files.isEmpty()) return "none"
+        val summary =
+            buildString {
+                for (f in files) {
+                    val rel = f.relativeTo(componentsDir).invariantSeparatorsPath
+                    val hash = sha256Hex(sources.source(f).bytes)
+                    append(rel).append(':').append(hash).append('\n')
+                }
+            }
+        return sha256Hex(summary.toByteArray())
+    }
+
+    private fun dependenciesUnchanged(
+        deps: Map<String, String>,
+        resolver: ModuleResolver,
+    ): Boolean {
+        for ((name, digest) in deps) {
+            val resolved = resolver.resolve(name) ?: return false
+            if (resolved.digest != digest) return false
+        }
+        return true
+    }
+
     private suspend fun reload(
         files: List<File>,
         sources: SourceReads,
@@ -936,10 +989,17 @@ class WidgetEngine(
         retrying.clear()
         val parsed =
             withContext(Dispatchers.IO) {
+                val resolver = moduleResolver(sources)
+                val currentLibDigest = libDigest(sources)
+                val libChanged = currentLibDigest != lastLibDigest
+                lastLibDigest = currentLibDigest
                 files.map { f ->
                     async {
                         val id = identity.resolve(f.name)
-                        old[f.name]?.takeIf { !relanguaged && it.id == id && it.stamp == f.lastModified() && f.name !in forced } ?: compile(f, old[f.name], sources)
+                        val prev = old[f.name]
+                        val depsOk = if (prev?.program != null) dependenciesUnchanged(prev.program.dependencies, resolver) else !libChanged
+                        prev?.takeIf { !relanguaged && it.id == id && it.stamp == f.lastModified() && f.name !in forced && depsOk }
+                            ?: compile(f, prev, sources, resolver, currentLibDigest)
                     }
                 }.awaitAll()
             }
@@ -1263,26 +1323,28 @@ class WidgetEngine(
         file: File,
         previous: WidgetSpec?,
         sources: SourceReads,
+        resolver: ModuleResolver = moduleResolver(sources),
+        lib: String = lastLibDigest,
     ): WidgetSpec {
         val id = identity.resolve(file.name)
-        val source = runCatching { sources.source(file) }.getOrElse { return broken(file, id, previous, file.lastModified(), it.message ?: "can't read", "") }
+        val source = runCatching { sources.source(file) }.getOrElse { return broken(file, id, previous, file.lastModified(), it.message ?: "can't read", "", lib = lib) }
         val stamp = source.stamp
         val text = String(source.bytes)
         val hash = sha256Hex(source.bytes)
         hashes[file.name] = hash
         return try {
-            val p = Compiler.compile(text)
+            val p = Compiler.compile(text, language, resolver)
             writeError(file, null)
             runCatching { recovery.revisions.record(id, source.bytes, compilerIdentity) }
                 .onFailure { writeError(file, "warning: this version was not kept as a revision: ${it.message}", append = true) }
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
-            writeCheck(file, hash, "ok")
+            writeCheck(file, hash, "ok", lib = lib)
             WidgetSpec(file, id, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
         } catch (e: CompileError) {
-            broken(file, id, previous, stamp, Source(text).format(e), hash, OwlKind.of(text))
+            broken(file, id, previous, stamp, Source(text).format(e), hash, OwlKind.of(text), lib = lib)
         } catch (e: RuntimeException) {
-            broken(file, id, previous, stamp, e.toString(), hash, OwlKind.of(text))
+            broken(file, id, previous, stamp, e.toString(), hash, OwlKind.of(text), lib = lib)
         }
     }
 
@@ -1294,9 +1356,10 @@ class WidgetEngine(
         error: String,
         hash: String,
         kind: OwlKind = previous?.kind ?: OwlKind.Widget,
+        lib: String = lastLibDigest,
     ): WidgetSpec {
         writeError(file, error)
-        writeCheck(file, hash, "error")
+        writeCheck(file, hash, "error", lib = lib)
         val keep = previous?.takeIf { it.program != null }
         val restorable = recovery.revisions.latestUsable(id)?.let { it.digest != hash } == true
         return WidgetSpec(
@@ -1372,12 +1435,106 @@ class WidgetEngine(
         hash: String,
         result: String,
         preview: String? = null,
+        lib: String = lastLibDigest,
     ): Job {
-        val text = "sha256 $hash\nresult $result\n" + (preview?.let { "$it\n" } ?: "")
+        val text = "sha256 $hash\nlib $lib\nresult $result\n" + (preview?.let { "$it\n" } ?: "")
         return scope.launch(errorWriter) {
             runCatching { AtomicFiles.write(File(checkDir, "${file.name}.txt"), text.toByteArray()) }
         }
     }
+
+    suspend fun extractComponent(
+        widgetFileName: String,
+        componentName: String,
+        moduleName: String,
+    ): List<String> =
+        withContext(Dispatchers.IO) {
+            val widgetFile = File(dir, widgetFileName)
+            if (!widgetFile.isFile) return@withContext listOf("widget '$widgetFileName' not found")
+            val modRel = if (moduleName.endsWith(".owl")) moduleName else "$moduleName.owl"
+            val moduleFile = File(componentsDir, modRel)
+            val widgetBytes = widgetFile.readBytes()
+            val moduleBytes = if (moduleFile.isFile) moduleFile.readBytes() else null
+            val baseResolver = FileModuleResolver(componentsDir)
+            val plan =
+                ComponentExtractor.planExtraction(
+                    String(widgetBytes),
+                    componentName,
+                    moduleName,
+                    moduleBytes?.let(::String),
+                    baseResolver,
+                )
+            if (plan.errors.isNotEmpty() || plan.updatedWidgetSrc == null || plan.updatedModuleSrc == null) {
+                return@withContext plan.errors.ifEmpty { plan.report.blockers }
+            }
+            val nextWidgetBytes = plan.updatedWidgetSrc!!.toByteArray()
+            val nextModuleBytes = plan.updatedModuleSrc!!.toByteArray()
+            val edits =
+                listOf(
+                    ConfigTransaction.Edit(moduleFile, moduleBytes?.let(::sha256Hex), nextModuleBytes),
+                    ConfigTransaction.Edit(widgetFile, sha256Hex(widgetBytes), nextWidgetBytes),
+                )
+            val outcome =
+                transactions.commit(edits) { staged ->
+                    val stagedResolver =
+                        ModuleResolver { name ->
+                            if (name == moduleName) ResolvedModule(name, "components/$modRel", String(staged[moduleFile] ?: ByteArray(0)))
+                            else baseResolver.resolve(name)
+                        }
+                    try {
+                        Compiler.compile(String(staged[widgetFile] ?: ByteArray(0)), language, stagedResolver)
+                        emptyList()
+                    } catch (e: CompileError) {
+                        listOf(Source(String(staged[widgetFile] ?: ByteArray(0))).format(e))
+                    }
+                }
+            when (outcome) {
+                is ConfigTransaction.Outcome.Committed -> {
+                    val id = identity.resolve(widgetFile.name)
+                    runCatching { recovery.revisions.record(id, nextWidgetBytes, compilerIdentity) }
+                    changes.trySend(false)
+                    emptyList()
+                }
+                is ConfigTransaction.Outcome.Refused -> outcome.reasons
+                is ConfigTransaction.Outcome.Reverted -> outcome.reasons
+            }
+        }
+
+    suspend fun makeLocalCopy(
+        widgetFileName: String,
+        componentName: String,
+    ): List<String> =
+        withContext(Dispatchers.IO) {
+            val widgetFile = File(dir, widgetFileName)
+            if (!widgetFile.isFile) return@withContext listOf("widget '$widgetFileName' not found")
+            val widgetBytes = widgetFile.readBytes()
+            val baseResolver = FileModuleResolver(componentsDir)
+            val plan = ComponentExtractor.planLocalCopy(String(widgetBytes), componentName, baseResolver)
+            if (plan.errors.isNotEmpty() || plan.updatedWidgetSrc == null) {
+                return@withContext plan.errors
+            }
+            val nextWidgetBytes = plan.updatedWidgetSrc!!.toByteArray()
+            val edits = listOf(ConfigTransaction.Edit(widgetFile, sha256Hex(widgetBytes), nextWidgetBytes))
+            val outcome =
+                transactions.commit(edits) { staged ->
+                    try {
+                        Compiler.compile(String(staged[widgetFile] ?: ByteArray(0)), language, baseResolver)
+                        emptyList()
+                    } catch (e: CompileError) {
+                        listOf(Source(String(staged[widgetFile] ?: ByteArray(0))).format(e))
+                    }
+                }
+            when (outcome) {
+                is ConfigTransaction.Outcome.Committed -> {
+                    val id = identity.resolve(widgetFile.name)
+                    runCatching { recovery.revisions.record(id, nextWidgetBytes, compilerIdentity) }
+                    changes.trySend(false)
+                    emptyList()
+                }
+                is ConfigTransaction.Outcome.Refused -> outcome.reasons
+                is ConfigTransaction.Outcome.Reverted -> outcome.reasons
+            }
+        }
 
     private suspend fun checkDependencies(specs: List<WidgetSpec>) {
         if (!linux) return

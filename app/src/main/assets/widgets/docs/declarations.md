@@ -19,6 +19,42 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 | `let h = history(x, 60)` | the last 60 values of `x`, sampled whenever a source updates (for Sparkline). With `persist` it survives restarts, unless it's older than it would take to fill |
 | `let p = prev(x)` | the previous value of `x`, for rates: `let rate = (bytes - p) / 5` |
 | `component Name(a, b = 1) { ... }` | a reusable node; use it as `Name { a: 1 }` |
+| `import Name [as Alias] from "mod"` | import an exported component from `components/mod.owl` |
+
+## Component libraries (`components/`)
+
+Put reusable components in `~/.config/omalauncher/widgets/components/*.owl`. Files in `components/` never appear on home or in the drawer on their own.
+
+```
+// components/stats.owl
+component Caption(label) {
+  Text { text: label; style: label; color: muted }
+}
+
+export component Gauge(label, amount, tint = accent) {
+  Column {
+    Caption { label: label }
+    Progress { value: amount; color: tint }
+  }
+}
+```
+
+Use them in a widget (with `meta { owl: 31 }`):
+
+```
+widget "battery" {
+  meta { owl: 31 }
+  import Gauge as UsageBar from "stats"
+  source bat = android.battery
+  UsageBar { label: "battery"; amount: bat.level }
+}
+```
+
+Library rules:
+- A module holds only `import` and `component` / `export component` declarations. Non-exported components stay private to that module.
+- Library components cannot read widget `state`, `source`, `let`, `asset` or `str`, write widget state, run actions (`run`, `open`, etc.), or use `Terminal` / `Browser`. Pass values as parameters, and pass caller-bound event parameters (`onSelect`, `onTap`, etc.) when a component needs to trigger an action in the widget:
+  `export component Tab(id, label, active = false, onSelect) { Text { text: label; color: active ? accent : muted; onTap: onSelect(id) } }`
+  and call it as `Tab { id: "a"; label: "A"; active: tab == "a"; onSelect: tab = value }`.
 | `asset logo = base64"iVBOR..."` | an embedded image (under 2 MB) for `Image { src: logo }`, or a font for `font: logo` (owl 10, see Fonts in docs/nodes.md), so the widget is one self-contained file |
 | `strings { en { title: "today" } id { title: "hari ini" } }` | the text a person reads, in more than one language: `str.title` is the phone's language's, or en's where it has none. See Text in more languages (owl 16) |
 | `requires { pacman: ["jq", "curl"] }` | packages the widget's commands need; see Dependencies |

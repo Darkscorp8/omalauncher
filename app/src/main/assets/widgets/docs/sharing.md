@@ -27,7 +27,9 @@ the page you're on; `page:` and `order:` in the file only apply to widgets you a
 
 To pass a widget on without the store, share it as a link or QR code: the whole file is in it,
 after the `#` of `https://simonschubert.github.io/omarchy-widgets/w#owl1.<data>` (raw DEFLATE, then
-unpadded base64url), so it never reaches a server. One code holds about 2.9 KB of that, which most
+unpadded base64url), so it never reaches a server. Sharing or submitting a widget that imports from
+`components/` bundles only the reachable exported components and their private helpers into a
+self-contained single file automatically. One code holds about 2.9 KB of that, which most
 widgets under 6 KB fit; a bigger file is uploaded publicly to dpaste.com for 7 days, and the code holds
 `…/w#dpaste.<id>` instead. `page:` and `order:` are left out of what's shared, so it goes where the
 receiver is. Scanning it opens the launcher, which lists every command the widget runs and

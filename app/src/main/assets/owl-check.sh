@@ -43,10 +43,24 @@ for arg in "$@"; do
     continue
   fi
   hash=$(sha256sum <"$f" | cut -d' ' -f1)
+  if [ -d "$dir/components" ]; then
+    lib_files=$(find "$dir/components" -type f -name '*.owl' | LC_ALL=C sort)
+    if [ -n "$lib_files" ]; then
+      lib_hash=$(while IFS= read -r mf; do
+        rel=${mf#"$dir/components/"}
+        mh=$(sha256sum <"$mf" | cut -d' ' -f1)
+        printf '%s:%s\n' "$rel" "$mh"
+      done <<< "$lib_files" | sha256sum | cut -d' ' -f1)
+    else
+      lib_hash=none
+    fi
+  else
+    lib_hash=none
+  fi
   check="$dir/.check/$name.txt"
 
   # A file saved a moment ago takes the launcher about a second to pick up.
-  if ! wait_for '[ "$(field "$check" sha256)" = "$hash" ]' 100; then
+  if ! wait_for '[ "$(field "$check" sha256)" = "$hash" ] && [ "$(field "$check" lib)" = "$lib_hash" ]' 100; then
     echo "$name: the launcher hasn't loaded this version yet; run owl-check again"
     status=1
     continue

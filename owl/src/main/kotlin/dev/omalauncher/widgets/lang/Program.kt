@@ -357,6 +357,7 @@ class Program(
     val icon: String? = null,
     val iconImage: ByteArray? = null,
     val warnings: List<String> = emptyList(),
+    val dependencies: Map<String, String> = emptyMap(),
 ) {
     val iconKey: String? by lazy { icon ?: iconImage?.let { "image:" + it.contentHashCode() } }
 

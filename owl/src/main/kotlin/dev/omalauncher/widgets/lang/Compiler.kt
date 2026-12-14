@@ -7,6 +7,7 @@ class Compiler private constructor(
     private val ast: WidgetAst,
     private val src: String,
     private val language: String,
+    private val modules: ModuleResolver? = null,
 ) {
     companion object {
         const val MAX_NODES = 500
@@ -20,12 +21,22 @@ class Compiler private constructor(
 
         private const val MAX_ICON_CHARS = 16 * 1024
 
+        private const val MAX_IMPORT_DEPTH = 8
+
+        private const val MAX_MODULES = 32
+
         fun compile(
             src: String,
             language: String = phoneLanguage(),
+        ): Program = compile(src, language, null)
+
+        fun compile(
+            src: String,
+            language: String = phoneLanguage(),
+            modules: ModuleResolver?,
         ): Program =
             try {
-                Compiler(Parser.parse(src), src, language).program()
+                Compiler(Parser.parse(src), src, language, modules).program()
             } catch (e: StackOverflowError) {
                 throw CompileError("too deeply nested", 0)
             }
@@ -57,15 +68,23 @@ class Compiler private constructor(
         val parent: Scope?,
         val names: List<String>,
         var visible: Int = names.size,
+        val eventParams: Set<String> = emptySet(),
     )
 
     private class Component(
         val params: List<String>,
         val defaults: List<Ev?>,
         val body: List<WNode>,
+        val eventParams: Set<String> = emptySet(),
+    )
+
+    private class ModuleScope(
+        val components: Map<String, Component>,
+        val exported: Set<String>,
     )
 
     private val root = Scope(null, emptyList())
+    private val moduleRoot = Scope(null, emptyList())
 
     /** Per compile: its budget is never reset, and compiles run on several threads. */
     private val constHost = ConstHost()
@@ -172,6 +191,11 @@ class Compiler private constructor(
 
     private val sources = HashSet<String>()
     private val components = HashMap<String, Component>()
+    private var currentComponents: MutableMap<String, Component> = components
+    private val moduleCache = HashMap<String, ModuleScope>()
+    private val dependencies = LinkedHashMap<String, String>()
+    private val importStack = ArrayList<String>()
+    private var inModule = false
     private val commands = LinkedHashSet<String>()
     private val warnings = LinkedHashSet<String>()
 
@@ -265,9 +289,11 @@ class Compiler private constructor(
                     globals[slots[d.name]!!] = g
                 }
                 is Decl.Component -> {
-                    if (d.name in components || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
-                    components[d.name] = component(d)
+                    if (d.exported && !inModule) fail("'export' is only for library modules in components/", d.pos)
+                    if (d.name in currentComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
+                    currentComponents[d.name] = component(d)
                 }
+                is Decl.Import -> importInto(d, currentComponents)
                 is Decl.Strings -> {
                     val g = strings(d)
                     reserve(d.name, d.pos)
@@ -341,6 +367,7 @@ class Compiler private constructor(
             commands = commands.toList(),
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
+            dependencies = dependencies.toMap(),
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -350,6 +377,79 @@ class Compiler private constructor(
             shaders = shaders,
             nodeCount = tileNodes,
         )
+    }
+
+    private fun importInto(
+        d: Decl.Import,
+        target: MutableMap<String, Component>,
+    ) {
+        since(IMPORT_DECL, d.pos)
+        if (modules == null) fail("imports aren't available here", d.pos)
+        ModuleResolver.validateName(d.from)?.let { fail(it, d.pos) }
+        val mod = loadModule(d.from, d.pos)
+        for (entry in d.entries) {
+            if (entry.name !in mod.exported) {
+                val msg =
+                    if (entry.name in mod.components) {
+                        "component '${entry.name}' in '${d.from}' is private; mark it: export component ${entry.name}"
+                    } else {
+                        "module '${d.from}' has no component '${entry.name}'"
+                    }
+                fail(msg, entry.pos)
+            }
+            val local = entry.localName
+            if (local in KINDS) fail("'$local' is already a built-in node", entry.pos)
+            if (local in target) fail("'$local' is already imported or declared", entry.pos)
+            target[local] = mod.components[entry.name]!!
+        }
+    }
+
+    private fun loadModule(
+        name: String,
+        pos: Int,
+    ): ModuleScope {
+        if (name in importStack) fail("import cycle: ${(importStack + name).joinToString(" -> ")}", pos)
+        moduleCache[name]?.let { return it }
+        if (importStack.size >= MAX_IMPORT_DEPTH) fail("imports are nested too deeply (max $MAX_IMPORT_DEPTH)", pos)
+        if (dependencies.size >= MAX_MODULES) fail("too many imported modules (max $MAX_MODULES)", pos)
+        val mod = modules!!.resolve(name) ?: fail("can't find module '$name' in components/", pos)
+        dependencies[name] = mod.digest
+        importStack += name
+        val prevComponents = currentComponents
+        val prevInModule = inModule
+        val modComponents = HashMap<String, Component>()
+        currentComponents = modComponents
+        inModule = true
+        try {
+            val modAst = Parser.parseModule(mod.text)
+            val body = modAst.body
+            if (body.props.isNotEmpty() || body.handlers.isNotEmpty() || body.animations.isNotEmpty() || body.items.isNotEmpty()) {
+                val p = body.props.firstOrNull()?.pos ?: body.handlers.firstOrNull()?.pos ?: body.animations.firstOrNull()?.pos ?: body.items.first().pos
+                fail("a library module only holds 'import' and 'component' declarations", p)
+            }
+            val exported = HashSet<String>()
+            for (d in body.decls) {
+                when (d) {
+                    is Decl.Import -> importInto(d, modComponents)
+                    is Decl.Component -> {
+                        if (d.name in modComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
+                        if (d.exported) {
+                            since(EXPORT_COMPONENT, d.pos)
+                            exported += d.name
+                        }
+                        modComponents[d.name] = component(d)
+                    }
+                    else -> fail("only 'import' and 'component' declarations are allowed in a library module", d.pos)
+                }
+            }
+            return ModuleScope(modComponents, exported).also { moduleCache[name] = it }
+        } catch (e: CompileError) {
+            throw CompileError(e.message ?: "compile error", e.pos, e.file ?: mod.path, e.sourceText ?: mod.text, e.chain.ifEmpty { importStack.toList() })
+        } finally {
+            currentComponents = prevComponents
+            inModule = prevInModule
+            importStack.removeAt(importStack.lastIndex)
+        }
     }
 
     private fun finish(level: Int) {
@@ -429,6 +529,7 @@ class Compiler private constructor(
             commands = commands.toList(),
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
+            dependencies = dependencies.toMap(),
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -500,6 +601,7 @@ class Compiler private constructor(
             commands = commands.toList(),
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
+            dependencies = dependencies.toMap(),
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -548,6 +650,7 @@ class Compiler private constructor(
             commands = commands.toList(),
             secretHosts = secretHosts.mapValues { it.value.sorted() },
             warnings = warnings.toList(),
+            dependencies = dependencies.toMap(),
             requires = requires,
             needsLinux = guest || requires.isNotEmpty(),
             programs = scripts.flatMap(ShellWords::programs).toSortedSet(),
@@ -994,14 +1097,27 @@ class Compiler private constructor(
             .map { it.name }
             .toSet()
 
+    private fun isEventParam(name: String) = name.startsWith("on") && name.length > 2 && name[2].isUpperCase()
+
     private fun component(d: Decl.Component): Component {
         val body = d.body
         if (body.props.isNotEmpty() || body.handlers.isNotEmpty()) fail("a component's body holds nodes; put properties on a node inside it", d.pos)
-        val scope = Scope(root, d.params.map { it.first })
-        val defaults = d.params.map { (_, def) -> def?.let { ex(it, root) } }
+        val paramNames = d.params.map { it.first }
+        val eventParams = paramNames.filterTo(HashSet(), ::isEventParam)
+        if (eventParams.isNotEmpty()) since(EVENT_SLOT, d.pos)
+        val baseScope = if (inModule) moduleRoot else root
+        val scope = Scope(baseScope, paramNames, eventParams = eventParams)
+        val defaults =
+            d.params.map { (name, def) ->
+                if (name in eventParams && def != null) {
+                    val lit = (def as? Expr.Lit)?.value
+                    if (lit != Null) fail("event parameter '$name' can only default to null", def.pos)
+                }
+                def?.let { ex(it, baseScope) }
+            }
         repeated++
         try {
-            return Component(d.params.map { it.first }, defaults, items(body.items, scope, Children.UI))
+            return Component(paramNames, defaults, items(body.items, scope, Children.UI), eventParams)
         } finally {
             repeated--
         }
@@ -1120,8 +1236,9 @@ class Compiler private constructor(
         if (n.type == "screen") fail("screen { } goes at the top of the widget, next to its nodes", n.pos)
         val body = n.body
         body.decls.firstOrNull()?.let { fail("declarations belong at the top of the widget", it.pos) }
-        components[n.type]?.let { return use(n, it, scope) }
-        val kind = KINDS[n.type] ?: fail("unknown node '${n.type}' (${(KINDS.keys + components.keys).joinToString()})", n.pos)
+        currentComponents[n.type]?.let { return use(n, it, scope) }
+        if (inModule && (n.type == "Terminal" || n.type == "Browser")) fail("a library component can't use ${n.type}; keep it in the widget", n.pos)
+        val kind = KINDS[n.type] ?: fail("unknown node '${n.type}' (${(KINDS.keys + currentComponents.keys).joinToString()})", n.pos)
 
         val props = HashMap<String, Ev>()
         for (p in body.props) {
@@ -1226,12 +1343,34 @@ class Compiler private constructor(
     ): WNode {
         val body = n.body
         if (body.items.isNotEmpty()) fail("${n.type} takes no child nodes", body.items[0].pos)
-        if (body.handlers.isNotEmpty() || body.animations.isNotEmpty()) fail("put handlers and animate inside the component, or wrap it: Box { onTap: …; ${n.type} { … } }", n.pos)
+        val badHandler = body.handlers.firstOrNull { it.name !in c.eventParams }
+        if (badHandler != null || body.animations.isNotEmpty()) {
+            fail("put handlers and animate inside the component, or wrap it: Box { onTap: …; ${n.type} { … } }", badHandler?.pos ?: n.pos)
+        }
         val given = body.props.associateBy { it.name }
-        for (p in body.props) if (p.name !in c.params && p.name !in COMMON) fail("${n.type} has no parameter '${p.name}' (${c.params.joinToString()})", p.pos)
+        val givenHandlers = body.handlers.associateBy { it.name }
+        for (p in body.props) {
+            if (p.name in c.eventParams) fail("'${p.name}' is an event handler: write ${p.name}: …", p.pos)
+            if (p.name !in c.params && p.name !in COMMON) fail("${n.type} has no parameter '${p.name}' (${c.params.joinToString()})", p.pos)
+        }
         val args =
             c.params.mapIndexed { i, name ->
-                given[name]?.let { ex(it.value, scope) } ?: c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                if (name in c.eventParams) {
+                    val h = givenHandlers[name]
+                    if (h != null) {
+                        val action = handler(h, scope, listOf("value"))
+                        Ev(null) { callerEnv ->
+                            Fn { payload ->
+                                action.run(callerEnv, payload)
+                                Null
+                            }
+                        }
+                    } else {
+                        c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                    }
+                } else {
+                    given[name]?.let { ex(it.value, scope) } ?: c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                }
             }
         val wrapper = body.props.filter { it.name !in c.params }.associate { it.name to prop(it, scope) }
         body.props.firstOrNull { it.name == "frost" && it.name !in c.params }?.let { since("frost", it.pos) }
@@ -1345,6 +1484,7 @@ class Compiler private constructor(
     ): (Env) -> Unit {
         return when (s) {
             is Stmt.Assign -> {
+                if (inModule) fail("a library component can't change widget state '${s.name}'; pass an event parameter or wrap it in a Box with onTap", s.pos)
                 val slot = slots[s.name]
                 // A state wins, even with a local of its name in reach (onChange: value = value): widgets did that before owl 9.
                 if (s.name !in states && lookup(s.name, scope) is Ref.Local) fail("'${s.name}' is a let or a value given to the handler, not a state, so it can't be assigned", s.pos)
@@ -1406,6 +1546,17 @@ class Compiler private constructor(
             }
             is Stmt.Do -> {
                 val call = s.call as Expr.Call
+                val eventRef = lookupEvent(call.name, scope)
+                if (eventRef != null) {
+                    if (call.named.isNotEmpty() || call.args.size > 1) fail("${call.name} takes at most one value", call.pos)
+                    val arg = call.args.firstOrNull()?.let { ex(it, scope) }
+                    val run: (Env) -> Unit = { env ->
+                        val fn = env.local(eventRef.depth, eventRef.index) as? Fn
+                        fn?.call?.invoke(if (arg != null) listOf(arg(env)) else emptyList())
+                    }
+                    return run
+                }
+                if (inModule) fail("a library component can't run '${call.name}(...)'; pass an event parameter and run actions in the widget", call.pos)
                 outsideAtomic("${call.name}(...) acts at once and can't be taken back", s.pos)
                 if (call.name == "post") return post(call, scope, null)
                 if (call.name == "send") return send(call, scope)
@@ -1693,6 +1844,23 @@ class Compiler private constructor(
         ) : Ref
     }
 
+    private fun lookupEvent(
+        name: String,
+        scope: Scope,
+    ): Ref.Local? {
+        var s: Scope? = scope
+        var depth = 0
+        while (s != null) {
+            if (name in s.eventParams) {
+                val i = s.names.subList(0, s.visible).lastIndexOf(name)
+                if (i >= 0) return Ref.Local(depth, i)
+            }
+            depth++
+            s = s.parent
+        }
+        return null
+    }
+
     private fun lookup(
         name: String,
         scope: Scope,
@@ -1705,6 +1873,7 @@ class Compiler private constructor(
             depth++
             s = s.parent
         }
+        if (inModule) return null
         return slots[name]?.let { Ref.Slot(it) }
     }
 
@@ -1829,7 +1998,10 @@ class Compiler private constructor(
         s: Scope,
     ): Ev {
         when (val ref = lookup(e.name, s)) {
-            is Ref.Local -> return Ev(null) { env -> env.local(ref.depth, ref.index) }
+            is Ref.Local -> {
+                if (lookupEvent(e.name, s) != null) fail("'${e.name}' is an event callback: call it in a handler like onTap: ${e.name}(...)", e.pos)
+                return Ev(null) { env -> env.local(ref.depth, ref.index) }
+            }
             is Ref.Slot -> {
                 // Never shown, run or copied: on screen or in Linux, it would be out.
                 if (e.name in secrets) sent?.add(e.name)
@@ -1880,6 +2052,7 @@ class Compiler private constructor(
         ENUMS.entries.firstOrNull { e.name in it.value }?.let { (prop, _) ->
             fail("'${e.name}' isn't a value here: a word like it stands alone, as in $prop: ${e.name}; in an expression, quote it: x ? \"${e.name}\" : …", e.pos)
         }
+        if (inModule && e.name in slots) fail("a library component can't read '${e.name}' from the widget; pass it as a parameter", e.pos)
         fail("unknown name '${e.name}'" + (letHint(e.name, s)?.let { ": $it" } ?: ""), e.pos)
     }
 

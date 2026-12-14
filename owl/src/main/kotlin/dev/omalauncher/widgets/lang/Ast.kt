@@ -206,7 +206,24 @@ sealed interface Decl {
         val params: List<Pair<String, Expr?>>,
         val body: Body,
         override val pos: Int,
+        val exported: Boolean = false,
     ) : Decl
+
+    class ImportEntry(
+        val name: String,
+        val alias: String?,
+        val pos: Int,
+    ) {
+        val localName: String get() = alias ?: name
+    }
+
+    class Import(
+        val entries: List<ImportEntry>,
+        val from: String,
+        override val pos: Int,
+    ) : Decl {
+        override val name get() = from
+    }
 
     class Meta(
         val fields: List<Prop>,
@@ -247,6 +264,10 @@ class WidgetAst(
     val name: String?,
     val body: Body,
     val kind: OwlKind = OwlKind.Widget,
+)
+
+class ModuleAst(
+    val body: Body,
 )
 
 enum class OwlKind(

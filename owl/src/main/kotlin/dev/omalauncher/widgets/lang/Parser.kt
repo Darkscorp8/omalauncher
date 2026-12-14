@@ -9,9 +9,11 @@ class Parser private constructor(
     companion object {
         fun parse(src: String): WidgetAst = Parser(src, Lexer(src).run()).widget()
 
+        fun parseModule(src: String): ModuleAst = Parser(src, Lexer(src).run()).module()
+
         private val BLOCK_DECLS = setOf("meta", "requires", "strings")
 
-        private val DECLS = setOf("source", "state", "let", "asset", "component", "meta", "requires", "strings")
+        private val DECLS = setOf("source", "state", "let", "asset", "component", "export", "import", "meta", "requires", "strings")
 
         val TRIGGERS = TriggerKind.entries.mapTo(HashSet()) { it.word }
     }
@@ -56,6 +58,12 @@ class Parser private constructor(
         punct("}")
         expect(T.Eof)
         return WidgetAst(name, body, kind)
+    }
+
+    private fun module(): ModuleAst {
+        val body = body(top = true)
+        expect(T.Eof)
+        return ModuleAst(body)
     }
 
     private fun literalString(tok: Token): String =
@@ -203,6 +211,32 @@ class Parser private constructor(
         return Decl.Strings(sets, kw.pos)
     }
 
+    private fun importDecl(kw: Token): Decl.Import {
+        val entries = ArrayList<Decl.ImportEntry>()
+        while (true) {
+            val nameTok = t
+            val name = ident("component name")
+            if (!name[0].isUpperCase()) fail("component names start with a capital letter", nameTok)
+            val alias =
+                if (t.isId("as")) {
+                    next()
+                    val aliasTok = t
+                    val a = ident("alias")
+                    if (!a[0].isUpperCase()) fail("component names start with a capital letter", aliasTok)
+                    a
+                } else {
+                    null
+                }
+            entries += Decl.ImportEntry(name, alias, nameTok.pos)
+            if (!accept(",")) break
+        }
+        if (!t.isId("from")) fail("expected 'from' in import", t)
+        next()
+        expect(T.Str)
+        val from = literalString(next())
+        return Decl.Import(entries, from, kw.pos)
+    }
+
     private fun decl(): Decl {
         val kw = next()
         if (kw.text == "strings") return strings(kw)
@@ -219,10 +253,19 @@ class Parser private constructor(
             punct("}")
             return if (kw.text == "meta") Decl.Meta(fields, kw.pos) else Decl.Requires(fields, kw.pos)
         }
+        if (kw.text == "import") return importDecl(kw)
+        val exported = kw.text == "export"
+        val actualKw =
+            if (exported) {
+                if (!t.isId("component")) fail("only components can be exported: export component Name(...) { ... }", t)
+                next()
+            } else {
+                kw
+            }
         val name = ident()
-        return when (kw.text) {
+        return when (actualKw.text) {
             "component" -> {
-                if (!name[0].isUpperCase()) fail("component names start with a capital letter", kw)
+                if (!name[0].isUpperCase()) fail("component names start with a capital letter", actualKw)
                 val params = ArrayList<Pair<String, Expr?>>()
                 if (accept("(")) {
                     while (!t.isP(")")) {
@@ -235,11 +278,11 @@ class Parser private constructor(
                 punct("{")
                 val b = body()
                 punct("}")
-                Decl.Component(name, params, b, kw.pos)
+                Decl.Component(name, params, b, kw.pos, exported = exported)
             }
             else -> {
                 punct("=")
-                when (kw.text) {
+                when (actualKw.text) {
                     "state" -> {
                         val init = expr()
                         var persist = persist()

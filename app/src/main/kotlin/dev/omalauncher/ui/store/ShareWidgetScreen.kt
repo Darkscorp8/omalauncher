@@ -56,6 +56,7 @@ import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.shareText
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.WidgetSpec
+import dev.omalauncher.widgets.lang.FileModuleResolver
 import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.Review
 import dev.omalauncher.widgets.market.Paste
@@ -227,7 +228,9 @@ private class Prepared(
 )
 
 private fun prepare(file: File): Prepared {
-    val text = runCatching { Share.prepare(file.readText()) }.getOrNull() ?: return Prepared(null, null, null, null)
+    val raw = runCatching { Share.prepare(file.readText()) }.getOrNull() ?: return Prepared(null, null, null, null)
+    val resolver = file.parentFile?.let { FileModuleResolver(File(it, "components")) }
+    val text = runCatching { Share.bundle(raw, resolver).text }.getOrElse { raw }
     if (text.toByteArray(Charsets.UTF_8).size > Review.MAX_BYTES) return Prepared(text, null, null, null)
     val link = Share.link(Share.minify(text))
     return if (Share.fits(link)) Prepared(text, link, qrCode(link), null) else Prepared(text, link, null, qrCode(Share.pasteLink("XXXXXXXXX")))

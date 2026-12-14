@@ -151,6 +151,9 @@ internal val SINCE =
             "notification(\"dismissMany\")" to 31,
             "notification(\"snoozeMany\")" to 31,
             "notification(\"reply\", action)" to 31,
+            IMPORT_DECL to 31,
+            EXPORT_COMPONENT to 31,
+            EVENT_SLOT to 31,
         )
 
 internal const val RTL_LEVEL = 27
@@ -228,6 +231,12 @@ internal const val HANDLER_IF = "if in a handler"
 internal const val HANDLER_LET = "let in a handler"
 
 internal const val ATOMIC_BLOCK = "atomic { }"
+
+internal const val IMPORT_DECL = "import"
+
+internal const val EXPORT_COMPONENT = "export component"
+
+internal const val EVENT_SLOT = "component event"
 
 internal val ANSWERS_LATER = setOf("run", "post", "shortcuts", "paste")
 
