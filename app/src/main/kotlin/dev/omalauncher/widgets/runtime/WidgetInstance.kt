@@ -805,7 +805,7 @@ class WidgetInstance internal constructor(
             if (v.isEmpty()) m else m.replace(v, "•••").replace(urlEncode(v), "•••")
         }
 
-    private fun retract(message: String) {
+    override fun retract(message: String) {
         val message = withoutSecrets(message)
         if (reported.remove(message)) onRetract(message)
     }

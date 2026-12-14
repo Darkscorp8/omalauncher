@@ -366,4 +366,59 @@ class ModuleTest {
         val bundledReview = Review("widgets/you/sys/widget.owl", bundled.text)
         assertTrue(bundledReview.errors.joinToString(), bundledReview.errors.isEmpty())
     }
+
+    @Test fun importedAndAliasedComponentsKeepParameterTypesAndExtraction() {
+        val statsModule = """
+            export component Gauge(label: text, amount: number, tint: color = accent) {
+              Column {
+                Text { text: label }
+                Progress { value: amount; color: tint }
+              }
+            }
+        """.trimIndent()
+        val okWidget = """
+            widget "ok" {
+              meta { owl: 31 }
+              import Gauge as UsageBar from "stats"
+              UsageBar { label: "cpu"; amount: 42 }
+            }
+        """.trimIndent()
+        Compiler.compile(okWidget, modules = resolver(mapOf("stats" to statsModule)))
+
+        val badWidget = """
+            widget "bad" {
+              meta { owl: 31 }
+              import Gauge as UsageBar from "stats"
+              UsageBar { label: "cpu"; amount: "bad" }
+            }
+        """.trimIndent()
+        val err =
+            try {
+                Compiler.compile(badWidget, modules = resolver(mapOf("stats" to statsModule)))
+                error("expected CompileError")
+            } catch (e: CompileError) {
+                e
+            }
+        val formatted = Source(badWidget).format(err)
+        assertTrue(formatted, formatted.startsWith("4:36:"))
+        assertTrue(formatted, formatted.contains("components/stats.owl:1:37"))
+        assertTrue(formatted, formatted.contains("expected number, got text"))
+
+        val localWidget = """
+            widget "extract-typed" {
+              meta { owl: 31 }
+              component Gauge(label: text, amount: number? = null) {
+                Text { text: "${'$'}{label}:${'$'}{amount ?? 0}" }
+              }
+              Gauge { label: "cpu"; amount: 10 }
+            }
+        """.trimIndent()
+        val extPlan = ComponentExtractor.planExtraction(localWidget, "Gauge", "stats")
+        assertTrue(extPlan.errors.joinToString(), extPlan.errors.isEmpty())
+        assertTrue(extPlan.updatedModuleSrc!!.contains("label: text, amount: number? = null"))
+
+        val bundled = Share.bundle(okWidget, resolver(mapOf("stats" to statsModule)))
+        assertTrue(bundled.text.contains("label: text, amount: number, tint: color = accent"))
+        Compiler.compile(bundled.text)
+    }
 }

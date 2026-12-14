@@ -65,6 +65,8 @@ interface Host {
     val budget: Budget
 
     fun report(message: String) {}
+
+    fun retract(message: String) {}
 }
 
 class Budget(

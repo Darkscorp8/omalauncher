@@ -185,6 +185,38 @@ sealed interface Item {
     ) : Item
 }
 
+enum class ParamKind(
+    val keyword: String,
+) {
+    NUMBER("number"),
+    TEXT("text"),
+    BOOL("bool"),
+    COLOR("color"),
+    LIST("list"),
+    MAP("map"),
+    GRADIENT("gradient"),
+    EVENT("event"),
+    ;
+
+    companion object {
+        val byKeyword: Map<String, ParamKind> = entries.associateBy { it.keyword }
+    }
+}
+
+data class ParamType(
+    val kind: ParamKind,
+    val nullable: Boolean = false,
+) {
+    fun label(): String = if (nullable) "${kind.keyword}?" else kind.keyword
+}
+
+class ComponentParam(
+    val name: String,
+    val type: ParamType? = null,
+    val default: Expr? = null,
+    val pos: Int = 0,
+)
+
 sealed interface Decl {
     val name: String
     val pos: Int
@@ -223,7 +255,7 @@ sealed interface Decl {
 
     class Component(
         override val name: String,
-        val params: List<Pair<String, Expr?>>,
+        val params: List<ComponentParam>,
         val body: Body,
         override val pos: Int,
         val exported: Boolean = false,

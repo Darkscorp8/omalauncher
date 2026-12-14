@@ -156,6 +156,7 @@ internal val SINCE =
             EVENT_SLOT to 31,
             FN_DECL to 31,
             EXPORT_FN to 31,
+            PARAM_TYPE to 31,
         )
 
 internal const val RTL_LEVEL = 27
@@ -243,6 +244,8 @@ internal const val FN_DECL = "fn"
 internal const val EXPORT_FN = "export fn"
 
 internal const val EVENT_SLOT = "component event"
+
+internal const val PARAM_TYPE = "component parameter types"
 
 internal val ANSWERS_LATER = setOf("run", "post", "shortcuts", "paste")
 

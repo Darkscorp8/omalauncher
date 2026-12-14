@@ -243,11 +243,11 @@ object ComponentExtractor {
                 }
             }
             val fnQueue = ArrayDeque<String>()
-            targetDecl.params.forEach { it.second?.let { e -> collectUsedFunctionsInExpr(e, modFunctions.keys, fnQueue) } }
+            targetDecl.params.forEach { it.default?.let { e -> collectUsedFunctionsInExpr(e, modFunctions.keys, fnQueue) } }
             collectUsedFunctionsInBody(targetDecl.body, modFunctions.keys, fnQueue)
             for (h in helpers) {
                 modComponents[h]?.let { comp ->
-                    comp.params.forEach { it.second?.let { e -> collectUsedFunctionsInExpr(e, modFunctions.keys, fnQueue) } }
+                    comp.params.forEach { it.default?.let { e -> collectUsedFunctionsInExpr(e, modFunctions.keys, fnQueue) } }
                     collectUsedFunctionsInBody(comp.body, modFunctions.keys, fnQueue)
                 }
             }
@@ -482,7 +482,7 @@ object ComponentExtractor {
         actions: MutableSet<String>,
         forbiddenNodes: MutableSet<String>,
     ) {
-        val params = comp.params.map { it.first }.toSet()
+        val params = comp.params.map { it.name }.toSet()
         val eventParams = params.filter { it.startsWith("on") && it.length > 2 && it[2].isUpperCase() }.toSet()
         val locals = params.toMutableSet()
 

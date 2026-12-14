@@ -94,6 +94,16 @@ class LangTest {
         }
 
         var clipboard = ""
+        val reported = ArrayList<String>()
+        val retracted = ArrayList<String>()
+
+        override fun report(message: String) {
+            reported += message
+        }
+
+        override fun retract(message: String) {
+            retracted += message
+        }
 
         override fun pasteInto(slot: Int) {
             slots[slot] = Str(clipboard)
@@ -2648,5 +2658,175 @@ class LangTest {
         )) {
             compileError(snippet).let { assertTrue(it, it.contains("needs owl 31")) }
         }
+    }
+
+    @Test fun componentParameterTypesSupportKindsNullabilityDefaultsAndLayoutProps() {
+        val p =
+            Compiler.compile(
+                """
+                widget "typed-params" {
+                  meta { owl: 31 }
+                  state chosen = ""
+                  component Card(
+                    title: text,
+                    count: number,
+                    active: bool = false,
+                    tint: color = accent,
+                    tags: list = ["a"],
+                    extra: map? = null,
+                    bg: gradient? = null,
+                    note = "untyped",
+                    onSelect: event? = null,
+                  ) {
+                    Text { text: title; color: tint; onTap: onSelect(title) }
+                  }
+                  Row {
+                    Card {
+                      title: "cpu"
+                      count: 42
+                      active: true
+                      tint: #ff0000
+                      tags: ["x", "y"]
+                      extra: {k: 1}
+                      bg: linear(0, 0, 1, 1, [accent, surface])
+                      note: 123
+                      weight: 1
+                      padding: 8
+                      onSelect: chosen = value
+                    }
+                    Card { title: "mem"; count: 8; weight: 1 }
+                  }
+                }
+                """.trimIndent(),
+            )
+        val row = p.root.single() as WNode.Element
+        val first = row.children[0] as WNode.Use
+        assertEquals(setOf("weight", "padding"), first.wrapper.keys)
+        val host = TestHost(p)
+        val env = Env.root(host)
+        assertEquals(Str("cpu"), first.args[0](env))
+        assertEquals(Num(42.0), first.args[1](env))
+        assertEquals(Num(123.0), first.args[7](env))
+        assertTrue(host.reported.isEmpty())
+
+        compileError("widget {\n meta { owl: 30 }\n component C(x: text) { Text { text: x } }\n C { x: \"a\" }\n}")
+            .let { assertTrue(it, it.contains("needs owl 31")) }
+        compileError("widget {\n meta { owl: 31 }\n component C(x: bogus) { Text { text: x } }\n C { x: 1 }\n}")
+            .let { assertTrue(it, it.contains("unknown parameter type 'bogus'")) }
+        compileError("widget {\n meta { owl: 31 }\n component C(onTap: text) { Text { text: \"a\" } }\n C { onTap: {} }\n}")
+            .let { assertTrue(it, it.contains("can only have type 'event' or 'event?'")) }
+        compileError("widget {\n meta { owl: 31 }\n component C(x: event) { Text { text: \"a\" } }\n C { x: 1 }\n}")
+            .let { assertTrue(it, it.contains("only for event parameters")) }
+    }
+
+    @Test fun componentParameterTypesRejectBadDefaultsAndStaticCalls() {
+        try {
+            Compiler.compile(
+                """
+                widget "bad-default" {
+                  meta { owl: 31 }
+                  component Meter(value: number = "secret-default") { Progress { value: value } }
+                  Meter {}
+                }
+                """.trimIndent(),
+            )
+            error("expected CompileError")
+        } catch (e: CompileError) {
+            val msg = e.message.orEmpty()
+            assertTrue(msg, msg.contains("expected number, got text"))
+            assertTrue(msg, !msg.contains("secret-default"))
+        }
+
+        compileError(
+            """
+            widget "bad-event-default" {
+              meta { owl: 31 }
+              component Tab(onSelect: event = null) { Text { text: "a" } }
+              Tab {}
+            }
+            """.trimIndent(),
+        ).let { err ->
+            assertTrue(err, err.contains("expected event, got null"))
+        }
+
+        val badCallSrc =
+            """
+            widget "bad-call" {
+              meta { owl: 31 }
+              component Stat(label: text, value: number) {
+                Text { text: "${'$'}{label}=${'$'}{value}" }
+              }
+              Stat { label: "secret-val"; value: "private-text" }
+            }
+            """.trimIndent()
+        val e =
+            try {
+                Compiler.compile(badCallSrc)
+                error("expected CompileError")
+            } catch (err: CompileError) {
+                err
+            }
+        val msg = e.message.orEmpty()
+        assertTrue(msg, !msg.contains("private-text"))
+        val formatted = Source(badCallSrc).format(e)
+        assertTrue(formatted, formatted.startsWith("6:38:"))
+        assertTrue(formatted, formatted.contains("declared at 3:31"))
+        assertTrue(formatted, formatted.contains("expected number, got text"))
+
+        compileError(
+            """
+            widget "bad-null" {
+              meta { owl: 31 }
+              component Stat(label: text) { Text { text: label } }
+              Stat { label: null }
+            }
+            """.trimIndent(),
+        ).let { err ->
+            assertTrue(err, err.contains("expected text, got null"))
+        }
+    }
+
+    @Test fun componentParameterTypesDiagnoseDynamicNullAndRecoverWithoutRecompile() {
+        val p =
+            Compiler.compile(
+                """
+                widget "async-meter" {
+                  meta { owl: 31 }
+                  source data = http("https://example.com/metrics") json
+                  component Meter(value: number, note: text? = null) {
+                    Column {
+                      Progress { value: value }
+                      Text { text: note ?? "ok" }
+                    }
+                  }
+                  Meter { value: data.cpu; note: data.note }
+                }
+                """.trimIndent(),
+            )
+        val use = p.root.single() as WNode.Use
+        val host = TestHost(p)
+        val env = Env.root(host)
+
+        assertEquals(Null, use.args[0](env))
+        assertEquals(Null, use.args[1](env))
+        assertEquals(1, host.reported.size)
+        assertTrue(host.reported[0], host.reported[0].contains("expected number, got null"))
+        assertTrue(host.reported[0], host.reported[0].contains("declared at 4:19"))
+
+        assertEquals(Null, use.args[0](env))
+        assertEquals(1, host.reported.size)
+
+        host.slots[0] = Obj(mapOf("cpu" to Str("secret-string"), "note" to Str("ok")))
+        assertEquals(Str("secret-string"), use.args[0](env))
+        assertEquals(2, host.reported.size)
+        assertEquals(1, host.retracted.size)
+        assertTrue(host.reported[1], host.reported[1].contains("expected number, got text"))
+        assertTrue(host.reported[1], !host.reported[1].contains("secret-string"))
+
+        host.slots[0] = Obj(mapOf("cpu" to Num(75.0), "note" to Str("warm")))
+        assertEquals(Num(75.0), use.args[0](env))
+        assertEquals(Str("warm"), use.args[1](env))
+        assertEquals(2, host.reported.size)
+        assertEquals(2, host.retracted.size)
     }
 }

@@ -270,11 +270,25 @@ class Parser private constructor(
         return when (actualKw.text) {
             "component" -> {
                 if (!name[0].isUpperCase()) fail("component names start with a capital letter", actualKw)
-                val params = ArrayList<Pair<String, Expr?>>()
+                val params = ArrayList<ComponentParam>()
                 if (accept("(")) {
                     while (!t.isP(")")) {
+                        val paramTok = t
                         val param = ident("parameter")
-                        params += param to if (accept("=")) expr() else null
+                        val type =
+                            if (accept(":")) {
+                                val typeTok = t
+                                val typeName = ident("parameter type")
+                                val kind =
+                                    ParamKind.byKeyword[typeName]
+                                        ?: fail("unknown parameter type '$typeName': expected ${ParamKind.entries.joinToString { it.keyword }}", typeTok)
+                                val nullable = accept("?")
+                                ParamType(kind, nullable)
+                            } else {
+                                null
+                            }
+                        val def = if (accept("=")) expr() else null
+                        params += ComponentParam(param, type, def, paramTok.pos)
                         if (!accept(",")) break
                     }
                     punct(")")

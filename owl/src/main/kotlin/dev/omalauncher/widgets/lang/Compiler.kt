@@ -75,6 +75,8 @@ class Compiler private constructor(
 
     private class Component(
         val params: List<String>,
+        val paramTypes: List<ParamType?>,
+        val declLocs: List<String>,
         val defaults: List<Ev?>,
         val body: List<WNode>,
         val eventParams: Set<String> = emptySet(),
@@ -213,6 +215,7 @@ class Compiler private constructor(
     private val fnStack = ArrayList<Pair<String, Int>>()
     private val fnCallStack = ArrayList<Int>()
     private var currentSrc: String = src
+    private var currentFile: String? = null
     private val moduleCache = HashMap<String, ModuleScope>()
     private val dependencies = LinkedHashMap<String, String>()
     private val importStack = ArrayList<String>()
@@ -520,12 +523,14 @@ class Compiler private constructor(
         val prevFunctions = currentFunctions
         val prevInModule = inModule
         val prevSrc = currentSrc
+        val prevFile = currentFile
         val modComponents = HashMap<String, Component>()
         val modFunctions = HashMap<String, FnEntry>()
         currentComponents = modComponents
         currentFunctions = modFunctions
         inModule = true
         currentSrc = mod.text
+        currentFile = mod.path
         try {
             val modAst = Parser.parseModule(mod.text)
             val body = modAst.body
@@ -568,6 +573,7 @@ class Compiler private constructor(
             currentFunctions = prevFunctions
             inModule = prevInModule
             currentSrc = prevSrc
+            currentFile = prevFile
             importStack.removeAt(importStack.lastIndex)
         }
     }
@@ -1219,25 +1225,108 @@ class Compiler private constructor(
 
     private fun isEventParam(name: String) = name.startsWith("on") && name.length > 2 && name[2].isUpperCase()
 
+    private fun locAt(pos: Int): String {
+        val (line, col) = Source(currentSrc).lineCol(pos)
+        return currentFile?.let { "$it:$line:$col" } ?: "$line:$col"
+    }
+
+    private fun matchesType(
+        v: Value,
+        type: ParamType,
+    ): Boolean =
+        when (v) {
+            Null -> type.nullable
+            is Num -> type.kind == ParamKind.NUMBER
+            is Str -> type.kind == ParamKind.TEXT
+            is Bool -> type.kind == ParamKind.BOOL
+            is Col -> type.kind == ParamKind.COLOR
+            is Lst -> type.kind == ParamKind.LIST
+            is Obj -> type.kind == ParamKind.MAP
+            is Gradient -> type.kind == ParamKind.GRADIENT
+            is Fn -> type.kind == ParamKind.EVENT
+            is Mesh -> false
+        }
+
+    private fun actualTypeName(v: Value): String =
+        when (v) {
+            Null -> "null"
+            is Num -> "number"
+            is Str -> "text"
+            is Bool -> "bool"
+            is Col -> "color"
+            is Lst -> "list"
+            is Obj -> "map"
+            is Gradient -> "gradient"
+            is Fn -> "event"
+            is Mesh -> "mesh"
+        }
+
+    private fun checkedArg(
+        argEv: Ev,
+        paramType: ParamType,
+        prefix: String,
+    ): Ev {
+        val reported = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        return Ev(null, { env ->
+            val v = argEv(env)
+            if (matchesType(v, paramType)) {
+                if (reported.get() != null) {
+                    reported.getAndSet(null)?.let { env.host.retract(it) }
+                }
+            } else {
+                val msg = prefix + actualTypeName(v)
+                val prev = reported.getAndSet(msg)
+                if (prev != msg) {
+                    if (prev != null) env.host.retract(prev)
+                    env.host.report(msg)
+                }
+            }
+            v
+        })
+    }
+
     private fun component(d: Decl.Component): Component {
         val body = d.body
         if (body.props.isNotEmpty() || body.handlers.isNotEmpty()) fail("a component's body holds nodes; put properties on a node inside it", d.pos)
-        val paramNames = d.params.map { it.first }
+        val paramNames = d.params.map { it.name }
+        val paramTypes = d.params.map { it.type }
+        val declLocs = d.params.map { locAt(it.pos) }
         val eventParams = paramNames.filterTo(HashSet(), ::isEventParam)
         if (eventParams.isNotEmpty()) since(EVENT_SLOT, d.pos)
+        if (paramTypes.any { it != null }) since(PARAM_TYPE, d.params.first { it.type != null }.pos)
+        for (p in d.params) {
+            val type = p.type ?: continue
+            if (p.name in eventParams && type.kind != ParamKind.EVENT) {
+                fail("event parameter '${p.name}' can only have type 'event' or 'event?'", p.pos)
+            }
+            if (p.name !in eventParams && type.kind == ParamKind.EVENT) {
+                fail("type 'event' is only for event parameters (onX...)", p.pos)
+            }
+        }
         val baseScope = if (inModule) moduleRoot else root
         val scope = Scope(baseScope, paramNames, eventParams = eventParams)
         val defaults =
-            d.params.map { (name, def) ->
-                if (name in eventParams && def != null) {
+            d.params.mapIndexed { i, p ->
+                val def = p.default
+                if (p.name in eventParams && def != null) {
                     val lit = (def as? Expr.Lit)?.value
-                    if (lit != Null) fail("event parameter '$name' can only default to null", def.pos)
+                    if (lit != Null) fail("event parameter '${p.name}' can only default to null", def.pos)
                 }
-                def?.let { ex(it, baseScope) }
+                def?.let { e ->
+                    val ev = ex(e, baseScope)
+                    val type = paramTypes[i]
+                    if (type != null && ev.const != null && !matchesType(ev.const, type)) {
+                        fail(
+                            "component '${d.name}' parameter '${p.name}' (declared at ${declLocs[i]}) default expected ${type.label()}, got ${actualTypeName(ev.const)}",
+                            e.pos,
+                        )
+                    }
+                    ev
+                }
             }
         repeated++
         try {
-            return Component(paramNames, defaults, items(body.items, scope, Children.UI), eventParams)
+            return Component(paramNames, paramTypes, declLocs, defaults, items(body.items, scope, Children.UI), eventParams)
         } finally {
             repeated--
         }
@@ -1475,6 +1564,8 @@ class Compiler private constructor(
         }
         val args =
             c.params.mapIndexed { i, name ->
+                val paramType = c.paramTypes[i]
+                val declLoc = c.declLocs[i]
                 if (name in c.eventParams) {
                     val h = givenHandlers[name]
                     if (h != null) {
@@ -1486,10 +1577,30 @@ class Compiler private constructor(
                             }
                         }
                     } else {
-                        c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                        val def = c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                        if (paramType != null && def.const != null && !matchesType(def.const, paramType)) {
+                            fail("${n.type} parameter '$name' (declared at $declLoc) expected ${paramType.label()}, got ${actualTypeName(def.const)}", n.pos)
+                        }
+                        def
                     }
                 } else {
-                    given[name]?.let { ex(it.value, scope) } ?: c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                    val callProp = given[name]
+                    val callPos = callProp?.value?.pos ?: n.pos
+                    val argEv = callProp?.let { ex(it.value, scope) } ?: c.defaults[i] ?: fail("${n.type} needs '$name'", n.pos)
+                    if (paramType == null) {
+                        argEv
+                    } else {
+                        val cVal = argEv.const
+                        if (cVal != null) {
+                            if (!matchesType(cVal, paramType)) {
+                                fail("${n.type} parameter '$name' (declared at $declLoc) expected ${paramType.label()}, got ${actualTypeName(cVal)}", callPos)
+                            }
+                            argEv
+                        } else {
+                            val prefix = "${locAt(callPos)}: ${n.type} parameter '$name' (declared at $declLoc) expected ${paramType.label()}, got "
+                            checkedArg(argEv, paramType, prefix)
+                        }
+                    }
                 }
             }
         val wrapper = body.props.filter { it.name !in c.params }.associate { it.name to prop(it, scope) }

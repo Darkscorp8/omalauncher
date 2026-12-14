@@ -239,6 +239,28 @@ Parameters are live expressions from the caller. Layout properties like
 property value you use inside, like `icon` with `font: icon`: the parameter wins, and the
 property gets its value instead.
 
+Parameter types are optional (owl 31): `number`, `text`, `bool`, `color`, `list`, `map`,
+`gradient` or `event` (for `onX...` event parameters), with `?` for nullable (`number?`,
+`text?`, etc.). Unannotated parameters accept any value as before. Known wrong constants and
+invalid defaults fail at compile time with the parameter declaration and caller locations;
+dynamic values (such as a source that is `null` while loading) are checked when evaluated,
+report a diagnostic without logging values, and clear it automatically once a valid update
+arrives.
+
+```owl
+widget "typed-stat" {
+  meta { owl: 31 }
+  source bat = android.battery
+  component Meter(label: text, value: number?, tint: color = accent) {
+    Column { gap: 0
+      Text { text: label; style: label }
+      Text { text: value == null ? "…" : "${value}%"; style: title; color: tint }
+    }
+  }
+  Meter { label: "battery"; value: bat.level; weight: 1 }
+}
+```
+
 ## Terminal
 
 A real terminal inside the tile, with a shell or any program (`btop`, `htop`,
