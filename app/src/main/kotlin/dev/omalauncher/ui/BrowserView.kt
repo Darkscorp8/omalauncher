@@ -150,6 +150,7 @@ class EmbeddedBrowser internal constructor(
     }
 
     fun focus() {
+        if (tiles != null && tiles.browser !== this) return
         view?.requestFocus()
     }
 

@@ -131,6 +131,7 @@ class Runtime(
     val style = StyleStore(context)
     val proot = Proot(context)
     val wm = WindowManager()
+    val focus = dev.omalauncher.ui.FocusOwners.registry
     val server = WaylandServer(proot.waylandSocket.path, wm, primaryAllowed = { style.style[Style.CLIPBOARD_PRIMARY] }).also { wm.server = it }
     val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)

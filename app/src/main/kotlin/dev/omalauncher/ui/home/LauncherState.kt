@@ -62,7 +62,18 @@ class LauncherState {
 
     val stripEntry = FocusRequester()
 
-    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
+    fun focusHome() =
+        drawer.value == 0f &&
+            pulled == null &&
+            !homeMenuOpen &&
+            shared == null &&
+            sharing == null &&
+            reviewing == null &&
+            permissionsFor == null &&
+            connectionsFor == null &&
+            choosingTemporary == null &&
+            editing == null &&
+            homeEntry.requestFocus()
 
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 

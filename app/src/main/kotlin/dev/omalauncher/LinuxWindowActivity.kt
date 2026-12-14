@@ -205,16 +205,27 @@ class LinuxWindowActivity : InstantActivity() {
 
     private fun takeKeyboard() {
         val v = terminalView ?: return
+        runtime.focus.claimKeyboard(getWindow().decorView)
         runtime.keyboard.target = v
         v.keyboardFocus = true
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        val decor = getWindow().decorView
+        val displayId = decor.display?.displayId ?: 0
+        if (hasFocus) {
+            val kind = if (terminal != null) dev.omalauncher.ui.SurfaceKind.TERMINAL_WINDOW else dev.omalauncher.ui.SurfaceKind.LINUX_WINDOW
+            runtime.focus.claimWindowFocus(decor, displayId, kind, terminal ?: window)
+            window?.let { runtime.focus.claimWaylandFocus(decor, displayId, it) }
+        } else {
+            runtime.focus.releaseWindowFocus(decor)
+        }
         val v = terminalView ?: return
         if (hasFocus) {
             takeKeyboard()
         } else {
+            runtime.focus.releaseKeyboard(decor)
             if (runtime.keyboard.target === v) runtime.keyboard.target = null
             v.keyboardFocus = false
         }
@@ -227,7 +238,12 @@ class LinuxWindowActivity : InstantActivity() {
 
     override fun onResume() {
         super.onResume()
-        window?.let(runtime.wm::focus)
+        val decor = getWindow().decorView
+        val displayId = decor.display?.displayId ?: 0
+        window?.let {
+            runtime.focus.claimWaylandFocus(decor, displayId, it)
+            runtime.wm.focus(it)
+        }
         if (terminal != null) takeKeyboard()
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
@@ -240,6 +256,7 @@ class LinuxWindowActivity : InstantActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        runtime.focus.detachScope(getWindow().decorView)
         terminal?.let { t ->
             if (runtime.keyboard.target === terminalView) runtime.keyboard.target = null
             if (t.onEnd === closeWhenEnded) t.onEnd = null
@@ -271,7 +288,7 @@ class LinuxWindowActivity : InstantActivity() {
     /** Android sends the lift of keys held as the window goes, like Super, elsewhere. */
     override fun onPause() {
         super.onPause()
-        runtime.keyboard.releaseHeld()
+        if (runtime.focus.releaseKeyboard(getWindow().decorView)) runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)
     }

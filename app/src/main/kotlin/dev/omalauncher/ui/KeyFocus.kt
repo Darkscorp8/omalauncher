@@ -40,6 +40,7 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
@@ -100,16 +101,26 @@ fun Modifier.keyActivated(
     val inputMode = LocalInputModeManager.current
     val focusManager = LocalFocusManager.current
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val view = LocalView.current
+    val screen = LocalKeysScreen.current ?: view.rootView
     val hold = remember { KeyHold() }
     var ringed by remember { mutableStateOf(false) }
     val self = remember { FocusRequester() }
     val refocus = remember { { self.requestFocus() } }
+    val ref = remember { java.lang.ref.WeakReference(refocus) }
     return this
         .focusProperties { canFocus = inputMode.inputMode == InputMode.Keyboard }
         .onFocusChanged {
             if (!it.isFocused) hold.down = false
             hold.self = it.isFocused
-            if (it.isFocused) lastFocused = java.lang.ref.WeakReference(refocus)
+            if (it.isFocused) {
+                FocusOwners.registry.scope(screen, view.display?.displayId ?: 0).recordTarget(
+                    refocus,
+                    SurfaceKind.HOME,
+                    isEligible = { ref.get() != null },
+                    requestFocus = { ref.get()?.invoke() == true },
+                )
+            }
             hold.within = it.hasFocus
             if (ring) ringed = it.isFocused
             onFocus(it)
@@ -178,41 +189,38 @@ fun Modifier.holdsKeys(
     val view = LocalView.current
     val window = LocalWindowInfo.current
     val screen = LocalKeysScreen.current ?: view.rootView
+    val scope = remember(screen) { FocusOwners.registry.scope(screen, view.display?.displayId ?: 0) }
     val entry = remember { FocusRequester() }
-    // A menu's own window gives its first node focus by itself.
-    val opener =
-        remember {
-            val under = holders.lastOrNull { it.screen === screen }
-            lastFocused.takeIf { enters && (under?.focused ?: keysFocused(screen)) }
-        }
-    val holder = remember(view, screen, start, traps) { KeyHolder(view, screen, entry, start, traps, opener) }
-    DisposableEffect(holder) {
-        holders += holder
+    val holder = remember(view, screen, start, traps) { KeyHolder(view, screen, scope, entry, start, traps) }
+    DisposableEffect(holder, enters) {
+        val frame = scope.pushOverlay(SurfaceKind.OVERLAY, traps, enters) { first -> holder.enter(first) }
+        holder.frame = frame
         onDispose {
-            val newest = holders.lastOrNull() === holder
-            holders -= holder
-            // A panel gone from the window leaves Compose giving keys to the window's first node, and a menu's or a
-            // dialog's own window gives them back to none in particular.
-            val under = holders.lastOrNull { it.screen === holder.screen }
-            val opener = holder.opener
-            if (under != null && opener != null) under.back = opener
-            // Entering the one under it only gets as far as its direct child, like the drawer's list.
-            if (newest && inputMode.inputMode == InputMode.Keyboard) {
-                screen.post { if (opener?.get()?.invoke() != true) under?.enter(first = true) }
+            val restore = scope.popOverlay(frame, restoreNow = inputMode.inputMode == InputMode.Keyboard)
+            holder.frame = null
+            if (restore != null) {
+                screen.post { scope.restoreOverlay(restore) }
             }
         }
     }
     LaunchedEffect(holder) {
         if (!enters) return@LaunchedEffect
+        val expectedGen = holder.frame?.id ?: scope.generation
         // A new window, like a screen's or a dialog's, knows whether keys are in use once it has focus, and Compose then
         // gives its first node focus by itself: going in after that, it starts where it should.
         snapshotFlow { window.isWindowFocused }.first { it }
-        if (inputMode.inputMode != InputMode.Keyboard) return@LaunchedEffect
+        if (inputMode.inputMode != InputMode.Keyboard || scope.generation != expectedGen) return@LaunchedEffect
         // Content that isn't laid out yet takes it a frame later.
-        if (!holder.enter(first = true)) withFrameNanos {}.also { holder.enter(first = true) }
+        if (!holder.enter(first = true)) {
+            withFrameNanos {}
+            if (scope.generation == expectedGen) holder.enter(first = true)
+        }
     }
     return focusRequester(entry)
-        .onFocusChanged { holder.focused = it.hasFocus }
+        .onFocusChanged {
+            holder.focused = it.hasFocus
+            holder.frame?.focused = it.hasFocus
+        }
         .focusProperties {
             onExit = {
                 if (traps && requestedFocusDirection in keyMoves) cancelFocusChange() else entry.saveFocusedChild()
@@ -223,46 +231,33 @@ fun Modifier.holdsKeys(
 private class KeyHolder(
     val view: View,
     val screen: View,
+    val scope: FocusScope,
     private val entry: FocusRequester,
     private val start: FocusRequester?,
     val traps: Boolean,
-    val opener: java.lang.ref.WeakReference<() -> Boolean>?,
 ) {
+    var frame: OverlayFrame? = null
     var focused = false
 
-    /** [FocusRequester.restoreFocusedChild] only reaches its direct children, not a row in a list. */
-    var back: java.lang.ref.WeakReference<() -> Boolean>? = null
-
     fun enter(first: Boolean = false): Boolean =
-        !first && focused || entry.restoreFocusedChild() || back?.get()?.invoke() == true || start?.requestFocus() == true || entry.requestFocus()
+        !first && focused || entry.restoreFocusedChild() || frame?.back?.requestFocus?.invoke() == true || start?.requestFocus() == true || entry.requestFocus()
 }
-
-private var lastFocused: java.lang.ref.WeakReference<() -> Boolean>? = null
-
-private val holders = mutableListOf<KeyHolder>()
-
-private val dropped = java.util.WeakHashMap<View, Long>()
-
-private val focusedIn = java.util.WeakHashMap<View, Boolean>()
-
-private val waiting = java.util.WeakHashMap<View, Boolean>()
-
-private val passing = java.util.WeakHashMap<View, Long>()
 
 /** Compose gives keys' focus straight to the window's first node once it leaves everything in it, which would scroll there. */
 @Composable
 fun Modifier.keysRoot(): Modifier {
     val view = LocalView.current
+    val scope = remember(view) { FocusOwners.registry.scope(view.rootView, view.display?.displayId ?: 0) }
     return onFocusChanged {
-        focusedIn[view.rootView] = it.hasFocus
-        if (!it.hasFocus) dropped[view.rootView] = SystemClock.uptimeMillis()
+        scope.rootFocused = it.hasFocus
+        if (!it.hasFocus) scope.droppedAt = SystemClock.uptimeMillis()
     }
-        .focusProperties { onEnter = { if (view.rootView in passing) cancelFocusChange() } }
+        .focusProperties { onEnter = { if (scope.passingAt >= 0L) cancelFocusChange() } }
         .focusGroup()
 }
 
 fun keyPressed(window: View) {
-    waiting -= window.rootView
+    FocusOwners.registry.existingScope(window.rootView)?.waitingPass = false
     keyDownAt = SystemClock.uptimeMillis()
 }
 
@@ -280,16 +275,16 @@ fun Modifier.passesKeys(vararg to: FocusRequester): Modifier {
     val pass = remember { arrayOf<() -> Unit>({}) }
     pass[0] = {
         val at = SystemClock.uptimeMillis()
-        val root = view.rootView
-        passing[root] = at
+        val scope = FocusOwners.registry.scope(view.rootView, view.display?.displayId ?: 0)
+        val expectedGen = scope.beginPass(at)
         // Focus leaving the window's content with it, rather than moving on, is lost. What takes its place is laid out
         // in the same frame, so it can take focus once that's done.
         view.post {
-            if (passing[root] == at) passing -= root
             // While touching, all that has focus is a text field, and one that let go, like a widget's as its keyboard
             // closes, would have the next text field take it, and raise the keyboard again.
-            if (inputMode.inputMode != InputMode.Keyboard) return@post
-            if ((dropped[root] ?: -1) >= at && targets.none { it.requestFocus() }) waiting[root] = true
+            scope.finishPass(at, expectedGen, inputMode.inputMode == InputMode.Keyboard) {
+                targets.any { it.requestFocus() }
+            }
         }
     }
     DisposableEffect(Unit) { onDispose { if (had[0]) pass[0]() } }
@@ -304,17 +299,20 @@ fun Modifier.takesPassedKeys(): Modifier {
     val view = LocalView.current
     val self = remember { FocusRequester() }
     LaunchedEffect(Unit) {
+        val scope = FocusOwners.registry.scope(view.rootView, view.display?.displayId ?: 0)
+        val expectedGen = scope.generation
         withFrameNanos {}
-        if (waiting[view.rootView] == true && self.requestFocus()) waiting -= view.rootView
+        scope.consumeWaitingPass(expectedGen) { self.requestFocus() }
     }
     return focusRequester(self)
 }
 
-fun keysFocused(window: View) = focusedIn[window.rootView] == true
+fun keysFocused(window: View) = FocusOwners.registry.existingScope(window.rootView)?.rootFocused == true
 
 fun keysStartAgain(window: View): Boolean {
-    val holder = holders.lastOrNull { it.view.rootView === window.rootView } ?: return false
-    return (!keysFocused(window) || holder.traps && !holder.focused) && holder.enter()
+    val scope = FocusOwners.registry.existingScope(window.rootView) ?: return false
+    val frame = scope.overlays.lastOrNull() ?: return false
+    return (!scope.rootFocused || frame.traps && !frame.focused) && frame.enter(false)
 }
 
 fun movesFocus(keyCode: Int) = keyCode in arrowKeys || keyCode == KeyEvent.KEYCODE_TAB
@@ -460,8 +458,10 @@ private object KeyIndication : IndicationNodeFactory {
         private val source: InteractionSource,
     ) : Modifier.Node(),
         DrawModifierNode,
-        FocusRequesterModifierNode {
+        FocusRequesterModifierNode,
+        androidx.compose.ui.node.CompositionLocalConsumerModifierNode {
         private val refocus = { isAttached && requestFocus() }
+        private val ref = java.lang.ref.WeakReference(refocus)
 
         private var pressed = 0
         private var hovered = 0
@@ -477,7 +477,14 @@ private object KeyIndication : IndicationNodeFactory {
                         is HoverInteraction.Exit -> hovered--
                         is FocusInteraction.Focus -> {
                             focused++
-                            lastFocused = java.lang.ref.WeakReference(refocus)
+                            val view = currentValueOf(LocalView)
+                            val screen = currentValueOf(LocalKeysScreen) ?: view.rootView
+                            FocusOwners.registry.scope(screen, view.display?.displayId ?: 0).recordTarget(
+                                refocus,
+                                SurfaceKind.HOME,
+                                isEligible = { ref.get() != null && isAttached },
+                                requestFocus = { ref.get()?.invoke() == true },
+                            )
                         }
                         is FocusInteraction.Unfocus -> focused--
                     }

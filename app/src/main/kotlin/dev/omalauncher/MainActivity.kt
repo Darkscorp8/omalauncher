@@ -127,10 +127,20 @@ class MainActivity : ComponentActivity() {
         state.shared = link
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        val displayId = window.decorView.display?.displayId ?: 0
+        if (hasFocus) {
+            runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.ui.SurfaceKind.HOME)
+        } else {
+            runtime.focus.releaseWindowFocus(window.decorView)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         away = false
-        runtime.wm.focus(null)
+        if (runtime.focus.releaseWaylandFocus(window.decorView)) runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
         asks.resumed(runtime)
         staleTasks.request()
@@ -193,7 +203,8 @@ class MainActivity : ComponentActivity() {
         val arrowFlip = event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
         if (arrowFlip && pageStep(event)?.let(::flipPages) == true) return true
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
-            if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true
+            val homeEligible = !runtime.terminals.typing && runtime.widgets.openScreen == null && runtime.widgets.quickView == null
+            if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && homeEligible && state.focusHome()) return true
         }
         if (super.dispatchKeyEvent(event) || escapeAsBack(event)) return true
         val pageKey = event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_PAGE_UP || event.keyCode == KeyEvent.KEYCODE_PAGE_DOWN)
@@ -227,9 +238,14 @@ class MainActivity : ComponentActivity() {
     /** Android sends the lift of keys held as home goes, like Super, elsewhere. */
     override fun onPause() {
         super.onPause()
-        runtime.keyboard.releaseHeld()
+        if (runtime.focus.releaseKeyboard(window.decorView)) runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        runtime.focus.detachScope(window.decorView)
     }
 
     override fun onStop() {

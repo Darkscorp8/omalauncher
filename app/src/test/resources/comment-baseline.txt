@@ -86,7 +86,7 @@
 3 app/src/main/kotlin/dev/omalauncher/ui/IconMask.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/Icons.kt
 3 app/src/main/kotlin/dev/omalauncher/ui/Images.kt
-17 app/src/main/kotlin/dev/omalauncher/ui/KeyFocus.kt
+12 app/src/main/kotlin/dev/omalauncher/ui/KeyFocus.kt
 24 app/src/main/kotlin/dev/omalauncher/ui/Keyboard.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/PixelsNative.kt
 23 app/src/main/kotlin/dev/omalauncher/ui/Theme.kt

@@ -92,6 +92,9 @@ class TerminalTiles(
 
     var tile: Rect? = null
 
+    var focusGeneration: Long = 0L
+        private set
+
     var field by mutableStateOf<TileField?>(null)
         private set
 
@@ -153,7 +156,14 @@ class TerminalTiles(
 
     fun activate(term: EmbeddedTerminal) {
         val window = term.window ?: return
+        if (active === term) {
+            keyboard?.show()
+            return
+        }
+        focusGeneration++
         tile = null
+        field?.release()
+        field = null
         releaseBrowser()
         wm.focus(window)
         keyboard?.show()
@@ -171,6 +181,7 @@ class TerminalTiles(
     }
 
     fun deactivate() {
+        focusGeneration++
         if (active != null) {
             // Keys still down, like the Super of Super+Esc, would stay held for the terminal.
             runtime.keyboard.releaseHeld()
@@ -184,28 +195,40 @@ class TerminalTiles(
     }
 
     fun focused(f: TileField) {
+        if (field === f) return
+        focusGeneration++
         if (active != null) wm.focus(null)
         keyboard?.hide()
         tile = null
         releaseBrowser()
+        field?.release()
         field = f
     }
 
     fun unfocused(f: TileField) {
-        if (field === f) field = null
+        if (field === f) {
+            focusGeneration++
+            field = null
+        }
     }
 
     fun focused(b: EmbeddedBrowser) {
+        if (browser === b) return
+        focusGeneration++
         if (active != null) wm.focus(null)
         keyboard?.hide()
         tile = null
         field?.release()
         field = null
+        releaseBrowser()
         browser = b
     }
 
     fun unfocused(b: EmbeddedBrowser) {
-        if (browser === b) browser = null
+        if (browser === b) {
+            focusGeneration++
+            browser = null
+        }
     }
 
     private fun releaseBrowser() {
@@ -384,8 +407,9 @@ fun TerminalView(
     LaunchedEffect(active) {
         if (active || !keysIn) return@LaunchedEffect
         keysIn = false
+        val expectedGen = tiles.focusGeneration
         withFrameNanos {}
-        back.requestFocus()
+        if (tiles.focusGeneration == expectedGen && !tiles.typing) back.requestFocus()
     }
     DisposableEffect(term) { onDispose { if (tiles.active === term) tiles.deactivate() } }
     Box(modifier.onGloballyPositioned { term.bounds = it.boundsInWindow().translate(0f, tiles.lift) }) {

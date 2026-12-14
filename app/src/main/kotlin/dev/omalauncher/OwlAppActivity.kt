@@ -44,6 +44,21 @@ class OwlAppActivity : InstantActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        val displayId = window.decorView.display?.displayId ?: 0
+        if (hasFocus) {
+            runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.ui.SurfaceKind.OWL_APP, name)
+        } else {
+            runtime.focus.releaseWindowFocus(window.decorView)
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        runtime.focus.detachScope(window.decorView)
+    }
+
     override fun onStart() {
         super.onStart()
         name?.let(runtime.widgets::appStarted)
