@@ -107,6 +107,7 @@ object BackupSections {
             Section("ui-state", Kind.TRANSIENT, Area.HOME, dev.omalauncher.ui.UiSnapshotStore.FILE_NAME),
             Section("search-files-index", Kind.REBUILDABLE, Area.SETTINGS, dev.omalauncher.search.FileSearchIndex.FILE_NAME),
             Section("linux-documents", Kind.DEVICE_BOUND, Area.LINUX_SETUP, dev.omalauncher.storage.LinuxDocuments.FILE_NAME),
+            Section("linux-notifications", Kind.INCLUDE, Area.LINUX_SETUP, dev.omalauncher.dbus.LinuxNotificationsStore.FILE_NAME),
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }

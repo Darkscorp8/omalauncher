@@ -73,6 +73,8 @@ omalauncher devices          # the other phones and Omarchy computers that sync 
 omalauncher version           # the launcher's version and the commands it has
 ```
 
+Linux apps' desktop notifications over the session D-Bus (`org.freedesktop.Notifications`, e.g. `notify-send`, Chromium, or Electron) also appear on Android with their action buttons and return to the app's window on tap.
+
 It prints JSON and only uses what the launcher was already allowed: it never
 asks for a permission itself. Exit codes: 1 nothing to say (no location fix
 yet, no AirPods connected), 2 wrong arguments, 3 the launcher isn't allowed

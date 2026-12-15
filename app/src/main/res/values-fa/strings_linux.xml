@@ -305,4 +305,15 @@
     <string name="linux_documents_disable">توقف</string>
     <string name="linux_documents_allow_write">اجازه نوشتن</string>
     <string name="linux_documents_make_read_only">فقط خواندنی</string>
+    <string name="linux_notify_channel_low">لینوکس (کم)</string>
+    <string name="linux_notify_channel_high">لینوکس (فوری)</string>
+    <string name="linux_notify_title">اعلان‌های دسکتاپ</string>
+    <string name="linux_notify_on">اعلان‌های برنامه‌های لینوکس در اندروید نمایش داده می‌شوند</string>
+    <string name="linux_notify_off">اعلان‌های D-Bus متوقف شده‌اند (notify در CLI همچنان کار می‌کند)</string>
+    <string name="linux_notify_permission">مجوز اعلان‌ها خاموش است</string>
+    <string name="linux_notify_grant">اعطا</string>
+    <string name="linux_notify_turn_on">روشن کردن</string>
+    <string name="linux_notify_turn_off">خاموش کردن</string>
+    <string name="linux_notify_unmute">لغو بی‌صدا کردن %1$s</string>
+    <string name="linux_notify_mute_app">بی‌صدا کردن %1$s</string>
 </resources>

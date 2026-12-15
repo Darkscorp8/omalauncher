@@ -484,5 +484,9 @@
             android:name=".widgets.runtime.ImageWorkerService"
             android:exported="false"
             android:isolatedProcess="true" />
+
+        <receiver
+            android:name=".system.NotificationActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

@@ -182,6 +182,16 @@ class Runtime(
     val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))
     private val audio = AudioBridge(proot)
     private val sessionBus = SessionBus(proot)
+    val linuxNotifications = dev.omalauncher.dbus.LinuxNotificationsStore(File(context.filesDir, dev.omalauncher.dbus.LinuxNotificationsStore.FILE_NAME))
+    private val dbusNotifications =
+        dev.omalauncher.dbus.DbusNotificationsAdapter(
+            context = context,
+            busFile = File(proot.runtimeDir, "bus"),
+            rootfs = { proot.rootfs },
+            isEnabled = { linuxNotifications.enabled },
+            isMuted = linuxNotifications::isMuted,
+            onTapApp = ::openNotificationTarget,
+        )
     private val openBridge = OpenBridge(context, proot, onOpenFiles = ::openFiles, onOpenVoice = ::openVoice, onEdit = ::edit)
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
@@ -547,6 +557,7 @@ class Runtime(
                 linux = false
                 widgets.linuxChanged(false)
                 audio.stop()
+                dbusNotifications.stop()
                 sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
@@ -575,6 +586,7 @@ class Runtime(
                 launcherFont.forget()
                 widgets.linuxChanged(false)
                 audio.stop()
+                dbusNotifications.stop()
                 sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
@@ -638,6 +650,7 @@ class Runtime(
             restore.applyWaiting()
             audio.start()
             sessionBus.start()
+            dbusNotifications.start()
             synchronized(server) { server.input.setKeymap(proot.keymap.path) }
             agents.load()
         }
@@ -877,6 +890,37 @@ class Runtime(
                 runCatching { it.taskInfo?.baseIntent?.data?.lastPathSegment }.getOrNull() == handle
             } ?: return false
         return runCatching { task.moveToFront() }.isSuccess
+    }
+
+    fun setLinuxNotificationsEnabled(on: Boolean) {
+        linuxNotifications.setEnabled(on)
+        if (!linux) return
+        if (on) dbusNotifications.start() else dbusNotifications.stop()
+    }
+
+    private fun openNotificationTarget(target: dev.omalauncher.dbus.NotificationTarget) {
+        val apps = linuxApps.apps
+        val match =
+            target.desktopEntry?.let { entry ->
+                apps.firstOrNull { it.matches(entry) || it.name.equals(entry, ignoreCase = true) }
+            } ?: target.appName.takeIf { it.isNotBlank() }?.let { name ->
+                apps.firstOrNull { it.matches(name) || it.name.equals(name, ignoreCase = true) }
+            }
+        if (match != null) {
+            launch(match)
+            return
+        }
+        val open =
+            wm.appWindows.firstOrNull { w ->
+                (target.desktopEntry != null && w.appId.equals(target.desktopEntry, ignoreCase = true)) ||
+                    (target.appName.isNotBlank() && (w.appId.equals(target.appName, ignoreCase = true) || w.title.equals(target.appName, ignoreCase = true)))
+            }
+        if (open != null && bringToFront(open)) return
+        runCatching {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+        }
     }
 
     fun displayName(

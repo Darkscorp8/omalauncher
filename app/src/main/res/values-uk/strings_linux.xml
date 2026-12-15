@@ -260,4 +260,15 @@
     <string name="linux_documents_disable">закрити</string>
     <string name="linux_documents_allow_write">дозволити запис</string>
     <string name="linux_documents_make_read_only">лише читання</string>
+    <string name="linux_notify_channel_low">Linux (низький)</string>
+    <string name="linux_notify_channel_high">Linux (терміновий)</string>
+    <string name="linux_notify_title">Сповіщення робочого столу</string>
+    <string name="linux_notify_on">Сповіщення програм Linux показуються на Android</string>
+    <string name="linux_notify_off">Сповіщення D-Bus призупинено (CLI notify працює)</string>
+    <string name="linux_notify_permission">Дозвіл на сповіщення вимкнено</string>
+    <string name="linux_notify_grant">дозволити</string>
+    <string name="linux_notify_turn_on">увімкнути</string>
+    <string name="linux_notify_turn_off">вимкнути</string>
+    <string name="linux_notify_unmute">увімкнути %1$s</string>
+    <string name="linux_notify_mute_app">вимкнути звук %1$s</string>
 </resources>

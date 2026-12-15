@@ -250,4 +250,15 @@
     <string name="linux_documents_disable">durdur</string>
     <string name="linux_documents_allow_write">yazmaya izin ver</string>
     <string name="linux_documents_make_read_only">salt okunur</string>
+    <string name="linux_notify_channel_low">Linux (düşük)</string>
+    <string name="linux_notify_channel_high">Linux (acil)</string>
+    <string name="linux_notify_title">Masaüstü bildirimleri</string>
+    <string name="linux_notify_on">Linux uygulama bildirimleri Android\'de gösterilir</string>
+    <string name="linux_notify_off">D-Bus bildirimleri duraklatıldı (CLI notify hâlâ çalışır)</string>
+    <string name="linux_notify_permission">Bildirim izni kapalı</string>
+    <string name="linux_notify_grant">izin ver</string>
+    <string name="linux_notify_turn_on">aç</string>
+    <string name="linux_notify_turn_off">kapat</string>
+    <string name="linux_notify_unmute">%1$s sesini aç</string>
+    <string name="linux_notify_mute_app">%1$s sessize al</string>
 </resources>

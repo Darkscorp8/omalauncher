@@ -325,4 +325,15 @@
     <string name="linux_documents_disable">إيقاف</string>
     <string name="linux_documents_allow_write">السماح بالكتابة</string>
     <string name="linux_documents_make_read_only">للقراءة فقط</string>
+    <string name="linux_notify_channel_low">لينكس (منخفض)</string>
+    <string name="linux_notify_channel_high">لينكس (عاجل)</string>
+    <string name="linux_notify_title">إشعارات سطح المكتب</string>
+    <string name="linux_notify_on">تظهر إشعارات تطبيقات لينكس على أندرويد</string>
+    <string name="linux_notify_off">تم إيقاف إشعارات D-Bus مؤقتًا (لا يزال CLI notify يعمل)</string>
+    <string name="linux_notify_permission">إذن الإشعارات متوقف</string>
+    <string name="linux_notify_grant">منح</string>
+    <string name="linux_notify_turn_on">تشغيل</string>
+    <string name="linux_notify_turn_off">إيقاف</string>
+    <string name="linux_notify_unmute">إلغاء كتم %1$s</string>
+    <string name="linux_notify_mute_app">كتم %1$s</string>
 </resources>

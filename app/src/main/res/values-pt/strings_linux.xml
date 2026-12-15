@@ -256,4 +256,15 @@
     <string name="linux_documents_disable">parar</string>
     <string name="linux_documents_allow_write">permitir gravação</string>
     <string name="linux_documents_make_read_only">somente leitura</string>
+    <string name="linux_notify_channel_low">Linux (baixa)</string>
+    <string name="linux_notify_channel_high">Linux (urgente)</string>
+    <string name="linux_notify_title">Notificações da área de trabalho</string>
+    <string name="linux_notify_on">Notificações de apps Linux aparecem no Android</string>
+    <string name="linux_notify_off">Notificações D-Bus pausadas (CLI notify continua funcionando)</string>
+    <string name="linux_notify_permission">A permissão de notificações está desativada</string>
+    <string name="linux_notify_grant">permitir</string>
+    <string name="linux_notify_turn_on">ativar</string>
+    <string name="linux_notify_turn_off">desativar</string>
+    <string name="linux_notify_unmute">reativar %1$s</string>
+    <string name="linux_notify_mute_app">silenciar %1$s</string>
 </resources>

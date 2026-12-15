@@ -251,4 +251,15 @@
     <string name="linux_documents_disable">stoppen</string>
     <string name="linux_documents_allow_write">schreiben erlauben</string>
     <string name="linux_documents_make_read_only">nur lesen</string>
+    <string name="linux_notify_channel_low">Linux (niedrig)</string>
+    <string name="linux_notify_channel_high">Linux (dringend)</string>
+    <string name="linux_notify_title">Desktop-Benachrichtigungen</string>
+    <string name="linux_notify_on">Benachrichtigungen von Linux-Apps erscheinen auf Android</string>
+    <string name="linux_notify_off">D-Bus-Benachrichtigungen pausiert (CLI-notify läuft weiter)</string>
+    <string name="linux_notify_permission">Benachrichtigungsberechtigung ist aus</string>
+    <string name="linux_notify_grant">erlauben</string>
+    <string name="linux_notify_turn_on">einschalten</string>
+    <string name="linux_notify_turn_off">ausschalten</string>
+    <string name="linux_notify_unmute">%1$s laut</string>
+    <string name="linux_notify_mute_app">%1$s stumm</string>
 </resources>

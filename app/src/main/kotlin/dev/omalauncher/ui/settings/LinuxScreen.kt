@@ -1,9 +1,8 @@
 package dev.omalauncher.ui.settings
 
 import android.Manifest
+import android.app.NotificationManager
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,6 +58,7 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import dev.omalauncher.ui.passesKeys
+import dev.omalauncher.ui.rememberAskPermission
 import dev.omalauncher.ui.takesPassedKeys
 
 @Composable
@@ -87,13 +87,16 @@ fun LinuxScreen(
 @Composable
 fun rememberLinuxInstall(runtime: Runtime): (List<String>) -> Unit {
     val context = LocalContext.current
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val ask =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            rememberAskPermission(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            null
+        }
     return { bins ->
         runtime.installLinux(AGENTS.filter { it.bin in bins })
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)
-        ) {
-            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (ask != null && !context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+            ask()
         }
     }
 }
@@ -146,6 +149,8 @@ private fun Installed(runtime: Runtime) {
     CpuPinningRow(runtime)
     Spacer(Modifier.height(8.dp))
     LinuxDocumentsRow(runtime)
+    Spacer(Modifier.height(8.dp))
+    NotificationsRow(runtime)
     Spacer(Modifier.height(16.dp))
     val ask = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
@@ -350,6 +355,58 @@ private fun LinuxDocumentsRow(runtime: Runtime) {
                         scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, false) } }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationsRow(runtime: Runtime) {
+    val context = LocalContext.current
+    val store = runtime.linuxNotifications
+    val enabled = store.enabled
+    val muted = store.mutedApps
+    val nm = remember { context.getSystemService(NotificationManager::class.java) }
+    val hasGrant =
+        nm.areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.hasPermission(Manifest.permission.POST_NOTIFICATIONS))
+    val ask =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            rememberAskPermission(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            null
+        }
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(R.string.linux_notify_title), style = Mono.copy(fontSize = TextSize.Item))
+                val status =
+                    when {
+                        !hasGrant -> R.string.linux_notify_permission
+                        enabled -> R.string.linux_notify_on
+                        else -> R.string.linux_notify_off
+                    }
+                BasicText(
+                    stringResource(status),
+                    style = Mono.copy(color = if (hasGrant && enabled) Palette.green else Palette.muted, fontSize = TextSize.Small),
+                )
+            }
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            when {
+                !hasGrant && ask != null -> BracketAction(stringResource(R.string.linux_notify_grant), Palette.accent, passed, ask)
+                enabled -> BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) { runtime.setLinuxNotificationsEnabled(false) }
+                else -> BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) { runtime.setLinuxNotificationsEnabled(true) }
+            }
+        }
+        muted.forEach { app ->
+            BracketAction(stringResource(R.string.linux_notify_unmute, app), Palette.accent, Modifier.passesKeys()) {
+                store.unmute(app)
+            }
+        }
+        val unmutedApps = runtime.linuxApps.apps.filter { app -> !store.isMuted(app.name, app.id) }
+        unmutedApps.take(6).forEach { app ->
+            BracketAction(stringResource(R.string.linux_notify_mute_app, app.name), Palette.muted, Modifier.passesKeys()) {
+                store.mute(app.id)
             }
         }
     }

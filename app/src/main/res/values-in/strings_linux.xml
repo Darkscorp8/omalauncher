@@ -246,4 +246,15 @@
     <string name="linux_documents_disable">hentikan</string>
     <string name="linux_documents_allow_write">izinkan tulis</string>
     <string name="linux_documents_make_read_only">baca saja</string>
+    <string name="linux_notify_channel_low">Linux (rendah)</string>
+    <string name="linux_notify_channel_high">Linux (mendesak)</string>
+    <string name="linux_notify_title">Notifikasi desktop</string>
+    <string name="linux_notify_on">Notifikasi aplikasi Linux tampil di Android</string>
+    <string name="linux_notify_off">Notifikasi D-Bus dijeda (CLI notify tetap berfungsi)</string>
+    <string name="linux_notify_permission">Izin notifikasi mati</string>
+    <string name="linux_notify_grant">izinkan</string>
+    <string name="linux_notify_turn_on">nyalakan</string>
+    <string name="linux_notify_turn_off">matikan</string>
+    <string name="linux_notify_unmute">bunyikan %1$s</string>
+    <string name="linux_notify_mute_app">bisukan %1$s</string>
 </resources>

@@ -305,4 +305,15 @@
     <string name="linux_documents_disable">stop</string>
     <string name="linux_documents_allow_write">allow write</string>
     <string name="linux_documents_make_read_only">read-only</string>
+    <string name="linux_notify_channel_low">Linux (low)</string>
+    <string name="linux_notify_channel_high">Linux (urgent)</string>
+    <string name="linux_notify_title">Desktop notifications</string>
+    <string name="linux_notify_on">Linux app notifications show on Android</string>
+    <string name="linux_notify_off">D-Bus notifications paused (CLI notify still works)</string>
+    <string name="linux_notify_permission">Notification permission is off</string>
+    <string name="linux_notify_grant">grant</string>
+    <string name="linux_notify_turn_on">turn on</string>
+    <string name="linux_notify_turn_off">turn off</string>
+    <string name="linux_notify_unmute">unmute %1$s</string>
+    <string name="linux_notify_mute_app">mute %1$s</string>
 </resources>

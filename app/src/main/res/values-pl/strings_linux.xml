@@ -315,4 +315,15 @@
     <string name="linux_documents_disable">zatrzymaj</string>
     <string name="linux_documents_allow_write">zezwól na zapis</string>
     <string name="linux_documents_make_read_only">tylko do odczytu</string>
+    <string name="linux_notify_channel_low">Linux (niski)</string>
+    <string name="linux_notify_channel_high">Linux (pilny)</string>
+    <string name="linux_notify_title">Powiadomienia pulpitu</string>
+    <string name="linux_notify_on">Powiadomienia aplikacji Linux pojawiają się na Androidzie</string>
+    <string name="linux_notify_off">Powiadomienia D-Bus wstrzymane (CLI notify nadal działa)</string>
+    <string name="linux_notify_permission">Uprawnienie do powiadomień jest wyłączone</string>
+    <string name="linux_notify_grant">zezwól</string>
+    <string name="linux_notify_turn_on">włącz</string>
+    <string name="linux_notify_turn_off">wyłącz</string>
+    <string name="linux_notify_unmute">wyłącz wyciszenie %1$s</string>
+    <string name="linux_notify_mute_app">wycisz %1$s</string>
 </resources>
