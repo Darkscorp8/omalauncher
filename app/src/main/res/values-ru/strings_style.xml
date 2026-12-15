@@ -258,4 +258,8 @@
     <string name="gestures_pick_action">действие приложения…</string>
     <string name="gestures_action_unavailable">недоступно: %1</string>
     <string name="gestures_reselect_action">выбрать снова</string>
+    <string name="style_external_display">внешний экран</string>
+    <string name="style_external_display_off">выкл</string>
+    <string name="style_external_display_auto">авто</string>
+    <string name="style_external_display_hint">когда внешний экран поддерживает запуск окон, новые окна Linux и терминалы открываются на нём, а главный экран остаётся на телефоне. Экраны только с зеркалированием остаются на телефоне.</string>
 </resources>

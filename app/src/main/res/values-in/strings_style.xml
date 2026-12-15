@@ -252,4 +252,8 @@
     <string name="gestures_pick_action">tindakan aplikasi…</string>
     <string name="gestures_action_unavailable">tidak tersedia: %1</string>
     <string name="gestures_reselect_action">pilih ulang</string>
+    <string name="style_external_display">layar eksternal</string>
+    <string name="style_external_display_off">mati</string>
+    <string name="style_external_display_auto">otomatis</string>
+    <string name="style_external_display_hint">saat layar eksternal mendukung aplikasi, jendela Linux dan terminal baru terbuka di sana sementara beranda tetap di ponsel. Layar cermin saja tetap di ponsel.</string>
 </resources>

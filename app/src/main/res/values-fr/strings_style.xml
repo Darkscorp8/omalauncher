@@ -256,4 +256,8 @@
     <string name="gestures_pick_action">action d\'application…</string>
     <string name="gestures_action_unavailable">indisponible : %1</string>
     <string name="gestures_reselect_action">rechoisir</string>
+    <string name="style_external_display">écran externe</string>
+    <string name="style_external_display_off">désactivé</string>
+    <string name="style_external_display_auto">auto</string>
+    <string name="style_external_display_hint">lorsqu\'un écran externe accepte les applications, les nouvelles fenêtres Linux et les terminaux s\'y ouvrent tandis que l\'accueil reste sur le téléphone. Les écrans en miroir uniquement restent sur le téléphone.</string>
 </resources>

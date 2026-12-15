@@ -226,6 +226,20 @@ class StyleTest {
         assertEquals(Style.GAMEPAD_OFF, StyleFile.decode(mapOf("window.gamepad" to 1.0)).style[Style.GAMEPAD])
     }
 
+    @Test fun externalDisplayPlacementDefaultsOffAndRoundTripsAuto() {
+        assertEquals(Style.EXTERNAL_DISPLAY_OFF, Style()[Style.EXTERNAL_DISPLAY])
+        val decoded = StyleFile.decode(Toml.parse("[window]\nexternal-display = \"auto\"\n"))
+        assertEquals(Style.EXTERNAL_DISPLAY_AUTO, decoded.style[Style.EXTERNAL_DISPLAY])
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(
+            "version = 1\n\n[window]\nexternal-display = \"auto\"\n",
+            Toml.write(StyleFile.encode(Toml.parse("version = 1\n"), Style().with(Style.EXTERNAL_DISPLAY, Style.EXTERNAL_DISPLAY_AUTO)), ""),
+        )
+        val invalid = StyleFile.decode(mapOf("window.external-display" to "mirror"), decoded.style)
+        assertEquals(Style.EXTERNAL_DISPLAY_AUTO, invalid.style[Style.EXTERNAL_DISPLAY])
+        assertEquals(1, invalid.problems.size)
+    }
+
     @Test fun widgetsOpacityAndFrost() {
         // A file from before them: the glass as it always was, no frost.
         assertEquals(Style.GLASS, StyleFile.decode(Toml.parse("[widgets]\ngaps-in = 3\n")).style[Style.TILE_OPACITY], 0.0)

@@ -252,4 +252,8 @@
     <string name="gestures_pick_action">アプリアクション…</string>
     <string name="gestures_action_unavailable">利用不可: %1</string>
     <string name="gestures_reselect_action">再選択</string>
+    <string name="style_external_display">外部ディスプレイ</string>
+    <string name="style_external_display_off">オフ</string>
+    <string name="style_external_display_auto">自動</string>
+    <string name="style_external_display_hint">外部ディスプレイがアプリ起動に対応している場合、新しい Linux ウィンドウやターミナルはそこに開き、ホームは端末に残ります。ミラー専用ディスプレイでは端末側に開きます。</string>
 </resources>

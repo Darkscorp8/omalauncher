@@ -59,6 +59,8 @@ class WindowManager : WindowManagerHooks {
     @MainThread
     fun handleOf(window: XdgToplevel) = handles.entries.firstOrNull { it.value === window }?.key
 
+    fun scaleFor(window: XdgToplevel): Int = server.outputFor(window.displayId).scale
+
     val scale get() = server.output.scale
 
     override fun toplevelCreated(toplevel: XdgToplevel) {
@@ -95,9 +97,42 @@ class WindowManager : WindowManagerHooks {
         window: XdgToplevel,
         width: Int,
         height: Int,
+        displayId: Int = window.displayId,
     ) {
         sizes[window] = width to height
-        synchronized(server) { configure(window) }
+        synchronized(server) {
+            val moved = window.displayId != displayId
+            if (moved) {
+                window.displayId = displayId
+                server.syncWindowOutputs(window)
+            }
+            configure(window, force = moved)
+        }
+    }
+
+    @MainThread
+    fun setWindowDisplay(
+        window: XdgToplevel,
+        displayId: Int,
+    ) {
+        synchronized(server) {
+            if (window.displayId == displayId) return
+            window.displayId = displayId
+            server.syncWindowOutputs(window)
+            configure(window, force = true)
+        }
+    }
+
+    @MainThread
+    fun outputsChanged(displayIds: Set<Int>) {
+        synchronized(server) {
+            for (window in appWindows) {
+                if (window.displayId in displayIds) {
+                    server.syncWindowOutputs(window)
+                    configure(window, force = true)
+                }
+            }
+        }
     }
 
     fun close(window: XdgToplevel) = synchronized(server) { window.close() }
@@ -131,9 +166,13 @@ class WindowManager : WindowManagerHooks {
         }
     }
 
-    private fun configure(window: XdgToplevel) {
+    private fun configure(
+        window: XdgToplevel,
+        force: Boolean = false,
+    ) {
         val (w, h) = sizes[window] ?: return
-        window.configure(w / scale, h / scale, window === focused)
+        val s = scaleFor(window)
+        window.configure(w / s, h / s, window === focused, force = force)
     }
 
     fun pointerMove(hit: SurfaceHit?) = server.postInput { pointerMotion(hit?.surface, hit?.x ?: 0f, hit?.y ?: 0f) }

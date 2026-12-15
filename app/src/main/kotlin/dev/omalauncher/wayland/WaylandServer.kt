@@ -23,6 +23,9 @@ data class OutputInfo(
     val physicalWidthMm: Int,
     val physicalHeightMm: Int,
     val refreshMilliHz: Int = 60_000,
+    val displayId: Int = 0,
+    val name: String = "Display",
+    val fractionalScale: Int = scale * 120,
 )
 
 interface WindowManagerHooks {
@@ -43,7 +46,6 @@ class WaylandServer(
             Global("wl_compositor", 4, ::CompositorResource),
             Global("wl_subcompositor", 1, ::SubcompositorResource),
             Global("wl_shm", 1, ::ShmResource),
-            Global("wl_output", 3, ::OutputResource),
             Global("wl_seat", 5, ::SeatResource),
             Global("wl_data_device_manager", 3, ::DataDeviceManager),
             Global("xdg_wm_base", 3, ::XdgWmBase),
@@ -51,6 +53,7 @@ class WaylandServer(
             Global("zwp_text_input_manager_v3", 1, ::TextInputManager),
             Global("org_kde_kwin_server_decoration_manager", 1, ::ServerDecorationManager),
             Global("wp_cursor_shape_manager_v1", 1, ::CursorShapeManager),
+            Global("wp_fractional_scale_manager_v1", 1, ::FractionalScaleManager),
             Global("zwp_primary_selection_device_manager_v1", 1, ::PrimarySelectionManager, primaryAllowed),
         )
 
@@ -61,9 +64,34 @@ class WaylandServer(
     val selection = Selection(this)
     val primarySelection = PrimarySelection(this)
 
-    @Volatile
-    var output = OutputInfo(1080, 1920, 2, 70, 150)
-        private set
+    private class OutputEntry(
+        val globalName: Int,
+        var info: OutputInfo,
+    )
+
+    private val defaultOutput = OutputInfo(1080, 1920, 2, 70, 150)
+    private var nextOutputGlobalName = globals.size + 1
+    private val outputEntries = linkedMapOf(0 to OutputEntry(nextOutputGlobalName++, defaultOutput))
+
+    val output: OutputInfo
+        get() = synchronized(this) { outputEntries[0]?.info ?: outputEntries.values.firstOrNull()?.info ?: defaultOutput }
+
+    @Synchronized
+    fun outputFor(displayId: Int): OutputInfo = outputEntries[displayId]?.info ?: output
+
+    @Synchronized
+    fun outputGlobals(): List<Pair<Int, OutputInfo>> = outputEntries.values.map { it.globalName to it.info }
+
+    @Synchronized
+    fun bindOutput(
+        client: Client,
+        globalName: Int,
+        newId: Int,
+        version: Int,
+    ): OutputResource? {
+        val entry = outputEntries.values.firstOrNull { it.globalName == globalName } ?: return null
+        return OutputResource(client, newId, version, entry.info.displayId, entry.info)
+    }
 
     @Volatile
     var framesSaving = false
@@ -125,9 +153,57 @@ class WaylandServer(
 
     @Synchronized
     fun updateOutput(info: OutputInfo) {
-        if (info == output) return
-        output = info
-        clients.forEach { c -> outputsOf(c).forEach { it.sendState() } }
+        val existing = outputEntries[info.displayId]
+        if (existing != null) {
+            if (existing.info == info) return
+            existing.info = info
+            clients.forEach { c ->
+                outputsOf(c).filter { it.displayId == info.displayId }.forEach { it.sendState(info) }
+                c.all(Surface::class.java).forEach { s ->
+                    if ((toplevelOf(s)?.displayId ?: 0) == info.displayId) {
+                        s.fractionalScale?.sendPreferredScale(info.fractionalScale)
+                    }
+                }
+            }
+            return
+        }
+        val globalName = nextOutputGlobalName++
+        outputEntries[info.displayId] = OutputEntry(globalName, info)
+        clients.forEach { c ->
+            c.all(RegistryResource::class.java).forEach { it.sendGlobal(globalName, "wl_output", 3) }
+            c.all(Surface::class.java).forEach { it.syncOutputs() }
+        }
+    }
+
+    @Synchronized
+    fun syncOutputs(infos: List<OutputInfo>) {
+        if (infos.isEmpty()) return
+        val incomingIds = infos.mapTo(HashSet()) { it.displayId }
+        val removedIds = outputEntries.keys.filter { it !in incomingIds }
+        for (displayId in removedIds) {
+            val removed = outputEntries.remove(displayId) ?: continue
+            clients.forEach { c ->
+                val resIds = outputsOf(c).filter { it.displayId == displayId }.mapTo(HashSet()) { it.id }
+                if (resIds.isNotEmpty()) c.all(Surface::class.java).forEach { it.leaveOutputs(resIds) }
+                c.all(RegistryResource::class.java).forEach { it.sendGlobalRemove(removed.globalName) }
+            }
+        }
+        for (info in infos) updateOutput(info)
+        if (removedIds.isNotEmpty()) {
+            clients.forEach { c -> c.all(Surface::class.java).forEach { it.syncOutputs() } }
+        }
+    }
+
+    @Synchronized
+    fun syncWindowOutputs(toplevel: XdgToplevel) {
+        val client = toplevel.client
+        val scale = outputFor(toplevel.displayId).fractionalScale
+        client.all(Surface::class.java).forEach { s ->
+            if (toplevelOf(s) === toplevel) {
+                s.syncOutputs()
+                s.fractionalScale?.sendPreferredScale(scale)
+            }
+        }
     }
 
     fun toplevelOf(surface: Surface): XdgToplevel? {

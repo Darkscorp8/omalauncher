@@ -256,4 +256,8 @@
     <string name="gestures_pick_action">azione app…</string>
     <string name="gestures_action_unavailable">non disponibile: %1</string>
     <string name="gestures_reselect_action">riseleziona</string>
+    <string name="style_external_display">schermo esterno</string>
+    <string name="style_external_display_off">disattivato</string>
+    <string name="style_external_display_auto">automatico</string>
+    <string name="style_external_display_hint">quando uno schermo esterno accetta le app, le nuove finestre Linux e i terminali si aprono lì mentre la home resta sul telefono. Gli schermi solo mirror restano sul telefono.</string>
 </resources>

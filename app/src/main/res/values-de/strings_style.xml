@@ -254,4 +254,8 @@
     <string name="gestures_pick_action">app-aktion…</string>
     <string name="gestures_action_unavailable">nicht verfügbar: %1</string>
     <string name="gestures_reselect_action">neu wählen</string>
+    <string name="style_external_display">externer bildschirm</string>
+    <string name="style_external_display_off">aus</string>
+    <string name="style_external_display_auto">automatisch</string>
+    <string name="style_external_display_hint">wenn ein externer bildschirm apps annimmt, öffnen sich neue linux-fenster und terminals dort, während der startbildschirm auf dem telefon bleibt. reine spiegel-bildschirme bleiben auf dem telefon.</string>
 </resources>

@@ -4,15 +4,16 @@ class OutputResource(
     client: Client,
     id: Int,
     version: Int,
+    val displayId: Int = 0,
+    initial: OutputInfo = client.server.outputFor(displayId),
 ) : Resource(client, id, version) {
     override val iface = "wl_output"
 
     init {
-        sendState()
+        sendState(initial)
     }
 
-    fun sendState() {
-        val o = client.server.output
+    fun sendState(o: OutputInfo = client.server.outputFor(displayId)) {
         send(
             event(0)
                 .int(0)
@@ -21,7 +22,7 @@ class OutputResource(
                 .int(o.physicalHeightMm)
                 .int(0)
                 .string("Android")
-                .string("Display")
+                .string(o.name)
                 .int(0),
         )
         send(event(1).uint(3).int(o.widthPx).int(o.heightPx).int(o.refreshMilliHz)) // current | preferred

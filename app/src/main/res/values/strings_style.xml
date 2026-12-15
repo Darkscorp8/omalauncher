@@ -294,4 +294,8 @@
     <string name="gestures_pick_action">app action…</string>
     <string name="gestures_action_unavailable">unavailable: %1</string>
     <string name="gestures_reselect_action">reselect</string>
+    <string name="style_external_display">external display</string>
+    <string name="style_external_display_off">off</string>
+    <string name="style_external_display_auto">auto</string>
+    <string name="style_external_display_hint">when an external display accepts apps, new Linux windows and standalone terminals open there while home stays on the phone. Mirror-only displays stay on the phone.</string>
 </resources>

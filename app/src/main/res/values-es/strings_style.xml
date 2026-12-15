@@ -256,4 +256,8 @@
     <string name="gestures_pick_action">acción de aplicación…</string>
     <string name="gestures_action_unavailable">no disponible: %1</string>
     <string name="gestures_reselect_action">volver a elegir</string>
+    <string name="style_external_display">pantalla externa</string>
+    <string name="style_external_display_off">no</string>
+    <string name="style_external_display_auto">automático</string>
+    <string name="style_external_display_hint">cuando una pantalla externa admite aplicaciones, las nuevas ventanas de Linux y terminales se abren allí mientras el inicio sigue en el teléfono. Las pantallas solo espejo permanecen en el teléfono.</string>
 </resources>

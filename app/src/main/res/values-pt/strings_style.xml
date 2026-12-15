@@ -256,4 +256,8 @@
     <string name="gestures_pick_action">ação do app…</string>
     <string name="gestures_action_unavailable">indisponível: %1</string>
     <string name="gestures_reselect_action">escolher novamente</string>
+    <string name="style_external_display">ecrã externo</string>
+    <string name="style_external_display_off">desativado</string>
+    <string name="style_external_display_auto">automático</string>
+    <string name="style_external_display_hint">quando um ecrã externo aceita aplicações, as novas janelas Linux e os terminais abrem lá enquanto o ecrã inicial fica no telemóvel. Os ecrãs apenas em espelho ficam no telemóvel.</string>
 </resources>

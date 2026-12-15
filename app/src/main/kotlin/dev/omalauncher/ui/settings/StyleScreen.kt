@@ -546,6 +546,8 @@ private fun TerminalSection(
     OptionHint(stringResource(R.string.style_primary_selection_hint), Modifier.padding(bottom = 4.dp))
     ChoiceOption(R.string.style_gamepad, Style.GAMEPAD, mapOf(Style.GAMEPAD_OFF to R.string.style_gamepad_off, Style.GAMEPAD_KEYBOARD to R.string.style_gamepad_keys), style)
     OptionHint(stringResource(R.string.style_gamepad_hint), Modifier.padding(bottom = 4.dp))
+    ChoiceOption(R.string.style_external_display, Style.EXTERNAL_DISPLAY, mapOf(Style.EXTERNAL_DISPLAY_OFF to R.string.style_external_display_off, Style.EXTERNAL_DISPLAY_AUTO to R.string.style_external_display_auto), style)
+    OptionHint(stringResource(R.string.style_external_display_hint), Modifier.padding(bottom = 4.dp))
     LeftToRight { TerminalPreview(font, launcherFont) }
 }
 

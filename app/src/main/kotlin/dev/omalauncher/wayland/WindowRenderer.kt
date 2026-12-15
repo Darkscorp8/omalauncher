@@ -256,7 +256,7 @@ class WindowRenderer(
 
     private fun buildScene(): List<Layer> {
         val g = window.xdg.effectiveGeometry
-        val output = server.output.scale
+        val output = server.outputFor(window.displayId).scale
         val scale = output * fitScale(g.width * output, g.height * output, width, visibleBottom())
         val layers = ArrayList<Layer>()
         addTree(layers, window.surface, -g.x * scale, -g.y * scale, scale, inPopup = false)

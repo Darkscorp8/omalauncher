@@ -332,6 +332,15 @@ class Style(
                 listOf(GAMEPAD_OFF, GAMEPAD_KEYBOARD),
                 "A gamepad's buttons in Linux windows and the built-in terminal: \"keyboard\" types A as Enter, B as Escape and the shoulder buttons as Page Up and Page Down; \"off\" leaves them to Android. The D-pad sends arrow keys either way. Wayland has no gamepad protocol, so games that read the gamepad directly don't get it.",
             )
+        const val EXTERNAL_DISPLAY_OFF = "off"
+        const val EXTERNAL_DISPLAY_AUTO = "auto"
+        val EXTERNAL_DISPLAY =
+            Setting.Choice(
+                "window.external-display",
+                EXTERNAL_DISPLAY_OFF,
+                listOf(EXTERNAL_DISPLAY_OFF, EXTERNAL_DISPLAY_AUTO),
+                "Where new Linux windows and standalone terminals open when an external display is connected: \"auto\" places them on the external display while home stays on the phone; \"off\" opens everything on the phone.",
+            )
         val CLIPBOARD_PRIMARY =
             Setting.Flag(
                 "clipboard.primary",
@@ -441,7 +450,7 @@ object StyleFile {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, ANIMATION_PRESET, ANIMATION_SPEED, ANIMATION_BLUR, ANIMATION_RADIUS, ANIMATION_DIM, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
-                listOf(CLIPBOARD_PRIMARY, GAMEPAD, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE)
+                listOf(CLIPBOARD_PRIMARY, GAMEPAD, EXTERNAL_DISPLAY, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE)
         }
 
     private val byKey = ALL.associateBy { it.key }

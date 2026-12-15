@@ -255,6 +255,7 @@ class LinuxWindowActivity : InstantActivity() {
         window?.let {
             runtime.focus.claimWaylandFocus(decor, displayId, it)
             runtime.wm.focus(it)
+            runtime.wm.setWindowDisplay(it, displayId)
         }
         if (terminal != null) takeKeyboard()
         runtime.keyboard.imagePicker = imagePicker
@@ -475,7 +476,7 @@ private class WindowSurfaceView(
         if (surfaceWidth == 0) return
         val h = if (visibleHeight in 1..surfaceHeight) visibleHeight else surfaceHeight
         renderer.visibleHeight = h
-        runtime.wm.applyAppLayout(window, surfaceWidth, h)
+        runtime.wm.applyAppLayout(window, surfaceWidth, h, display?.displayId ?: 0)
     }
 
     init {
@@ -485,6 +486,7 @@ private class WindowSurfaceView(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         window.renderer = renderer
+        layoutWindow()
     }
 
     override fun onDetachedFromWindow() {

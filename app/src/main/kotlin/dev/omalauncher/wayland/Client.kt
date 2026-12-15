@@ -291,9 +291,20 @@ class RegistryResource(
 
     fun announce() {
         client.server.globals.forEachIndexed { i, g ->
-            if (g.enabled()) send(event(0).uint(i + 1).string(g.iface).uint(g.version))
+            if (g.enabled()) sendGlobal(i + 1, g.iface, g.version)
+        }
+        client.server.outputGlobals().forEach { (name, _) ->
+            sendGlobal(name, "wl_output", 3)
         }
     }
+
+    fun sendGlobal(
+        name: Int,
+        iface: String,
+        version: Int,
+    ) = send(event(0).uint(name).string(iface).uint(version))
+
+    fun sendGlobalRemove(name: Int) = send(event(1).uint(name))
 
     override fun request(
         opcode: Int,
@@ -305,11 +316,23 @@ class RegistryResource(
         val version = args.uint()
         val newId = args.newId()
         val global = client.server.globals.getOrNull(name - 1)
-        if (global == null || global.iface != iface || !global.enabled()) {
-            client.postError(id, 0, "invalid global $name ($iface)")
+        if (global != null) {
+            if (global.iface != iface || !global.enabled()) {
+                client.postError(id, 0, "invalid global $name ($iface)")
+                return
+            }
+            client.register(global.bind(client, newId, minOf(version, global.version)))
             return
         }
-        client.register(global.bind(client, newId, minOf(version, global.version)))
+        if (iface == "wl_output") {
+            val output = client.server.bindOutput(client, name, newId, minOf(version, 3))
+            if (output != null) {
+                client.register(output)
+                client.all(Surface::class.java).forEach { it.syncOutputs() }
+                return
+            }
+        }
+        client.postError(id, 0, "invalid global $name ($iface)")
     }
 }
 

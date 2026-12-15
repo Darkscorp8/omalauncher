@@ -5,6 +5,9 @@ import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.runtime.getValue
@@ -81,10 +84,10 @@ import dev.omalauncher.system.ExternalDisplayCapability
 import dev.omalauncher.system.PermissionCapability
 import dev.omalauncher.system.PowerState
 import dev.omalauncher.system.ScreenLockCapability
-import dev.omalauncher.system.defaultRefreshMilliHz
+import dev.omalauncher.system.collectWaylandOutputs
+import dev.omalauncher.system.findLaunchDisplayId
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
-import dev.omalauncher.wayland.OutputInfo
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.Shortcut
@@ -636,13 +639,22 @@ class Runtime(
             pendingLinuxLaunch?.takeIf { System.currentTimeMillis() - it.second in 0..5_000L }?.also { pendingLinuxLaunch = null }?.first
                 ?: name?.let { n -> linuxApps.apps.firstOrNull { it.name == n }?.let { "l:${it.id}" } }
         val transition = androidApps.openAnimation.transitionFor(style.style, key, dev.omalauncher.ui.animatorsOff(context.contentResolver))
-        InstantActivity.startInstantly(
-            context,
+        val intent =
             Intent()
                 .setClassName(context, "dev.omalauncher.$activity")
                 .setData(uri.toUri())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        val launchDisplayId =
+            if (style.style[Style.EXTERNAL_DISPLAY] == Style.EXTERNAL_DISPLAY_AUTO) {
+                findLaunchDisplayId(context, intent)
+            } else {
+                null
+            }
+        InstantActivity.startInstantly(
+            context,
+            intent,
             transition,
+            launchDisplayId,
         )
     }
 
@@ -845,6 +857,16 @@ class Runtime(
                     override fun onLowMemory() = Unit
                 },
             )
+            context.getSystemService(DisplayManager::class.java)?.registerDisplayListener(
+                object : DisplayManager.DisplayListener {
+                    override fun onDisplayAdded(displayId: Int) = updateOutput()
+
+                    override fun onDisplayRemoved(displayId: Int) = updateOutput()
+
+                    override fun onDisplayChanged(displayId: Int) = updateOutput()
+                },
+                Handler(Looper.getMainLooper()),
+            )
             withContext(Dispatchers.IO) {
                 server.start()
                 proot.procShim.start()
@@ -900,19 +922,11 @@ class Runtime(
     }
 
     private fun updateOutput() {
+        val outputs = collectWaylandOutputs(context)
+        server.syncOutputs(outputs)
+        wm.outputsChanged(outputs.mapTo(HashSet()) { it.displayId })
         val metrics = context.resources.displayMetrics
-        val mmPerPx = 25.4f / metrics.xdpi
         val scale = outputScale()
-        server.updateOutput(
-            OutputInfo(
-                metrics.widthPixels,
-                metrics.heightPixels,
-                scale,
-                (metrics.widthPixels * mmPerPx).toInt(),
-                (metrics.heightPixels * mmPerPx).toInt(),
-                defaultRefreshMilliHz(context),
-            ),
-        )
         terminalFont.update(metrics.density, context.resources.configuration.fontScale, scale, metrics.widthPixels)
     }
 

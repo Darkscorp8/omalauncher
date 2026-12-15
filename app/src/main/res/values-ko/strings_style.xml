@@ -289,4 +289,8 @@
     <string name="gestures_pick_action">앱 작업…</string>
     <string name="gestures_action_unavailable">사용 불가: %1</string>
     <string name="gestures_reselect_action">다시 선택</string>
+    <string name="style_external_display">외부 디스플레이</string>
+    <string name="style_external_display_off">끄기</string>
+    <string name="style_external_display_auto">자동</string>
+    <string name="style_external_display_hint">외부 디스플레이가 앱 실행을 지원하면 새 Linux 창과 터미널이 그곳에서 열리고 홈은 휴대전화에 남습니다. 미러링 전용 디스플레이에서는 휴대전화에서 열립니다.</string>
 </resources>

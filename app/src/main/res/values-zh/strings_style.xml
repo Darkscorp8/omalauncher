@@ -252,4 +252,8 @@
     <string name="gestures_pick_action">应用操作…</string>
     <string name="gestures_action_unavailable">不可用：%1</string>
     <string name="gestures_reselect_action">重新选择</string>
+    <string name="style_external_display">外接显示器</string>
+    <string name="style_external_display_off">关闭</string>
+    <string name="style_external_display_auto">自动</string>
+    <string name="style_external_display_hint">当外接显示器支持运行应用时，新的 Linux 窗口和独立终端会在其上打开，主屏幕仍保留在手机上。仅镜像的显示器仍会在手机上打开。</string>
 </resources>

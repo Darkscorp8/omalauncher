@@ -192,6 +192,9 @@ class XdgToplevel(
     private var configuredActive = false
 
     @Volatile
+    var displayId: Int = 0
+
+    @Volatile
     var renderer: WindowRenderer? = null
 
     val surface get() = xdg.surface

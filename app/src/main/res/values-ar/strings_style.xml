@@ -299,4 +299,8 @@
     <string name="gestures_pick_action">إجراء تطبيق…</string>
     <string name="gestures_action_unavailable">غير متاح: %1</string>
     <string name="gestures_reselect_action">إعادة اختيار</string>
+    <string name="style_external_display">الشاشة الخارجية</string>
+    <string name="style_external_display_off">إيقاف</string>
+    <string name="style_external_display_auto">تلقائي</string>
+    <string name="style_external_display_hint">عندما تدعم الشاشة الخارجية فتح التطبيقات، تُفتح نوافذ لينكس والطرفيات الجديدة عليها بينما تبقى الشاشة الرئيسية على الهاتف. الشاشات التي تعكس العرض فقط تبقى على الهاتف.</string>
 </resources>

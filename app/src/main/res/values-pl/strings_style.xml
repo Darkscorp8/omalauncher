@@ -295,4 +295,8 @@
     <string name="gestures_pick_action">akcja aplikacji…</string>
     <string name="gestures_action_unavailable">niedostępne: %1</string>
     <string name="gestures_reselect_action">wybierz ponownie</string>
+    <string name="style_external_display">ekran zewnętrzny</string>
+    <string name="style_external_display_off">wyłączony</string>
+    <string name="style_external_display_auto">auto</string>
+    <string name="style_external_display_hint">gdy ekran zewnętrzny obsługuje uruchamianie aplikacji, nowe okna Linuksa i terminale otwierają się na nim, a ekran główny zostaje na telefonie. Ekrany wyłącznie lustrzane pozostają na telefonie.</string>
 </resources>

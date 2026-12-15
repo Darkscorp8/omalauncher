@@ -144,7 +144,9 @@ class Surface(
 
     val children = ArrayList<Subsurface>()
 
-    private var enteredOutput = false
+    private val enteredOutputs = HashSet<Int>()
+
+    var fractionalScale: FractionalScaleSurface? = null
 
     override fun request(
         opcode: Int,
@@ -197,10 +199,7 @@ class Surface(
         frames += pendingFrames
         pendingFrames.clear()
         children.forEach { it.applyPosition() }
-        if (!enteredOutput) {
-            enteredOutput = true
-            client.server.outputsOf(client).forEach { send(event(0).obj(it.id)) }
-        }
+        syncOutputs()
         role?.onCommit()
         client.server.surfaceCommitted(this)
     }
@@ -265,8 +264,36 @@ class Surface(
 
     val wantsFrame get() = frames.isNotEmpty()
 
+    fun syncOutputs() {
+        val server = client.server
+        val targetDisplay = server.toplevelOf(this)?.displayId ?: 0
+        val allOutputs = server.outputsOf(client)
+        val desired =
+            allOutputs.filter { it.displayId == targetDisplay }.ifEmpty {
+                allOutputs.filter { it.displayId == 0 }.ifEmpty { allOutputs.take(1) }
+            }
+        val desiredIds = desired.mapTo(HashSet()) { it.id }
+        val leaving = enteredOutputs.filter { it !in desiredIds }
+        for (oid in leaving) {
+            send(event(1).obj(oid))
+            enteredOutputs -= oid
+        }
+        for (res in desired) {
+            if (enteredOutputs.add(res.id)) send(event(0).obj(res.id))
+        }
+        fractionalScale?.sendPreferredScale(server.outputFor(targetDisplay).fractionalScale)
+    }
+
+    fun leaveOutputs(ids: Set<Int>) {
+        for (oid in ids) {
+            if (enteredOutputs.remove(oid)) send(event(1).obj(oid))
+        }
+    }
+
     override fun onDestroy() {
         destroyed = true
+        enteredOutputs.clear()
+        fractionalScale = null
         val renderer = client.server.toplevelOf(this)?.renderer
         (frames + pendingFrames).forEach { client.send(Event(1, 1).uint(it)) }
         frames.clear()

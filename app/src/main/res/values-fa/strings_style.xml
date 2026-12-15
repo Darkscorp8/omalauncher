@@ -291,4 +291,8 @@
     <string name="gestures_pick_action">اقدام برنامه…</string>
     <string name="gestures_action_unavailable">در دسترس نیست: %1</string>
     <string name="gestures_reselect_action">انتخاب مجدد</string>
+    <string name="style_external_display">نمایشگر خارجی</string>
+    <string name="style_external_display_off">خاموش</string>
+    <string name="style_external_display_auto">خودکار</string>
+    <string name="style_external_display_hint">وقتی نمایشگر خارجی از باز کردن برنامه‌ها پشتیبانی کند، پنجره‌های جدید لینوکس و ترمینال‌ها آنجا باز می‌شوند و صفحه اصلی روی گوشی می‌ماند. نمایشگرهای فقط آینه‌ای روی گوشی می‌مانند.</string>
 </resources>

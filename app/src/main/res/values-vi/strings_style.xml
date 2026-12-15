@@ -289,4 +289,8 @@
     <string name="gestures_pick_action">thao tác ứng dụng…</string>
     <string name="gestures_action_unavailable">không khả dụng: %1</string>
     <string name="gestures_reselect_action">chọn lại</string>
+    <string name="style_external_display">màn hình ngoài</string>
+    <string name="style_external_display_off">tắt</string>
+    <string name="style_external_display_auto">tự động</string>
+    <string name="style_external_display_hint">khi màn hình ngoài hỗ trợ mở ứng dụng, các cửa sổ Linux và terminal mới sẽ mở ở đó trong khi màn hình chính vẫn ở trên điện thoại. Màn hình chỉ phản chiếu vẫn mở trên điện thoại.</string>
 </resources>

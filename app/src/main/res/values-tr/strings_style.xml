@@ -254,4 +254,8 @@
     <string name="gestures_pick_action">uygulama eylemi…</string>
     <string name="gestures_action_unavailable">kullanılamıyor: %1</string>
     <string name="gestures_reselect_action">yeniden seç</string>
+    <string name="style_external_display">harici ekran</string>
+    <string name="style_external_display_off">kapalı</string>
+    <string name="style_external_display_auto">otomatik</string>
+    <string name="style_external_display_hint">harici ekran uygulamaları desteklediğinde yeni Linux pencereleri ve uçbirimler orada açılır, ana ekran telefonda kalır. Yalnızca yansıtma yapan ekranlar telefonda kalır.</string>
 </resources>

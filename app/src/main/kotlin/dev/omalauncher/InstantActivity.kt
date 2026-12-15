@@ -314,6 +314,7 @@ abstract class InstantActivity : ComponentActivity() {
             context: Context,
             intent: Intent,
             transition: AppTransition? = null,
+            launchDisplayId: Int? = null,
         ) {
             if (transition != null && transition.enabled) {
                 intent.putExtra(EXTRA_TRANSITION_PRESET, transition.preset.id)
@@ -322,8 +323,26 @@ abstract class InstantActivity : ComponentActivity() {
                 intent.putExtra(EXTRA_TRANSITION_SCALE, transition.initialScale)
                 transition.sourceBounds?.toAndroidRect()?.let { intent.putExtra(EXTRA_SOURCE_BOUNDS, it) }
             }
-            val options = if (Build.VERSION.SDK_INT >= 33) ActivityOptions.makeBasic().setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR).toBundle() else null
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), options)
+            val options =
+                when {
+                    Build.VERSION.SDK_INT >= 33 -> ActivityOptions.makeBasic().setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR)
+                    launchDisplayId != null -> ActivityOptions.makeBasic()
+                    else -> null
+                }
+            if (launchDisplayId != null) options?.setLaunchDisplayId(launchDisplayId)
+            val launchIntent = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            try {
+                context.startActivity(launchIntent, options?.toBundle())
+            } catch (e: RuntimeException) {
+                if (launchDisplayId == null || (e !is SecurityException && e !is IllegalArgumentException)) throw e
+                val fallback =
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        ActivityOptions.makeBasic().setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR).toBundle()
+                    } else {
+                        null
+                    }
+                context.startActivity(launchIntent, fallback)
+            }
         }
 
         internal fun readTransition(intent: Intent?): AppTransition {
