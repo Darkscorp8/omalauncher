@@ -84,17 +84,30 @@ class Budget(
     /** Each match gives up after half a second, but a map of them held the main thread past Android's five-second ANR. */
     private val regexNanos: Long = 1_000_000_000L,
 ) {
+    private data class MemoKey(
+        val fn: Any,
+        val args: List<Any?>,
+    )
+
     private var steps = 0
     private val depthOnThread = ThreadLocal.withInitial { IntArray(1) }
     private var regexLeft = 0L
+    private var memo: HashMap<MemoKey, Value>? = null
 
     private fun start(): IntArray {
         val depth = depthOnThread.get()
         if (depth[0]++ == 0) {
             steps = 0
             regexLeft = regexNanos
+            memo?.clear()
         }
         return depth
+    }
+
+    private fun finish(depth: IntArray) {
+        if (--depth[0] == 0) {
+            memo?.clear()
+        }
     }
 
     fun <T> run(block: () -> T): T {
@@ -102,7 +115,7 @@ class Budget(
         try {
             return block()
         } finally {
-            depth[0]--
+            finish(depth)
         }
     }
 
@@ -114,7 +127,7 @@ class Budget(
         try {
             return ev(env)
         } finally {
-            depth[0]--
+            finish(depth)
         }
     }
 
@@ -127,6 +140,30 @@ class Budget(
     fun tick(n: Int = 1) {
         steps += n
         if (steps > limit) throw WidgetError("too much work in one update (over $limit steps)")
+    }
+
+    internal fun memoGet(
+        fn: Any,
+        args: List<Any?>,
+    ): Value? {
+        val m = memo ?: return null
+        if (m.isEmpty()) return null
+        return m[MemoKey(fn, args)]
+    }
+
+    internal fun memoPut(
+        fn: Any,
+        args: List<Any?>,
+        value: Value,
+    ) {
+        if (depthOnThread.get()[0] <= 0) return
+        val m = memo ?: HashMap<MemoKey, Value>().also { memo = it }
+        if (m.size >= MAX_MEMO_ENTRIES) return
+        m[MemoKey(fn, args)] = value
+    }
+
+    private companion object {
+        const val MAX_MEMO_ENTRIES = 512
     }
 }
 

@@ -14,6 +14,16 @@ class Compiler private constructor(
     companion object {
         const val MAX_NODES = 500
 
+        private val LOCALE_OR_CONTEXT_BUILTINS = setOf("lang", "upper", "lower", "capitalize")
+
+        private val EXPENSIVE_BUILTINS =
+            setOf(
+                "map", "filter", "find", "any", "all", "count", "sum", "avg",
+                "sort", "sortBy", "reverse", "unique", "chunk", "rank", "flatten",
+                "reduce", "scan", "groupBy", "range", "match", "matchAll",
+                "parseJson", "toJson", "calc", "words", "lines", "split", "join", "replace",
+            )
+
         const val MAX_SCREEN_NODES = 1000
 
         const val LEVEL = 31
@@ -141,9 +151,11 @@ class Compiler private constructor(
         val params: List<String>,
         val body: Ev,
         val defSite: SourceSite,
+        val pure: Boolean = false,
+        val memoizable: Boolean = false,
     ) {
         fun rebaseLines(delta: Int): CompiledFn =
-            if (delta == 0) this else CompiledFn(params, body.rebaseLines(delta), defSite.rebaseLines(delta))
+            if (delta == 0) this else CompiledFn(params, body.rebaseLines(delta), defSite.rebaseLines(delta), pure, memoizable)
     }
 
     private class FnEntry(
@@ -208,6 +220,17 @@ class Compiler private constructor(
     private fun <T> inRequestUrl(f: () -> T): T = setting(::inUrl, f)
 
     private var wholeOnly = false
+
+    private var unreachableDepth = 0
+
+    private fun <T> unreachable(f: () -> T): T {
+        unreachableDepth++
+        try {
+            return f()
+        } finally {
+            unreachableDepth--
+        }
+    }
 
     private fun <T> whole(f: () -> T): T = setting(::wholeOnly, f)
 
@@ -828,8 +851,11 @@ class Compiler private constructor(
             for (p in d.params) {
                 if (!seen.add(p)) fail("duplicate parameter '$p' in function '${d.name}'", d.pos)
             }
-            val body = ex(d.body, Scope(entry.scope, d.params))
-            return CompiledFn(d.params, body, siteAt(d.pos, d.name)).also { entry.compiled = it }
+            val fnScope = Scope(entry.scope, d.params)
+            val body = ex(d.body, fnScope)
+            val pure = isPureExpr(d.body, fnScope)
+            val memoizable = pure && isMemoizableBody(d.body)
+            return CompiledFn(d.params, body, siteAt(d.pos, d.name), pure, memoizable).also { entry.compiled = it }
         } finally {
             fnStack.removeAt(fnStack.lastIndex)
             if (callPos != null) fnCallStack.removeAt(fnCallStack.lastIndex)
@@ -2764,29 +2790,58 @@ class Compiler private constructor(
             }
             is Expr.Binary -> {
                 val check = (e.op == "==" || e.op == "!=") && (isSecret(e.a, s) && isUnset(e.b) || isSecret(e.b, s) && isUnset(e.a))
-                val (a, b) = if (check) checking { ex(e.a, s) to ex(e.b, s) } else ex(e.a, s) to ex(e.b, s)
-                when (e.op) {
-                    "&&" -> fold(listOf(a, b)) { env -> a(env).let { if (!it.truthy) it else b(env) } }
-                    "||" -> fold(listOf(a, b)) { env -> a(env).let { if (it.truthy) it else b(env) } }
-                    "??" -> fold(listOf(a, b)) { env -> a(env).let { if (it != Null) it else b(env) } }
-                    else -> {
-                        val op = Builtins.operator(e.op)
-                        arithmetic(e.op, a, b, fold(listOf(a, b)) { env -> op(a(env), b(env)) })
+                if (e.op == "&&" || e.op == "||" || e.op == "??") {
+                    val a = if (check) checking { ex(e.a, s) } else ex(e.a, s)
+                    val ac = a.const
+                    val shortCircuits =
+                        ac != null &&
+                            when (e.op) {
+                                "&&" -> !ac.truthy
+                                "||" -> ac.truthy
+                                else -> ac != Null
+                            }
+                    val b =
+                        if (shortCircuits) {
+                            unreachable { if (check) checking { ex(e.b, s) } else ex(e.b, s) }
+                        } else {
+                            if (check) checking { ex(e.b, s) } else ex(e.b, s)
+                        }
+                    if (ac != null) {
+                        when (e.op) {
+                            "&&" -> if (!ac.truthy) Ev.of(ac) else b
+                            "||" -> if (ac.truthy) Ev.of(ac) else b
+                            else -> if (ac != Null) Ev.of(ac) else b
+                        }
+                    } else {
+                        when (e.op) {
+                            "&&" -> Ev(null) { env -> a(env).let { if (!it.truthy) it else b(env) } }
+                            "||" -> Ev(null) { env -> a(env).let { if (it.truthy) it else b(env) } }
+                            else -> Ev(null) { env -> a(env).let { if (it != Null) it else b(env) } }
+                        }
                     }
+                } else {
+                    val (a, b) = if (check) checking { ex(e.a, s) to ex(e.b, s) } else ex(e.a, s) to ex(e.b, s)
+                    val op = Builtins.operator(e.op)
+                    arithmetic(e.op, a, b, fold(listOf(a, b)) { env -> op(a(env), b(env)) })
                 }
             }
             is Expr.Cond -> {
                 val c = ex(e.c, s)
-                val a = ex(e.a, s)
-                val b = ex(e.b, s)
-                when {
-                    c.const != null -> if (c.const.truthy) a else b
-                    numberish(a) && numberish(b) -> {
+                val cv = c.const
+                if (cv == null) {
+                    val a = ex(e.a, s)
+                    val b = ex(e.b, s)
+                    if (numberish(a) && numberish(b)) {
                         val x = fastOf(a)
                         val y = fastOf(b)
                         Ev(null, { env -> if (c(env).truthy) a(env) else b(env) }, Fast { env -> if (c(env).truthy) x.of(env) else y.of(env) })
+                    } else {
+                        Ev(null) { env -> if (c(env).truthy) a(env) else b(env) }
                     }
-                    else -> Ev(null) { env -> if (c(env).truthy) a(env) else b(env) }
+                } else {
+                    val a = if (cv.truthy) ex(e.a, s) else unreachable { ex(e.a, s) }
+                    val b = if (!cv.truthy) ex(e.b, s) else unreachable { ex(e.b, s) }
+                    if (cv.truthy) a else b
                 }
             }
             is Expr.Member -> {
@@ -2955,17 +3010,29 @@ class Compiler private constructor(
                 val run: (Env) -> Value = { env ->
                     env.host.budget.tick()
                     val evaluated = Array<Any?>(expected) { i -> args[i](env) }
-                    val innerEnv = Env(env.host, null, evaluated)
                     val trace = if (EvalTrace.enabled) EvalTrace.listener else null
-                    if (trace == null) {
-                        body(innerEnv)
-                    } else {
-                        trace.call(env.host, defSite, callSite) { body(innerEnv) }
+                    val memoKeyArgs =
+                        if (compiled.memoizable && evaluated.all { it !is Fn && it !is Mesh }) {
+                            evaluated.asList()
+                        } else {
+                            null
+                        }
+                    val exec: () -> Value = {
+                        val cached = memoKeyArgs?.let { env.host.budget.memoGet(compiled, it) }
+                        if (cached != null) {
+                            cached
+                        } else {
+                            val innerEnv = Env(env.host, null, evaluated)
+                            body(innerEnv).also { result ->
+                                if (memoKeyArgs != null) env.host.budget.memoPut(compiled, memoKeyArgs, result)
+                            }
+                        }
                     }
+                    if (trace == null) exec() else trace.call(env.host, defSite, callSite, exec)
                 }
-                if (args.all { it.const != null }) {
+                if (compiled.pure && args.all { it.const != null }) {
                     return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x ->
-                        if (x is WidgetError) fail(x.message ?: "can't evaluate", e.pos)
+                        if (x is WidgetError && unreachableDepth == 0) fail(x.message ?: "can't evaluate", e.pos)
                         Ev(null, run)
                     }
                 }
@@ -3007,10 +3074,80 @@ class Compiler private constructor(
             }
         }
         if (b.pure && args.all { it.const != null }) {
-            return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x -> fail(x.message ?: "can't evaluate", e.pos) }
+            return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x ->
+                if (unreachableDepth > 0) return Ev(null, run)
+                fail(x.message ?: "can't evaluate", e.pos)
+            }
         }
         return numericCall(e.name, args, Ev(null, run))
     }
+
+    private fun isPureExpr(
+        e: Expr,
+        s: Scope,
+    ): Boolean =
+        when (e) {
+            is Expr.Lit -> true
+            is Expr.Name ->
+                when (val ref = lookup(e.name, s)) {
+                    is Ref.Local -> true
+                    is Ref.Slot ->
+                        !reviewing &&
+                            when (val g = globals.getOrNull(ref.index)) {
+                                is Global.Asset -> true
+                                is Global.Let -> g.value.const != null
+                                else -> false
+                            }
+                    null -> e.name in Builtins.constants
+                }
+            is Expr.Interp -> e.parts.all { isPureExpr(it, s) }
+            is Expr.ListLit -> e.items.all { isPureExpr(it, s) }
+            is Expr.MapLit -> e.entries.all { isPureExpr(it.second, s) }
+            is Expr.Unary -> isPureExpr(e.e, s)
+            is Expr.Binary -> isPureExpr(e.a, s) && isPureExpr(e.b, s)
+            is Expr.Cond -> isPureExpr(e.c, s) && isPureExpr(e.a, s) && isPureExpr(e.b, s)
+            is Expr.Member -> isPureExpr(e.e, s)
+            is Expr.Index -> isPureExpr(e.e, s) && isPureExpr(e.index, s)
+            is Expr.Lambda -> isPureExpr(e.body, Scope(s, e.params))
+            is Expr.Call -> {
+                val b = Builtins.all[e.name]
+                if (b != null) {
+                    val strictBuiltin =
+                        b.pure &&
+                            e.name !in LOCALE_OR_CONTEXT_BUILTINS &&
+                            (e.name != "fmtTime" || hasExplicitZoneAndLocale(e.args))
+                    strictBuiltin && e.args.all { isPureExpr(it, s) }
+                } else {
+                    currentFunctions[e.name]?.compiled?.pure == true && e.args.all { isPureExpr(it, s) }
+                }
+            }
+        }
+
+    private fun hasExplicitZoneAndLocale(args: List<Expr>): Boolean {
+        if (args.size < 4) return false
+        val zone = (args[2] as? Expr.Lit)?.value
+        val locale = (args[3] as? Expr.Lit)?.value
+        return zone != null && zone != Null && zone.toString().isNotEmpty() &&
+            locale != null && locale != Null && locale.toString().isNotEmpty()
+    }
+
+    private fun isMemoizableBody(e: Expr): Boolean =
+        when (e) {
+            is Expr.Lit, is Expr.Name -> false
+            is Expr.Interp -> e.parts.any(::isMemoizableBody)
+            is Expr.ListLit -> e.items.any(::isMemoizableBody)
+            is Expr.MapLit -> e.entries.any { isMemoizableBody(it.second) }
+            is Expr.Unary -> isMemoizableBody(e.e)
+            is Expr.Binary -> isMemoizableBody(e.a) || isMemoizableBody(e.b)
+            is Expr.Cond -> isMemoizableBody(e.c) || isMemoizableBody(e.a) || isMemoizableBody(e.b)
+            is Expr.Member -> isMemoizableBody(e.e)
+            is Expr.Index -> isMemoizableBody(e.e) || isMemoizableBody(e.index)
+            is Expr.Lambda -> isMemoizableBody(e.body)
+            is Expr.Call ->
+                e.name in EXPENSIVE_BUILTINS ||
+                    currentFunctions[e.name]?.compiled?.memoizable == true ||
+                    e.args.any(::isMemoizableBody)
+        }
 
     private class ConstHost : Host {
         override fun read(slot: Int) = throw IllegalStateException()
