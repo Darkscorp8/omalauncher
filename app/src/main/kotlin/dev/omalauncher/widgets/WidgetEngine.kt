@@ -63,6 +63,9 @@ import dev.omalauncher.system.MemoryPool
 import dev.omalauncher.system.PoolRole
 import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.widgets.runtime.DecodedImages
+import dev.omalauncher.widgets.runtime.ImageDecodeCoordinator
+import dev.omalauncher.widgets.runtime.InProcessImageWorker
+import dev.omalauncher.widgets.runtime.IsolatedImageWorker
 import dev.omalauncher.system.WidgetDiagnosticsSnapshot
 import dev.omalauncher.system.WidgetWorkEntry
 import dev.omalauncher.widgets.runtime.DueTimer
@@ -133,6 +136,17 @@ class WidgetEngine(
     private val limits by lazy { BuildLimits.of(context) }
 
     private val decoded = DecodedImages<WidgetImage.Raster>(memoryBudget = runtime.memory)
+
+    private val imageDecoder =
+        ImageDecodeCoordinator(
+            primary = IsolatedImageWorker(context),
+            fallback = InProcessImageWorker(),
+            onRepeatedFailure = { ownerId ->
+                specs.firstOrNull { it.id == ownerId }?.let { spec ->
+                    recovery.startup.quarantine(spec.file.name)
+                }
+            },
+        )
 
     val compileCache = CompileCache()
 
@@ -1497,6 +1511,7 @@ class WidgetEngine(
                     ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },
                     priority = { priorityOf(name) },
                     decoded = decoded,
+                    imageDecoder = imageDecoder,
                     resources = runtime.resources,
                     owner = runtime.resources.owner(spec.id),
                     lease = lease,

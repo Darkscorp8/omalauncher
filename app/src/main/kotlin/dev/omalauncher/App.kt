@@ -33,8 +33,12 @@ class App : Application() {
         safeMode = false
     }
 
+    private fun isMainProcess(context: Context): Boolean =
+        getProcessName() == context.packageName
+
     override fun onCreate() {
         super.onCreate()
+        if (!isMainProcess(this)) return
         RecoverySnapshot.forApp(this).atStart()
         MeshKernels.kernel = NativeMeshKernel
         val startup = recovery.startup
@@ -48,14 +52,17 @@ class App : Application() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        AppLanguage.load(this, base)
+        if (isMainProcess(base)) AppLanguage.load(this, base)
     }
 
-    override fun getResources(): Resources = AppLanguage.resources(baseContext, super.getResources())
+    override fun getResources(): Resources {
+        val base = super.getResources()
+        return if (isMainProcess(baseContext)) AppLanguage.resources(baseContext, base) else base
+    }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         // Android has set the default Locale back to the phone's.
-        AppLanguage.applyDefault()
+        if (isMainProcess(this)) AppLanguage.applyDefault()
         super.onConfigurationChanged(newConfig)
     }
 }

@@ -286,6 +286,7 @@ class WidgetInstance internal constructor(
     private val ceilings: () -> Ceilings = { Ceilings.NONE },
     private val priority: () -> WorkPriority = { WorkPriority.NEARBY },
     private val decoded: DecodedImages<WidgetImage.Raster> = DecodedImages(),
+    private val imageDecoder: ImageDecodeCoordinator? = null,
     private val resources: ResourceLedger = ResourceLedger(),
     internal val owner: Owner = resources.owner("widget"),
     val lease: String? = null,
@@ -310,7 +311,7 @@ class WidgetInstance internal constructor(
     private var handling = 0
     private var inFrame = false
     private val cells = arrayOfNulls<State<Value>>(program.globals.size)
-    private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority)
+    private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority, imageDecoder, owner.id)
     private val fonts = WidgetFonts(program, services, ::report)
 
     private var scope: CoroutineScope? = null

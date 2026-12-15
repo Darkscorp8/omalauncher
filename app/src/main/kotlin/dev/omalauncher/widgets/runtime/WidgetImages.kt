@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import android.os.ParcelFileDescriptor
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
@@ -25,6 +26,8 @@ internal class WidgetImages(
     private val retract: (String) -> Unit = {},
     private val decoded: DecodedImages<WidgetImage.Raster>,
     private val priority: () -> WorkPriority,
+    private val imageDecoder: ImageDecodeCoordinator? = null,
+    private val ownerId: String = "",
 ) {
     var scope: CoroutineScope? = null
 
@@ -233,7 +236,7 @@ internal class WidgetImages(
         val intrinsic = ImageSizing.intrinsic(size, src)
         val raster: WidgetImage.Raster? =
             try {
-                decoded.load(key, prio) { runCatching { decodeRaster(source, size, sample, intrinsic) }.getOrNull() }
+                decoded.load(key, prio) { runCatching { decodeRaster(src, source, size, sample, intrinsic) }.getOrNull() }
             } catch (refusal: AdmissionRefused) {
                 requests.remove(src)
                 return false
@@ -250,6 +253,7 @@ internal class WidgetImages(
         before: Loaded?,
     ): Boolean {
         report(failureMessage(src))
+        if (before != null && (before.key != null || before.vector != null)) return true
         settle(src, before, Loaded(null, 1, null, null, need))
         return true
     }
@@ -338,12 +342,57 @@ internal class WidgetImages(
         return decodeSvg(bytes)?.let { WidgetImage.Vector(it) }
     }
 
-    private fun decodeRaster(
+    private suspend fun decodeRaster(
+        src: String,
         source: Source,
         size: Dimensions,
         sample: Int,
         intrinsic: Size,
     ): Decoded<WidgetImage.Raster>? {
+        val coordinator = imageDecoder
+        if (coordinator != null) {
+            val revision = coordinator.nextRevision(ownerId, src)
+            val outcome =
+                when {
+                    source.file != null ->
+                        ParcelFileDescriptor.open(source.file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                            coordinator.decode(
+                                ImageDecodeRequest(
+                                    owner = ownerId,
+                                    revision = revision,
+                                    inputIdentity = source.identity,
+                                    input = ImageInput.Fd(fd),
+                                    sample = sample,
+                                    maxOutputBytes = MAX_IMAGE_BYTES.toLong(),
+                                ),
+                                slotKey = src,
+                                allow = { !closed },
+                                isCancelled = { closed },
+                            )
+                        }
+                    source.bytes != null ->
+                        coordinator.decode(
+                            ImageDecodeRequest(
+                                owner = ownerId,
+                                revision = revision,
+                                inputIdentity = source.identity,
+                                input = ImageInput.Bytes(source.bytes),
+                                sample = sample,
+                                maxOutputBytes = MAX_IMAGE_BYTES.toLong(),
+                            ),
+                            slotKey = src,
+                            allow = { !closed },
+                            isCancelled = { closed },
+                        )
+                    else -> return null
+                }
+            val bitmap = (outcome as? ImageDecodeOutcome.Success)?.payload?.bitmap ?: return null
+            if (bitmap.byteCount > MAX_IMAGE_BYTES) {
+                bitmap.recycle()
+                return null
+            }
+            return Decoded(WidgetImage.Raster(bitmap.asImageBitmap(), intrinsic), bitmap.byteCount.toLong())
+        }
         val bitmap =
             source.file?.let { decodeAt(it, size, sample, MAX_IMAGE_BYTES.toLong()) }
                 ?: source.bytes?.let { decodeAt(it, size, sample, MAX_IMAGE_BYTES.toLong()) }
@@ -363,6 +412,7 @@ internal class WidgetImages(
 
     fun close() {
         closed = true
+        if (ownerId.isNotEmpty()) imageDecoder?.cancelOwner(ownerId)
         for ((src, l) in loaded) {
             val key = l.key ?: continue
             if (src in shown) decoded.release(key, obsolete = true) else decoded.discard(key)

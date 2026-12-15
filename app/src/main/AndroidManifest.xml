@@ -479,5 +479,10 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Runs a user-started Linux environment and its display server" />
         </service>
+
+        <service
+            android:name=".widgets.runtime.ImageWorkerService"
+            android:exported="false"
+            android:isolatedProcess="true" />
     </application>
 </manifest>
