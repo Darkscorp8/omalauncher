@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -13,8 +14,11 @@ import android.service.quicksettings.TileService
 import dev.omalauncher.App
 import dev.omalauncher.MainActivity
 import dev.omalauncher.R
+import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.linux.LinuxAssociationsStore
 
 const val EXTRA_LAUNCHER_ACTION = "dev.omalauncher.extra.LAUNCHER_ACTION"
+const val EXTRA_LINUX_APP_ID = "dev.omalauncher.extra.LINUX_APP_ID"
 const val ACTION_RUN_JOB = "dev.omalauncher.action.RUN_JOB"
 const val EXTRA_JOB_TOKEN = "token"
 const val EXTRA_JOB_NONCE = "nonce"
@@ -98,7 +102,10 @@ class RunJobReceiver : BroadcastReceiver() {
 }
 
 object LauncherShortcuts {
-    fun publish(context: Context) {
+    fun publish(
+        context: Context,
+        linuxApps: List<Pair<LinuxApp, Bitmap?>> = emptyList(),
+    ) {
         val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
         val activityShortcut =
             ShortcutInfo.Builder(context, "activity")
@@ -120,6 +127,20 @@ object LauncherShortcuts {
                         .putExtra(EXTRA_LAUNCHER_ACTION, "agents"),
                 )
                 .build()
-        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) }
+        val limit = (mgr.maxShortcutCountPerActivity - 2).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
+        val pinnedShortcuts =
+            linuxApps.take(limit).map { (app, bitmap) ->
+                val icon = bitmap?.let(Icon::createWithBitmap) ?: Icon.createWithResource(context, R.drawable.ic_notification)
+                ShortcutInfo.Builder(context, "linux:${app.id}")
+                    .setShortLabel(app.name)
+                    .setIcon(icon)
+                    .setIntent(
+                        Intent(context, MainActivity::class.java)
+                            .setAction(Intent.ACTION_VIEW)
+                            .putExtra(EXTRA_LINUX_APP_ID, app.id),
+                    )
+                    .build()
+            }
+        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) + pinnedShortcuts }
     }
 }

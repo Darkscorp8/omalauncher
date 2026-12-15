@@ -182,8 +182,8 @@ class Proot(
         listOf(Managed.asset(context, "bwrap-shim.sh", File(rootfs, "usr/local/bin/bwrap"), Policy.Owned, executable = true)) +
             if (fastLaneSource.isFile) listOf(Managed(fastLane, Policy.Owned) { fastLaneSource.readBytes() }) else emptyList()
 
-    private fun command(
-        script: String,
+    private fun commandArgv(
+        argv: List<String>,
         keepChildren: Boolean,
     ): List<String> {
         return listOf(File(nativeDir, "libproot.so").path) +
@@ -228,7 +228,7 @@ class Proot(
             (if (portalEnabled) listOf("XDG_CURRENT_DESKTOP=omalauncher", "GTK_USE_PORTAL=1") else emptyList()) +
             // Only once the library is there: the dynamic linker complains on every start about one it can't find.
             (if (cpuPinning && fastLane.isFile) listOf("LD_PRELOAD=$FAST_LANE") else emptyList()) +
-            listOf("/bin/sh", "-c", script)
+            argv
     }
 
     /**
@@ -260,9 +260,15 @@ class Proot(
     fun process(
         script: String,
         keepChildren: Boolean = false,
+    ): ProcessBuilder = processArgv(listOf("/bin/sh", "-c", script), keepChildren)
+
+    fun processArgv(
+        argv: List<String>,
+        keepChildren: Boolean = false,
     ): ProcessBuilder {
         if (stopped) throw java.io.IOException("Linux is stopped")
-        return ProcessBuilder(command(script, keepChildren)).apply {
+        require(argv.isNotEmpty()) { "empty argv" }
+        return ProcessBuilder(commandArgv(argv, keepChildren)).apply {
             environment().apply {
                 clear()
                 put("PROOT_LOADER", File(nativeDir, "libproot-loader.so").path)

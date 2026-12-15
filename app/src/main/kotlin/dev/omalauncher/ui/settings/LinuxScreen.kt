@@ -38,6 +38,7 @@ import dev.omalauncher.R
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.GpuKind
 import dev.omalauncher.linux.JobState
+import dev.omalauncher.linux.LinuxAssociationsStore
 import dev.omalauncher.linux.LinuxState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -153,6 +154,10 @@ private fun Installed(runtime: Runtime) {
     NotificationsRow(runtime)
     DesktopPortalRow(runtime)
     ShareSheetRow(runtime)
+    Spacer(Modifier.height(8.dp))
+    OpenWithRow(runtime)
+    Spacer(Modifier.height(8.dp))
+    LinuxShortcutsRow(runtime)
     Spacer(Modifier.height(16.dp))
     val ask = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
@@ -463,6 +468,78 @@ private fun ShareSheetRow(runtime: Runtime) {
         } else {
             BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
                 runtime.setShareInSheetEnabled(true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OpenWithRow(runtime: Runtime) {
+    val store = runtime.linuxAssociations
+    val openWith = store.openWithEnabled
+    val openLinks = store.linkOpenEnabled
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(R.string.linux_open_with_title), style = Mono.copy(fontSize = TextSize.Item))
+                BasicText(
+                    stringResource(R.string.linux_open_with_hint),
+                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                )
+            }
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            if (openWith) {
+                BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
+                    runtime.setOpenWithEnabled(false)
+                }
+            } else {
+                BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
+                    runtime.setOpenWithEnabled(true)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(R.string.linux_open_links_title), style = Mono.copy(fontSize = TextSize.Item))
+                BasicText(
+                    stringResource(R.string.linux_open_links_hint),
+                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                )
+            }
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            if (openLinks) {
+                BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
+                    runtime.setLinkOpenEnabled(false)
+                }
+            } else {
+                BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
+                    runtime.setLinkOpenEnabled(true)
+                }
+            }
+        }
+        if (store.mimeDefaults.isNotEmpty() || store.schemeDefaults.isNotEmpty()) {
+            BracketAction(stringResource(R.string.linux_reset_associations), Palette.muted, Modifier.passesKeys()) {
+                runtime.resetLinuxAssociations()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinuxShortcutsRow(runtime: Runtime) {
+    val store = runtime.linuxAssociations
+    val pinned = store.pinnedShortcutIds
+    val apps = runtime.linuxApps.apps
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(stringResource(R.string.linux_shortcuts_title), style = Mono.copy(fontSize = TextSize.Item))
+        BasicText(
+            stringResource(R.string.linux_shortcuts_hint, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS),
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+        apps.sortedByDescending { it.id in pinned }.take(12).forEach { app ->
+            val isPinned = app.id in pinned
+            BracketAction(app.name, if (isPinned) Palette.accent else Palette.muted, Modifier.passesKeys()) {
+                runtime.togglePinnedLinuxShortcut(app.id)
             }
         }
     }

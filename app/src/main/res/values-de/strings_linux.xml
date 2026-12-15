@@ -275,4 +275,20 @@
     <string name="share_in_open_with">In Linux-App öffnen</string>
     <string name="share_in_all_apps">Alle Apps anzeigen</string>
     <string name="share_in_done">Fertig</string>
+    <string name="open_in_linux_label">In Linux öffnen</string>
+    <string name="open_link_in_linux_label">Link in Linux öffnen</string>
+    <string name="open_in_grant_failed">konnte die datei nicht lesen; berechtigung fehlt oder ist abgelaufen</string>
+    <string name="open_in_copy_note">du bearbeitest eine lokale kopie in downloads; das original bleibt unverändert</string>
+    <string name="open_in_remember">diesen typ immer mit der gewählten app öffnen</string>
+    <string name="open_in_save_back">änderungen ins original zurückspeichern</string>
+    <string name="open_in_save_back_confirm">die originaldatei mit dieser kopie überschreiben?</string>
+    <string name="open_in_save_back_ok">ins original zurückgespeichert</string>
+    <string name="open_in_save_back_failed">zurückspeichern fehlgeschlagen; original und kopie in downloads behalten</string>
+    <string name="linux_open_with_title">dateien in linux öffnen</string>
+    <string name="linux_open_with_hint">zeigt omalauncher im öffnen-mit-menü von android für dokumente, bilder und medien</string>
+    <string name="linux_open_links_title">links in linux öffnen</string>
+    <string name="linux_open_links_hint">bietet omalauncher für web-, mailto- und magnet-links an</string>
+    <string name="linux_reset_associations">gemerkte apps zurücksetzen</string>
+    <string name="linux_shortcuts_title">app-verknüpfungen</string>
+    <string name="linux_shortcuts_hint">hefte bis zu %1$d linux-apps an die launcher-verknüpfungen von omalauncher</string>
 </resources>

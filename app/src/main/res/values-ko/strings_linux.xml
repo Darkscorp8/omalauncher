@@ -324,4 +324,20 @@
     <string name="share_in_open_with">Linux 앱에서 열기</string>
     <string name="share_in_all_apps">모든 앱 표시</string>
     <string name="share_in_done">완료</string>
+    <string name="open_in_linux_label">Linux에서 열기</string>
+    <string name="open_link_in_linux_label">Linux에서 링크 열기</string>
+    <string name="open_in_grant_failed">파일을 읽을 수 없습니다. 권한이 없거나 만료되었습니다</string>
+    <string name="open_in_copy_note">다운로드의 로컬 사본을 편집 중입니다. 원본은 변경되지 않습니다</string>
+    <string name="open_in_remember">이 유형을 항상 선택한 앱으로 열기</string>
+    <string name="open_in_save_back">변경 사항을 원본에 저장</string>
+    <string name="open_in_save_back_confirm">이 사본으로 원본 파일을 덮어쓸까요?</string>
+    <string name="open_in_save_back_ok">원본에 저장됨</string>
+    <string name="open_in_save_back_failed">다시 쓸 수 없습니다. 원본과 다운로드의 사본을 모두 유지했습니다</string>
+    <string name="linux_open_with_title">linux에서 파일 열기</string>
+    <string name="linux_open_with_hint">문서, 이미지 및 미디어용 Android 연결 프로그램 메뉴에 Omalauncher 표시</string>
+    <string name="linux_open_links_title">linux에서 링크 열기</string>
+    <string name="linux_open_links_hint">웹, mailto 및 magnet 링크에 Omalauncher 제공</string>
+    <string name="linux_reset_associations">기억된 앱 재설정</string>
+    <string name="linux_shortcuts_title">앱 바로가기</string>
+    <string name="linux_shortcuts_hint">최대 %1$d개의 Linux 앱을 Omalauncher 바로가기에 고정합니다</string>
 </resources>

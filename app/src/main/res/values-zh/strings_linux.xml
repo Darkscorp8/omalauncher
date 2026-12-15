@@ -270,4 +270,20 @@
     <string name="share_in_open_with">在 Linux 应用中打开</string>
     <string name="share_in_all_apps">显示所有应用</string>
     <string name="share_in_done">完成</string>
+    <string name="open_in_linux_label">在 Linux 中打开</string>
+    <string name="open_link_in_linux_label">在 Linux 中打开链接</string>
+    <string name="open_in_grant_failed">无法读取文件；权限缺失或已过期</string>
+    <string name="open_in_copy_note">正在编辑下载目录中的本地副本；原文件保持不变</string>
+    <string name="open_in_remember">始终使用所选应用打开此类型</string>
+    <string name="open_in_save_back">将更改保存回原文件</string>
+    <string name="open_in_save_back_confirm">用此副本覆盖原文件吗？</string>
+    <string name="open_in_save_back_ok">已保存回原文件</string>
+    <string name="open_in_save_back_failed">无法写回；已保留原文件和下载目录中的副本</string>
+    <string name="linux_open_with_title">在 linux 中打开文件</string>
+    <string name="linux_open_with_hint">在 Android 的“打开方式”菜单中显示 Omalauncher 以打开文档、图片和媒体</string>
+    <string name="linux_open_links_title">在 linux 中打开链接</string>
+    <string name="linux_open_links_hint">为网页、mailto 和 magnet 链接提供 Omalauncher</string>
+    <string name="linux_reset_associations">重置记住的应用</string>
+    <string name="linux_shortcuts_title">应用快捷方式</string>
+    <string name="linux_shortcuts_hint">最多将 %1$d 个 Linux 应用固定到 Omalauncher 快捷方式</string>
 </resources>

@@ -269,4 +269,20 @@
     <string name="share_in_open_with">Linuxアプリで開く</string>
     <string name="share_in_all_apps">すべてのアプリを表示</string>
     <string name="share_in_done">完了</string>
+    <string name="open_in_linux_label">Linux で開く</string>
+    <string name="open_link_in_linux_label">Linux でリンクを開く</string>
+    <string name="open_in_grant_failed">ファイルを読み取れませんでした。権限がないか期限切れです</string>
+    <string name="open_in_copy_note">ダウンロード内のローカルコピーを編集中です。元のファイルは変更されません</string>
+    <string name="open_in_remember">この種類は常に選択したアプリで開く</string>
+    <string name="open_in_save_back">変更を元のファイルに保存</string>
+    <string name="open_in_save_back_confirm">このコピーで元のファイルを上書きしますか？</string>
+    <string name="open_in_save_back_ok">元のファイルに保存しました</string>
+    <string name="open_in_save_back_failed">書き戻せませんでした。元のファイルとダウンロード内のコピーの両方を保持しました</string>
+    <string name="linux_open_with_title">linux でファイルを開く</string>
+    <string name="linux_open_with_hint">ドキュメント、画像、メディアの Android の「アプリで開く」メニューに Omalauncher を表示します</string>
+    <string name="linux_open_links_title">linux でリンクを開く</string>
+    <string name="linux_open_links_hint">Web、mailto、magnet リンクで Omalauncher を候補に表示します</string>
+    <string name="linux_reset_associations">記憶したアプリをリセット</string>
+    <string name="linux_shortcuts_title">アプリのショートカット</string>
+    <string name="linux_shortcuts_hint">最大 %1$d 個の Linux アプリを Omalauncher のショートカットに固定します</string>
 </resources>

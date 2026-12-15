@@ -280,4 +280,20 @@
     <string name="share_in_open_with">Abrir em app Linux</string>
     <string name="share_in_all_apps">Mostrar todos os apps</string>
     <string name="share_in_done">Concluído</string>
+    <string name="open_in_linux_label">Abrir no Linux</string>
+    <string name="open_link_in_linux_label">Abrir link no Linux</string>
+    <string name="open_in_grant_failed">não foi possível ler o arquivo; permissão ausente ou expirada</string>
+    <string name="open_in_copy_note">editando uma cópia local em Downloads; o original não muda</string>
+    <string name="open_in_remember">sempre abrir este tipo com o aplicativo escolhido</string>
+    <string name="open_in_save_back">salvar alterações no original</string>
+    <string name="open_in_save_back_confirm">sobrescrever o arquivo original com esta cópia?</string>
+    <string name="open_in_save_back_ok">salvo no original</string>
+    <string name="open_in_save_back_failed">não foi possível gravar de volta; original e cópia em Downloads mantidos</string>
+    <string name="linux_open_with_title">abrir arquivos no linux</string>
+    <string name="linux_open_with_hint">mostra o Omalauncher no menu Abrir com do Android para documentos, imagens e mídia</string>
+    <string name="linux_open_links_title">abrir links no linux</string>
+    <string name="linux_open_links_hint">oferece o Omalauncher para links da web, mailto e magnet</string>
+    <string name="linux_reset_associations">redefinir aplicativos lembrados</string>
+    <string name="linux_shortcuts_title">atalhos de aplicativos</string>
+    <string name="linux_shortcuts_hint">fixe até %1$d aplicativos Linux nos atalhos do Omalauncher</string>
 </resources>

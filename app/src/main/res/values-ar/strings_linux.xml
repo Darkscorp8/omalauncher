@@ -349,4 +349,20 @@
     <string name="share_in_open_with">فتح في تطبيق لينكس</string>
     <string name="share_in_all_apps">عرض كل التطبيقات</string>
     <string name="share_in_done">تم</string>
+    <string name="open_in_linux_label">فتح في Linux</string>
+    <string name="open_link_in_linux_label">فتح الرابط في Linux</string>
+    <string name="open_in_grant_failed">تعذر قراءة الملف؛ الإذن مفقود أو منتهي الصلاحية</string>
+    <string name="open_in_copy_note">تحرير نسخة محلية في التنزيلات؛ الأصل دون تغيير</string>
+    <string name="open_in_remember">فتح هذا النوع دائماً بالتطبيق المختار</string>
+    <string name="open_in_save_back">حفظ التغييرات إلى الأصل</string>
+    <string name="open_in_save_back_confirm">هل تريد استبدال الملف الأصلي بهذه النسخة؟</string>
+    <string name="open_in_save_back_ok">تم الحفظ إلى الأصل</string>
+    <string name="open_in_save_back_failed">تعذر الحفظ إلى الأصل؛ تم الاحتفاظ بالأصل والنسخة في التنزيلات</string>
+    <string name="linux_open_with_title">فتح الملفات في Linux</string>
+    <string name="linux_open_with_hint">إظهار Omalauncher في قائمة فتح باستخدام في Android للمستندات والصور والوسائط</string>
+    <string name="linux_open_links_title">فتح الروابط في Linux</string>
+    <string name="linux_open_links_hint">تقديم Omalauncher لروابط الويب وmailto وmagnet</string>
+    <string name="linux_reset_associations">إعادة تعيين التطبيقات المحفوظة</string>
+    <string name="linux_shortcuts_title">اختصارات التطبيقات</string>
+    <string name="linux_shortcuts_hint">تثبيت ما يصل إلى %1$d من تطبيقات Linux في اختصارات المشغل</string>
 </resources>

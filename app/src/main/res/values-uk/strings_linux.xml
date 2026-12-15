@@ -284,4 +284,20 @@
     <string name="share_in_open_with">Відкрити в Linux-програмі</string>
     <string name="share_in_all_apps">Показати всі програми</string>
     <string name="share_in_done">Готово</string>
+    <string name="open_in_linux_label">Відкрити в Linux</string>
+    <string name="open_link_in_linux_label">Відкрити посилання в Linux</string>
+    <string name="open_in_grant_failed">не вдалося прочитати файл; немає дозволу або він минув</string>
+    <string name="open_in_copy_note">редагується локальна копія в «Завантаженнях»; оригінал не змінено</string>
+    <string name="open_in_remember">завжди відкривати цей тип вибраною програмою</string>
+    <string name="open_in_save_back">зберегти зміни в оригінал</string>
+    <string name="open_in_save_back_confirm">перезаписати вихідний файл цією копією?</string>
+    <string name="open_in_save_back_ok">збережено в оригінал</string>
+    <string name="open_in_save_back_failed">не вдалося записати назад; оригінал і копію в «Завантаженнях» збережено</string>
+    <string name="linux_open_with_title">відкривати файли в linux</string>
+    <string name="linux_open_with_hint">показує Omalauncher у меню «Відкрити за допомогою» Android для документів, зображень і медіа</string>
+    <string name="linux_open_links_title">відкривати посилання в linux</string>
+    <string name="linux_open_links_hint">пропонує Omalauncher для веб-посилань, mailto і magnet</string>
+    <string name="linux_reset_associations">скинути запам\'ятовані програми</string>
+    <string name="linux_shortcuts_title">ярлики програм</string>
+    <string name="linux_shortcuts_hint">закріпіть до %1$d програм Linux у ярлыках Omalauncher</string>
 </resources>

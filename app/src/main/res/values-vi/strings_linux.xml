@@ -284,4 +284,20 @@
     <string name="share_in_open_with">Mở bằng ứng dụng Linux</string>
     <string name="share_in_all_apps">Hiển thị tất cả ứng dụng</string>
     <string name="share_in_done">Xong</string>
+    <string name="open_in_linux_label">Mở trong Linux</string>
+    <string name="open_link_in_linux_label">Mở liên kết trong Linux</string>
+    <string name="open_in_grant_failed">không thể đọc tệp; thiếu quyền hoặc đã hết hạn</string>
+    <string name="open_in_copy_note">đang chỉnh sửa bản sao cục bộ trong Tải xuống; bản gốc không đổi</string>
+    <string name="open_in_remember">luôn mở loại này bằng ứng dụng đã chọn</string>
+    <string name="open_in_save_back">lưu thay đổi vào tệp gốc</string>
+    <string name="open_in_save_back_confirm">ghi đè tệp gốc bằng bản sao này?</string>
+    <string name="open_in_save_back_ok">đã lưu vào tệp gốc</string>
+    <string name="open_in_save_back_failed">không thể ghi lại; đã giữ cả bản gốc và bản sao trong Tải xuống</string>
+    <string name="linux_open_with_title">mở tệp trong linux</string>
+    <string name="linux_open_with_hint">hiển thị Omalauncher trong menu Mở bằng của Android cho tài liệu, hình ảnh và phương tiện</string>
+    <string name="linux_open_links_title">mở liên kết trong linux</string>
+    <string name="linux_open_links_hint">đề xuất Omalauncher cho liên kết web, mailto và magnet</string>
+    <string name="linux_reset_associations">đặt lại ứng dụng đã ghi nhớ</string>
+    <string name="linux_shortcuts_title">lối tắt ứng dụng</string>
+    <string name="linux_shortcuts_hint">ghim tối đa %1$d ứng dụng Linux vào lối tắt của Omalauncher</string>
 </resources>

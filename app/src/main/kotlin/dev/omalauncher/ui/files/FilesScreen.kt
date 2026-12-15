@@ -183,7 +183,9 @@ fun FilesScreen(
             if (share) {
                 Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
             } else {
-                Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, mime)
+                    .putExtra(dev.omalauncher.system.EXTRA_FROM_LAUNCHER, true)
             }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             context.startActivity(Intent.createChooser(intent, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

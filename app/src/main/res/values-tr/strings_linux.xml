@@ -274,4 +274,20 @@
     <string name="share_in_open_with">Linux uygulamasında aç</string>
     <string name="share_in_all_apps">Tüm uygulamaları göster</string>
     <string name="share_in_done">Bitti</string>
+    <string name="open_in_linux_label">Linux ile aç</string>
+    <string name="open_link_in_linux_label">Bağlantıyı Linux ile aç</string>
+    <string name="open_in_grant_failed">dosya okunamadı; izin eksik veya süresi dolmuş</string>
+    <string name="open_in_copy_note">İndirilenler\'deki yerel bir kopya düzenleniyor; aslı değişmez</string>
+    <string name="open_in_remember">bu türü her zaman seçilen uygulamayla aç</string>
+    <string name="open_in_save_back">değişiklikleri aslına kaydet</string>
+    <string name="open_in_save_back_confirm">asıl dosyanın üzerine bu kopya yazılsın mı?</string>
+    <string name="open_in_save_back_ok">aslına kaydedildi</string>
+    <string name="open_in_save_back_failed">geri yazılamadı; aslı ve İndirilenler\'deki kopya korundu</string>
+    <string name="linux_open_with_title">dosyaları linux ile aç</string>
+    <string name="linux_open_with_hint">belgeler, resimler ve medya için Android\'in Birlikte aç menüsünde Omalauncher\'ı gösterir</string>
+    <string name="linux_open_links_title">bağlantıları linux ile aç</string>
+    <string name="linux_open_links_hint">web, mailto ve magnet bağlantıları için Omalauncher\'ı sunar</string>
+    <string name="linux_reset_associations">hatırlanan uygulamaları sıfırla</string>
+    <string name="linux_shortcuts_title">uygulama kısayolları</string>
+    <string name="linux_shortcuts_hint">en fazla %1$d Linux uygulamasını Omalauncher kısayollarına sabitle</string>
 </resources>

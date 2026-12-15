@@ -118,11 +118,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || hasLauncherWord(intent))
+        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || hasLauncherWord(intent) || hasPinnedLinuxApp(intent))
         if (savedInstanceState == null && !fromHistory) {
             handleDebugExec(intent)
             handleSharedWidget(intent)
             handleLauncherWord(intent)
+            handlePinnedLinuxApp(intent)
         }
         if (!explicitLaunch) {
             state.pendingRestore = runtime.uiRestoration.load()
@@ -298,6 +299,28 @@ class MainActivity : ComponentActivity() {
         handleDebugExec(intent)
         handleSharedWidget(intent)
         handleLauncherWord(intent)
+        handlePinnedLinuxApp(intent)
+    }
+
+    private fun hasPinnedLinuxApp(intent: Intent?): Boolean =
+        runCatching { intent?.getStringExtra(dev.omalauncher.system.EXTRA_LINUX_APP_ID) }.getOrNull()?.isNotBlank() == true
+
+    private fun handlePinnedLinuxApp(intent: Intent?) {
+        val appId =
+            runCatching { intent?.getStringExtra(dev.omalauncher.system.EXTRA_LINUX_APP_ID) }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: return
+        lifecycleScope.launch {
+            snapshotFlow { runtime.launcherReady && runtime.linuxApps.listed }.first { it }
+            if (!runtime.launchPinnedLinuxApp(appId)) {
+                if (!runtime.bootstrap.wanted) {
+                    state.show(dev.omalauncher.ui.settings.SettingsPage.Linux)
+                } else {
+                    state.open()
+                }
+            }
+        }
     }
 
     private fun hasLauncherWord(intent: Intent?): Boolean =

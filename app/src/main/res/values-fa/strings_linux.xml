@@ -329,4 +329,20 @@
     <string name="share_in_open_with">باز کردن در برنامه لینوکس</string>
     <string name="share_in_all_apps">نمایش همه برنامه‌ها</string>
     <string name="share_in_done">انجام شد</string>
+    <string name="open_in_linux_label">باز کردن در لینوکس</string>
+    <string name="open_link_in_linux_label">باز کردن پیوند در لینوکس</string>
+    <string name="open_in_grant_failed">خواندن پرونده ممکن نشد؛ مجوز وجود ندارد یا منقضی شده است</string>
+    <string name="open_in_copy_note">در حال ویرایش یک رونوشت محلی در بارگیری‌ها؛ فایل اصلی تغییر نمی‌کند</string>
+    <string name="open_in_remember">همیشه این نوع را با برنامه انتخاب‌شده باز کن</string>
+    <string name="open_in_save_back">ذخیره تغییرات در فایل اصلی</string>
+    <string name="open_in_save_back_confirm">آیا فایل اصلی با این رونوشت جایگزین شود؟</string>
+    <string name="open_in_save_back_ok">در فایل اصلی ذخیره شد</string>
+    <string name="open_in_save_back_failed">بازنویسی ممکن نشد؛ هر دو فایل اصلی و رونوشت در بارگیری‌ها نگه داشته شدند</string>
+    <string name="linux_open_with_title">باز کردن پرونده‌ها در لینوکس</string>
+    <string name="linux_open_with_hint">نمایش Omalauncher در منوی باز کردن با در اندروید برای اسناد، تصاویر و رسانه</string>
+    <string name="linux_open_links_title">باز کردن پیوندها در لینوکس</string>
+    <string name="linux_open_links_hint">پیشنهاد Omalauncher برای پیوندهای وب، mailto و magnet</string>
+    <string name="linux_reset_associations">بازنشانی برنامه‌های به‌خاطرسپرده‌شده</string>
+    <string name="linux_shortcuts_title">میان‌برهای برنامه</string>
+    <string name="linux_shortcuts_hint">تا %1$d برنامه لینوکس را به میان‌برهای لانچر Omalauncher سنجاق کن</string>
 </resources>

@@ -279,4 +279,20 @@
     <string name="share_in_open_with">Apri in un\'app Linux</string>
     <string name="share_in_all_apps">Mostra tutte le app</string>
     <string name="share_in_done">Fatto</string>
+    <string name="open_in_linux_label">Apri in Linux</string>
+    <string name="open_link_in_linux_label">Apri link in Linux</string>
+    <string name="open_in_grant_failed">impossibile leggere il file; permesso mancante o scaduto</string>
+    <string name="open_in_copy_note">stai modificando una copia locale in Download; l\'originale resta invariato</string>
+    <string name="open_in_remember">apri sempre questo tipo con l\'app scelta</string>
+    <string name="open_in_save_back">salva le modifiche nell\'originale</string>
+    <string name="open_in_save_back_confirm">sovrascrivere il file originale con questa copia?</string>
+    <string name="open_in_save_back_ok">salvato nell\'originale</string>
+    <string name="open_in_save_back_failed">impossibile salvare sull\'originale; mantenuti originale e copia in Download</string>
+    <string name="linux_open_with_title">apri file in linux</string>
+    <string name="linux_open_with_hint">mostra Omalauncher nel menu Apri con di Android per documenti, immagini e file multimediali</string>
+    <string name="linux_open_links_title">apri link in linux</string>
+    <string name="linux_open_links_hint">propone Omalauncher per link web, mailto e magnet</string>
+    <string name="linux_reset_associations">reimposta app memorizzate</string>
+    <string name="linux_shortcuts_title">scorciatoie app</string>
+    <string name="linux_shortcuts_hint">fissa fino a %1$d app Linux nelle scorciatoie di Omalauncher</string>
 </resources>

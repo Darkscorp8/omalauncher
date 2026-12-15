@@ -7,9 +7,25 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 
+const val EXTRA_FROM_LAUNCHER = "dev.omalauncher.extra.FROM_LAUNCHER"
+
 fun Context.openUrl(url: String): Boolean =
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val intent =
+            Intent(Intent.ACTION_VIEW, url.toUri())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_FROM_LAUNCHER, true)
+        val resolved = packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName
+        if (resolved == packageName) {
+            val external =
+                packageManager
+                    .queryIntentActivities(intent, 0)
+                    .firstOrNull { it.activityInfo.packageName != packageName }
+                    ?.activityInfo
+                    ?: return false
+            intent.setClassName(external.packageName, external.name)
+        }
+        startActivity(intent)
         true
     } catch (e: ActivityNotFoundException) {
         false

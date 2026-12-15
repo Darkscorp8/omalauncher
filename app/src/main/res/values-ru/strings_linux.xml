@@ -285,4 +285,20 @@
     <string name="share_in_open_with">Открыть в Linux-приложении</string>
     <string name="share_in_all_apps">Показать все приложения</string>
     <string name="share_in_done">Готово</string>
+    <string name="open_in_linux_label">Открыть в Linux</string>
+    <string name="open_link_in_linux_label">Открыть ссылку в Linux</string>
+    <string name="open_in_grant_failed">не удалось прочитать файл; нет разрешения или оно истекло</string>
+    <string name="open_in_copy_note">редактируется локальная копия в «Загрузках»; оригинал не изменён</string>
+    <string name="open_in_remember">всегда открывать этот тип выбранным приложением</string>
+    <string name="open_in_save_back">сохранить изменения в оригинал</string>
+    <string name="open_in_save_back_confirm">перезаписать исходный файл этой копией?</string>
+    <string name="open_in_save_back_ok">сохранено в оригинал</string>
+    <string name="open_in_save_back_failed">не удалось записать обратно; оригинал и копия в «Загрузках» сохранены</string>
+    <string name="linux_open_with_title">открывать файлы в linux</string>
+    <string name="linux_open_with_hint">показывает Omalauncher в меню «Открыть с помощью» Android для документов, изображений и медиа</string>
+    <string name="linux_open_links_title">открывать ссылки в linux</string>
+    <string name="linux_open_links_hint">предлагает Omalauncher для веб-ссылок, mailto и magnet</string>
+    <string name="linux_reset_associations">сбросить запомненные приложения</string>
+    <string name="linux_shortcuts_title">ярлыки приложений</string>
+    <string name="linux_shortcuts_hint">закрепите до %1$d приложений Linux в ярлыках Omalauncher</string>
 </resources>

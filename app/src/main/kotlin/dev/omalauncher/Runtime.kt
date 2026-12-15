@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
@@ -51,6 +52,7 @@ import dev.omalauncher.linux.defaultApps
 import dev.omalauncher.linux.rootFlags
 import dev.omalauncher.linux.matches
 import dev.omalauncher.linux.run
+import dev.omalauncher.linux.runArgv
 import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
@@ -187,6 +189,7 @@ class Runtime(
         dev.omalauncher.dbus.DesktopPortalStore(File(context.filesDir, dev.omalauncher.dbus.DesktopPortalStore.FILE_NAME)).also {
             proot.portalEnabled = it.enabled
         }
+    val linuxAssociations = dev.omalauncher.linux.LinuxAssociationsStore(File(context.filesDir, dev.omalauncher.linux.LinuxAssociationsStore.FILE_NAME))
     private val dbusNotifications =
         dev.omalauncher.dbus.DbusNotificationsAdapter(
             context = context,
@@ -538,8 +541,14 @@ class Runtime(
         scope.launch {
             bootstrap.state.collect { state ->
                 when (state) {
-                    LinuxState.Installed -> ShareInActivity.listedInShareSheet(context, true, desktopPortal.shareInSheet)
-                    LinuxState.NotInstalled, LinuxState.Removing -> ShareInActivity.listedInShareSheet(context, false, false)
+                    LinuxState.Installed -> {
+                        ShareInActivity.listedInShareSheet(context, true, desktopPortal.shareInSheet)
+                        OpenInLinuxActivity.listedInOpenWith(context, true, linuxAssociations.openWithEnabled, linuxAssociations.linkOpenEnabled)
+                    }
+                    LinuxState.NotInstalled, LinuxState.Removing -> {
+                        ShareInActivity.listedInShareSheet(context, false, false)
+                        OpenInLinuxActivity.listedInOpenWith(context, false, false, false)
+                    }
                     else -> Unit
                 }
             }
@@ -626,7 +635,7 @@ class Runtime(
             widgets.start()
             themes.load()
             style.start()
-            if (bootstrap.wanted) scope.launch { linuxApps.refresh() } else linuxApps.listed = true
+            if (bootstrap.wanted) scope.launch { linuxApps.refresh(); publishLinuxShortcuts() } else linuxApps.listed = true
             if (launcherReady) scope.launch { themes.ensureRelease() }
             when {
                 !bootstrap.wanted -> bootstrap.run()
@@ -906,7 +915,10 @@ class Runtime(
     val appsListed get() = androidApps.listed && linuxApps.listed && widgets.allLoaded
 
     suspend fun refreshApps() {
-        if (linux) linuxApps.refresh()
+        if (linux) {
+            linuxApps.refresh()
+            publishLinuxShortcuts()
+        }
     }
 
     fun shortcutIcon(
@@ -1057,22 +1069,33 @@ class Runtime(
         if (app.exec == TERMINAL_COMMAND && builtInTerminal) return terminal(null, app.name)
         // Single-instance apps exit on a second launch, showing nothing. Quickshell apps (App Finder) all share the
         // app_id org.quickshell; their window title is their name.
-        wm.appWindows
-            .firstOrNull { (it.appId.isNotEmpty() && app.matches(it.appId)) || it.title.equals(app.name, ignoreCase = true) }
-            ?.let { if (bringToFront(it)) return }
+        findMatchingWindow(app)?.let { if (bringToFront(it)) return }
         launchApp(app.exec)
     }
 
     fun launch(
         app: LinuxApp,
         guestPaths: List<String>,
+        isUri: Boolean = false,
     ) {
         if (guestPaths.isEmpty()) return launch(app)
-        val cmd = dev.omalauncher.linux.buildExecCommand(app, guestPaths)
+        val argv = dev.omalauncher.linux.buildExecArgv(app, guestPaths, isUri = isUri)
+        if (argv == null) {
+            Log.w(TAG, "rejected invalid launch arguments for ${app.id}")
+            return
+        }
         pendingLinuxLaunch = "l:${app.id}" to System.currentTimeMillis()
-        if (app.terminal) return terminal(cmd, app.name)
-        launchApp(cmd)
+        if (app.terminal) {
+            terminal(argv.joinToString(" ") { shellQuote(it) }, app.name)
+            return
+        }
+        val existing = findMatchingWindow(app)
+        launchApp(argv)
+        if (existing != null) bringToFront(existing)
     }
+
+    private fun findMatchingWindow(app: LinuxApp): XdgToplevel? =
+        wm.appWindows.firstOrNull { (it.appId.isNotEmpty() && app.matches(it.appId)) || it.title.equals(app.name, ignoreCase = true) }
 
     private fun bringToFront(window: XdgToplevel): Boolean {
         val handle = wm.handleOf(window) ?: return false
@@ -1111,6 +1134,57 @@ class Runtime(
         if (bootstrap.isInstalled) {
             ShareInActivity.listedInShareSheet(context, true, on)
         }
+    }
+
+    fun setOpenWithEnabled(on: Boolean) {
+        linuxAssociations.setOpenWithEnabled(on)
+        if (bootstrap.isInstalled) {
+            OpenInLinuxActivity.listedInOpenWith(context, true, on, linuxAssociations.linkOpenEnabled)
+        }
+    }
+
+    fun setLinkOpenEnabled(on: Boolean) {
+        linuxAssociations.setLinkOpenEnabled(on)
+        if (bootstrap.isInstalled) {
+            OpenInLinuxActivity.listedInOpenWith(context, true, linuxAssociations.openWithEnabled, on)
+        }
+    }
+
+    fun resetLinuxAssociations() {
+        linuxAssociations.resetAssociations()
+    }
+
+    fun togglePinnedLinuxShortcut(appId: String): Boolean {
+        val added = linuxAssociations.togglePinnedShortcut(appId)
+        publishLinuxShortcuts()
+        return added
+    }
+
+    fun publishLinuxShortcuts() {
+        val apps = linuxApps.apps
+        val resolved =
+            linuxAssociations.pinnedShortcutIds.mapNotNull { id ->
+                val exact = apps.firstOrNull { it.id == id }
+                val match =
+                    exact
+                        ?: apps.filter { it.matches(id) }.singleOrNull()?.also {
+                            linuxAssociations.replacePinnedShortcutId(id, it.id)
+                        }
+                match?.let { it to linuxApps.icons[it.id]?.asAndroidBitmap() }
+            }
+        dev.omalauncher.system.LauncherShortcuts.publish(context, resolved)
+    }
+
+    fun launchPinnedLinuxApp(desktopId: String): Boolean {
+        val apps = linuxApps.apps
+        val exact = apps.firstOrNull { it.id == desktopId }
+        val match =
+            exact ?: apps.filter { it.matches(desktopId) }.singleOrNull()?.also {
+                linuxAssociations.replacePinnedShortcutId(desktopId, it.id)
+                publishLinuxShortcuts()
+            } ?: return false
+        launch(match)
+        return true
     }
 
     private fun portalSettingsSnapshot(): dev.omalauncher.dbus.PortalSettingsSnapshot {
@@ -1201,14 +1275,27 @@ class Runtime(
     /** Some apps' commands only start the app and exit. */
     fun launchApp(command: String) = start(command, keepChildren = true) {}
 
+    fun launchApp(argv: List<String>) = startGuest(argv.joinToString(" "), keepChildren = true, onExit = {}) { onLine ->
+        proot.runArgv(argv, keepChildren = true, onLine = onLine)
+    }
+
     private fun start(
         command: String,
         keepChildren: Boolean,
         onExit: () -> Unit,
+    ) = startGuest(command, keepChildren, onExit) { onLine ->
+        proot.run("exec $command", keepChildren, onLine)
+    }
+
+    private fun startGuest(
+        label: String,
+        keepChildren: Boolean,
+        onExit: () -> Unit,
+        runBlock: ((String) -> Unit) -> Int,
     ) {
         if (!linux) {
             return whenLinux(
-                run = { start(command, keepChildren, onExit) },
+                run = { startGuest(label, keepChildren, onExit, runBlock) },
                 unavailable = {
                     openSettings(SettingsPage.Linux)
                     onExit()
@@ -1216,15 +1303,15 @@ class Runtime(
                 dropped = onExit,
             )
         }
-        val name = LogText.command(command)
+        val name = LogText.command(label)
         Log.i(TAG, "launch: $name")
         thread(name = "guest-launch", isDaemon = true) {
             var lines = 0
             val code =
                 runCatching {
-                    proot.run("exec $command", keepChildren) {
+                    runBlock {
                         lines++
-                        if (BuildConfig.DEBUG) Log.i(TAG, "[${command.take(24)}] $it")
+                        if (BuildConfig.DEBUG) Log.i(TAG, "[${label.take(24)}] $it")
                     }
                 }.getOrElse { -1 }
             Log.i(TAG, "exited $code: $name, $lines lines of output")

@@ -193,6 +193,53 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity-alias>
+
+        <activity
+            android:name=".OpenInLinuxActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Omalauncher.Dialog" />
+
+        <activity-alias
+            android:name=".OpenFileInLinux"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/open_in_linux_label"
+            android:targetActivity=".OpenInLinuxActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="text/*" />
+                <data android:scheme="content" android:mimeType="image/*" />
+                <data android:scheme="content" android:mimeType="audio/*" />
+                <data android:scheme="content" android:mimeType="video/*" />
+                <data android:scheme="content" android:mimeType="application/pdf" />
+                <data android:scheme="content" android:mimeType="application/json" />
+                <data android:scheme="content" android:mimeType="application/xml" />
+                <data android:scheme="content" android:mimeType="application/zip" />
+                <data android:scheme="content" android:mimeType="application/x-tar" />
+                <data android:scheme="content" android:mimeType="application/gzip" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".OpenLinkInLinux"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/open_link_in_linux_label"
+            android:targetActivity=".OpenInLinuxActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:scheme="mailto" />
+                <data android:scheme="magnet" />
+            </intent-filter>
+        </activity-alias>
         <!-- Asks before an app pins a shortcut to home (ShortcutManager.requestPinShortcut); browsers only install
              websites when the home app has this. Its own task, so the system's CLEAR_TASK never touches home's,
              gone once left. Not exported: the system starts it, and other apps have no reason to. -->

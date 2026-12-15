@@ -270,4 +270,20 @@
     <string name="share_in_open_with">Buka di aplikasi Linux</string>
     <string name="share_in_all_apps">Tampilkan semua aplikasi</string>
     <string name="share_in_done">Selesai</string>
+    <string name="open_in_linux_label">Buka di Linux</string>
+    <string name="open_link_in_linux_label">Buka tautan di Linux</string>
+    <string name="open_in_grant_failed">tidak dapat membaca file; izin tidak ada atau kedaluwarsa</string>
+    <string name="open_in_copy_note">mengedit salinan lokal di Unduhan; file asli tidak berubah</string>
+    <string name="open_in_remember">selalu buka jenis ini dengan aplikasi yang dipilih</string>
+    <string name="open_in_save_back">simpan perubahan kembali ke asli</string>
+    <string name="open_in_save_back_confirm">timpa file asli dengan salinan ini?</string>
+    <string name="open_in_save_back_ok">disimpan kembali ke asli</string>
+    <string name="open_in_save_back_failed">gagal menulis balik; file asli dan salinan di Unduhan tetap disimpan</string>
+    <string name="linux_open_with_title">buka file di linux</string>
+    <string name="linux_open_with_hint">tampilkan Omalauncher di menu Buka dengan Android untuk dokumen, gambar, dan media</string>
+    <string name="linux_open_links_title">buka tautan di linux</string>
+    <string name="linux_open_links_hint">tawarkan Omalauncher untuk tautan web, mailto, dan magnet</string>
+    <string name="linux_reset_associations">atur ulang aplikasi yang diingat</string>
+    <string name="linux_shortcuts_title">pintasan aplikasi</string>
+    <string name="linux_shortcuts_hint">sematkan hingga %1$d aplikasi Linux ke pintasan peluncur Omalauncher</string>
 </resources>

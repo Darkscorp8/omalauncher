@@ -339,4 +339,20 @@
     <string name="share_in_open_with">Otwórz w aplikacji Linux</string>
     <string name="share_in_all_apps">Pokaż wszystkie aplikacje</string>
     <string name="share_in_done">Gotowe</string>
+    <string name="open_in_linux_label">Otwórz w Linuxie</string>
+    <string name="open_link_in_linux_label">Otwórz link w Linuxie</string>
+    <string name="open_in_grant_failed">nie udało się odczytać pliku; brak uprawnienia lub wygasło</string>
+    <string name="open_in_copy_note">edytujesz lokalną kopię w Pobranych; oryginał pozostaje bez zmian</string>
+    <string name="open_in_remember">zawsze otwieraj ten typ wybraną aplikacją</string>
+    <string name="open_in_save_back">zapisz zmiany z powrotem do oryginału</string>
+    <string name="open_in_save_back_confirm">nadpisać oryginalny plik tą kopią?</string>
+    <string name="open_in_save_back_ok">zapisano do oryginału</string>
+    <string name="open_in_save_back_failed">nie udało się zapisać z powrotem; zachowano oryginał i kopię w Pobranych</string>
+    <string name="linux_open_with_title">otwieraj pliki w linuxie</string>
+    <string name="linux_open_with_hint">pokazuje Omalauncher w menu Otwórz za pomocą Androida dla dokumentów, obrazów i multimediów</string>
+    <string name="linux_open_links_title">otwieraj linki w linuxie</string>
+    <string name="linux_open_links_hint">oferuje Omalauncher dla linków web, mailto i magnet</string>
+    <string name="linux_reset_associations">resetuj zapamiętane aplikacje</string>
+    <string name="linux_shortcuts_title">skróty aplikacji</string>
+    <string name="linux_shortcuts_hint">przypnij maksymalnie %1$d aplikacji Linux do skrótów Omalaunchera</string>
 </resources>
