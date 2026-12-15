@@ -126,8 +126,8 @@
     <string name="process_text_cancel">annuler</string>
     <string name="process_text_no_linux">installez Linux d\'abord</string>
     <string name="process_text_copied">copié</string>
-    <string name="process_text_done">envoyé à %1</string>
-    <string name="process_text_failed">impossible d\'exécuter %1</string>
+    <string name="process_text_done">envoyé à %1$s</string>
+    <string name="process_text_failed">impossible d\'exécuter %1$s</string>
     <string name="shortcut_pin_folder">épingler dans un dossier</string>
     <string name="home_terminal_expanded">ouvert dans une fenêtre</string>
     <string name="home_terminal_return_to_tile">revenir à la tuile</string>

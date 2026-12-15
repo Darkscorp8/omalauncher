@@ -128,8 +128,8 @@
     <string name="process_text_cancel">скасувати</string>
     <string name="process_text_no_linux">спочатку встановіть Linux</string>
     <string name="process_text_copied">скопійовано</string>
-    <string name="process_text_done">надіслано до %1</string>
-    <string name="process_text_failed">не вдалося виконати %1</string>
+    <string name="process_text_done">надіслано до %1$s</string>
+    <string name="process_text_failed">не вдалося виконати %1$s</string>
     <string name="shortcut_pin_folder">закріпити в теку</string>
     <string name="home_terminal_expanded">відкрито у вікні</string>
     <string name="home_terminal_return_to_tile">повернути на плитку</string>

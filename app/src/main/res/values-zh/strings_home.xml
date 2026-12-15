@@ -123,8 +123,8 @@
     <string name="process_text_cancel">取消</string>
     <string name="process_text_no_linux">请先安装 Linux</string>
     <string name="process_text_copied">已复制</string>
-    <string name="process_text_done">已发送到 %1</string>
-    <string name="process_text_failed">无法运行 %1</string>
+    <string name="process_text_done">已发送到 %1$s</string>
+    <string name="process_text_failed">无法运行 %1$s</string>
     <string name="shortcut_pin_folder">固定到文件夹</string>
     <string name="home_terminal_expanded">已在窗口中打开</string>
     <string name="home_terminal_return_to_tile">返回磁贴</string>

@@ -122,8 +122,8 @@
     <string name="process_text_cancel">キャンセル</string>
     <string name="process_text_no_linux">先にLinuxをインストールしてください</string>
     <string name="process_text_copied">コピーしました</string>
-    <string name="process_text_done">%1 に送信しました</string>
-    <string name="process_text_failed">%1 を実行できませんでした</string>
+    <string name="process_text_done">%1$s に送信しました</string>
+    <string name="process_text_failed">%1$s を実行できませんでした</string>
     <string name="shortcut_pin_folder">フォルダに固定</string>
     <string name="home_terminal_expanded">ウィンドウで開いています</string>
     <string name="home_terminal_return_to_tile">タイルに戻す</string>

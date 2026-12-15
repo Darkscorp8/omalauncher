@@ -773,6 +773,7 @@ private fun VoiceSettings(
 @Composable
 private fun Recognition(locale: Locale) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val models = SpeechModels.ALL
     val changes = models.map { it.files.changes }
     var selectionVersion by remember { mutableIntStateOf(0) }
@@ -796,7 +797,7 @@ private fun Recognition(locale: Locale) {
                                 SpeechModels.setPreferred(context, locale, picked?.id ?: SpeechModels.PHONE_RECOGNIZER, models)
                                 selectionVersion++
                             },
-                            label = { it?.let { m -> context.getString(m.labelRes) } ?: phone },
+                            label = { it?.let { m -> resources.getString(m.labelRes) } ?: phone },
                         )
                     }
                 }

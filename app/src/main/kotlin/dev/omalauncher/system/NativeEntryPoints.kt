@@ -1,5 +1,6 @@
 package dev.omalauncher.system
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -66,6 +67,7 @@ class AskAgentTileService : TileService() {
     }
 }
 
+@SuppressLint("StartActivityAndCollapseDeprecated")
 private fun TileService.startTileActivity(intent: Intent) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

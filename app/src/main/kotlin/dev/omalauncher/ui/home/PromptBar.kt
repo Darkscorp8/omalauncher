@@ -584,6 +584,7 @@ internal fun PromptBar(
                 )
             }
         }
+        val resources = androidx.compose.ui.platform.LocalResources.current
         pendingDrop?.let { (proposal, items, grant) ->
             DropPreviewDialog(
                 proposal = proposal,
@@ -603,7 +604,7 @@ internal fun PromptBar(
                         dev.omalauncher.system.DropActionKind.ATTACH_TO_AGENT -> {
                             val uris = items.filterIsInstance<DropItem.UriItem>()
                             if (uris.isNotEmpty()) {
-                                val title = context.getString(R.string.drop_importing)
+                                val title = resources.getString(R.string.drop_importing)
                                 scope.launch {
                                     val res = runtime.dragDrop.importUris(uris, context.contentResolver, grant, title)
                                     res.onSuccess { staged -> pendingAttachments = pendingAttachments + staged }

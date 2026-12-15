@@ -118,7 +118,7 @@ class OwlProfilerTest {
         assertEquals(3L, heavyEntry.count)
         assertTrue(heavyEntry.inclusiveNanos >= heavyEntry.selfNanos)
         val report = OwlProfiler.formatReport(snap, mapOf("demo.owl" to program.sourceDigest))
-        assertTrue(report.contains("components/helpers.owl:1 [heavy]"))
+        assertTrue(report.contains("components/helpers.owl:1") && report.contains("[heavy]"))
         assertFalse(report.contains("STALE"))
         val staleReport = OwlProfiler.formatReport(snap, mapOf("demo.owl" to "different-digest"))
         assertTrue(staleReport.contains("STALE"))

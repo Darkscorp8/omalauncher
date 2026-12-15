@@ -150,8 +150,8 @@
     <string name="process_text_cancel">취소</string>
     <string name="process_text_no_linux">먼저 Linux를 설치하세요</string>
     <string name="process_text_copied">복사됨</string>
-    <string name="process_text_done">%1 보냄</string>
-    <string name="process_text_failed">%1 실행 실패</string>
+    <string name="process_text_done">%1$s 보냄</string>
+    <string name="process_text_failed">%1$s 실행 실패</string>
     <string name="shortcut_pin_folder">폴더에 고정</string>
     <string name="home_terminal_expanded">창에서 열려 있음</string>
     <string name="home_terminal_return_to_tile">타일로 돌아가기</string>

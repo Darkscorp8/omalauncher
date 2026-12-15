@@ -254,9 +254,9 @@
     <string name="style_animation_dim">затемнение главного экрана</string>
     <string name="style_animation_foreign_note">Закрытие других приложений использует стандартную анимацию Android.</string>
     <string name="search_source_actions">быстрые действия</string>
-    <string name="gestures_app_action">действие: %1</string>
+    <string name="gestures_app_action">действие: %1$s</string>
     <string name="gestures_pick_action">действие приложения…</string>
-    <string name="gestures_action_unavailable">недоступно: %1</string>
+    <string name="gestures_action_unavailable">недоступно: %1$s</string>
     <string name="gestures_reselect_action">выбрать снова</string>
     <string name="style_external_display">внешний экран</string>
     <string name="style_external_display_off">выкл</string>

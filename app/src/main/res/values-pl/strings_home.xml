@@ -156,8 +156,8 @@
     <string name="process_text_cancel">anuluj</string>
     <string name="process_text_no_linux">najpierw zainstaluj Linuxa</string>
     <string name="process_text_copied">skopiowano</string>
-    <string name="process_text_done">wysłano do %1</string>
-    <string name="process_text_failed">nie udało się uruchomić %1</string>
+    <string name="process_text_done">wysłano do %1$s</string>
+    <string name="process_text_failed">nie udało się uruchomić %1$s</string>
     <string name="shortcut_pin_folder">przypnij do folderu</string>
     <string name="home_terminal_expanded">otwarty w oknie</string>
     <string name="home_terminal_return_to_tile">wróć do kafelka</string>

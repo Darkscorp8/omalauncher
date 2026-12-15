@@ -252,9 +252,9 @@
     <string name="style_animation_dim">assombrissement de l\'accueil</string>
     <string name="style_animation_foreign_note">La fermeture d\'une autre app utilise l\'animation d\'Android.</string>
     <string name="search_source_actions">actions rapides</string>
-    <string name="gestures_app_action">action : %1</string>
+    <string name="gestures_app_action">action : %1$s</string>
     <string name="gestures_pick_action">action d\'application…</string>
-    <string name="gestures_action_unavailable">indisponible : %1</string>
+    <string name="gestures_action_unavailable">indisponible : %1$s</string>
     <string name="gestures_reselect_action">rechoisir</string>
     <string name="style_external_display">écran externe</string>
     <string name="style_external_display_off">désactivé</string>

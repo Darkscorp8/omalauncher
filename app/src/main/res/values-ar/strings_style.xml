@@ -295,9 +295,9 @@
     <string name="style_animation_dim">تعتيم الشاشة الرئيسية</string>
     <string name="style_animation_foreign_note">يستخدم إغلاق التطبيقات الأخرى حركة أندرويد نفسها.</string>
     <string name="search_source_actions">إجراءات سريعة</string>
-    <string name="gestures_app_action">إجراء: %1</string>
+    <string name="gestures_app_action">إجراء: %1$s</string>
     <string name="gestures_pick_action">إجراء تطبيق…</string>
-    <string name="gestures_action_unavailable">غير متاح: %1</string>
+    <string name="gestures_action_unavailable">غير متاح: %1$s</string>
     <string name="gestures_reselect_action">إعادة اختيار</string>
     <string name="style_external_display">الشاشة الخارجية</string>
     <string name="style_external_display_off">إيقاف</string>

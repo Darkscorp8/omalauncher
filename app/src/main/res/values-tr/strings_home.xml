@@ -124,8 +124,8 @@
     <string name="process_text_cancel">iptal</string>
     <string name="process_text_no_linux">önce Linux\'u kur</string>
     <string name="process_text_copied">kopyalandı</string>
-    <string name="process_text_done">%1 hedefine gönderildi</string>
-    <string name="process_text_failed">%1 çalıştırılamadı</string>
+    <string name="process_text_done">%1$s hedefine gönderildi</string>
+    <string name="process_text_failed">%1$s çalıştırılamadı</string>
     <string name="shortcut_pin_folder">klasöre sabitle</string>
     <string name="home_terminal_expanded">pencerede açık</string>
     <string name="home_terminal_return_to_tile">karoya dön</string>

@@ -285,9 +285,9 @@
     <string name="style_animation_dim">làm tối màn hình chính</string>
     <string name="style_animation_foreign_note">Đóng ứng dụng khác dùng hiệu ứng mặc định của Android.</string>
     <string name="search_source_actions">thao tác nhanh</string>
-    <string name="gestures_app_action">thao tác: %1</string>
+    <string name="gestures_app_action">thao tác: %1$s</string>
     <string name="gestures_pick_action">thao tác ứng dụng…</string>
-    <string name="gestures_action_unavailable">không khả dụng: %1</string>
+    <string name="gestures_action_unavailable">không khả dụng: %1$s</string>
     <string name="gestures_reselect_action">chọn lại</string>
     <string name="style_external_display">màn hình ngoài</string>
     <string name="style_external_display_off">tắt</string>

@@ -250,9 +250,9 @@
     <string name="style_animation_dim">ana ekran karartma</string>
     <string name="style_animation_foreign_note">Başka bir uygulamayı kapatmak Android\'in kendi animasyonunu kullanır.</string>
     <string name="search_source_actions">hızlı işlemler</string>
-    <string name="gestures_app_action">eylem: %1</string>
+    <string name="gestures_app_action">eylem: %1$s</string>
     <string name="gestures_pick_action">uygulama eylemi…</string>
-    <string name="gestures_action_unavailable">kullanılamıyor: %1</string>
+    <string name="gestures_action_unavailable">kullanılamıyor: %1$s</string>
     <string name="gestures_reselect_action">yeniden seç</string>
     <string name="style_external_display">harici ekran</string>
     <string name="style_external_display_off">kapalı</string>

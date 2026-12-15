@@ -127,8 +127,8 @@
     <string name="process_text_cancel">cancelar</string>
     <string name="process_text_no_linux">instala Linux primero</string>
     <string name="process_text_copied">copiado</string>
-    <string name="process_text_done">enviado a %1</string>
-    <string name="process_text_failed">no se pudo ejecutar %1</string>
+    <string name="process_text_done">enviado a %1$s</string>
+    <string name="process_text_failed">no se pudo ejecutar %1$s</string>
     <string name="shortcut_pin_folder">fijar en carpeta</string>
     <string name="home_terminal_expanded">abierto en ventana</string>
     <string name="home_terminal_return_to_tile">volver al mosaico</string>

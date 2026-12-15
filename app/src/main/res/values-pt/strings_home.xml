@@ -127,8 +127,8 @@
     <string name="process_text_cancel">cancelar</string>
     <string name="process_text_no_linux">instale o Linux primeiro</string>
     <string name="process_text_copied">copiado</string>
-    <string name="process_text_done">enviado para %1</string>
-    <string name="process_text_failed">não foi possível executar %1</string>
+    <string name="process_text_done">enviado para %1$s</string>
+    <string name="process_text_failed">não foi possível executar %1$s</string>
     <string name="shortcut_pin_folder">fixar na pasta</string>
     <string name="home_terminal_expanded">aberto na janela</string>
     <string name="home_terminal_return_to_tile">voltar ao bloco</string>

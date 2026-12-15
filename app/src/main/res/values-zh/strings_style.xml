@@ -248,9 +248,9 @@
     <string name="style_animation_dim">主屏暗度</string>
     <string name="style_animation_foreign_note">关闭其他应用将使用 Android 自带的动画。</string>
     <string name="search_source_actions">快捷操作</string>
-    <string name="gestures_app_action">操作：%1</string>
+    <string name="gestures_app_action">操作：%1$s</string>
     <string name="gestures_pick_action">应用操作…</string>
-    <string name="gestures_action_unavailable">不可用：%1</string>
+    <string name="gestures_action_unavailable">不可用：%1$s</string>
     <string name="gestures_reselect_action">重新选择</string>
     <string name="style_external_display">外接显示器</string>
     <string name="style_external_display_off">关闭</string>

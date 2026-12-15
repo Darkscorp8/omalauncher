@@ -1218,6 +1218,7 @@ private fun handlers(
                 else -> emptyList()
             }
         val context = LocalContext.current
+        val resources = androidx.compose.ui.platform.LocalResources.current
         val scope = rememberCoroutineScope()
         var dropHover by remember { mutableStateOf<DropProposal?>(null) }
         var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
@@ -1270,7 +1271,7 @@ private fun handlers(
                                 if (runtime == null) {
                                     grant?.release()
                                 } else {
-                                    val title = context.getString(R.string.drop_importing)
+                                    val title = resources.getString(R.string.drop_importing)
                                     scope.launch {
                                         val res = runtime.dragDrop.importUris(uris, context.contentResolver, grant, title)
                                         res.onSuccess { staged ->

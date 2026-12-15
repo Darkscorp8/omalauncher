@@ -234,7 +234,9 @@ fun buildExecCommand(
 ): String {
     if (guestPaths.isEmpty()) return app.exec
     val argv = buildExecArgv(app, guestPaths, isUri = false) ?: return ""
-    return argv.joinToString(" ") { shellQuote(it) }
+    return argv.mapIndexed { index, arg ->
+        if (index == 0 && arg.isNotEmpty() && arg.all { it.isLetterOrDigit() || it in "._-" }) arg else shellQuote(arg)
+    }.joinToString(" ")
 }
 
 private val FIELD_CODE = Regex("%[fFuUdDnNickvm]")

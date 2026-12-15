@@ -152,8 +152,8 @@
     <string name="process_text_cancel">لغو</string>
     <string name="process_text_no_linux">ابتدا لینوکس را نصب کنید</string>
     <string name="process_text_copied">کپی شد</string>
-    <string name="process_text_done">به %1 ارسال شد</string>
-    <string name="process_text_failed">اجرای %1 ممکن نشد</string>
+    <string name="process_text_done">به %1$s ارسال شد</string>
+    <string name="process_text_failed">اجرای %1$s ممکن نشد</string>
     <string name="shortcut_pin_folder">سنجاق به پوشه</string>
     <string name="home_terminal_expanded">در پنجره باز است</string>
     <string name="home_terminal_return_to_tile">بازگشت به کاشی</string>

@@ -152,8 +152,8 @@
     <string name="process_text_cancel">cancel</string>
     <string name="process_text_no_linux">install Linux first</string>
     <string name="process_text_copied">copied</string>
-    <string name="process_text_done">sent to %1</string>
-    <string name="process_text_failed">couldn\'t run %1</string>
+    <string name="process_text_done">sent to %1$s</string>
+    <string name="process_text_failed">couldn\'t run %1$s</string>
     <string name="shortcut_pin_folder">pin to folder</string>
     <string name="home_terminal_expanded">open in window</string>
     <string name="home_terminal_return_to_tile">return to tile</string>
