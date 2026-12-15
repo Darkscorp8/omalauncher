@@ -11,6 +11,9 @@ import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.CountingInputStream
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.widgets.lang.hex
+import dev.omalauncher.net.TrafficCategory
+import dev.omalauncher.net.TrafficDecision
+import dev.omalauncher.net.TrafficPolicyEngine
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.upgrade.StepJournal
@@ -126,6 +129,7 @@ class Bootstrap(
     private val pacman: Pacman,
     private val provisioner: Provisioner,
     private val isPortalWanted: () -> Boolean = { false },
+    private val trafficPolicy: TrafficPolicyEngine? = null,
 ) {
     private val _state = MutableStateFlow<LinuxState>(LinuxState.Checking)
     val state = _state.asStateFlow()
@@ -419,6 +423,10 @@ class Bootstrap(
         val partial = File(context.cacheDir, "$TARBALL.part")
         val validator = File(context.cacheDir, "$TARBALL.version")
         requireSpace(TARBALL_SPACE - (if (partial.exists()) partial.length() else 0L) + SYSTEM_SPACE)
+        val decision = trafficPolicy?.evaluate(TrafficCategory.UPDATES)
+        if (decision is TrafficDecision.Deferred) {
+            error("deferred (${trafficPolicy.deferReasonText(decision.reason)})")
+        }
         report(Stage.Download, text(R.string.linux_step_download), 0f)
         val conn = openHttp(ROOTFS_URL)
         connection = conn
@@ -450,26 +458,34 @@ class Bootstrap(
         val start = if (resumed) have else 0L
         val total = conn.contentLengthLong.let { if (it > 0) it + start else -1L }
         (conn.getHeaderField("ETag") ?: conn.getHeaderField("Last-Modified"))?.let(validator::writeText) ?: validator.delete()
-        conn.inputStream.use { input ->
-            java.io.FileOutputStream(partial, resumed).use { out ->
-                val buf = ByteArray(1 shl 16)
-                var done = start
-                var lastReport = 0L
-                while (true) {
-                    checkCancelled()
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    done += n
-                    if (done - lastReport > 4 shl 20) {
-                        lastReport = done
-                        report(
-                            Stage.Download,
-                            if (total > 0) text(R.string.linux_step_downloaded, done shr 20, total shr 20) else text(R.string.linux_step_downloaded_unknown, done shr 20),
-                            if (total > 0) done.toFloat() / total else null,
-                        )
+        var downloadedBytes = 0L
+        try {
+            conn.inputStream.use { input ->
+                java.io.FileOutputStream(partial, resumed).use { out ->
+                    val buf = ByteArray(1 shl 16)
+                    var done = start
+                    var lastReport = 0L
+                    while (true) {
+                        checkCancelled()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        downloadedBytes += n
+                        done += n
+                        if (done - lastReport > 4 shl 20) {
+                            lastReport = done
+                            report(
+                                Stage.Download,
+                                if (total > 0) text(R.string.linux_step_downloaded, done shr 20, total shr 20) else text(R.string.linux_step_downloaded_unknown, done shr 20),
+                                if (total > 0) done.toFloat() / total else null,
+                            )
+                        }
                     }
                 }
+            }
+        } finally {
+            if (downloadedBytes > 0L) {
+                trafficPolicy?.recordBytes(TrafficCategory.UPDATES, downloadedBytes)
             }
         }
         check(total <= 0 || partial.length() == total) { text(R.string.linux_error_cut_short) }

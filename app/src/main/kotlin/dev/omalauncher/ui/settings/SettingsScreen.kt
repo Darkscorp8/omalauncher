@@ -95,6 +95,7 @@ fun SettingsScreen(
     onHallOfFame: () -> Unit,
     onDiagnostics: () -> Unit,
     onActivity: () -> Unit,
+    onTraffic: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val linux by runtime.bootstrap.state.collectAsState()
@@ -142,6 +143,7 @@ fun SettingsScreen(
                 ),
                 widgetPowerRow(runtime.widgets.power),
                 SettingsRow(R.string.settings_battery_wakeups, stringResource(R.string.settings_battery_wakeups_subtitle), onDiagnostics),
+                SettingsRow(R.string.settings_traffic, stringResource(R.string.settings_traffic_subtitle), onTraffic),
                 SettingsRow(R.string.activity_title, stringResource(R.string.activity_summary), onActivity),
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),

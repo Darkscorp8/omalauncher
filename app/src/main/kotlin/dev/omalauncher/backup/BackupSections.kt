@@ -119,6 +119,8 @@ object BackupSections {
             Section("agent-jobs-runs", Kind.SENSITIVE, Area.SETTINGS, "private-runs"),
             Section("agent-jobs-state", Kind.DEVICE_BOUND, Area.PERMISSIONS, dev.omalauncher.jobs.JobStore.STATE_FILE),
             Section("agent-projects", Kind.SENSITIVE, Area.SETTINGS, dev.omalauncher.jobs.ProjectStore.FILE_NAME),
+            Section("traffic-policy", Kind.INCLUDE, Area.SETTINGS, dev.omalauncher.net.TrafficPolicyStore.FILE_NAME),
+            Section("traffic-usage", Kind.TRANSIENT, Area.SETTINGS, dev.omalauncher.net.TrafficUsageStore.FILE_NAME),
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }

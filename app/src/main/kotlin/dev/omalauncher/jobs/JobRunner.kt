@@ -3,6 +3,9 @@ package dev.omalauncher.jobs
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.HeadlessKind
+import dev.omalauncher.net.TrafficCategory
+import dev.omalauncher.net.TrafficDecision
+import dev.omalauncher.net.TrafficPolicyEngine
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.TaskAction
 import dev.omalauncher.system.TaskCallbacks
@@ -52,6 +55,7 @@ private data class QueuedRun(
     val stageChanges: Boolean,
     val attachments: List<RunAttachment>,
     val enqueuedAtMs: Long,
+    val overrideTrafficOnce: Boolean = false,
 )
 
 private data class ActiveSlot(
@@ -79,6 +83,7 @@ class JobRunner(
     private val projectStore: ProjectStore? = null,
     private val resolveGuestFile: ((String) -> File?)? = null,
     private val onAuditDecision: ((String, String, String) -> Unit)? = null,
+    private val trafficPolicy: TrafficPolicyEngine? = null,
 ) {
     private val seq = AtomicInteger(0)
     private val timers: ScheduledExecutorService =
@@ -590,6 +595,57 @@ class JobRunner(
         }
         if (!store.canRunToday()) {
             return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, strings.skippedDailyLimit, item.runLate, item.projectId, item.source)
+        }
+        if (trafficPolicy != null && !item.overrideTrafficOnce) {
+            val decision = trafficPolicy.evaluate(TrafficCategory.AGENTS)
+            if (decision is TrafficDecision.Deferred) {
+                val enqueued =
+                    trafficPolicy.deferredQueue.enqueue(
+                        id = "agent:${spec.id}:$runId",
+                        category = TrafficCategory.AGENTS,
+                        label = spec.title.ifBlank { spec.id },
+                        sourceKey = null,
+                        decision = decision,
+                        isWrite = false,
+                        onRun = { overrideOnce ->
+                            synchronized(queueLock) {
+                                queuedRuns.add(item.copy(overrideTrafficOnce = overrideOnce))
+                            }
+                            drainQueue()
+                        },
+                        onCancel = {
+                            recordSkipped(
+                                spec,
+                                agent.bin,
+                                effectiveMode,
+                                revision,
+                                runId,
+                                "deferred (${trafficPolicy.deferReasonText(decision.reason)})",
+                                item.runLate,
+                                item.projectId,
+                                item.source,
+                            )
+                        },
+                    )
+                if (enqueued) {
+                    val rec =
+                        RunRecord(
+                            runId = runId,
+                            jobId = spec.id,
+                            revision = revision,
+                            agent = agent.bin,
+                            mode = effectiveMode,
+                            status = RunStatus.QUEUED,
+                            startedAtMs = clock(),
+                            summary = "deferred (${trafficPolicy.deferReasonText(decision.reason)})",
+                            runLate = item.runLate,
+                            projectId = item.projectId,
+                            source = item.source,
+                        )
+                    store.saveRun(rec)
+                    return rec
+                }
+            }
         }
 
         store.recordDailyRun()

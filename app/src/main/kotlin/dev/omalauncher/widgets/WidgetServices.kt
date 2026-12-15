@@ -74,6 +74,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import dev.omalauncher.net.WebSocket
 import dev.omalauncher.net.LocalNetwork
+import dev.omalauncher.net.TrafficCategory
+import dev.omalauncher.net.TrafficDecision
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.net.pin
 import dev.omalauncher.search.SearchScope
@@ -222,6 +224,7 @@ class WidgetServices(
                 object : ConnectivityManager.NetworkCallback() {
                     private fun bump() {
                         sharedHttp.invalidateNetwork(networkGeneration.incrementAndGet())
+                        runtime.trafficPolicy.onConnectivityChanged(this@WidgetServices.connectivity.snapshot())
                     }
 
                     override fun onAvailable(network: Network) = bump()
@@ -976,8 +979,20 @@ class WidgetServices(
                 networkGeneration = networkGeneration.get(),
             )
         return try {
-            sharedHttp.run(key, allowUrl) { recordHop ->
-                httpScopedInternal(url, headers, timeoutSeconds, null, "GET", pin, allowUrl, checkRedirectShareable = true, recordHop = recordHop)
+            sharedHttp.run(
+                key,
+                allowUrl,
+                checkEligibility = {
+                    when (val d = runtime.trafficPolicy.evaluate(TrafficCategory.WIDGETS, sourceKey = permissionScope)) {
+                        is TrafficDecision.Allowed -> null
+                        is TrafficDecision.Deferred -> ShellResult("", "deferred (${runtime.trafficPolicy.deferReasonText(d.reason)})", -1)
+                    }
+                },
+                onSharedDelivery = { bytes ->
+                    runtime.trafficPolicy.recordSharedAvoided(TrafficCategory.WIDGETS, bytes.toLong())
+                },
+            ) { recordHop ->
+                httpScopedInternal(url, headers, timeoutSeconds, null, "GET", pin, allowUrl, checkRedirectShareable = true, recordHop = recordHop, skipPolicyCheck = true)
             }
         } catch (_: NonShareableRedirectException) {
             sharingStats.recordRequestStarted()
@@ -1008,7 +1023,17 @@ class WidgetServices(
         allowUrl: (String) -> Boolean,
         checkRedirectShareable: Boolean,
         recordHop: (String) -> Unit,
+        skipPolicyCheck: Boolean = false,
+        sourceKey: String? = null,
     ): ShellResult {
+        if (!skipPolicyCheck) {
+            val decision = runtime.trafficPolicy.evaluate(TrafficCategory.WIDGETS, sourceKey = sourceKey)
+            if (decision is TrafficDecision.Deferred) {
+                val isWrite = body != null || !method.equals("GET", ignoreCase = true)
+                val suffix = if (isWrite) ": write not replayed" else ""
+                return ShellResult("", "deferred (${runtime.trafficPolicy.deferReasonText(decision.reason)})$suffix", -1)
+            }
+        }
         val current = AtomicReference<HttpURLConnection?>()
         val aborted = AtomicBoolean(false)
         fun request(): ShellResult {
@@ -1018,6 +1043,7 @@ class WidgetServices(
                     if (!url.startsWith("https://")) return ShellResult("", "pin: needs an https:// URL: $url", -1)
                     Pins.normalize(it) ?: return ShellResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1)
                 }
+            var transferredBytes = 0L
             try {
                 var target = URL(url)
                 var sendMethod = if (body != null) method else "GET"
@@ -1040,6 +1066,7 @@ class WidgetServices(
                             connection.doOutput = true
                             connection.setFixedLengthStreamingMode(sendBody.size)
                             connection.outputStream.use { it.write(sendBody) }
+                            transferredBytes += sendBody.size.toLong()
                         }
                         val code = connection.responseCode
                         val location = connection.getHeaderField("Location")
@@ -1058,6 +1085,7 @@ class WidgetServices(
                         }
                         val stream = if (code >= 400) connection.errorStream else connection.inputStream
                         val bytes = stream?.use { it.readUpTo(MAX_HTTP_BYTES + 1) } ?: ByteArray(0)
+                        transferredBytes += bytes.size.toLong()
                         if (bytes.size > MAX_HTTP_BYTES) return ShellResult("", HTTP_TOO_BIG, -1)
                         val text = String(bytes, Charsets.UTF_8)
                         return if (code in 200..299) ShellResult(text.trimEnd(), "", code) else ShellResult(text.trimEnd(), connection.responseMessage.orEmpty(), code)
@@ -1072,6 +1100,10 @@ class WidgetServices(
             } catch (e: IllegalArgumentException) {
                 // A header Android won't send: an empty name, a line break or a control character in one.
                 return ShellResult("", "a header can't be sent: ${e.message ?: e}", -1)
+            } finally {
+                if (transferredBytes > 0L) {
+                    runtime.trafficPolicy.recordBytes(TrafficCategory.WIDGETS, transferredBytes)
+                }
             }
         }
         return if (body == null) {
@@ -1092,6 +1124,10 @@ class WidgetServices(
         onText: (String) -> Unit,
         onBinary: () -> Unit,
     ) {
+        val decision = runtime.trafficPolicy.evaluate(TrafficCategory.WIDGETS)
+        if (decision is TrafficDecision.Deferred) {
+            throw IOException("deferred (${runtime.trafficPolicy.deferReasonText(decision.reason)})")
+        }
         val pinned = pin?.let { Pins.normalize(it) ?: throw IOException("pin: isn't a SHA-256 (64 hex digits): $it") }
         if (webSockets.incrementAndGet() > MAX_WEBSOCKETS) {
             webSockets.decrementAndGet()
@@ -1167,6 +1203,7 @@ class WidgetServices(
 
     private suspend fun fetchFile(url: String): ByteArray? =
         try {
+            if (runtime.trafficPolicy.evaluate(TrafficCategory.WIDGETS) is TrafficDecision.Deferred) return null
             val connection = openHttp(url, readTimeout = 20_000)
             blockingIo(abort = connection::disconnect) { download(connection) }
         } catch (e: CancellationException) {
@@ -1179,7 +1216,11 @@ class WidgetServices(
         try {
             connection.setRequestProperty("User-Agent", "omalauncher-widgets")
             if (connection.responseCode !in 200..299) return null
-            return connection.inputStream.use { it.readUpTo(MAX_FILE_BYTES + 1) }.takeIf { it.size <= MAX_FILE_BYTES }
+            val bytes = connection.inputStream.use { it.readUpTo(MAX_FILE_BYTES + 1) }
+            if (bytes.isNotEmpty()) {
+                runtime.trafficPolicy.recordBytes(TrafficCategory.WIDGETS, bytes.size.toLong())
+            }
+            return bytes.takeIf { it.size <= MAX_FILE_BYTES }
         } finally {
             connection.disconnect()
         }

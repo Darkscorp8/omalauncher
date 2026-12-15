@@ -349,9 +349,12 @@ class SharedSourceRegistry(
     suspend fun run(
         key: SharedHttpKey,
         allowUrl: (String) -> Boolean,
+        checkEligibility: () -> ShellResult? = { null },
+        onSharedDelivery: (Int) -> Unit = {},
         fetch: suspend (recordHop: (String) -> Unit) -> ShellResult,
     ): ShellResult {
         if (!allowUrl(key.url)) return ShellResult("", "permission denied for ${key.url}", -1)
+        checkEligibility()?.let { return it }
         var joined = false
         val entry: Entry? =
             synchronized(lock) {
@@ -401,6 +404,7 @@ class SharedSourceRegistry(
                 ShellResult("", "permission denied for $denied", -1)
             } else {
                 stats.recordDelivery()
+                if (joined) onSharedDelivery(res.bytes)
                 res.result
             }
         } finally {

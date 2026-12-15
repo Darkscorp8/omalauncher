@@ -38,10 +38,16 @@ data class ReleaseFiles(
 class OmarchyRelease(
     val dir: File,
     private val fetch: (String) -> ByteArray = ::fetchRaw,
+    private val onBytes: (Long) -> Unit = {},
 ) {
     private val marker = File(dir, ".omalauncher-ref")
 
     fun isCurrent() = runCatching { marker.readText().trim() }.getOrNull() == ThemeStore.RELEASE
+
+    private fun fetchAndCount(path: String): ByteArray =
+        fetch(path).also { bytes ->
+            if (bytes.isNotEmpty()) onBytes(bytes.size.toLong())
+        }
 
     @WorkerThread
     fun downloadTheme(
@@ -50,8 +56,8 @@ class OmarchyRelease(
     ) {
         val theme = File(dir, "themes/$name")
         // The background first: a theme dir counts as installed once colors.toml is there.
-        background?.let { AtomicFiles.write(File(theme, "backgrounds/$it"), fetch("themes/$name/backgrounds/$it")) }
-        AtomicFiles.write(File(theme, "colors.toml"), fetch("themes/$name/colors.toml"))
+        background?.let { AtomicFiles.write(File(theme, "backgrounds/$it"), fetchAndCount("themes/$name/backgrounds/$it")) }
+        AtomicFiles.write(File(theme, "colors.toml"), fetchAndCount("themes/$name/colors.toml"))
     }
 
     @WorkerThread
@@ -87,7 +93,7 @@ class OmarchyRelease(
                     val target = requireNotNull(root.inside(file.path)) { "bad path ${file.path}" }
                     pool.submit {
                         if (target.length() != file.size || !target.isFile) {
-                            val bytes = fetch(file.path)
+                            val bytes = fetchAndCount(file.path)
                             if (bytes.size.toLong() != file.size) throw IOException("${file.path}: ${bytes.size} bytes, expected ${file.size}")
                             AtomicFiles.write(target, bytes)
                         }

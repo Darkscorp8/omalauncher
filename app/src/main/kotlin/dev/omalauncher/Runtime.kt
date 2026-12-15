@@ -180,7 +180,18 @@ class Runtime(
     val iconOverrides = IconOverrides(context, iconPacks)
     val androidApps = AndroidAppCatalog(context, iconOverrides, iconPacks).also { it.register(memory) }
     val usage = AppUsage(context)
-    val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest)
+    val trafficPolicyStore = dev.omalauncher.net.TrafficPolicyStore(File(context.filesDir, dev.omalauncher.net.TrafficPolicyStore.FILE_NAME))
+    val trafficUsageStore = dev.omalauncher.net.TrafficUsageStore(File(context.filesDir, dev.omalauncher.net.TrafficUsageStore.FILE_NAME))
+    val trafficAdmission = dev.omalauncher.system.Admission("traffic", slots = 4, reserved = 1, maxDeferred = 32, agingNanos = 5_000_000_000L)
+    val deferredTransfers = dev.omalauncher.net.DeferredTransferQueue(admission = trafficAdmission)
+    val trafficPolicy =
+        dev.omalauncher.net.TrafficPolicyEngine(
+            policyStore = trafficPolicyStore,
+            usageStore = trafficUsageStore,
+            deferredQueue = deferredTransfers,
+            snapshotProvider = { widgets.connectivitySnapshot() },
+        )
+    val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest, trafficPolicy = trafficPolicy)
     val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))
     private val audio = AudioBridge(proot)
     private val sessionBus = SessionBus(proot)
@@ -308,6 +319,7 @@ class Runtime(
             onAuditDecision = { op, decision, reason ->
                 bridgeConsent.recordExternalDecision(op, decision, reason)
             },
+            trafficPolicy = trafficPolicy,
         )
     }
 
@@ -405,7 +417,7 @@ class Runtime(
                 { dev.omalauncher.dbus.portalManagedFiles(proot.rootfs, desktopPortal.enabled) },
             ),
         )
-    val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner, isPortalWanted = { desktopPortal.enabled })
+    val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner, isPortalWanted = { desktopPortal.enabled }, trafficPolicy = trafficPolicy)
 
     val capabilities: Capabilities by lazy {
         Capabilities(

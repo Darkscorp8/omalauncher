@@ -19,6 +19,9 @@ import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.R
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.net.TrafficCategory
+import dev.omalauncher.net.TrafficDecision
+import dev.omalauncher.net.TrafficPolicyEngine
 import dev.omalauncher.system.assetText
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.decodeForScreen
@@ -86,8 +89,13 @@ class ThemeStore(
     private val style: StyleStore,
     private val isLinux: () -> Boolean,
     private val onConfigChanged: () -> Unit,
+    private val trafficPolicy: TrafficPolicyEngine? = null,
 ) {
-    private val release = OmarchyRelease(LauncherData.omarchyDir(context))
+    private val release =
+        OmarchyRelease(
+            LauncherData.omarchyDir(context),
+            onBytes = { bytes -> trafficPolicy?.recordBytes(TrafficCategory.UPDATES, bytes) },
+        )
     private val dirs = themeDirs(context)
     private val guest = GuestThemeConfig(proot, release.dir)
     private val prefs = prefs(context)
@@ -266,8 +274,32 @@ class ThemeStore(
             true
         }
 
-    private suspend fun downloadThemes(): Boolean =
+    private suspend fun downloadThemes(overrideOnce: Boolean = false): Boolean =
         withContext(Dispatchers.IO) {
+            val decision = trafficPolicy?.evaluate(TrafficCategory.UPDATES, overrideOnce = overrideOnce)
+            if (decision is TrafficDecision.Deferred) {
+                trafficPolicy.deferredQueue.enqueue(
+                    id = "themes:release",
+                    category = TrafficCategory.UPDATES,
+                    label = "Omarchy themes",
+                    sourceKey = null,
+                    decision = decision,
+                    isWrite = false,
+                    onRun = { override ->
+                        if (override) {
+                            downloading.withLock {
+                                if (!hasCurrentRelease() && downloadThemes(overrideOnce = true)) {
+                                    if (current == null) applyPicked() else reload()
+                                }
+                            }
+                        } else {
+                            ensureRelease()
+                        }
+                    },
+                )
+                download = ThemeDownload.Failed("deferred (${trafficPolicy.deferReasonText(decision.reason)})")
+                return@withContext false
+            }
             download = ThemeDownload.Running(0)
             try {
                 val files = ReleaseFiles.parse(context.assetText(RELEASE_FILES))

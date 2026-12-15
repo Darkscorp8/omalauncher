@@ -61,6 +61,8 @@ enum class SettingsPage {
     Diagnostics,
 
     Activity,
+
+    Traffic,
 }
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
@@ -131,6 +133,7 @@ private fun SettingsPage(
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
                 onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
                 onActivity = { stack.push(SettingsPage.Activity) },
+                onTraffic = { stack.push(SettingsPage.Traffic) },
             )
         SettingsPage.Diagnostics ->
             DiagnosticsScreen(
@@ -141,6 +144,7 @@ private fun SettingsPage(
                 onOpenActivity = { stack.push(SettingsPage.Activity) },
             )
         SettingsPage.Activity -> ActivityScreen(runtime, onDismiss = close)
+        SettingsPage.Traffic -> TrafficScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(
                 runtime,

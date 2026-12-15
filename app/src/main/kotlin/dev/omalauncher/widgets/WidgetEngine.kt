@@ -236,6 +236,8 @@ class WidgetEngine(
     /** android.media and android.modes' Do Not Disturb switch need notification access. */
     val media get() = services.media
 
+    fun connectivitySnapshot() = services.connectivity.snapshot()
+
     val market = Market(this, OwlKind.Widget)
     val faceMarket = Market(this, OwlKind.Face)
     val appMarket = Market(this, OwlKind.App)
