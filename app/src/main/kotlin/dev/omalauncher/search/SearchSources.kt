@@ -331,3 +331,36 @@ class AppActionsSearchSource(
         const val ID = "actions"
     }
 }
+
+class WorkspaceSearchSource(
+    private val listWorkspaces: () -> List<dev.omalauncher.widgets.Workspace>,
+    private val activeId: () -> String,
+    private val onSwitch: (String) -> Unit,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_source_workspaces
+
+    override suspend fun query(text: String): List<SearchHit> {
+        val current = activeId()
+        return listWorkspaces()
+            .mapNotNull { ws ->
+                val score = maxOf(matchScore(ws.name, text), matchScore(ws.id, text))
+                if (score <= 0) return@mapNotNull null
+                SearchHit(
+                    id = "$ID:${ws.id}",
+                    sourceId = id,
+                    title = ws.name,
+                    subtitle = if (ws.id == current) "active" else ws.id,
+                    score = score,
+                    exact = isExactMatch(score),
+                    onOpen = { onSwitch(ws.id) },
+                )
+            }.sortedByDescending { it.score }
+            .take(MAX_HITS)
+    }
+
+    companion object {
+        const val ID = "workspaces"
+        private const val MAX_HITS = 6
+    }
+}

@@ -235,6 +235,25 @@ class Runtime(
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this, recovery)
     val androidWidgets = dev.omalauncher.widgets.android.AndroidWidgets(context, widgets)
+    private val processBootToken = java.util.UUID.randomUUID().toString()
+    val workspaces by lazy {
+        dev.omalauncher.widgets.WorkspaceStore(
+            dir = dev.omalauncher.storage.LauncherData.workspacesDir(context),
+            layoutFile = widgets.home.layoutFile,
+            transaction = widgets.transactions,
+        ).also { store ->
+            widgets.preservedAndroidWidgetIds = { store.allInactiveAndroidWidgetIds() }
+        }
+    }
+    val workspaceSession by lazy {
+        dev.omalauncher.widgets.WorkspaceSessionStore(
+            file = File(dev.omalauncher.storage.LauncherData.workspacesDir(context), dev.omalauncher.widgets.WorkspaceSessionStore.FILE_NAME),
+            bootToken = processBootToken,
+        )
+    }
+    var currentHomePage: () -> Int = { 1 }
+    var onWorkspacePageRestored: (Int) -> Unit = {}
+    private var workspaceRuleJob: kotlinx.coroutines.Job? = null
 
     val dictation = Dictation(context)
 
@@ -267,6 +286,11 @@ class Runtime(
                 ),
                 CalculatorSearchSource(context),
                 WindowSearchSource(wm),
+                dev.omalauncher.search.WorkspaceSearchSource(
+                    listWorkspaces = { workspaces.list() },
+                    activeId = { workspaces.active().id },
+                    onSwitch = { id -> switchWorkspace(id, manual = true) },
+                ),
                 SettingsSearchSource(SystemPanels(context)),
                 ContactsSearchSource(context),
                 FilesSearchSource(context, fileSearchIndex),
@@ -910,6 +934,18 @@ class Runtime(
                 },
                 Handler(Looper.getMainLooper()),
             )
+            context.getSystemService(android.media.AudioManager::class.java)?.registerAudioDeviceCallback(
+                object : android.media.AudioDeviceCallback() {
+                    override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) {
+                        scheduleWorkspaceRuleEvaluation()
+                    }
+
+                    override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) {
+                        scheduleWorkspaceRuleEvaluation()
+                    }
+                },
+                Handler(Looper.getMainLooper()),
+            )
             withContext(Dispatchers.IO) {
                 server.start()
                 proot.procShim.start()
@@ -995,6 +1031,155 @@ class Runtime(
         val metrics = context.resources.displayMetrics
         val scale = outputScale()
         terminalFont.update(metrics.density, context.resources.configuration.fontScale, scale, metrics.widthPixels)
+        scheduleWorkspaceRuleEvaluation()
+    }
+
+    fun switchWorkspace(
+        idOrName: String,
+        manual: Boolean = true,
+    ): dev.omalauncher.widgets.WorkspaceSwitchResult {
+        val target =
+            workspaces.find(idOrName)
+                ?: return dev.omalauncher.widgets.WorkspaceSwitchResult.Failed(listOf("workspace not found: $idOrName"))
+        if (!widgets.home.settled()) {
+            return dev.omalauncher.widgets.WorkspaceSwitchResult.Failed(listOf("home layout is being saved"))
+        }
+        val result =
+            workspaces.switchTo(
+                targetId = target.id,
+                outgoingLayoutText = widgets.home.currentLayoutText(),
+                outgoingActivePage = currentHomePage(),
+                manual = manual,
+            ) { incoming ->
+                widgets.home.applyWorkspaceLayout(incoming)
+            }
+        if (result is dev.omalauncher.widgets.WorkspaceSwitchResult.Success) {
+            onWorkspacePageRestored(result.activePage)
+        }
+        return result
+    }
+
+    fun switchWorkspaceFromOwl(idOrName: String): Boolean {
+        val target = workspaces.find(idOrName) ?: return false
+        if (target.id == workspaces.active().id) return false
+        if (workspaces.isManualOverride()) return false
+        return switchWorkspace(target.id, manual = false) is dev.omalauncher.widgets.WorkspaceSwitchResult.Success
+    }
+
+    fun connectedExternalDisplayNames(): List<String> {
+        val dm = context.getSystemService(DisplayManager::class.java) ?: return emptyList()
+        return dm.displays
+            .filter {
+                it.displayId != android.view.Display.DEFAULT_DISPLAY &&
+                    it.isValid &&
+                    (it.flags and android.view.Display.FLAG_PRIVATE) == 0 &&
+                    it.state != android.view.Display.STATE_OFF
+            }.map { it.name?.takeIf { n -> n.isNotBlank() } ?: "Display ${it.displayId}" }
+    }
+
+    fun connectedAudioDeviceNames(): List<String> {
+        val am = context.getSystemService(android.media.AudioManager::class.java) ?: return emptyList()
+        return am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+            .filter {
+                it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_HDMI ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_DOCK
+            }.mapNotNull { d -> d.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() } }
+            .distinct()
+    }
+
+    fun scheduleWorkspaceRuleEvaluation() {
+        if (!widgets.loaded || workspaces.rules.value.isEmpty()) return
+        workspaceRuleJob?.cancel()
+        workspaceRuleJob =
+            scope.launch(Dispatchers.Main) {
+                kotlinx.coroutines.delay(800L)
+                when (val decision = workspaces.evaluateHardwareChange(connectedExternalDisplayNames(), connectedAudioDeviceNames())) {
+                    is dev.omalauncher.widgets.AutoSwitchDecision.SwitchTo -> switchWorkspace(decision.workspaceId, manual = false)
+                    dev.omalauncher.widgets.AutoSwitchDecision.None -> Unit
+                }
+            }
+    }
+
+    fun resolveSessionRestoreCandidates(): List<dev.omalauncher.widgets.ResolvedRestoreItem> =
+        workspaceSession.resolveAll(
+            workspaceId = null,
+            validateProject = { pid, sessionId ->
+                val res = projectStore.validateForLaunch(pid)
+                if (res.isFailure) {
+                    false to (res.exceptionOrNull()?.message ?: "unavailable")
+                } else {
+                    val p = res.getOrThrow()
+                    val note = if (sessionId != null && p.sessionRefs.values.contains(sessionId)) null else null
+                    true to note
+                }
+            },
+            checkLinuxApp = { desktopId, _ ->
+                if (!linux) {
+                    Triple(false, false, "Linux is not running")
+                } else {
+                    val app = linuxApps.apps.firstOrNull { it.id == desktopId || it.matches(desktopId) }
+                    if (app == null) {
+                        Triple(false, false, "app not installed")
+                    } else {
+                        val open = findMatchingWindow(app) != null
+                        Triple(true, open, null)
+                    }
+                }
+            },
+            checkAndroidApp = { component, profile ->
+                val cn = android.content.ComponentName.unflattenFromString(component)
+                cn != null && androidApps.apps.any { it.component == cn && it.profile == profile }
+            },
+            checkPathExists = { path ->
+                if (path.startsWith("/")) {
+                    linux && proot.guestFile(path)?.exists() == true
+                } else {
+                    File(path).exists()
+                }
+            },
+        )
+
+    fun reopenRestoreItems(items: List<dev.omalauncher.widgets.ResolvedRestoreItem>) {
+        for (item in items) {
+            if (!item.available) continue
+            val c = item.candidate
+            when (c.kind) {
+                dev.omalauncher.widgets.RestoreItemKind.PROJECT -> {
+                    val pid = c.projectId ?: continue
+                    val p = projectStore.validateForLaunch(pid).getOrNull() ?: continue
+                    val agent = agents.installed.firstOrNull { it.bin == (c.agentBin ?: p.preferredAgent) } ?: agents.default
+                    val resume = c.sessionId?.takeIf { agent != null && p.sessionRefs[agent.bin] == it }
+                    val cmd =
+                        if (agent != null && resume != null) {
+                            "cd ${shellQuote(p.workdir)} && ${agent.bin}"
+                        } else {
+                            "cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL"
+                        }
+                    terminal(cmd, p.name, agent)
+                }
+                dev.omalauncher.widgets.RestoreItemKind.APP -> {
+                    when {
+                        c.linuxDesktopId != null -> {
+                            val app = linuxApps.apps.firstOrNull { it.id == c.linuxDesktopId || it.matches(c.linuxDesktopId) } ?: continue
+                            if (c.guestPaths.isNotEmpty()) launch(app, c.guestPaths) else launch(app)
+                        }
+                        c.androidComponent != null -> {
+                            val cn = android.content.ComponentName.unflattenFromString(c.androidComponent) ?: continue
+                            androidApps.open(cn, c.profile)
+                        }
+                    }
+                }
+                dev.omalauncher.widgets.RestoreItemKind.DIRECTORY -> c.path?.let { openFiles(it) }
+                dev.omalauncher.widgets.RestoreItemKind.EDITOR_FILE -> c.path?.let { edit(it) }
+            }
+        }
+        workspaceSession.markHandledForSession()
     }
 
     /** wl_output scales are integers. */
@@ -1132,7 +1317,10 @@ class Runtime(
 
     fun open(shortcut: Shortcut) {
         shortcut.linux?.let { pinned -> launch(linuxApps.apps.firstOrNull { it.id == pinned.id } ?: pinned) }
-        shortcut.component?.let { c -> androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile) }
+        shortcut.component?.let { c ->
+            workspaceSession.recordAndroidApp(workspaces.active().id, c.packageName, c.flattenToShortString(), shortcut.profile, shortcut.label)
+            androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile)
+        }
         shortcut.androidShortcut?.let { androidApps.open(it, shortcut.profile) }
         shortcut.owl?.let(::openOwlApp)
     }
@@ -1172,6 +1360,7 @@ class Runtime(
         if (app.exec == FILES_COMMAND) return openFiles()
         if (app.exec == EDIT_COMMAND) return edit()
         if (app.exec == VOICE_COMMAND) return openVoice()
+        workspaceSession.recordLinuxApp(workspaces.active().id, app.id, app.name)
         if (app.terminal) return terminal(app.exec, app.name)
         if (app.exec == TERMINAL_COMMAND && builtInTerminal) return terminal(null, app.name)
         // Single-instance apps exit on a second launch, showing nothing. Quickshell apps (App Finder) all share the
@@ -1192,6 +1381,7 @@ class Runtime(
             return
         }
         pendingLinuxLaunch = "l:${app.id}" to System.currentTimeMillis()
+        workspaceSession.recordLinuxApp(workspaces.active().id, app.id, app.name, guestPaths)
         if (app.terminal) {
             terminal(argv.joinToString(" ") { shellQuote(it) }, app.name)
             return
@@ -1364,6 +1554,7 @@ class Runtime(
     }
 
     fun openFiles(path: String? = null) {
+        if (!path.isNullOrBlank()) workspaceSession.recordDirectory(workspaces.active().id, path)
         InstantActivity.startInstantly(context, Intent(context, FilesActivity::class.java).putExtra(FilesActivity.EXTRA_PATH, path))
     }
 
@@ -1371,6 +1562,7 @@ class Runtime(
         path: String? = null,
         done: String? = null,
     ) {
+        if (!path.isNullOrBlank()) workspaceSession.recordEditorFile(workspaces.active().id, path)
         InstantActivity.startInstantly(context, EditorActivity.intent(context, path, done))
     }
 

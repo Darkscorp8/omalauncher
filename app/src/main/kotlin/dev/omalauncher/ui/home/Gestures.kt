@@ -154,6 +154,8 @@ internal fun gestureText(
                 when (action.word) {
                     LauncherWord.Lock -> context.getString(R.string.gestures_lock)
                     LauncherWord.Drawer -> context.getString(R.string.gestures_app_drawer)
+                    LauncherWord.Workspaces -> context.getString(R.string.home_workspaces)
+                    is LauncherWord.Workspace -> action.word.id
                     else -> action.text()
                 }
             is GestureAction.Device -> context.getString(systemActionLabel(action.action))
@@ -433,6 +435,10 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
         add(GestureChoice(GestureAction.NONE, stringResource(R.string.gestures_nothing)))
         addAll(panels)
         add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Drawer.wire, stringResource(R.string.gestures_app_drawer)))
+        add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspaces.wire, stringResource(R.string.home_workspaces)))
+        for (ws in runtime.workspaces.list()) {
+            add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspace(ws.id).wire, ws.name))
+        }
         add(GestureChoice(GestureAction.LOCK, stringResource(R.string.gestures_lock), offered))
         for (action in SystemAction.entries) {
             add(GestureChoice(action.wire, stringResource(systemActionLabel(action)), offered))

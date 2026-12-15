@@ -43,6 +43,16 @@ internal sealed interface LauncherWord {
         override val wire = "lock"
     }
 
+    data object Workspaces : LauncherWord {
+        override val wire = "workspaces"
+    }
+
+    data class Workspace(
+        val id: String,
+    ) : LauncherWord {
+        override val wire get() = "workspace:$id"
+    }
+
     data class Page(
         val number: Int,
     ) : LauncherWord {
@@ -61,7 +71,13 @@ internal sealed interface LauncherWord {
                 "settings" -> Settings
                 "activity" -> Activity
                 "lock" -> Lock
-                else -> word.removePrefix("page:").takeIf { it != word }?.toIntOrNull()?.let(::Page)
+                "workspaces" -> Workspaces
+                else ->
+                    when {
+                        word.startsWith("workspace:") -> word.removePrefix("workspace:").takeIf { it.isNotEmpty() }?.let(::Workspace)
+                        word.startsWith("page:") -> word.removePrefix("page:").toIntOrNull()?.let(::Page)
+                        else -> null
+                    }
             }
     }
 }
@@ -84,6 +100,8 @@ internal class LauncherActions(
             LauncherWord.Settings -> state.show()
             LauncherWord.Activity -> state.show(SettingsPage.Activity)
             LauncherWord.Lock -> if (runtime.gestures.systemActionsOffered && !ScreenLock.lock()) onServiceOff()
+            LauncherWord.Workspaces -> state.show(SettingsPage.Workspaces)
+            is LauncherWord.Workspace -> runtime.switchWorkspaceFromOwl(word.id)
             is LauncherWord.Page -> {
                 state.close()
                 state.closePull()

@@ -33,6 +33,8 @@ enum class SettingsPage {
 
     Pages,
 
+    Workspaces,
+
     Themes,
     Agents,
     Store,
@@ -159,6 +161,7 @@ private fun SettingsPage(
             PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it })
             sharing?.let { spec -> ShareOwl(runtime, spec, ::agent) { sharing = null } }
         }
+        SettingsPage.Workspaces -> dev.omalauncher.ui.home.WorkspacesScreen(runtime, onDismiss = close)
         SettingsPage.Themes -> ThemeCatalogScreen(runtime.themes, onDismiss = close)
         SettingsPage.Agents ->
             if (!linuxInstalled) {

@@ -137,6 +137,13 @@ private fun DesktopScreen(
     actions: LauncherActions,
 ) {
     val context = LocalContext.current
+    runtime.currentHomePage = { state.currentPage }
+    runtime.onWorkspacePageRestored = { page -> state.requestedPage = page }
+    var restoreItems by remember {
+        mutableStateOf(
+            if (runtime.workspaceSession.hasPendingAfterRestart()) runtime.resolveSessionRestoreCandidates() else emptyList(),
+        )
+    }
     BackHandler {
         when {
             state.shared != null -> state.shared = null
@@ -366,6 +373,19 @@ private fun DesktopScreen(
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())
+    if (restoreItems.isNotEmpty()) {
+        SessionRestoreDialog(
+            items = restoreItems,
+            onReopen = { selected ->
+                runtime.reopenRestoreItems(selected)
+                restoreItems = emptyList()
+            },
+            onSkip = {
+                runtime.workspaceSession.markHandledForSession()
+                restoreItems = emptyList()
+            },
+        )
+    }
 }
 
 @Composable

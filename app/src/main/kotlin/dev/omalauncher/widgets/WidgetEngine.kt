@@ -483,9 +483,10 @@ class WidgetEngine(
     var onAndroidWidgetRemoved: (String) -> Unit = {}
     var onAndroidWidgetsSynced: (Set<String>) -> Unit = {}
     var androidWidgetInfo: (android.content.ComponentName, Long?) -> AndroidWidgetSizing? = { _, _ -> null }
+    var preservedAndroidWidgetIds: () -> Set<String> = { emptySet() }
 
     fun allAndroidWidgetIds(): Set<String> =
-        (androidWidgets.map { it.id } + stacks.flatMap { it.members }.filterIsInstance<AndroidWidgetItem>().map { it.id }).toSet()
+        (androidWidgets.map { it.id } + stacks.flatMap { it.members }.filterIsInstance<AndroidWidgetItem>().map { it.id } + preservedAndroidWidgetIds()).toSet()
 
     private fun stackedWidgetNames(): Set<String> =
         stacks.flatMapTo(HashSet()) { it.members.filterIsInstance<WidgetItem>().map { w -> w.key } }

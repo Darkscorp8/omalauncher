@@ -2867,4 +2867,15 @@ class LangTest {
         assertEquals(listOf("appShortcut act_123"), host.actions)
         assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }").contains("needs owl 31"))
     }
+
+    @Test fun workspaceLauncherActionsRequireOwl31() {
+        val src = "widget {\n meta { owl: 31 }\n Text { text: \"ws\"; onTap: { launcher(\"workspaces\"); launcher(\"workspace:dev\") } } }"
+        val program = Compiler.compile(src)
+        val host = TestHost(program)
+        val env = Env.root(host)
+        (program.root[0] as WNode.Element).handlers["onTap"]!!.run(env, emptyList())
+        assertEquals(listOf("launcher workspaces", "launcher workspace:dev"), host.actions)
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspaces\") } }").contains("needs owl 31"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspace:dev\") } }").contains("needs owl 31"))
+    }
 }

@@ -63,4 +63,5 @@ higher than the file needs only shuts out older launchers: a store widget at the
   `android.search` source and `webSearch(query[, package])` action (see docs/android.md and docs/handlers.md);
   `appShortcut(ref)` action to launch an owner-bound app shortcut by opaque reference in a user gesture handler (see docs/handlers.md);
   `notify({ ... })` object form, `notifyCancel(id)`, `on notify each` callback trigger, and `origin`/`logicalId`/`revision`/`destination`/scoped `data` on `android.notifications(all: true)` (see docs/handlers.md and docs/android.md);
-  `android.connectivity` for event-driven network state, transports, metering, VPN and nullable Wi-Fi quality without polling (see docs/android.md)
+  `android.connectivity` for event-driven network state, transports, metering, VPN and nullable Wi-Fi quality without polling (see docs/android.md);
+  `launcher("workspaces")` and `launcher("workspace:<id>")` to open or switch workspaces (see docs/handlers.md)

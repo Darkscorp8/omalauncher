@@ -36,6 +36,8 @@ object LauncherData {
 
     fun homeLockFile(context: Context) = File(context.filesDir, "home-lock.json")
 
+    fun workspacesDir(context: Context) = File(context.filesDir, "workspaces")
+
     fun jobsDir(context: Context) = File(context.filesDir, "jobs")
 
     fun privateRunsDir(context: Context) = File(context.filesDir, "private-runs")

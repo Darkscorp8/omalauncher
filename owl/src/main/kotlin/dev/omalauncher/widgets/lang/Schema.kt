@@ -173,6 +173,8 @@ internal val SINCE =
             "webSearch" to 31,
             "android.tasks" to 31,
             "android.connectivity" to 31,
+            "launcher(\"workspaces\")" to 31,
+            "launcher(\"workspace:<id>\")" to 31,
         )
 
 internal const val RTL_LEVEL = 27

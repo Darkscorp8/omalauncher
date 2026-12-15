@@ -116,6 +116,11 @@ fun HomeMenu(
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)
         }
+        val activeWorkspace = runtime.workspaces.active()
+        MenuItem("${stringResource(R.string.home_workspaces)} (${activeWorkspace.name})") {
+            state.homeMenuOpen = false
+            state.show(SettingsPage.Workspaces)
+        }
         val lock = engine.home.lock
         if (!lock.locked) {
             MenuItem(stringResource(R.string.home_android_widgets)) {

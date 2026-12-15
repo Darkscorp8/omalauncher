@@ -49,6 +49,21 @@ class HomeStore(
 
     fun rendered(): String = synced.rendered()
 
+    fun currentLayoutText(): String = synced.onDiskText() ?: synced.rendered()
+
+    fun applyWorkspaceLayout(text: String): Boolean {
+        val parsed = runCatching { Toml.parse(text) }.getOrNull() ?: return false
+        synced.readable = true
+        table = parsed
+        if ("page" !in parsed) {
+            synced.setProblems(listOf("$FILE: no [[page]]; home stays as it is"))
+            return false
+        }
+        holdingSaves { applyTable(parsed, atStart = false) }
+        remember(text)
+        return true
+    }
+
     fun adopt(text: String) = synced.adopt(text)
 
     private var ready = false
