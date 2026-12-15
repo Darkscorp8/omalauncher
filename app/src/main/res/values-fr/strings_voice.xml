@@ -122,4 +122,5 @@
     <string name="voice_attach_paste">coller</string>
     <string name="voice_attach_failed">impossible de joindre cette image</string>
     <string name="voice_detach">retirer</string>
+    <string name="voice_model_language">%1$s ne connaît pas %2$s : un autre outil de reconnaissance écoute à la place.</string>
 </resources>

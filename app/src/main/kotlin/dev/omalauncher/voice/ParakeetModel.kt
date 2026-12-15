@@ -1,7 +1,12 @@
 package dev.omalauncher.voice
 
 import android.content.Context
+import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import dev.omalauncher.R
 import dev.omalauncher.voice.ModelFiles.Part
+import java.io.File
 import java.util.Locale
 
 internal object ParakeetModel {
@@ -15,7 +20,7 @@ internal object ParakeetModel {
             Part("$MODEL/decoder.int8.onnx", "$HF/decoder.int8.onnx", 11_845_274, "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"),
             Part("$MODEL/joiner.int8.onnx", "$HF/joiner.int8.onnx", 6_355_277, "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"),
             Part("$MODEL/tokens.txt", "$HF/tokens.txt", 93_939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
-            Part(VAD, "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx", 643_854, "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
+            SpeechModels.VAD_PART,
         )
 
     val files = ModelFiles("parakeet", "speech", PARTS, pref = "parakeet")
@@ -23,12 +28,35 @@ internal object ParakeetModel {
     /** Parakeet TDT 0.6B v3's languages; it tells them apart itself. */
     private val LANGUAGES = setOf("bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk")
 
-    fun speaks(locale: Locale) = locale.language in LANGUAGES
+    val model =
+        SpeechModel(
+            id = "parakeet",
+            labelRes = R.string.voice_recognition_parakeet,
+            aboutRes = R.string.voice_parakeet_about,
+            deleteRes = R.string.voice_parakeet_delete,
+            languages = LANGUAGES,
+            multilingual = true,
+            files = files,
+            config = { baseDir ->
+                val dir = File(baseDir, MODEL)
+                OfflineRecognizerConfig(
+                    modelConfig =
+                        OfflineModelConfig(
+                            transducer = OfflineTransducerModelConfig(encoder = "$dir/encoder.int8.onnx", decoder = "$dir/decoder.int8.onnx", joiner = "$dir/joiner.int8.onnx"),
+                            tokens = "$dir/tokens.txt",
+                            modelType = "nemo_transducer",
+                            numThreads = 4,
+                        ),
+                )
+            },
+        )
 
-    fun dir(context: Context) = files.dir(context)
+    fun speaks(locale: Locale) = model.speaks(locale)
+
+    fun dir(context: Context) = model.dir(context)
 
     fun used(
         context: Context,
         locale: Locale,
-    ) = speaks(locale) && files.used(context)
+    ) = model.used(context, locale)
 }

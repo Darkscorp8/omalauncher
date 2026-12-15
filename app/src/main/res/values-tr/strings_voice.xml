@@ -121,4 +121,5 @@
     <string name="voice_attach_paste">yapıştır</string>
     <string name="voice_attach_failed">resim eklenemedi</string>
     <string name="voice_detach">kaldır</string>
+    <string name="voice_model_language">%1$s, %2$s dilini bilmiyor: yerine başka bir tanıyıcı dinler.</string>
 </resources>

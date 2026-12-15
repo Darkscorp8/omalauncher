@@ -163,4 +163,5 @@
     <string name="voice_attach_failed">آن تصویر پیوست نشد</string>
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">برداشتن</string>
+    <string name="voice_model_language">%1$s این زبان را نمی‌شناسد (%2$s): تشخیص‌دهنده دیگری گوش می‌دهد.</string>
 </resources>

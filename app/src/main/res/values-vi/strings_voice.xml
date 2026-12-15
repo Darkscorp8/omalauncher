@@ -156,4 +156,5 @@
     <string name="voice_attach_paste">dán</string>
     <string name="voice_attach_failed">không đính kèm được ảnh đó</string>
     <string name="voice_detach">bỏ</string>
+    <string name="voice_model_language">%1$s không hỗ trợ %2$s: trình nhận dạng khác sẽ nghe thay.</string>
 </resources>

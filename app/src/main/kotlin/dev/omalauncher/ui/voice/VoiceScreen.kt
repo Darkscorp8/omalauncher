@@ -150,7 +150,8 @@ import dev.omalauncher.linux.JobState
 import dev.omalauncher.Runtime
 import dev.omalauncher.voice.Parakeet
 import dev.omalauncher.voice.ModelFiles
-import dev.omalauncher.voice.ParakeetModel
+import dev.omalauncher.voice.SpeechModel
+import dev.omalauncher.voice.SpeechModels
 import dev.omalauncher.voice.SupertonicModel
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.Speech
@@ -195,7 +196,7 @@ fun VoiceScreen(
     val session = runtime.voice
     val speaker = runtime.speaker
     val speech = remember { Speech(context.applicationContext) { speaker.locale } }
-    LifecycleResumeEffect(Unit) {
+    LifecycleResumeEffect(speaker.locale) {
         Parakeet.keep(context, speaker.locale)
         onPauseOrDispose { Parakeet.letGo() }
     }
@@ -772,17 +773,80 @@ private fun VoiceSettings(
 @Composable
 private fun Recognition(locale: Locale) {
     val context = LocalContext.current
-    val model = ParakeetModel
-    val size = model.files.size(context, model.files.size)
-    OnDevice(
-        name = stringResource(R.string.voice_recognition),
-        files = model.files,
-        phone = stringResource(R.string.voice_recognition_phone),
-        own = stringResource(R.string.voice_recognition_parakeet),
-        about = stringResource(R.string.voice_parakeet_about, size),
-        delete = stringResource(R.string.voice_parakeet_delete, size),
-        unknown = if (!model.speaks(locale)) stringResource(R.string.voice_parakeet_language, AppLanguage.name(locale.language)) else null,
-    )
+    val models = SpeechModels.ALL
+    val changes = models.map { it.files.changes }
+    var selectionVersion by remember { mutableIntStateOf(0) }
+    val downloaded = remember(changes) { models.filter { it.files.downloaded(context) } }
+    val eligible = remember(downloaded, locale) { downloaded.filter { it.speaks(locale) } }
+    val active = remember(changes, selectionVersion, locale) { SpeechModels.activeFor(context, locale, models) }
+    val phone = stringResource(R.string.voice_recognition_phone)
+    Setting(stringResource(R.string.voice_recognition)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (eligible.isNotEmpty()) {
+                var picking by remember { mutableStateOf(false) }
+                Box {
+                    Pick(active?.let { stringResource(it.labelRes) } ?: phone) { picking = true }
+                    if (picking) {
+                        ChoicePopup(
+                            options = listOf<SpeechModel?>(null) + eligible,
+                            selected = active,
+                            position = BelowAnchorStart,
+                            onDismiss = { picking = false },
+                            onPick = { picked ->
+                                SpeechModels.setPreferred(context, locale, picked?.id ?: SpeechModels.PHONE_RECOGNIZER, models)
+                                selectionVersion++
+                            },
+                            label = { it?.let { m -> context.getString(m.labelRes) } ?: phone },
+                        )
+                    }
+                }
+            } else {
+                BasicText(phone, Modifier.padding(vertical = 6.dp), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+            }
+            for (model in models) {
+                SpeechModelRow(model = model, locale = locale)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeechModelRow(
+    model: SpeechModel,
+    locale: Locale,
+) {
+    val context = LocalContext.current
+    val files = model.files
+    val size = files.size(context, files.size)
+    val downloaded = remember(files.changes) { files.downloaded(context) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (downloaded) {
+            if (!model.speaks(locale)) {
+                Note(stringResource(R.string.voice_model_language, stringResource(model.labelRes), AppLanguage.name(locale.language)), Palette.muted)
+            }
+            model.licenceRes?.let { Note(stringResource(it), Palette.muted) }
+            BracketAction(stringResource(model.deleteRes, size), Palette.muted) { files.delete(context) }
+        } else {
+            Note(stringResource(model.aboutRes, size), Palette.muted)
+            model.licenceRes?.let { Note(stringResource(it), Palette.muted) }
+            if (files.downloading) {
+                val fraction = (files.done.toFloat() / files.size).coerceIn(0f, 1f)
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(LauncherStyle.shape(2.dp)).background(Palette.muted.copy(alpha = 0.25f))) {
+                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Palette.accent))
+                }
+                Note(
+                    if (files.checking) stringResource(R.string.voice_parakeet_checking) else stringResource(R.string.voice_parakeet_progress, files.size(context, files.done), files.size(context, files.size)),
+                    Palette.muted,
+                )
+                BracketAction(stringResource(R.string.voice_parakeet_cancel), Palette.muted) { files.cancel() }
+            } else {
+                files.error?.let { Note(stringResource(R.string.voice_parakeet_failed, it), Palette.red) }
+                val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
+                if (metered) Note(stringResource(R.string.voice_parakeet_mobile_data), Palette.named("yellow") ?: Palette.accent)
+                BracketAction(stringResource(R.string.voice_parakeet_download), Palette.accent) { files.download(context) }
+            }
+        }
+    }
 }
 
 @Composable

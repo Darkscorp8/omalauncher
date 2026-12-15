@@ -27,15 +27,24 @@ internal class ModelFiles(
     private val folder: String,
     private val parts: List<Part>,
     private val pref: String,
+    private val archives: List<Archive> = emptyList(),
 ) {
     class Part(
         val name: String,
         val url: String,
         val size: Long,
         val sha256: String,
+        val shared: Boolean = false,
     )
 
-    val size = parts.sumOf { it.size }
+    class Archive(
+        val part: Part,
+        val expectedFiles: List<String>,
+        val maxExtractedBytes: Long = ArchiveExtractor.DEFAULT_MAX_EXTRACTED_BYTES,
+        val maxEntries: Int = ArchiveExtractor.DEFAULT_MAX_ENTRIES,
+    )
+
+    val size = parts.sumOf { it.size } + archives.sumOf { it.part.size }
 
     fun dir(context: Context) = File(context.noBackupFilesDir, folder)
 
@@ -44,7 +53,28 @@ internal class ModelFiles(
         part: Part,
     ) = File(dir(context), part.name)
 
-    fun downloaded(context: Context) = parts.all { file(context, it).length() == it.size }
+    private fun archiveDone(
+        context: Context,
+        archive: Archive,
+    ) = archive.expectedFiles.all {
+        val f = File(dir(context), it)
+        f.isFile && f.length() > 0L
+    }
+
+    fun downloaded(context: Context) = parts.all { file(context, it).length() == it.size } && archives.all { archiveDone(context, it) }
+
+    fun revision(context: Context): String? {
+        if (!downloaded(context)) return null
+        val partSig = parts.joinToString("|") {
+            val f = file(context, it)
+            "${it.name}:${f.length()}:${f.lastModified()}"
+        }
+        val archSig = archives.flatMap { it.expectedFiles }.joinToString("|") {
+            val f = File(dir(context), it)
+            "$it:${f.length()}:${f.lastModified()}"
+        }
+        return if (archSig.isEmpty()) partSig else "$partSig|$archSig"
+    }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -97,7 +127,7 @@ internal class ModelFiles(
         cancelled = false
         error = null
         downloading = true
-        done = parts.sumOf { have(app, it) }
+        done = parts.sumOf { have(app, it) } + archives.sumOf { if (archiveDone(app, it)) it.part.size else have(app, it.part) }
         Thread({
             val failed =
                 try {
@@ -125,9 +155,41 @@ internal class ModelFiles(
         error = null
         val dir = dir(context)
         Thread({
-            dir.deleteRecursively()
+            if (parts.none { it.shared } && archives.isEmpty()) {
+                dir.deleteRecursively()
+            } else {
+                for (part in parts) {
+                    if (!part.shared) {
+                        val f = File(dir, part.name)
+                        f.delete()
+                        File(f.path + PARTIAL).delete()
+                        pruneEmptyParents(f.parentFile, dir)
+                    }
+                }
+                for (archive in archives) {
+                    val archFile = File(dir, archive.part.name)
+                    archFile.delete()
+                    File(archFile.path + PARTIAL).delete()
+                    for (rel in archive.expectedFiles) {
+                        val f = File(dir, rel)
+                        f.delete()
+                        pruneEmptyParents(f.parentFile, dir)
+                    }
+                }
+            }
             main.post { changes++ }
         }, "$tag-delete").start()
+    }
+
+    private fun pruneEmptyParents(
+        start: File?,
+        root: File,
+    ) {
+        var cur = start
+        while (cur != null && cur != root) {
+            if (cur.list()?.isEmpty() == true) cur.delete() else break
+            cur = cur.parentFile
+        }
     }
 
     private fun have(
@@ -139,7 +201,8 @@ internal class ModelFiles(
     }
 
     private fun fetchAll(context: Context) {
-        val missing = size - parts.sumOf { have(context, it) }
+        val haveBytes = parts.sumOf { have(context, it) } + archives.sumOf { if (archiveDone(context, it)) it.part.size else have(context, it.part) }
+        val missing = size - haveBytes
         val free = dir(context).apply { mkdirs() }.usableSpace
         if (free < missing + SPARE) throw IOException(context.getString(R.string.voice_parakeet_space, size(context, missing)))
         var before = 0L
@@ -147,6 +210,26 @@ internal class ModelFiles(
             val start = before
             fetch(context, part) { n -> main.post { done = start + n } }
             before += part.size
+        }
+        for (archive in archives) {
+            val start = before
+            if (!archiveDone(context, archive)) {
+                fetch(context, archive.part) { n -> main.post { done = start + n } }
+                val archiveFile = file(context, archive.part)
+                try {
+                    ArchiveExtractor.extractTarBz2(
+                        archiveFile = archiveFile,
+                        targetDir = dir(context),
+                        expectedFiles = archive.expectedFiles,
+                        maxExtractedBytes = archive.maxExtractedBytes,
+                        maxEntries = archive.maxEntries,
+                        cancelled = { cancelled },
+                    )
+                } finally {
+                    archiveFile.delete()
+                }
+            }
+            before += archive.part.size
         }
     }
 
@@ -223,10 +306,10 @@ internal class ModelFiles(
         return digest.digest().hex()
     }
 
-    private companion object {
+    internal companion object {
         const val PREFS = "speech"
-        const val PARTIAL = ".part"
-        const val REPORT = 1024 * 1024L
-        const val SPARE = 200 * 1024 * 1024L
+        private const val PARTIAL = ".part"
+        private const val REPORT = 1024 * 1024L
+        private const val SPARE = 200 * 1024 * 1024L
     }
 }
