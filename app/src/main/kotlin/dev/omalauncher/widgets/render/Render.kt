@@ -67,7 +67,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
-import androidx.compose.runtime.withFrameNanos
+import android.view.Display
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -323,37 +327,64 @@ private fun ScreenNodes(
     }
 }
 
+private class WidgetFrameTarget(
+    private val inst: WidgetInstance,
+) : FrameTarget {
+    override val runsEachFrame: Boolean get() = inst.runsEachFrame
+    override val slow: Boolean get() = inst.slow
+    override var timeRead: Boolean
+        get() = inst.timeRead
+        set(value) {
+            inst.timeRead = value
+        }
+
+    override fun frameRate(): Double = inst.frameRate()
+
+    override fun startClock(systemNanos: Long) = inst.startClock(systemNanos)
+
+    override fun onFrame(
+        timeSeconds: Double,
+        dtSeconds: Double,
+    ) {
+        inst.time = timeSeconds
+        traced("widget.frame") { inst.frame(dtSeconds) }
+    }
+}
+
 /** On a 120 Hz screen, twice [MAX_FPS] costs twice the battery for motion that looks the same. */
 @Composable
 private fun FrameClock(
     inst: WidgetInstance,
     covered: () -> Boolean,
 ) {
-    LaunchedEffect(inst, covered) {
-        val start = withFrameNanos { it }
-        inst.startClock(start)
-        var frame = 0L
-        var unread = 0
-        var due = start
-        var last = start
-        while (true) {
-            if (covered()) snapshotFlow { covered() }.first { !it }
-            if (unread >= 3 && !inst.runsEachFrame) {
-                inst.awaitTimeRead()
-                unread = 0
+    val view = LocalView.current
+    val display = view.display
+    val displayId = display?.displayId ?: Display.DEFAULT_DISPLAY
+    val refreshHz = display?.refreshRate ?: 60f
+    LaunchedEffect(inst, covered, displayId) {
+        val clock = coroutineContext[MonotonicFrameClock] ?: return@LaunchedEffect
+        val coordinator = DisplayFrameCoordinators.forDisplay(displayId, clock, refreshHz)
+        val consumer = FrameConsumer(WidgetFrameTarget(inst), covered)
+        try {
+            while (true) {
+                if (covered()) {
+                    coordinator.unregister(consumer)
+                    snapshotFlow { covered() }.first { !it }
+                }
+                if (consumer.unread >= 3 && !inst.runsEachFrame) {
+                    coordinator.unregister(consumer)
+                    inst.awaitTimeRead()
+                    consumer.unread = 0
+                }
+                suspendCancellableCoroutine<Unit> { cont ->
+                    consumer.onPark = {
+                        if (cont.isActive) cont.resume(Unit)
+                    }
+                    coordinator.register(consumer)
+                }
             }
-            val tick = (1e9 / inst.frameRate()).toLong()
-            withFrameNanos { now ->
-                if (due - now > tick) due = now
-                if (now < due - tick / 4) return@withFrameNanos
-                due = if (now - due > tick) now + tick else due + tick
-                if (inst.slow && frame++ % 2 != 0L) return@withFrameNanos
-                unread = if (inst.timeRead) 0 else unread + 1
-                inst.timeRead = false
-                inst.time = (now - start) / 1e9
-                traced("widget.frame") { inst.frame((now - last) / 1e9) }
-                last = now
-            }
+        } finally {
+            coordinator.unregister(consumer)
         }
     }
 }
