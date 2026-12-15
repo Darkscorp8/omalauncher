@@ -108,4 +108,6 @@
     <string name="prompt_mode_no_agent">ayarlarda bir ajan yükle</string>
     <string name="prompt_mode_files_off">stilde dosya aramayı etkinleştir</string>
     <string name="prompt_mode_empty_scenarios">kayıtlı senaryo yok</string>
+    <string name="editor_extract_component">bileşeni çıkar</string>
+    <string name="editor_local_copy">yerel kopya oluştur</string>
 </resources>

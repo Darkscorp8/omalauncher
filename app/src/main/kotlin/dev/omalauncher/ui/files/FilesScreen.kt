@@ -79,6 +79,7 @@ fun FilesScreen(
     onExit: () -> Unit,
 ) {
     val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     val resources = LocalResources.current
     val fs = remember(runtime) { FilesFs(runtime.proot.guestFs, runtime.phoneFolders, runtime.transfer) }
     val addFolder = rememberAddPhoneFolder(runtime.phoneFolders)
@@ -334,6 +335,12 @@ fun FilesScreen(
                                         }
                                     },
                                     onLongClick = { if (entry.path !in selected && !atPhoneFolders) selected += entry.path },
+                                    onDrag =
+                                        if (!entry.isDir && !fs.isPhone(entry.path)) {
+                                            { dev.omalauncher.ui.startLinuxFileDrag(view, fs.host(entry.path)) }
+                                        } else {
+                                            null
+                                        },
                                 )
                             }
                         }

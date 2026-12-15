@@ -77,7 +77,6 @@ class AppSearchTest {
     }
 
     @Test fun foldingTwiceChangesNothing() {
-        // Unicode: lowercasing İ adds a dot above.
         assertEquals("istanbul", foldAccents("İstanbul"))
         assertEquals(foldAccents("Café Deluxe"), foldAccents(foldAccents("Café Deluxe")))
         assertEquals("İstanbul", rankMatches(listOf("Istria", "İstanbul"), "istanbul", { it }).first().first)
@@ -142,12 +141,10 @@ class AppSearchTest {
         assertEquals("Telegram", tgAlias.first)
         assertTrue(isExactMatch(tgAlias.second))
 
-        // Literal name "Telega" matches "телега" via translit, while Telegram has literal alias "телега".
         val telega = rankMatches(catalog, "телега").first()
         assertEquals("Telegram", telega.first)
         assertTrue(isExactMatch(telega.second))
 
-        // Literal exact match beats layout/translit.
         val literalCatalog = SearchCatalog(listOf("Еудупкфь", "Telegram"), name = { it })
         val exact = rankMatches(literalCatalog, "еудупкфь").first()
         assertEquals("Еудупкфь", exact.first)
@@ -161,7 +158,6 @@ class AppSearchTest {
         assertFalse(isStrongMatch(typo!!.second, "telegam"))
         assertFalse(isExactMatch(typo.second))
 
-        // Short queries (1-3 chars) do not trigger typo matching.
         assertTrue(rankMatches(bilingual, "xyz", { it }).isEmpty())
     }
 

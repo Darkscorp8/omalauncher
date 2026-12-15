@@ -110,4 +110,6 @@
     <string name="prompt_mode_no_agent">installa un agente nelle impostazioni</string>
     <string name="prompt_mode_files_off">attiva la ricerca file in stile</string>
     <string name="prompt_mode_empty_scenarios">nessuno scenario salvato</string>
+    <string name="editor_extract_component">estrai componente</string>
+    <string name="editor_local_copy">crea copia locale</string>
 </resources>

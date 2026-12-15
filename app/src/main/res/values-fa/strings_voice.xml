@@ -164,4 +164,8 @@
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">برداشتن</string>
     <string name="voice_model_language">%1$s این زبان را نمی‌شناسد (%2$s): تشخیص‌دهنده دیگری گوش می‌دهد.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (روسی)</string>
+    <string name="voice_gigaam_licence">فقط برای استفاده غیرتجاری.</string>
+    <string name="voice_gigaam_about">GigaAM v2 گفتار روسی را روی همین تلفن تشخیص می‌دهد: آفلاین، بدون بوق. حجم بارگیری: %1$s.</string>
+    <string name="voice_gigaam_delete">حذف GigaAM · %1$s</string>
 </resources>

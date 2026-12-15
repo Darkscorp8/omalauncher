@@ -821,8 +821,26 @@ class WidgetEngine(
 
     fun isAgentWidget(spec: WidgetSpec) = spec.file.name.startsWith(AGENT_PREFIX)
 
-    private val bundledFiles by lazy {
-        listOf("widgets", "widgets/examples").flatMap { context.assets.list(it).orEmpty().filter { n -> n.endsWith(".owl") } }.toSet()
+    private val bundledAssets by lazy {
+        val out = LinkedHashMap<String, ByteArray>()
+        for (dirPath in listOf("widgets", "widgets/examples")) {
+            for (name in context.assets.list(dirPath).orEmpty()) {
+                if (!name.endsWith(".owl")) continue
+                runCatching {
+                    context.assets.open("$dirPath/$name").use { it.readBytes() }
+                }.getOrNull()?.let { out[name] = it }
+            }
+        }
+        out
+    }
+
+    private val bundledFiles by lazy { bundledAssets.keys }
+
+    private fun isVerifiedBundled(spec: WidgetSpec): Boolean {
+        val expected = bundledAssets[spec.file.name] ?: return false
+        val program = spec.program ?: return false
+        if (program.dependencies.isNotEmpty()) return false
+        return runCatching { spec.file.readBytes().contentEquals(expected) }.getOrDefault(false)
     }
 
     fun isOwnWidget(spec: WidgetSpec): Boolean {
@@ -1359,14 +1377,21 @@ class WidgetEngine(
                 // Editors write in several steps (truncate, write, rename); let them finish.
                 if (written) delay(200)
                 changes.tryReceive()
-                val existingBeforeMigration = if (!loaded) identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id } else emptySet()
+                val hadIdentities = identity.records().isNotEmpty()
+                val existingBeforeMigration = if (!loaded && hadIdentities) identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id } else emptySet()
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
                 val listing = files.mapTo(HashSet()) { it.name }
                 val outcome = withContext(Dispatchers.IO) { identity.reconcile(listing) }
+                val resolvedExisting =
+                    if (!loaded && !hadIdentities) {
+                        identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id }
+                    } else {
+                        existingBeforeMigration
+                    }
                 home.holdingSaves { applyIdentity(outcome, listing) }
                 val sources = SourceReads()
-                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false, existingBeforeMigration = existingBeforeMigration)
-                reload(files, sources, existingBeforeMigration = existingBeforeMigration)
+                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false, existingBeforeMigration = resolvedExisting)
+                reload(files, sources, existingBeforeMigration = resolvedExisting)
                 if (outcome.renames.isNotEmpty() || outcome.orphaned.isNotEmpty()) home.changed()
             }
         }
@@ -1473,10 +1498,12 @@ class WidgetEngine(
             }
         }
         if (complete) {
+            val verifiedBundled = parsed.filter(::isVerifiedBundled).mapTo(HashSet()) { it.file.name }
             permissions.sync(
                 parsed.mapNotNull { s -> s.program?.let { s.id to (s.file.name to RequestedAccess.from(it)) } }.toMap(),
-                bundledFiles,
+                verifiedBundled,
                 existingBeforeMigration,
+                verifiedBundled = verifiedBundled,
             )
         }
         specs.clear()

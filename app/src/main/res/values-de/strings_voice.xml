@@ -122,4 +122,8 @@
     <string name="voice_attach_failed">das bild ließ sich nicht anhängen</string>
     <string name="voice_detach">entfernen</string>
     <string name="voice_model_language">%1$s kennt %2$s nicht: ein anderer spracherkenner hört stattdessen zu.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (russisch)</string>
+    <string name="voice_gigaam_licence">nur für nicht-kommerzielle nutzung.</string>
+    <string name="voice_gigaam_about">GigaAM v2 erkennt russische sprache auf diesem smartphone: offline, ohne pieptöne. ein download von %1$s.</string>
+    <string name="voice_gigaam_delete">GigaAM löschen · %1$s</string>
 </resources>

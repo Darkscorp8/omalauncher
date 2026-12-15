@@ -61,7 +61,6 @@ class AgentRun private constructor(
 
     private fun begin(resume: String?) {
         val opening = link.open(resume)
-        // Stopping the agent closes its pipes under these readers: that ends them, it isn't an error.
         Thread({
             runCatching {
                 process.inputStream.bufferedReader().forEachLine { line ->

@@ -209,6 +209,7 @@ class WidgetPermissions(
     private val decisions = LinkedHashMap<String, Decision>()
     private var loaded = false
     private var migrated = false
+    private var restored = false
     private val snapshot = MutableStateFlow<Map<String, Decision>>(emptyMap())
     private val _changes = MutableSharedFlow<Change>(extraBufferCapacity = 64)
     val changes: Flow<Change> = _changes.asSharedFlow()
@@ -256,6 +257,7 @@ class WidgetPermissions(
         widgets: Map<String, Pair<String, RequestedAccess>>,
         bundled: Set<String>,
         existingBeforeMigration: Set<String> = emptySet(),
+        verifiedBundled: Set<String> = emptySet(),
     ) {
         val changed = synchronized(lock) {
             load()
@@ -281,7 +283,7 @@ class WidgetPermissions(
                 val (file, req) = pair
                 val current = decisions[id]
                 if (current == null) {
-                    val isBundled = file in bundled
+                    val isBundled = if (restored) file in verifiedBundled else file in bundled
                     decisions[id] = Decision(
                         widgetId = id,
                         origin = if (isBundled) WidgetOrigin.BUNDLED else WidgetOrigin.LOCAL,
@@ -457,6 +459,7 @@ class WidgetPermissions(
             return
         }
         migrated = data.optBoolean(MIGRATED, false)
+        restored = data.optBoolean(RESTORED, false)
         val obj = data.optJSONObject(WIDGETS) ?: return
         for (id in obj.keys()) {
             val w = obj.optJSONObject(id) ?: continue
@@ -493,7 +496,7 @@ class WidgetPermissions(
                     .put(REQUESTED_DYNAMIC_ORIGINS, d.requested.dynamicOrigins),
             )
         }
-        val root = JSONObject().put(MIGRATED, migrated).put(WIDGETS, widgets)
+        val root = JSONObject().put(MIGRATED, migrated).put(RESTORED, restored).put(WIDGETS, widgets)
         AtomicFiles.write(store, Versioned.write(VERSION, root).toByteArray())
     }
 
@@ -503,6 +506,7 @@ class WidgetPermissions(
         private const val VERSION = 1
         private const val TAG = "widget-perms"
         private const val MIGRATED = "migrated"
+        private const val RESTORED = "restored"
         private const val WIDGETS = "widgets"
         private const val ORIGIN = "origin"
         private const val REVIEWED = "reviewed"
@@ -515,7 +519,7 @@ class WidgetPermissions(
         private const val REQUESTED_DYNAMIC_ORIGINS = "requestedDynamicOrigins"
 
         fun resetOnRestore(filesDir: File) {
-            val root = JSONObject().put(MIGRATED, true).put(WIDGETS, JSONObject())
+            val root = JSONObject().put(MIGRATED, true).put(RESTORED, true).put(WIDGETS, JSONObject())
             AtomicFiles.write(File(filesDir, FILE_NAME), Versioned.write(VERSION, root).toByteArray())
         }
     }

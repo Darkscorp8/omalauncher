@@ -25,11 +25,14 @@ class OmarchyReleaseTest {
     private val dir by lazy { File(tmp.root, "omarchy") }
 
     private fun release(failOn: String? = null) =
-        OmarchyRelease(dir) { path ->
-            if (path == failOn) throw IOException("offline")
-            fetched += path
-            repo.getValue(path).toByteArray()
-        }
+        OmarchyRelease(
+            dir,
+            fetch = { path ->
+                if (path == failOn) throw IOException("offline")
+                fetched += path
+                repo.getValue(path).toByteArray()
+            },
+        )
 
     private fun download(r: OmarchyRelease = release()) = r.download(release, "nord", File(tmp.root, "user")) {}
 

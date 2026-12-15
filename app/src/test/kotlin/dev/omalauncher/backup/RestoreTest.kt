@@ -390,9 +390,11 @@ class RestoreTest {
 
             val report = restore(backupFile)
 
-            assertEquals(launcherIds.take(index), report.applied)
+            val carried = BackupSections.carriedBy(BackupSections.byId(id)!!).mapTo(HashSet()) { it.id }
+            val expected = launcherIds.take(index).filterNot { it in carried }
+            assertEquals(expected, report.applied)
             assertEquals(listOf("$id: disk gone"), report.failed)
-            assertSections(launcherIds.take(index))
+            assertSections(expected)
         }
     }
 
@@ -407,7 +409,8 @@ class RestoreTest {
             env.failAt = null
             BackupRestore(env).recover()
 
-            assertSections(launcherIds.take(index))
+            val carried = BackupSections.carriedBy(BackupSections.byId(id)!!).mapTo(HashSet()) { it.id }
+            assertSections(launcherIds.take(index).filterNot { it in carried })
         }
     }
 

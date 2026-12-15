@@ -204,3 +204,12 @@ fun startLinuxFileDrag(
         View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ,
     )
 }
+
+fun startAppIconDrag(
+    view: View,
+    drag: dev.omalauncher.system.LocalAppDrag,
+): Boolean {
+    val clip = ClipData.newPlainText(drag.label, drag.packageName)
+    val shadow = View.DragShadowBuilder(view)
+    return view.startDragAndDrop(clip, shadow, drag, 0)
+}

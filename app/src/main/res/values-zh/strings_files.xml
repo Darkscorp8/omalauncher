@@ -106,4 +106,6 @@
     <string name="prompt_mode_no_agent">在设置中安装智能体</string>
     <string name="prompt_mode_files_off">在样式中启用文件搜索</string>
     <string name="prompt_mode_empty_scenarios">没有已保存的场景</string>
+    <string name="editor_extract_component">提取组件</string>
+    <string name="editor_local_copy">创建本地副本</string>
 </resources>

@@ -29,6 +29,8 @@ class JobSchedulerTest {
             jobId: String,
             delayMs: Long,
             persisted: Boolean,
+            revision: String?,
+            scheduledAtMs: Long?,
         ) {
             standardCalls += jobId
         }
@@ -36,6 +38,7 @@ class JobSchedulerTest {
         override fun scheduleExact(
             jobId: String,
             triggerAtMs: Long,
+            revision: String?,
         ): Boolean {
             if (!exactAvailable) return false
             exactCalls += jobId
@@ -145,6 +148,9 @@ class JobSchedulerTest {
         assertEquals(0, exec.starts)
 
         val nextOcc = store.plannedOccurrence("j2")!!
+        coord.dispatchScheduled("j2")
+        assertEquals("Future occurrence must wait until due", 0, exec.starts)
+
         now = nextOcc.scheduledAtMs + 1000L
         coord.dispatchScheduled("j2")
         assertEquals(1, exec.starts)

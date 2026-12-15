@@ -188,11 +188,11 @@ class WidgetPermissionsTest {
         WidgetPermissions.resetOnRestore(file.parentFile)
         val afterRestore = WidgetPermissions(file)
         afterRestore.sync(
-            mapOf("existing" to ("old.owl" to req)),
-            bundled = emptySet(),
+            mapOf("existing" to ("controls.owl" to req)),
+            bundled = setOf("controls.owl"),
             existingBeforeMigration = setOf("existing"),
         )
-        assertFalse(afterRestore.allows("existing", WidgetPermission.GUEST))
+        assertFalse("An edited restored widget must require review", afterRestore.allows("existing", WidgetPermission.GUEST))
     }
 
     @Test

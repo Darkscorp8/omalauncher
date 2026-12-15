@@ -22,11 +22,14 @@ interface JobScheduleBackend {
         jobId: String,
         delayMs: Long,
         persisted: Boolean,
+        revision: String? = null,
+        scheduledAtMs: Long? = null,
     )
 
     fun scheduleExact(
         jobId: String,
         triggerAtMs: Long,
+        revision: String? = null,
     ): Boolean
 
     fun cancel(jobId: String)
@@ -50,8 +53,15 @@ class AndroidJobScheduleBackend(
         jobId: String,
         delayMs: Long,
         persisted: Boolean,
+        revision: String?,
+        scheduledAtMs: Long?,
     ) {
-        val extras = PersistableBundle().apply { putString(EXTRA_JOB_ID, jobId) }
+        val extras =
+            PersistableBundle().apply {
+                putString(EXTRA_JOB_ID, jobId)
+                if (revision != null) putString(EXTRA_REVISION, revision)
+                if (scheduledAtMs != null) putLong(EXTRA_SCHEDULED_AT_MS, scheduledAtMs)
+            }
         val info =
             JobInfo
                 .Builder(platformId(jobId), ComponentName(context, AgentJobService::class.java))
@@ -65,10 +75,11 @@ class AndroidJobScheduleBackend(
     override fun scheduleExact(
         jobId: String,
         triggerAtMs: Long,
+        revision: String?,
     ): Boolean {
         if (!canUseExact()) return false
         return runCatching {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, alarmIntent(jobId))
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, alarmIntent(jobId, revision, triggerAtMs))
             true
         }.getOrDefault(false)
     }
@@ -78,11 +89,17 @@ class AndroidJobScheduleBackend(
         alarms.cancel(alarmIntent(jobId))
     }
 
-    private fun alarmIntent(jobId: String): PendingIntent {
+    private fun alarmIntent(
+        jobId: String,
+        revision: String? = null,
+        scheduledAtMs: Long? = null,
+    ): PendingIntent {
         val intent =
             Intent(context, JobAlarmReceiver::class.java).apply {
                 action = ACTION_RUN_ALARM
                 putExtra(EXTRA_JOB_ID, jobId)
+                if (revision != null) putExtra(EXTRA_REVISION, revision)
+                if (scheduledAtMs != null) putExtra(EXTRA_SCHEDULED_AT_MS, scheduledAtMs)
             }
         return PendingIntent.getBroadcast(
             context,
@@ -97,6 +114,8 @@ class AndroidJobScheduleBackend(
     companion object {
         const val ACTION_RUN_ALARM = "dev.omalauncher.action.RUN_AGENT_JOB_ALARM"
         const val EXTRA_JOB_ID = "job_id"
+        const val EXTRA_REVISION = "revision"
+        const val EXTRA_SCHEDULED_AT_MS = "scheduled_at_ms"
     }
 }
 
@@ -135,9 +154,9 @@ class JobCoordinator(
             if (nextMs != null) {
                 store.planOccurrence(id, digest, nextMs)
                 val wantExact = entry.spec.exact && store.settings().exactMode && backend.canUseExact()
-                val scheduledExact = wantExact && backend.scheduleExact(id, nextMs)
+                val scheduledExact = wantExact && backend.scheduleExact(id, nextMs, digest)
                 if (!scheduledExact) {
-                    backend.scheduleStandard(id, (nextMs - now).coerceAtLeast(0L), persisted = true)
+                    backend.scheduleStandard(id, (nextMs - now).coerceAtLeast(0L), persisted = true, revision = digest, scheduledAtMs = nextMs)
                 }
             } else {
                 backend.cancel(id)
@@ -145,13 +164,23 @@ class JobCoordinator(
         }
     }
 
-    fun dispatchScheduled(jobId: String) {
+    fun dispatchScheduled(
+        jobId: String,
+        expectedRevision: String? = null,
+        expectedScheduledAtMs: Long? = null,
+    ) {
         val now = clock()
         val entry = store.find(jobId) ?: return
         if (entry.paused || !entry.approved) return
         val digest = JobToml.digest(entry.spec)
         val planned = store.plannedOccurrence(jobId)
-        if (planned != null && planned.revision == digest) {
+        if (planned != null &&
+            planned.revision == digest &&
+            planned.claimedAtMs == null &&
+            planned.scheduledAtMs <= now &&
+            (expectedRevision == null || planned.revision == expectedRevision) &&
+            (expectedScheduledAtMs == null || planned.scheduledAtMs == expectedScheduledAtMs)
+        ) {
             if (!store.claimOccurrence(jobId, digest, planned.scheduledAtMs)) return
             val late = now - planned.scheduledAtMs > LATE_THRESHOLD_MS
             runner.startJob(entry.spec, runLate = late, source = RunSource.SCHEDULED)
@@ -167,8 +196,15 @@ class JobCoordinator(
 class AgentJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val jobId = params.extras.getString(AndroidJobScheduleBackend.EXTRA_JOB_ID) ?: return false
+        val revision = params.extras.getString(AndroidJobScheduleBackend.EXTRA_REVISION)
+        val scheduledAtMs =
+            if (params.extras.containsKey(AndroidJobScheduleBackend.EXTRA_SCHEDULED_AT_MS)) {
+                params.extras.getLong(AndroidJobScheduleBackend.EXTRA_SCHEDULED_AT_MS)
+            } else {
+                null
+            }
         val app = application as? App ?: return false
-        app.runtime.jobCoordinator.dispatchScheduled(jobId)
+        app.runtime.jobCoordinator.dispatchScheduled(jobId, revision, scheduledAtMs)
         return false
     }
 
@@ -181,8 +217,15 @@ class JobAlarmReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val jobId = intent.getStringExtra(AndroidJobScheduleBackend.EXTRA_JOB_ID) ?: return
+        val revision = intent.getStringExtra(AndroidJobScheduleBackend.EXTRA_REVISION)
+        val scheduledAtMs =
+            if (intent.hasExtra(AndroidJobScheduleBackend.EXTRA_SCHEDULED_AT_MS)) {
+                intent.getLongExtra(AndroidJobScheduleBackend.EXTRA_SCHEDULED_AT_MS, -1L).takeIf { it >= 0L }
+            } else {
+                null
+            }
         val app = context.applicationContext as? App ?: return
-        app.runtime.jobCoordinator.dispatchScheduled(jobId)
+        app.runtime.jobCoordinator.dispatchScheduled(jobId, revision, scheduledAtMs)
     }
 }
 

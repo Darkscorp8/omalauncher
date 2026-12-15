@@ -157,8 +157,11 @@ class BackupRestore(
         Journal.write(journalFile, journal)
         val applied = ArrayList<String>()
         val failed = ArrayList<String>()
+        val presentIds = sections.mapTo(HashSet()) { it.id }
         for (section in sections) {
-            journal = journal.copy(current = section.id)
+            val carried = BackupSections.carriedBy(section).filter { it.id in presentIds }
+            val rollbackGroup = listOf(section) + carried
+            journal = journal.copy(current = rollbackGroup.joinToString(",") { it.id })
             Journal.write(journalFile, journal)
             try {
                 env.checkpoint("apply:${section.id}")
@@ -167,7 +170,10 @@ class BackupRestore(
                 applied += section.id
             } catch (e: Exception) {
                 failed += "${section.id}: ${e.message ?: e.javaClass.simpleName}"
-                journal = journal.withLauncher(section.id, putBack(section))
+                for (member in rollbackGroup) {
+                    journal = journal.withLauncher(member.id, putBack(member))
+                    applied.remove(member.id)
+                }
                 journal = journal.copy(current = null)
                 Journal.write(journalFile, journal)
                 break
@@ -219,17 +225,22 @@ class BackupRestore(
 
     fun recover(): Boolean {
         undoTmp.deleteRecursively()
-        var journal = journal()
-        if (journal == null) {
-            imports.deleteRecursively()
-            return false
-        }
+        var journal =
+            journal() ?: run {
+                imports.deleteRecursively()
+                return false
+            }
         var interrupted = false
         val current = journal.current
         if (current != null) {
-            val section = BackupSections.byId(current)
-            val state = if (section != null && undoInfo()?.import == journal.import) putBack(section) else State.FAILED
-            journal = journal.withLauncher(current, state).copy(current = null)
+            val hasUndo = undoInfo()?.import == journal.import
+            val ids = current.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            for (id in ids) {
+                val section = BackupSections.byId(id)
+                val state = if (section != null && hasUndo) putBack(section) else State.FAILED
+                journal = journal.withLauncher(id, state)
+            }
+            journal = journal.copy(current = null)
             Journal.write(journalFile, journal)
             interrupted = true
         }

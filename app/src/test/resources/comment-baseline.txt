@@ -143,7 +143,7 @@
 6 app/src/main/kotlin/dev/omalauncher/voice/Speaker.kt
 51 app/src/main/kotlin/dev/omalauncher/voice/Speech.kt
 3 app/src/main/kotlin/dev/omalauncher/voice/SupertonicModel.kt
-54 app/src/main/kotlin/dev/omalauncher/voice/VoiceSession.kt
+53 app/src/main/kotlin/dev/omalauncher/voice/VoiceSession.kt
 4 app/src/main/kotlin/dev/omalauncher/wayland/BufferDamage.kt
 11 app/src/main/kotlin/dev/omalauncher/wayland/Client.kt
 3 app/src/main/kotlin/dev/omalauncher/wayland/Clipboard.kt
@@ -241,7 +241,6 @@
 7 owl/src/main/kotlin/dev/omalauncher/widgets/market/Review.kt
 3 owl/src/main/kotlin/dev/omalauncher/widgets/market/Share.kt
 1 owl/src/main/kotlin/dev/omalauncher/widgets/market/Submit.kt
-1 owl/src/test/kotlin/dev/omalauncher/widgets/lang/AppSearchTest.kt
 10 owl/src/test/kotlin/dev/omalauncher/widgets/lang/LangTest.kt
 1 owl/src/test/kotlin/dev/omalauncher/widgets/lang/ShaderCostTest.kt
 1 owl/src/test/kotlin/dev/omalauncher/widgets/lang/Space3dTest.kt

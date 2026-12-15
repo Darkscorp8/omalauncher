@@ -141,4 +141,6 @@
     <string name="prompt_mode_no_agent">zainstaluj agenta w ustawieniach</string>
     <string name="prompt_mode_files_off">włącz wyszukiwanie plików w stylu</string>
     <string name="prompt_mode_empty_scenarios">brak zapisanych scenariuszy</string>
+    <string name="editor_extract_component">wyodrębnij komponent</string>
+    <string name="editor_local_copy">utwórz kopię lokalną</string>
 </resources>

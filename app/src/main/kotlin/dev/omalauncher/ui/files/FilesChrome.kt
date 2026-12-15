@@ -4,6 +4,7 @@ import android.text.format.Formatter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -31,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -128,6 +130,7 @@ internal fun FileRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDrag: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Row(
@@ -139,7 +142,15 @@ internal fun FileRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        val dragMod =
+            if (onDrag != null && !selected) {
+                Modifier.pointerInput(entry.path) {
+                    detectDragGestures { _, _ -> onDrag() }
+                }
+            } else {
+                Modifier
+            }
+        Box(Modifier.size(24.dp).then(dragMod), contentAlignment = Alignment.Center) {
             if (selected) {
                 Symbol(Glyph.Check, Palette.accent, fontSize = TextSize.Title)
             } else {

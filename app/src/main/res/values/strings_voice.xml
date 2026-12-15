@@ -165,4 +165,8 @@
     <string name="voice_detach">remove</string>
     <!-- %1$s is a speech model name, %2$s is a language name, like Japanese. -->
     <string name="voice_model_language">%1$s doesn\'t know %2$s: another recognizer listens instead.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (Russian)</string>
+    <string name="voice_gigaam_licence">Non-commercial use only.</string>
+    <string name="voice_gigaam_about">GigaAM v2 recognizes Russian speech on this phone: offline, without beeps. A %1$s download.</string>
+    <string name="voice_gigaam_delete">delete GigaAM · %1$s</string>
 </resources>

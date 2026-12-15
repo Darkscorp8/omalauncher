@@ -55,8 +55,9 @@ class SpeechModelsTest {
 
     @Test
     fun registryContainsParakeet() {
-        assertEquals(listOf("parakeet"), SpeechModels.ALL.map { it.id })
+        assertEquals(listOf("parakeet", "gigaam"), SpeechModels.ALL.map { it.id })
         assertEquals(ParakeetModel.model, SpeechModels.byId("parakeet"))
+        assertEquals(GigaAmModel.model, SpeechModels.byId("gigaam"))
         assertNull(SpeechModels.byId("missing"))
     }
 

@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
@@ -204,6 +206,7 @@ class WaylandDrag(
     private var activeSource: DataSource? = null
     private var acceptedMime: String? = null
     private var finished = false
+    private var acceptWaiter: CompletableDeferred<String?>? = null
 
     @Synchronized
     fun beginExternalDrag(
@@ -235,6 +238,7 @@ class WaylandDrag(
         activeSurface = surface
         acceptedMime = null
         finished = false
+        acceptWaiter = CompletableDeferred()
         device.send(device.event(0).int(offer.id))
         for (m in mimes) offer.send(offer.event(0).string(m))
         if (offer.version >= 3) {
@@ -269,6 +273,8 @@ class WaylandDrag(
         }
         activeSurface = null
         activeOffer = null
+        acceptWaiter?.complete(acceptedMime)
+        acceptWaiter = null
         return accepted
     }
 
@@ -280,6 +286,17 @@ class WaylandDrag(
         activeSurface = null
         activeOffer = null
         acceptedMime = null
+        acceptWaiter?.complete(null)
+        acceptWaiter = null
+    }
+
+    suspend fun awaitExternalAcceptance(timeoutMs: Long = 250L): String? {
+        val waiter =
+            synchronized(this) {
+                if (acceptedMime != null) return acceptedMime
+                acceptWaiter
+            } ?: return null
+        return withTimeoutOrNull(timeoutMs) { waiter.await() }
     }
 
     @Synchronized
@@ -336,11 +353,13 @@ class WaylandDrag(
     @Synchronized
     private fun onOfferAccepted(mime: String?) {
         acceptedMime = mime
+        if (mime != null) acceptWaiter?.complete(mime)
     }
 
     @Synchronized
     private fun onOfferFinished() {
         finished = true
+        acceptWaiter?.complete(null)
     }
 
     @Synchronized

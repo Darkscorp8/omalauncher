@@ -122,4 +122,8 @@
     <string name="voice_attach_failed">resim eklenemedi</string>
     <string name="voice_detach">kaldır</string>
     <string name="voice_model_language">%1$s, %2$s dilini bilmiyor: yerine başka bir tanıyıcı dinler.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (Rusça)</string>
+    <string name="voice_gigaam_licence">Yalnızca ticari olmayan kullanım için.</string>
+    <string name="voice_gigaam_about">GigaAM v2 bu telefonda Rusça konuşmayı çevrimdışı ve bip sesi olmadan tanır. İndirme boyutu: %1$s.</string>
+    <string name="voice_gigaam_delete">GigaAM’i sil · %1$s</string>
 </resources>

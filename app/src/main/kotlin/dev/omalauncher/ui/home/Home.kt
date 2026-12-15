@@ -67,6 +67,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -162,6 +164,8 @@ internal fun HomeScreen(
         }
     }
     var showPage by remember { mutableStateOf<Int?>(null) }
+    var renaming by remember { mutableStateOf<WidgetSpec?>(null) }
+    val scope = rememberCoroutineScope()
     val currentSlots by rememberUpdatedState(slots)
     LaunchedEffect(showPage) {
         val page = showPage ?: return@LaunchedEffect
@@ -445,6 +449,12 @@ internal fun HomeScreen(
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
+                        if (spec != null) {
+                            EditAction(stringResource(R.string.files_rename)) {
+                                state.editing = null
+                                renaming = spec
+                            }
+                        }
                         if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
                             EditAction(stringResource(R.string.home_share)) {
@@ -615,6 +625,18 @@ internal fun HomeScreen(
                     terminals.extraKeysHeight = it.size.height.toFloat()
                 },
         )
+    }
+
+    renaming?.let { spec ->
+        dev.omalauncher.ui.TextDialog(
+            stringResource(R.string.files_rename),
+            spec.file.name,
+            stringResource(R.string.files_rename),
+            onDismiss = { renaming = null },
+        ) { newName ->
+            renaming = null
+            scope.launch { engine.renameWidget(spec, newName) }
+        }
     }
 
     }

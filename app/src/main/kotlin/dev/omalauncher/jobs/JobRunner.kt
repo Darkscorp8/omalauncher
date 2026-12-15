@@ -46,6 +46,8 @@ data class JobRunnerStrings(
 private data class QueuedRun(
     val runId: String,
     val spec: JobSpec,
+    val revision: String,
+    val approvedRevision: String?,
     val projectId: String?,
     val workdir: String?,
     val source: RunSource,
@@ -87,6 +89,7 @@ class JobRunner(
     private val trafficPolicy: TrafficPolicyEngine? = null,
     private val guestPriority: GuestPriorityController? = null,
     private val thermalSaving: () -> Boolean = { false },
+    private val onProjectSession: ((AgentProject, String, String) -> Unit)? = null,
 ) {
     private val seq = AtomicInteger(0)
     private val timers: ScheduledExecutorService =
@@ -226,6 +229,8 @@ class JobRunner(
             QueuedRun(
                 runId = runId,
                 spec = spec.copy(workdir = effectiveWorkdir, projectId = effectiveProjectId),
+                revision = revision,
+                approvedRevision = approved?.digest,
                 projectId = effectiveProjectId,
                 workdir = effectiveWorkdir,
                 source = source,
@@ -348,6 +353,10 @@ class JobRunner(
         runId: String,
     ): ApplyStagingResult {
         val rec = store.readRun(jobId, runId) ?: return ApplyStagingResult.Failed("run not found")
+        if (!rec.status.isTerminal) return ApplyStagingResult.Failed("run is still active")
+        if (rec.stagingStatus != RunStagingStatus.STAGED && rec.stagingStatus != RunStagingStatus.CONFLICT) {
+            return ApplyStagingResult.Failed("no staged changes")
+        }
         val workdir = rec.workdir ?: return ApplyStagingResult.Failed("no workspace directory")
         val hostDir = resolveGuestFile?.invoke(workdir) ?: File(workdir)
         val result = ChangeStaging.apply(store.runDir(jobId, runId), hostDir)
@@ -383,6 +392,7 @@ class JobRunner(
         runId: String,
     ): Boolean {
         val rec = store.readRun(jobId, runId) ?: return false
+        if (!rec.status.isTerminal) return false
         ChangeStaging.discard(store.runDir(jobId, runId))
         val now = clock()
         store.saveRun(
@@ -546,19 +556,20 @@ class JobRunner(
                     val idx =
                         queuedRuns.indexOfFirst { item ->
                             val approved = if (item.bypassApproval) null else store.approvalFor(item.spec.id)
-                            val mode = approved?.mode ?: item.spec.mode
-                            canDispatchLocked(item, mode)
+                            val approvalChanged = !item.bypassApproval && (approved == null || approved.digest != item.approvedRevision)
+                            val mode = if (approvalChanged) item.spec.mode else (approved?.mode ?: item.spec.mode)
+                            approvalChanged || canDispatchLocked(item, mode)
                         }
                     if (idx < 0) null else queuedRuns.removeAt(idx)
                 } ?: break
 
             val approved = if (next.bypassApproval) null else store.approvalFor(next.spec.id)
-            if (!next.bypassApproval && approved == null) {
+            if (!next.bypassApproval && (approved == null || approved.digest != next.approvedRevision)) {
                 recordSkipped(
                     spec = next.spec,
                     agentBin = next.spec.agent,
                     mode = next.spec.mode,
-                    revision = JobToml.digest(next.spec),
+                    revision = next.revision,
                     runId = next.runId,
                     reason = "approval missing or changed",
                     runLate = next.runLate,
@@ -569,7 +580,7 @@ class JobRunner(
             }
             val agent = resolveAgent(approved?.agent ?: next.spec.agent, next.projectId)
             val mode = approved?.mode ?: next.spec.mode
-            val revision = JobToml.digest(next.spec)
+            val revision = next.revision
             if (agent == null) {
                 recordSkipped(next.spec, next.spec.agent, mode, revision, next.runId, "unknown agent: ${next.spec.agent}", next.runLate, next.projectId, next.source)
                 continue
@@ -674,7 +685,8 @@ class JobRunner(
                     execWorkdir = if (guestCopy != null) guestStageGuestPath else staged.getOrThrow().absolutePath
                     RunStagingStatus.STAGED
                 } else {
-                    RunStagingStatus.DIRECT_WRITE
+                    val reason = staged.exceptionOrNull()?.message ?: "staging failed"
+                    return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, reason, item.runLate, item.projectId, item.source)
                 }
             } else if (effectiveMode != JobMode.READ_ONLY && item.workdir != null) {
                 RunStagingStatus.DIRECT_WRITE
@@ -801,7 +813,10 @@ class JobRunner(
                 activeRecords[runId] = updated
                 store.saveRun(updated)
                 val pid = rec.projectId
-                if (pid != null) projectStore?.setSession(pid, agent.bin, event.id)
+                if (pid != null) {
+                    projectStore?.setSession(pid, agent.bin, event.id)
+                    projectStore?.find(pid)?.let { proj -> onProjectSession?.invoke(proj, agent.bin, event.id) }
+                }
             }
             is ExecutorEvent.Log -> appendLog(runId, rec.jobId, event.line)
             is ExecutorEvent.OutputText -> appendLog(runId, rec.jobId, event.text)
@@ -877,9 +892,13 @@ class JobRunner(
                 val slot = activeSlots.remove(runId)
                 onForegroundOwner(runId, false)
 
-                slot?.guestStageDir?.let { guestWork ->
-                    ChangeStaging.captureGuestWorkCopy(store.runDir(rec.jobId, runId), guestWork)
-                }
+                val captureOk =
+                    slot?.guestStageDir?.let { guestWork ->
+                        runCatching {
+                            ChangeStaging.captureGuestWorkCopy(store.runDir(rec.jobId, runId), guestWork)
+                            true
+                        }.getOrDefault(false)
+                    } ?: true
                 slot?.guestAttachDir?.let { LauncherData.deleteTree(it) }
 
                 val now = clock()
@@ -904,6 +923,7 @@ class JobRunner(
                         exitCode = event.exitCode,
                         summary = event.summary ?: event.error,
                         error = event.error,
+                        stagingStatus = if (captureOk) currentRec.stagingStatus else RunStagingStatus.NONE,
                         timeline = currentRec.timeline + RunTimelineEvent(finalStatus.wire, event.error ?: finalStatus.wire, now),
                         metrics = finalMetrics,
                     )

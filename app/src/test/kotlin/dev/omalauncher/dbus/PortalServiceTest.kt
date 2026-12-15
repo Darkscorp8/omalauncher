@@ -3,7 +3,7 @@ package dev.omalauncher.dbus
 import dev.omalauncher.system.NotifyAction
 import dev.omalauncher.system.NotifyBackend
 import dev.omalauncher.system.NotifyHub
-import dev.omalauncher.system.PostedNotification
+import dev.omalauncher.system.NotifyRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,17 +19,28 @@ class PortalServiceTest {
     val tmp = TemporaryFolder()
 
     private class FakeBackend : NotifyBackend {
-        val posted = LinkedHashMap<String, PostedNotification>()
+        val posted = LinkedHashMap<String, NotifyRequest>()
+        private val idToKey = HashMap<Int, String>()
+
+        override fun areNotificationsEnabled(): Boolean = true
+
+        override fun ensureChannel(
+            id: String,
+            name: String,
+            importance: Int,
+        ): Boolean = true
 
         override fun post(
-            key: String,
-            notification: PostedNotification,
+            id: Int,
+            request: NotifyRequest,
         ) {
-            posted[key] = notification
+            val k = request.key ?: id.toString()
+            idToKey[id] = k
+            posted[k] = request
         }
 
-        override fun cancel(key: String) {
-            posted.remove(key)
+        override fun cancel(id: Int) {
+            idToKey.remove(id)?.let { posted.remove(it) }
         }
     }
 

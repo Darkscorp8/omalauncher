@@ -124,4 +124,8 @@
     <string name="voice_attach_failed">не вдалося прикріпити зображення</string>
     <string name="voice_detach">прибрати</string>
     <string name="voice_model_language">%1$s не знає мову %2$s: замість нього слухає інше розпізнавання.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (російська)</string>
+    <string name="voice_gigaam_licence">Лише для некомерційного використання.</string>
+    <string name="voice_gigaam_about">GigaAM v2 розпізнає російське мовлення на телефоні: без інтернету та звукових сигналів. Завантаження — %1$s.</string>
+    <string name="voice_gigaam_delete">видалити GigaAM · %1$s</string>
 </resources>

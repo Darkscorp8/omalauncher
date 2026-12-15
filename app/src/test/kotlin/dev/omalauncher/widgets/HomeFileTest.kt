@@ -32,7 +32,7 @@ class HomeFileTest {
         assertEquals(layout.copy(pages = layout.pages.map { p -> if (p is TilePage) TilePage(p.tiles.map(::unsized)) else p }), decoded.layout)
     }
 
-    private fun unsized(t: Tile) =
+    private fun unsized(t: Tile): Tile =
         when (t) {
             is WidgetTile -> t
             is AppTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))

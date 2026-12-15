@@ -112,4 +112,6 @@
     <string name="prompt_mode_no_agent">cài đặt tác nhân trong cài đặt</string>
     <string name="prompt_mode_files_off">bật tìm kiếm tệp trong kiểu dáng</string>
     <string name="prompt_mode_empty_scenarios">chưa có kịch bản đã lưu</string>
+    <string name="editor_extract_component">tách thành phần</string>
+    <string name="editor_local_copy">tạo bản sao cục bộ</string>
 </resources>

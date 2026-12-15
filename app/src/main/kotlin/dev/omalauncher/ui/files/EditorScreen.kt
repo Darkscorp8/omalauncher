@@ -179,6 +179,7 @@ private fun EditorBody(
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    var componentAction by remember { mutableStateOf<Boolean?>(null) }
     val prefs = remember { EditorPrefs(context) }
     val name = path.substringAfterLast('/')
 
@@ -325,22 +326,34 @@ private fun EditorBody(
                     Box {
                         PanelIcon(Icons.More, stringResource(R.string.files_more)) { menuOpen = true }
                         if (menuOpen) {
-                            MenuPopup(
-                                listOf(
-                                    stringResource(if (wrap) R.string.editor_no_wrap else R.string.editor_wrap) to {
-                                        wrap = !wrap
-                                        prefs.wrap = wrap
-                                    },
-                                    stringResource(R.string.editor_show_in_files) to { runtime.openFiles(fs.parent(path)) },
-                                    stringResource(R.string.editor_open_in_micro) to {
-                                        scope.launch {
-                                            if (!dirty || save()) {
-                                                runtime.terminal("micro ${shellQuote(path)}", name)
-                                                onExit()
+                            val isWidgetOwl = name.endsWith(".owl") && fs.host(path).parentFile?.name == "widgets"
+                            val menuItems =
+                                buildList<Pair<String, () -> Unit>> {
+                                    add(
+                                        stringResource(if (wrap) R.string.editor_no_wrap else R.string.editor_wrap) to {
+                                            wrap = !wrap
+                                            prefs.wrap = wrap
+                                        },
+                                    )
+                                    add(stringResource(R.string.editor_show_in_files) to { runtime.openFiles(fs.parent(path)) })
+                                    if (isWidgetOwl) {
+                                        add(stringResource(R.string.editor_extract_component) to { componentAction = true })
+                                        add(stringResource(R.string.editor_local_copy) to { componentAction = false })
+                                    }
+                                    add(
+                                        stringResource(R.string.editor_open_in_micro) to {
+                                            scope.launch {
+                                                if (!dirty || save()) {
+                                                    runtime.terminal("micro ${shellQuote(path)}", name)
+                                                    onExit()
+                                                }
                                             }
-                                        }
-                                    },
-                                ),
+                                            Unit
+                                        },
+                                    )
+                                }
+                            MenuPopup(
+                                menuItems,
                                 onDismiss = { menuOpen = false },
                             )
                         }
@@ -443,6 +456,33 @@ private fun EditorBody(
                         grant?.release()
                     },
                 )
+            }
+            componentAction?.let { isExtract ->
+                val titleRes = if (isExtract) R.string.editor_extract_component else R.string.editor_local_copy
+                TextDialog(
+                    stringResource(titleRes),
+                    "",
+                    stringResource(titleRes),
+                    onDismiss = { componentAction = null },
+                ) { input ->
+                    componentAction = null
+                    val trimmed = input.trim()
+                    if (trimmed.isEmpty()) return@TextDialog
+                    scope.launch {
+                        if (dirty && !save()) return@launch
+                        val errors =
+                            if (isExtract) {
+                                val comp = trimmed.substringBefore(':').trim()
+                                val mod = trimmed.substringAfter(':', comp.lowercase()).trim().ifEmpty { comp.lowercase() }
+                                runtime.widgets.extractComponent(name, comp, mod)
+                            } else {
+                                runtime.widgets.makeLocalCopy(name, trimmed)
+                            }
+                        if (errors.isNotEmpty()) {
+                            Toast.makeText(context, errors.joinToString("\n"), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
             }
         }
         if (extraKeysWanted()) {

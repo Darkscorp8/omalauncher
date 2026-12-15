@@ -127,6 +127,7 @@ class NotificationsHandler(
             }
 
         val now = clockMs()
+        val muted = isMuted(appName, desktopEntry)
         val (id, rateLimited, coalesced) =
             synchronized(lock) {
                 val owned = activeBySender.getOrPut(sender) { LinkedHashSet() }
@@ -136,7 +137,10 @@ class NotificationsHandler(
                 val senderQueue = senderTimestamps.getOrPut(sender) { ArrayDeque() }
                 pruneWindow(senderQueue, now, SENDER_WINDOW_MS)
 
-                if (existingId == null && globalTimestamps.size >= GLOBAL_MAX_PER_WINDOW) {
+                if (muted) {
+                    val chosen = existingId ?: allocateIdLocked(sender, owned)
+                    Triple(chosen, false, false)
+                } else if (existingId == null && globalTimestamps.size >= GLOBAL_MAX_PER_WINDOW) {
                     val fallback = latestBySender[sender] ?: allocateIdLocked(sender, owned)
                     Triple(fallback, true, false)
                 } else if (existingId == null && senderQueue.size >= SENDER_MAX_PER_WINDOW) {

@@ -65,22 +65,18 @@ class InputModeTest {
     }
 
     @Test fun explicitOnlyEnforcedAtDispatchBoundary() {
-        // Missing drawer in explicit-only mode never sends plain text to an agent.
         assertEquals(
             SubmitOutcome.BLOCKED_EXPLICIT_ONLY,
             PromptDispatch.decideSubmit("fix my wifi", mode = null, explicitOnly = true, drawerHandled = false),
         )
-        // Auto mode still sends to agent when drawer did not handle it.
         assertEquals(
             SubmitOutcome.SEND_TO_AGENT,
             PromptDispatch.decideSubmit("fix my wifi", mode = null, explicitOnly = false, drawerHandled = false),
         )
-        // Explicit @ mode handles the request even when explicitOnly is true.
         assertEquals(
             SubmitOutcome.HANDLED_BY_MODE,
             PromptDispatch.decideSubmit("fix my wifi", mode = InputModeKind.AGENT, explicitOnly = true, drawerHandled = false),
         )
-        // Blank input never sends.
         assertEquals(
             SubmitOutcome.NOTHING,
             PromptDispatch.decideSubmit("   ", mode = null, explicitOnly = false, drawerHandled = false),

@@ -90,7 +90,7 @@ fun AgentJobsSection(runtime: Runtime) {
                     entry = entry,
                     onApprove = {
                         val agentBin = runtime.jobRunner.resolveAgent(entry.spec.agent)?.bin ?: entry.spec.agent
-                        runtime.jobStore.approve(entry.spec.id, agentBin, entry.spec.mode)
+                        runtime.jobStore.approve(entry.spec.id, agentBin, entry.spec.mode, expectedDigest = dev.omalauncher.jobs.JobToml.digest(entry.spec))
                         runtime.jobCoordinator.reconcile()
                     },
                     onRunNow = { runtime.jobRunner.startJob(entry.spec) },

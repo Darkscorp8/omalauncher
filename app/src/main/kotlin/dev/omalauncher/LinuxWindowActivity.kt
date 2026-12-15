@@ -514,15 +514,38 @@ private fun AppWindow(
                     when {
                         textItems.isNotEmpty() -> {
                             val text = textItems.joinToString("\n") { it.text }
-                            val sentOverDnd =
-                                synchronized(runtime.server) {
-                                    runtime.server.drag.beginExternalDrag(window.surface, listOf("text/plain;charset=utf-8", "text/plain"), 0f, 0f) { _, out ->
-                                        out.write(text.toByteArray())
-                                    } && runtime.server.drag.dropExternalDrag()
+                            scope.launch {
+                                try {
+                                    val started =
+                                        synchronized(runtime.server) {
+                                            runtime.server.drag.beginExternalDrag(
+                                                window.surface,
+                                                listOf("text/plain;charset=utf-8", "text/plain"),
+                                                0f,
+                                                0f,
+                                            ) { _, out ->
+                                                out.write(text.toByteArray())
+                                            }
+                                        }
+                                    if (started) {
+                                        runtime.server.drag.awaitExternalAcceptance()
+                                    }
+                                    val sentOverDnd =
+                                        started &&
+                                            synchronized(runtime.server) {
+                                                runtime.server.drag.dropExternalDrag()
+                                            }
+                                    if (!sentOverDnd) {
+                                        runtime.server.insertText(text.trimEnd('\r', '\n'))
+                                    }
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    synchronized(runtime.server) {
+                                        runtime.server.drag.cancelExternalDrag()
+                                    }
+                                    throw e
+                                } finally {
+                                    grant?.release()
                                 }
-                            grant?.release()
-                            if (!sentOverDnd) {
-                                runtime.server.insertText(text.trimEnd('\r', '\n'))
                             }
                         }
                         uriItems.isNotEmpty() -> {

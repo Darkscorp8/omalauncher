@@ -73,7 +73,7 @@ class OwlProfilerTest {
             }
         val src =
             """
-            widget {
+            widget "demo.owl" {
               meta { owl: 31 }
               import heavy, RowCard as Card from "helpers"
               state items = [1, 2, 3]
@@ -85,8 +85,8 @@ class OwlProfilerTest {
               }
             }
             """.trimIndent()
-        val program = Compiler.compile(src, resolver)
-        val inst = WidgetInstance(program, NoServices(), {}, name = "demo.owl")
+        val program = Compiler.compile(src, modules = resolver)
+        val inst = WidgetInstance(program, NoServices(), {})
 
         var fakeNanos = 0L
         OwlProfiler.clockNanos = {
@@ -103,8 +103,8 @@ class OwlProfilerTest {
         val constText = col.children[1] as WNode.Element
         val constEv = constText.props.getValue("text")
 
-        val cardEnv = inst.root.childLazy(arrayOf { dev.omalauncher.widgets.lang.Num(5.0) })
-        val useEnv = dev.omalauncher.widgets.lang.Env(inst, inst.root, arrayOf { dev.omalauncher.widgets.lang.Num(5.0) }, useNode.callSite)
+        val cardEnv = inst.root.childLazy(arrayOf({ dev.omalauncher.widgets.lang.Num(5.0) }))
+        val useEnv = dev.omalauncher.widgets.lang.Env(inst, inst.root, arrayOf({ dev.omalauncher.widgets.lang.Num(5.0) }), useNode.callSite)
         repeat(3) {
             inst.eval(cardTextEv, useEnv, "text")
         }
@@ -144,7 +144,7 @@ class OwlProfilerTest {
     @Test
     fun disabledPathOverheadIsBounded() {
         val program = Compiler.compile("widget {\n meta { owl: 31 }\n state x = 1\n Text { text: \"\${x + 1}\" }\n}")
-        val inst = WidgetInstance(program, NoServices(), {}, name = "bench.owl")
+        val inst = WidgetInstance(program, NoServices(), {})
         val el = program.root.single() as WNode.Element
         val ev = el.props.getValue("text")
 

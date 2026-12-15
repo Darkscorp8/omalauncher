@@ -282,6 +282,9 @@ class AgentProjectsAndQueueTest {
         val rec = runner.startJob(spec, attachments = listOf(attach), stageChanges = true)!!
         assertEquals(RunStagingStatus.STAGED, rec.stagingStatus)
         assertEquals(1, rec.attachments.size)
+        val prematureApply = runner.applyStagedRun("j-stage", rec.runId)
+        assertTrue(prematureApply is ApplyStagingResult.Failed)
+        assertTrue(targetFile.isFile)
 
         val stagedPath = exec.started[0].spec.workdir!!
         val stagedWorkHost = resolver(stagedPath)!!
@@ -329,5 +332,52 @@ class AgentProjectsAndQueueTest {
         assertEquals(1, list.size)
         assertEquals(ScenarioKind.AGENT, list[0].kind)
         assertNotNull(scenarios.approvedJobFor(list[0].id, store))
+    }
+
+    @Test
+    fun queuedPromptDoesNotInheritLaterApprovalAndStagingFailureDoesNotDirectWrite() {
+        val guestRoot = tmp.newFolder("guest-q2")
+        val projDir = File(guestRoot, "root/proj").apply { mkdirs() }
+        val resolver = guestResolver(guestRoot)
+        val projects = ProjectStore(File(tmp.root, "projects-q2.json"), resolver) { now }
+        val proj = projects.create("Proj", "/root/proj", "claude").getOrThrow()
+
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val exec = ControllableExecutor()
+        val runner =
+            JobRunner(
+                store = store,
+                taskCenter = center,
+                linkExecutor = exec,
+                terminalExecutor = exec,
+                strings = newStrings(),
+                agents = AGENTS,
+                clock = { now },
+                projectStore = projects,
+                resolveGuestFile = resolver,
+            )
+
+        val spec1 = JobSpec(id = "j1", title = "Job 1", agent = "claude", prompt = "prompt 1", projectId = proj.id, mode = JobMode.ASK)
+        val spec2 = JobSpec(id = "j2", title = "Job 2", agent = "claude", prompt = "prompt 2", projectId = proj.id, mode = JobMode.ASK)
+        store.saveFromUi(spec1, "claude", JobMode.ASK)
+        store.saveFromUi(spec2, "claude", JobMode.ASK)
+
+        val r1 = runner.startJob(spec1, source = RunSource.SCHEDULED)!!
+        assertEquals(RunStatus.RUNNING, r1.status)
+        val r2 = runner.startJob(spec2, source = RunSource.MANUAL)!!
+        assertEquals(RunStatus.QUEUED, r2.status)
+
+        store.saveFromUi(spec2.copy(prompt = "Revised", mode = JobMode.FULL), "claude", JobMode.FULL)
+        exec.started[0].onEvent(ExecutorEvent.Finished(0, "done1"))
+        assertEquals("Old prompt must not run under the new approval", 1, exec.started.size)
+        assertEquals(RunStatus.SKIPPED, store.readRun("j2", r2.runId)?.status)
+
+        for (i in 0..2001) File(projDir, "f$i.txt").writeText("x")
+        val bigSpec = JobSpec(id = "j-big", title = "Big", agent = "claude", prompt = "edit", projectId = proj.id, mode = JobMode.ASK)
+        store.saveFromUi(bigSpec, "claude", JobMode.ASK)
+        val bigRec = runner.startJob(bigSpec, stageChanges = true)!!
+        assertEquals(RunStatus.SKIPPED, bigRec.status)
+        assertEquals(1, exec.started.size)
     }
 }

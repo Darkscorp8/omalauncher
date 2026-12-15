@@ -20,7 +20,7 @@ class AdmissionTest {
         slots: Int = 3,
         reserved: Int = 1,
         maxDeferred: Int = 8,
-    ) = Admission("test", slots, reserved, maxDeferred, aging) { now }
+    ) = Admission("test", slots, reserved, maxDeferred, aging, clock = { now })
 
     private suspend fun until(check: () -> Boolean) {
         repeat(10_000) {
@@ -208,7 +208,7 @@ class AdmissionTest {
     @Test fun holdingOneAdmissionWhileWaitingForAnotherIsRejected() =
         runBlocking {
             val outer = admission(slots = 2, reserved = 0)
-            val inner = Admission("inner", 1, 0, 0, aging) { now }
+            val inner = Admission("inner", 1, 0, 0, aging, clock = { now })
             val failure =
                 runCatching {
                     outer.run(WorkPriority.INTERACTIVE) { inner.run(WorkPriority.INTERACTIVE) {} }

@@ -321,7 +321,7 @@ private fun RunHistoryCard(
                 stringResource(R.string.activity_direct_write),
                 style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
             )
-        } else if (rec.stagingStatus == RunStagingStatus.STAGED || rec.stagingStatus == RunStagingStatus.CONFLICT) {
+        } else if (rec.status.isTerminal && (rec.stagingStatus == RunStagingStatus.STAGED || rec.stagingStatus == RunStagingStatus.CONFLICT)) {
             val workdir = rec.workdir
             val hostDir = workdir?.let { runtime.proot.guestFile(it) ?: java.io.File(it) }
             val diff =

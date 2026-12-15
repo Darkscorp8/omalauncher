@@ -163,4 +163,8 @@
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">삭제</string>
     <string name="voice_model_language">%1$s은(는) %2$s을(를) 지원하지 않아 다른 인식기가 대신 듣습니다.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (러시아어)</string>
+    <string name="voice_gigaam_licence">비상업적 용도로만 사용하세요.</string>
+    <string name="voice_gigaam_about">GigaAM v2는 이 휴대전화에서 러시아어 음성을 오프라인으로 신호음 없이 인식합니다. 다운로드 크기는 %1$s입니다.</string>
+    <string name="voice_gigaam_delete">GigaAM 삭제 · %1$s</string>
 </resources>

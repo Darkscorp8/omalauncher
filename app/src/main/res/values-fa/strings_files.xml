@@ -138,4 +138,6 @@
     <string name="prompt_mode_no_agent">یک عامل در تنظیمات نصب کنید</string>
     <string name="prompt_mode_files_off">جستجوی فایل‌ها را در سبک روشن کنید</string>
     <string name="prompt_mode_empty_scenarios">هیچ سناریویی ذخیره نشده است</string>
+    <string name="editor_extract_component">استخراج مؤلفه</string>
+    <string name="editor_local_copy">ساخت کپی محلی</string>
 </resources>

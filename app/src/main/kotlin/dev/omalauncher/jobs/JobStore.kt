@@ -322,8 +322,10 @@ class JobStore(
         id: String,
         resolvedAgent: String,
         resolvedMode: JobMode,
+        expectedDigest: String? = null,
     ): Boolean {
         val spec = synchronized(lock) { specs[id] } ?: return false
+        if (expectedDigest != null && JobToml.digest(spec) != expectedDigest) return false
         val updated = if (spec.paused) spec.copy(paused = false) else spec
         if (updated != spec) {
             AtomicFiles.write(File(jobsDir, "$id.toml"), JobToml.encode(updated).toByteArray())
@@ -408,9 +410,9 @@ class JobStore(
     ): Boolean {
         synchronized(lock) {
             val current = occurrences[jobId]
-            if (current != null &&
-                current.revision == revision &&
-                current.scheduledAtMs == scheduledAtMs &&
+            if (current == null ||
+                current.revision != revision ||
+                current.scheduledAtMs != scheduledAtMs ||
                 current.claimedAtMs != null
             ) {
                 return false

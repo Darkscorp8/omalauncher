@@ -12,7 +12,7 @@ import dev.omalauncher.jobs.JobSettings
 import dev.omalauncher.jobs.JobSpec
 import dev.omalauncher.jobs.JobStore
 import dev.omalauncher.jobs.RunSource
-import dev.omalauncher.jobs.TaskCenter
+import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.WorkPriority
 import dev.omalauncher.ui.FocusSnapshot
 import dev.omalauncher.ui.SurfaceKind
@@ -92,7 +92,6 @@ class GuestPriorityTest {
         controller.setVisibleLinuxWindows(2)
         assertTrue(controller.isInteractiveActive())
 
-        // Losing focus to HOME while a visible Linux window remains stays interactive.
         controller.onFocusChanged(focus(SurfaceKind.HOME))
         assertTrue(controller.isInteractiveActive())
 
@@ -113,7 +112,6 @@ class GuestPriorityTest {
         assertFalse(controller.registerProcess("bad-pid", -1, BackgroundWorkloadKind.AGENT_JOB))
         assertTrue(controller.registerProcess("reused", 44, BackgroundWorkloadKind.AGENT_JOB))
 
-        // Simulate PID 44 exit and reuse by another process with different starttime.
         backend.procs[44]!!.startTicks = 999L
         controller.onFocusChanged(focus(SurfaceKind.TERMINAL_WINDOW))
         assertEquals(0, backend.procs[44]!!.nice)
@@ -154,12 +152,10 @@ class GuestPriorityTest {
         assertEquals(OsPrioritySupport.VERIFIED, controller.snapshot().osPrioritySupport)
         assertEquals(1, controller.snapshot().adjustedProcessCount)
 
-        // Focus transfer to HOME restores prior nice immediately.
         controller.onFocusChanged(focus(SurfaceKind.HOME))
         assertEquals(0, backend.procs[20]!!.nice)
         assertEquals(0, controller.snapshot().adjustedProcessCount)
 
-        // Thermal pressure also throttles and lowers nice; Linux stop restores it.
         now += 1000L
         controller.onThermalChanged(true)
         assertEquals(GuestPriorityController.BACKGROUND_NICE, backend.procs[20]!!.nice)
@@ -202,14 +198,12 @@ class GuestPriorityTest {
                     guestPriority = controller,
                 )
 
-            // Verify effectiveShellDeferrableCap is 1 during interactive contention and 2 after.
             assertEquals(1, controller.effectiveShellDeferrableCap(slots = 3, reserved = 1))
             controller.onFocusChanged(focus(SurfaceKind.HOME))
             assertEquals(2, controller.effectiveShellDeferrableCap(slots = 3, reserved = 1))
             val stats = pool.stats()
             assertEquals(3, stats.slots)
             assertEquals(1, stats.reserved)
-            // Keep unused latches referenced cleanly.
             firstStarted.countDown()
             releaseFirst.countDown()
             secondStarted.countDown()
@@ -222,7 +216,7 @@ class GuestPriorityTest {
         val runsDir = temp.newFolder("runs")
         val stateFile = File(temp.root, "jobs-state.json")
         val store = JobStore(dir, runsDir, stateFile)
-        store.saveSettings(JobSettings(maxConcurrentRuns = 2))
+        store.updateSettings { it.copy(maxConcurrentRuns = 2) }
 
         val controller = GuestPriorityController(GuestPrioritySettings(settingsFile()), FakeBackend(), { 1000L })
         controller.onFocusChanged(focus(SurfaceKind.TERMINAL_WINDOW))
@@ -272,17 +266,15 @@ class GuestPriorityTest {
                 guestPriority = controller,
             )
 
-        val j1 = JobSpec(id = "j1", name = "One", agent = "claude", prompt = "one", mode = JobMode.FULL)
-        val j2 = JobSpec(id = "j2", name = "Two", agent = "claude", prompt = "two", mode = JobMode.FULL)
+        val j1 = JobSpec(id = "j1", title = "One", agent = "claude", prompt = "one", mode = JobMode.FULL)
+        val j2 = JobSpec(id = "j2", title = "Two", agent = "claude", prompt = "two", mode = JobMode.FULL)
         runner.startJob(j1, bypassApproval = true, source = RunSource.SCHEDULED)
         runner.startJob(j2, bypassApproval = true, source = RunSource.MANUAL)
 
         assertTrue(started.await(2, TimeUnit.SECONDS))
-        // Second job stays queued while interactive contention caps concurrency to 1.
         assertFalse(secondStarted.await(150, TimeUnit.MILLISECONDS))
         assertEquals(listOf("j2").size, runner.queuedRunIds().size)
 
-        // Clearing interactive focus lets the second job start immediately.
         controller.onFocusChanged(focus(SurfaceKind.HOME))
         assertTrue(secondStarted.await(2, TimeUnit.SECONDS))
         releaseFirst.countDown()

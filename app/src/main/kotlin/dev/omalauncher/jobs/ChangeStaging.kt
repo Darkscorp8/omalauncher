@@ -44,6 +44,7 @@ sealed interface ApplyStagingResult {
 
 object ChangeStaging {
     private const val BASE_FILE = "base.json"
+    private const val CAPTURE_MARKER = "captured"
     private const val STAGING_DIR = "staging"
     private const val WORK_DIR = "work"
     private const val BASE_VERSION = 1
@@ -73,7 +74,7 @@ object ChangeStaging {
             srcDir: File,
             relPrefix: String,
         ) {
-            val children = srcDir.listFiles() ?: return
+            val children = srcDir.listFiles() ?: error("unreadable workspace directory: ${srcDir.absolutePath}")
             for (child in children) {
                 if (child.name == ".git") continue
                 if (Files.isSymbolicLink(child.toPath())) continue
@@ -106,10 +107,18 @@ object ChangeStaging {
                     .put("baseRevision", baseRev)
                     .put("files", hashesJson)
             Versioned.writeFile(File(stagingRoot, BASE_FILE), BASE_VERSION, root)
+            if (workCopyOverride == null) {
+                File(stagingRoot, CAPTURE_MARKER).writeText("ok")
+            }
             workCopy
         }.onFailure {
             LauncherData.deleteTree(stagingRoot)
         }
+    }
+
+    fun isCaptured(runDir: File): Boolean {
+        val stagingRoot = File(runDir, STAGING_DIR)
+        return File(stagingRoot, CAPTURE_MARKER).isFile && File(stagingRoot, WORK_DIR).isDirectory
     }
 
     fun computeDiff(
@@ -118,10 +127,11 @@ object ChangeStaging {
     ): StagingDiff? {
         val stagingRoot = File(runDir, STAGING_DIR)
         val workCopy = File(stagingRoot, WORK_DIR)
+        if (!File(stagingRoot, CAPTURE_MARKER).isFile || !workCopy.isDirectory) return null
         val baseJson = Versioned.readFile(File(stagingRoot, BASE_FILE), BASE_VERSION) ?: return null
         val baseRev = baseJson.optString("baseRevision")
         val baseFiles = readBaseFiles(baseJson)
-        val stagedFiles = scanFiles(workCopy)
+        val stagedFiles = runCatching { scanFiles(workCopy) }.getOrNull() ?: return null
 
         val changes = ArrayList<StagedFileChange>()
         val conflicts = ArrayList<String>()
@@ -188,11 +198,19 @@ object ChangeStaging {
         runDir: File,
         guestWorkCopy: File,
     ) {
-        val durableWork = File(File(runDir, STAGING_DIR), WORK_DIR)
-        if (guestWorkCopy == durableWork || !guestWorkCopy.isDirectory) return
+        val stagingRoot = File(runDir, STAGING_DIR)
+        val durableWork = File(stagingRoot, WORK_DIR)
+        if (!guestWorkCopy.isDirectory) {
+            error("staged guest directory missing: ${guestWorkCopy.absolutePath}")
+        }
+        if (guestWorkCopy == durableWork) {
+            File(stagingRoot, CAPTURE_MARKER).writeText("ok")
+            return
+        }
         LauncherData.deleteTree(durableWork)
         durableWork.mkdirs()
         copyTree(guestWorkCopy, durableWork)
+        File(stagingRoot, CAPTURE_MARKER).writeText("ok")
         LauncherData.deleteTree(guestWorkCopy)
     }
 
@@ -200,7 +218,7 @@ object ChangeStaging {
         src: File,
         dst: File,
     ) {
-        val children = src.listFiles() ?: return
+        val children = src.listFiles() ?: error("unreadable staged directory: ${src.absolutePath}")
         for (c in children) {
             if (c.name == ".git" || Files.isSymbolicLink(c.toPath())) continue
             val target = File(dst, c.name)
@@ -231,13 +249,13 @@ object ChangeStaging {
     }
 
     private fun scanFiles(root: File): Map<String, String> {
-        if (!root.isDirectory) return emptyMap()
+        if (!root.isDirectory) error("missing staged directory: ${root.absolutePath}")
         val out = LinkedHashMap<String, String>()
         fun walk(
             dir: File,
             prefix: String,
         ) {
-            val children = dir.listFiles() ?: return
+            val children = dir.listFiles() ?: error("unreadable directory: ${dir.absolutePath}")
             for (c in children) {
                 if (c.name == ".git" || Files.isSymbolicLink(c.toPath())) continue
                 val rel = if (prefix.isEmpty()) c.name else "$prefix/${c.name}"

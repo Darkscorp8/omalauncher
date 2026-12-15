@@ -67,15 +67,18 @@ class JobStoreTest {
         assertFalse(entry.paused)
 
         val rev = JobToml.digest(entry.spec)
+        assertFalse(store.claimOccurrence("sync", rev, now + 3_600_000L))
+        store.planOccurrence("sync", rev, now + 3_600_000L)
         assertTrue(store.claimOccurrence("sync", rev, now + 3_600_000L))
         assertFalse(store.claimOccurrence("sync", rev, now + 3_600_000L))
+        store.planOccurrence("sync", rev, now + 7_200_000L)
         assertTrue(store.claimOccurrence("sync", rev, now + 7_200_000L))
     }
 
     @Test
     fun runsPruneAndInterruptedRunsRecoverOnStartup() {
         val store = store()
-        store.updateSettings { it.copy(retentionCount = 2) }
+        store.updateSettings { it.copy(retentionCount = 1) }
         for (i in 1..3) {
             now += 1000
             store.saveRun(

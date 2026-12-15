@@ -22,9 +22,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import dev.omalauncher.backup.BackupRun
+import dev.omalauncher.actions.BoundAppActions
+import dev.omalauncher.actions.SelectedTextStore
 import dev.omalauncher.backup.RestoreRun
+import dev.omalauncher.dbus.DesktopPortalStore
+import dev.omalauncher.dbus.LinuxNotificationsStore
+import dev.omalauncher.jobs.JobStore
+import dev.omalauncher.jobs.ProjectStore
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.GpuCapability
+import dev.omalauncher.linux.GuestPrioritySettings
 import dev.omalauncher.linux.LinuxCapability
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
@@ -35,7 +42,7 @@ import dev.omalauncher.linux.FILES_COMMAND
 import dev.omalauncher.linux.TERMINAL_COMMAND
 import dev.omalauncher.linux.VOICE_COMMAND
 import dev.omalauncher.linux.Gpu
-import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.linux.LinuxAssociationsStore
 import dev.omalauncher.linux.LinuxRequests
 import dev.omalauncher.linux.LinuxDns
 import dev.omalauncher.linux.LinuxState
@@ -48,6 +55,9 @@ import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.SessionBus
 import dev.omalauncher.linux.StartupSettings
 import dev.omalauncher.linux.SystemUpdates
+import dev.omalauncher.net.TrafficPolicyStore
+import dev.omalauncher.net.TrafficUsageStore
+import dev.omalauncher.widgets.WorkspaceSessionStore
 import dev.omalauncher.linux.LauncherFont
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.bundledIcons
@@ -125,6 +135,7 @@ import dev.omalauncher.apps.IconOverrides
 import dev.omalauncher.apps.IconPacks
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
+import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.search.AppActionsSearchSource
@@ -156,7 +167,7 @@ class Runtime(
 ) {
     val style = StyleStore(context)
     val proot = Proot(context)
-    val guestPrioritySettings = dev.omalauncher.linux.GuestPrioritySettings(File(context.filesDir, dev.omalauncher.linux.GuestPrioritySettings.FILE_NAME))
+    val guestPrioritySettings = GuestPrioritySettings(File(context.filesDir, GuestPrioritySettings.FILE_NAME))
     val guestPriority = dev.omalauncher.linux.GuestPriorityController(guestPrioritySettings)
     val wm = WindowManager()
     val focus = dev.omalauncher.ui.FocusOwners.registry
@@ -195,8 +206,8 @@ class Runtime(
     val iconOverrides = IconOverrides(context, iconPacks)
     val androidApps = AndroidAppCatalog(context, iconOverrides, iconPacks).also { it.register(memory) }
     val usage = AppUsage(context)
-    val trafficPolicyStore = dev.omalauncher.net.TrafficPolicyStore(File(context.filesDir, dev.omalauncher.net.TrafficPolicyStore.FILE_NAME))
-    val trafficUsageStore = dev.omalauncher.net.TrafficUsageStore(File(context.filesDir, dev.omalauncher.net.TrafficUsageStore.FILE_NAME))
+    val trafficPolicyStore = TrafficPolicyStore(File(context.filesDir, TrafficPolicyStore.FILE_NAME))
+    val trafficUsageStore = TrafficUsageStore(File(context.filesDir, TrafficUsageStore.FILE_NAME))
     val trafficAdmission = dev.omalauncher.system.Admission("traffic", slots = 4, reserved = 1, maxDeferred = 32, agingNanos = 5_000_000_000L)
     val deferredTransfers = dev.omalauncher.net.DeferredTransferQueue(admission = trafficAdmission)
     val trafficPolicy =
@@ -210,12 +221,12 @@ class Runtime(
     val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))
     private val audio = AudioBridge(proot, onPlayingChanged = { guestPriority.setAudioActive(it) })
     private val sessionBus = SessionBus(proot)
-    val linuxNotifications = dev.omalauncher.dbus.LinuxNotificationsStore(File(context.filesDir, dev.omalauncher.dbus.LinuxNotificationsStore.FILE_NAME))
+    val linuxNotifications = LinuxNotificationsStore(File(context.filesDir, LinuxNotificationsStore.FILE_NAME))
     val desktopPortal =
-        dev.omalauncher.dbus.DesktopPortalStore(File(context.filesDir, dev.omalauncher.dbus.DesktopPortalStore.FILE_NAME)).also {
+        DesktopPortalStore(File(context.filesDir, DesktopPortalStore.FILE_NAME)).also {
             proot.portalEnabled = it.enabled
         }
-    val linuxAssociations = dev.omalauncher.linux.LinuxAssociationsStore(File(context.filesDir, dev.omalauncher.linux.LinuxAssociationsStore.FILE_NAME))
+    val linuxAssociations = LinuxAssociationsStore(File(context.filesDir, LinuxAssociationsStore.FILE_NAME))
     private val dbusNotifications =
         dev.omalauncher.dbus.DbusNotificationsAdapter(
             context = context,
@@ -253,7 +264,7 @@ class Runtime(
     }
     val workspaceSession by lazy {
         dev.omalauncher.widgets.WorkspaceSessionStore(
-            file = File(dev.omalauncher.storage.LauncherData.workspacesDir(context), dev.omalauncher.widgets.WorkspaceSessionStore.FILE_NAME),
+            file = File(dev.omalauncher.storage.LauncherData.workspacesDir(context), WorkspaceSessionStore.FILE_NAME),
             bootToken = processBootToken,
         )
     }
@@ -275,9 +286,9 @@ class Runtime(
 
     val savedScenarios = SavedScenarios(File(context.filesDir, SavedScenarios.FILE_NAME))
 
-    val selectedTextActions = dev.omalauncher.actions.SelectedTextStore(File(context.filesDir, dev.omalauncher.actions.SelectedTextStore.FILE_NAME))
+    val selectedTextActions = SelectedTextStore(File(context.filesDir, SelectedTextStore.FILE_NAME))
 
-    val boundAppActions = dev.omalauncher.actions.BoundAppActions(File(context.filesDir, dev.omalauncher.actions.BoundAppActions.FILE_NAME))
+    val boundAppActions = BoundAppActions(File(context.filesDir, BoundAppActions.FILE_NAME))
 
     val searchEngine by lazy {
         SearchEngine(
@@ -319,7 +330,7 @@ class Runtime(
 
     val projectStore by lazy {
         dev.omalauncher.jobs.ProjectStore(
-            file = File(context.filesDir, dev.omalauncher.jobs.ProjectStore.FILE_NAME),
+            file = File(context.filesDir, ProjectStore.FILE_NAME),
             resolveGuestFile = { path -> proot.guestFile(path) },
         )
     }
@@ -328,7 +339,7 @@ class Runtime(
         dev.omalauncher.jobs.JobStore(
             jobsDir = dev.omalauncher.storage.LauncherData.jobsDir(context),
             runsDir = dev.omalauncher.storage.LauncherData.privateRunsDir(context),
-            stateFile = File(context.filesDir, dev.omalauncher.jobs.JobStore.STATE_FILE),
+            stateFile = File(context.filesDir, JobStore.STATE_FILE),
         )
     }
 
@@ -361,6 +372,9 @@ class Runtime(
             trafficPolicy = trafficPolicy,
             guestPriority = guestPriority,
             thermalSaving = { powerState.state.value.savingFrames },
+            onProjectSession = { project, agentBin, sessionId ->
+                workspaceSession.recordProject(workspaces.active().id, project.id, project.name, project.workdir, agentBin, sessionId)
+            },
         )
     }
 
@@ -561,7 +575,7 @@ class Runtime(
                     onAction = { actionId ->
                         when (actionId) {
                             "approve" -> {
-                                jobStore.approve(spec.id, agentBin, spec.mode)
+                                jobStore.approve(spec.id, agentBin, spec.mode, expectedDigest = dev.omalauncher.jobs.JobToml.digest(spec))
                                 taskCenter.remove(taskId)
                                 jobCoordinator.reconcile()
                             }
@@ -1160,10 +1174,10 @@ class Runtime(
                     val pid = c.projectId ?: continue
                     val p = projectStore.validateForLaunch(pid).getOrNull() ?: continue
                     val agent = agents.installed.firstOrNull { it.bin == (c.agentBin ?: p.preferredAgent) } ?: agents.default
-                    val resume = c.sessionId?.takeIf { agent != null && p.sessionRefs[agent.bin] == it }
+                    val resume = c.sessionId?.takeIf { agent != null && agent.capability.supportsResume && p.sessionRefs[agent.bin] == it }
                     val cmd =
                         if (agent != null && resume != null) {
-                            "cd ${shellQuote(p.workdir)} && ${agent.bin}"
+                            "cd ${shellQuote(p.workdir)} && ${agent.bin} --resume ${shellQuote(resume)}"
                         } else {
                             "cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL"
                         }

@@ -168,4 +168,8 @@
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">إزالة</string>
     <string name="voice_model_language">لا يعرف %1$s اللغة %2$s: تستمع خدمة أخرى بدلا منه.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (الروسية)</string>
+    <string name="voice_gigaam_licence">للاستخدام غير التجاري فقط.</string>
+    <string name="voice_gigaam_about">يتعرف GigaAM v2 على الكلام الروسي على هذا الهاتف: بلا إنترنت وبلا صفير. حجم التنزيل %1$s.</string>
+    <string name="voice_gigaam_delete">حذف GigaAM · %1$s</string>
 </resources>

@@ -106,4 +106,6 @@
     <string name="prompt_mode_no_agent">instal agen di setelan</string>
     <string name="prompt_mode_files_off">aktifkan pencarian file di gaya</string>
     <string name="prompt_mode_empty_scenarios">tidak ada skenario tersimpan</string>
+    <string name="editor_extract_component">ekstrak komponen</string>
+    <string name="editor_local_copy">buat salinan lokal</string>
 </resources>

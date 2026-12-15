@@ -477,7 +477,7 @@ internal class PublishedNotificationStore(
                         androidResult = androidRes,
                         internalResult = internalRes,
                         privateData = spec.privateData,
-                        exposedKeys = spec.exposedKeys,
+                        exposedKeys = spec.exposedKeys ?: prev?.exposedKeys,
                         largeIcon = spec.largeIcon,
                     )
                 entries[scopedKey] = entry
@@ -617,7 +617,7 @@ internal class PublishedNotificationStore(
             connections.outgoing(entry.producer.id, PORT_NOTIFICATIONS).any { it.enabled && it.targetId == readerWidgetId } ||
                 connections.outgoing(entry.producer.id, PORT_NOTIFICATION_DATA).any { it.enabled && it.targetId == readerWidgetId }
         if (!allowed) return Null
-        val keys = entry.exposedKeys ?: return raw
+        val keys = entry.exposedKeys ?: return Null
         if (raw is Obj) {
             return Obj(raw.fields.filterKeys { it in keys })
         }

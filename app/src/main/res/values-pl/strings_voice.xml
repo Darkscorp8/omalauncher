@@ -166,4 +166,8 @@
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">usuń</string>
     <string name="voice_model_language">%1$s nie zna języka %2$s: zamiast niego słucha inny moduł rozpoznawania.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (rosyjski)</string>
+    <string name="voice_gigaam_licence">Tylko do użytku niekomercyjnego.</string>
+    <string name="voice_gigaam_about">GigaAM v2 rozpoznaje rosyjską mowę na tym telefonie: offline, bez sygnałów dźwiękowych. Do pobrania: %1$s.</string>
+    <string name="voice_gigaam_delete">usuń GigaAM · %1$s</string>
 </resources>

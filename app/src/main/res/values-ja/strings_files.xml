@@ -106,4 +106,6 @@
     <string name="prompt_mode_no_agent">設定でエージェントをインストールしてください</string>
     <string name="prompt_mode_files_off">スタイルでファイル検索を有効にしてください</string>
     <string name="prompt_mode_empty_scenarios">保存されたシナリオはありません</string>
+    <string name="editor_extract_component">コンポーネントを抽出</string>
+    <string name="editor_local_copy">ローカルコピーを作成</string>
 </resources>

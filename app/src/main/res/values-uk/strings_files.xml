@@ -112,4 +112,6 @@
     <string name="prompt_mode_no_agent">встановіть агента в налаштуваннях</string>
     <string name="prompt_mode_files_off">увімкніть пошук файлів у стилі</string>
     <string name="prompt_mode_empty_scenarios">немає збережених сценаріїв</string>
+    <string name="editor_extract_component">винести компонент</string>
+    <string name="editor_local_copy">зробити локальну копію</string>
 </resources>

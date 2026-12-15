@@ -59,8 +59,10 @@ sealed class Setting<T>(
         key: String,
         default: String,
         doc: String,
+        private val allowBlank: Boolean = false,
     ) : Setting<String>(key, default, doc) {
-        override fun decode(value: Any): String = nonBlank(value, "takes text in quotes")
+        override fun decode(value: Any): String =
+            if (allowBlank && value is String) value.trim() else nonBlank(value, "takes text in quotes")
     }
 
     class Choice(
@@ -403,6 +405,7 @@ class Style(
                 "search.web-engine",
                 "",
                 "Web search URL template with {q} (for example \"https://duckduckgo.com/?q={q}\"); blank turns web search off.",
+                allowBlank = true,
             )
         const val INPUT_MODE_AUTO = "auto"
         const val INPUT_MODE_EXPLICIT = "explicit"

@@ -124,7 +124,7 @@ object DropNameSanitizer {
         fallback: String = "dropped-file",
     ): String {
         if (raw.isNullOrBlank()) return fallback
-        val noCtrl = raw.filter { it.code >= 32 && it.code != 127 }
+        val noCtrl = raw.map { if (it.code < 32 || it.code == 127) '_' else it }.joinToString("")
         val base = noCtrl.substringAfterLast('/').substringAfterLast('\\').trim()
         val cleaned = base.replace(Regex("[^A-Za-z0-9._-]"), "_").trim('.')
         if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") return fallback

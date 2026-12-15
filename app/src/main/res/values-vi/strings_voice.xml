@@ -157,4 +157,8 @@
     <string name="voice_attach_failed">không đính kèm được ảnh đó</string>
     <string name="voice_detach">bỏ</string>
     <string name="voice_model_language">%1$s không hỗ trợ %2$s: trình nhận dạng khác sẽ nghe thay.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (tiếng Nga)</string>
+    <string name="voice_gigaam_licence">Chỉ dành cho mục đích phi thương mại.</string>
+    <string name="voice_gigaam_about">GigaAM v2 nhận dạng giọng nói tiếng Nga trên điện thoại này: ngoại tuyến, không có tiếng bíp. Dung lượng tải xuống %1$s.</string>
+    <string name="voice_gigaam_delete">xóa GigaAM · %1$s</string>
 </resources>

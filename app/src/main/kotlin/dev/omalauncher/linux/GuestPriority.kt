@@ -102,7 +102,6 @@ object AndroidProcessPriorityBackend : ProcessPriorityBackend {
         val rparen = stat.lastIndexOf(')')
         if (rparen < 0 || rparen + 2 >= stat.length) return null
         val rest = stat.substring(rparen + 2).trim().split(WHITESPACE)
-        // /proc/<pid>/stat field 22 (starttime) is index 19 after "(comm) ".
         return rest.getOrNull(19)?.toLongOrNull()
     }
 

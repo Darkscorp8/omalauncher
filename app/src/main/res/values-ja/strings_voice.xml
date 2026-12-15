@@ -121,4 +121,8 @@
     <string name="voice_attach_failed">画像を添付できませんでした</string>
     <string name="voice_detach">削除</string>
     <string name="voice_model_language">%1$sは%2$sに対応していません。別の音声認識が使われます。</string>
+    <string name="voice_recognition_gigaam">GigaAM v2（ロシア語）</string>
+    <string name="voice_gigaam_licence">非商用利用のみ。</string>
+    <string name="voice_gigaam_about">GigaAM v2 はこの端末でロシア語音声をオフライン・ビープ音なしで認識します。ダウンロードサイズは %1$s です。</string>
+    <string name="voice_gigaam_delete">GigaAM を削除 · %1$s</string>
 </resources>

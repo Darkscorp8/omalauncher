@@ -118,6 +118,7 @@ class TerminalHandoff(
         synchronized(lock) {
             val (store, record) = findRecord(id) ?: return null
             if (!record.alive) return null
+            if (record.backend == TerminalBackend.BUILT_IN && toHost is TerminalHost.Tile) return null
             if (record.pendingDestination != null) return null
             if (record.host == toHost) return null
             if (!isDestinationAvailable(toHost)) return null

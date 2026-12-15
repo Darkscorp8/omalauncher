@@ -121,4 +121,8 @@
     <string name="voice_attach_failed">gambar itu tidak bisa dilampirkan</string>
     <string name="voice_detach">hapus</string>
     <string name="voice_model_language">%1$s tidak mengenal %2$s: pengenal lain mendengarkan sebagai gantinya.</string>
+    <string name="voice_recognition_gigaam">GigaAM v2 (Rusia)</string>
+    <string name="voice_gigaam_licence">Hanya untuk penggunaan nonkomersial.</string>
+    <string name="voice_gigaam_about">GigaAM v2 mengenali ucapan bahasa Rusia di ponsel ini: offline, tanpa bunyi bip. Unduhan %1$s.</string>
+    <string name="voice_gigaam_delete">hapus GigaAM · %1$s</string>
 </resources>

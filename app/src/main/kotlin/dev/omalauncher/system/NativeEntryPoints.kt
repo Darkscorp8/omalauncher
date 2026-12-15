@@ -86,18 +86,10 @@ class RunJobReceiver : BroadcastReceiver() {
         val token = intent.getStringExtra(EXTRA_JOB_TOKEN)
         val nonce = intent.getStringExtra(EXTRA_JOB_NONCE)
         if (!runtime.automationTokens.validate(token, nonce)) return
-        val jobId = intent.getStringExtra(EXTRA_JOB_ID)?.takeIf { it.isNotBlank() } ?: "automation-${System.currentTimeMillis()}"
-        val prompt = intent.getStringExtra(EXTRA_JOB_PROMPT)?.takeIf { it.isNotBlank() }
-        runtime.taskCenter.upsert(
-            TaskRecord(
-                id = "auto:$jobId",
-                kind = TaskKind.OTHER,
-                title = jobId,
-                state = TaskState.QUEUED,
-                detail = prompt ?: context.getString(R.string.activity_section_automation),
-                startedAtMs = System.currentTimeMillis(),
-            ),
-        )
+        val jobId = intent.getStringExtra(EXTRA_JOB_ID)?.takeIf { it.isNotBlank() } ?: return
+        val entry = runtime.jobStore.find(jobId) ?: return
+        if (entry.paused || !entry.approved) return
+        runtime.jobRunner.startJob(entry.spec, source = dev.omalauncher.jobs.RunSource.CLI)
     }
 }
 

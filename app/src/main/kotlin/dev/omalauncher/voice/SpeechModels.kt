@@ -43,7 +43,7 @@ internal object SpeechModels {
             shared = true,
         )
 
-    val ALL: List<SpeechModel> by lazy { listOf(ParakeetModel.model) }
+    val ALL: List<SpeechModel> by lazy { listOf(ParakeetModel.model, GigaAmModel.model) }
 
     fun byId(id: String): SpeechModel? = ALL.firstOrNull { it.id == id }
 

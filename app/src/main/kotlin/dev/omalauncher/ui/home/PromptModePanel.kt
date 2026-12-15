@@ -389,13 +389,17 @@ private fun scenarioEntries(
                         } else if (linux) {
                             onRunTerminal(sc.payload)
                         }
-                    ScenarioKind.AGENT ->
-                        if (sc.requiresConfirm) {
+                    ScenarioKind.AGENT -> {
+                        val approvedJob = runtime.savedScenarios.approvedJobFor(sc.id, runtime.jobStore)
+                        if (approvedJob != null) {
+                            if (linux) runtime.jobRunner.startJob(approvedJob.spec, source = dev.omalauncher.jobs.RunSource.PROMPT)
+                        } else if (sc.requiresConfirm) {
                             state.inputMode = InputModeKind.AGENT
                             state.query = sc.payload
                         } else if (linux) {
                             onSendAgent(sc.payload)
                         }
+                    }
                 }
                 if (!sc.requiresConfirm || sc.kind == ScenarioKind.ACTION) onDone()
             }

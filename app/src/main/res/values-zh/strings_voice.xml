@@ -121,4 +121,8 @@
     <string name="voice_attach_failed">无法附加这张图片</string>
     <string name="voice_detach">移除</string>
     <string name="voice_model_language">%1$s 不支持 %2$s：将改用其他识别器。</string>
+    <string name="voice_recognition_gigaam">GigaAM v2（俄语）</string>
+    <string name="voice_gigaam_licence">仅限非商业用途。</string>
+    <string name="voice_gigaam_about">GigaAM v2 在此手机上离线识别俄语语音，无提示音。需要下载 %1$s。</string>
+    <string name="voice_gigaam_delete">删除 GigaAM · %1$s</string>
 </resources>

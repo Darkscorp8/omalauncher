@@ -2,7 +2,6 @@ package dev.omalauncher.jobs
 
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.upgrade.Versioned
-import dev.omalauncher.upgrade.mapEntries
 import dev.omalauncher.upgrade.mapObjects
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -223,10 +222,18 @@ class ProjectStore(
             val workdir = ProjectPathValidator.normalizeGuestPath(obj.optString("workdir")) ?: return@mapObjects null
             if (!JobSpec.isValidId(id) || name.isEmpty()) return@mapObjects null
             val preferred = obj.optString("preferredAgent").trim().ifEmpty { null }
+            val refsObj = obj.optJSONObject("sessionRefs")
             val refs =
-                obj.optJSONObject("sessionRefs")?.mapEntries { _, v ->
-                    (v as? String)?.trim()?.ifEmpty { null }
-                } ?: emptyMap()
+                if (refsObj != null) {
+                    buildMap {
+                        for (k in refsObj.keys()) {
+                            val v = refsObj.optString(k).trim()
+                            if (v.isNotEmpty()) put(k, v)
+                        }
+                    }
+                } else {
+                    emptyMap()
+                }
             AgentProject(
                 id = id,
                 name = name,

@@ -108,4 +108,6 @@
     <string name="prompt_mode_no_agent">einen agenten in den einstellungen installieren</string>
     <string name="prompt_mode_files_off">dateisuche im stil aktivieren</string>
     <string name="prompt_mode_empty_scenarios">keine gespeicherten szenarien</string>
+    <string name="editor_extract_component">komponente extrahieren</string>
+    <string name="editor_local_copy">lokale kopie erstellen</string>
 </resources>

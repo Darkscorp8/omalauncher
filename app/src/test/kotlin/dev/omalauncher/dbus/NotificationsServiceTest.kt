@@ -192,7 +192,6 @@ class NotificationsServiceTest {
         assertEquals(5000L, posted1.timeoutMs)
         assertEquals(listOf("reply"), posted1.actions.map { it.id })
 
-        // Sender :1.20 cannot replace or close :1.10's notification.
         val hijackReply = handler.handle(buildNotifyCall(sender = ":1.20", replacesId = id1, summary = "Hijack"))!!
         val id2 = DbusReader(hijackReply.body).readUInt32()
         assertNotEquals(id1, id2)
@@ -212,7 +211,6 @@ class NotificationsServiceTest {
         )
         assertEquals(2, backend.posted.size)
 
-        // Action invoked on id1 emits ActionInvoked(id1, "reply").
         val androidId1 = hub.idForKey(NotificationsHandler.notifyKey(1, ":1.10", id1))!!
         hub.dispatchAction(backend, androidId1, "reply", autoCancel = true)
         assertEquals(1, signals.size)
@@ -221,7 +219,6 @@ class NotificationsServiceTest {
         assertEquals(id1, sr.readUInt32())
         assertEquals("reply", sr.readString())
 
-        // CloseNotification by owner :1.20 cancels id2 and emits NotificationClosed(id2, 3).
         handler.handle(
             DbusMessage(
                 type = DbusType.METHOD_CALL,
@@ -240,7 +237,6 @@ class NotificationsServiceTest {
         assertEquals(id2, cr.readUInt32())
         assertEquals(NotificationsHandler.REASON_CLOSED, cr.readUInt32())
 
-        // Stale bus generation must not emit signals.
         val reply3 = handler.handle(buildNotifyCall(sender = ":1.10"))!!
         val id3 = DbusReader(reply3.body).readUInt32()
         val androidId3 = hub.idForKey(NotificationsHandler.notifyKey(1, ":1.10", id3))!!
@@ -268,7 +264,6 @@ class NotificationsServiceTest {
         assertTrue(DbusReader(mutedReply.body).readUInt32() > 0u)
         assertTrue(backend.posted.isEmpty())
 
-        // Coalesce after SENDER_MAX_PER_WINDOW.
         val ids =
             (1..7).map { i ->
                 val rep = handler.handle(buildNotifyCall(serial = i.toUInt(), summary = "Msg $i"))!!
