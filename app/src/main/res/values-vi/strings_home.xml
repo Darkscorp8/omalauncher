@@ -153,4 +153,8 @@
     <string name="process_text_done">đã gửi tới %1</string>
     <string name="process_text_failed">không thể chạy %1</string>
     <string name="shortcut_pin_folder">ghim vào thư mục</string>
+    <string name="home_terminal_expanded">đang mở trong cửa sổ</string>
+    <string name="home_terminal_return_to_tile">quay lại ô</string>
+    <string name="home_terminal_move_to_display">chuyển sang màn hình</string>
+    <string name="home_terminal_move_to_phone">chuyển về điện thoại</string>
 </resources>

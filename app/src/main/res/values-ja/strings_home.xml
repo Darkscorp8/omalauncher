@@ -125,4 +125,8 @@
     <string name="process_text_done">%1 に送信しました</string>
     <string name="process_text_failed">%1 を実行できませんでした</string>
     <string name="shortcut_pin_folder">フォルダに固定</string>
+    <string name="home_terminal_expanded">ウィンドウで開いています</string>
+    <string name="home_terminal_return_to_tile">タイルに戻す</string>
+    <string name="home_terminal_move_to_display">ディスプレイに移動</string>
+    <string name="home_terminal_move_to_phone">スマートフォンに戻す</string>
 </resources>

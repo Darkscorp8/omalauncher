@@ -49,6 +49,8 @@ import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.system.Lease
 import dev.omalauncher.system.Owner
 import dev.omalauncher.system.ResourceKind
+import dev.omalauncher.terminal.TerminalBackend
+import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.wayland.WindowRenderer
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.runtime.WidgetInstance
@@ -145,16 +147,151 @@ class TerminalTiles(
         command: String?,
         fontSize: Double?,
         owner: Owner,
-    ): EmbeddedTerminal =
-        EmbeddedTerminal(this, "$APP_ID_PREFIX${nextId++}", command, fontSize, runtime.resources.open(ResourceKind.TERMINAL, owner))
-            .also { sessions += it }
+    ): EmbeddedTerminal {
+        val appId = "$APP_ID_PREFIX${nextId++}"
+        val name = command?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "Terminal"
+        val record = runtime.terminalHandoff.register(TerminalBackend.WAYLAND, name, fontSize, TerminalHost.Tile(appId), originTileId = appId)
+        return EmbeddedTerminal(
+            this,
+            appId,
+            record.id,
+            name,
+            command,
+            fontSize,
+            runtime.resources.open(ResourceKind.TERMINAL, owner),
+        ).also { sessions += it }
+    }
 
     internal fun forget(term: EmbeddedTerminal) {
         sessions -= term
+        runtime.terminalHandoff.close(term.handoffId)
         term.surface.close()
     }
 
+    internal fun shouldCloseOnTileStop(term: EmbeddedTerminal): Boolean =
+        runtime.terminalHandoff.shouldCloseOnTileStop(term.handoffId)
+
+    internal fun detachOrigin(term: EmbeddedTerminal) {
+        runtime.terminalHandoff.detachOrigin(term.handoffId)
+    }
+
+    internal fun markExited(term: EmbeddedTerminal) {
+        runtime.terminalHandoff.markExited(term.handoffId)
+        if (term.expanded) {
+            term.expanded = false
+            term.onCloseWindow?.invoke()
+        }
+        if (term.originDetached) forget(term)
+    }
+
+    fun sessionForWindow(window: XdgToplevel): EmbeddedTerminal? = sessions.firstOrNull { it.window === window }
+
+    fun byHandoffId(handoffId: String): EmbeddedTerminal? = sessions.firstOrNull { it.handoffId == handoffId }
+
+    fun shouldCloseWindowOnDestroy(
+        window: XdgToplevel,
+        displayId: Int,
+        generation: Long,
+    ): Boolean {
+        val term = sessionForWindow(window) ?: return true
+        return runtime.terminalHandoff.shouldCloseOnHostDestroy(
+            term.handoffId,
+            TerminalHost.Window(term.appId, displayId),
+            generation,
+        )
+    }
+
+    fun expand(
+        term: EmbeddedTerminal,
+        targetDisplayId: Int = 0,
+    ): Boolean {
+        val w = term.window ?: return false
+        if (!term.running || term.expanded) return false
+        val ticket =
+            runtime.terminalHandoff.beginTransfer(
+                term.handoffId,
+                TerminalHost.Window(term.appId, targetDisplayId),
+            ) { runtime.isDisplayAvailable(targetDisplayId) } ?: return false
+        if (active === term) deactivate()
+        val handle = wm.expandEmbedded(w)
+        if (handle == null) {
+            runtime.terminalHandoff.rollbackTransfer(ticket)
+            return false
+        }
+        val opened =
+            runCatching { runtime.openExpandedTerminal(term.name, handle, targetDisplayId) }.isSuccess
+        if (!opened) {
+            wm.returnToEmbedded(w)
+            runtime.terminalHandoff.rollbackTransfer(ticket)
+            return false
+        }
+        val updated = runtime.terminalHandoff.commitTransfer(ticket) ?: return false
+        term.expanded = true
+        term.windowHandle = handle
+        term.windowDisplayId = targetDisplayId
+        term.hostGeneration = updated.generation
+        return true
+    }
+
+    fun returnToTile(term: EmbeddedTerminal): Boolean {
+        val w = term.window ?: return false
+        if (!term.running || !term.expanded || term.originDetached) return false
+        val ticket =
+            runtime.terminalHandoff.beginTransfer(
+                term.handoffId,
+                TerminalHost.Tile(term.appId),
+            ) ?: return false
+        if (!wm.returnToEmbedded(w)) {
+            runtime.terminalHandoff.rollbackTransfer(ticket)
+            return false
+        }
+        val updated = runtime.terminalHandoff.commitTransfer(ticket) ?: return false
+        val closeOldWindow = term.onCloseWindow
+        term.onCloseWindow = null
+        term.expanded = false
+        term.windowHandle = null
+        term.windowDisplayId = 0
+        term.hostGeneration = updated.generation
+        closeOldWindow?.invoke()
+        return true
+    }
+
+    fun moveToDisplay(
+        term: EmbeddedTerminal,
+        targetDisplayId: Int,
+    ): Boolean {
+        if (!term.expanded) return expand(term, targetDisplayId)
+        val w = term.window ?: return false
+        val handle = term.windowHandle ?: return false
+        if (!term.running || term.windowDisplayId == targetDisplayId) return false
+        val ticket =
+            runtime.terminalHandoff.beginTransfer(
+                term.handoffId,
+                TerminalHost.Window(term.appId, targetDisplayId),
+            ) { runtime.isDisplayAvailable(targetDisplayId) } ?: return false
+        val oldClose = term.onCloseWindow
+        wm.setWindowDisplay(w, targetDisplayId)
+        val opened =
+            runCatching { runtime.openExpandedTerminal(term.name, handle, targetDisplayId) }.isSuccess
+        if (!opened) {
+            wm.setWindowDisplay(w, term.windowDisplayId)
+            runtime.terminalHandoff.rollbackTransfer(ticket)
+            return false
+        }
+        val updated = runtime.terminalHandoff.commitTransfer(ticket) ?: return false
+        term.onCloseWindow = null
+        term.windowDisplayId = targetDisplayId
+        term.hostGeneration = updated.generation
+        oldClose?.invoke()
+        return true
+    }
+
+    fun closeAll() {
+        sessions.toList().forEach { it.close() }
+    }
+
     fun activate(term: EmbeddedTerminal) {
+        if (term.expanded) return
         val window = term.window ?: return
         if (active === term) {
             keyboard?.show()
@@ -165,6 +302,7 @@ class TerminalTiles(
         field?.release()
         field = null
         releaseBrowser()
+        runtime.terminalHandoff.claimInput(term.handoffId, TerminalHost.Tile(term.appId))
         wm.focus(window)
         keyboard?.show()
     }
@@ -182,7 +320,8 @@ class TerminalTiles(
 
     fun deactivate() {
         focusGeneration++
-        if (active != null) {
+        active?.let {
+            runtime.terminalHandoff.releaseInput(it.handoffId, TerminalHost.Tile(it.appId))
             // Keys still down, like the Super of Super+Esc, would stay held for the terminal.
             runtime.keyboard.releaseHeld()
             wm.focus(null)
@@ -333,6 +472,8 @@ class TileField(
 class EmbeddedTerminal internal constructor(
     internal val tiles: TerminalTiles,
     val appId: String,
+    val handoffId: String,
+    val name: String,
     val command: String?,
     val fontSize: Double?,
     internal val surface: Lease,
@@ -344,6 +485,23 @@ class EmbeddedTerminal internal constructor(
 
     var running by mutableStateOf(false)
         private set
+
+    var expanded by mutableStateOf(false)
+        internal set
+
+    var windowHandle by mutableStateOf<String?>(null)
+        internal set
+
+    var windowDisplayId by mutableStateOf(0)
+        internal set
+
+    var hostGeneration by mutableStateOf(1L)
+        internal set
+
+    var originDetached by mutableStateOf(false)
+        internal set
+
+    var onCloseWindow: (() -> Unit)? = null
 
     private var closed = false
     private var started = false
@@ -363,14 +521,30 @@ class EmbeddedTerminal internal constructor(
             main.post {
                 running = false
                 window = null
+                tiles.markExited(this)
                 if (closed) tiles.forget(this)
             }
         }
     }
 
+    fun closeOrDetachOrigin() {
+        if (tiles.shouldCloseOnTileStop(this)) {
+            close()
+        } else {
+            detachOrigin()
+        }
+    }
+
+    fun detachOrigin() {
+        originDetached = true
+        surface.claimants(0)
+        tiles.detachOrigin(this)
+    }
+
     /** One still starting stays claimable until its window shows up, else that window would open as an app of its own. */
     fun close() {
         closed = true
+        expanded = false
         surface.claimants(0)
         if (running && window == null) return
         tiles.forget(this)
@@ -388,6 +562,7 @@ class EmbeddedTerminal internal constructor(
 
     internal fun detach() {
         window = null
+        expanded = false
     }
 }
 
@@ -413,13 +588,41 @@ fun TerminalView(
     }
     DisposableEffect(term) { onDispose { if (tiles.active === term) tiles.deactivate() } }
     Box(modifier.onGloballyPositioned { term.bounds = it.boundsInWindow().translate(0f, tiles.lift) }) {
-        AndroidView(
-            factory = { EmbeddedWindowView(it, tiles) },
-            update = { it.window = window },
-            onRelease = { it.window = null },
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (!term.expanded) {
+            AndroidView(
+                factory = { EmbeddedWindowView(it, tiles) },
+                update = { it.window = window },
+                onRelease = { it.window = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         when {
+            term.expanded ->
+                Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        BasicText(
+                            stringResource(R.string.home_terminal_expanded),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
+                        Box(
+                            Modifier
+                                .padding(top = 8.dp)
+                                .background(Palette.overlay, CircleShape)
+                                .clickable { tiles.returnToTile(term) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            BasicText(
+                                stringResource(R.string.home_terminal_return_to_tile),
+                                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+                            )
+                        }
+                    }
+                }
             window == null ->
                 Box(
                     Modifier
@@ -434,6 +637,17 @@ fun TerminalView(
             active -> {
                 // Over the TextureView, which Compose's pointer input doesn't reach.
                 Box(Modifier.fillMaxSize().guestCursor(tiles.windowManager).linuxWindowInput(tiles.windowManager, window) { tiles.keyboard?.takeUnless { it.showing }?.show() })
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 44.dp, bottom = 6.dp)
+                        .size(32.dp)
+                        .background(Palette.overlay, CircleShape)
+                        .clickable { tiles.expand(term) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText("⤢", style = Mono.copy(color = Palette.foreground))
+                }
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)

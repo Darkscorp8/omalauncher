@@ -70,6 +70,9 @@ import dev.omalauncher.voice.SpeechCapability
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
 import dev.omalauncher.ui.terminal.TerminalWindows
+import dev.omalauncher.terminal.TerminalBackend
+import dev.omalauncher.terminal.TerminalHandoff
+import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.terminal.TerminalLibrary
 import dev.omalauncher.ui.WindowManager
 import dev.omalauncher.ui.bitmapMask
@@ -86,6 +89,7 @@ import dev.omalauncher.system.PowerState
 import dev.omalauncher.system.ScreenLockCapability
 import dev.omalauncher.system.collectWaylandOutputs
 import dev.omalauncher.system.findLaunchDisplayId
+import dev.omalauncher.system.isDisplayAvailable
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.WaylandServer
@@ -451,7 +455,9 @@ class Runtime(
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
 
-    val terminalWindows = TerminalWindows(proot, scope, guestPriority)
+    val terminalHandoff = TerminalHandoff()
+
+    val terminalWindows = TerminalWindows(proot, scope, guestPriority, terminalHandoff)
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -628,6 +634,7 @@ class Runtime(
         name: String?,
         agent: Agent?,
         uri: String,
+        targetDisplayId: Int? = null,
     ) {
         val activity =
             when (name) {
@@ -645,7 +652,7 @@ class Runtime(
                 .setData(uri.toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         val launchDisplayId =
-            if (style.style[Style.EXTERNAL_DISPLAY] == Style.EXTERNAL_DISPLAY_AUTO) {
+            targetDisplayId ?: if (style.style[Style.EXTERNAL_DISPLAY] == Style.EXTERNAL_DISPLAY_AUTO) {
                 findLaunchDisplayId(context, intent)
             } else {
                 null
@@ -656,6 +663,40 @@ class Runtime(
             transition,
             launchDisplayId,
         )
+    }
+
+    fun isDisplayAvailable(displayId: Int): Boolean =
+        dev.omalauncher.system.isDisplayAvailable(context, displayId)
+
+    fun openExpandedTerminal(
+        name: String,
+        handle: String,
+        targetDisplayId: Int,
+    ) {
+        openWindowTask(name, agentOf("", name), "omarchy://window/$handle", targetDisplayId)
+    }
+
+    fun moveTerminalWindowToDisplay(
+        window: TerminalWindows.Window,
+        targetDisplayId: Int,
+    ): Boolean {
+        if (window.ended || window.displayId == targetDisplayId) return false
+        val ticket =
+            terminalWindows.beginDisplayMove(window, targetDisplayId) { id ->
+                isDisplayAvailable(context, id)
+            } ?: return false
+        val oldEnd = window.onEnd
+        val opened =
+            runCatching {
+                openWindowTask(window.name, window.agent, "omarchy://${TerminalWindows.HOST}/${window.id}", targetDisplayId)
+            }.isSuccess
+        if (!opened) {
+            terminalWindows.rollbackDisplayMove(ticket)
+            return false
+        }
+        if (!terminalWindows.commitDisplayMove(window, ticket)) return false
+        if (oldEnd !== null) oldEnd.invoke()
+        return true
     }
 
     fun start() {
@@ -776,6 +817,8 @@ class Runtime(
                     proot.stop()
                     guestPriority.onLinuxStopped()
                 }
+                terminals.closeAll()
+                terminalHandoff.onLinuxStopped()
                 setService(false)
             }
     }
@@ -921,10 +964,34 @@ class Runtime(
         }
     }
 
+    private var knownDisplayIds: Set<Int> = setOf(0)
+
     private fun updateOutput() {
         val outputs = collectWaylandOutputs(context)
         server.syncOutputs(outputs)
-        wm.outputsChanged(outputs.mapTo(HashSet()) { it.displayId })
+        val currentIds = outputs.mapTo(HashSet()) { it.displayId }
+        wm.outputsChanged(currentIds)
+        val removedIds = knownDisplayIds - currentIds
+        knownDisplayIds = currentIds
+        for (removed in removedIds) {
+            for ((record, fallbackHost) in terminalHandoff.onDisplayRemoved(removed, 0)) {
+                when (record.backend) {
+                    TerminalBackend.WAYLAND -> {
+                        val term = terminals.byHandoffId(record.id) ?: continue
+                        when (fallbackHost) {
+                            is TerminalHost.Tile -> terminals.returnToTile(term)
+                            is TerminalHost.Window -> terminals.moveToDisplay(term, fallbackHost.displayId)
+                        }
+                    }
+                    TerminalBackend.BUILT_IN -> {
+                        val win = terminalWindows.byHandoffId(record.id) ?: continue
+                        if (fallbackHost is TerminalHost.Window) {
+                            moveTerminalWindowToDisplay(win, fallbackHost.displayId)
+                        }
+                    }
+                }
+            }
+        }
         val metrics = context.resources.displayMetrics
         val scale = outputScale()
         terminalFont.update(metrics.density, context.resources.configuration.fontScale, scale, metrics.widthPixels)

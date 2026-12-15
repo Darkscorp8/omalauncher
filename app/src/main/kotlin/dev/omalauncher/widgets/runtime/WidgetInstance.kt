@@ -1735,7 +1735,7 @@ class WidgetInstance internal constructor(
         command: String?,
         fontSize: Double?,
     ): EmbeddedTerminal? {
-        terminals[node]?.let { if (it.command == command && it.fontSize == fontSize) return it else it.close() }
+        terminals[node]?.let { if (it.command == command && it.fontSize == fontSize) return it else it.closeOrDetachOrigin() }
         return services.terminal(command, fontSize, owner)?.also { terminals[node] = it }
     }
 
@@ -1795,7 +1795,7 @@ class WidgetInstance internal constructor(
         jobs.clear()
         sourceSessions.values.forEach { it.job.cancel() }
         sourceSessions.clear()
-        terminals.values.forEach { it.close() }
+        terminals.values.forEach { it.closeOrDetachOrigin() }
         terminals.clear()
         browsers.values.forEach { it.close() }
         browsers.clear()

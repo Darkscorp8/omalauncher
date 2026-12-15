@@ -137,6 +137,26 @@ fun findLaunchDisplayId(
     return selectExternalDisplayId(candidates)
 }
 
+fun isDisplayAvailable(
+    context: Context,
+    displayId: Int,
+): Boolean {
+    if (displayId == Display.DEFAULT_DISPLAY) return true
+    val dm = context.getSystemService(DisplayManager::class.java) ?: return false
+    val d = dm.getDisplay(displayId) ?: return false
+    return d.isValid && (d.flags and Display.FLAG_PRIVATE) == 0 && d.state != Display.STATE_OFF
+}
+
+fun availableExternalDisplayId(context: Context): Int? {
+    val dm = context.getSystemService(DisplayManager::class.java) ?: return null
+    return dm.displays.firstOrNull {
+        it.displayId != Display.DEFAULT_DISPLAY &&
+            it.isValid &&
+            (it.flags and Display.FLAG_PRIVATE) == 0 &&
+            it.state != Display.STATE_OFF
+    }?.displayId
+}
+
 internal fun externalDisplayFact(connected: Boolean): CapabilityFact =
     if (connected) CapabilityFact.AVAILABLE else CapabilityFact(CapabilityState.DISABLED, CapabilityReason.NOT_CONNECTED)
 

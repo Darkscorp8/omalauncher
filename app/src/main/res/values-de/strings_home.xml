@@ -128,4 +128,8 @@
     <string name="process_text_done">an %1 gesendet</string>
     <string name="process_text_failed">%1 konnte nicht ausgeführt werden</string>
     <string name="shortcut_pin_folder">in ordner anheften</string>
+    <string name="home_terminal_expanded">im fenster geöffnet</string>
+    <string name="home_terminal_return_to_tile">zur kachel zurück</string>
+    <string name="home_terminal_move_to_display">auf display verschieben</string>
+    <string name="home_terminal_move_to_phone">aufs telefon verschieben</string>
 </resources>

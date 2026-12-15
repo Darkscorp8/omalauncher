@@ -131,4 +131,8 @@
     <string name="process_text_done">отправлено в %1</string>
     <string name="process_text_failed">не удалось выполнить %1</string>
     <string name="shortcut_pin_folder">закрепить в папку</string>
+    <string name="home_terminal_expanded">открыто в окне</string>
+    <string name="home_terminal_return_to_tile">вернуть на плитку</string>
+    <string name="home_terminal_move_to_display">перенести на экран</string>
+    <string name="home_terminal_move_to_phone">перенести на телефон</string>
 </resources>

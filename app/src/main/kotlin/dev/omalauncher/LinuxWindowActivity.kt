@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,11 +50,13 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
+import dev.omalauncher.system.availableExternalDisplayId
 import dev.omalauncher.ui.ExtraKeys
 import dev.omalauncher.ui.ImagePicker
 import dev.omalauncher.ui.KeyboardSink
@@ -84,6 +87,8 @@ class LinuxWindowActivity : InstantActivity() {
 
     private var terminal: TerminalWindows.Window? = null
     private var terminalView: NativeTerminalView? = null
+    private var hostGeneration: Long = 1L
+    private var hostDisplayId: Int = 0
 
     private var facesLoaded = false
     private val closeWhenEnded = { closeInstantly() }
@@ -96,6 +101,11 @@ class LinuxWindowActivity : InstantActivity() {
             return
         }
         this.window = window
+        runtime.terminals.sessionForWindow(window)?.let { term ->
+            hostGeneration = term.hostGeneration
+            hostDisplayId = getWindow().decorView.display?.displayId ?: 0
+            term.onCloseWindow = closeWhenEnded
+        }
         setInstantContent {
             val inhibited by runtime.dbusPortal.inhibited.collectAsState()
             LaunchedEffect(inhibited) {
@@ -124,6 +134,8 @@ class LinuxWindowActivity : InstantActivity() {
             return
         }
         this.terminal = terminal
+        hostGeneration = terminal.hostGeneration
+        hostDisplayId = terminal.displayId
         terminal.onEnd = closeWhenEnded
         val font = runtime.terminalFont
         // Android draws the wallpaper behind a window only when its background is transparent and it asks for it.
@@ -194,7 +206,24 @@ class LinuxWindowActivity : InstantActivity() {
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (splash != null) LaunchSplash(terminal.name, landing, splash, Modifier.background(Palette.background))
-                    if (LauncherStyle.style[Style.KEYBOARD_BUTTON]) KeyboardButton(Modifier.align(Alignment.BottomEnd)) { sink?.toggle() }
+                    TerminalWindowActions(
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                        showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
+                        onKeyboard = { sink?.toggle() },
+                        returnToTile = null,
+                        moveDisplayLabel =
+                            if (terminal.displayId != 0) {
+                                R.string.home_terminal_move_to_phone
+                            } else if (availableExternalDisplayId(this@LinuxWindowActivity) != null) {
+                                R.string.home_terminal_move_to_display
+                            } else {
+                                null
+                            },
+                        onMoveDisplay = {
+                            val target = if (terminal.displayId != 0) 0 else availableExternalDisplayId(this@LinuxWindowActivity)
+                            if (target != null) runtime.moveTerminalWindowToDisplay(terminal, target)
+                        },
+                    )
                 }
                 if (keyboard > 0) ExtraKeys(runtime, Modifier.background(Palette.background))
             }
@@ -273,10 +302,15 @@ class LinuxWindowActivity : InstantActivity() {
         terminal?.let { t ->
             if (runtime.keyboard.target === terminalView) runtime.keyboard.target = null
             if (t.onEnd === closeWhenEnded) t.onEnd = null
-            if (isFinishing) runtime.terminalWindows.close(t)
+            if (isFinishing) runtime.terminalWindows.closeIfHostMatches(t, hostDisplayId, hostGeneration)
         }
         val w = window ?: return
-        if (isFinishing && w in runtime.wm.appWindows) runtime.wm.close(w)
+        runtime.terminals.sessionForWindow(w)?.let { term ->
+            if (term.onCloseWindow === closeWhenEnded) term.onCloseWindow = null
+        }
+        if (isFinishing && w in runtime.wm.appWindows && runtime.terminals.shouldCloseWindowOnDestroy(w, hostDisplayId, hostGeneration)) {
+            runtime.wm.close(w)
+        }
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -410,7 +444,33 @@ private fun AppWindow(
             ) {
                 // Over the SurfaceView, which Compose's pointer input doesn't reach.
                 Box(Modifier.fillMaxSize().guestCursor(runtime.wm).linuxWindowInput(runtime.wm, window) { sink?.takeUnless { it.showing }?.show() })
-                if (LauncherStyle.style[Style.KEYBOARD_BUTTON]) KeyboardButton(Modifier.align(Alignment.BottomEnd)) { sink?.toggle() }
+                val context = LocalContext.current
+                val tileTerm = runtime.terminals.sessionForWindow(window)
+                val extDisplay = availableExternalDisplayId(context)
+                TerminalWindowActions(
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                    showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
+                    onKeyboard = { sink?.toggle() },
+                    returnToTile =
+                        if (tileTerm != null && !tileTerm.originDetached) {
+                            { runtime.terminals.returnToTile(tileTerm) }
+                        } else {
+                            null
+                        },
+                    moveDisplayLabel =
+                        when {
+                            tileTerm == null -> null
+                            tileTerm.windowDisplayId != 0 -> R.string.home_terminal_move_to_phone
+                            extDisplay != null -> R.string.home_terminal_move_to_display
+                            else -> null
+                        },
+                    onMoveDisplay = {
+                        if (tileTerm != null) {
+                            val target = if (tileTerm.windowDisplayId != 0) 0 else availableExternalDisplayId(context)
+                            if (target != null) runtime.terminals.moveToDisplay(tileTerm, target)
+                        }
+                    },
+                )
             }
             // Only over a docked keyboard: a hardware keyboard's toolbar takes no height.
             if (keyboard > 0) ExtraKeys(runtime, Modifier.background(Palette.background))
@@ -433,20 +493,57 @@ private fun FrameStatsText(
 }
 
 @Composable
-private fun KeyboardButton(
+private fun TerminalWindowActions(
     modifier: Modifier,
-    onClick: () -> Unit,
+    showKeyboard: Boolean,
+    onKeyboard: () -> Unit,
+    returnToTile: (() -> Unit)?,
+    moveDisplayLabel: Int?,
+    onMoveDisplay: () -> Unit,
 ) {
-    Box(
-        modifier
-            .padding(12.dp)
-            .size(40.dp)
-            .background(Palette.overlay, CircleShape)
-            .focusProperties { canFocus = false }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    if (!showKeyboard && returnToTile == null && moveDisplayLabel == null) return
+    Row(
+        modifier = modifier.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText("⌨", style = Mono.copy(color = Palette.foreground))
+        if (moveDisplayLabel != null) {
+            Box(
+                Modifier
+                    .padding(end = 8.dp)
+                    .background(Palette.overlay, CircleShape)
+                    .focusProperties { canFocus = false }
+                    .clickable(onClick = onMoveDisplay)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(stringResource(moveDisplayLabel), style = Mono.copy(color = Palette.foreground))
+            }
+        }
+        if (returnToTile != null) {
+            Box(
+                Modifier
+                    .padding(end = 8.dp)
+                    .background(Palette.overlay, CircleShape)
+                    .focusProperties { canFocus = false }
+                    .clickable(onClick = returnToTile)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(stringResource(R.string.home_terminal_return_to_tile), style = Mono.copy(color = Palette.accent))
+            }
+        }
+        if (showKeyboard) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .background(Palette.overlay, CircleShape)
+                    .focusProperties { canFocus = false }
+                    .clickable(onClick = onKeyboard),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText("⌨", style = Mono.copy(color = Palette.foreground))
+            }
+        }
     }
 }
 

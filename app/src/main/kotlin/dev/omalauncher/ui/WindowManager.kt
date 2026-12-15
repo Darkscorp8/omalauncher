@@ -83,13 +83,32 @@ class WindowManager : WindowManagerHooks {
 
     override fun toplevelDestroyed(toplevel: XdgToplevel) {
         main.post {
-            if (embedded.remove(toplevel)) release(toplevel)
+            val wasEmbedded = embedded.remove(toplevel)
             appWindows -= toplevel
             val handled = handles.values.remove(toplevel)
+            if (wasEmbedded || handled) release(toplevel)
             sizes -= toplevel
             if (focused === toplevel) focus(null)
             if (handled) windowLost()
         }
+    }
+
+    @MainThread
+    fun expandEmbedded(window: XdgToplevel): String? {
+        if (!embedded.remove(window) && window !in appWindows) return null
+        if (window !in appWindows) appWindows += window
+        if (focused === window) focus(null)
+        return handleOf(window) ?: "$session-${nextHandle++}".also { handles[it] = window }
+    }
+
+    @MainThread
+    fun returnToEmbedded(window: XdgToplevel): Boolean {
+        if (window !in appWindows && window !in embedded) return false
+        appWindows -= window
+        handles.values.remove(window)
+        embedded += window
+        if (focused === window) focus(null)
+        return true
     }
 
     @MainThread

@@ -163,4 +163,8 @@
     <string name="process_text_done">تم الإرسال إلى %1</string>
     <string name="process_text_failed">تعذر تشغيل %1</string>
     <string name="shortcut_pin_folder">تثبيت في مجلد</string>
+    <string name="home_terminal_expanded">مفتوح في نافذة</string>
+    <string name="home_terminal_return_to_tile">العودة إلى البلاطة</string>
+    <string name="home_terminal_move_to_display">نقل إلى الشاشة</string>
+    <string name="home_terminal_move_to_phone">نقل إلى الهاتف</string>
 </resources>

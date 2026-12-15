@@ -129,4 +129,8 @@
     <string name="process_text_done">inviato a %1</string>
     <string name="process_text_failed">impossibile eseguire %1</string>
     <string name="shortcut_pin_folder">aggiungi a cartella</string>
+    <string name="home_terminal_expanded">aperto in una finestra</string>
+    <string name="home_terminal_return_to_tile">torna al riquadro</string>
+    <string name="home_terminal_move_to_display">sposta sullo schermo</string>
+    <string name="home_terminal_move_to_phone">sposta sul telefono</string>
 </resources>

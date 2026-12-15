@@ -6,7 +6,11 @@ import androidx.annotation.MainThread
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.terminal.TerminalBackend
+import dev.omalauncher.terminal.TerminalHandoff
+import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.terminal.TerminalSession
+import dev.omalauncher.terminal.TransferTicket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +22,7 @@ class TerminalWindows(
     private val proot: Proot,
     private val scope: CoroutineScope,
     private val guestPriority: GuestPriorityController? = null,
+    private val handoff: TerminalHandoff? = null,
 ) {
     class Window internal constructor(
         val id: String,
@@ -25,6 +30,7 @@ class TerminalWindows(
         val name: String,
         val agent: Agent?,
         val ownSize: Double?,
+        val handoffId: String? = null,
     ) {
         var session: TerminalSession? = null
             internal set
@@ -33,6 +39,15 @@ class TerminalWindows(
             internal set
 
         var onEnd: (() -> Unit)? = null
+
+        var displayId: Int = 0
+            internal set
+
+        var hostGeneration: Long = 1L
+            internal set
+
+        var originTileId: String? = null
+            internal set
     }
 
     private val open = HashMap<String, Window>()
@@ -46,9 +61,18 @@ class TerminalWindows(
         name: String,
         agent: Agent?,
         ownSize: Double?,
-    ): Window = Window("$process-${next++}", command, name, agent, ownSize).also { open[it.id] = it }
+    ): Window {
+        val id = "$process-${next++}"
+        val record = handoff?.register(TerminalBackend.BUILT_IN, name, ownSize, TerminalHost.Window(id, displayId = 0))
+        return Window(id, command, name, agent, ownSize, record?.id).also {
+            if (record != null) it.hostGeneration = record.generation
+            open[it.id] = it
+        }
+    }
 
     operator fun get(id: String?): Window? = open[id]
+
+    fun byHandoffId(handoffId: String): Window? = open.values.firstOrNull { it.handoffId == handoffId }
 
     fun start(
         window: Window,
@@ -78,13 +102,55 @@ class TerminalWindows(
     fun close(window: Window) {
         open.remove(window.id)
         guestPriority?.clearTerminalInput("term-win:${window.id}")
+        window.handoffId?.let { handoff?.close(it) }
         window.session?.close()
+    }
+
+    fun closeIfHostMatches(
+        window: Window,
+        displayId: Int,
+        generation: Long,
+    ): Boolean {
+        val hid = window.handoffId
+        if (hid != null && handoff != null && !handoff.shouldCloseOnHostDestroy(hid, TerminalHost.Window(window.id, displayId), generation)) {
+            return false
+        }
+        close(window)
+        return true
+    }
+
+    fun beginDisplayMove(
+        window: Window,
+        targetDisplayId: Int,
+        isDestinationAvailable: (Int) -> Boolean,
+    ): TransferTicket? {
+        val hid = window.handoffId ?: return null
+        val store = handoff ?: return null
+        return store.beginTransfer(hid, TerminalHost.Window(window.id, targetDisplayId)) { host ->
+            host is TerminalHost.Window && isDestinationAvailable(host.displayId)
+        }
+    }
+
+    fun commitDisplayMove(
+        window: Window,
+        ticket: TransferTicket,
+    ): Boolean {
+        val updated = handoff?.commitTransfer(ticket) ?: return false
+        val dest = ticket.toHost as? TerminalHost.Window ?: return false
+        window.displayId = dest.displayId
+        window.hostGeneration = updated.generation
+        return true
+    }
+
+    fun rollbackDisplayMove(ticket: TransferTicket) {
+        handoff?.rollbackTransfer(ticket)
     }
 
     private fun end(window: Window) {
         if (window.ended) return
         window.ended = true
         open.remove(window.id)
+        window.handoffId?.let { handoff?.markExited(it) }
         window.onEnd?.invoke() ?: window.session?.close()
     }
 

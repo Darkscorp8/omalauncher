@@ -155,4 +155,8 @@
     <string name="process_text_done">sent to %1</string>
     <string name="process_text_failed">couldn\'t run %1</string>
     <string name="shortcut_pin_folder">pin to folder</string>
+    <string name="home_terminal_expanded">open in window</string>
+    <string name="home_terminal_return_to_tile">return to tile</string>
+    <string name="home_terminal_move_to_display">move to display</string>
+    <string name="home_terminal_move_to_phone">move to phone</string>
 </resources>

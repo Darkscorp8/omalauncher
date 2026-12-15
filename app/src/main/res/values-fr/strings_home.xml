@@ -129,4 +129,8 @@
     <string name="process_text_done">envoyé à %1</string>
     <string name="process_text_failed">impossible d\'exécuter %1</string>
     <string name="shortcut_pin_folder">épingler dans un dossier</string>
+    <string name="home_terminal_expanded">ouvert dans une fenêtre</string>
+    <string name="home_terminal_return_to_tile">revenir à la tuile</string>
+    <string name="home_terminal_move_to_display">déplacer vers l\'écran</string>
+    <string name="home_terminal_move_to_phone">déplacer vers le téléphone</string>
 </resources>

@@ -126,4 +126,8 @@
     <string name="process_text_done">dikirim ke %1</string>
     <string name="process_text_failed">tidak dapat menjalankan %1</string>
     <string name="shortcut_pin_folder">sematkan ke folder</string>
+    <string name="home_terminal_expanded">terbuka di jendela</string>
+    <string name="home_terminal_return_to_tile">kembali ke ubin</string>
+    <string name="home_terminal_move_to_display">pindah ke layar</string>
+    <string name="home_terminal_move_to_phone">pindah ke ponsel</string>
 </resources>
