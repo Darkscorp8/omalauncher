@@ -399,6 +399,7 @@ private fun Node(
             } else {
                 val wrapper = remember(node) { WNode.Element("Box", node.wrapper, emptyMap(), emptyMap(), emptyList(), node.pos) }
                 val p = remember(wrapper, env) { Props(wrapper, env, inst) }
+                if (p.has("visible") && p.observe("visible")?.truthy == false) return
                 Box(common(p, parent)) { Nodes(node.body, inner, inst, this) }
             }
         }

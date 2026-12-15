@@ -57,8 +57,20 @@ class InvalidationFixtureTest {
         ) {
             when (n) {
                 is WNode.Element -> {
+                    val vis = n.props["visible"]
+                    if (vis != null) {
+                        val visible =
+                            if (vis.const != null) {
+                                vis.const!!.truthy
+                            } else {
+                                val s = memo(n, env, "visible") { derive { inst.eval(vis, env, "visible").truthy } }
+                                out["$at.visible"] = s.value.toString()
+                                s.value
+                            }
+                        if (!visible) return
+                    }
                     for ((name, ev) in n.props) {
-                        if (ev.const != null) continue
+                        if (name == "visible" || ev.const != null) continue
                         val s = memo(n, env, name) { derive { inst.eval(ev, env, name) } }
                         out["$at.$name"] = s.value.toString()
                     }
@@ -91,6 +103,23 @@ class InvalidationFixtureTest {
                     all(n.children, frame, at)
                 }
                 is WNode.Use -> {
+                    val vis = n.wrapper["visible"]
+                    if (vis != null) {
+                        val visible =
+                            if (vis.const != null) {
+                                vis.const!!.truthy
+                            } else {
+                                val s = memo(n, env, "wrapper:visible") { derive { inst.eval(vis, env, "visible").truthy } }
+                                out["$at.visible"] = s.value.toString()
+                                s.value
+                            }
+                        if (!visible) return
+                    }
+                    for ((name, ev) in n.wrapper) {
+                        if (name == "visible" || ev.const != null) continue
+                        val s = memo(n, env, "wrapper:$name") { derive { inst.eval(ev, env, name) } }
+                        out["$at.$name"] = s.value.toString()
+                    }
                     val inner =
                         memo(n, env, "use") {
                             Env(inst, inst.root, Array(n.args.size) { i -> { inst.eval(n.args[i], env, "${n.component} parameter") } }, n.callSite)
@@ -317,5 +346,91 @@ class InvalidationFixtureTest {
         } finally {
             OwlProfiler.resetAll()
         }
+    }
+
+    @Test fun hiddenIfBranchDoesNoWorkUntilShown() {
+        val src =
+            "widget {\n meta { owl: 30 }\n state show = false\n state x = 1\n let derived = x * 10 + 1\n" +
+                " Column {\n if show { Text { text: derived } }\n }\n}"
+        val (inst, mirror) = build(src)
+        val before = inst.evaluations
+        inst.setState("x", Num(2.0))
+        mirror.render(inst.program.root)
+        inst.setState("x", Num(3.0))
+        mirror.render(inst.program.root)
+        assertEquals(0L, inst.evaluations - before)
+        inst.setState("show", dev.omalauncher.widgets.lang.TRUE)
+        mirror.render(inst.program.root)
+        assertEquals("31", mirror.out["/0/0.text"])
+    }
+
+    @Test fun hiddenVisibleElementAndComponentWrapperSkipEvaluations() {
+        val src =
+            "widget {\n meta { owl: 30 }\n state show = false\n state x = 1\n" +
+                " component Card(v) { Text { text: v * 2 } }\n" +
+                " Column {\n" +
+                "  Box { visible: show; background: x; Text { text: x + 1 } }\n" +
+                "  Card { visible: show; background: x; v: x + 2 }\n" +
+                " }\n}"
+        val (inst, mirror) = build(src)
+        val before = inst.evaluations
+        inst.setState("x", Num(5.0))
+        mirror.render(inst.program.root)
+        assertEquals(0L, inst.evaluations - before)
+        inst.setState("show", dev.omalauncher.widgets.lang.TRUE)
+        mirror.render(inst.program.root)
+        assertEquals("6", mirror.out["/0/0/0.text"])
+        assertEquals("14", mirror.out["/0/1/0.text"])
+    }
+
+    @Test fun handlerReadsHiddenLetOnDemand() {
+        val src =
+            "widget {\n meta { owl: 30 }\n state show = false\n state x = 2\n state out = 0\n" +
+                " let hidden = x * 100\n onTap: { out = hidden }\n" +
+                " Column {\n if show { Text { text: hidden } }\n Text { text: out }\n }\n}"
+        val (inst, mirror) = build(src)
+        inst.setState("x", Num(7.0))
+        mirror.render(inst.program.root)
+        assertEquals("0", mirror.out["/0/1.text"])
+        inst.tap()
+        mirror.render(inst.program.root)
+        assertEquals("700", mirror.out["/0/1.text"])
+    }
+
+    @Test fun nestedConditionsAndRapidTogglesMatchFreshRender() {
+        val src =
+            "widget {\n meta { owl: 30 }\n state a = false\n state b = false\n state x = 1\n" +
+                " let inner = x * 3\n" +
+                " Column {\n if a { if b { Text { text: inner } } }\n }\n}"
+        val (inst, mirror) = build(src)
+        val steps = listOf(
+            { inst.setState("x", Num(2.0)) },
+            { inst.setState("a", dev.omalauncher.widgets.lang.TRUE) },
+            { inst.setState("x", Num(4.0)) },
+            { inst.setState("b", dev.omalauncher.widgets.lang.TRUE) },
+            { inst.setState("b", dev.omalauncher.widgets.lang.FALSE) },
+            { inst.setState("x", Num(9.0)) },
+            { inst.setState("b", dev.omalauncher.widgets.lang.TRUE) },
+        )
+        for (step in steps) {
+            step()
+            mirror.render(inst.program.root)
+        }
+        assertEquals("27", mirror.out["/0/0.text"])
+    }
+
+    @Test fun closedScreenSkipsScreenLetsUntilOpened() {
+        val src =
+            "widget {\n meta { owl: 30 }\n state x = 1\n let onlyScreen = x * 50\n" +
+                " Column { Text { text: \"home\" } }\n" +
+                " screen { Column { Text { text: onlyScreen } } }\n}"
+        val (inst, mirror) = build(src)
+        val before = inst.evaluations
+        inst.setState("x", Num(4.0))
+        mirror.render(inst.program.root)
+        assertEquals(0L, inst.evaluations - before)
+        val screenMirror = Mirror(inst)
+        screenMirror.render(inst.program.screen!!)
+        assertEquals("200", screenMirror.out["/0/0.text"])
     }
 }
