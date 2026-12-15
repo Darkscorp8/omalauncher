@@ -38,7 +38,7 @@ internal val KINDS: Map<String, Kind> =
 internal val COMMON =
     setOf(
         "width", "height", "size", "fill", "weight", "padding", "background", "border", "borderColor",
-        "radius", "opacity", "rotation", "scale", "offset", "clip", "visible", "frost", "repeats", "drag", "ripple",
+        "radius", "opacity", "rotation", "scale", "offset", "clip", "visible", "frost", "repeats", "drag", "ripple", "drop",
     )
 
 internal val ANIMATABLE = setOf("opacity", "rotation", "scale", "offset", "value", "color", "background")
@@ -158,6 +158,8 @@ internal val SINCE =
             IMPORT_DECL to 31,
             EXPORT_COMPONENT to 31,
             EVENT_SLOT to 31,
+            "Node.drop" to 31,
+            "onDrop" to 31,
             FN_DECL to 31,
             EXPORT_FN to 31,
             PARAM_TYPE to 31,
@@ -306,6 +308,7 @@ internal val HANDLER_PARAMS =
         "onNavigate" to listOf("value"),
         "onTitle" to listOf("value"),
         "onProgress" to listOf("value"),
+        "onDrop" to listOf("drop"),
     )
 
 internal val HANDLER_KINDS =

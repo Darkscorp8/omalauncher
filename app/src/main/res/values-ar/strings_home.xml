@@ -191,4 +191,18 @@
     <string name="workspaces_restore_skip">تخطي</string>
     <string name="workspaces_restore_unavailable">غير متاح</string>
     <string name="workspaces_restore_open">مفتوح بالفعل</string>
+    <string name="drop_fill_search">تعبئة مسودة البحث</string>
+    <string name="drop_paste_terminal">لصق في الطرفية (دون إدخال)</string>
+    <string name="drop_insert_path">إدراج مسار مقتبس</string>
+    <string name="drop_attach_agent">إرفاق بمسودة الوكيل</string>
+    <string name="drop_deliver_widget">تسليم إلى الأداة</string>
+    <string name="drop_insert_editor">إدراج في المحرر</string>
+    <string name="drop_open_editor">فتح في المحرر</string>
+    <string name="drop_add_folder">إضافة إلى المجلد</string>
+    <string name="drop_linux_window">إفلات في نافذة لينكس</string>
+    <string name="drop_confirm">تأكيد</string>
+    <string name="drop_cancel">إلغاء</string>
+    <string name="drop_newlines_warning">يحتوي على أسطر جديدة؛ راجع قبل اللصق</string>
+    <string name="drop_importing">جارٍ استيراد الملفات المسقطة…</string>
+    <string name="drop_failed">تعذر إكمال الإفلات</string>
 </resources>

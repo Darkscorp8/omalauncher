@@ -1,6 +1,22 @@
 package dev.omalauncher.ui.files
 
 import android.content.Context
+import android.net.Uri
+import dev.omalauncher.EditorActivity
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.IncomingSide
+import dev.omalauncher.storage.LocalSide
+import dev.omalauncher.system.DragGrantHandle
+import dev.omalauncher.system.DropActionKind
+import dev.omalauncher.system.DropItem
+import dev.omalauncher.system.DropProposal
+import dev.omalauncher.system.DropTargetKind
+import dev.omalauncher.system.DropTargetSpec
+import dev.omalauncher.system.withDragGrant
+import dev.omalauncher.ui.DropPreviewDialog
+import dev.omalauncher.ui.androidDropTarget
+import dev.omalauncher.ui.dropTargetHighlight
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -178,6 +194,9 @@ private fun EditorBody(
         }
     var saved by remember { mutableStateOf(draft?.savedText ?: file.text) }
     val dirty by remember { derivedStateOf { !state.text.contentEquals(saved) } }
+    val canWrite = remember(path) { runCatching { fs.host(path).canWrite() }.getOrDefault(true) }
+    var dropHover by remember { mutableStateOf<DropProposal?>(null) }
+    var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
     val indent = remember { indentUnit(file.text) }
     var wrap by remember { mutableStateOf(prefs.wrap) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -355,6 +374,12 @@ private fun EditorBody(
                                 Modifier
                                     .fillMaxHeight()
                                     .then(if (wrap) Modifier.fillMaxWidth() else Modifier.widthIn(min = viewport))
+                                    .androidDropTarget(
+                                        spec = DropTargetSpec(path, DropTargetKind.EDITOR, readOnly = !canWrite),
+                                        onHover = { dropHover = it },
+                                        onDropAccepted = { proposal, items, grant -> pendingDrop = Triple(proposal, items, grant) },
+                                    )
+                                    .dropTargetHighlight(dropHover)
                                     .focusRequester(editorFocus),
                             // Arabic prose still reads right to left with TextAlign.Left.
                             textStyle = Mono.copy(fontSize = TextSize.Large, textAlign = TextAlign.Left),
@@ -371,6 +396,53 @@ private fun EditorBody(
                     }
                 }
             }
+            }
+            pendingDrop?.let { (proposal, items, grant) ->
+                DropPreviewDialog(
+                    proposal = proposal,
+                    onConfirm = {
+                        pendingDrop = null
+                        when (proposal.action) {
+                            DropActionKind.INSERT_INTO_EDITOR -> {
+                                grant?.release()
+                                val text = items.filterIsInstance<DropItem.Text>().joinToString("\n") { it.text }
+                                if (text.isNotEmpty()) {
+                                    state.edit { replace(selection.min, selection.max, text) }
+                                }
+                            }
+                            DropActionKind.OPEN_IN_EDITOR -> {
+                                val uriItem = items.filterIsInstance<DropItem.UriItem>().firstOrNull()
+                                val linuxFile = items.filterIsInstance<DropItem.LinuxFile>().firstOrNull()
+                                if (uriItem != null) {
+                                    scope.launch {
+                                        val written =
+                                            withContext(Dispatchers.IO) {
+                                                withDragGrant(grant) {
+                                                    val dir = runtime.proot.guestFile(Proot.GUEST_DOWNLOADS)?.takeIf { it.isDirectory || it.mkdirs() }
+                                                        ?: return@withDragGrant null
+                                                    val incoming = IncomingSide(listOf(runtime.phoneFolders.incoming(Uri.parse(uriItem.uriString))))
+                                                    runtime.transfer.runAndReport(incoming, incoming.picks, LocalSide, dir.path, move = false, conflict = Conflict.RENAME).written.firstOrNull()
+                                                }
+                                            }
+                                        if (written != null) {
+                                            context.startActivity(EditorActivity.intent(context, "${Proot.GUEST_DOWNLOADS}/$written"))
+                                        }
+                                    }
+                                } else if (linuxFile != null) {
+                                    grant?.release()
+                                    context.startActivity(EditorActivity.intent(context, linuxFile.guestPath))
+                                } else {
+                                    grant?.release()
+                                }
+                            }
+                            else -> grant?.release()
+                        }
+                    },
+                    onCancel = {
+                        pendingDrop = null
+                        grant?.release()
+                    },
+                )
             }
         }
         if (extraKeysWanted()) {

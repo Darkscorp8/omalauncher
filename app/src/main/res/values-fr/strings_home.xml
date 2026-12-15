@@ -157,4 +157,18 @@
     <string name="workspaces_restore_skip">ignorer</string>
     <string name="workspaces_restore_unavailable">indisponible</string>
     <string name="workspaces_restore_open">déjà ouvert</string>
+    <string name="drop_fill_search">remplir le brouillon de recherche</string>
+    <string name="drop_paste_terminal">coller dans le terminal (sans entrée)</string>
+    <string name="drop_insert_path">insérer le chemin entre guillemets</string>
+    <string name="drop_attach_agent">joindre au brouillon de l\'agent</string>
+    <string name="drop_deliver_widget">transmettre au widget</string>
+    <string name="drop_insert_editor">insérer dans l\'éditeur</string>
+    <string name="drop_open_editor">ouvrir dans l\'éditeur</string>
+    <string name="drop_add_folder">ajouter au dossier</string>
+    <string name="drop_linux_window">déposer dans la fenêtre linux</string>
+    <string name="drop_confirm">confirmer</string>
+    <string name="drop_cancel">annuler</string>
+    <string name="drop_newlines_warning">contient des sauts de ligne ; vérifier avant de coller</string>
+    <string name="drop_importing">importation des fichiers déposés…</string>
+    <string name="drop_failed">le dépôt n\'a pas pu être terminé</string>
 </resources>

@@ -181,4 +181,18 @@
     <string name="workspaces_restore_skip">건너뛰기</string>
     <string name="workspaces_restore_unavailable">사용 불가</string>
     <string name="workspaces_restore_open">이미 열림</string>
+    <string name="drop_fill_search">검색 초안 채우기</string>
+    <string name="drop_paste_terminal">터미널에 붙여넣기 (엔터 없음)</string>
+    <string name="drop_insert_path">따옴표 경로 삽입</string>
+    <string name="drop_attach_agent">에이전트 초안에 첨부</string>
+    <string name="drop_deliver_widget">위젯에 전달</string>
+    <string name="drop_insert_editor">편집기에 삽입</string>
+    <string name="drop_open_editor">편집기에서 열기</string>
+    <string name="drop_add_folder">폴더에 추가</string>
+    <string name="drop_linux_window">linux 창에 놓기</string>
+    <string name="drop_confirm">확인</string>
+    <string name="drop_cancel">취소</string>
+    <string name="drop_newlines_warning">줄바꿈이 포함되어 있습니다. 붙여넣기 전에 확인하세요</string>
+    <string name="drop_importing">드롭된 파일 가져오는 중…</string>
+    <string name="drop_failed">드롭을 완료할 수 없습니다</string>
 </resources>

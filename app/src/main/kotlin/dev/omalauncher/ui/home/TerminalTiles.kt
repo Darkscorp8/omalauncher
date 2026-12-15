@@ -25,8 +25,28 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.IncomingSide
+import dev.omalauncher.storage.LocalSide
+import dev.omalauncher.system.DragGrantHandle
+import dev.omalauncher.system.DropActionKind
+import dev.omalauncher.system.DropItem
+import dev.omalauncher.system.DropProposal
+import dev.omalauncher.system.DropTargetKind
+import dev.omalauncher.system.DropTargetSpec
+import dev.omalauncher.system.withDragGrant
+import dev.omalauncher.ui.DropPreviewDialog
+import dev.omalauncher.ui.androidDropTarget
+import dev.omalauncher.ui.dropTargetHighlight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.net.Uri
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
@@ -412,6 +432,7 @@ class TerminalTiles(
 
     internal val server get() = runtime.server
     internal val windowManager get() = wm
+    internal val appRuntime get() = runtime
 
     companion object {
         const val APP_ID_PREFIX = "omarchy.tile-"
@@ -587,7 +608,21 @@ fun TerminalView(
         if (tiles.focusGeneration == expectedGen && !tiles.typing) back.requestFocus()
     }
     DisposableEffect(term) { onDispose { if (tiles.active === term) tiles.deactivate() } }
-    Box(modifier.onGloballyPositioned { term.bounds = it.boundsInWindow().translate(0f, tiles.lift) }) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var dropHover by remember { mutableStateOf<DropProposal?>(null) }
+    var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
+    Box(
+        modifier
+            .onGloballyPositioned { term.bounds = it.boundsInWindow().translate(0f, tiles.lift) }
+            .androidDropTarget(
+                spec = DropTargetSpec(term.appId, DropTargetKind.TERMINAL),
+                enabled = interactive && !term.expanded && window != null,
+                onHover = { dropHover = it },
+                onDropAccepted = { proposal, items, grant -> pendingDrop = Triple(proposal, items, grant) },
+            )
+            .dropTargetHighlight(dropHover),
+    ) {
         if (!term.expanded) {
             AndroidView(
                 factory = { EmbeddedWindowView(it, tiles) },
@@ -672,6 +707,57 @@ fun TerminalView(
                         .tileHover()
                         .pointerInput(term) { detectTapGestures { tiles.activate(term) } },
                 )
+        }
+        pendingDrop?.let { (proposal, items, grant) ->
+            DropPreviewDialog(
+                proposal = proposal,
+                onConfirm = {
+                    pendingDrop = null
+                    when (proposal.action) {
+                        DropActionKind.PASTE_TEXT -> {
+                            grant?.release()
+                            val text = items.filterIsInstance<DropItem.Text>().joinToString(" ") { it.text }.trimEnd('\r', '\n')
+                            if (text.isNotEmpty()) {
+                                tiles.activate(term)
+                                tiles.server.insertText(text)
+                            }
+                        }
+                        DropActionKind.INSERT_QUOTED_PATH -> {
+                            val uris = items.filterIsInstance<DropItem.UriItem>()
+                            val linuxFiles = items.filterIsInstance<DropItem.LinuxFile>()
+                            if (uris.isNotEmpty()) {
+                                scope.launch {
+                                    val paths =
+                                        withContext(Dispatchers.IO) {
+                                            withDragGrant(grant) {
+                                                val dir = tiles.appRuntime.proot.guestFile(Proot.GUEST_DOWNLOADS)?.takeIf { it.isDirectory || it.mkdirs() }
+                                                    ?: return@withDragGrant emptyList()
+                                                val incoming = IncomingSide(uris.map { tiles.appRuntime.phoneFolders.incoming(Uri.parse(it.uriString)) })
+                                                val written = tiles.appRuntime.transfer.runAndReport(incoming, incoming.picks, LocalSide, dir.path, move = false, conflict = Conflict.RENAME).written
+                                                written.map { "${Proot.GUEST_DOWNLOADS}/$it" }
+                                            }
+                                        }
+                                    if (paths.isNotEmpty()) {
+                                        tiles.activate(term)
+                                        tiles.server.insertText(paths.joinToString(" ") { shellQuote(it) })
+                                    }
+                                }
+                            } else if (linuxFiles.isNotEmpty()) {
+                                grant?.release()
+                                tiles.activate(term)
+                                tiles.server.insertText(linuxFiles.joinToString(" ") { shellQuote(it.guestPath) })
+                            } else {
+                                grant?.release()
+                            }
+                        }
+                        else -> grant?.release()
+                    }
+                },
+                onCancel = {
+                    pendingDrop = null
+                    grant?.release()
+                },
+            )
         }
     }
 }

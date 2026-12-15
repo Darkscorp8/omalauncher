@@ -80,6 +80,8 @@ import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.androidDropTarget
+import dev.omalauncher.ui.dropTargetHighlight
 import dev.omalauncher.ui.frame
 
 @Immutable
@@ -279,6 +281,7 @@ internal fun HomeGrid(
     onGroup: (Shortcut, HomeItem) -> Unit,
     onReorder: (Shortcut, String?) -> Unit,
     onRenameFolder: (Folder, String) -> Unit,
+    onDropAppToFolder: (Folder, dev.omalauncher.system.DropItem.AppIcon) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     room: Dp = 0.dp,
     turned: Boolean = false,
@@ -701,7 +704,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, layout, g, arrange, selected, tile, actions, quick, preview, onNoRoom, feed, invite)
+                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, layout, g, arrange, selected, tile, actions, quick, preview, onNoRoom, feed, invite, onDropAppToFolder)
                                 }
                             }
                         }
@@ -798,6 +801,7 @@ private fun TiledPage(
     onNoRoom: (HomeItem) -> Unit,
     feed: @Composable (Int) -> Unit,
     invite: @Composable () -> Unit,
+    onDropAppToFolder: (Folder, dev.omalauncher.system.DropItem.AppIcon) -> Unit,
 ) {
     val density = LocalDensity.current
     val carried = arrange.carry?.item?.key
@@ -845,13 +849,51 @@ private fun TiledPage(
             if (item.key == carried) continue
             val rect = grid.rect(item, cell)
             androidx.compose.runtime.key(item.key) {
+                var folderHover by remember { mutableStateOf<dev.omalauncher.system.DropProposal?>(null) }
+                var folderPending by remember { mutableStateOf<Triple<dev.omalauncher.system.DropProposal, List<dev.omalauncher.system.DropItem>, dev.omalauncher.system.DragGrantHandle?>?>(null) }
+                val folderDropMod =
+                    if (item is Folder) {
+                        Modifier.androidDropTarget(
+                            spec = dev.omalauncher.system.DropTargetSpec(item.key, dev.omalauncher.system.DropTargetKind.FOLDER),
+                            onHover = { folderHover = it },
+                            onDropAccepted = { proposal, items, grant -> folderPending = Triple(proposal, items, grant) },
+                        )
+                    } else {
+                        Modifier
+                    }
                 render(
                     item,
                     Modifier
                         .offset { IntOffset(rect.left, rect.top) }
-                        .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() }),
+                        .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
+                        .then(folderDropMod)
+                        .dropTargetHighlight(folderHover),
                     selected == item.key || arrange.swapWith == item.key,
                 )
+                folderPending?.let { (proposal, dropItems, grant) ->
+                    androidx.compose.ui.window.Dialog(
+                        onDismissRequest = {
+                            folderPending = null
+                            grant?.release()
+                        },
+                    ) {
+                        dev.omalauncher.ui.DropPreviewDialog(
+                            proposal = proposal,
+                            onConfirm = {
+                                folderPending = null
+                                grant?.release()
+                                val app = dropItems.filterIsInstance<dev.omalauncher.system.DropItem.AppIcon>().firstOrNull()
+                                if (item is Folder && app != null) {
+                                    onDropAppToFolder(item, app)
+                                }
+                            },
+                            onCancel = {
+                                folderPending = null
+                                grant?.release()
+                            },
+                        )
+                    }
+                }
             }
             if (item.key == quick) {
                 Box(

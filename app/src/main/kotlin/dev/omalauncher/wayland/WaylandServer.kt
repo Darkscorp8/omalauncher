@@ -62,6 +62,7 @@ class WaylandServer(
     val popups = mutableListOf<XdgPopup>()
     val input = Input(this)
     val selection = Selection(this)
+    val drag = WaylandDrag(this)
     val primarySelection = PrimarySelection(this)
 
     private class OutputEntry(

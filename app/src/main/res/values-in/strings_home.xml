@@ -154,4 +154,18 @@
     <string name="workspaces_restore_skip">lewati</string>
     <string name="workspaces_restore_unavailable">tidak tersedia</string>
     <string name="workspaces_restore_open">sudah terbuka</string>
+    <string name="drop_fill_search">isi draf pencarian</string>
+    <string name="drop_paste_terminal">tempel ke terminal (tanpa enter)</string>
+    <string name="drop_insert_path">sisipkan jalur dikutip</string>
+    <string name="drop_attach_agent">lampirkan ke draf agen</string>
+    <string name="drop_deliver_widget">kirim ke widget</string>
+    <string name="drop_insert_editor">sisipkan ke editor</string>
+    <string name="drop_open_editor">buka di editor</string>
+    <string name="drop_add_folder">tambahkan ke folder</string>
+    <string name="drop_linux_window">jatuhkan ke jendela linux</string>
+    <string name="drop_confirm">konfirmasi</string>
+    <string name="drop_cancel">batal</string>
+    <string name="drop_newlines_warning">berisi baris baru; tinjau sebelum menempel</string>
+    <string name="drop_importing">mengimpor file yang dijatuhkan…</string>
+    <string name="drop_failed">pelepasan tidak dapat diselesaikan</string>
 </resources>

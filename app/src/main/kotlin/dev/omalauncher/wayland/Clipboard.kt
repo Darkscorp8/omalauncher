@@ -192,6 +192,161 @@ class Selection(
     }
 }
 
+private const val DND_ACTION_NONE = 0
+private const val DND_ACTION_COPY = 1
+private const val DND_ACTION_MOVE = 2
+
+class WaylandDrag(
+    private val server: WaylandServer,
+) {
+    private var activeOffer: DataOffer? = null
+    private var activeSurface: Surface? = null
+    private var activeSource: DataSource? = null
+    private var acceptedMime: String? = null
+    private var finished = false
+
+    @Synchronized
+    fun beginExternalDrag(
+        surface: Surface,
+        mimes: List<String>,
+        x: Float,
+        y: Float,
+        onReceive: (mime: String, out: java.io.OutputStream) -> Unit,
+    ): Boolean {
+        cancelExternalDrag()
+        val client = surface.client
+        val devices = client.all(DataDevice::class.java)
+        if (devices.isEmpty() || mimes.isEmpty()) return false
+        val device = devices.first()
+        val offer =
+            client.register(
+                DataOffer(
+                    client = client,
+                    id = client.newServerId(),
+                    version = device.version,
+                    source = null,
+                    selection = server.selection,
+                    onExternalReceive = onReceive,
+                    onAccept = { mime -> onOfferAccepted(mime) },
+                    onFinish = { onOfferFinished() },
+                ),
+            )
+        activeOffer = offer
+        activeSurface = surface
+        acceptedMime = null
+        finished = false
+        device.send(device.event(0).int(offer.id))
+        for (m in mimes) offer.send(offer.event(0).string(m))
+        if (offer.version >= 3) {
+            offer.send(offer.event(1).int(DND_ACTION_COPY))
+            offer.send(offer.event(2).int(DND_ACTION_COPY))
+        }
+        val serial = server.nextSerial()
+        device.send(device.event(1).int(serial).obj(surface.id).fixed(x).fixed(y).obj(offer.id))
+        return true
+    }
+
+    @Synchronized
+    fun updateExternalDrag(
+        x: Float,
+        y: Float,
+        timeMs: Int = (System.currentTimeMillis() and 0x7FFFFFFF).toInt(),
+    ) {
+        val surface = activeSurface ?: return
+        val device = surface.client.all(DataDevice::class.java).firstOrNull() ?: return
+        device.send(device.event(3).int(timeMs).fixed(x).fixed(y))
+    }
+
+    @Synchronized
+    fun dropExternalDrag(): Boolean {
+        val surface = activeSurface ?: return false
+        val device = surface.client.all(DataDevice::class.java).firstOrNull()
+        val accepted = acceptedMime != null && device != null
+        if (accepted && device != null) {
+            device.send(device.event(4))
+        } else {
+            device?.send(device.event(2))
+        }
+        activeSurface = null
+        activeOffer = null
+        return accepted
+    }
+
+    @Synchronized
+    fun cancelExternalDrag() {
+        val surface = activeSurface ?: return
+        val device = surface.client.all(DataDevice::class.java).firstOrNull()
+        device?.send(device.event(2))
+        activeSurface = null
+        activeOffer = null
+        acceptedMime = null
+    }
+
+    @Synchronized
+    fun startClientDrag(
+        source: DataSource?,
+        origin: Surface?,
+    ) {
+        activeSource?.cancel()
+        activeSource = source
+        if (source == null || origin == null || origin.destroyed) {
+            source?.cancel()
+            activeSource = null
+            return
+        }
+        val target = server.input.pointerFocus ?: origin
+        val client = target.client
+        val device = client.all(DataDevice::class.java).firstOrNull()
+        if (device == null) {
+            source.cancel()
+            activeSource = null
+            return
+        }
+        val offer =
+            client.register(
+                DataOffer(
+                    client = client,
+                    id = client.newServerId(),
+                    version = device.version,
+                    source = source,
+                    selection = server.selection,
+                    onAccept = { mime ->
+                        acceptedMime = mime
+                        source.send(source.event(0).string(mime))
+                    },
+                    onFinish = {
+                        if (source.version >= 3) source.send(source.event(4))
+                    },
+                ),
+            )
+        activeOffer = offer
+        activeSurface = target
+        acceptedMime = null
+        device.send(device.event(0).int(offer.id))
+        for (m in source.mimes) offer.send(offer.event(0).string(m))
+        if (offer.version >= 3) {
+            val actions = source.actions.takeIf { it != 0 } ?: DND_ACTION_COPY
+            offer.send(offer.event(1).int(actions))
+            offer.send(offer.event(2).int(DND_ACTION_COPY))
+        }
+        val serial = server.nextSerial()
+        device.send(device.event(1).int(serial).obj(target.id).fixed(0f).fixed(0f).obj(offer.id))
+    }
+
+    @Synchronized
+    private fun onOfferAccepted(mime: String?) {
+        acceptedMime = mime
+    }
+
+    @Synchronized
+    private fun onOfferFinished() {
+        finished = true
+    }
+
+    @Synchronized
+    fun isAccepted(): Boolean = acceptedMime != null
+}
+
 class DataDeviceManager(
     client: Client,
     id: Int,
@@ -223,6 +378,9 @@ class DataSource(
 
     val mimes = LinkedHashSet<String>()
 
+    var actions = DND_ACTION_NONE
+        private set
+
     var cancelled = false
         private set
 
@@ -233,6 +391,7 @@ class DataSource(
         when (opcode) {
             0 -> args.string()?.let { mimes += it }
             1 -> destroy()
+            2 -> actions = args.int()
         }
     }
 
@@ -260,7 +419,13 @@ class DataDevice(
         args: Args,
     ) {
         when (opcode) {
-            0 -> client.get<DataSource>(args.obj())?.cancel()
+            0 -> {
+                val source = args.obj().takeIf { it != 0 }?.let { client.get<DataSource>(it) }
+                val origin = args.obj().takeIf { it != 0 }?.let { client.get<Surface>(it) }
+                args.obj()
+                args.int()
+                client.server.drag.startClientDrag(source, origin)
+            }
             1 -> {
                 val source = args.obj().takeIf { it != 0 }?.let { client.get<DataSource>(it) ?: return }
                 client.server.selection.set(source)
@@ -277,6 +442,9 @@ class DataOffer(
     private val source: DataSource?,
     private val selection: Selection,
     private val text: String? = null,
+    private val onExternalReceive: ((String, java.io.OutputStream) -> Unit)? = null,
+    private val onAccept: ((String?) -> Unit)? = null,
+    private val onFinish: (() -> Unit)? = null,
 ) : Resource(client, id, version) {
     override val iface = "wl_data_offer"
 
@@ -285,11 +453,24 @@ class DataOffer(
         args: Args,
     ) {
         when (opcode) {
+            0 -> {
+                args.int()
+                onAccept?.invoke(args.string())
+            }
             1 -> {
                 val mime = args.string()
                 val fd = args.fd()
                 if (fd < 0) return
+                val ext = onExternalReceive
                 when {
+                    ext != null -> {
+                        val m = mime ?: "text/plain"
+                        thread(name = "wl-dnd-write", isDaemon = true) {
+                            ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.adoptFd(fd)).use { out ->
+                                runCatching { ext.invoke(m, out) }
+                            }
+                        }
+                    }
                     text != null -> {
                         selection.paste(fd, text)
                         selection.inserted()
@@ -300,6 +481,13 @@ class DataOffer(
                 }
             }
             2 -> destroy()
+            3 -> onFinish?.invoke()
+            4 -> {
+                val dndActions = args.int()
+                val preferred = args.int()
+                val chosen = if ((dndActions and preferred) != 0) preferred else if ((dndActions and DND_ACTION_COPY) != 0) DND_ACTION_COPY else DND_ACTION_NONE
+                if (version >= 3) send(event(2).int(chosen))
+            }
         }
     }
 }

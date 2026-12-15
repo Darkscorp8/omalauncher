@@ -12,4 +12,5 @@
     <!-- QR codes of widgets, for sharing as an image. -->
     <cache-path name="share" path="share/" />
     <cache-path name="clipboard" path="clipboard/" />
+    <cache-path name="drag_staging" path="drag-staging/" />
 </paths>

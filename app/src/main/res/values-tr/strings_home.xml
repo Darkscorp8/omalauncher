@@ -155,4 +155,18 @@
     <string name="workspaces_restore_skip">atla</string>
     <string name="workspaces_restore_unavailable">kullanılamıyor</string>
     <string name="workspaces_restore_open">zaten açık</string>
+    <string name="drop_fill_search">arama taslağını doldur</string>
+    <string name="drop_paste_terminal">terminale yapıştır (enter yok)</string>
+    <string name="drop_insert_path">tırnaklı yolu ekle</string>
+    <string name="drop_attach_agent">ajan taslağına ekle</string>
+    <string name="drop_deliver_widget">pencere öğesine teslim et</string>
+    <string name="drop_insert_editor">düzenleyiciye ekle</string>
+    <string name="drop_open_editor">düzenleyicide aç</string>
+    <string name="drop_add_folder">klasöre ekle</string>
+    <string name="drop_linux_window">linux penceresine bırak</string>
+    <string name="drop_confirm">onayla</string>
+    <string name="drop_cancel">iptal</string>
+    <string name="drop_newlines_warning">satır sonu içeriyor; yapıştırmadan önce kontrol et</string>
+    <string name="drop_importing">bırakılan dosyalar içe aktarılıyor…</string>
+    <string name="drop_failed">bırakma tamamlanamadı</string>
 </resources>

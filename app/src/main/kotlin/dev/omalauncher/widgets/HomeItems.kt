@@ -229,6 +229,19 @@ class Shortcuts(
         add(Shortcut(keyOf(shortcut), targetPage, shortcut.label, folder = folder, profile = shortcut.profile, androidShortcut = shortcut.ref))
     }
 
+    fun addAppToFolder(
+        folderKey: String,
+        packageName: String,
+        label: String,
+        componentName: String?,
+        userId: Int,
+    ) {
+        val targetPage = folderEntries.firstOrNull { it.key == folderKey }?.page ?: return
+        val comp = componentName?.let { android.content.ComponentName(packageName, it) }
+        val key = if (userId == 0) "app:$packageName" else "app:$packageName@$userId"
+        add(Shortcut(key, targetPage, label, folder = folderKey, component = comp, profile = userId.takeIf { it != 0 }?.toLong()))
+    }
+
     fun addOwl(
         spec: WidgetSpec,
         page: Int,

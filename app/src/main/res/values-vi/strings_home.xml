@@ -181,4 +181,18 @@
     <string name="workspaces_restore_skip">bỏ qua</string>
     <string name="workspaces_restore_unavailable">không khả dụng</string>
     <string name="workspaces_restore_open">đã mở</string>
+    <string name="drop_fill_search">điền nháp tìm kiếm</string>
+    <string name="drop_paste_terminal">dán vào terminal (không enter)</string>
+    <string name="drop_insert_path">chèn đường dẫn có ngoặc kép</string>
+    <string name="drop_attach_agent">đính kèm vào nháp tác nhân</string>
+    <string name="drop_deliver_widget">gửi tới tiện ích</string>
+    <string name="drop_insert_editor">chèn vào trình chỉnh sửa</string>
+    <string name="drop_open_editor">mở trong trình chỉnh sửa</string>
+    <string name="drop_add_folder">thêm vào thư mục</string>
+    <string name="drop_linux_window">thả vào cửa sổ linux</string>
+    <string name="drop_confirm">xác nhận</string>
+    <string name="drop_cancel">hủy</string>
+    <string name="drop_newlines_warning">chứa xuống dòng; kiểm tra trước khi dán</string>
+    <string name="drop_importing">đang nhập tệp đã thả…</string>
+    <string name="drop_failed">không thể hoàn tất thao tác thả</string>
 </resources>

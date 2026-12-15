@@ -162,6 +162,12 @@ class Runtime(
     val focus = dev.omalauncher.ui.FocusOwners.registry
     val uiRestoration = UiSnapshotStore(File(context.filesDir, UiSnapshotStore.FILE_NAME))
     val drafts = InMemoryDrafts()
+    val dragDrop by lazy {
+        dev.omalauncher.system.DragDropImporter(
+            dev.omalauncher.system.DragDropStaging.stagingRoot(context.cacheDir),
+            taskCenter,
+        ).also { it.cleanupStale() }
+    }
     val server = WaylandServer(proot.waylandSocket.path, wm, primaryAllowed = { style.style[Style.CLIPBOARD_PRIMARY] }).also { wm.server = it }
     val powerState = PowerState(context)
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)

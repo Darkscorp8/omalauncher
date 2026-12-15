@@ -156,4 +156,18 @@
     <string name="workspaces_restore_skip">überspringen</string>
     <string name="workspaces_restore_unavailable">nicht verfügbar</string>
     <string name="workspaces_restore_open">bereits geöffnet</string>
+    <string name="drop_fill_search">such-entwurf füllen</string>
+    <string name="drop_paste_terminal">in terminal einfügen (ohne enter)</string>
+    <string name="drop_insert_path">pfad in anführungszeichen einfügen</string>
+    <string name="drop_attach_agent">an agenten-entwurf anhängen</string>
+    <string name="drop_deliver_widget">an widget übergeben</string>
+    <string name="drop_insert_editor">in editor einfügen</string>
+    <string name="drop_open_editor">im editor öffnen</string>
+    <string name="drop_add_folder">zu ordner hinzufügen</string>
+    <string name="drop_linux_window">in linux-fenster ablegen</string>
+    <string name="drop_confirm">bestätigen</string>
+    <string name="drop_cancel">abbrechen</string>
+    <string name="drop_newlines_warning">enthält zeilenumbrüche; vor dem einfügen prüfen</string>
+    <string name="drop_importing">importiere abgelegte dateien…</string>
+    <string name="drop_failed">ablegen konnte nicht abgeschlossen werden</string>
 </resources>

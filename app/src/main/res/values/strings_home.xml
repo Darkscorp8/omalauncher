@@ -183,4 +183,18 @@
     <string name="workspaces_restore_skip">skip</string>
     <string name="workspaces_restore_unavailable">unavailable</string>
     <string name="workspaces_restore_open">already open</string>
+    <string name="drop_fill_search">fill search draft</string>
+    <string name="drop_paste_terminal">paste into terminal (no enter)</string>
+    <string name="drop_insert_path">insert quoted path</string>
+    <string name="drop_attach_agent">attach to agent draft</string>
+    <string name="drop_deliver_widget">deliver to widget</string>
+    <string name="drop_insert_editor">insert into editor</string>
+    <string name="drop_open_editor">open in editor</string>
+    <string name="drop_add_folder">add to folder</string>
+    <string name="drop_linux_window">drop into linux window</string>
+    <string name="drop_confirm">confirm</string>
+    <string name="drop_cancel">cancel</string>
+    <string name="drop_newlines_warning">contains newlines; review before pasting</string>
+    <string name="drop_importing">importing dropped files…</string>
+    <string name="drop_failed">drop could not be completed</string>
 </resources>

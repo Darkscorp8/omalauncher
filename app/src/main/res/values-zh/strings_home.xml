@@ -154,4 +154,18 @@
     <string name="workspaces_restore_skip">跳过</string>
     <string name="workspaces_restore_unavailable">不可用</string>
     <string name="workspaces_restore_open">已打开</string>
+    <string name="drop_fill_search">填写搜索草稿</string>
+    <string name="drop_paste_terminal">粘贴到终端（不按回车）</string>
+    <string name="drop_insert_path">插入带引号的路径</string>
+    <string name="drop_attach_agent">附加到代理草稿</string>
+    <string name="drop_deliver_widget">传递给小组件</string>
+    <string name="drop_insert_editor">插入到编辑器</string>
+    <string name="drop_open_editor">在编辑器中打开</string>
+    <string name="drop_add_folder">添加到文件夹</string>
+    <string name="drop_linux_window">拖放到 linux 窗口</string>
+    <string name="drop_confirm">确认</string>
+    <string name="drop_cancel">取消</string>
+    <string name="drop_newlines_warning">包含换行符；粘贴前请检查</string>
+    <string name="drop_importing">正在导入拖放的文件…</string>
+    <string name="drop_failed">无法完成拖放</string>
 </resources>

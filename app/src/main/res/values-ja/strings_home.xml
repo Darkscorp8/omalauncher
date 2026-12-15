@@ -153,4 +153,18 @@
     <string name="workspaces_restore_skip">スキップ</string>
     <string name="workspaces_restore_unavailable">利用不可</string>
     <string name="workspaces_restore_open">起動済み</string>
+    <string name="drop_fill_search">検索下書きに入力</string>
+    <string name="drop_paste_terminal">端末に貼り付け (改行なし)</string>
+    <string name="drop_insert_path">引用符付きパスを挿入</string>
+    <string name="drop_attach_agent">エージェントの下書きに添付</string>
+    <string name="drop_deliver_widget">ウィジェットに渡す</string>
+    <string name="drop_insert_editor">エディタに挿入</string>
+    <string name="drop_open_editor">エディタで開く</string>
+    <string name="drop_add_folder">フォルダに追加</string>
+    <string name="drop_linux_window">linux ウィンドウにドロップ</string>
+    <string name="drop_confirm">確認</string>
+    <string name="drop_cancel">キャンセル</string>
+    <string name="drop_newlines_warning">改行を含みます。貼り付け前に確認してください</string>
+    <string name="drop_importing">ドロップされたファイルをインポート中…</string>
+    <string name="drop_failed">ドロップを完了できませんでした</string>
 </resources>

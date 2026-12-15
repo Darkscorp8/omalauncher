@@ -152,6 +152,19 @@ import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.ui.home.TerminalTiles
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.platform.LocalContext
+import dev.omalauncher.App
+import dev.omalauncher.R
+import dev.omalauncher.system.DragGrantHandle
+import dev.omalauncher.system.DropItem
+import dev.omalauncher.system.DropProposal
+import dev.omalauncher.system.DropTargetKind
+import dev.omalauncher.system.DropTargetSpec
+import dev.omalauncher.ui.DropPreviewDialog
+import dev.omalauncher.ui.androidDropTarget
+import dev.omalauncher.ui.dropTargetHighlight
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.WNode
@@ -1196,6 +1209,114 @@ private fun handlers(
     }
     val press = el.handlers["onPress"]
     val release = el.handlers["onRelease"]
+    el.handlers["onDrop"]?.let { dropHandler ->
+        val acceptedRaw = p.now("drop")
+        val accepted =
+            when (acceptedRaw) {
+                is Lst -> acceptedRaw.items.mapNotNull { it.toString().takeIf { s -> s.isNotBlank() } }
+                is Str -> listOf(acceptedRaw.toString())
+                else -> emptyList()
+            }
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var dropHover by remember { mutableStateOf<DropProposal?>(null) }
+        var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
+        m =
+            m.androidDropTarget(
+                spec = DropTargetSpec(p.inst.widgetId, DropTargetKind.WIDGET, acceptedMimes = accepted),
+                enabled = accepted.isNotEmpty(),
+                onHover = { dropHover = it },
+                onDropAccepted = { proposal, items, grant -> pendingDrop = Triple(proposal, items, grant) },
+            ).dropTargetHighlight(dropHover)
+        pendingDrop?.let { (proposal, items, grant) ->
+            Dialog(
+                onDismissRequest = {
+                    pendingDrop = null
+                    grant?.release()
+                },
+            ) {
+                DropPreviewDialog(
+                    proposal = proposal,
+                    onConfirm = {
+                        pendingDrop = null
+                        val first = items.firstOrNull()
+                        when (first) {
+                            is DropItem.Text -> {
+                                grant?.release()
+                                dropHandler.run(
+                                    p.env,
+                                    listOf(Obj(mapOf("kind" to Str("text"), "text" to Str(first.text), "mime" to Str(first.mime)))),
+                                )
+                            }
+                            is DropItem.AppIcon -> {
+                                grant?.release()
+                                dropHandler.run(
+                                    p.env,
+                                    listOf(
+                                        Obj(
+                                            mapOf(
+                                                "kind" to Str("app"),
+                                                "name" to Str(first.label),
+                                                "mime" to Str(first.mime),
+                                                "app" to Obj(mapOf("package" to Str(first.packageName), "label" to Str(first.label), "user" to Num(first.userId.toDouble()))),
+                                            ),
+                                        ),
+                                    ),
+                                )
+                            }
+                            is DropItem.UriItem -> {
+                                val uris = items.filterIsInstance<DropItem.UriItem>()
+                                val runtime = (context.applicationContext as? App)?.runtime
+                                if (runtime == null) {
+                                    grant?.release()
+                                } else {
+                                    val title = context.getString(R.string.drop_importing)
+                                    scope.launch {
+                                        val res = runtime.dragDrop.importUris(uris, context.contentResolver, grant, title)
+                                        res.onSuccess { staged ->
+                                            val firstFile = staged.firstOrNull()
+                                            val fileList =
+                                                Lst(
+                                                    staged.map {
+                                                        Obj(
+                                                            mapOf(
+                                                                "name" to Str(it.originalName),
+                                                                "path" to Str(it.stagedFile.absolutePath),
+                                                                "mime" to Str(it.mime.orEmpty()),
+                                                                "bytes" to Num(it.bytes.toDouble()),
+                                                            ),
+                                                        )
+                                                    },
+                                                )
+                                            dropHandler.run(
+                                                p.env,
+                                                listOf(
+                                                    Obj(
+                                                        mapOf(
+                                                            "kind" to Str("file"),
+                                                            "name" to Str(firstFile?.originalName.orEmpty()),
+                                                            "mime" to Str(firstFile?.mime.orEmpty()),
+                                                            "bytes" to Num((firstFile?.bytes ?: 0L).toDouble()),
+                                                            "files" to fileList,
+                                                        ),
+                                                    ),
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            else -> grant?.release()
+                        }
+                    },
+                    onCancel = {
+                        pendingDrop = null
+                        grant?.release()
+                    },
+                )
+            }
+        }
+    }
     if (press != null || release != null) {
         if (tap == null && long == null) m = m.then(keyPressed(p, press, release))
         m =

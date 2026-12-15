@@ -2878,4 +2878,29 @@ class LangTest {
         assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspaces\") } }").contains("needs owl 31"))
         assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspace:dev\") } }").contains("needs owl 31"))
     }
+
+    @Test fun dropAndOnDropRequireOwl31() {
+        val src =
+            """
+            widget {
+              meta { owl: 31 }
+              Box {
+                drop: ["text/plain", "image/*"]
+                onDrop: copy(drop.text ?? drop.name)
+                Text { text: "drop here" }
+              }
+            }
+            """.trimIndent()
+        val program = Compiler.compile(src)
+        val box = program.root[0] as WNode.Element
+        assertTrue("drop" in box.props)
+        assertTrue("onDrop" in box.handlers)
+        val host = TestHost(program)
+        val env = Env.root(host)
+        box.handlers["onDrop"]!!.run(env, listOf(Obj(mapOf("text" to Str("dropped")))))
+        assertEquals(listOf("copy dropped"), host.actions)
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Box { drop: [\"text/plain\"]; onDrop: {} } }").contains("needs owl 31"))
+        assertTrue(compileError("widget {\n meta { owl: 31 }\n Box { drop: [\"text/plain\"] } }").contains("add onDrop"))
+        assertTrue(compileError("widget {\n meta { owl: 31 }\n Box { onDrop: {} } }").contains("requires drop"))
+    }
 }

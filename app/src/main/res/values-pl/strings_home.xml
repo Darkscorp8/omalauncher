@@ -187,4 +187,18 @@
     <string name="workspaces_restore_skip">pomiń</string>
     <string name="workspaces_restore_unavailable">niedostępne</string>
     <string name="workspaces_restore_open">już otwarte</string>
+    <string name="drop_fill_search">wypełnij szkic wyszukiwania</string>
+    <string name="drop_paste_terminal">wklej do terminala (bez enter)</string>
+    <string name="drop_insert_path">wstaw ścieżkę w cudzysłowie</string>
+    <string name="drop_attach_agent">dołącz do szkicu agenta</string>
+    <string name="drop_deliver_widget">przekaż do widżetu</string>
+    <string name="drop_insert_editor">wstaw do edytora</string>
+    <string name="drop_open_editor">otwórz w edytorze</string>
+    <string name="drop_add_folder">dodaj do folderu</string>
+    <string name="drop_linux_window">upuść w oknie linux</string>
+    <string name="drop_confirm">potwierdź</string>
+    <string name="drop_cancel">anuluj</string>
+    <string name="drop_newlines_warning">zawiera nowe linie; sprawdź przed wklejeniem</string>
+    <string name="drop_importing">importowanie upuszczonych plików…</string>
+    <string name="drop_failed">nie udało się ukończyć upuszczenia</string>
 </resources>

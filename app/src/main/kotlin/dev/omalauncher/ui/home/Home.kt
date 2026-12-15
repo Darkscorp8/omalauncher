@@ -588,6 +588,9 @@ internal fun HomeScreen(
             onGroup = { app, target -> engine.shortcuts.group(app, target) },
             onReorder = { app, before -> engine.shortcuts.moveBefore(app.key, before) },
             onRenameFolder = { folder, name -> engine.shortcuts.rename(folder.key, name) },
+            onDropAppToFolder = { folder, app ->
+                engine.shortcuts.addAppToFolder(folder.key, app.packageName, app.label, app.componentName, app.userId)
+            },
         )
         }
     }

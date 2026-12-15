@@ -159,4 +159,18 @@
     <string name="workspaces_restore_skip">пропустити</string>
     <string name="workspaces_restore_unavailable">недоступно</string>
     <string name="workspaces_restore_open">вже відкрито</string>
+    <string name="drop_fill_search">заповнити чернетку пошуку</string>
+    <string name="drop_paste_terminal">вставити в термінал (без enter)</string>
+    <string name="drop_insert_path">вставити шлях у лапках</string>
+    <string name="drop_attach_agent">прикріпити до чернетки агента</string>
+    <string name="drop_deliver_widget">передати віджету</string>
+    <string name="drop_insert_editor">вставити в редактор</string>
+    <string name="drop_open_editor">відкрити в редакторі</string>
+    <string name="drop_add_folder">додати до теки</string>
+    <string name="drop_linux_window">передати у вікно linux</string>
+    <string name="drop_confirm">підтвердити</string>
+    <string name="drop_cancel">скасувати</string>
+    <string name="drop_newlines_warning">містить переноси рядків; перевірте перед вставленням</string>
+    <string name="drop_importing">імпорт перетягнутих файлів…</string>
+    <string name="drop_failed">не вдалося завершити перетягування</string>
 </resources>

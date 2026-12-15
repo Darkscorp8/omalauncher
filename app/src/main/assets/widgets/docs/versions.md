@@ -58,6 +58,7 @@ higher than the file needs only shuts out older launchers: a store widget at the
   optional component parameter types (`number`, `text`, `bool`, `color`, `list`, `map`, `gradient`, `event`, with `?` for nullable) in `component Name(...)` (see Components in docs/nodes.md);
   scoped widget events: `input` and `output` ports, `emit(port, [value])` (including in `atomic { }`), and `on port each` for user-connected widgets (see docs/declarations.md and docs/handlers.md);
   private per-widget storage and quotas: `storage(...)`, `storageList(...)`, `storageQuota()` sources and `storage(...)` actions (`put`, `putCache`, `get`, `getCache`, `delete`, `deleteCache`, `list`, `listCache`, `clear`, `clearCache`, `quota`) (see docs/declarations.md and docs/handlers.md);
+  drag and drop on widget nodes: `drop` property (accepted MIME types or `"text"`, `"image"`, `"file"`, `"app"`) and `onDrop` handler receiving `{kind, text, mime, name, bytes, files, app}` (see docs/handlers.md);
   `android.tasks` (active and recent launcher tasks) and `launcher("activity")` (see docs/android.md);
   `calc(text)` for arithmetic and unit conversion (see docs/expressions.md);
   `android.search` source and `webSearch(query[, package])` action (see docs/android.md and docs/handlers.md);

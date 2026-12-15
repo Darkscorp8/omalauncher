@@ -1,7 +1,30 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import dev.omalauncher.jobs.AttachmentSource
+import dev.omalauncher.system.DragDropStaging
+import dev.omalauncher.system.DragDropValidator
+import dev.omalauncher.system.DragEventExtractor
+import dev.omalauncher.system.DragGrantHandle
+import dev.omalauncher.system.DropItem
+import dev.omalauncher.system.DropProposal
+import dev.omalauncher.system.DropSourceKind
+import dev.omalauncher.system.DropTargetKind
+import dev.omalauncher.system.DropTargetSpec
+import dev.omalauncher.system.StagedDropFile
+import dev.omalauncher.ui.DropPreviewDialog
+import dev.omalauncher.ui.dropTargetHighlight
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.DragEvent
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -128,6 +151,17 @@ internal fun PromptBar(
     val agent = runtime.agents.default
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
     val opensVoice = rememberOpensVoice(runtime, agent, linux)
+    val scope = rememberCoroutineScope()
+    var pendingAttachments by remember { mutableStateOf<List<StagedDropFile>>(emptyList()) }
+    var dropHover by remember { mutableStateOf<DropProposal?>(null) }
+    var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
+
+    fun clearAttachments(deleteFiles: Boolean) {
+        if (deleteFiles) {
+            pendingAttachments.forEach { it.stagedFile.parentFile?.let(DragDropStaging::cleanSession) }
+        }
+        pendingAttachments = emptyList()
+    }
 
     fun offerLinux() {
         focusManager.clearFocus()
@@ -141,6 +175,7 @@ internal fun PromptBar(
         state.inputMode = null
         state.querySelection = null
         runtime.drafts.clearPromptDraft()
+        clearAttachments(deleteFiles = true)
         focusManager.clearFocus()
         keyboard?.hide()
         state.closeNow()
@@ -203,13 +238,16 @@ internal fun PromptBar(
                 projectId = validatedProject?.id,
                 mode = dev.omalauncher.jobs.JobMode.ASK,
             )
+        val attachments = pendingAttachments.map { AttachmentSource(it.originalName, it.mime) { it.stagedFile.inputStream() } }
         runtime.jobStore.saveFromUi(spec, target.bin, spec.mode)
         runtime.jobRunner.startJob(
             spec = spec,
             source = dev.omalauncher.jobs.RunSource.PROMPT,
             projectId = validatedProject?.id,
+            attachments = attachments,
             stageChanges = validatedProject != null,
         )
+        clearAttachments(deleteFiles = true)
         clearBar()
     }
 
@@ -352,10 +390,61 @@ internal fun PromptBar(
             )
         }
         Box(Modifier.onSizeChanged { frame = it.height }) {
+            val dropTarget =
+                remember(context, linux, agent) {
+                    object : DragAndDropTarget {
+                        private fun evaluate(event: DragEvent): Triple<DropSourceKind, List<DropItem>, DropProposal> {
+                            val kind = DragEventExtractor.sourceKind(event)
+                            val items = DragEventExtractor.extractItems(event, context.contentResolver)
+                            val targetSpec =
+                                if (kind == DropSourceKind.EXTERNAL_TEXT && items.size == 1) {
+                                    DropTargetSpec("search", DropTargetKind.SEARCH)
+                                } else {
+                                    DropTargetSpec("agent-project", DropTargetKind.AGENT_PROJECT)
+                                }
+                            return Triple(kind, items, DragDropValidator.propose(kind, items, targetSpec))
+                        }
+
+                        override fun onEntered(event: DragAndDropEvent) {
+                            dropHover = evaluate(event.toAndroidDragEvent()).third
+                        }
+
+                        override fun onMoved(event: DragAndDropEvent) {
+                            dropHover = evaluate(event.toAndroidDragEvent()).third
+                        }
+
+                        override fun onExited(event: DragAndDropEvent) {
+                            dropHover = null
+                        }
+
+                        override fun onEnded(event: DragAndDropEvent) {
+                            dropHover = null
+                        }
+
+                        override fun onDrop(event: DragAndDropEvent): Boolean {
+                            dropHover = null
+                            val androidEvent = event.toAndroidDragEvent()
+                            val (_, items, proposal) = evaluate(androidEvent)
+                            if (!proposal.accepted) return false
+                            val activity =
+                                generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+                                    .filterIsInstance<Activity>()
+                                    .firstOrNull()
+                            val grant = DragEventExtractor.acquireGrant(activity, androidEvent)
+                            pendingDrop = Triple(proposal, items, grant)
+                            return true
+                        }
+                    }
+                }
             Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = PromptBarHeight)
+                    .dragAndDropTarget(
+                        shouldStartDragAndDrop = { !DragEventExtractor.isInternalTileMove(it.toAndroidDragEvent()) },
+                        target = dropTarget,
+                    )
+                    .dropTargetHighlight(dropHover)
                     .tile(listening || focused)
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -439,6 +528,15 @@ internal fun PromptBar(
                         }
                     },
                 )
+                if (pendingAttachments.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .clickable { clearAttachments(deleteFiles = true) }
+                            .padding(horizontal = 6.dp, vertical = 12.dp),
+                    ) {
+                        BasicText("+${pendingAttachments.size}", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                    }
+                }
                 if ((text.isNotEmpty() || mode != null) && !listening) {
                     ClearTextButton {
                         state.query = ""
@@ -485,6 +583,43 @@ internal fun PromptBar(
                     },
                 )
             }
+        }
+        pendingDrop?.let { (proposal, items, grant) ->
+            DropPreviewDialog(
+                proposal = proposal,
+                onConfirm = {
+                    pendingDrop = null
+                    when (proposal.action) {
+                        dev.omalauncher.system.DropActionKind.FILL_SEARCH -> {
+                            grant?.release()
+                            val droppedText = (items.firstOrNull() as? DropItem.Text)?.text.orEmpty()
+                            if (droppedText.isNotEmpty()) {
+                                state.query = droppedText
+                                state.querySelection = TextRange(droppedText.length)
+                                runtime.drafts.savePromptDraft(droppedText, droppedText.length, droppedText.length)
+                                focus.requestFocus()
+                            }
+                        }
+                        dev.omalauncher.system.DropActionKind.ATTACH_TO_AGENT -> {
+                            val uris = items.filterIsInstance<DropItem.UriItem>()
+                            if (uris.isNotEmpty()) {
+                                val title = context.getString(R.string.drop_importing)
+                                scope.launch {
+                                    val res = runtime.dragDrop.importUris(uris, context.contentResolver, grant, title)
+                                    res.onSuccess { staged -> pendingAttachments = pendingAttachments + staged }
+                                }
+                            } else {
+                                grant?.release()
+                            }
+                        }
+                        else -> grant?.release()
+                    }
+                },
+                onCancel = {
+                    pendingDrop = null
+                    grant?.release()
+                },
+            )
         }
     }
 }

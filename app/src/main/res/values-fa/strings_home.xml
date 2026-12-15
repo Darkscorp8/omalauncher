@@ -183,4 +183,18 @@
     <string name="workspaces_restore_skip">رد کردن</string>
     <string name="workspaces_restore_unavailable">در دسترس نیست</string>
     <string name="workspaces_restore_open">از قبل باز است</string>
+    <string name="drop_fill_search">پر کردن پیش‌نویس جستجو</string>
+    <string name="drop_paste_terminal">چسباندن در ترمینال (بدون اینتر)</string>
+    <string name="drop_insert_path">درج مسیر نقل‌قول‌شده</string>
+    <string name="drop_attach_agent">پیوست به پیش‌نویس کارگزار</string>
+    <string name="drop_deliver_widget">تحویل به ویجت</string>
+    <string name="drop_insert_editor">درج در ویرایشگر</string>
+    <string name="drop_open_editor">باز کردن در ویرایشگر</string>
+    <string name="drop_add_folder">افزودن به پوشه</string>
+    <string name="drop_linux_window">رها کردن در پنجره لینوکس</string>
+    <string name="drop_confirm">تأیید</string>
+    <string name="drop_cancel">لغو</string>
+    <string name="drop_newlines_warning">دارای خط جدید است؛ پیش از چسباندن بررسی کنید</string>
+    <string name="drop_importing">در حال وارد کردن فایل‌های رهاشده…</string>
+    <string name="drop_failed">رها کردن کامل نشد</string>
 </resources>

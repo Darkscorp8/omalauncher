@@ -157,4 +157,18 @@
     <string name="workspaces_restore_skip">salta</string>
     <string name="workspaces_restore_unavailable">non disponibile</string>
     <string name="workspaces_restore_open">già aperto</string>
+    <string name="drop_fill_search">compila bozza di ricerca</string>
+    <string name="drop_paste_terminal">incolla nel terminale (senza invio)</string>
+    <string name="drop_insert_path">inserisci percorso tra virgolette</string>
+    <string name="drop_attach_agent">allega alla bozza dell\'agente</string>
+    <string name="drop_deliver_widget">consegna al widget</string>
+    <string name="drop_insert_editor">inserisci nell\'editor</string>
+    <string name="drop_open_editor">apri nell\'editor</string>
+    <string name="drop_add_folder">aggiungi alla cartella</string>
+    <string name="drop_linux_window">rilascia nella finestra linux</string>
+    <string name="drop_confirm">conferma</string>
+    <string name="drop_cancel">annulla</string>
+    <string name="drop_newlines_warning">contiene nuove righe; controlla prima di incollare</string>
+    <string name="drop_importing">importazione dei file rilasciati…</string>
+    <string name="drop_failed">impossibile completare il rilascio</string>
 </resources>

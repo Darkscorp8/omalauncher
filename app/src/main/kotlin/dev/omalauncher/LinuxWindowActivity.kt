@@ -1,5 +1,24 @@
 package dev.omalauncher
 
+import android.net.Uri
+import androidx.compose.runtime.rememberCoroutineScope
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.appsForMime
+import dev.omalauncher.storage.Conflict
+import dev.omalauncher.storage.IncomingSide
+import dev.omalauncher.storage.LocalSide
+import dev.omalauncher.system.DragGrantHandle
+import dev.omalauncher.system.DropItem
+import dev.omalauncher.system.DropProposal
+import dev.omalauncher.system.DropTargetKind
+import dev.omalauncher.system.DropTargetSpec
+import dev.omalauncher.system.withDragGrant
+import dev.omalauncher.ui.DropPreviewDialog
+import dev.omalauncher.ui.androidDropTarget
+import dev.omalauncher.ui.dropTargetHighlight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -416,11 +435,21 @@ private fun AppWindow(
     val background = Palette.background.toArgb()
     val density = LocalDensity.current
     val keyboard = (WindowInsets.imeAnimationTarget.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0)
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var dropHover by remember { mutableStateOf<DropProposal?>(null) }
+    var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
     Box(
         Modifier
             .fillMaxSize()
             .background(Palette.background)
-            .systemBarsPadding(),
+            .systemBarsPadding()
+            .androidDropTarget(
+                spec = DropTargetSpec(window.appId, DropTargetKind.LINUX_WINDOW),
+                onHover = { dropHover = it },
+                onDropAccepted = { proposal, items, grant -> pendingDrop = Triple(proposal, items, grant) },
+            )
+            .dropTargetHighlight(dropHover),
     ) {
         AndroidView(
             factory = { KeyboardSink(it, runtime.keyboard).also { v -> sink = v } },
@@ -474,6 +503,59 @@ private fun AppWindow(
             }
             // Only over a docked keyboard: a hardware keyboard's toolbar takes no height.
             if (keyboard > 0) ExtraKeys(runtime, Modifier.background(Palette.background))
+        }
+        pendingDrop?.let { (proposal, items, grant) ->
+            DropPreviewDialog(
+                proposal = proposal,
+                onConfirm = {
+                    pendingDrop = null
+                    val textItems = items.filterIsInstance<DropItem.Text>()
+                    val uriItems = items.filterIsInstance<DropItem.UriItem>()
+                    when {
+                        textItems.isNotEmpty() -> {
+                            val text = textItems.joinToString("\n") { it.text }
+                            val sentOverDnd =
+                                synchronized(runtime.server) {
+                                    runtime.server.drag.beginExternalDrag(window.surface, listOf("text/plain;charset=utf-8", "text/plain"), 0f, 0f) { _, out ->
+                                        out.write(text.toByteArray())
+                                    } && runtime.server.drag.dropExternalDrag()
+                                }
+                            grant?.release()
+                            if (!sentOverDnd) {
+                                runtime.server.insertText(text.trimEnd('\r', '\n'))
+                            }
+                        }
+                        uriItems.isNotEmpty() -> {
+                            scope.launch {
+                                val imported =
+                                    withContext(Dispatchers.IO) {
+                                        withDragGrant(grant) {
+                                            val dir = runtime.proot.guestFile(Proot.GUEST_DOWNLOADS)?.takeIf { it.isDirectory || it.mkdirs() }
+                                                ?: return@withDragGrant emptyList()
+                                            val incoming = IncomingSide(uriItems.map { runtime.phoneFolders.incoming(Uri.parse(it.uriString)) })
+                                            runtime.transfer.runAndReport(incoming, incoming.picks, LocalSide, dir.path, move = false, conflict = Conflict.RENAME).written
+                                        }
+                                    }
+                                if (imported.isNotEmpty()) {
+                                    val guestPaths = imported.map { "${Proot.GUEST_DOWNLOADS}/$it" }
+                                    val mime = uriItems.firstOrNull()?.mime
+                                    val app = appsForMime(runtime.linuxApps.apps, mime).firstOrNull()
+                                    if (app != null) {
+                                        runtime.whenLinux(run = { runtime.launch(app, guestPaths) })
+                                    } else {
+                                        runtime.server.insertText(guestPaths.joinToString(" ") { dev.omalauncher.linux.shellQuote(it) })
+                                    }
+                                }
+                            }
+                        }
+                        else -> grant?.release()
+                    }
+                },
+                onCancel = {
+                    pendingDrop = null
+                    grant?.release()
+                },
+            )
         }
     }
 }

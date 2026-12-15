@@ -1968,6 +1968,10 @@ class Compiler private constructor(
                 if ((p.value as? Expr.Name)?.name !in axes) fail("drag is ${axes.joinToString(" or ")}", p.pos)
                 if (body.handlers.none { it.name == "onDrag" }) fail("drag picks the direction onDrag follows: add onDrag", p.pos)
             }
+            if (p.name == "drop") {
+                since("Node.drop", p.pos)
+                if (body.handlers.none { it.name == "onDrop" }) fail("drop declares accepted types for onDrop: add onDrop", p.pos)
+            }
             if (p.name == "ripple") {
                 since("ripple", p.pos)
                 if (body.handlers.none { it.name == "onTap" || it.name == "onLongPress" }) fail("ripple is the press shown on a node that takes taps: add onTap", p.pos)
@@ -1985,6 +1989,7 @@ class Compiler private constructor(
                 if (h.name !in HANDLER_PARAMS) fail("unknown handler '${h.name}' (${HANDLER_PARAMS.keys.joinToString()})", h.pos)
                 if (h.name == "onKey") fail("onKey goes at the top of a panel, next to onSubmit", h.pos)
                 if (h.name == "onDragEnd" && body.handlers.none { it.name == "onDrag" }) fail("onDragEnd runs when an onDrag drag ends: add onDrag", h.pos)
+                if (h.name == "onDrop" && body.props.none { it.name == "drop" }) fail("onDrop requires drop to declare accepted types: add drop: [\"text/plain\"]", h.pos)
                 HANDLER_KINDS[h.name]?.let { kinds -> if (n.type !in kinds) fail("${h.name} only works on ${kinds.joinToString(" and ")}", h.pos) }
                 if (h.name == "onPull" && body.props.none { it.name == "lazy" || n.type == "Column" && it.name == "scroll" }) {
                     fail("onPull runs when a list is pulled down past its top: add ${if (n.type == "Column") "scroll: true or " else ""}lazy: true", h.pos)
