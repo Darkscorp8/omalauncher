@@ -90,6 +90,33 @@ class SavedScenarios(
         }
     }
 
+    fun bindApprovedJob(
+        spec: dev.omalauncher.jobs.JobSpec,
+        approved: Boolean,
+    ): Boolean {
+        if (!approved) return false
+        save(
+            SavedScenario(
+                id = "job-${spec.id}",
+                title = spec.title,
+                kind = ScenarioKind.AGENT,
+                payload = spec.prompt,
+                requiresConfirm = spec.mode != dev.omalauncher.jobs.JobMode.READ_ONLY,
+            ),
+        )
+        return true
+    }
+
+    fun approvedJobFor(
+        scenarioId: String,
+        jobStore: dev.omalauncher.jobs.JobStore,
+    ): dev.omalauncher.jobs.JobEntry? {
+        if (!scenarioId.startsWith("job-")) return null
+        val jobId = scenarioId.removePrefix("job-")
+        val entry = jobStore.find(jobId) ?: return null
+        return if (entry.approved && !entry.paused) entry else null
+    }
+
     private fun persistLocked() {
         AtomicFiles.write(file, SavedScenariosFormat.encode(items).toByteArray())
     }

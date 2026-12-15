@@ -254,4 +254,22 @@
     <string name="jobs_exact_toggle">استخدام المنبهات الدقيقة عند السماح</string>
     <string name="jobs_exact_unavailable">جدولة قياسية (المنبهات الدقيقة غير مسموح بها)</string>
     <string name="jobs_ask_title">سؤال الوكيل</string>
+    <string name="projects_section_title">المشاريع</string>
+    <string name="projects_none">بدون مشروع</string>
+    <string name="projects_add">إضافة مشروع</string>
+    <string name="projects_name_label">اسم المشروع</string>
+    <string name="projects_workdir_label">مجلد الضيف</string>
+    <string name="projects_active">نشط</string>
+    <string name="projects_delete">حذف</string>
+    <string name="activity_section_runs">سجل التشغيل</string>
+    <string name="activity_filter_all">الكل</string>
+    <string name="activity_erase_history">مسح السجل</string>
+    <string name="activity_pin">تثبيت</string>
+    <string name="activity_unpin">إلغاء التثبيت</string>
+    <string name="activity_apply_changes">تطبيق</string>
+    <string name="activity_discard_changes">تجاهل</string>
+    <string name="activity_direct_write">كتابة مباشرة (بدون معاينة)</string>
+    <string name="activity_staged_ready">تغييرات مرحلية (%1$d)</string>
+    <string name="activity_staged_conflict">تعارض: %1$s</string>
+    <string name="activity_metrics_unavailable">مقاييس الاستخدام غير متوفرة</string>
 </resources>

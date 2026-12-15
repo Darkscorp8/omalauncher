@@ -3,6 +3,7 @@ package dev.omalauncher.jobs
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.HeadlessKind
+import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.TaskAction
 import dev.omalauncher.system.TaskCallbacks
 import dev.omalauncher.system.TaskCenter
@@ -10,6 +11,7 @@ import dev.omalauncher.system.TaskKind
 import dev.omalauncher.system.TaskProgress
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -34,6 +36,31 @@ data class JobRunnerStrings(
     val skippedUnsupportedMode: (String, String) -> String,
     val approvalNeededDetail: (String) -> String,
     val interruptedSummary: String,
+    val queuedDetail: String = "Queued",
+)
+
+private data class QueuedRun(
+    val runId: String,
+    val spec: JobSpec,
+    val projectId: String?,
+    val workdir: String?,
+    val source: RunSource,
+    val runLate: Boolean,
+    val resumeSessionId: String?,
+    val resumedFromRunId: String?,
+    val bypassApproval: Boolean,
+    val stageChanges: Boolean,
+    val attachments: List<RunAttachment>,
+    val enqueuedAtMs: Long,
+)
+
+private data class ActiveSlot(
+    val exclusionKey: String?,
+    val isWriter: Boolean,
+    val guestStageDir: File?,
+    val guestAttachDir: File?,
+    val startedAtMs: Long,
+    val queueWaitMs: Long,
 )
 
 class JobRunner(
@@ -49,11 +76,17 @@ class JobRunner(
     private val onOpenJob: (String, String?) -> Unit = { _, _ -> },
     private val clock: () -> Long = System::currentTimeMillis,
     private val approvalTimeoutMs: Long = DEFAULT_APPROVAL_TIMEOUT_MS,
+    private val projectStore: ProjectStore? = null,
+    private val resolveGuestFile: ((String) -> File?)? = null,
+    private val onAuditDecision: ((String, String, String) -> Unit)? = null,
 ) {
     private val seq = AtomicInteger(0)
     private val timers: ScheduledExecutorService =
         Executors.newSingleThreadScheduledExecutor { Thread(it, "job-approval-timeout").apply { isDaemon = true } }
 
+    private val queueLock = Any()
+    private val queuedRuns = ArrayList<QueuedRun>()
+    private val activeSlots = ConcurrentHashMap<String, ActiveSlot>()
     private val activeHandles = ConcurrentHashMap<String, AgentExecutorHandle>()
     private val activeRecords = ConcurrentHashMap<String, RunRecord>()
     private val activeSpecs = ConcurrentHashMap<String, JobSpec>()
@@ -61,8 +94,16 @@ class JobRunner(
     private val pendingApprovals = ConcurrentHashMap<String, PendingApproval>()
     private val hadApproval = ConcurrentHashMap<String, Boolean>()
 
-    fun resolveAgent(rawBin: String): Agent? {
-        val bin = if (rawBin == JobSpec.DEFAULT_AGENT) defaultAgent().ifEmpty { "claude" } else rawBin
+    fun resolveAgent(
+        rawBin: String,
+        projectId: String? = null,
+    ): Agent? {
+        val bin =
+            if (projectStore != null) {
+                projectStore.resolveAgentFor(projectId, rawBin, defaultAgent())
+            } else {
+                if (rawBin == JobSpec.DEFAULT_AGENT) defaultAgent().ifEmpty { "claude" } else rawBin
+            }
         return agents.firstOrNull { it.bin == bin }
     }
 
@@ -78,81 +119,160 @@ class JobRunner(
             else -> null
         }
 
+    fun queuedRunIds(): List<String> = synchronized(queueLock) { queuedRuns.map { it.runId } }
+
     fun startJob(
         spec: JobSpec,
         runLate: Boolean = false,
         resumeSessionId: String? = null,
         bypassApproval: Boolean = false,
+        source: RunSource = RunSource.MANUAL,
+        projectId: String? = spec.projectId,
+        attachments: List<AttachmentSource> = emptyList(),
+        stageChanges: Boolean = false,
+        resumedFromRunId: String? = null,
     ): RunRecord? {
         val approved = if (bypassApproval) null else store.approvalFor(spec.id)
         if (!bypassApproval && approved == null) return null
 
-        val agent = resolveAgent(approved?.agent ?: spec.agent)
+        val effectiveProjectId = projectId ?: spec.projectId
+        if (source == RunSource.SCHEDULED) {
+            existingScheduledActive(spec.id)?.let { return it }
+        }
+
+        val agent = resolveAgent(approved?.agent ?: spec.agent, effectiveProjectId)
         val effectiveMode = approved?.mode ?: spec.mode
         val revision = JobToml.digest(spec)
         val runId = "run-${clock()}-${seq.incrementAndGet()}"
 
+        val validatedProject =
+            if (effectiveProjectId != null && projectStore != null) {
+                projectStore.validateForLaunch(effectiveProjectId).getOrElse { err ->
+                    return recordSkipped(
+                        spec = spec,
+                        agentBin = agent?.bin ?: spec.agent,
+                        mode = effectiveMode,
+                        revision = revision,
+                        runId = runId,
+                        reason = err.message ?: "invalid project",
+                        runLate = runLate,
+                        projectId = effectiveProjectId,
+                        source = source,
+                    )
+                }
+            } else {
+                null
+            }
+        val effectiveWorkdir = validatedProject?.workdir ?: spec.workdir
+
         if (agent == null) {
-            return recordSkipped(spec, spec.agent, effectiveMode, revision, runId, "unknown agent: ${spec.agent}", runLate)
-        }
-        if (linuxStopped()) {
-            return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, strings.skippedLinuxStopped, runLate)
-        }
-        if (!store.canRunToday()) {
-            return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, strings.skippedDailyLimit, runLate)
+            return recordSkipped(
+                spec = spec,
+                agentBin = spec.agent,
+                mode = effectiveMode,
+                revision = revision,
+                runId = runId,
+                reason = "unknown agent: ${spec.agent}",
+                runLate = runLate,
+                projectId = effectiveProjectId,
+                source = source,
+            )
         }
         val modeError = canRunUnattended(agent, effectiveMode)
         if (modeError != null) {
-            return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, modeError, runLate)
+            return recordSkipped(
+                spec = spec,
+                agentBin = agent.bin,
+                mode = effectiveMode,
+                revision = revision,
+                runId = runId,
+                reason = modeError,
+                runLate = runLate,
+                projectId = effectiveProjectId,
+                source = source,
+            )
         }
 
-        store.recordDailyRun()
-        val initial =
-            RunRecord(
+        val runDir = store.runDir(spec.id, runId)
+        val stagedAttachments =
+            RunAttachments.stage(runDir, attachments).getOrElse { err ->
+                return recordSkipped(
+                    spec = spec,
+                    agentBin = agent.bin,
+                    mode = effectiveMode,
+                    revision = revision,
+                    runId = runId,
+                    reason = err.message ?: "attachment staging failed",
+                    runLate = runLate,
+                    projectId = effectiveProjectId,
+                    source = source,
+                )
+            }
+
+        val now = clock()
+        val item =
+            QueuedRun(
                 runId = runId,
-                jobId = spec.id,
-                revision = revision,
-                agent = agent.bin,
-                mode = effectiveMode,
-                status = RunStatus.RUNNING,
-                startedAtMs = clock(),
-                sessionId = resumeSessionId,
+                spec = spec.copy(workdir = effectiveWorkdir, projectId = effectiveProjectId),
+                projectId = effectiveProjectId,
+                workdir = effectiveWorkdir,
+                source = source,
                 runLate = runLate,
+                resumeSessionId = resumeSessionId,
+                resumedFromRunId = resumedFromRunId,
+                bypassApproval = bypassApproval,
+                stageChanges = stageChanges,
+                attachments = stagedAttachments,
+                enqueuedAtMs = now,
             )
-        activeRecords[runId] = initial
-        activeSpecs[runId] = spec
-        activeLogs[runId] = ArrayDeque()
-        store.saveRun(initial)
-        onForegroundOwner(runId, true)
 
-        val taskId = taskIdFor(runId)
-        taskCenter.upsert(
-            TaskRecord(
-                id = taskId,
-                kind = TaskKind.AGENT_RUN,
-                title = spec.title,
-                state = TaskState.RUNNING,
-                progress = TaskProgress.Indeterminate,
-                detail = agent.name,
-                startedAtMs = initial.startedAtMs,
-                requiresForegroundService = true,
-                canCancel = true,
-                runLate = runLate,
-            ),
-            callbacksFor(runId, spec.id),
-        )
+        val shouldQueue =
+            synchronized(queueLock) {
+                !canDispatchLocked(item, effectiveMode)
+            }
+        if (shouldQueue) {
+            val queued =
+                RunRecord(
+                    runId = runId,
+                    jobId = spec.id,
+                    revision = revision,
+                    agent = agent.bin,
+                    mode = effectiveMode,
+                    status = RunStatus.QUEUED,
+                    startedAtMs = now,
+                    sessionId = resumeSessionId,
+                    runLate = runLate,
+                    projectId = effectiveProjectId,
+                    workdir = effectiveWorkdir,
+                    source = source,
+                    prompt = spec.prompt,
+                    queuedAtMs = now,
+                    resumedFromRunId = resumedFromRunId,
+                    timeline = listOf(RunTimelineEvent("queued", strings.queuedDetail, now)),
+                    attachments = stagedAttachments,
+                )
+            synchronized(queueLock) {
+                queuedRuns += item
+            }
+            store.saveRun(queued)
+            taskCenter.upsert(
+                TaskRecord(
+                    id = taskIdFor(runId),
+                    kind = TaskKind.AGENT_RUN,
+                    title = redactedTitle(spec, validatedProject),
+                    state = TaskState.QUEUED,
+                    progress = TaskProgress.Indeterminate,
+                    detail = strings.queuedDetail,
+                    startedAtMs = now,
+                    canCancel = true,
+                    runLate = runLate,
+                ),
+                callbacksFor(runId, spec.id),
+            )
+            return queued
+        }
 
-        val executor =
-            when (agent.capability.headless) {
-                HeadlessKind.LINK -> linkExecutor
-                HeadlessKind.TERMINAL -> terminalExecutor
-            }
-        val handle =
-            executor.start(spec, agent, effectiveMode, resumeSessionId) { event ->
-                handleEvent(runId, agent, event)
-            }
-        activeHandles[runId] = handle
-        return initial
+        return dispatchRun(item, agent, effectiveMode, revision)
     }
 
     fun resumeRun(
@@ -161,13 +281,144 @@ class JobRunner(
     ): RunRecord? {
         val entry = store.find(jobId) ?: return null
         val prev = store.readRun(jobId, runId) ?: return null
+        if (prev.resumedByRunId != null) return null
         val sessionId = prev.sessionId ?: return null
-        val agent = resolveAgent(prev.agent) ?: return null
+        val agent = resolveAgent(prev.agent, prev.projectId) ?: return null
         if (!agent.capability.supportsResume) return null
-        return startJob(entry.spec, resumeSessionId = sessionId, bypassApproval = entry.approved)
+        val started =
+            startJob(
+                spec = entry.spec.copy(projectId = prev.projectId ?: entry.spec.projectId),
+                resumeSessionId = sessionId,
+                bypassApproval = entry.approved,
+                source = RunSource.MANUAL,
+                projectId = prev.projectId ?: entry.spec.projectId,
+                resumedFromRunId = runId,
+            )
+        if (started != null && started.status != RunStatus.SKIPPED) {
+            store.markResumedBy(jobId, runId, started.runId)
+        }
+        return started
+    }
+
+    fun rerunWith(
+        jobId: String,
+        runId: String,
+        agentOverride: String? = null,
+        modeOverride: JobMode? = null,
+        projectIdOverride: String? = null,
+        promptOverride: String? = null,
+    ): RunRecord? {
+        val entry = store.find(jobId) ?: return null
+        val prev = store.readRun(jobId, runId)
+        val nextProjectId = projectIdOverride ?: prev?.projectId ?: entry.spec.projectId
+        val nextAgent = agentOverride ?: entry.spec.agent
+        val nextMode = modeOverride ?: entry.spec.mode
+        val nextPrompt = promptOverride?.trim()?.ifEmpty { null } ?: prev?.prompt ?: entry.spec.prompt
+        val reviewedSpec =
+            entry.spec.copy(
+                agent = nextAgent,
+                mode = nextMode,
+                projectId = nextProjectId,
+                prompt = nextPrompt,
+            )
+        val resolvedAgent = resolveAgent(nextAgent, nextProjectId)?.bin ?: nextAgent
+        store.saveFromUi(reviewedSpec, resolvedAgent, nextMode)
+        return startJob(
+            spec = reviewedSpec,
+            bypassApproval = true,
+            source = RunSource.MANUAL,
+            projectId = nextProjectId,
+        )
+    }
+
+    fun applyStagedRun(
+        jobId: String,
+        runId: String,
+    ): ApplyStagingResult {
+        val rec = store.readRun(jobId, runId) ?: return ApplyStagingResult.Failed("run not found")
+        val workdir = rec.workdir ?: return ApplyStagingResult.Failed("no workspace directory")
+        val hostDir = resolveGuestFile?.invoke(workdir) ?: File(workdir)
+        val result = ChangeStaging.apply(store.runDir(jobId, runId), hostDir)
+        val now = clock()
+        when (result) {
+            is ApplyStagingResult.Applied -> {
+                store.saveRun(
+                    rec.copy(
+                        stagingStatus = RunStagingStatus.APPLIED,
+                        timeline = rec.timeline + RunTimelineEvent("staging-applied", "Applied ${result.fileCount} file(s)", now),
+                    ),
+                )
+                onAuditDecision?.invoke("staging_apply", "allow", "applied ${result.fileCount} file(s) for $runId")
+            }
+            is ApplyStagingResult.Conflict -> {
+                store.saveRun(
+                    rec.copy(
+                        stagingStatus = RunStagingStatus.CONFLICT,
+                        timeline = rec.timeline + RunTimelineEvent("staging-conflict", "Conflict on ${result.paths.joinToString()}", now),
+                    ),
+                )
+                onAuditDecision?.invoke("staging_apply", "deny", "conflict on ${result.paths.size} file(s) for $runId")
+            }
+            is ApplyStagingResult.Failed -> {
+                onAuditDecision?.invoke("staging_apply", "deny", result.reason)
+            }
+        }
+        return result
+    }
+
+    fun discardStagedRun(
+        jobId: String,
+        runId: String,
+    ): Boolean {
+        val rec = store.readRun(jobId, runId) ?: return false
+        ChangeStaging.discard(store.runDir(jobId, runId))
+        val now = clock()
+        store.saveRun(
+            rec.copy(
+                stagingStatus = RunStagingStatus.DISCARDED,
+                timeline = rec.timeline + RunTimelineEvent("staging-discarded", "Discarded staged changes", now),
+            ),
+        )
+        onAuditDecision?.invoke("staging_discard", "allow", "discarded staged changes for $runId")
+        return true
     }
 
     fun cancelRun(runId: String) {
+        val cancelledQueued =
+            synchronized(queueLock) {
+                val idx = queuedRuns.indexOfFirst { it.runId == runId }
+                if (idx >= 0) queuedRuns.removeAt(idx) else null
+            }
+        if (cancelledQueued != null) {
+            val now = clock()
+            val prev = store.readRun(cancelledQueued.spec.id, runId)
+            val updated =
+                (prev ?: RunRecord(
+                    runId = runId,
+                    jobId = cancelledQueued.spec.id,
+                    revision = JobToml.digest(cancelledQueued.spec),
+                    agent = cancelledQueued.spec.agent,
+                    mode = cancelledQueued.spec.mode,
+                    status = RunStatus.CANCELLED,
+                    startedAtMs = now,
+                )).copy(
+                    status = RunStatus.CANCELLED,
+                    finishedAtMs = now,
+                    summary = "Cancelled while queued",
+                    timeline = (prev?.timeline ?: emptyList()) + RunTimelineEvent("cancelled", "Cancelled while queued", now),
+                )
+            store.saveRun(updated)
+            taskCenter.update(taskIdFor(runId)) {
+                it.copy(
+                    state = TaskState.CANCELLED,
+                    progress = TaskProgress.None,
+                    detail = "Cancelled",
+                    result = "Cancelled",
+                    canCancel = false,
+                )
+            }
+            return
+        }
         pendingApprovals.remove(runId)?.timeoutTask?.cancel(false)
         activeHandles[runId]?.cancel()
     }
@@ -212,8 +463,12 @@ class JobRunner(
         val interrupted = store.markInterruptedOnStartup()
         for (rec in interrupted) {
             val entry = store.find(rec.jobId)
-            val agent = resolveAgent(rec.agent)
-            val canResume = entry?.approved == true && agent?.capability?.supportsResume == true && rec.sessionId != null
+            val agent = resolveAgent(rec.agent, rec.projectId)
+            val canResume =
+                entry?.approved == true &&
+                    agent?.capability?.supportsResume == true &&
+                    rec.sessionId != null &&
+                    rec.resumedByRunId == null
             val actions =
                 if (canResume) {
                     listOf(TaskAction(id = ACTION_RESUME, label = strings.resumeLabel))
@@ -245,6 +500,229 @@ class JobRunner(
         return interrupted
     }
 
+    private fun existingScheduledActive(jobId: String): RunRecord? {
+        activeRecords.values.firstOrNull { it.jobId == jobId && it.source == RunSource.SCHEDULED && it.status.isActive }?.let {
+            return it
+        }
+        val queuedId =
+            synchronized(queueLock) {
+                queuedRuns.firstOrNull { it.spec.id == jobId && it.source == RunSource.SCHEDULED }?.runId
+            } ?: return null
+        return store.readRun(jobId, queuedId)
+    }
+
+    private fun canDispatchLocked(
+        item: QueuedRun,
+        mode: JobMode,
+    ): Boolean {
+        val maxConcurrent = store.settings().maxConcurrentRuns
+        if (activeSlots.size >= maxConcurrent) return false
+        val isWriter = mode != JobMode.READ_ONLY
+        val key = item.projectId ?: item.workdir
+        if (isWriter && key != null) {
+            val busy = activeSlots.values.any { it.isWriter && it.exclusionKey == key }
+            if (busy) return false
+        }
+        return true
+    }
+
+    private fun drainQueue() {
+        while (true) {
+            val next =
+                synchronized(queueLock) {
+                    val idx =
+                        queuedRuns.indexOfFirst { item ->
+                            val approved = if (item.bypassApproval) null else store.approvalFor(item.spec.id)
+                            val mode = approved?.mode ?: item.spec.mode
+                            canDispatchLocked(item, mode)
+                        }
+                    if (idx < 0) null else queuedRuns.removeAt(idx)
+                } ?: break
+
+            val approved = if (next.bypassApproval) null else store.approvalFor(next.spec.id)
+            if (!next.bypassApproval && approved == null) {
+                recordSkipped(
+                    spec = next.spec,
+                    agentBin = next.spec.agent,
+                    mode = next.spec.mode,
+                    revision = JobToml.digest(next.spec),
+                    runId = next.runId,
+                    reason = "approval missing or changed",
+                    runLate = next.runLate,
+                    projectId = next.projectId,
+                    source = next.source,
+                )
+                continue
+            }
+            val agent = resolveAgent(approved?.agent ?: next.spec.agent, next.projectId)
+            val mode = approved?.mode ?: next.spec.mode
+            val revision = JobToml.digest(next.spec)
+            if (agent == null) {
+                recordSkipped(next.spec, next.spec.agent, mode, revision, next.runId, "unknown agent: ${next.spec.agent}", next.runLate, next.projectId, next.source)
+                continue
+            }
+            if (next.projectId != null && projectStore != null) {
+                val valid = projectStore.validateForLaunch(next.projectId)
+                if (valid.isFailure) {
+                    recordSkipped(next.spec, agent.bin, mode, revision, next.runId, valid.exceptionOrNull()?.message ?: "invalid project", next.runLate, next.projectId, next.source)
+                    continue
+                }
+            }
+            val modeErr = canRunUnattended(agent, mode)
+            if (modeErr != null) {
+                recordSkipped(next.spec, agent.bin, mode, revision, next.runId, modeErr, next.runLate, next.projectId, next.source)
+                continue
+            }
+            dispatchRun(next, agent, mode, revision)
+        }
+    }
+
+    private fun dispatchRun(
+        item: QueuedRun,
+        agent: Agent,
+        effectiveMode: JobMode,
+        revision: String,
+    ): RunRecord {
+        val runId = item.runId
+        val spec = item.spec
+        if (linuxStopped()) {
+            return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, strings.skippedLinuxStopped, item.runLate, item.projectId, item.source)
+        }
+        if (!store.canRunToday()) {
+            return recordSkipped(spec, agent.bin, effectiveMode, revision, runId, strings.skippedDailyLimit, item.runLate, item.projectId, item.source)
+        }
+
+        store.recordDailyRun()
+        val now = clock()
+        val queueWaitMs = (now - item.enqueuedAtMs).coerceAtLeast(0L)
+        val runDir = store.runDir(spec.id, runId)
+
+        var guestStageDir: File? = null
+        var execWorkdir = item.workdir
+        val stagingStatus =
+            if (item.stageChanges && item.workdir != null && agent.capability.headless == HeadlessKind.LINK && effectiveMode != JobMode.READ_ONLY) {
+                val hostWorkdir = resolveGuestFile?.invoke(item.workdir) ?: File(item.workdir)
+                val guestStageGuestPath = "/tmp/omalauncher-stage/$runId"
+                val guestCopy = resolveGuestFile?.invoke(guestStageGuestPath)
+                val staged = ChangeStaging.stageWorkspace(runDir, hostWorkdir, guestCopy)
+                if (staged.isSuccess) {
+                    guestStageDir = guestCopy
+                    execWorkdir = if (guestCopy != null) guestStageGuestPath else staged.getOrThrow().absolutePath
+                    RunStagingStatus.STAGED
+                } else {
+                    RunStagingStatus.DIRECT_WRITE
+                }
+            } else if (effectiveMode != JobMode.READ_ONLY && item.workdir != null) {
+                RunStagingStatus.DIRECT_WRITE
+            } else {
+                RunStagingStatus.NONE
+            }
+
+        var guestAttachDir: File? = null
+        val effectiveAttachments =
+            if (item.attachments.isNotEmpty() && resolveGuestFile != null) {
+                val guestBase = "/tmp/omalauncher-attach/$runId"
+                val hostBase = resolveGuestFile.invoke(guestBase)
+                if (hostBase != null) {
+                    hostBase.mkdirs()
+                    guestAttachDir = hostBase
+                    item.attachments.mapNotNull { att ->
+                        val src = File(att.stagedPath)
+                        val dst = File(hostBase, src.name)
+                        runCatching { src.copyTo(dst, overwrite = true) }.getOrNull()?.let {
+                            att.copy(stagedPath = "$guestBase/${src.name}")
+                        }
+                    }
+                } else {
+                    item.attachments
+                }
+            } else {
+                item.attachments
+            }
+
+        val effectivePrompt = RunAttachments.promptWithAttachments(spec.prompt, effectiveAttachments)
+        val execSpec = spec.copy(workdir = execWorkdir, prompt = effectivePrompt)
+
+        val prev = store.readRun(spec.id, runId)
+        val timeline =
+            (prev?.timeline ?: emptyList()) +
+                RunTimelineEvent("dispatched", "Started ${agent.name}", now)
+        val transferBytes = item.attachments.sumOf { it.bytes }
+        val initial =
+            RunRecord(
+                runId = runId,
+                jobId = spec.id,
+                revision = revision,
+                agent = agent.bin,
+                mode = effectiveMode,
+                status = RunStatus.RUNNING,
+                startedAtMs = prev?.startedAtMs ?: now,
+                sessionId = item.resumeSessionId,
+                runLate = item.runLate,
+                projectId = item.projectId,
+                workdir = item.workdir,
+                source = item.source,
+                prompt = spec.prompt,
+                queuedAtMs = item.enqueuedAtMs,
+                resumedFromRunId = item.resumedFromRunId,
+                timeline = timeline,
+                metrics =
+                    RunMetrics(
+                        queueWaitMs = queueWaitMs,
+                        transferCount = if (item.attachments.isNotEmpty()) item.attachments.size else null,
+                        transferBytes = if (item.attachments.isNotEmpty()) transferBytes else null,
+                        ownedProcesses = 1,
+                    ),
+                stagingStatus = stagingStatus,
+                attachments = item.attachments,
+            )
+
+        activeSlots[runId] =
+            ActiveSlot(
+                exclusionKey = item.projectId ?: item.workdir,
+                isWriter = effectiveMode != JobMode.READ_ONLY,
+                guestStageDir = guestStageDir,
+                guestAttachDir = guestAttachDir,
+                startedAtMs = now,
+                queueWaitMs = queueWaitMs,
+            )
+        activeRecords[runId] = initial
+        activeSpecs[runId] = spec
+        activeLogs[runId] = ArrayDeque()
+        store.saveRun(initial)
+        onForegroundOwner(runId, true)
+
+        val project = item.projectId?.let { projectStore?.find(it) }
+        val taskId = taskIdFor(runId)
+        taskCenter.upsert(
+            TaskRecord(
+                id = taskId,
+                kind = TaskKind.AGENT_RUN,
+                title = redactedTitle(spec, project),
+                state = TaskState.RUNNING,
+                progress = TaskProgress.Indeterminate,
+                detail = agent.name,
+                startedAtMs = initial.startedAtMs,
+                requiresForegroundService = true,
+                canCancel = true,
+                runLate = item.runLate,
+            ),
+            callbacksFor(runId, spec.id),
+        )
+
+        val executor =
+            when (agent.capability.headless) {
+                HeadlessKind.LINK -> linkExecutor
+                HeadlessKind.TERMINAL -> terminalExecutor
+            }
+        val handle =
+            executor.start(execSpec, agent, effectiveMode, item.resumeSessionId) { event ->
+                handleEvent(runId, agent, event)
+            }
+        activeHandles[runId] = handle
+        return initial
+    }
+
     private fun handleEvent(
         runId: String,
         agent: Agent,
@@ -258,6 +736,8 @@ class JobRunner(
                 val updated = rec.copy(sessionId = event.id)
                 activeRecords[runId] = updated
                 store.saveRun(updated)
+                val pid = rec.projectId
+                if (pid != null) projectStore?.setSession(pid, agent.bin, event.id)
             }
             is ExecutorEvent.Log -> appendLog(runId, rec.jobId, event.line)
             is ExecutorEvent.OutputText -> appendLog(runId, rec.jobId, event.text)
@@ -268,6 +748,16 @@ class JobRunner(
             is ExecutorEvent.ApprovalRequest -> {
                 hadApproval[runId] = true
                 appendLog(runId, rec.jobId, "approval requested: ${event.summary}")
+                val currentWait = activeRecords[runId]
+                if (currentWait != null) {
+                    val waitRec =
+                        currentWait.copy(
+                            status = RunStatus.WAITING_FOR_USER,
+                            timeline = currentWait.timeline + RunTimelineEvent("waiting", event.summary, clock()),
+                        )
+                    activeRecords[runId] = waitRec
+                    store.saveRun(waitRec)
+                }
                 val timeoutFuture =
                     timers.schedule({
                         val expired = pendingApprovals.remove(runId) ?: return@schedule
@@ -320,20 +810,39 @@ class JobRunner(
             is ExecutorEvent.Finished -> {
                 pendingApprovals.remove(runId)?.timeoutTask?.cancel(false)
                 activeHandles.remove(runId)
+                val slot = activeSlots.remove(runId)
                 onForegroundOwner(runId, false)
+
+                slot?.guestStageDir?.let { guestWork ->
+                    ChangeStaging.captureGuestWorkCopy(store.runDir(rec.jobId, runId), guestWork)
+                }
+                slot?.guestAttachDir?.let { LauncherData.deleteTree(it) }
+
+                val now = clock()
                 val finalStatus =
                     when {
                         event.cancelled -> RunStatus.CANCELLED
                         event.error == null && event.exitCode == 0 -> RunStatus.DONE
                         else -> RunStatus.FAILED
                     }
+                val elapsed = slot?.let { (now - it.startedAtMs).coerceAtLeast(0L) }
+                val currentRec = activeRecords.remove(runId) ?: rec
+                val prevMetrics = currentRec.metrics ?: RunMetrics()
+                val finalMetrics =
+                    prevMetrics.copy(
+                        elapsedMs = elapsed,
+                        ownedProcesses = 0,
+                    )
                 val finalRec =
-                    activeRecords.remove(runId)?.copy(
+                    currentRec.copy(
                         status = finalStatus,
-                        finishedAtMs = clock(),
+                        finishedAtMs = now,
                         exitCode = event.exitCode,
                         summary = event.summary ?: event.error,
-                    ) ?: rec
+                        error = event.error,
+                        timeline = currentRec.timeline + RunTimelineEvent(finalStatus.wire, event.error ?: finalStatus.wire, now),
+                        metrics = finalMetrics,
+                    )
                 activeSpecs.remove(runId)
                 val logLines = recentLog(runId)
                 activeLogs.remove(runId)
@@ -347,7 +856,10 @@ class JobRunner(
                         else -> TaskState.FAILED
                     }
                 val canResume =
-                    finalStatus == RunStatus.FAILED && agent.capability.supportsResume && finalRec.sessionId != null
+                    finalStatus == RunStatus.FAILED &&
+                        agent.capability.supportsResume &&
+                        finalRec.sessionId != null &&
+                        finalRec.resumedByRunId == null
                 val shouldNotify =
                     when (spec.notify) {
                         NotifyPolicy.ALWAYS -> true
@@ -355,12 +867,18 @@ class JobRunner(
                         NotifyPolicy.ON_NEEDS_INPUT -> askedInput || finalStatus == RunStatus.FAILED
                     }
                 if (shouldNotify) {
+                    val redactedResult =
+                        when (finalStatus) {
+                            RunStatus.DONE -> "${agent.name}: done"
+                            RunStatus.CANCELLED -> "${agent.name}: cancelled"
+                            else -> event.error ?: "${agent.name}: failed (exit ${event.exitCode})"
+                        }
                     taskCenter.update(taskId) {
                         it.copy(
                             state = taskState,
                             progress = TaskProgress.None,
-                            detail = finalRec.summary ?: event.error,
-                            result = finalRec.summary ?: event.error,
+                            detail = redactedResult,
+                            result = redactedResult,
                             log = logLines,
                             actions = if (canResume) listOf(TaskAction(ACTION_RESUME, strings.resumeLabel)) else emptyList(),
                             requiresForegroundService = false,
@@ -371,12 +889,25 @@ class JobRunner(
                 } else {
                     taskCenter.remove(taskId)
                 }
+
+                drainQueue()
             }
         }
     }
 
+    private fun redactedTitle(
+        spec: JobSpec,
+        project: AgentProject?,
+    ): String {
+        val base = spec.title.takeIf { it.isNotBlank() && it != spec.prompt } ?: spec.id
+        return if (project != null) "${project.name} · $base" else base
+    }
+
     private fun restoreRunningTask(runId: String) {
         val rec = activeRecords[runId] ?: return
+        val running = rec.copy(status = RunStatus.RUNNING)
+        activeRecords[runId] = running
+        store.saveRun(running)
         taskCenter.update(taskIdFor(runId)) {
             it.copy(
                 state = TaskState.RUNNING,
@@ -397,6 +928,7 @@ class JobRunner(
         val updated =
             current.copy(
                 approvals = current.approvals + RunApprovalEvent(id, summary, decision, clock()),
+                timeline = current.timeline + RunTimelineEvent("approval-$decision", summary, clock()),
             )
         activeRecords[runId] = updated
         store.saveRun(updated)
@@ -410,6 +942,8 @@ class JobRunner(
         runId: String,
         reason: String,
         runLate: Boolean,
+        projectId: String? = spec.projectId,
+        source: RunSource = RunSource.MANUAL,
     ): RunRecord {
         val now = clock()
         val rec =
@@ -425,6 +959,11 @@ class JobRunner(
                 skipReason = reason,
                 summary = reason,
                 runLate = runLate,
+                projectId = projectId,
+                workdir = spec.workdir,
+                source = source,
+                prompt = spec.prompt,
+                timeline = listOf(RunTimelineEvent("skipped", reason, now)),
             )
         store.saveRun(rec)
         if (spec.notify != NotifyPolicy.ON_NEEDS_INPUT) {
@@ -432,7 +971,7 @@ class JobRunner(
                 TaskRecord(
                     id = taskIdFor(runId),
                     kind = TaskKind.AGENT_RUN,
-                    title = spec.title,
+                    title = redactedTitle(spec, projectId?.let { projectStore?.find(it) }),
                     state = TaskState.FAILED,
                     detail = reason,
                     result = reason,

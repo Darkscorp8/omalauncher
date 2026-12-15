@@ -249,4 +249,22 @@
     <string name="jobs_exact_toggle">Dùng báo thức chính xác khi được phép</string>
     <string name="jobs_exact_unavailable">Lập lịch chuẩn (không được phép báo thức chính xác)</string>
     <string name="jobs_ask_title">Câu hỏi của tác nhân</string>
+    <string name="projects_section_title">Dự án</string>
+    <string name="projects_none">không có dự án</string>
+    <string name="projects_add">thêm dự án</string>
+    <string name="projects_name_label">tên dự án</string>
+    <string name="projects_workdir_label">thư mục khách</string>
+    <string name="projects_active">đang hoạt động</string>
+    <string name="projects_delete">xóa</string>
+    <string name="activity_section_runs">Lịch sử chạy</string>
+    <string name="activity_filter_all">tất cả</string>
+    <string name="activity_erase_history">xóa lịch sử</string>
+    <string name="activity_pin">ghim</string>
+    <string name="activity_unpin">bỏ ghim</string>
+    <string name="activity_apply_changes">áp dụng</string>
+    <string name="activity_discard_changes">hủy bỏ</string>
+    <string name="activity_direct_write">ghi trực tiếp (không có diff)</string>
+    <string name="activity_staged_ready">thay đổi đã chuẩn bị (%1$d)</string>
+    <string name="activity_staged_conflict">xung đột: %1$s</string>
+    <string name="activity_metrics_unavailable">không có số liệu sử dụng</string>
 </resources>

@@ -1,0 +1,275 @@
+package dev.omalauncher.jobs
+
+import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.upgrade.Versioned
+import dev.omalauncher.upgrade.mapEntries
+import org.json.JSONObject
+import java.io.File
+import java.nio.file.Files
+import java.security.MessageDigest
+
+enum class ChangeKind {
+    ADDED,
+    MODIFIED,
+    DELETED,
+}
+
+data class StagedFileChange(
+    val path: String,
+    val kind: ChangeKind,
+    val preview: String,
+    val conflict: Boolean,
+)
+
+data class StagingDiff(
+    val baseRevision: String,
+    val changes: List<StagedFileChange>,
+    val conflicts: List<String>,
+)
+
+sealed interface ApplyStagingResult {
+    data class Applied(
+        val fileCount: Int,
+    ) : ApplyStagingResult
+
+    data class Conflict(
+        val paths: List<String>,
+    ) : ApplyStagingResult
+
+    data class Failed(
+        val reason: String,
+    ) : ApplyStagingResult
+}
+
+object ChangeStaging {
+    private const val BASE_FILE = "base.json"
+    private const val STAGING_DIR = "staging"
+    private const val WORK_DIR = "work"
+    private const val BASE_VERSION = 1
+    private const val MAX_FILES = 2000
+    private const val MAX_BYTES = 25L * 1024L * 1024L
+    private const val MAX_PREVIEW_BYTES = 8192
+
+    fun stageWorkspace(
+        runDir: File,
+        workdirHost: File,
+        workCopyOverride: File? = null,
+    ): Result<File> {
+        if (!workdirHost.isDirectory) {
+            return Result.failure(IllegalArgumentException("workspace directory does not exist"))
+        }
+        val stagingRoot = File(runDir, STAGING_DIR)
+        val workCopy = workCopyOverride ?: File(stagingRoot, WORK_DIR)
+        LauncherData.deleteTree(stagingRoot)
+        if (workCopyOverride != null) LauncherData.deleteTree(workCopyOverride)
+        workCopy.mkdirs()
+
+        val hashes = LinkedHashMap<String, String>()
+        var fileCount = 0
+        var totalBytes = 0L
+
+        fun copyDir(
+            srcDir: File,
+            relPrefix: String,
+        ) {
+            val children = srcDir.listFiles() ?: return
+            for (child in children) {
+                if (child.name == ".git") continue
+                if (Files.isSymbolicLink(child.toPath())) continue
+                val rel = if (relPrefix.isEmpty()) child.name else "$relPrefix/${child.name}"
+                if (child.isDirectory) {
+                    File(workCopy, rel).mkdirs()
+                    copyDir(child, rel)
+                } else if (child.isFile) {
+                    fileCount++
+                    totalBytes += child.length()
+                    if (fileCount > MAX_FILES || totalBytes > MAX_BYTES) {
+                        error("workspace exceeds staging limit")
+                    }
+                    val dest = File(workCopy, rel)
+                    dest.parentFile?.mkdirs()
+                    val bytes = child.readBytes()
+                    dest.writeBytes(bytes)
+                    hashes[rel] = sha256(bytes)
+                }
+            }
+        }
+
+        return runCatching {
+            copyDir(workdirHost, "")
+            val baseRev = computeRevision(hashes)
+            val hashesJson = JSONObject()
+            for ((k, v) in hashes) hashesJson.put(k, v)
+            val root =
+                JSONObject()
+                    .put("baseRevision", baseRev)
+                    .put("files", hashesJson)
+            Versioned.writeFile(File(stagingRoot, BASE_FILE), BASE_VERSION, root)
+            workCopy
+        }.onFailure {
+            LauncherData.deleteTree(stagingRoot)
+        }
+    }
+
+    fun computeDiff(
+        runDir: File,
+        workdirHost: File,
+    ): StagingDiff? {
+        val stagingRoot = File(runDir, STAGING_DIR)
+        val workCopy = File(stagingRoot, WORK_DIR)
+        val baseJson = Versioned.readFile(File(stagingRoot, BASE_FILE), BASE_VERSION) ?: return null
+        val baseRev = baseJson.optString("baseRevision")
+        val baseFiles = readBaseFiles(baseJson)
+        val stagedFiles = scanFiles(workCopy)
+
+        val changes = ArrayList<StagedFileChange>()
+        val conflicts = ArrayList<String>()
+
+        for ((rel, stagedHash) in stagedFiles) {
+            val baseHash = baseFiles[rel]
+            if (baseHash == null) {
+                val liveFile = File(workdirHost, rel)
+                val conflict = liveFile.exists()
+                if (conflict) conflicts += rel
+                changes += StagedFileChange(rel, ChangeKind.ADDED, previewText(File(workCopy, rel)), conflict)
+            } else if (baseHash != stagedHash) {
+                val liveFile = File(workdirHost, rel)
+                val liveHash = if (liveFile.isFile) sha256(liveFile.readBytes()) else null
+                val conflict = liveHash != baseHash
+                if (conflict) conflicts += rel
+                changes += StagedFileChange(rel, ChangeKind.MODIFIED, previewText(File(workCopy, rel)), conflict)
+            }
+        }
+
+        for ((rel, baseHash) in baseFiles) {
+            if (!stagedFiles.containsKey(rel)) {
+                val liveFile = File(workdirHost, rel)
+                val liveHash = if (liveFile.isFile) sha256(liveFile.readBytes()) else null
+                val conflict = liveHash != baseHash
+                if (conflict) conflicts += rel
+                changes += StagedFileChange(rel, ChangeKind.DELETED, "(deleted)", conflict)
+            }
+        }
+
+        return StagingDiff(
+            baseRevision = baseRev,
+            changes = changes.sortedBy { it.path },
+            conflicts = conflicts.sorted(),
+        )
+    }
+
+    fun apply(
+        runDir: File,
+        workdirHost: File,
+    ): ApplyStagingResult {
+        if (!workdirHost.isDirectory) return ApplyStagingResult.Failed("target directory does not exist")
+        val diff = computeDiff(runDir, workdirHost) ?: return ApplyStagingResult.Failed("no staged changes")
+        if (diff.conflicts.isNotEmpty()) return ApplyStagingResult.Conflict(diff.conflicts)
+        val workCopy = File(File(runDir, STAGING_DIR), WORK_DIR)
+        return runCatching {
+            for (change in diff.changes) {
+                val target = File(workdirHost, change.path)
+                when (change.kind) {
+                    ChangeKind.ADDED, ChangeKind.MODIFIED -> {
+                        target.parentFile?.mkdirs()
+                        AtomicFiles.write(target, File(workCopy, change.path).readBytes())
+                    }
+                    ChangeKind.DELETED -> target.delete()
+                }
+            }
+            ApplyStagingResult.Applied(diff.changes.size)
+        }.getOrElse {
+            ApplyStagingResult.Failed(it.message ?: "apply failed")
+        }
+    }
+
+    fun captureGuestWorkCopy(
+        runDir: File,
+        guestWorkCopy: File,
+    ) {
+        val durableWork = File(File(runDir, STAGING_DIR), WORK_DIR)
+        if (guestWorkCopy == durableWork || !guestWorkCopy.isDirectory) return
+        LauncherData.deleteTree(durableWork)
+        durableWork.mkdirs()
+        copyTree(guestWorkCopy, durableWork)
+        LauncherData.deleteTree(guestWorkCopy)
+    }
+
+    private fun copyTree(
+        src: File,
+        dst: File,
+    ) {
+        val children = src.listFiles() ?: return
+        for (c in children) {
+            if (c.name == ".git" || Files.isSymbolicLink(c.toPath())) continue
+            val target = File(dst, c.name)
+            if (c.isDirectory) {
+                target.mkdirs()
+                copyTree(c, target)
+            } else if (c.isFile) {
+                target.parentFile?.mkdirs()
+                target.writeBytes(c.readBytes())
+            }
+        }
+    }
+
+    fun discard(runDir: File) {
+        LauncherData.deleteTree(File(runDir, STAGING_DIR))
+    }
+
+    private fun readBaseFiles(baseJson: JSONObject): Map<String, String> {
+        val obj = baseJson.optJSONObject("files") ?: return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = obj.optString(k)
+            if (v.isNotEmpty()) out[k] = v
+        }
+        return out
+    }
+
+    private fun scanFiles(root: File): Map<String, String> {
+        if (!root.isDirectory) return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        fun walk(
+            dir: File,
+            prefix: String,
+        ) {
+            val children = dir.listFiles() ?: return
+            for (c in children) {
+                if (c.name == ".git" || Files.isSymbolicLink(c.toPath())) continue
+                val rel = if (prefix.isEmpty()) c.name else "$prefix/${c.name}"
+                if (c.isDirectory) {
+                    walk(c, rel)
+                } else if (c.isFile) {
+                    out[rel] = sha256(c.readBytes())
+                }
+            }
+        }
+        walk(root, "")
+        return out
+    }
+
+    private fun previewText(file: File): String {
+        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return "(unreadable)"
+        if (bytes.any { it == 0.toByte() }) return "(binary, ${bytes.size} bytes)"
+        val text = bytes.decodeToString()
+        return if (text.length > MAX_PREVIEW_BYTES) text.take(MAX_PREVIEW_BYTES) + "\n..." else text
+    }
+
+    private fun computeRevision(hashes: Map<String, String>): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        for (k in hashes.keys.sorted()) {
+            md.update(k.toByteArray())
+            md.update(0)
+            md.update(hashes.getValue(k).toByteArray())
+            md.update(0)
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }.take(12)
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}

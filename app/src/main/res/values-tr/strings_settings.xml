@@ -235,4 +235,22 @@
     <string name="jobs_exact_toggle">İzin verildiğinde tam alarmları kullan</string>
     <string name="jobs_exact_unavailable">Standart zamanlama (tam alarmlara izin verilmiyor)</string>
     <string name="jobs_ask_title">Ajan sorusu</string>
+    <string name="projects_section_title">Projeler</string>
+    <string name="projects_none">proje yok</string>
+    <string name="projects_add">proje ekle</string>
+    <string name="projects_name_label">proje adı</string>
+    <string name="projects_workdir_label">konuk dizini</string>
+    <string name="projects_active">etkin</string>
+    <string name="projects_delete">sil</string>
+    <string name="activity_section_runs">Çalıştırma geçmişi</string>
+    <string name="activity_filter_all">tümü</string>
+    <string name="activity_erase_history">geçmişi sil</string>
+    <string name="activity_pin">sabitle</string>
+    <string name="activity_unpin">sabitlemeyi kaldır</string>
+    <string name="activity_apply_changes">uygula</string>
+    <string name="activity_discard_changes">yoksay</string>
+    <string name="activity_direct_write">doğrudan yazma (önceden diff yok)</string>
+    <string name="activity_staged_ready">hazırlanan değişiklik (%1$d)</string>
+    <string name="activity_staged_conflict">çakışma: %1$s</string>
+    <string name="activity_metrics_unavailable">kullanım metrikleri yok</string>
 </resources>

@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +23,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.jobs.ApplyStagingResult
+import dev.omalauncher.jobs.ChangeStaging
+import dev.omalauncher.jobs.RunRecord
+import dev.omalauncher.jobs.RunStagingStatus
+import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.system.TaskProgress
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
@@ -75,6 +81,9 @@ fun ActivityScreen(
                     recent.forEach { task -> TaskCard(runtime, task) }
                 }
             }
+
+            Spacer(Modifier.height(4.dp))
+            RunHistorySection(runtime)
 
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -212,6 +221,179 @@ private fun TaskCard(
         if (expanded && task.log.isNotEmpty()) {
             task.log.takeLast(8).forEach { line ->
                 BasicText(line, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RunHistorySection(runtime: Runtime) {
+    val projects by runtime.projectStore.projects.collectAsState()
+    val jobEntries by runtime.jobStore.entries.collectAsState()
+    var filterProjectId by remember { mutableStateOf<String?>(null) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    val runs =
+        remember(jobEntries, filterProjectId, refreshTick) {
+            runtime.jobStore.listAllRuns(filterProjectId).take(25)
+        }
+
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        SectionHeader(stringResource(R.string.activity_section_runs))
+        if (runs.isNotEmpty()) {
+            BracketAction(stringResource(R.string.activity_erase_history), Palette.red) {
+                runtime.jobStore.eraseHistory(includePinned = false)
+                refreshTick++
+            }
+        }
+    }
+
+    if (projects.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BracketAction(
+                stringResource(R.string.activity_filter_all),
+                if (filterProjectId == null) Palette.green else Palette.muted,
+            ) {
+                filterProjectId = null
+            }
+            for (p in projects) {
+                BracketAction(
+                    p.name,
+                    if (filterProjectId == p.id) Palette.green else Palette.muted,
+                ) {
+                    filterProjectId = p.id
+                }
+            }
+        }
+    }
+
+    runs.forEach { rec ->
+        RunHistoryCard(
+            runtime = runtime,
+            rec = rec,
+            onChanged = { refreshTick++ },
+        )
+    }
+}
+
+@Composable
+private fun RunHistoryCard(
+    runtime: Runtime,
+    rec: RunRecord,
+    onChanged: () -> Unit,
+) {
+    var expanded by remember(rec.runId) { mutableStateOf(false) }
+    var stagingMsg by remember(rec.runId) { mutableStateOf<String?>(null) }
+    val project = rec.projectId?.let { runtime.projectStore.find(it) }
+    val stateColor =
+        when (rec.status) {
+            RunStatus.WAITING_FOR_USER -> Palette.accent
+            RunStatus.FAILED, RunStatus.INTERRUPTED, RunStatus.SKIPPED -> Palette.red
+            RunStatus.DONE -> Palette.green
+            else -> Palette.muted
+        }
+
+    Column(Modifier.fillMaxWidth().card().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText(
+                listOfNotNull(project?.name, rec.jobId).joinToString(" · "),
+                style = Mono,
+            )
+            BasicText(rec.status.wire, style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
+        }
+        val elapsedSec = rec.metrics?.elapsedMs?.let { "${it / 1000}s" } ?: "-"
+        val waitSec = rec.metrics?.queueWaitMs?.let { "${it / 1000}s" } ?: "0s"
+        BasicText(
+            "${rec.agent} · ${rec.mode.wire} · ${rec.source.wire} · wait $waitSec · run $elapsedSec",
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+        val hasUsage = rec.metrics?.inputTokens != null || rec.metrics?.outputTokens != null || rec.metrics?.costUsd != null
+        if (!hasUsage && rec.status.isTerminal) {
+            BasicText(
+                stringResource(R.string.activity_metrics_unavailable),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
+        }
+        (rec.error ?: rec.summary)?.let { text ->
+            BasicText(text.take(240), style = Mono.copy(color = Mono.color, fontSize = TextSize.Small))
+        }
+        if (rec.stagingStatus == RunStagingStatus.DIRECT_WRITE) {
+            BasicText(
+                stringResource(R.string.activity_direct_write),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
+        } else if (rec.stagingStatus == RunStagingStatus.STAGED || rec.stagingStatus == RunStagingStatus.CONFLICT) {
+            val workdir = rec.workdir
+            val hostDir = workdir?.let { runtime.proot.guestFile(it) ?: java.io.File(it) }
+            val diff =
+                remember(rec.runId, rec.stagingStatus) {
+                    if (hostDir != null) ChangeStaging.computeDiff(runtime.jobStore.runDir(rec.jobId, rec.runId), hostDir) else null
+                }
+            if (diff != null) {
+                BasicText(
+                    stringResource(R.string.activity_staged_ready, diff.changes.size) + " (${diff.baseRevision})",
+                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+                )
+                if (diff.conflicts.isNotEmpty()) {
+                    BasicText(
+                        stringResource(R.string.activity_staged_conflict, diff.conflicts.joinToString()),
+                        style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BracketAction(stringResource(R.string.activity_apply_changes), Palette.green) {
+                        when (val res = runtime.jobRunner.applyStagedRun(rec.jobId, rec.runId)) {
+                            is ApplyStagingResult.Applied -> stagingMsg = "applied ${res.fileCount}"
+                            is ApplyStagingResult.Conflict -> stagingMsg = "conflict: ${res.paths.joinToString()}"
+                            is ApplyStagingResult.Failed -> stagingMsg = res.reason
+                        }
+                        onChanged()
+                    }
+                    BracketAction(stringResource(R.string.activity_discard_changes), Palette.red) {
+                        runtime.jobRunner.discardStagedRun(rec.jobId, rec.runId)
+                        onChanged()
+                    }
+                }
+            }
+        }
+        stagingMsg?.let { msg ->
+            BasicText(msg, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        }
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (rec.status.isActive) {
+                BracketAction(stringResource(R.string.tasks_stop), Palette.red) {
+                    runtime.jobRunner.cancelRun(rec.runId)
+                    onChanged()
+                }
+            } else {
+                BracketAction(
+                    stringResource(if (rec.pinned) R.string.activity_unpin else R.string.activity_pin),
+                    if (rec.pinned) Palette.accent else Palette.muted,
+                ) {
+                    runtime.jobStore.setRunPinned(rec.jobId, rec.runId, !rec.pinned)
+                    onChanged()
+                }
+                if ((rec.status == RunStatus.INTERRUPTED || rec.status == RunStatus.FAILED) &&
+                    rec.sessionId != null &&
+                    rec.resumedByRunId == null
+                ) {
+                    BracketAction(stringResource(R.string.jobs_resume), Palette.accent) {
+                        runtime.jobRunner.resumeRun(rec.jobId, rec.runId)
+                        onChanged()
+                    }
+                }
+                BracketAction(stringResource(R.string.activity_rerun), Palette.accent) {
+                    runtime.jobRunner.rerunWith(rec.jobId, rec.runId)
+                    onChanged()
+                }
+            }
+            if (rec.timeline.isNotEmpty()) {
+                BracketAction(if (expanded) "-" else "+", Palette.muted) { expanded = !expanded }
+            }
+        }
+        if (expanded && rec.timeline.isNotEmpty()) {
+            rec.timeline.forEach { ev ->
+                BasicText("${ev.kind}: ${ev.message}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             }
         }
     }

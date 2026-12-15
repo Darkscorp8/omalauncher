@@ -253,4 +253,22 @@
     <string name="jobs_exact_toggle">Używaj dokładnych alarmów, gdy dozwolone</string>
     <string name="jobs_exact_unavailable">Standardowy harmonogram (dokładne alarmy niedozwolone)</string>
     <string name="jobs_ask_title">Pytanie agenta</string>
+    <string name="projects_section_title">Projekty</string>
+    <string name="projects_none">brak projektu</string>
+    <string name="projects_add">dodaj projekt</string>
+    <string name="projects_name_label">nazwa projektu</string>
+    <string name="projects_workdir_label">katalog gościa</string>
+    <string name="projects_active">aktywny</string>
+    <string name="projects_delete">usuń</string>
+    <string name="activity_section_runs">Historia uruchomień</string>
+    <string name="activity_filter_all">wszystkie</string>
+    <string name="activity_erase_history">wyczyść historię</string>
+    <string name="activity_pin">przypnij</string>
+    <string name="activity_unpin">odepnij</string>
+    <string name="activity_apply_changes">zastosuj</string>
+    <string name="activity_discard_changes">odrzuć</string>
+    <string name="activity_direct_write">zapis bezpośredni (brak diff)</string>
+    <string name="activity_staged_ready">przygotowane zmiany (%1$d)</string>
+    <string name="activity_staged_conflict">konflikt: %1$s</string>
+    <string name="activity_metrics_unavailable">metryki użycia niedostępne</string>
 </resources>

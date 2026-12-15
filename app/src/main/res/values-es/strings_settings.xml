@@ -236,4 +236,22 @@
     <string name="jobs_exact_toggle">Usar alarmas exactas cuando esté permitido</string>
     <string name="jobs_exact_unavailable">Programación estándar (alarmas exactas no permitidas)</string>
     <string name="jobs_ask_title">Pregunta del agente</string>
+    <string name="projects_section_title">Proyectos</string>
+    <string name="projects_none">sin proyecto</string>
+    <string name="projects_add">añadir proyecto</string>
+    <string name="projects_name_label">nombre del proyecto</string>
+    <string name="projects_workdir_label">directorio invitado</string>
+    <string name="projects_active">activo</string>
+    <string name="projects_delete">eliminar</string>
+    <string name="activity_section_runs">Historial de ejecución</string>
+    <string name="activity_filter_all">todos</string>
+    <string name="activity_erase_history">borrar historial</string>
+    <string name="activity_pin">fijar</string>
+    <string name="activity_unpin">desfijar</string>
+    <string name="activity_apply_changes">aplicar</string>
+    <string name="activity_discard_changes">descartar</string>
+    <string name="activity_direct_write">escritura directa (sin diff previo)</string>
+    <string name="activity_staged_ready">cambios preparados (%1$d)</string>
+    <string name="activity_staged_conflict">conflicto: %1$s</string>
+    <string name="activity_metrics_unavailable">métricas de uso no disponibles</string>
 </resources>

@@ -236,4 +236,22 @@
     <string name="jobs_exact_toggle">Usa sveglie esatte quando consentito</string>
     <string name="jobs_exact_unavailable">Pianificazione standard (sveglie esatte non consentite)</string>
     <string name="jobs_ask_title">Domanda dell\'agente</string>
+    <string name="projects_section_title">Progetti</string>
+    <string name="projects_none">nessun progetto</string>
+    <string name="projects_add">aggiungi progetto</string>
+    <string name="projects_name_label">nome progetto</string>
+    <string name="projects_workdir_label">cartella guest</string>
+    <string name="projects_active">attivo</string>
+    <string name="projects_delete">elimina</string>
+    <string name="activity_section_runs">Cronologia esecuzioni</string>
+    <string name="activity_filter_all">tutti</string>
+    <string name="activity_erase_history">cancella cronologia</string>
+    <string name="activity_pin">fissa</string>
+    <string name="activity_unpin">rimuovi</string>
+    <string name="activity_apply_changes">applica</string>
+    <string name="activity_discard_changes">scarta</string>
+    <string name="activity_direct_write">scrittura diretta (nessun diff)</string>
+    <string name="activity_staged_ready">modifiche preparate (%1$d)</string>
+    <string name="activity_staged_conflict">conflitto: %1$s</string>
+    <string name="activity_metrics_unavailable">metriche utilizzo non disponibili</string>
 </resources>

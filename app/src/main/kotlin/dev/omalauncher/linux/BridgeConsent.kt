@@ -206,6 +206,15 @@ class BridgeConsent(
         }
     }
 
+    fun recordExternalDecision(
+        operation: String,
+        decision: String,
+        reason: String,
+    ) {
+        val mapped = ConsentDecision.entries.firstOrNull { it.wire == decision } ?: ConsentDecision.DENY
+        record("launcher", operation, "jobs", mapped, reason)
+    }
+
     private fun record(
         principal: String,
         operation: String,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -57,6 +58,7 @@ fun AgentJobsSection(runtime: Runtime) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        AgentProjectsSection(runtime)
         ActionsRow(
             actions = {
                 BracketAction(stringResource(R.string.jobs_new), Palette.accent) { showCreate = true }
@@ -119,6 +121,96 @@ fun AgentJobsSection(runtime: Runtime) {
             entry = entry,
             onDismiss = { logsJob = null },
         )
+    }
+}
+
+@Composable
+private fun AgentProjectsSection(runtime: Runtime) {
+    val projects by runtime.projectStore.projects.collectAsState()
+    val selectedId by runtime.projectStore.selectedProjectId.collectAsState()
+    var showAdd by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ActionsRow(
+            actions = {
+                BracketAction(stringResource(R.string.projects_add), Palette.accent) { showAdd = true }
+            },
+        ) {
+            BasicText(stringResource(R.string.projects_section_title), style = Mono.copy(fontSize = TextSize.Item))
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BracketAction(
+                label = stringResource(R.string.projects_none),
+                color = if (selectedId == null) Palette.green else Palette.muted,
+            ) {
+                runtime.projectStore.select(null)
+            }
+            for (project in projects) {
+                val active = project.id == selectedId
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BracketAction(
+                        label = if (active) "${project.name} (${stringResource(R.string.projects_active)})" else project.name,
+                        color = if (active) Palette.green else Mono.color,
+                    ) {
+                        runtime.projectStore.select(project.id)
+                    }
+                    BracketAction(stringResource(R.string.projects_delete), Palette.red) {
+                        runtime.projectStore.delete(project.id)
+                    }
+                }
+            }
+        }
+        selectedId?.let { id ->
+            projects.firstOrNull { it.id == id }?.let { active ->
+                BasicText(
+                    "${active.workdir} · ${active.preferredAgent ?: JobSpec.DEFAULT_AGENT}",
+                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                )
+            }
+        }
+    }
+
+    if (showAdd) {
+        NewProjectDialog(runtime = runtime, onDismiss = { showAdd = false })
+    }
+}
+
+@Composable
+private fun NewProjectDialog(
+    runtime: Runtime,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var workdir by remember { mutableStateOf("~/") }
+    var agentBin by remember { mutableStateOf(runtime.agents.default?.bin ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().card().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            BasicText(stringResource(R.string.projects_add), style = Mono.copy(fontSize = TextSize.Item))
+            DialogField(stringResource(R.string.projects_name_label), name) { name = it }
+            DialogField(stringResource(R.string.projects_workdir_label), workdir) { workdir = it }
+            DialogField(stringResource(R.string.jobs_field_agent), agentBin) { agentBin = it }
+            error?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+                BracketAction(stringResource(R.string.jobs_save), Palette.green) {
+                    val created = runtime.projectStore.create(name, workdir, agentBin.ifBlank { null })
+                    created.onSuccess { p ->
+                        runtime.projectStore.select(p.id)
+                        onDismiss()
+                    }.onFailure { err ->
+                        error = err.message ?: "invalid project"
+                    }
+                }
+            }
+        }
     }
 }
 

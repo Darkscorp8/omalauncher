@@ -234,4 +234,22 @@
     <string name="jobs_exact_toggle">Gunakan alarm tepat jika diizinkan</string>
     <string name="jobs_exact_unavailable">Penjadwalan standar (alarm tepat tidak diizinkan)</string>
     <string name="jobs_ask_title">Pertanyaan agen</string>
+    <string name="projects_section_title">Proyek</string>
+    <string name="projects_none">tanpa proyek</string>
+    <string name="projects_add">tambah proyek</string>
+    <string name="projects_name_label">nama proyek</string>
+    <string name="projects_workdir_label">direktori tamu</string>
+    <string name="projects_active">aktif</string>
+    <string name="projects_delete">hapus</string>
+    <string name="activity_section_runs">Riwayat proses</string>
+    <string name="activity_filter_all">semua</string>
+    <string name="activity_erase_history">hapus riwayat</string>
+    <string name="activity_pin">sematkan</string>
+    <string name="activity_unpin">lepas sematan</string>
+    <string name="activity_apply_changes">terapkan</string>
+    <string name="activity_discard_changes">abaikan</string>
+    <string name="activity_direct_write">tulis langsung (tanpa diff)</string>
+    <string name="activity_staged_ready">perubahan disiapkan (%1$d)</string>
+    <string name="activity_staged_conflict">konflik: %1$s</string>
+    <string name="activity_metrics_unavailable">metrik penggunaan tidak tersedia</string>
 </resources>

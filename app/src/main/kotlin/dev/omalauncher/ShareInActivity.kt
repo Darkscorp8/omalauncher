@@ -36,6 +36,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -94,12 +95,40 @@ class ShareInActivity : ComponentActivity() {
             if (saved == null) {
                 Toast.makeText(this@ShareInActivity, R.string.share_in_failed, Toast.LENGTH_LONG).show()
             } else if (intent.component?.className?.endsWith(".ShareToAgent") == true) {
-                val agent = runtime.agents.default
+                val project = runtime.projectStore.selected()
+                val agentBin = runtime.projectStore.resolveAgentFor(project?.id, null, runtime.agents.default?.bin.orEmpty())
+                val agent = runtime.agents.installed.firstOrNull { it.bin == agentBin } ?: runtime.agents.default
                 if (agent == null) {
                     Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()
                 } else {
-                    val prompt = text?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "Review shared files: ${saved.joinToString()}"
-                    runtime.terminal("${dev.omalauncher.linux.agentInvocation(agent.bin, prompt)}; exec bash", agent.name, agent)
+                    val dir = runtime.proot.guestFile(Proot.GUEST_DOWNLOADS)
+                    val attachments =
+                        if (dir != null) {
+                            saved.mapNotNull { name ->
+                                val f = File(dir, name)
+                                if (f.isFile) dev.omalauncher.jobs.AttachmentSource(name) { f.inputStream() } else null
+                            }
+                        } else {
+                            emptyList()
+                        }
+                    val prompt = text?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "Review shared files"
+                    val spec =
+                        dev.omalauncher.jobs.JobSpec(
+                            id = dev.omalauncher.jobs.JobSpec.sanitizeId("share-${System.currentTimeMillis()}"),
+                            title = project?.name?.let { "$it share" } ?: "Shared to agent",
+                            agent = agent.bin,
+                            prompt = prompt,
+                            workdir = project?.workdir,
+                            projectId = project?.id,
+                            mode = dev.omalauncher.jobs.JobMode.ASK,
+                        )
+                    runtime.jobStore.saveFromUi(spec, agent.bin, spec.mode)
+                    runtime.jobRunner.startJob(
+                        spec = spec,
+                        source = dev.omalauncher.jobs.RunSource.SHARE,
+                        projectId = project?.id,
+                        attachments = attachments,
+                    )
                 }
             } else if (!postLinuxNotification(getString(R.string.activity_linux), getString(R.string.share_in_saved))) {
                 Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()

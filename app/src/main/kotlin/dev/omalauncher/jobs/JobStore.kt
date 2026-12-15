@@ -32,12 +32,16 @@ data class PlannedOccurrence(
 
 data class JobSettings(
     val retentionCount: Int = DEFAULT_RETENTION,
+    val retentionBytes: Long = DEFAULT_RETENTION_BYTES,
     val dailyLimit: Int = DEFAULT_DAILY_LIMIT,
+    val maxConcurrentRuns: Int = DEFAULT_MAX_CONCURRENT,
     val exactMode: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_RETENTION = 20
+        const val DEFAULT_RETENTION_BYTES = 50L * 1024L * 1024L
         const val DEFAULT_DAILY_LIMIT = 50
+        const val DEFAULT_MAX_CONCURRENT = 2
     }
 }
 
@@ -49,7 +53,9 @@ data class DailyRunCounter(
 enum class RunStatus(
     val wire: String,
 ) {
+    QUEUED("queued"),
     RUNNING("running"),
+    WAITING_FOR_USER("waiting-for-user"),
     DONE("done"),
     FAILED("failed"),
     CANCELLED("cancelled"),
@@ -57,12 +63,69 @@ enum class RunStatus(
     SKIPPED("skipped"),
     ;
 
-    val isTerminal: Boolean get() = this != RUNNING
+    val isActive: Boolean get() = this == QUEUED || this == RUNNING || this == WAITING_FOR_USER
+    val isTerminal: Boolean get() = !isActive
 
     companion object {
         fun parse(raw: String?): RunStatus? = entries.firstOrNull { it.wire == raw }
     }
 }
+
+enum class RunSource(
+    val wire: String,
+) {
+    MANUAL("manual"),
+    SCHEDULED("scheduled"),
+    PROMPT("prompt"),
+    VOICE("voice"),
+    SHARE("share"),
+    CLI("cli"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): RunSource? = entries.firstOrNull { it.wire == raw }
+    }
+}
+
+data class RunTimelineEvent(
+    val kind: String,
+    val message: String,
+    val atMs: Long,
+)
+
+data class RunMetrics(
+    val queueWaitMs: Long? = null,
+    val elapsedMs: Long? = null,
+    val transferCount: Int? = null,
+    val transferBytes: Long? = null,
+    val ownedProcesses: Int? = null,
+    val inputTokens: Long? = null,
+    val outputTokens: Long? = null,
+    val costUsd: Double? = null,
+)
+
+enum class RunStagingStatus(
+    val wire: String,
+) {
+    NONE("none"),
+    STAGED("staged"),
+    APPLIED("applied"),
+    DISCARDED("discarded"),
+    CONFLICT("conflict"),
+    DIRECT_WRITE("direct-write"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): RunStagingStatus? = entries.firstOrNull { it.wire == raw }
+    }
+}
+
+data class RunAttachment(
+    val name: String,
+    val stagedPath: String,
+    val bytes: Long,
+    val mimeType: String? = null,
+)
 
 data class RunApprovalEvent(
     val id: String,
@@ -86,6 +149,19 @@ data class RunRecord(
     val skipReason: String? = null,
     val runLate: Boolean = false,
     val approvals: List<RunApprovalEvent> = emptyList(),
+    val projectId: String? = null,
+    val workdir: String? = null,
+    val source: RunSource = RunSource.MANUAL,
+    val prompt: String? = null,
+    val error: String? = null,
+    val queuedAtMs: Long? = null,
+    val resumedFromRunId: String? = null,
+    val resumedByRunId: String? = null,
+    val pinned: Boolean = false,
+    val timeline: List<RunTimelineEvent> = emptyList(),
+    val metrics: RunMetrics? = null,
+    val stagingStatus: RunStagingStatus = RunStagingStatus.NONE,
+    val attachments: List<RunAttachment> = emptyList(),
 )
 
 data class JobEntry(
@@ -206,7 +282,9 @@ class JobStore(
             settings = transform(settings).let {
                 it.copy(
                     retentionCount = it.retentionCount.coerceIn(1, 200),
+                    retentionBytes = it.retentionBytes.coerceIn(1024L * 1024L, 1024L * 1024L * 1024L),
                     dailyLimit = it.dailyLimit.coerceIn(1, 1000),
+                    maxConcurrentRuns = it.maxConcurrentRuns.coerceIn(1, 8),
                 )
             }
             saveStateLocked()
@@ -388,7 +466,7 @@ class JobStore(
         runId: String,
     ): RunRecord? {
         val file = File(runDir(jobId, runId), RUN_FILE)
-        val json = Versioned.readFile(file, RUN_VERSION) ?: return null
+        val json = readRunJson(file) ?: return null
         return decodeRun(json)
     }
 
@@ -415,11 +493,76 @@ class JobStore(
         return jobRuns
             .listFiles { f -> f.isDirectory }
             ?.mapNotNull { dir ->
-                val json = Versioned.readFile(File(dir, RUN_FILE), RUN_VERSION) ?: return@mapNotNull null
+                val json = readRunJson(File(dir, RUN_FILE)) ?: return@mapNotNull null
                 decodeRun(json)
             }
             ?.sortedByDescending { it.startedAtMs }
             ?: emptyList()
+    }
+
+    fun listAllRuns(projectId: String? = null): List<RunRecord> {
+        val jobDirs = runsDir.listFiles { f -> f.isDirectory } ?: return emptyList()
+        val out = ArrayList<RunRecord>()
+        for (jobDir in jobDirs) {
+            out += listRuns(jobDir.name)
+        }
+        return out
+            .filter { projectId == null || it.projectId == projectId }
+            .sortedByDescending { it.startedAtMs }
+    }
+
+    fun setRunPinned(
+        jobId: String,
+        runId: String,
+        pinned: Boolean,
+    ): Boolean {
+        val rec = readRun(jobId, runId) ?: return false
+        if (rec.pinned == pinned) return true
+        saveRun(rec.copy(pinned = pinned))
+        return true
+    }
+
+    fun markResumedBy(
+        jobId: String,
+        oldRunId: String,
+        newRunId: String,
+    ) {
+        val rec = readRun(jobId, oldRunId) ?: return
+        if (rec.resumedByRunId == newRunId) return
+        saveRun(
+            rec.copy(
+                resumedByRunId = newRunId,
+                timeline = rec.timeline + RunTimelineEvent("resumed", "Resumed as $newRunId", clock()),
+            ),
+        )
+    }
+
+    fun eraseHistory(
+        jobId: String? = null,
+        includePinned: Boolean = false,
+    ): Int {
+        var deleted = 0
+        val targets =
+            if (jobId != null) {
+                listRuns(jobId)
+            } else {
+                listAllRuns()
+            }
+        for (rec in targets) {
+            if (!rec.status.isTerminal) continue
+            if (rec.pinned && !includePinned) continue
+            LauncherData.deleteTree(runDir(rec.jobId, rec.runId))
+            deleted++
+        }
+        val snapshot = synchronized(lock) { buildEntriesLocked() }
+        _entries.value = snapshot
+        onChanged?.invoke()
+        return deleted
+    }
+
+    fun totalRunBytes(): Long {
+        if (!runsDir.isDirectory) return 0L
+        return dirSize(runsDir)
     }
 
     fun markInterruptedOnStartup(): List<RunRecord> {
@@ -429,14 +572,16 @@ class JobStore(
             val runDirs = jobDir.listFiles { f -> f.isDirectory } ?: continue
             for (dir in runDirs) {
                 val file = File(dir, RUN_FILE)
-                val json = Versioned.readFile(file, RUN_VERSION) ?: continue
+                val json = readRunJson(file) ?: continue
                 val rec = decodeRun(json) ?: continue
-                if (rec.status == RunStatus.RUNNING) {
+                if (rec.status.isActive) {
+                    val now = clock()
                     val updated =
                         rec.copy(
                             status = RunStatus.INTERRUPTED,
-                            finishedAtMs = clock(),
+                            finishedAtMs = now,
                             summary = rec.summary ?: "Interrupted by app restart",
+                            timeline = rec.timeline + RunTimelineEvent("interrupted", "Interrupted by app restart", now),
                         )
                     Versioned.writeFile(file, RUN_VERSION, encodeRun(updated))
                     interrupted += updated
@@ -451,12 +596,40 @@ class JobStore(
     }
 
     private fun pruneRuns(jobId: String) {
-        val keep = synchronized(lock) { settings.retentionCount }
-        val runs = listRuns(jobId)
-        if (runs.size <= keep) return
-        for (old in runs.drop(keep)) {
-            LauncherData.deleteTree(runDir(jobId, old.runId))
+        val (keep, maxBytes) = synchronized(lock) { settings.retentionCount to settings.retentionBytes }
+        val runs = listRuns(jobId).filter { it.status.isTerminal && !it.pinned }
+        if (runs.size > keep) {
+            for (old in runs.drop(keep)) {
+                LauncherData.deleteTree(runDir(jobId, old.runId))
+            }
         }
+        var total = totalRunBytes()
+        if (total > maxBytes) {
+            val allPrunable =
+                listAllRuns()
+                    .filter { it.status.isTerminal && !it.pinned }
+                    .sortedBy { it.startedAtMs }
+            for (old in allPrunable) {
+                if (total <= maxBytes) break
+                val dir = runDir(old.jobId, old.runId)
+                val sz = dirSize(dir)
+                LauncherData.deleteTree(dir)
+                total -= sz
+            }
+        }
+    }
+
+    private fun dirSize(dir: File): Long {
+        if (!dir.exists()) return 0L
+        if (dir.isFile) return dir.length()
+        return dir.listFiles()?.sumOf { dirSize(it) } ?: 0L
+    }
+
+    private fun readRunJson(file: File): JSONObject? {
+        val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull() ?: return null
+        return Versioned.read(raw, RUN_VERSION) { from, data ->
+            if (from == 1) data else error("no migration from v$from")
+        } as? JSONObject
     }
 
     private fun isApprovedLocked(spec: JobSpec): Boolean = approvals[spec.id]?.digest == JobToml.digest(spec)
@@ -525,7 +698,9 @@ class JobStore(
             settings =
                 JobSettings(
                     retentionCount = s.optInt("retentionCount", JobSettings.DEFAULT_RETENTION).coerceIn(1, 200),
+                    retentionBytes = s.optLong("retentionBytes", JobSettings.DEFAULT_RETENTION_BYTES).coerceIn(1024L * 1024L, 1024L * 1024L * 1024L),
                     dailyLimit = s.optInt("dailyLimit", JobSettings.DEFAULT_DAILY_LIMIT).coerceIn(1, 1000),
+                    maxConcurrentRuns = s.optInt("maxConcurrentRuns", JobSettings.DEFAULT_MAX_CONCURRENT).coerceIn(1, 8),
                     exactMode = s.optBoolean("exactMode", false),
                 )
         }
@@ -560,7 +735,9 @@ class JobStore(
         val settingsJson =
             JSONObject()
                 .put("retentionCount", settings.retentionCount)
+                .put("retentionBytes", settings.retentionBytes)
                 .put("dailyLimit", settings.dailyLimit)
+                .put("maxConcurrentRuns", settings.maxConcurrentRuns)
                 .put("exactMode", settings.exactMode)
         val root =
             JSONObject()
@@ -582,6 +759,25 @@ class JobStore(
                     .put("atMs", a.atMs),
             )
         }
+        val timelineArr = JSONArray()
+        for (t in r.timeline) {
+            timelineArr.put(
+                JSONObject()
+                    .put("kind", t.kind)
+                    .put("message", t.message)
+                    .put("atMs", t.atMs),
+            )
+        }
+        val attachArr = JSONArray()
+        for (att in r.attachments) {
+            attachArr.put(
+                JSONObject()
+                    .put("name", att.name)
+                    .put("stagedPath", att.stagedPath)
+                    .put("bytes", att.bytes)
+                    .apply { att.mimeType?.let { put("mimeType", it) } },
+            )
+        }
         return JSONObject()
             .put("runId", r.runId)
             .put("jobId", r.jobId)
@@ -590,6 +786,8 @@ class JobStore(
             .put("mode", r.mode.wire)
             .put("status", r.status.wire)
             .put("startedAtMs", r.startedAtMs)
+            .put("source", r.source.wire)
+            .put("stagingStatus", r.stagingStatus.wire)
             .apply {
                 r.finishedAtMs?.let { put("finishedAtMs", it) }
                 r.exitCode?.let { put("exitCode", it) }
@@ -598,6 +796,28 @@ class JobStore(
                 r.skipReason?.let { put("skipReason", it) }
                 if (r.runLate) put("runLate", true)
                 if (approvalsArr.length() > 0) put("approvals", approvalsArr)
+                r.projectId?.let { put("projectId", it) }
+                r.workdir?.let { put("workdir", it) }
+                r.prompt?.let { put("prompt", it) }
+                r.error?.let { put("error", it) }
+                r.queuedAtMs?.let { put("queuedAtMs", it) }
+                r.resumedFromRunId?.let { put("resumedFromRunId", it) }
+                r.resumedByRunId?.let { put("resumedByRunId", it) }
+                if (r.pinned) put("pinned", true)
+                if (timelineArr.length() > 0) put("timeline", timelineArr)
+                r.metrics?.let { m ->
+                    val mj = JSONObject()
+                    m.queueWaitMs?.let { mj.put("queueWaitMs", it) }
+                    m.elapsedMs?.let { mj.put("elapsedMs", it) }
+                    m.transferCount?.let { mj.put("transferCount", it) }
+                    m.transferBytes?.let { mj.put("transferBytes", it) }
+                    m.ownedProcesses?.let { mj.put("ownedProcesses", it) }
+                    m.inputTokens?.let { mj.put("inputTokens", it) }
+                    m.outputTokens?.let { mj.put("outputTokens", it) }
+                    m.costUsd?.let { mj.put("costUsd", it) }
+                    put("metrics", mj)
+                }
+                if (attachArr.length() > 0) put("attachments", attachArr)
             }
     }
 
@@ -615,6 +835,38 @@ class JobStore(
                     atMs = obj.optLong("atMs"),
                 )
             } ?: emptyList()
+        val timeline =
+            json.optJSONArray("timeline")?.mapObjects { obj ->
+                RunTimelineEvent(
+                    kind = obj.optString("kind"),
+                    message = obj.optString("message"),
+                    atMs = obj.optLong("atMs"),
+                )
+            } ?: emptyList()
+        val attachments =
+            json.optJSONArray("attachments")?.mapObjects { obj ->
+                val name = obj.optString("name").ifEmpty { return@mapObjects null }
+                val path = obj.optString("stagedPath").ifEmpty { return@mapObjects null }
+                RunAttachment(
+                    name = name,
+                    stagedPath = path,
+                    bytes = obj.optLong("bytes"),
+                    mimeType = obj.optString("mimeType").ifEmpty { null },
+                )
+            } ?: emptyList()
+        val metrics =
+            json.optJSONObject("metrics")?.let { m ->
+                RunMetrics(
+                    queueWaitMs = if (m.has("queueWaitMs") && !m.isNull("queueWaitMs")) m.optLong("queueWaitMs") else null,
+                    elapsedMs = if (m.has("elapsedMs") && !m.isNull("elapsedMs")) m.optLong("elapsedMs") else null,
+                    transferCount = if (m.has("transferCount") && !m.isNull("transferCount")) m.optInt("transferCount") else null,
+                    transferBytes = if (m.has("transferBytes") && !m.isNull("transferBytes")) m.optLong("transferBytes") else null,
+                    ownedProcesses = if (m.has("ownedProcesses") && !m.isNull("ownedProcesses")) m.optInt("ownedProcesses") else null,
+                    inputTokens = if (m.has("inputTokens") && !m.isNull("inputTokens")) m.optLong("inputTokens") else null,
+                    outputTokens = if (m.has("outputTokens") && !m.isNull("outputTokens")) m.optLong("outputTokens") else null,
+                    costUsd = if (m.has("costUsd") && !m.isNull("costUsd")) m.optDouble("costUsd") else null,
+                )
+            }
         return RunRecord(
             runId = runId,
             jobId = jobId,
@@ -630,6 +882,19 @@ class JobStore(
             skipReason = json.optString("skipReason").ifEmpty { null },
             runLate = json.optBoolean("runLate", false),
             approvals = approvals,
+            projectId = json.optString("projectId").ifEmpty { null },
+            workdir = json.optString("workdir").ifEmpty { null },
+            source = RunSource.parse(json.optString("source")) ?: RunSource.MANUAL,
+            prompt = json.optString("prompt").ifEmpty { null },
+            error = json.optString("error").ifEmpty { null },
+            queuedAtMs = if (json.has("queuedAtMs") && !json.isNull("queuedAtMs")) json.optLong("queuedAtMs") else null,
+            resumedFromRunId = json.optString("resumedFromRunId").ifEmpty { null },
+            resumedByRunId = json.optString("resumedByRunId").ifEmpty { null },
+            pinned = json.optBoolean("pinned", false),
+            timeline = timeline,
+            metrics = metrics,
+            stagingStatus = RunStagingStatus.parse(json.optString("stagingStatus")) ?: RunStagingStatus.NONE,
+            attachments = attachments,
         )
     }
 
@@ -638,6 +903,6 @@ class JobStore(
         const val RUN_FILE = "run.json"
         const val LOG_FILE = "log.txt"
         private const val STATE_VERSION = 1
-        private const val RUN_VERSION = 1
+        private const val RUN_VERSION = 2
     }
 }

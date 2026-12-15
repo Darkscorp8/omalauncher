@@ -243,4 +243,22 @@
     <string name="jobs_exact_toggle">Genaue Alarme nutzen, wenn erlaubt</string>
     <string name="jobs_exact_unavailable">Standardplanung (genaue Alarme nicht erlaubt)</string>
     <string name="jobs_ask_title">Agent-Frage</string>
+    <string name="projects_section_title">Projekte</string>
+    <string name="projects_none">kein projekt</string>
+    <string name="projects_add">projekt hinzufügen</string>
+    <string name="projects_name_label">projektname</string>
+    <string name="projects_workdir_label">gastverzeichnis</string>
+    <string name="projects_active">aktiv</string>
+    <string name="projects_delete">löschen</string>
+    <string name="activity_section_runs">Ausführungsverlauf</string>
+    <string name="activity_filter_all">alle</string>
+    <string name="activity_erase_history">verlauf löschen</string>
+    <string name="activity_pin">anheften</string>
+    <string name="activity_unpin">lösen</string>
+    <string name="activity_apply_changes">anwenden</string>
+    <string name="activity_discard_changes">verwerfen</string>
+    <string name="activity_direct_write">direktes schreiben (kein diff vorab)</string>
+    <string name="activity_staged_ready">vorgemerkte änderungen (%1$d)</string>
+    <string name="activity_staged_conflict">konflikt: %1$s</string>
+    <string name="activity_metrics_unavailable">nutzungsmetriken nicht verfügbar</string>
 </resources>

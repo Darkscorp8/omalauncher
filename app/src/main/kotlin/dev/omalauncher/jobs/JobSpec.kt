@@ -48,6 +48,7 @@ data class JobSpec(
     val agent: String = DEFAULT_AGENT,
     val prompt: String,
     val workdir: String? = null,
+    val projectId: String? = null,
     val schedule: String = "",
     val mode: JobMode = JobMode.READ_ONLY,
     val onMissed: MissedPolicy = MissedPolicy.RUN_ONCE,
@@ -94,6 +95,10 @@ object JobToml {
             val title = (table["title"] as? String)?.trim()?.ifEmpty { null } ?: id
             val agent = (table["agent"] as? String)?.trim()?.ifEmpty { null } ?: JobSpec.DEFAULT_AGENT
             val workdir = (table["workdir"] as? String)?.trim()?.ifEmpty { null }
+            val projectId =
+                (table["project"] as? String)?.trim()?.ifEmpty { null }?.also {
+                    require(JobSpec.isValidId(it)) { "invalid project id: $it" }
+                }
             val schedule = (table["schedule"] as? String)?.trim().orEmpty()
             Schedule.parse(schedule).getOrThrow()
             val modeRaw = table["mode"] as? String
@@ -128,6 +133,7 @@ object JobToml {
                 agent = agent,
                 prompt = prompt,
                 workdir = workdir,
+                projectId = projectId,
                 schedule = schedule,
                 mode = mode,
                 onMissed = onMissed,
@@ -147,6 +153,7 @@ object JobToml {
                 put("agent", spec.agent)
                 put("prompt", spec.prompt)
                 spec.workdir?.let { put("workdir", it) }
+                spec.projectId?.let { put("project", it) }
                 if (spec.schedule.isNotEmpty()) put("schedule", spec.schedule)
                 put("mode", spec.mode.wire)
                 put("on_missed", spec.onMissed.wire)
@@ -167,6 +174,7 @@ object JobToml {
                 spec.agent,
                 spec.prompt,
                 spec.workdir.orEmpty(),
+                spec.projectId.orEmpty(),
                 spec.schedule,
                 spec.mode.wire,
                 spec.onMissed.wire,

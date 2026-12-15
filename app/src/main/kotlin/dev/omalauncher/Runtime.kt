@@ -249,6 +249,13 @@ class Runtime(
 
     val taskCenter = dev.omalauncher.system.TaskCenter()
 
+    val projectStore by lazy {
+        dev.omalauncher.jobs.ProjectStore(
+            file = File(context.filesDir, dev.omalauncher.jobs.ProjectStore.FILE_NAME),
+            resolveGuestFile = { path -> proot.guestFile(path) },
+        )
+    }
+
     val jobStore by lazy {
         dev.omalauncher.jobs.JobStore(
             jobsDir = dev.omalauncher.storage.LauncherData.jobsDir(context),
@@ -278,6 +285,11 @@ class Runtime(
             defaultAgent = { agents.default?.bin ?: "claude" },
             linuxStopped = { proot.stopped },
             onOpenJob = { _, _ -> openSettings(SettingsPage.Agents) },
+            projectStore = projectStore,
+            resolveGuestFile = { path -> proot.guestFile(path) },
+            onAuditDecision = { op, decision, reason ->
+                bridgeConsent.recordExternalDecision(op, decision, reason)
+            },
         )
     }
 
@@ -336,7 +348,7 @@ class Runtime(
 
     val speaker = Speaker(context)
 
-    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker) }
+    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, projectStore) }
     val voice by voiceSession
 
     init {

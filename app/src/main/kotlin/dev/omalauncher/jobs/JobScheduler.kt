@@ -127,7 +127,7 @@ class JobCoordinator(
             ) {
                 if (store.claimOccurrence(id, digest, planned.scheduledAtMs)) {
                     if (entry.spec.onMissed == MissedPolicy.RUN_ONCE) {
-                        runner.startJob(entry.spec, runLate = true)
+                        runner.startJob(entry.spec, runLate = true, source = RunSource.SCHEDULED)
                     }
                 }
             }
@@ -154,7 +154,7 @@ class JobCoordinator(
         if (planned != null && planned.revision == digest) {
             if (!store.claimOccurrence(jobId, digest, planned.scheduledAtMs)) return
             val late = now - planned.scheduledAtMs > LATE_THRESHOLD_MS
-            runner.startJob(entry.spec, runLate = late)
+            runner.startJob(entry.spec, runLate = late, source = RunSource.SCHEDULED)
         }
         reconcile()
     }

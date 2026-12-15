@@ -150,13 +150,25 @@ internal fun PromptBar(
         val p = prompt.trim()
         if (p.isEmpty()) return
         if (!linux) return runtime.whenLinux({ send(p) }, unavailable = ::offerLinux)
-        val target = runtime.agents.default
+        val project = runtime.projectStore.selected()
+        val validatedProject =
+            if (project != null) {
+                runtime.projectStore.validateForLaunch(project.id).getOrElse {
+                    state.show(SettingsPage.Agents)
+                    return
+                }
+            } else {
+                null
+            }
+        val preferredBin = validatedProject?.preferredAgent?.let { bin -> runtime.agents.installed.firstOrNull { it.bin == bin } }
+        val target = preferredBin ?: runtime.agents.default
         if (target == null) {
             state.query = p
             state.show(SettingsPage.Agents)
             return
         }
-        runtime.terminal("${agentInvocation(target.bin, p)}; exec bash", target.name, target)
+        val cdPrefix = validatedProject?.let { "cd ${dev.omalauncher.linux.shellQuote(it.workdir)} && " }.orEmpty()
+        runtime.terminal("$cdPrefix${agentInvocation(target.bin, p)}; exec bash", validatedProject?.name ?: target.name, target)
         clearBar()
     }
 
@@ -164,7 +176,18 @@ internal fun PromptBar(
         val p = prompt.trim()
         if (p.isEmpty()) return
         if (!linux) return runtime.whenLinux({ sendBackground(p) }, unavailable = ::offerLinux)
-        val target = runtime.agents.default
+        val project = runtime.projectStore.selected()
+        val validatedProject =
+            if (project != null) {
+                runtime.projectStore.validateForLaunch(project.id).getOrElse {
+                    state.show(SettingsPage.Agents)
+                    return
+                }
+            } else {
+                null
+            }
+        val preferredBin = validatedProject?.preferredAgent?.let { bin -> runtime.agents.installed.firstOrNull { it.bin == bin } }
+        val target = preferredBin ?: runtime.agents.default
         if (target == null) {
             state.query = p
             state.show(SettingsPage.Agents)
@@ -173,13 +196,20 @@ internal fun PromptBar(
         val spec =
             dev.omalauncher.jobs.JobSpec(
                 id = dev.omalauncher.jobs.JobSpec.sanitizeId("bg-${System.currentTimeMillis()}"),
-                title = p.take(40),
+                title = validatedProject?.name?.let { "$it prompt" } ?: "Background prompt",
                 agent = target.bin,
                 prompt = p,
+                workdir = validatedProject?.workdir,
+                projectId = validatedProject?.id,
                 mode = dev.omalauncher.jobs.JobMode.ASK,
             )
         runtime.jobStore.saveFromUi(spec, target.bin, spec.mode)
-        runtime.jobRunner.startJob(spec)
+        runtime.jobRunner.startJob(
+            spec = spec,
+            source = dev.omalauncher.jobs.RunSource.PROMPT,
+            projectId = validatedProject?.id,
+            stageChanges = validatedProject != null,
+        )
         clearBar()
     }
 

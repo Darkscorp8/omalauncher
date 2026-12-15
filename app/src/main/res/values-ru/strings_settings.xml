@@ -237,4 +237,22 @@
     <string name="jobs_exact_toggle">Точные будильники, если разрешено</string>
     <string name="jobs_exact_unavailable">Обычное планирование (точные будильники не разрешены)</string>
     <string name="jobs_ask_title">Вопрос агента</string>
+    <string name="projects_section_title">Проекты</string>
+    <string name="projects_none">без проекта</string>
+    <string name="projects_add">добавить проект</string>
+    <string name="projects_name_label">название проекта</string>
+    <string name="projects_workdir_label">каталог в Linux</string>
+    <string name="projects_active">активен</string>
+    <string name="projects_delete">удалить</string>
+    <string name="activity_section_runs">История запусков</string>
+    <string name="activity_filter_all">все</string>
+    <string name="activity_erase_history">очистить историю</string>
+    <string name="activity_pin">закрепить</string>
+    <string name="activity_unpin">открепить</string>
+    <string name="activity_apply_changes">применить</string>
+    <string name="activity_discard_changes">отбросить</string>
+    <string name="activity_direct_write">прямая запись (без diff)</string>
+    <string name="activity_staged_ready">подготовлено изменений (%1$d)</string>
+    <string name="activity_staged_conflict">конфликт: %1$s</string>
+    <string name="activity_metrics_unavailable">метрики использования недоступны</string>
 </resources>

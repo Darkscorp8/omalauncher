@@ -18,11 +18,13 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.R
+import dev.omalauncher.jobs.ProjectStore
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.wayland.GuestImages
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +43,7 @@ class VoiceSession(
     private val proot: Proot,
     private val agents: AgentStore,
     private val speaker: Speaker,
+    private val projectStore: ProjectStore? = null,
 ) {
     enum class Phase { Off, Starting, Idle, Thinking, Working, Approval }
 
@@ -315,7 +318,18 @@ class VoiceSession(
         wake()
     }
 
+    private var activeProjectId: String? = projectStore?.selectedProjectId?.value
+
     fun wake() {
+        val currentProjectId = projectStore?.selectedProjectId?.value
+        if (currentProjectId != activeProjectId) {
+            stopAgent()
+            activeProjectId = currentProjectId
+            agent = null
+            session = null
+            transcript.clear()
+            notice = null
+        }
         agent?.let { a ->
             if (voiceAgents.none { it.bin == a.bin }) {
                 stopAgent()
@@ -594,6 +608,11 @@ class VoiceSession(
         notice = null
         transcript.clear()
         canResume = previousSessionFile(to.bin).isFile
+        val pid = activeProjectId
+        if (pid != null && projectStore != null) {
+            session = projectStore.sessionFor(pid, to.bin)
+            return
+        }
         val last = readJson(sessionFile(to.bin))
         val fresh = last != null && (anyAge || System.currentTimeMillis() - last.optLong("at") < RESUME_MS)
         session = if (fresh) last!!.optString("id").ifEmpty { null } else null
@@ -605,6 +624,20 @@ class VoiceSession(
 
     private fun start() {
         val a = agent ?: return
+        val pid = activeProjectId
+        val projectWorkdir =
+            if (pid != null && projectStore != null) {
+                val validated = projectStore.validateForLaunch(pid)
+                if (validated.isFailure) {
+                    phase = Phase.Off
+                    notice = validated.exceptionOrNull()?.message ?: "invalid project"
+                    return
+                }
+                validated.getOrThrow().workdir
+            } else {
+                null
+            }
+        val workdirPrefix = projectWorkdir?.let { "cd ${shellQuote(it)} && " }.orEmpty()
         toldTyping = false
         sent = 0
         complaints.clear()
@@ -615,7 +648,7 @@ class VoiceSession(
                 AgentRun.start(
                     linkFactory = VOICE_LINKS.getValue(a.bin),
                     resume = session,
-                    startProcess = { cmd -> proot.process(cmd).redirectErrorStream(false).start() },
+                    startProcess = { cmd -> proot.process(workdirPrefix + cmd).redirectErrorStream(false).start() },
                     writer = writer,
                     dispatch = { block -> main.post(block) },
                     onEvents = { list -> if (run === started) events(list) },
@@ -697,7 +730,12 @@ class VoiceSession(
             when (e) {
                 is LinkEvent.Session -> {
                     session = e.id
-                    saveSession()
+                    val pid = activeProjectId
+                    if (pid != null && projectStore != null) {
+                        agent?.let { projectStore.setSession(pid, it.bin, e.id) }
+                    } else {
+                        saveSession()
+                    }
                 }
                 LinkEvent.Ready -> if (phase == Phase.Starting) phase = Phase.Idle
                 LinkEvent.ResumeFailed -> {

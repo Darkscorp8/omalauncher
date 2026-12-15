@@ -250,4 +250,22 @@
     <string name="jobs_exact_toggle">استفاده از زنگ دقیق در صورت مجاز بودن</string>
     <string name="jobs_exact_unavailable">زمان‌بندی استاندارد (زنگ دقیق مجاز نیست)</string>
     <string name="jobs_ask_title">پرسش عامل</string>
+    <string name="projects_section_title">پروژه‌ها</string>
+    <string name="projects_none">بدون پروژه</string>
+    <string name="projects_add">افزودن پروژه</string>
+    <string name="projects_name_label">نام پروژه</string>
+    <string name="projects_workdir_label">پوشه مهمان</string>
+    <string name="projects_active">فعال</string>
+    <string name="projects_delete">حذف</string>
+    <string name="activity_section_runs">تاریخچه اجرا</string>
+    <string name="activity_filter_all">همه</string>
+    <string name="activity_erase_history">پاک کردن تاریخچه</string>
+    <string name="activity_pin">سنجاق</string>
+    <string name="activity_unpin">برداشتن سنجاق</string>
+    <string name="activity_apply_changes">اعمال</string>
+    <string name="activity_discard_changes">لغو</string>
+    <string name="activity_direct_write">نوشتن مستقیم (بدون پیش‌نمایش)</string>
+    <string name="activity_staged_ready">تغییرات آماده (%1$d)</string>
+    <string name="activity_staged_conflict">تعارض: %1$s</string>
+    <string name="activity_metrics_unavailable">آمار مصرف در دسترس نیست</string>
 </resources>
