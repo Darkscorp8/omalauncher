@@ -5,7 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.structuralEqualityPolicy
 import dev.omalauncher.widgets.lang.Builtins
 import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.DiffKind
 import dev.omalauncher.widgets.lang.Env
+import dev.omalauncher.widgets.lang.KeyedListDiffer
+import dev.omalauncher.widgets.lang.KeyedListSnapshot
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
@@ -82,8 +85,22 @@ class InvalidationFixtureTest {
                 }
                 is WNode.For -> {
                     val list = memo(n, env, "for") { derive { inst.eval(n.list, env, "for") } }
-                    Builtins.iterable(list.value).forEachIndexed { i, v ->
-                        val k: Any = n.key?.let { inst.eval(it, env.child(v, Num(i.toDouble())), "for key") } ?: i
+                    val items = Builtins.iterable(list.value)
+                    val snapshot =
+                        if (n.key == null) {
+                            val raw = List(items.size) { it.toString() }
+                            KeyedListSnapshot(items, raw, raw, null)
+                        } else {
+                            val holder = memo(n, env, "forHolder") { arrayOfNulls<KeyedListSnapshot>(1) }
+                            val diff =
+                                KeyedListDiffer.update(holder[0], items, n.keyPurity, "") { i, v ->
+                                    inst.eval(n.key!!, env.child(v, Num(i.toDouble())), "for key").toString()
+                                }
+                            holder[0] = diff.snapshot
+                            diff.snapshot
+                        }
+                    snapshot.items.forEachIndexed { i, v ->
+                        val k = snapshot.resolvedKeys[i]
                         val item = memo(n, env, "item", k) { mutableStateOf<Value>(v, structuralEqualityPolicy()) }
                         item.value = v
                         val index = memo(n, env, "index", k) { mutableStateOf<Value>(Num(i.toDouble()), structuralEqualityPolicy()) }
@@ -255,14 +272,14 @@ class InvalidationFixtureTest {
         assertEquals(1, run.changed)
     }
 
-    @Test fun oneRowOfAKeyedListReevaluatesThatRowAndEveryKey() {
+    @Test fun oneRowOfAKeyedListReevaluatesThatRowAndItsKeyOnly() {
         val run =
             incremental("keyed list, one row changed", keyedRows) { inst ->
                 val rows = (inst.read(0) as Lst).items
                 inst.setState("rows", Lst(rows.mapIndexed { i, r -> if (i == 42) Obj(mapOf("id" to Str("r42"), "label" to Str("changed"))) else r }))
             }
         assertEquals(2L, run.derived)
-        assertEquals(1L + 100L + 1L, run.evaluations)
+        assertEquals(1L + 1L + 1L, run.evaluations)
         assertEquals(1, run.changed)
     }
 
@@ -274,7 +291,7 @@ class InvalidationFixtureTest {
                 inst.setState("rows", Lst(rows))
             }
         assertEquals(1L, run.derived)
-        assertEquals(1L + 100L, run.evaluations)
+        assertEquals(1L, run.evaluations)
         assertEquals(2, run.changed)
     }
 

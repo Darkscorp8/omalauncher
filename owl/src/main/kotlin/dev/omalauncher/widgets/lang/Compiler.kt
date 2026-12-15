@@ -1844,7 +1844,7 @@ class Compiler private constructor(
                     } finally {
                         repeated--
                     }
-                WNode.For(list, it.key?.let { k -> ex(k, inner) }, body, it.pos)
+                WNode.For(list, it.key?.let { k -> ex(k, inner) }, body, it.pos, keyPurity(it.key, it.name, it.index))
             }
             is Item.Let -> error("lets are gathered by items()")
             is Item.Call -> {
@@ -1856,6 +1856,39 @@ class Compiler private constructor(
                 element(it, scope)
             }
         }
+
+    private fun keyPurity(
+        expr: Expr?,
+        itemName: String,
+        indexName: String?,
+    ): WNode.KeyPurity {
+        if (expr == null) return WNode.KeyPurity.GENERAL
+        var usesIndex = false
+        fun pure(e: Expr): Boolean =
+            when (e) {
+                is Expr.Lit -> true
+                is Expr.Name ->
+                    when (e.name) {
+                        itemName -> true
+                        indexName -> {
+                            usesIndex = true
+                            true
+                        }
+                        else -> false
+                    }
+                is Expr.Interp -> e.parts.all(::pure)
+                is Expr.ListLit -> e.items.all(::pure)
+                is Expr.MapLit -> e.entries.all { pure(it.second) }
+                is Expr.Unary -> pure(e.e)
+                is Expr.Binary -> pure(e.a) && pure(e.b)
+                is Expr.Cond -> pure(e.c) && pure(e.a) && pure(e.b)
+                is Expr.Member -> pure(e.e)
+                is Expr.Index -> pure(e.e) && pure(e.index)
+                is Expr.Call, is Expr.Lambda -> false
+            }
+        if (!pure(expr)) return WNode.KeyPurity.GENERAL
+        return if (usesIndex) WNode.KeyPurity.ITEM_AND_INDEX else WNode.KeyPurity.ITEM_ONLY
+    }
 
     private fun draw(
         it: Item.Call,

@@ -335,11 +335,18 @@ sealed interface WNode {
         override val pos: Int,
     ) : WNode
 
+    enum class KeyPurity {
+        GENERAL,
+        ITEM_AND_INDEX,
+        ITEM_ONLY,
+    }
+
     class For(
         val list: Ev,
         val key: Ev?,
         val body: List<WNode>,
         override val pos: Int,
+        val keyPurity: KeyPurity = KeyPurity.GENERAL,
     ) : WNode
 
     class Lets(

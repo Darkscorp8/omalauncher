@@ -103,6 +103,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.onFocusChanged
 import dev.omalauncher.ui.activateKeys
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -138,6 +139,8 @@ import dev.omalauncher.ui.BrowserView
 import dev.omalauncher.widgets.lang.Action
 import dev.omalauncher.widgets.lang.Builtins
 import dev.omalauncher.widgets.lang.Env
+import dev.omalauncher.widgets.lang.KeyedListDiffer
+import dev.omalauncher.widgets.lang.KeyedListSnapshot
 import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.Gradient
 import dev.omalauncher.widgets.lang.Lst
@@ -170,6 +173,19 @@ val LocalInputFocus = staticCompositionLocalOf { false }
 val LocalMenuOpened = staticCompositionLocalOf<() -> Unit> { {} }
 
 val LocalHomeTiles = staticCompositionLocalOf<TerminalTiles?> { null }
+
+internal val LocalForKey = staticCompositionLocalOf<String?> { null }
+
+internal val LocalForRowFocus = staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
+
+internal fun rowNodeKey(
+    inst: WidgetInstance,
+    node: WNode,
+    forKey: String?,
+): String? {
+    val base = inst.nodeKey(node) ?: return null
+    return if (forKey != null) "$base[$forKey]" else base
+}
 
 @Composable
 fun WidgetContent(
@@ -366,15 +382,60 @@ private fun Node(
             Nodes(if (cond) node.then else node.orElse, env, inst, parent)
         }
         is WNode.For -> {
+            val outerForKey = LocalForKey.current
+            val forPrefix = inst.nodeKey(node)
+            val focusManager = LocalFocusManager.current
+            val focusedRow = remember(node, env) { arrayOfNulls<String>(1) }
             val list by remember(node, env) { derivedStateOf(structuralEqualityPolicy()) { inst.eval(node.list, env, "for") } }
-            val items = Builtins.iterable(list)
-            items.forEachIndexed { i, v ->
-                val k: Any = node.key?.let { inst.eval(it, env.child(v, Num(i.toDouble())), "for key") } ?: i
-                key(k) {
+            val holder = remember(node, env) { arrayOfNulls<KeyedListSnapshot>(1) }
+            val diff by remember(node, env) {
+                derivedStateOf {
+                    val items = Builtins.iterable(list)
+                    if (node.key == null) {
+                        val raw = List(items.size) { it.toString() }
+                        dev.omalauncher.widgets.lang.DiffResult(
+                            dev.omalauncher.widgets.lang.DiffKind.REPLACE,
+                            KeyedListSnapshot(items, raw, raw, null),
+                            emptySet(),
+                        )
+                    } else {
+                        KeyedListDiffer.update(
+                            holder[0],
+                            items,
+                            node.keyPurity,
+                            "",
+                        ) { i, v -> inst.eval(node.key!!, env.child(v, Num(i.toDouble())), "for key").toString() }.also {
+                            holder[0] = it.snapshot
+                        }
+                    }
+                }
+            }
+            LaunchedEffect(diff) {
+                if (diff.removedKeys.isNotEmpty()) {
+                    if (forPrefix != null) inst.releaseForRows(forPrefix, diff.removedKeys)
+                    val cur = focusedRow[0]
+                    if (cur != null && cur in diff.removedKeys) {
+                        focusedRow[0] = null
+                        focusManager.clearFocus()
+                    }
+                }
+            }
+            val snapshot = diff.snapshot
+            snapshot.items.forEachIndexed { i, v ->
+                val rk = snapshot.resolvedKeys[i]
+                val scopedKey = outerForKey?.let { "$it/$rk" } ?: rk
+                key(rk) {
                     val item = rememberUpdatedState(v)
                     val index = rememberUpdatedState(i)
                     val child = remember(env) { env.childLazy(arrayOf<() -> Value>({ item.value }, { Num(index.value.toDouble()) })) }
-                    Nodes(node.body, child, inst, parent)
+                    CompositionLocalProvider(
+                        LocalForKey provides scopedKey,
+                        LocalForRowFocus provides { hasFocus ->
+                            if (hasFocus) focusedRow[0] = rk else if (focusedRow[0] == rk) focusedRow[0] = null
+                        },
+                    ) {
+                        Nodes(node.body, child, inst, parent)
+                    }
                 }
             }
         }
@@ -426,6 +487,7 @@ private sealed interface Slice {
         val node: WNode.For,
         val items: List<Value>,
         val keys: List<String>,
+        val removedKeys: Set<String> = emptySet(),
     ) : Slice
 }
 
@@ -452,11 +514,24 @@ private fun forSlice(
     inst: WidgetInstance,
 ): Slice.Many {
     val list = remember(node, env) { derivedStateOf(structuralEqualityPolicy()) { inst.eval(node.list, env, "for") } }
+    val holder = remember(node, env, at) { arrayOfNulls<KeyedListSnapshot>(1) }
     val slice by remember(node, env, at) {
         derivedStateOf {
             val items = Builtins.iterable(list.value)
-            val bases = items.mapIndexed { i, v -> node.key?.let { inst.eval(it, env.child(v, Num(i.toDouble())), "for key").toString() } ?: "$i" }
-            Slice.Many(node, items, lazyKeys(at, bases))
+            if (node.key == null) {
+                val keys = List(items.size) { "$at:$it" }
+                Slice.Many(node, items, keys)
+            } else {
+                val res =
+                    KeyedListDiffer.update(
+                        holder[0],
+                        items,
+                        node.keyPurity,
+                        "$at:",
+                    ) { i, v -> inst.eval(node.key!!, env.child(v, Num(i.toDouble())), "for key").toString() }
+                holder[0] = res.snapshot
+                Slice.Many(node, res.snapshot.items, res.snapshot.resolvedKeys, res.removedKeys)
+            }
         }
     }
     return slice
@@ -467,13 +542,22 @@ private fun ForItem(
     node: WNode.For,
     value: Value,
     index: Int,
+    rowKey: String,
+    onRowFocus: (Boolean) -> Unit,
     env: Env,
     inst: WidgetInstance,
 ) {
+    val outerForKey = LocalForKey.current
+    val scopedKey = outerForKey?.let { "$it/$rowKey" } ?: rowKey
     val item = rememberUpdatedState(value)
     val i = rememberUpdatedState(index)
     val child = remember(env) { env.childLazy(arrayOf<() -> Value>({ item.value }, { Num(i.value.toDouble()) })) }
-    if (node.body.size == 1) Node(node.body[0], child, inst, null) else Column { Nodes(node.body, child, inst, this) }
+    CompositionLocalProvider(
+        LocalForKey provides scopedKey,
+        LocalForRowFocus provides onRowFocus,
+    ) {
+        if (node.body.size == 1) Node(node.body[0], child, inst, null) else Column { Nodes(node.body, child, inst, this) }
+    }
 }
 
 /** Compose can't measure a lazy list with no height to fill, as inside a scrolling Column. */
@@ -493,6 +577,23 @@ private fun LazyNodes(
 ) {
     val arrangement = justify ?: Arrangement.spacedBy(gap, if (reverse) Alignment.Bottom else Alignment.Top)
     val slices = nodes.mapIndexed { at, n -> if (n is WNode.For) forSlice(n, at, env, inst) else Slice.One(n) }
+    val focusManager = LocalFocusManager.current
+    val focusedRows = remember(nodes, env) { arrayOfNulls<String>(nodes.size) }
+    LaunchedEffect(slices) {
+        var clearFocus = false
+        slices.forEachIndexed { at, slice ->
+            if (slice is Slice.Many && slice.removedKeys.isNotEmpty()) {
+                val prefix = inst.nodeKey(slice.node)
+                if (prefix != null) inst.releaseForRows(prefix, slice.removedKeys)
+                val cur = focusedRows[at]
+                if (cur != null && cur in slice.removedKeys) {
+                    focusedRows[at] = null
+                    clearFocus = true
+                }
+            }
+        }
+        if (clearFocus) focusManager.clearFocus()
+    }
     val listState = if (parentKey != null) remember(inst, parentKey) { inst.lazyListState(parentKey) } else rememberLazyListState()
     val gridState = if (parentKey != null) remember(inst, parentKey) { inst.lazyGridState(parentKey) } else rememberLazyGridState()
     val hidden = LocalScreenHidden.current
@@ -524,7 +625,12 @@ private fun LazyNodes(
                     slices.forEachIndexed { at, slice ->
                         when (slice) {
                             is Slice.One -> item(key = "$at") { Node(slice.node, env, inst, null) }
-                            is Slice.Many -> items(slice.items.size, key = { slice.keys[it] }) { i -> ForItem(slice.node, slice.items[i], i, env, inst) }
+                            is Slice.Many -> items(slice.items.size, key = { slice.keys[it] }) { i ->
+                                val rk = slice.keys[i]
+                                ForItem(slice.node, slice.items[i], i, rk, { hasFocus ->
+                                    if (hasFocus) focusedRows[at] = rk else if (focusedRows[at] == rk) focusedRows[at] = null
+                                }, env, inst)
+                            }
                         }
                     }
                 }
@@ -533,7 +639,12 @@ private fun LazyNodes(
                     slices.forEachIndexed { at, slice ->
                         when (slice) {
                             is Slice.One -> item(key = "$at") { Node(slice.node, env, inst, null) }
-                            is Slice.Many -> items(slice.items.size, key = { slice.keys[it] }) { i -> ForItem(slice.node, slice.items[i], i, env, inst) }
+                            is Slice.Many -> items(slice.items.size, key = { slice.keys[it] }) { i ->
+                                val rk = slice.keys[i]
+                                ForItem(slice.node, slice.items[i], i, rk, { hasFocus ->
+                                    if (hasFocus) focusedRows[at] = rk else if (focusedRows[at] == rk) focusedRows[at] = null
+                                }, env, inst)
+                            }
                         }
                     }
                 }
@@ -568,11 +679,11 @@ private fun Element(
                 LazyNodes(
                     el.children, env, inst, mod.then(pull), null, arrangement.takeIf { p.has("justify") }, alignment, gap, p.observe("reverse")?.truthy == true,
                     (p.observe("scroll") as? Num)?.v?.takeIf { it.isFinite() }?.toInt(),
-                    parentKey = inst.nodeKey(el),
+                    parentKey = rowNodeKey(inst, el, LocalForKey.current),
                 )
             } else {
                 val hug = columnHugs(inst.program.level, sized, parent is RowScope, parent is ColumnScope && LocalHug.current)
-                val scrollKey = inst.nodeKey(el)
+                val scrollKey = rowNodeKey(inst, el, LocalForKey.current)
                 val scrollState = if (p.observe("scroll")?.truthy == true) {
                     if (scrollKey != null) remember(inst, scrollKey) { inst.scrollState(scrollKey) } else rememberScrollState()
                 } else null
@@ -600,7 +711,7 @@ private fun Element(
                         Nodes(children, env, inst, this)
                     }
                 } else {
-                    val scrollKey = inst.nodeKey(el)
+                    val scrollKey = rowNodeKey(inst, el, LocalForKey.current)
                     val scroll = if (p.observe("scroll")?.truthy == true) {
                         val s = if (scrollKey != null) remember(inst, scrollKey) { inst.scrollState(scrollKey) } else rememberScrollState()
                         Modifier.scrolls(s, sideways = true)
@@ -615,7 +726,7 @@ private fun Element(
             val columns = (p.observe("columns")?.num() ?: 2.0).toInt().coerceIn(1, 12)
             val gap = inset(p.observe("gap")?.num() ?: 6.0)
             if (p.observe("lazy")?.truthy == true) {
-                LazyNodes(el.children, env, inst, mod.then(pull), columns, null, Alignment.Start, gap, p.observe("reverse")?.truthy == true, parentKey = inst.nodeKey(el))
+                LazyNodes(el.children, env, inst, mod.then(pull), columns, null, Alignment.Start, gap, p.observe("reverse")?.truthy == true, parentKey = rowNodeKey(inst, el, LocalForKey.current))
             } else {
                 Grid(mod, columns, gap) { Nodes(el.children, env, inst, null) }
             }
@@ -1110,6 +1221,7 @@ private fun keyPressed(
     release: Action?,
 ): Modifier {
     val density = LocalDensity.current.density
+    val rowFocus = LocalForRowFocus.current
     val bounds = remember { mutableStateOf(IntSize.Zero) }
     val held = remember { booleanArrayOf(false, false) }
     fun run(n: Int) =
@@ -1123,6 +1235,7 @@ private fun keyPressed(
         .onSizeChanged { bounds.value = it }
         .onFocusChanged {
             held[0] = it.isFocused
+            rowFocus?.invoke(it.isFocused)
             if (!it.isFocused) letGo()
         }.onPreviewKeyEvent { e ->
             if (e.key !in activateKeys || !held[0]) return@onPreviewKeyEvent false
@@ -1153,9 +1266,11 @@ private fun keyFocus(
     val claim = LocalLongPressClaim.current
     val bounds = remember { mutableStateOf(IntSize.Zero) }
     val radius = p.float("radius", (if (p.has("border")) 8f else 4f) * LauncherStyle.cornerScale)
+    val rowFocus = LocalForRowFocus.current
     fun at(a: Action) = fire(a, bounds.value.width / 2f, bounds.value.height / 2f)
     return Modifier
         .onSizeChanged { bounds.value = it }
+        .onFocusChanged { rowFocus?.invoke(it.isFocused) }
         .keyActivated(
             onTap = tap?.let { { at(it) } },
             onLongPress =

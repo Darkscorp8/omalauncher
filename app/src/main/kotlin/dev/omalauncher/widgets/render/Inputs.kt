@@ -202,7 +202,8 @@ internal fun InputNode(
     val requester = remember { FocusRequester() }
     LaunchedEffect(want) { if (want) requester.requestFocus() }
 
-    val nodeKey = p.inst.nodeKey(p.el)
+    val nodeKey = rowNodeKey(p.inst, p.el, LocalForKey.current)
+    val rowFocus = LocalForRowFocus.current
     var field by remember(p.inst, nodeKey) {
         nodeKey?.let { p.inst.inputState(it, given.orEmpty()) } ?: mutableStateOf(TextFieldValue(given.orEmpty()))
     }
@@ -268,6 +269,7 @@ internal fun InputNode(
                     .focusRequester(requester)
                     .onFocusChanged {
                         focused = it.isFocused
+                        rowFocus?.invoke(it.isFocused)
                         tile?.let { t -> if (focused) tiles?.focused(t) else tiles?.unfocused(t) }
                     }
                     .drawBehind {

@@ -348,6 +348,30 @@ class WidgetInstance internal constructor(
 
     fun lazyGridState(key: String): LazyGridState = lazyGridStates.getOrPut(key) { LazyGridState() }
 
+    fun releaseForRows(
+        forKeyPrefix: String,
+        removedRowKeys: Set<String>,
+    ) {
+        if (removedRowKeys.isEmpty()) return
+        fun matches(k: String): Boolean {
+            if (!k.startsWith(forKeyPrefix)) return false
+            val start = k.indexOf('[', forKeyPrefix.length)
+            if (start < 0) return false
+            val end = k.indexOf(']', start + 1)
+            if (end < 0) return false
+            val rowKey = k.substring(start + 1, end)
+            if (rowKey in removedRowKeys) return true
+            for (rk in removedRowKeys) {
+                if (rowKey.startsWith("$rk/")) return true
+            }
+            return false
+        }
+        inputFields.keys.removeAll(::matches)
+        scrollStates.keys.removeAll(::matches)
+        lazyListStates.keys.removeAll(::matches)
+        lazyGridStates.keys.removeAll(::matches)
+    }
+
     private val sprites = java.util.IdentityHashMap<Value, Sprite>()
 
     @MainThread
