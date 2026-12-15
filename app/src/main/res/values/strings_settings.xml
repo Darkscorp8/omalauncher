@@ -269,4 +269,18 @@
     <string name="activity_staged_ready">staged changes (%1$d)</string>
     <string name="activity_staged_conflict">conflict: %1$s</string>
     <string name="activity_metrics_unavailable">usage metrics unavailable</string>
+    <string name="diagnostics_section_health">Health &amp; recovery</string>
+    <string name="diagnostics_deep_check">Run deeper check</string>
+    <string name="diagnostics_deep_check_running">Checking...</string>
+    <string name="diagnostics_deep_check_cancel">Cancel check</string>
+    <string name="diagnostics_export_preview">Shareable report</string>
+    <string name="diagnostics_export_share">Share report</string>
+    <string name="diagnostics_export_hide">Hide preview</string>
+    <string name="diagnostics_dismiss">Dismiss</string>
+    <string name="diagnostics_confirm_title">Confirm recovery action</string>
+    <string name="diagnostics_confirm_apply">Apply</string>
+    <string name="diagnostics_confirm_cancel">Cancel</string>
+    <string name="diagnostics_impact_label">Impact: %1$s</string>
+    <string name="diagnostics_next_label">Next: %1$s</string>
+    <string name="diagnostics_overall_status">Status: %1$s</string>
 </resources>

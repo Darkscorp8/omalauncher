@@ -254,4 +254,18 @@
     <string name="activity_staged_ready">cambios preparados (%1$d)</string>
     <string name="activity_staged_conflict">conflicto: %1$s</string>
     <string name="activity_metrics_unavailable">métricas de uso no disponibles</string>
+    <string name="diagnostics_section_health">Estado y recuperación</string>
+    <string name="diagnostics_deep_check">Ejecutar comprobación profunda</string>
+    <string name="diagnostics_deep_check_running">Comprobando...</string>
+    <string name="diagnostics_deep_check_cancel">Cancelar comprobación</string>
+    <string name="diagnostics_export_preview">Informe compartible</string>
+    <string name="diagnostics_export_share">Compartir informe</string>
+    <string name="diagnostics_export_hide">Ocultar vista previa</string>
+    <string name="diagnostics_dismiss">Descartar</string>
+    <string name="diagnostics_confirm_title">Confirmar acción de recuperación</string>
+    <string name="diagnostics_confirm_apply">Aplicar</string>
+    <string name="diagnostics_confirm_cancel">Cancelar</string>
+    <string name="diagnostics_impact_label">Impacto: %1$s</string>
+    <string name="diagnostics_next_label">Siguiente: %1$s</string>
+    <string name="diagnostics_overall_status">Estado: %1$s</string>
 </resources>

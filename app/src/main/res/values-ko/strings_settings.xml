@@ -268,4 +268,18 @@
     <string name="activity_staged_ready">스테이징된 변경 (%1$d)</string>
     <string name="activity_staged_conflict">충돌: %1$s</string>
     <string name="activity_metrics_unavailable">사용량 메트릭 없음</string>
+    <string name="diagnostics_section_health">상태 및 복구</string>
+    <string name="diagnostics_deep_check">정밀 검사 실행</string>
+    <string name="diagnostics_deep_check_running">확인 중...</string>
+    <string name="diagnostics_deep_check_cancel">검사 취소</string>
+    <string name="diagnostics_export_preview">공유 가능한 보고서</string>
+    <string name="diagnostics_export_share">보고서 공유</string>
+    <string name="diagnostics_export_hide">미리보기 숨기기</string>
+    <string name="diagnostics_dismiss">닫기</string>
+    <string name="diagnostics_confirm_title">복구 작업 확인</string>
+    <string name="diagnostics_confirm_apply">적용</string>
+    <string name="diagnostics_confirm_cancel">취소</string>
+    <string name="diagnostics_impact_label">영향: %1$s</string>
+    <string name="diagnostics_next_label">다음: %1$s</string>
+    <string name="diagnostics_overall_status">상태: %1$s</string>
 </resources>

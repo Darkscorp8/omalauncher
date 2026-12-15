@@ -252,4 +252,18 @@
     <string name="activity_staged_ready">ステージ済み変更 (%1$d)</string>
     <string name="activity_staged_conflict">競合: %1$s</string>
     <string name="activity_metrics_unavailable">使用量メトリクス利用不可</string>
+    <string name="diagnostics_section_health">状態と復旧</string>
+    <string name="diagnostics_deep_check">詳細チェックを実行</string>
+    <string name="diagnostics_deep_check_running">確認中...</string>
+    <string name="diagnostics_deep_check_cancel">チェックを中止</string>
+    <string name="diagnostics_export_preview">共有用レポート</string>
+    <string name="diagnostics_export_share">レポートを共有</string>
+    <string name="diagnostics_export_hide">プレビューを隠す</string>
+    <string name="diagnostics_dismiss">閉じる</string>
+    <string name="diagnostics_confirm_title">復旧操作を確認</string>
+    <string name="diagnostics_confirm_apply">適用</string>
+    <string name="diagnostics_confirm_cancel">キャンセル</string>
+    <string name="diagnostics_impact_label">影響: %1$s</string>
+    <string name="diagnostics_next_label">次の操作: %1$s</string>
+    <string name="diagnostics_overall_status">ステータス: %1$s</string>
 </resources>

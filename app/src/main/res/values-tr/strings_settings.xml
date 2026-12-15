@@ -253,4 +253,18 @@
     <string name="activity_staged_ready">hazırlanan değişiklik (%1$d)</string>
     <string name="activity_staged_conflict">çakışma: %1$s</string>
     <string name="activity_metrics_unavailable">kullanım metrikleri yok</string>
+    <string name="diagnostics_section_health">Durum ve kurtarma</string>
+    <string name="diagnostics_deep_check">Derin kontrol çalıştır</string>
+    <string name="diagnostics_deep_check_running">Denetleniyor...</string>
+    <string name="diagnostics_deep_check_cancel">Kontrolü iptal et</string>
+    <string name="diagnostics_export_preview">Paylaşılabilir rapor</string>
+    <string name="diagnostics_export_share">Raporu paylaş</string>
+    <string name="diagnostics_export_hide">Önizlemeyi gizle</string>
+    <string name="diagnostics_dismiss">Kapat</string>
+    <string name="diagnostics_confirm_title">Kurtarma işlemini onayla</string>
+    <string name="diagnostics_confirm_apply">Uygula</string>
+    <string name="diagnostics_confirm_cancel">İptal</string>
+    <string name="diagnostics_impact_label">Etki: %1$s</string>
+    <string name="diagnostics_next_label">Sonraki: %1$s</string>
+    <string name="diagnostics_overall_status">Durum: %1$s</string>
 </resources>

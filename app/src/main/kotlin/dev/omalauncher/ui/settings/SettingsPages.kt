@@ -132,7 +132,14 @@ private fun SettingsPage(
                 onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
                 onActivity = { stack.push(SettingsPage.Activity) },
             )
-        SettingsPage.Diagnostics -> DiagnosticsScreen(runtime, onDismiss = close)
+        SettingsPage.Diagnostics ->
+            DiagnosticsScreen(
+                runtime,
+                onDismiss = close,
+                onOpenPermissions = { stack.push(SettingsPage.Permissions) },
+                onOpenLinuxSettings = { stack.push(SettingsPage.Linux) },
+                onOpenActivity = { stack.push(SettingsPage.Activity) },
+            )
         SettingsPage.Activity -> ActivityScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(

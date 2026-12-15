@@ -272,4 +272,18 @@
     <string name="activity_staged_ready">تغييرات مرحلية (%1$d)</string>
     <string name="activity_staged_conflict">تعارض: %1$s</string>
     <string name="activity_metrics_unavailable">مقاييس الاستخدام غير متوفرة</string>
+    <string name="diagnostics_section_health">الحالة والاسترداد</string>
+    <string name="diagnostics_deep_check">تشغيل فحص عميق</string>
+    <string name="diagnostics_deep_check_running">جارٍ الفحص...</string>
+    <string name="diagnostics_deep_check_cancel">إلغاء الفحص</string>
+    <string name="diagnostics_export_preview">تقرير قابل للمشاركة</string>
+    <string name="diagnostics_export_share">مشاركة التقرير</string>
+    <string name="diagnostics_export_hide">إخفاء المعاينة</string>
+    <string name="diagnostics_dismiss">تجاهل</string>
+    <string name="diagnostics_confirm_title">تأكيد إجراء الاسترداد</string>
+    <string name="diagnostics_confirm_apply">تطبيق</string>
+    <string name="diagnostics_confirm_cancel">إلغاء</string>
+    <string name="diagnostics_impact_label">التأثير: %1$s</string>
+    <string name="diagnostics_next_label">التالي: %1$s</string>
+    <string name="diagnostics_overall_status">الحالة: %1$s</string>
 </resources>

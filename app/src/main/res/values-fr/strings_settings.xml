@@ -254,4 +254,18 @@
     <string name="activity_staged_ready">modifications préparées (%1$d)</string>
     <string name="activity_staged_conflict">conflit : %1$s</string>
     <string name="activity_metrics_unavailable">métriques d\'utilisation indisponibles</string>
+    <string name="diagnostics_section_health">État et récupération</string>
+    <string name="diagnostics_deep_check">Lancer une vérification approfondie</string>
+    <string name="diagnostics_deep_check_running">Vérification...</string>
+    <string name="diagnostics_deep_check_cancel">Annuler la vérification</string>
+    <string name="diagnostics_export_preview">Rapport partageable</string>
+    <string name="diagnostics_export_share">Partager le rapport</string>
+    <string name="diagnostics_export_hide">Masquer l\'aperçu</string>
+    <string name="diagnostics_dismiss">Ignorer</string>
+    <string name="diagnostics_confirm_title">Confirmer l\'action de récupération</string>
+    <string name="diagnostics_confirm_apply">Appliquer</string>
+    <string name="diagnostics_confirm_cancel">Annuler</string>
+    <string name="diagnostics_impact_label">Impact : %1$s</string>
+    <string name="diagnostics_next_label">Suivant : %1$s</string>
+    <string name="diagnostics_overall_status">Statut : %1$s</string>
 </resources>

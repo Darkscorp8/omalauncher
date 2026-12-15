@@ -267,4 +267,18 @@
     <string name="activity_staged_ready">thay đổi đã chuẩn bị (%1$d)</string>
     <string name="activity_staged_conflict">xung đột: %1$s</string>
     <string name="activity_metrics_unavailable">không có số liệu sử dụng</string>
+    <string name="diagnostics_section_health">Tình trạng &amp; khôi phục</string>
+    <string name="diagnostics_deep_check">Chạy kiểm tra sâu</string>
+    <string name="diagnostics_deep_check_running">Đang kiểm tra...</string>
+    <string name="diagnostics_deep_check_cancel">Hủy kiểm tra</string>
+    <string name="diagnostics_export_preview">Báo cáo có thể chia sẻ</string>
+    <string name="diagnostics_export_share">Chia sẻ báo cáo</string>
+    <string name="diagnostics_export_hide">Ẩn xem trước</string>
+    <string name="diagnostics_dismiss">Bỏ qua</string>
+    <string name="diagnostics_confirm_title">Xác nhận thao tác khôi phục</string>
+    <string name="diagnostics_confirm_apply">Áp dụng</string>
+    <string name="diagnostics_confirm_cancel">Hủy</string>
+    <string name="diagnostics_impact_label">Ảnh hưởng: %1$s</string>
+    <string name="diagnostics_next_label">Tiếp theo: %1$s</string>
+    <string name="diagnostics_overall_status">Trạng thái: %1$s</string>
 </resources>

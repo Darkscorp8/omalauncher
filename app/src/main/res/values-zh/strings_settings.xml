@@ -252,4 +252,18 @@
     <string name="activity_staged_ready">已暂存更改 (%1$d)</string>
     <string name="activity_staged_conflict">冲突：%1$s</string>
     <string name="activity_metrics_unavailable">用量指标不可用</string>
+    <string name="diagnostics_section_health">状态与恢复</string>
+    <string name="diagnostics_deep_check">运行深度检查</string>
+    <string name="diagnostics_deep_check_running">正在检查...</string>
+    <string name="diagnostics_deep_check_cancel">取消检查</string>
+    <string name="diagnostics_export_preview">可分享报告</string>
+    <string name="diagnostics_export_share">分享报告</string>
+    <string name="diagnostics_export_hide">隐藏预览</string>
+    <string name="diagnostics_dismiss">忽略</string>
+    <string name="diagnostics_confirm_title">确认恢复操作</string>
+    <string name="diagnostics_confirm_apply">应用</string>
+    <string name="diagnostics_confirm_cancel">取消</string>
+    <string name="diagnostics_impact_label">影响：%1$s</string>
+    <string name="diagnostics_next_label">下一步：%1$s</string>
+    <string name="diagnostics_overall_status">状态：%1$s</string>
 </resources>

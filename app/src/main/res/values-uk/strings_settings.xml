@@ -255,4 +255,18 @@
     <string name="activity_staged_ready">підготовлено змін (%1$d)</string>
     <string name="activity_staged_conflict">конфлікт: %1$s</string>
     <string name="activity_metrics_unavailable">метрики використання недоступні</string>
+    <string name="diagnostics_section_health">Стан і відновлення</string>
+    <string name="diagnostics_deep_check">Глибока перевірка</string>
+    <string name="diagnostics_deep_check_running">Перевірка...</string>
+    <string name="diagnostics_deep_check_cancel">Скасувати перевірку</string>
+    <string name="diagnostics_export_preview">Звіт для надсилання</string>
+    <string name="diagnostics_export_share">Поділитися звітом</string>
+    <string name="diagnostics_export_hide">Сховати перегляд</string>
+    <string name="diagnostics_dismiss">Сховати</string>
+    <string name="diagnostics_confirm_title">Підтвердьте відновлення</string>
+    <string name="diagnostics_confirm_apply">Застосувати</string>
+    <string name="diagnostics_confirm_cancel">Скасувати</string>
+    <string name="diagnostics_impact_label">Вплив: %1$s</string>
+    <string name="diagnostics_next_label">Далі: %1$s</string>
+    <string name="diagnostics_overall_status">Статус: %1$s</string>
 </resources>

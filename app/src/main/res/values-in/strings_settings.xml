@@ -252,4 +252,18 @@
     <string name="activity_staged_ready">perubahan disiapkan (%1$d)</string>
     <string name="activity_staged_conflict">konflik: %1$s</string>
     <string name="activity_metrics_unavailable">metrik penggunaan tidak tersedia</string>
+    <string name="diagnostics_section_health">Kesehatan &amp; pemulihan</string>
+    <string name="diagnostics_deep_check">Jalankan pemeriksaan mendalam</string>
+    <string name="diagnostics_deep_check_running">Memeriksa...</string>
+    <string name="diagnostics_deep_check_cancel">Batalkan pemeriksaan</string>
+    <string name="diagnostics_export_preview">Laporan dapat dibagikan</string>
+    <string name="diagnostics_export_share">Bagikan laporan</string>
+    <string name="diagnostics_export_hide">Sembunyikan pratinjau</string>
+    <string name="diagnostics_dismiss">Tutup</string>
+    <string name="diagnostics_confirm_title">Konfirmasi tindakan pemulihan</string>
+    <string name="diagnostics_confirm_apply">Terapkan</string>
+    <string name="diagnostics_confirm_cancel">Batal</string>
+    <string name="diagnostics_impact_label">Dampak: %1$s</string>
+    <string name="diagnostics_next_label">Berikutnya: %1$s</string>
+    <string name="diagnostics_overall_status">Status: %1$s</string>
 </resources>

@@ -261,4 +261,18 @@
     <string name="activity_staged_ready">vorgemerkte änderungen (%1$d)</string>
     <string name="activity_staged_conflict">konflikt: %1$s</string>
     <string name="activity_metrics_unavailable">nutzungsmetriken nicht verfügbar</string>
+    <string name="diagnostics_section_health">Zustand &amp; Wiederherstellung</string>
+    <string name="diagnostics_deep_check">Tiefe Prüfung starten</string>
+    <string name="diagnostics_deep_check_running">Prüfe...</string>
+    <string name="diagnostics_deep_check_cancel">Prüfung abbrechen</string>
+    <string name="diagnostics_export_preview">Teilbarer Bericht</string>
+    <string name="diagnostics_export_share">Bericht teilen</string>
+    <string name="diagnostics_export_hide">Vorschau ausblenden</string>
+    <string name="diagnostics_dismiss">Ausblenden</string>
+    <string name="diagnostics_confirm_title">Wiederherstellung bestätigen</string>
+    <string name="diagnostics_confirm_apply">Anwenden</string>
+    <string name="diagnostics_confirm_cancel">Abbrechen</string>
+    <string name="diagnostics_impact_label">Auswirkung: %1$s</string>
+    <string name="diagnostics_next_label">Nächster Schritt: %1$s</string>
+    <string name="diagnostics_overall_status">Status: %1$s</string>
 </resources>

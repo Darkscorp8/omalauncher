@@ -1,6 +1,10 @@
 package dev.omalauncher.ui.settings
 
+import android.app.Activity
+import android.content.Intent
 import android.os.PowerManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,24 +15,38 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.EditorActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.system.DeepProbeResult
+import dev.omalauncher.system.DiagnosticDismissals
+import dev.omalauncher.system.DiagnosticStatus
 import dev.omalauncher.system.DiagnosticsInterval
 import dev.omalauncher.system.DiagnosticsScope
 import dev.omalauncher.system.DiagnosticsSnapshot
+import dev.omalauncher.system.RecoveryExecutor
+import dev.omalauncher.system.RecoveryOps
+import dev.omalauncher.system.RecoveryOption
+import dev.omalauncher.system.ShareableDiagnosticsReport
+import dev.omalauncher.system.buildLocalReport
+import dev.omalauncher.system.captureDiagnosticInput
 import dev.omalauncher.system.captureDiagnostics
+import dev.omalauncher.system.runDeepProbe
 import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.Palette
@@ -39,13 +57,20 @@ import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.runtime.OwlProfiler
 import dev.omalauncher.widgets.runtime.ProfileEntry
 import dev.omalauncher.widgets.runtime.RevisionProfile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
 fun DiagnosticsScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
+    onOpenPermissions: () -> Unit = {},
+    onOpenLinuxSettings: () -> Unit = {},
+    onOpenActivity: () -> Unit = {},
 ) {
     var interval by remember { mutableStateOf(DiagnosticsInterval.MANUAL) }
     var scope by remember { mutableStateOf(DiagnosticsScope.ALL) }
@@ -53,17 +78,89 @@ fun DiagnosticsScreen(
     var current by remember { mutableStateOf(captureDiagnostics(runtime)) }
     var profile by remember { mutableStateOf(OwlProfiler.snapshot()) }
     val context = LocalContext.current
+    val uiScope = rememberCoroutineScope()
+    val dismissals = remember(context) { DiagnosticDismissals(File(context.filesDir, DiagnosticDismissals.FILE_NAME)) }
+    var dismissedIds by remember { mutableStateOf(dismissals.all()) }
+    var diagnosticInput by remember { mutableStateOf(captureDiagnosticInput(runtime)) }
+    var deepProbe by remember { mutableStateOf<DeepProbeResult?>(null) }
+    var deepProbeJob by remember { mutableStateOf<Job?>(null) }
+    var pendingConfirm by remember { mutableStateOf<RecoveryOption?>(null) }
+    var recoveryMessage by remember { mutableStateOf<String?>(null) }
+    var showExportPreview by remember { mutableStateOf(false) }
+    var exportSections by remember { mutableStateOf(ShareableDiagnosticsReport.ExportSection.entries.toSet()) }
+    var pendingShareFile by remember { mutableStateOf<File?>(null) }
+
+    val shareLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_CANCELED) {
+                ShareableDiagnosticsReport.deleteExportFile(pendingShareFile)
+                pendingShareFile = null
+            }
+        }
+
+    DisposableEffect(Unit) {
+        ShareableDiagnosticsReport.expireOldExports(File(context.cacheDir, "share"))
+        onDispose {
+            deepProbeJob?.cancel()
+        }
+    }
+
+    val recoveryExecutor =
+        remember(runtime) {
+            RecoveryExecutor(
+                object : RecoveryOps {
+                    override suspend fun retrySetupStep(): Boolean {
+                        if (runtime.linuxStopped) return false
+                        runtime.bootstrap.runBacklog()
+                        return runtime.bootstrap.updates.value !is dev.omalauncher.linux.JobState.Failed
+                    }
+
+                    override fun isolateWidget(fileName: String): Boolean {
+                        val spec = runtime.widgets.specs.firstOrNull { it.file.name == fileName } ?: return false
+                        runtime.widgets.disable(spec)
+                        return runtime.recovery.startup.isQuarantined(fileName)
+                    }
+
+                    override fun restoreWidgetRevision(fileName: String): Boolean {
+                        val spec = runtime.widgets.specs.firstOrNull { it.file.name == fileName } ?: return false
+                        if (runtime.recovery.revisions.latestUsable(spec.id) == null) return false
+                        runtime.widgets.restore(spec)
+                        return true
+                    }
+
+                    override fun openPermissions(): Boolean {
+                        onOpenPermissions()
+                        return true
+                    }
+
+                    override fun openLinuxSettings(): Boolean {
+                        onOpenLinuxSettings()
+                        return true
+                    }
+
+                    override fun openActivity(): Boolean {
+                        onOpenActivity()
+                        return true
+                    }
+                },
+            )
+        }
 
     LaunchedEffect(interval) {
         val ms = interval.refreshMs ?: return@LaunchedEffect
         while (true) {
             delay(ms)
             current = captureDiagnostics(runtime)
+            diagnosticInput = captureDiagnosticInput(runtime)
             if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
         }
     }
 
     val delta = remember(current, baseline) { current.since(baseline) }
+    val report =
+        remember(diagnosticInput, dismissedIds, deepProbe) {
+            buildLocalReport(diagnosticInput, dismissedIds, deepProbe)
+        }
 
     OverlayPanel(stringResource(R.string.diagnostics_title), onDismiss, contentWidth = ReadingWidth) {
         Column(
@@ -87,6 +184,7 @@ fun DiagnosticsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BracketAction(stringResource(R.string.diagnostics_refresh), Palette.accent) {
                             current = captureDiagnostics(runtime)
+                            diagnosticInput = captureDiagnosticInput(runtime)
                             if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
                         }
                         BracketAction(stringResource(R.string.diagnostics_reset), Palette.foreground) {
@@ -128,6 +226,153 @@ fun DiagnosticsScreen(
             }
 
             if (scope == DiagnosticsScope.ALL) {
+                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        BasicText(stringResource(R.string.diagnostics_section_health), style = Mono.copy(fontSize = TextSize.Item))
+                        BasicText(
+                            stringResource(R.string.diagnostics_overall_status, report.overallStatus.name),
+                            style = Mono.copy(color = statusColor(report.overallStatus), fontSize = TextSize.Small),
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (deepProbeJob?.isActive == true) {
+                            BasicText(
+                                stringResource(R.string.diagnostics_deep_check_running),
+                                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                            )
+                            BracketAction(stringResource(R.string.diagnostics_deep_check_cancel), Palette.red) {
+                                deepProbeJob?.cancel()
+                                deepProbeJob = null
+                            }
+                        } else {
+                            BracketAction(stringResource(R.string.diagnostics_deep_check), Palette.accent) {
+                                deepProbeJob =
+                                    uiScope.launch {
+                                        val res =
+                                            runDeepProbe(
+                                                installed = diagnosticInput.linuxInstalled,
+                                                stopped = diagnosticInput.linuxStopped,
+                                            ) {
+                                                withContext(Dispatchers.IO) {
+                                                    val proc = runtime.proot.process("pacman -Qk --quiet 2>&1 | head -n 20").start()
+                                                    val lines = proc.inputStream.bufferedReader().readLines()
+                                                    val code = proc.waitFor()
+                                                    if (code == 0) {
+                                                        DeepProbeResult(DiagnosticStatus.OK, "Guest package check passed")
+                                                    } else {
+                                                        DeepProbeResult(
+                                                            DiagnosticStatus.WARNING,
+                                                            "Guest package check returned $code",
+                                                            lines.filter { it.isNotBlank() }.take(3),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        deepProbe = res
+                                        deepProbeJob = null
+                                    }
+                            }
+                        }
+                        BracketAction(
+                            stringResource(if (showExportPreview) R.string.diagnostics_export_hide else R.string.diagnostics_export_preview),
+                            Palette.foreground,
+                        ) {
+                            showExportPreview = !showExportPreview
+                        }
+                    }
+                    recoveryMessage?.let { msg ->
+                        BasicText(msg, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                    }
+                    deepProbe?.let { probe ->
+                        BasicText(
+                            "${probe.status.name}: ${probe.summary} (${probe.durationMs} ms)",
+                            style = Mono.copy(color = statusColor(probe.status), fontSize = TextSize.Small),
+                        )
+                    }
+                    for (finding in report.findings) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            BasicText(
+                                "[${finding.status.name}] ${finding.summary}",
+                                style = Mono.copy(color = statusColor(finding.status), fontSize = TextSize.Small),
+                            )
+                            if (finding.evidence.isNotEmpty()) {
+                                BasicText(
+                                    finding.evidence.joinToString("; "),
+                                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                )
+                            }
+                            if (finding.status != DiagnosticStatus.OK) {
+                                BasicText(
+                                    stringResource(R.string.diagnostics_impact_label, finding.impact),
+                                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                )
+                                finding.nextAction?.let { next ->
+                                    BasicText(
+                                        stringResource(R.string.diagnostics_next_label, next),
+                                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                    )
+                                }
+                            }
+                            if (finding.recovery.isNotEmpty() || finding.dismissible) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    for (option in finding.recovery) {
+                                        BracketAction(option.label, Palette.accent) {
+                                            if (option.requiresConfirmation) {
+                                                pendingConfirm = option
+                                            } else {
+                                                uiScope.launch {
+                                                    val outcome = recoveryExecutor.execute(option)
+                                                    recoveryMessage = outcome.message
+                                                    diagnosticInput = captureDiagnosticInput(runtime)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (finding.dismissible) {
+                                        BracketAction(stringResource(R.string.diagnostics_dismiss), Palette.muted) {
+                                            dismissals.dismiss(finding.id)
+                                            dismissedIds = dismissals.all()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (showExportPreview) {
+                        val preview = remember(report, diagnosticInput, exportSections) {
+                            ShareableDiagnosticsReport.buildExport(report, diagnosticInput, exportSections)
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for (section in ShareableDiagnosticsReport.ExportSection.entries) {
+                                val included = section in exportSections
+                                BracketAction(
+                                    if (included) "+ ${section.wire}" else "- ${section.wire}",
+                                    if (included) Palette.accent else Palette.muted,
+                                ) {
+                                    exportSections =
+                                        if (included && exportSections.size > 1) {
+                                            exportSections - section
+                                        } else {
+                                            exportSections + section
+                                        }
+                                }
+                            }
+                        }
+                        BasicText(preview.text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                        BracketAction(stringResource(R.string.diagnostics_export_share), Palette.accent) {
+                            val file = ShareableDiagnosticsReport.writeTempExport(File(context.cacheDir, "share"), preview.text)
+                            pendingShareFile = file
+                            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                            val send =
+                                Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(Intent.EXTRA_STREAM, uri)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            shareLauncher.launch(Intent.createChooser(send, null))
+                        }
+                    }
+                }
+
                 Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     BasicText(stringResource(R.string.diagnostics_section_power), style = Mono.copy(fontSize = TextSize.Item))
                     BasicText(
@@ -393,8 +638,35 @@ fun DiagnosticsScreen(
                 }
             }
         }
+        pendingConfirm?.let { option ->
+            ConfirmDialog(
+                title = stringResource(R.string.diagnostics_confirm_title),
+                message = option.consequence,
+                confirm = stringResource(R.string.diagnostics_confirm_apply),
+                onDismiss = { pendingConfirm = null },
+                confirmColor = Palette.accent,
+                onConfirm = {
+                    val chosen = option
+                    pendingConfirm = null
+                    uiScope.launch {
+                        val outcome = recoveryExecutor.execute(chosen)
+                        recoveryMessage = outcome.message
+                        diagnosticInput = captureDiagnosticInput(runtime)
+                    }
+                },
+            )
+        }
     }
 }
+
+@Composable
+private fun statusColor(status: DiagnosticStatus) =
+    when (status) {
+        DiagnosticStatus.OK -> Palette.accent
+        DiagnosticStatus.WARNING -> Palette.named("yellow") ?: Palette.foreground
+        DiagnosticStatus.ERROR -> Palette.red
+        DiagnosticStatus.STOPPED, DiagnosticStatus.UNAVAILABLE -> Palette.muted
+    }
 
 @Composable
 private fun yesNo(on: Boolean): String = stringResource(if (on) R.string.diagnostics_yes else R.string.diagnostics_no)

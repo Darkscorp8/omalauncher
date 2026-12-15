@@ -268,4 +268,18 @@
     <string name="activity_staged_ready">تغییرات آماده (%1$d)</string>
     <string name="activity_staged_conflict">تعارض: %1$s</string>
     <string name="activity_metrics_unavailable">آمار مصرف در دسترس نیست</string>
+    <string name="diagnostics_section_health">وضعیت و بازیابی</string>
+    <string name="diagnostics_deep_check">اجرای بررسی عمیق</string>
+    <string name="diagnostics_deep_check_running">در حال بررسی...</string>
+    <string name="diagnostics_deep_check_cancel">لغو بررسی</string>
+    <string name="diagnostics_export_preview">گزارش قابل اشتراک</string>
+    <string name="diagnostics_export_share">اشتراک‌گذاری گزارش</string>
+    <string name="diagnostics_export_hide">پنهان کردن پیش‌نمایش</string>
+    <string name="diagnostics_dismiss">نادیده گرفتن</string>
+    <string name="diagnostics_confirm_title">تأیید اقدام بازیابی</string>
+    <string name="diagnostics_confirm_apply">اعمال</string>
+    <string name="diagnostics_confirm_cancel">لغو</string>
+    <string name="diagnostics_impact_label">تأثیر: %1$s</string>
+    <string name="diagnostics_next_label">بعدی: %1$s</string>
+    <string name="diagnostics_overall_status">وضعیت: %1$s</string>
 </resources>

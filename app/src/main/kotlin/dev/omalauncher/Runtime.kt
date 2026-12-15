@@ -143,7 +143,7 @@ import dev.omalauncher.ui.UiSnapshotStore
 
 class Runtime(
     private val context: Context,
-    private val recovery: Recovery,
+    val recovery: Recovery,
 ) {
     val style = StyleStore(context)
     val proot = Proot(context)

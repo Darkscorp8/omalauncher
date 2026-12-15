@@ -102,6 +102,7 @@ object BackupSections {
             Section("bound-app-actions", Kind.INCLUDE, Area.SETTINGS, dev.omalauncher.actions.BoundAppActions.FILE_NAME),
             Section("saved-scenarios", Kind.SENSITIVE, Area.SETTINGS, dev.omalauncher.search.SavedScenarios.FILE_NAME),
             Section("recovery-state", Kind.DEVICE_BOUND, Area.SETTINGS, "recovery.json"),
+            Section("diagnostics-dismissals", Kind.REBUILDABLE, Area.SETTINGS, dev.omalauncher.system.DiagnosticDismissals.FILE_NAME),
             Section("restore-work", Kind.TRANSIENT, Area.SETTINGS, "restore"),
             Section("config-transaction", Kind.TRANSIENT, Area.WIDGETS, "config-transaction"),
             Section("ui-state", Kind.TRANSIENT, Area.HOME, dev.omalauncher.ui.UiSnapshotStore.FILE_NAME),
