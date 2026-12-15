@@ -183,12 +183,27 @@ class Runtime(
     private val audio = AudioBridge(proot)
     private val sessionBus = SessionBus(proot)
     val linuxNotifications = dev.omalauncher.dbus.LinuxNotificationsStore(File(context.filesDir, dev.omalauncher.dbus.LinuxNotificationsStore.FILE_NAME))
+    val desktopPortal =
+        dev.omalauncher.dbus.DesktopPortalStore(File(context.filesDir, dev.omalauncher.dbus.DesktopPortalStore.FILE_NAME)).also {
+            proot.portalEnabled = it.enabled
+        }
     private val dbusNotifications =
         dev.omalauncher.dbus.DbusNotificationsAdapter(
             context = context,
             busFile = File(proot.runtimeDir, "bus"),
             rootfs = { proot.rootfs },
             isEnabled = { linuxNotifications.enabled },
+            isMuted = linuxNotifications::isMuted,
+            onTapApp = ::openNotificationTarget,
+        )
+    val dbusPortal =
+        dev.omalauncher.dbus.DbusPortalAdapter(
+            context = context,
+            busFile = File(proot.runtimeDir, "bus"),
+            runtimeDir = proot.runtimeDir,
+            guestRuntimeDir = Proot.GUEST_RUNTIME_DIR,
+            isEnabled = { desktopPortal.enabled },
+            currentSettings = ::portalSettingsSnapshot,
             isMuted = linuxNotifications::isMuted,
             onTapApp = ::openNotificationTarget,
         )
@@ -384,9 +399,10 @@ class Runtime(
                 agents::managed,
                 themes::managed,
                 widgets::guestManaged,
+                { dev.omalauncher.dbus.portalManagedFiles(proot.rootfs, desktopPortal.enabled) },
             ),
         )
-    val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner)
+    val bootstrap = Bootstrap(context, proot, agents, pacman, provisioner, isPortalWanted = { desktopPortal.enabled })
 
     val capabilities: Capabilities by lazy {
         Capabilities(
@@ -522,8 +538,8 @@ class Runtime(
         scope.launch {
             bootstrap.state.collect { state ->
                 when (state) {
-                    LinuxState.Installed -> ShareInActivity.listedInShareSheet(context, true)
-                    LinuxState.NotInstalled, LinuxState.Removing -> ShareInActivity.listedInShareSheet(context, false)
+                    LinuxState.Installed -> ShareInActivity.listedInShareSheet(context, true, desktopPortal.shareInSheet)
+                    LinuxState.NotInstalled, LinuxState.Removing -> ShareInActivity.listedInShareSheet(context, false, false)
                     else -> Unit
                 }
             }
@@ -708,6 +724,7 @@ class Runtime(
                 widgets.linuxChanged(false)
                 audio.stop()
                 dbusNotifications.stop()
+                dbusPortal.stop()
                 sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
@@ -737,6 +754,7 @@ class Runtime(
                 widgets.linuxChanged(false)
                 audio.stop()
                 dbusNotifications.stop()
+                dbusPortal.stop()
                 sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
@@ -769,7 +787,10 @@ class Runtime(
     }
 
     private fun syncGuest() {
-        if (linux) provisioner.sync()
+        if (linux) {
+            provisioner.sync()
+            dbusPortal.notifyThemeChanged()
+        }
     }
 
     private var servicesStarted = false
@@ -809,6 +830,7 @@ class Runtime(
             audio.start()
             sessionBus.start()
             dbusNotifications.start()
+            dbusPortal.start()
             synchronized(server) { server.input.setKeymap(proot.keymap.path) }
             agents.load()
         }
@@ -1041,6 +1063,17 @@ class Runtime(
         launchApp(app.exec)
     }
 
+    fun launch(
+        app: LinuxApp,
+        guestPaths: List<String>,
+    ) {
+        if (guestPaths.isEmpty()) return launch(app)
+        val cmd = dev.omalauncher.linux.buildExecCommand(app, guestPaths)
+        pendingLinuxLaunch = "l:${app.id}" to System.currentTimeMillis()
+        if (app.terminal) return terminal(cmd, app.name)
+        launchApp(cmd)
+    }
+
     private fun bringToFront(window: XdgToplevel): Boolean {
         val handle = wm.handleOf(window) ?: return false
         val task =
@@ -1054,6 +1087,37 @@ class Runtime(
         linuxNotifications.setEnabled(on)
         if (!linux) return
         if (on) dbusNotifications.start() else dbusNotifications.stop()
+    }
+
+    fun setDesktopPortalEnabled(on: Boolean) {
+        desktopPortal.setEnabled(on)
+        proot.portalEnabled = on
+        if (!linux) return
+        scope.launch(Dispatchers.IO) {
+            provisioner.sync()
+            if (on) {
+                dbusPortal.start()
+                if (!bootstrap.isPortalInstalled()) {
+                    pacman.install(dev.omalauncher.linux.Package(name = "xdg-desktop-portal", version = "", description = "", repo = "extra", installed = false))
+                }
+            } else {
+                dbusPortal.stop()
+            }
+        }
+    }
+
+    fun setShareInSheetEnabled(on: Boolean) {
+        desktopPortal.setShareInSheet(on)
+        if (bootstrap.isInstalled) {
+            ShareInActivity.listedInShareSheet(context, true, on)
+        }
+    }
+
+    private fun portalSettingsSnapshot(): dev.omalauncher.dbus.PortalSettingsSnapshot {
+        val theme = themes.current
+        val dark = !(theme?.isLight ?: false)
+        val accent = theme?.colors?.get("accent") ?: theme?.colors?.get("blue")
+        return dev.omalauncher.dbus.PortalSettingsSnapshot.fromHex(accent, dark)
     }
 
     private fun openNotificationTarget(target: dev.omalauncher.dbus.NotificationTarget) {

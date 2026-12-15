@@ -272,4 +272,17 @@
     <string name="linux_notify_turn_off">выключить</string>
     <string name="linux_notify_unmute">включить %1$s</string>
     <string name="linux_notify_mute_app">заглушить %1$s</string>
+    <string name="linux_step_portal">Интеграция рабочего стола</string>
+    <string name="linux_portal_title">Интеграция рабочего стола</string>
+    <string name="linux_portal_subtitle">Выбор файлов Android, тема и ссылки для Linux-приложений</string>
+    <string name="linux_portal_on">вкл</string>
+    <string name="linux_portal_off">выкл</string>
+    <string name="linux_share_sheet_title">Поделиться в Linux</string>
+    <string name="linux_share_sheet_on">в меню «Поделиться» Android</string>
+    <string name="linux_share_sheet_off">скрыто из меню «Поделиться» Android</string>
+    <string name="portal_save_conflict">Сохранённая копия %1$s оставлена (файл назначения изменён)</string>
+    <string name="portal_save_kept">Не удалось записать %1$s; копия оставлена в Linux</string>
+    <string name="share_in_open_with">Открыть в Linux-приложении</string>
+    <string name="share_in_all_apps">Показать все приложения</string>
+    <string name="share_in_done">Готово</string>
 </resources>

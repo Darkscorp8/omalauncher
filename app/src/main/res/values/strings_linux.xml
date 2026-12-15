@@ -316,4 +316,17 @@
     <string name="linux_notify_turn_off">turn off</string>
     <string name="linux_notify_unmute">unmute %1$s</string>
     <string name="linux_notify_mute_app">mute %1$s</string>
+    <string name="linux_step_portal">Desktop integration</string>
+    <string name="linux_portal_title">Desktop integration</string>
+    <string name="linux_portal_subtitle">Android file picker, theme, and links for Linux apps</string>
+    <string name="linux_portal_on">on</string>
+    <string name="linux_portal_off">off</string>
+    <string name="linux_share_sheet_title">Share to Linux</string>
+    <string name="linux_share_sheet_on">listed in Android share sheet</string>
+    <string name="linux_share_sheet_off">hidden from Android share sheet</string>
+    <string name="portal_save_conflict">Saved copy of %1$s kept (destination changed)</string>
+    <string name="portal_save_kept">Couldn\'t write %1$s back; copy kept in Linux</string>
+    <string name="share_in_open_with">Open in Linux app</string>
+    <string name="share_in_all_apps">Show all apps</string>
+    <string name="share_in_done">Done</string>
 </resources>

@@ -125,6 +125,7 @@ class Bootstrap(
     private val agents: AgentStore,
     private val pacman: Pacman,
     private val provisioner: Provisioner,
+    private val isPortalWanted: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow<LinuxState>(LinuxState.Checking)
     val state = _state.asStateFlow()
@@ -181,7 +182,19 @@ class Bootstrap(
             Step("opencode-npm-options-1", Stage.Configure, R.string.linux_step_configure, network = false) { dropOpenCodeNpmOptions() },
             Step("keymap-1", Stage.Packages, R.string.linux_step_keymap, network = false, isDone = { proot.keymap.exists() }) { compileKeymap() },
             Step("cliamp-$CLIAMP_VERSION", Stage.Packages, R.string.linux_step_cliamp, network = true) { installCliamp() },
+            Step(
+                "desktop-portal-1",
+                Stage.Packages,
+                R.string.linux_step_portal,
+                network = true,
+                optional = true,
+                isDone = { !isPortalWanted() || isPortalInstalled() },
+            ) {
+                guest(pacmanInstall(listOf("xdg-desktop-portal")))
+            },
         )
+
+    fun isPortalInstalled(): Boolean = File(proot.rootfs, "usr/bin/xdg-desktop-portal").exists()
 
     private fun Step.done() = isDone?.invoke() ?: (id in journal)
 

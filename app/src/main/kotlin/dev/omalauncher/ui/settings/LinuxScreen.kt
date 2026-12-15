@@ -151,6 +151,8 @@ private fun Installed(runtime: Runtime) {
     LinuxDocumentsRow(runtime)
     Spacer(Modifier.height(8.dp))
     NotificationsRow(runtime)
+    DesktopPortalRow(runtime)
+    ShareSheetRow(runtime)
     Spacer(Modifier.height(16.dp))
     val ask = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
@@ -407,6 +409,60 @@ private fun NotificationsRow(runtime: Runtime) {
         unmutedApps.take(6).forEach { app ->
             BracketAction(stringResource(R.string.linux_notify_mute_app, app.name), Palette.muted, Modifier.passesKeys()) {
                 store.mute(app.id)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopPortalRow(runtime: Runtime) {
+    val enabled = runtime.desktopPortal.enabled
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(R.string.linux_portal_title), style = Mono.copy(fontSize = TextSize.Item))
+                BasicText(
+                    stringResource(if (enabled) R.string.linux_portal_on else R.string.linux_portal_off),
+                    style = Mono.copy(color = if (enabled) Palette.green else Palette.muted, fontSize = TextSize.Small),
+                )
+            }
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            if (enabled) {
+                BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
+                    runtime.setDesktopPortalEnabled(false)
+                }
+            } else {
+                BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
+                    runtime.setDesktopPortalEnabled(true)
+                }
+            }
+        }
+        BasicText(
+            stringResource(R.string.linux_portal_subtitle),
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+    }
+}
+
+@Composable
+private fun ShareSheetRow(runtime: Runtime) {
+    val enabled = runtime.desktopPortal.shareInSheet
+    Row(Modifier.card(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            BasicText(stringResource(R.string.linux_share_sheet_title), style = Mono.copy(fontSize = TextSize.Item))
+            BasicText(
+                stringResource(if (enabled) R.string.linux_share_sheet_on else R.string.linux_share_sheet_off),
+                style = Mono.copy(color = if (enabled) Palette.green else Palette.muted, fontSize = TextSize.Small),
+            )
+        }
+        val passed = Modifier.takesPassedKeys().passesKeys()
+        if (enabled) {
+            BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
+                runtime.setShareInSheetEnabled(false)
+            }
+        } else {
+            BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
+                runtime.setShareInSheetEnabled(true)
             }
         }
     }

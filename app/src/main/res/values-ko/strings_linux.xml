@@ -311,4 +311,17 @@
     <string name="linux_notify_turn_off">끄기</string>
     <string name="linux_notify_unmute">%1$s 음소거 해제</string>
     <string name="linux_notify_mute_app">%1$s 음소거</string>
+    <string name="linux_step_portal">데스크톱 통합</string>
+    <string name="linux_portal_title">데스크톱 통합</string>
+    <string name="linux_portal_subtitle">Linux 앱용 Android 파일 선택기, 테마 및 링크</string>
+    <string name="linux_portal_on">켜짐</string>
+    <string name="linux_portal_off">꺼짐</string>
+    <string name="linux_share_sheet_title">Linux로 공유</string>
+    <string name="linux_share_sheet_on">Android 공유 시트에 표시됨</string>
+    <string name="linux_share_sheet_off">Android 공유 시트에서 숨겨짐</string>
+    <string name="portal_save_conflict">%1$s의 저장된 사본을 보관했습니다(대상이 변경됨)</string>
+    <string name="portal_save_kept">%1$s을(를) 다시 쓸 수 없습니다. Linux에 사본을 보관했습니다</string>
+    <string name="share_in_open_with">Linux 앱에서 열기</string>
+    <string name="share_in_all_apps">모든 앱 표시</string>
+    <string name="share_in_done">완료</string>
 </resources>

@@ -261,4 +261,17 @@
     <string name="linux_notify_turn_off">kapat</string>
     <string name="linux_notify_unmute">%1$s sesini aç</string>
     <string name="linux_notify_mute_app">%1$s sessize al</string>
+    <string name="linux_step_portal">Masaüstü entegrasyonu</string>
+    <string name="linux_portal_title">Masaüstü entegrasyonu</string>
+    <string name="linux_portal_subtitle">Linux uygulamaları için Android dosya seçici, tema ve bağlantılar</string>
+    <string name="linux_portal_on">açık</string>
+    <string name="linux_portal_off">kapalı</string>
+    <string name="linux_share_sheet_title">Linux ile paylaş</string>
+    <string name="linux_share_sheet_on">Android paylaşım menüsünde listelenir</string>
+    <string name="linux_share_sheet_off">Android paylaşım menüsünde gizli</string>
+    <string name="portal_save_conflict">%1$s dosyasının kaydedilen kopyası korundu (hedef değişti)</string>
+    <string name="portal_save_kept">%1$s geri yazılamadı; kopya Linux\'ta tutuldu</string>
+    <string name="share_in_open_with">Linux uygulamasında aç</string>
+    <string name="share_in_all_apps">Tüm uygulamaları göster</string>
+    <string name="share_in_done">Bitti</string>
 </resources>

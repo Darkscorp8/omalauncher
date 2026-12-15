@@ -266,4 +266,17 @@
     <string name="linux_notify_turn_off">disattiva</string>
     <string name="linux_notify_unmute">riattiva %1$s</string>
     <string name="linux_notify_mute_app">silenzia %1$s</string>
+    <string name="linux_step_portal">Integrazione desktop</string>
+    <string name="linux_portal_title">Integrazione desktop</string>
+    <string name="linux_portal_subtitle">Selettore file Android, tema e link per le app Linux</string>
+    <string name="linux_portal_on">attivo</string>
+    <string name="linux_portal_off">disattivo</string>
+    <string name="linux_share_sheet_title">Condividi su Linux</string>
+    <string name="linux_share_sheet_on">nel menu di condivisione Android</string>
+    <string name="linux_share_sheet_off">nascosto dal menu di condivisione Android</string>
+    <string name="portal_save_conflict">Copia salvata di %1$s conservata (destinazione modificata)</string>
+    <string name="portal_save_kept">Impossibile scrivere %1$s; copia mantenuta in Linux</string>
+    <string name="share_in_open_with">Apri in un\'app Linux</string>
+    <string name="share_in_all_apps">Mostra tutte le app</string>
+    <string name="share_in_done">Fatto</string>
 </resources>

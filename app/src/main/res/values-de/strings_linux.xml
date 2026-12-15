@@ -262,4 +262,17 @@
     <string name="linux_notify_turn_off">ausschalten</string>
     <string name="linux_notify_unmute">%1$s laut</string>
     <string name="linux_notify_mute_app">%1$s stumm</string>
+    <string name="linux_step_portal">Desktop-Integration</string>
+    <string name="linux_portal_title">Desktop-Integration</string>
+    <string name="linux_portal_subtitle">Android-Dateiauswahl, Design und Links für Linux-Apps</string>
+    <string name="linux_portal_on">an</string>
+    <string name="linux_portal_off">aus</string>
+    <string name="linux_share_sheet_title">An Linux teilen</string>
+    <string name="linux_share_sheet_on">im Android-Teilen-Menü aufgeführt</string>
+    <string name="linux_share_sheet_off">im Android-Teilen-Menü ausgeblendet</string>
+    <string name="portal_save_conflict">Gespeicherte Kopie von %1$s behalten (Ziel geändert)</string>
+    <string name="portal_save_kept">%1$s konnte nicht zurückgeschrieben werden; Kopie in Linux behalten</string>
+    <string name="share_in_open_with">In Linux-App öffnen</string>
+    <string name="share_in_all_apps">Alle Apps anzeigen</string>
+    <string name="share_in_done">Fertig</string>
 </resources>

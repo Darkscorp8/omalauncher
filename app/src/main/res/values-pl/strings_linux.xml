@@ -326,4 +326,17 @@
     <string name="linux_notify_turn_off">wyłącz</string>
     <string name="linux_notify_unmute">wyłącz wyciszenie %1$s</string>
     <string name="linux_notify_mute_app">wycisz %1$s</string>
+    <string name="linux_step_portal">Integracja pulpitu</string>
+    <string name="linux_portal_title">Integracja pulpitu</string>
+    <string name="linux_portal_subtitle">Wybór plików Androida, motyw i linki dla aplikacji Linux</string>
+    <string name="linux_portal_on">włączone</string>
+    <string name="linux_portal_off">wyłączone</string>
+    <string name="linux_share_sheet_title">Udostępnij do Linuksa</string>
+    <string name="linux_share_sheet_on">na liście udostępniania Androida</string>
+    <string name="linux_share_sheet_off">ukryte na liście udostępniania Androida</string>
+    <string name="portal_save_conflict">Zachowano zapisaną kopię %1$s (cel uległ zmianie)</string>
+    <string name="portal_save_kept">Nie udało się zapisać %1$s; kopia zachowana w Linuksie</string>
+    <string name="share_in_open_with">Otwórz w aplikacji Linux</string>
+    <string name="share_in_all_apps">Pokaż wszystkie aplikacje</string>
+    <string name="share_in_done">Gotowe</string>
 </resources>

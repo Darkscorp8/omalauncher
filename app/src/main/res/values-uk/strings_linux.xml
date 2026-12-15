@@ -271,4 +271,17 @@
     <string name="linux_notify_turn_off">вимкнути</string>
     <string name="linux_notify_unmute">увімкнути %1$s</string>
     <string name="linux_notify_mute_app">вимкнути звук %1$s</string>
+    <string name="linux_step_portal">Інтеграція робочого столу</string>
+    <string name="linux_portal_title">Інтеграція робочого столу</string>
+    <string name="linux_portal_subtitle">Вибір файлів Android, тема та посилання для Linux-програм</string>
+    <string name="linux_portal_on">увімкнено</string>
+    <string name="linux_portal_off">вимкнено</string>
+    <string name="linux_share_sheet_title">Поділитися в Linux</string>
+    <string name="linux_share_sheet_on">у меню надсилання Android</string>
+    <string name="linux_share_sheet_off">приховано з меню надсилання Android</string>
+    <string name="portal_save_conflict">Збережену копію %1$s залишено (призначення змінилося)</string>
+    <string name="portal_save_kept">Не вдалося записати %1$s; копію збережено в Linux</string>
+    <string name="share_in_open_with">Відкрити в Linux-програмі</string>
+    <string name="share_in_all_apps">Показати всі програми</string>
+    <string name="share_in_done">Готово</string>
 </resources>

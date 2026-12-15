@@ -97,6 +97,14 @@ class LinuxWindowActivity : InstantActivity() {
         }
         this.window = window
         setInstantContent {
+            val inhibited by runtime.dbusPortal.inhibited.collectAsState()
+            LaunchedEffect(inhibited) {
+                if (inhibited) {
+                    getWindow()?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    getWindow()?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
             LeftToRight { AppWindow(runtime, window) }
             PredictiveLeaveBack { backInstantly() }
             LaunchedEffect(window) {

@@ -75,7 +75,7 @@ omalauncher ask "Continue?"   # ask the user on the phone and print their answer
 omalauncher version           # the launcher's version and the commands it has
 ```
 
-Linux apps' desktop notifications over the session D-Bus (`org.freedesktop.Notifications`, e.g. `notify-send`, Chromium, or Electron) also appear on Android with their action buttons and return to the app's window on tap.
+Linux apps' desktop notifications over the session D-Bus (`org.freedesktop.Notifications`, e.g. `notify-send`, Chromium, or Electron) also appear on Android with their action buttons and return to the app's window on tap. With Desktop integration enabled in settings › linux, `xdg-desktop-portal` connects GUI file dialogs, theme dark/light and accent color, links, portal notifications, and screen-on requests to Android, and files shared from Android can open in a matching Linux app.
 
 It prints JSON and only uses what the launcher was already allowed: it never
 asks for a permission itself. Exit codes: 1 nothing to say (no location fix

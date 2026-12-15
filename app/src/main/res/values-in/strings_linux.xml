@@ -257,4 +257,17 @@
     <string name="linux_notify_turn_off">matikan</string>
     <string name="linux_notify_unmute">bunyikan %1$s</string>
     <string name="linux_notify_mute_app">bisukan %1$s</string>
+    <string name="linux_step_portal">Integrasi desktop</string>
+    <string name="linux_portal_title">Integrasi desktop</string>
+    <string name="linux_portal_subtitle">Pemilih file Android, tema, dan tautan untuk aplikasi Linux</string>
+    <string name="linux_portal_on">nyala</string>
+    <string name="linux_portal_off">mati</string>
+    <string name="linux_share_sheet_title">Bagikan ke Linux</string>
+    <string name="linux_share_sheet_on">terdaftar di menu berbagi Android</string>
+    <string name="linux_share_sheet_off">disembunyikan dari menu berbagi Android</string>
+    <string name="portal_save_conflict">Salinan tersimpan %1$s dipertahankan (tujuan berubah)</string>
+    <string name="portal_save_kept">Gagal menulis %1$s kembali; salinan disimpan di Linux</string>
+    <string name="share_in_open_with">Buka di aplikasi Linux</string>
+    <string name="share_in_all_apps">Tampilkan semua aplikasi</string>
+    <string name="share_in_done">Selesai</string>
 </resources>

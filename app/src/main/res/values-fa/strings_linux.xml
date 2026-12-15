@@ -316,4 +316,17 @@
     <string name="linux_notify_turn_off">خاموش کردن</string>
     <string name="linux_notify_unmute">لغو بی‌صدا کردن %1$s</string>
     <string name="linux_notify_mute_app">بی‌صدا کردن %1$s</string>
+    <string name="linux_step_portal">یکپارچه‌سازی دسکتاپ</string>
+    <string name="linux_portal_title">یکپارچه‌سازی دسکتاپ</string>
+    <string name="linux_portal_subtitle">انتخابگر فایل اندروید، پوسته و پیوندها برای برنامه‌های لینوکس</string>
+    <string name="linux_portal_on">روشن</string>
+    <string name="linux_portal_off">خاموش</string>
+    <string name="linux_share_sheet_title">اشتراک‌گذاری در لینوکس</string>
+    <string name="linux_share_sheet_on">در فهرست اشتراک‌گذاری اندروید</string>
+    <string name="linux_share_sheet_off">پنهان از فهرست اشتراک‌گذاری اندروید</string>
+    <string name="portal_save_conflict">نسخه ذخیره‌شده %1$s نگه داشته شد (مقصد تغییر کرد)</string>
+    <string name="portal_save_kept">نوشتن %1$s ممکن نشد؛ نسخه در لینوکس نگه داشته شد</string>
+    <string name="share_in_open_with">باز کردن در برنامه لینوکس</string>
+    <string name="share_in_all_apps">نمایش همه برنامه‌ها</string>
+    <string name="share_in_done">انجام شد</string>
 </resources>

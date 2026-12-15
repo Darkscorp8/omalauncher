@@ -2156,7 +2156,10 @@ class WidgetEngine(
             it, and `--replace` writes over it. `--was=<mtime>` (Unix seconds, as `ls` shows them) replaces a file only while
             it still has that time, and works only into Linux. Their answer is {written, kept}: what was copied, and what
             wasn't (a link or pipe inside a phone folder, or a file that changed while it was copied). What the user shares
-            to Linux from another app's share sheet is saved in ~/Downloads, text and links as a shared-<date>-<time>.txt file.
+            to Linux from another app's share sheet is saved in ~/Downloads (text and links as shared-<date>-<time>.txt)
+            and can be opened directly in a matching Linux app. When Desktop integration is enabled in settings › linux,
+            xdg-desktop-portal routes GUI file dialogs, theme dark/light & accent, links, notifications, and
+            screen-inhibit requests to Android.
 
             xdg-open opens http(s) links in Android's browser; `omarchy-edit <file>` opens a file in the launcher's
             editor and `omarchy-files [folder]` its file manager; GUI apps (Wayland) open as windows on the launcher.

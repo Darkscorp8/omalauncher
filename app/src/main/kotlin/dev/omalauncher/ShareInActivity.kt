@@ -11,10 +11,19 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,16 +31,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.appsForMime
 import dev.omalauncher.storage.Conflict
 import dev.omalauncher.storage.IncomingFile
 import dev.omalauncher.storage.IncomingSide
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.postLinuxNotification
+import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.files.mimeOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,17 +77,71 @@ class ShareInActivity : ComponentActivity() {
             Toast.makeText(this, R.string.share_in_failed, Toast.LENGTH_LONG).show()
             return finish()
         }
+        var savedFiles by mutableStateOf<List<String>?>(null)
+        var showAllApps by mutableStateOf(false)
         setContent {
+            val saved = savedFiles
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                BasicText(
-                    stringResource(R.string.share_in_saving),
-                    modifier =
-                        Modifier
-                            .clip(LauncherStyle.shape(12.dp))
-                            .background(Palette.overlay)
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                    style = Mono,
-                )
+                if (saved == null) {
+                    BasicText(
+                        stringResource(R.string.share_in_saving),
+                        modifier =
+                            Modifier
+                                .clip(LauncherStyle.shape(12.dp))
+                                .background(Palette.overlay)
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                        style = Mono,
+                    )
+                } else {
+                    val guestPaths = saved.map { "${Proot.GUEST_DOWNLOADS}/$it" }
+                    val mime = intent.type ?: saved.firstOrNull()?.let { mimeOf(it) }
+                    val allApps = runtime.linuxApps.apps
+                    val matching = appsForMime(allApps, mime)
+                    val shownApps: List<LinuxApp> = if (showAllApps || matching.isEmpty()) allApps else matching
+                    Column(
+                        modifier =
+                            Modifier
+                                .widthIn(max = 360.dp)
+                                .fillMaxWidth(0.9f)
+                                .clip(LauncherStyle.shape(12.dp))
+                                .background(Palette.overlay)
+                                .padding(20.dp)
+                                .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        BasicText(
+                            stringResource(R.string.share_in_saved),
+                            style = Mono.copy(fontSize = TextSize.Item, color = Palette.accent),
+                        )
+                        BasicText(
+                            saved.joinToString(", "),
+                            style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted),
+                        )
+                        if (shownApps.isNotEmpty()) {
+                            BasicText(
+                                stringResource(R.string.share_in_open_with),
+                                style = Mono.copy(fontSize = TextSize.Small),
+                            )
+                            for (app in shownApps.take(12)) {
+                                BracketAction(app.name, Palette.accent) {
+                                    runtime.whenLinux(run = { runtime.launch(app, guestPaths) })
+                                    finish()
+                                }
+                            }
+                            if (!showAllApps && matching.isNotEmpty() && allApps.size > matching.size) {
+                                BracketAction(stringResource(R.string.share_in_all_apps), Palette.muted) {
+                                    showAllApps = true
+                                }
+                            }
+                        }
+                        BracketAction(stringResource(R.string.share_in_done), Palette.muted) {
+                            if (!postLinuxNotification(getString(R.string.activity_linux), getString(R.string.share_in_saved))) {
+                                Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()
+                            }
+                            finish()
+                        }
+                    }
+                }
             }
         }
         lifecycleScope.launch {
@@ -94,6 +162,7 @@ class ShareInActivity : ComponentActivity() {
                 }
             if (saved == null) {
                 Toast.makeText(this@ShareInActivity, R.string.share_in_failed, Toast.LENGTH_LONG).show()
+                finish()
             } else if (intent.component?.className?.endsWith(".ShareToAgent") == true) {
                 val project = runtime.projectStore.selected()
                 val agentBin = runtime.projectStore.resolveAgentFor(project?.id, null, runtime.agents.default?.bin.orEmpty())
@@ -130,10 +199,10 @@ class ShareInActivity : ComponentActivity() {
                         attachments = attachments,
                     )
                 }
-            } else if (!postLinuxNotification(getString(R.string.activity_linux), getString(R.string.share_in_saved))) {
-                Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()
+                finish()
+            } else {
+                savedFiles = saved
             }
-            finish()
         }
     }
 
@@ -148,10 +217,12 @@ class ShareInActivity : ComponentActivity() {
         fun listedInShareSheet(
             context: Context,
             listed: Boolean,
+            shareToLinux: Boolean = listed,
         ) {
-            val state = if (listed) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            context.packageManager.setComponentEnabledSetting(SHARE_SHEET, state, PackageManager.DONT_KILL_APP)
-            context.packageManager.setComponentEnabledSetting(SHARE_AGENT, state, PackageManager.DONT_KILL_APP)
+            val sheetState = if (listed && shareToLinux) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            val agentState = if (listed) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            context.packageManager.setComponentEnabledSetting(SHARE_SHEET, sheetState, PackageManager.DONT_KILL_APP)
+            context.packageManager.setComponentEnabledSetting(SHARE_AGENT, agentState, PackageManager.DONT_KILL_APP)
         }
 
         fun readableShare(scheme: String?) = scheme == "content"

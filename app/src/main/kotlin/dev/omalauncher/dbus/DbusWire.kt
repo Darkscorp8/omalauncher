@@ -118,6 +118,12 @@ class DbusWriter {
 
     fun writeUInt32(v: UInt) = writeInt32(v.toInt())
 
+    fun writeDouble(v: Double) {
+        align(8)
+        val bits = java.lang.Double.doubleToRawLongBits(v)
+        for (i in 0 until 8) out.write(((bits ushr (i * 8)) and 0xFF).toInt())
+    }
+
     fun writeString(s: String) {
         val bytes = s.toByteArray(Charsets.UTF_8)
         writeUInt32(bytes.size.toUInt())
@@ -150,6 +156,28 @@ class DbusWriter {
 
     fun writeStringArray(items: List<String>) {
         writeArray(4) { items.forEach(::writeString) }
+    }
+
+    fun writeDict(block: DbusWriter.() -> Unit) {
+        writeArray(8, block)
+    }
+
+    fun writeDictEntry(
+        writeKey: DbusWriter.() -> Unit,
+        writeVal: DbusWriter.() -> Unit,
+    ) {
+        writeStruct {
+            writeKey()
+            writeVal()
+        }
+    }
+
+    fun writeStringVariantEntry(
+        key: String,
+        sig: String,
+        writeVal: DbusWriter.() -> Unit,
+    ) {
+        writeDictEntry({ writeString(key) }, { writeVariant(sig, writeVal) })
     }
 
     fun writeArray(

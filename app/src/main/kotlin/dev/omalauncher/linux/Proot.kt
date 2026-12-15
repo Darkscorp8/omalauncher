@@ -45,6 +45,8 @@ class Proot(
     var cpuPinning by mutableStateOf(prefs.getBoolean(CPU_PINNING, true))
         private set
 
+    @Volatile var portalEnabled = false
+
     fun changeCpuPinning(on: Boolean) {
         cpuPinning = on
         prefs.edit { putBoolean(CPU_PINNING, on) }
@@ -223,6 +225,7 @@ class Proot(
                 "MOZ_ENABLE_WAYLAND=1",
                 "SDL_VIDEODRIVER=wayland",
             ) + graphicsEnv +
+            (if (portalEnabled) listOf("XDG_CURRENT_DESKTOP=omalauncher", "GTK_USE_PORTAL=1") else emptyList()) +
             // Only once the library is there: the dynamic linker complains on every start about one it can't find.
             (if (cpuPinning && fastLane.isFile) listOf("LD_PRELOAD=$FAST_LANE") else emptyList()) +
             listOf("/bin/sh", "-c", script)

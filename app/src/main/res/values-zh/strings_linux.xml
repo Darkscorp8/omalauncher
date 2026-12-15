@@ -257,4 +257,17 @@
     <string name="linux_notify_turn_off">关闭</string>
     <string name="linux_notify_unmute">取消静音 %1$s</string>
     <string name="linux_notify_mute_app">静音 %1$s</string>
+    <string name="linux_step_portal">桌面集成</string>
+    <string name="linux_portal_title">桌面集成</string>
+    <string name="linux_portal_subtitle">适用于 Linux 应用的 Android 文件选择器、主题和链接</string>
+    <string name="linux_portal_on">开启</string>
+    <string name="linux_portal_off">关闭</string>
+    <string name="linux_share_sheet_title">分享到 Linux</string>
+    <string name="linux_share_sheet_on">显示在 Android 分享菜单中</string>
+    <string name="linux_share_sheet_off">从 Android 分享菜单中隐藏</string>
+    <string name="portal_save_conflict">已保留 %1$s 的保存副本（目标已更改）</string>
+    <string name="portal_save_kept">无法写回 %1$s；副本已保留在 Linux 中</string>
+    <string name="share_in_open_with">在 Linux 应用中打开</string>
+    <string name="share_in_all_apps">显示所有应用</string>
+    <string name="share_in_done">完成</string>
 </resources>

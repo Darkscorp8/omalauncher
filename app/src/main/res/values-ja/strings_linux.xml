@@ -256,4 +256,17 @@
     <string name="linux_notify_turn_off">オフにする</string>
     <string name="linux_notify_unmute">%1$sのミュート解除</string>
     <string name="linux_notify_mute_app">%1$sをミュート</string>
+    <string name="linux_step_portal">デスクトップ統合</string>
+    <string name="linux_portal_title">デスクトップ統合</string>
+    <string name="linux_portal_subtitle">Linuxアプリ向けのAndroidファイル選択、テーマ、リンク</string>
+    <string name="linux_portal_on">オン</string>
+    <string name="linux_portal_off">オフ</string>
+    <string name="linux_share_sheet_title">Linuxに共有</string>
+    <string name="linux_share_sheet_on">Androidの共有シートに表示</string>
+    <string name="linux_share_sheet_off">Androidの共有シートから非表示</string>
+    <string name="portal_save_conflict">%1$s の保存コピーを保持しました（保存先が変更されました）</string>
+    <string name="portal_save_kept">%1$s を書き戻せませんでした。Linux にコピーを保持しています</string>
+    <string name="share_in_open_with">Linuxアプリで開く</string>
+    <string name="share_in_all_apps">すべてのアプリを表示</string>
+    <string name="share_in_done">完了</string>
 </resources>

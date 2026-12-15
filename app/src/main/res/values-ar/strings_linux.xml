@@ -336,4 +336,17 @@
     <string name="linux_notify_turn_off">إيقاف</string>
     <string name="linux_notify_unmute">إلغاء كتم %1$s</string>
     <string name="linux_notify_mute_app">كتم %1$s</string>
+    <string name="linux_step_portal">تكامل سطح المكتب</string>
+    <string name="linux_portal_title">تكامل سطح المكتب</string>
+    <string name="linux_portal_subtitle">منتقي ملفات أندرويد والسمة والروابط لتطبيقات لينكس</string>
+    <string name="linux_portal_on">مفعّل</string>
+    <string name="linux_portal_off">متوقف</string>
+    <string name="linux_share_sheet_title">مشاركة إلى لينكس</string>
+    <string name="linux_share_sheet_on">مدرج في قائمة مشاركة أندرويد</string>
+    <string name="linux_share_sheet_off">مخفي من قائمة مشاركة أندرويد</string>
+    <string name="portal_save_conflict">تم الاحتفاظ بنسخة %1$s (تغيّرت الوجهة)</string>
+    <string name="portal_save_kept">تعذرت كتابة %1$s؛ تم الاحتفاظ بالنسخة في لينكس</string>
+    <string name="share_in_open_with">فتح في تطبيق لينكس</string>
+    <string name="share_in_all_apps">عرض كل التطبيقات</string>
+    <string name="share_in_done">تم</string>
 </resources>

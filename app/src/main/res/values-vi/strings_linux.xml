@@ -271,4 +271,17 @@
     <string name="linux_notify_turn_off">tắt</string>
     <string name="linux_notify_unmute">bỏ tắt tiếng %1$s</string>
     <string name="linux_notify_mute_app">tắt tiếng %1$s</string>
+    <string name="linux_step_portal">Tích hợp máy tính</string>
+    <string name="linux_portal_title">Tích hợp máy tính</string>
+    <string name="linux_portal_subtitle">Trình chọn tệp Android, giao diện và liên kết cho ứng dụng Linux</string>
+    <string name="linux_portal_on">bật</string>
+    <string name="linux_portal_off">tắt</string>
+    <string name="linux_share_sheet_title">Chia sẻ sang Linux</string>
+    <string name="linux_share_sheet_on">hiển thị trong bảng chia sẻ Android</string>
+    <string name="linux_share_sheet_off">ẩn khỏi bảng chia sẻ Android</string>
+    <string name="portal_save_conflict">Đã giữ bản sao của %1$s (đích đã thay đổi)</string>
+    <string name="portal_save_kept">Không thể ghi lại %1$s; đã giữ bản sao trong Linux</string>
+    <string name="share_in_open_with">Mở bằng ứng dụng Linux</string>
+    <string name="share_in_all_apps">Hiển thị tất cả ứng dụng</string>
+    <string name="share_in_done">Xong</string>
 </resources>
