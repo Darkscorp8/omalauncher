@@ -247,8 +247,44 @@ class Runtime(
             dev.omalauncher.storage.LinuxDocumentsProvider.notifyRootsAndRevoke(context, oldDocs)
         }
 
+    val taskCenter = dev.omalauncher.system.TaskCenter()
+
+    val bridgeConsent = dev.omalauncher.linux.BridgeConsent(context.filesDir)
+
+    val automationTokens = dev.omalauncher.linux.AutomationTokens(context.filesDir)
+
+    val mcpConnector = dev.omalauncher.linux.McpConnector(File(proot.rootfs, "root")) { agents.installed.map { it.bin }.toSet() }
+
+    private var linuxServiceWanted = false
+
+    private val taskNotifier by lazy {
+        dev.omalauncher.system.TaskNotifier(
+            center = taskCenter,
+            hub = dev.omalauncher.system.Notify.hub,
+            backend = dev.omalauncher.system.AndroidNotifyBackend(context.applicationContext),
+            strings =
+                dev.omalauncher.system.TaskNotifierStrings(
+                    channelOngoing = context.getString(R.string.tasks_channel_ongoing),
+                    channelAttention = context.getString(R.string.tasks_channel_attention),
+                    channelDone = context.getString(R.string.tasks_channel_done),
+                    stopLabel = context.getString(R.string.tasks_stop),
+                    openLabel = context.getString(R.string.tasks_open),
+                    summaryTitle = { n -> context.getString(R.string.tasks_summary, n) },
+                    stateQueued = context.getString(R.string.tasks_state_queued),
+                    stateRunning = context.getString(R.string.tasks_state_running),
+                    stateWaiting = context.getString(R.string.tasks_state_waiting),
+                    stateDone = context.getString(R.string.tasks_state_done),
+                    stateFailed = context.getString(R.string.tasks_state_failed),
+                    stateCancelled = context.getString(R.string.tasks_state_cancelled),
+                    stateInterrupted = context.getString(R.string.tasks_state_interrupted),
+                    ranLateSuffix = context.getString(R.string.tasks_ran_late),
+                ),
+            onOpenActivity = { openSettings(SettingsPage.Activity) },
+        )
+    }
+
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope, taskCenter, bridgeConsent) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -366,6 +402,26 @@ class Runtime(
 
     init {
         proot.stopped = linuxStopped
+        bridgeConsent.load()
+        automationTokens.load()
+        taskCenter.addListener { tasks, evicted ->
+            taskNotifier.sync(tasks, evicted)
+            syncServiceOwners()
+        }
+        dev.omalauncher.system.TaskProducers(
+            context = context,
+            center = taskCenter,
+            bootstrap = bootstrap,
+            updates = updates,
+            agents = agents,
+            pacman = pacman,
+            gpu = gpu,
+            scope = scope,
+            onOpenLinux = { openSettings(SettingsPage.Linux) },
+            onOpenAgents = { openSettings(SettingsPage.Agents) },
+            onOpenPackages = { openSettings(SettingsPage.Packages) },
+        ).start()
+        dev.omalauncher.system.LauncherShortcuts.publish(context)
         // Saved, so removing Linux later doesn't bring the first-run screen back.
         if (launcherReady) prefs.edit { putBoolean(SETUP_DONE, true) }
         // Android's share sheet lists Linux only while it's installed; ShareInActivity's alias starts off
@@ -606,8 +662,16 @@ class Runtime(
     }
 
     private fun setService(on: Boolean) {
+        linuxServiceWanted = on
+        syncServiceOwners()
+    }
+
+    private fun syncServiceOwners() {
+        val desired = LinkedHashSet<String>()
+        if (linuxServiceWanted) desired.add("linux")
+        desired.addAll(taskCenter.activeForegroundOwners())
         // Android 12+ refuses a foreground service started from the background; the work then goes on without it.
-        runCatching { LinuxService.set(context, on) }.onFailure { Log.w(TAG, "cannot start the service", it) }
+        runCatching { LinuxService.syncOwners(context, desired) }.onFailure { Log.w(TAG, "cannot start the service", it) }
     }
 
     private fun syncGuest() {

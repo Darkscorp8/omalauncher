@@ -108,6 +108,9 @@ object BackupSections {
             Section("search-files-index", Kind.REBUILDABLE, Area.SETTINGS, dev.omalauncher.search.FileSearchIndex.FILE_NAME),
             Section("linux-documents", Kind.DEVICE_BOUND, Area.LINUX_SETUP, dev.omalauncher.storage.LinuxDocuments.FILE_NAME),
             Section("linux-notifications", Kind.INCLUDE, Area.LINUX_SETUP, dev.omalauncher.dbus.LinuxNotificationsStore.FILE_NAME),
+            Section("bridge-grants", Kind.DEVICE_BOUND, Area.PERMISSIONS, dev.omalauncher.linux.BridgeConsent.GRANTS_FILE),
+            Section("bridge-audit", Kind.DEVICE_BOUND, Area.PERMISSIONS, dev.omalauncher.linux.BridgeConsent.AUDIT_FILE),
+            Section("automation-tokens", Kind.DEVICE_BOUND, Area.SETTINGS, dev.omalauncher.linux.AutomationTokens.FILE_NAME),
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }

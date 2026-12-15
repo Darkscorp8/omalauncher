@@ -79,6 +79,8 @@ class PhoneBridge(
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
     private val scope: CoroutineScope,
+    private val tasks: dev.omalauncher.system.TaskCenter? = null,
+    private val consent: BridgeConsent? = null,
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
     private var observer: FileObserver? = null
@@ -116,29 +118,61 @@ class PhoneBridge(
     private suspend fun receive(id: String) {
         val request = File(inbox, "$id.req")
         val args = withContext(Dispatchers.IO) { runCatching { request.readText() }.getOrNull().also { request.delete() } }?.removeSuffix("\u0000")?.split('\u0000') ?: return
+        val cmd = args[0]
         val reply =
             try {
-                when (args[0]) {
-                    "location" -> location()
-                    "calendar" -> calendar(args.getOrNull(1))
-                    "battery" -> battery()
-                    "share" -> share(args.drop(1).filter { it.isNotEmpty() })
-                    "version" -> Answer.Ok(Obj(mapOf("version" to Str(BuildConfig.VERSION_NAME), "versionCode" to Num(BuildConfig.VERSION_CODE.toDouble()), "commands" to Lst(COMMANDS.map(::Str)))))
-                    "notify" -> notify(args.getOrNull(1).orEmpty(), args.getOrNull(2)?.takeIf { it.isNotEmpty() })
-                    "airpods" -> airpods(args.getOrNull(1)?.takeIf { it.isNotEmpty() }, args.getOrNull(2))
-                    "capabilities" -> capabilityAnswer(args.drop(1))
-                    "folders" -> withContext(Dispatchers.IO) { folders() }
-                    "ls" -> withContext(Dispatchers.IO) { ls(args.getOrNull(1).orEmpty()) }
-                    "get" -> withContext(Dispatchers.IO) { get(args.drop(1)) }
-                    "put" -> withContext(Dispatchers.IO) { put(args.drop(1)) }
-                    "pick" -> pick(args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: Proot.GUEST_DOWNLOADS)
-                    "link" -> link().handle(args.drop(1), deviceSync())
-                    "devices" -> link().devices(args.drop(1), deviceSync())
-                    else -> Answer.Usage("unknown command '${args[0]}'")
+                val interactiveLegacy =
+                    cmd in
+                        setOf(
+                            "location",
+                            "calendar",
+                            "battery",
+                            "share",
+                            "version",
+                            "notify",
+                            "airpods",
+                            "capabilities",
+                            "folders",
+                            "ls",
+                            "get",
+                            "put",
+                            "pick",
+                            "link",
+                            "devices",
+                        )
+                val decision =
+                    if (consent != null && cmd !in setOf("task", "mcp")) {
+                        consent.authorize(BridgeConsent.GUEST_PRINCIPAL, cmd, "*", interactiveLegacy = interactiveLegacy)
+                    } else {
+                        ConsentDecision.ALLOW
+                    }
+                if (decision != ConsentDecision.ALLOW) {
+                    Answer.Denied("consent ${decision.wire} for $cmd")
+                } else {
+                    when (cmd) {
+                        "location" -> location()
+                        "calendar" -> calendar(args.getOrNull(1))
+                        "battery" -> battery()
+                        "share" -> share(args.drop(1).filter { it.isNotEmpty() })
+                        "version" -> Answer.Ok(Obj(mapOf("version" to Str(BuildConfig.VERSION_NAME), "versionCode" to Num(BuildConfig.VERSION_CODE.toDouble()), "commands" to Lst(COMMANDS.map(::Str)))))
+                        "notify" -> notify(args.getOrNull(1).orEmpty(), args.getOrNull(2)?.takeIf { it.isNotEmpty() })
+                        "airpods" -> airpods(args.getOrNull(1)?.takeIf { it.isNotEmpty() }, args.getOrNull(2))
+                        "capabilities" -> capabilityAnswer(args.drop(1))
+                        "folders" -> withContext(Dispatchers.IO) { folders() }
+                        "ls" -> withContext(Dispatchers.IO) { ls(args.getOrNull(1).orEmpty()) }
+                        "get" -> withContext(Dispatchers.IO) { get(args.drop(1)) }
+                        "put" -> withContext(Dispatchers.IO) { put(args.drop(1)) }
+                        "pick" -> pick(args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: Proot.GUEST_DOWNLOADS)
+                        "link" -> link().handle(args.drop(1), deviceSync())
+                        "devices" -> link().devices(args.drop(1), deviceSync())
+                        "task" -> taskCommand(args.drop(1))
+                        "mcp" -> mcpCommand(args.drop(1))
+                        else -> Answer.Usage("unknown command '$cmd'")
+                    }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "phone ${args[0]} failed", e)
-                Answer.Error("${args[0]} failed: ${e.message}")
+                Log.w(TAG, "phone $cmd failed", e)
+                Answer.Error("$cmd failed: ${e.message}")
             }
         val text = reply.text
         withContext(Dispatchers.IO) {
@@ -332,6 +366,168 @@ class PhoneBridge(
         return Answer.Ok(after.without("supported", "granted"))
     }
 
+    private suspend fun taskCommand(args: List<String>): Answer {
+        val center = tasks ?: return Answer.Error("task center unavailable")
+        val sub = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("task: list|show|watch|stop")
+        return when (sub) {
+            "list" -> {
+                val dec = consent?.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.list", "*", interactiveLegacy = true) ?: ConsentDecision.ALLOW
+                if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for task.list")
+                Answer.Ok(Lst(center.snapshot().map(::taskToValue)))
+            }
+            "show" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("task show <id>")
+                val dec = consent?.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.show", id, interactiveLegacy = true) ?: ConsentDecision.ALLOW
+                if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for task.show")
+                val rec = center.find(id) ?: return Answer.Error("no such task '$id'")
+                Answer.Ok(taskToValue(rec, includeLog = true))
+            }
+            "watch" -> {
+                val targetId = args.getOrNull(1)?.takeIf { it.isNotEmpty() && it.toIntOrNull() == null }
+                val rawSec = (if (targetId == null) args.getOrNull(1) else args.getOrNull(2))?.toLongOrNull() ?: 15L
+                val timeoutMs = rawSec.coerceIn(1L, 30L) * 1000L
+                val dec = consent?.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.watch", targetId ?: "*", interactiveLegacy = true) ?: ConsentDecision.ALLOW
+                if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for task.watch")
+                val initial = if (targetId != null) center.find(targetId) else null
+                if (targetId != null && initial != null && initial.state.isTerminal) {
+                    return Answer.Ok(taskToValue(initial, includeLog = true))
+                }
+                val initialSnap = center.snapshot()
+                val changed =
+                    withTimeoutOrNull(timeoutMs) {
+                        center.tasks.first { list ->
+                            if (targetId != null) {
+                                val current = list.firstOrNull { it.id == targetId }
+                                current != null && (current != initial || current.state.isTerminal)
+                            } else {
+                                list != initialSnap
+                            }
+                        }
+                    }
+                return if (targetId != null) {
+                    val rec = (changed ?: center.tasks.value).firstOrNull { it.id == targetId } ?: return Answer.Error("no such task '$targetId'")
+                    Answer.Ok(taskToValue(rec, includeLog = true))
+                } else {
+                    Answer.Ok(Lst((changed ?: center.tasks.value).map { taskToValue(it) }))
+                }
+            }
+            "stop" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("task stop <id>")
+                val dec = consent?.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", id, interactiveLegacy = false) ?: ConsentDecision.DENY
+                if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for task.stop")
+                if (!center.cancel(id)) return Answer.Error("cannot stop task '$id'")
+                Answer.Ok(Obj(mapOf("stopped" to Str(id))))
+            }
+            else -> Answer.Usage("task: list|show|watch|stop")
+        }
+    }
+
+    private suspend fun mcpCommand(args: List<String>): Answer {
+        val sub = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("mcp: tools|call <name> [json]")
+        return when (sub) {
+            "tools" -> {
+                val tools =
+                    listOf(
+                        "task_status" to "Read active and recent launcher tasks",
+                        "notify" to "Post a notification on the phone",
+                        "capabilities" to "Read phone capabilities",
+                        "battery" to "Read phone battery state",
+                        "ask_user" to "Request user confirmation in Activity",
+                    ).map { (name, desc) -> Obj(mapOf("name" to Str(name), "description" to Str(desc))) }
+                Answer.Ok(Lst(tools))
+            }
+            "call" -> {
+                val tool = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("mcp call <name> [json]")
+                val payload = args.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { Json.parseOrText(it) as? Obj }
+                val readOnly = tool in setOf("task_status", "capabilities", "battery")
+                val dec = consent?.authorize(BridgeConsent.GUEST_PRINCIPAL, "mcp.$tool", tool, interactiveLegacy = readOnly) ?: if (readOnly) ConsentDecision.ALLOW else ConsentDecision.DENY
+                if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for mcp.$tool")
+                when (tool) {
+                    "task_status" -> {
+                        val list = tasks?.snapshot().orEmpty().map { taskToValue(it) }
+                        Answer.Ok(Lst(list))
+                    }
+                    "notify" -> {
+                        val title = (payload?.fields?.get("title") as? Str)?.v.orEmpty()
+                        val text = (payload?.fields?.get("text") as? Str)?.v
+                        notify(title, text)
+                    }
+                    "capabilities" -> capabilityAnswer(emptyList())
+                    "battery" -> battery()
+                    "ask_user" -> {
+                        val question = (payload?.fields?.get("question") as? Str)?.v ?: return Answer.Usage("ask_user requires question")
+                        val center = tasks ?: return Answer.Error("task center unavailable")
+                        val id = "mcp-ask-${System.currentTimeMillis()}"
+                        val deferred = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                        center.upsert(
+                            dev.omalauncher.system.TaskRecord(
+                                id = id,
+                                kind = dev.omalauncher.system.TaskKind.OTHER,
+                                title = "Agent question",
+                                state = dev.omalauncher.system.TaskState.WAITING_FOR_USER,
+                                detail = question,
+                                startedAtMs = System.currentTimeMillis(),
+                                actions = listOf(
+                                    dev.omalauncher.system.TaskAction("allow", "Allow"),
+                                    dev.omalauncher.system.TaskAction("deny", "Deny"),
+                                ),
+                            ),
+                            dev.omalauncher.system.TaskCallbacks(
+                                onAction = { act ->
+                                    val ok = act == "allow"
+                                    center.update(id) {
+                                        it.copy(
+                                            state = if (ok) dev.omalauncher.system.TaskState.DONE else dev.omalauncher.system.TaskState.CANCELLED,
+                                            result = if (ok) "Allowed" else "Denied",
+                                        )
+                                    }
+                                    deferred.complete(ok)
+                                },
+                                onCancel = { deferred.complete(false) },
+                            ),
+                        )
+                        val allowed = withTimeoutOrNull(30_000L) { deferred.await() } ?: false
+                        Answer.Ok(Obj(mapOf("allowed" to bool(allowed))))
+                    }
+                    else -> Answer.Usage("unknown mcp tool '$tool'")
+                }
+            }
+            else -> Answer.Usage("mcp: tools|call <name> [json]")
+        }
+    }
+
+    private fun taskToValue(
+        task: dev.omalauncher.system.TaskRecord,
+        includeLog: Boolean = false,
+    ): Value {
+        val fields =
+            mutableMapOf<String, Value>(
+                "id" to Str(task.id),
+                "kind" to Str(task.kind.wire),
+                "title" to Str(task.title),
+                "state" to Str(task.state.wire),
+                "startedAt" to Num(task.startedAtMs.toDouble()),
+                "canCancel" to bool(task.canCancel),
+                "canResume" to bool(task.canResume),
+                "runLate" to bool(task.runLate),
+            )
+        task.detail?.let { fields["detail"] = Str(it) }
+        task.finishedAtMs?.let { fields["finishedAt"] = Num(it.toDouble()) }
+        task.result?.let { fields["result"] = Str(it) }
+        when (val p = task.progress) {
+            is dev.omalauncher.system.TaskProgress.Fraction -> {
+                fields["progress"] = Num(p.current.toDouble())
+                fields["total"] = Num(p.total.toDouble())
+            }
+            dev.omalauncher.system.TaskProgress.Indeterminate -> fields["indeterminate"] = bool(true)
+            dev.omalauncher.system.TaskProgress.None -> Unit
+        }
+        if (includeLog && task.log.isNotEmpty()) {
+            fields["log"] = Lst(task.log.takeLast(40).map(::Str))
+        }
+        return Obj(fields)
+    }
+
     internal sealed class Answer(
         val text: String,
     ) {
@@ -362,7 +558,7 @@ class PhoneBridge(
         const val PUT_USAGE = "put: [--replace] [--was=<mtime>] <linux path>... <folder>[/path]"
         const val SCRIPT = "$COMMAND.sh"
         const val CAPABILITIES_VERSION = 1
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "mcp", "version")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
         const val LOCATION_MS = 10_000L

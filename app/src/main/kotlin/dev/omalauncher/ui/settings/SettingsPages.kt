@@ -59,6 +59,8 @@ enum class SettingsPage {
     PanelStore,
 
     Diagnostics,
+
+    Activity,
 }
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
@@ -128,8 +130,10 @@ private fun SettingsPage(
                 onComputers = { stack.push(SettingsPage.Computers) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
                 onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
+                onActivity = { stack.push(SettingsPage.Activity) },
             )
         SettingsPage.Diagnostics -> DiagnosticsScreen(runtime, onDismiss = close)
+        SettingsPage.Activity -> ActivityScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(
                 runtime,

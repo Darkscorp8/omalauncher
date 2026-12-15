@@ -301,10 +301,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun hasLauncherWord(intent: Intent?): Boolean =
-        runCatching { intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) }.getOrNull() != null
+        runCatching {
+            intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) ?: intent?.getStringExtra(dev.omalauncher.system.EXTRA_LAUNCHER_ACTION)
+        }.getOrNull() != null
 
     private fun handleLauncherWord(intent: Intent?) {
-        val raw = runCatching { intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) }.getOrNull() ?: return
+        val raw =
+            runCatching {
+                intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) ?: intent?.getStringExtra(dev.omalauncher.system.EXTRA_LAUNCHER_ACTION)
+            }.getOrNull() ?: return
         val word = dev.omalauncher.ui.home.LauncherWord.of(raw) ?: return
         dev.omalauncher.ui.home.LauncherActions(runtime, state).run(word)
     }

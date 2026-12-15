@@ -93,6 +93,14 @@ class ShareInActivity : ComponentActivity() {
                 }
             if (saved == null) {
                 Toast.makeText(this@ShareInActivity, R.string.share_in_failed, Toast.LENGTH_LONG).show()
+            } else if (intent.component?.className?.endsWith(".ShareToAgent") == true) {
+                val agent = runtime.agents.default
+                if (agent == null) {
+                    Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()
+                } else {
+                    val prompt = text?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "Review shared files: ${saved.joinToString()}"
+                    runtime.terminal("${dev.omalauncher.linux.agentInvocation(agent.bin, prompt)}; exec bash", agent.name, agent)
+                }
             } else if (!postLinuxNotification(getString(R.string.activity_linux), getString(R.string.share_in_saved))) {
                 Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()
             }
@@ -105,17 +113,16 @@ class ShareInActivity : ComponentActivity() {
 
         /** The manifest exports this alias to the share sheet, not the activity itself. */
         private val SHARE_SHEET = ComponentName(BuildConfig.APPLICATION_ID, "dev.omalauncher.ShareToLinux")
+        private val SHARE_AGENT = ComponentName(BuildConfig.APPLICATION_ID, "dev.omalauncher.ShareToAgent")
 
         /** The manifest's alias starts off. */
         fun listedInShareSheet(
             context: Context,
             listed: Boolean,
         ) {
-            context.packageManager.setComponentEnabledSetting(
-                SHARE_SHEET,
-                if (listed) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP,
-            )
+            val state = if (listed) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            context.packageManager.setComponentEnabledSetting(SHARE_SHEET, state, PackageManager.DONT_KILL_APP)
+            context.packageManager.setComponentEnabledSetting(SHARE_AGENT, state, PackageManager.DONT_KILL_APP)
         }
 
         fun readableShare(scheme: String?) = scheme == "content"

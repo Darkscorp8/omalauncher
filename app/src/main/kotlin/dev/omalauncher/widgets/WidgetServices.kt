@@ -278,6 +278,7 @@ class WidgetServices(
             "airpods" -> airpods.value()
             "apps" -> apps()
             "agents" -> agents()
+            "tasks" -> tasksValue(runtime.taskCenter.snapshot())
             "recent" -> recent()
             "drawer" -> drawer()
             "strip" -> strip()
@@ -316,6 +317,7 @@ class WidgetServices(
             "airpods" -> airpods.updates()
             "apps" -> snapshotFlow { apps() }.flowOn(Dispatchers.Default)
             "agents" -> snapshotFlow { agents() }
+            "tasks" -> runtime.taskCenter.tasks.map(::tasksValue)
             "recent" -> snapshotFlow { recent() }
             "strip" -> snapshotFlow { strip() }
             "modifiers" -> snapshotFlow { modifiers() }
@@ -678,6 +680,35 @@ class WidgetServices(
         val store = runtime.agents
         return Obj(mapOf("default" to (store.default?.let(::agent) ?: Null), "installed" to Lst(store.installed.map(::agent))))
     }
+
+    private fun tasksValue(list: List<dev.omalauncher.system.TaskRecord>): Value =
+        Lst(
+            list.map { task ->
+                val fields =
+                    mutableMapOf<String, Value>(
+                        "id" to Str(task.id),
+                        "kind" to Str(task.kind.wire),
+                        "title" to Str(task.title),
+                        "state" to Str(task.state.wire),
+                        "startedAt" to Num(task.startedAtMs.toDouble()),
+                        "canCancel" to bool(task.canCancel),
+                        "canResume" to bool(task.canResume),
+                        "runLate" to bool(task.runLate),
+                    )
+                task.detail?.let { fields["detail"] = Str(it) }
+                task.finishedAtMs?.let { fields["finishedAt"] = Num(it.toDouble()) }
+                task.result?.let { fields["result"] = Str(it) }
+                when (val p = task.progress) {
+                    is dev.omalauncher.system.TaskProgress.Fraction -> {
+                        fields["progress"] = Num(p.current.toDouble())
+                        fields["total"] = Num(p.total.toDouble())
+                    }
+                    dev.omalauncher.system.TaskProgress.Indeterminate -> fields["indeterminate"] = bool(true)
+                    dev.omalauncher.system.TaskProgress.None -> Unit
+                }
+                Obj(fields)
+            },
+        )
 
     private fun recent(): Value =
         Lst(

@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.content.res.Resources
 import android.os.IBinder
 import dev.omalauncher.linux.LinuxState
+import dev.omalauncher.system.ServiceOwners
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -85,11 +86,45 @@ class LinuxService : Service() {
 
         private var pending = 0
 
+        private val owners = ServiceOwners()
+
+        fun acquire(
+            context: Context,
+            ownerId: String,
+        ) {
+            owners.acquire(ownerId)
+            applyWanted(context, owners.count() > 0)
+        }
+
+        fun release(
+            context: Context,
+            ownerId: String,
+        ) {
+            owners.release(ownerId)
+            applyWanted(context, owners.count() > 0)
+        }
+
+        fun syncOwners(
+            context: Context,
+            desired: Set<String>,
+        ) {
+            owners.sync(desired)
+            applyWanted(context, owners.count() > 0)
+        }
+
         /** Android kills the app when a service started with startForegroundService() is stopped before it calls startForeground(). */
         fun set(
             context: Context,
             on: Boolean,
         ) {
+            if (on) acquire(context, "linux") else release(context, "linux")
+        }
+
+        private fun applyWanted(
+            context: Context,
+            on: Boolean,
+        ) {
+            if (wanted == on) return
             wanted = on
             val intent = Intent(context, LinuxService::class.java)
             if (on) {

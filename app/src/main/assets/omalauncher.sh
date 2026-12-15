@@ -68,6 +68,9 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
        omalauncher-sync call <request>...
                                   a request to a device this phone follows, as
                                   JSON (omalauncher-sync --help lists them)
+       omalauncher task list|show <id>|watch [id] [s]|stop <id>
+                                  running and recent launcher tasks
+       omalauncher mcp            stdio MCP server for agents (tools/list, tools/call)
        omalauncher version        {version, versionCode, commands}
 
 Words that start with - are kept for options; put -- before one meant as
@@ -185,6 +188,40 @@ case $1 in
     [ $# -eq 1 ] || set -- pick "$(absolute "$2")"
     ;;
   devices) [ $# -le 5 ] || usage ;;
+  task) [ $# -ge 2 ] && [ $# -le 4 ] || usage ;;
+  mcp)
+    if [ $# -eq 1 ]; then
+      exec python3 -c '
+import json, subprocess, sys
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    req = json.loads(line)
+    rid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "omalauncher", "version": "1.0"}}
+        print(json.dumps({"jsonrpc": "2.0", "id": rid, "result": res}), flush=True)
+    elif method == "tools/list":
+        out = subprocess.check_output(["omalauncher", "mcp", "tools"], text=True)
+        tools = [{"name": t["name"], "description": t["description"], "inputSchema": {"type": "object"}} for t in json.loads(out)]
+        print(json.dumps({"jsonrpc": "2.0", "id": rid, "result": {"tools": tools}}), flush=True)
+    elif method == "tools/call":
+        p = req.get("params") or {}
+        name = p.get("name", "")
+        args = json.dumps(p.get("arguments") or {})
+        proc = subprocess.run(["omalauncher", "mcp", "call", name, args], capture_output=True, text=True)
+        if proc.returncode == 0:
+            res = {"content": [{"type": "text", "text": proc.stdout.strip()}]}
+        else:
+            res = {"isError": True, "content": [{"type": "text", "text": proc.stderr.strip() or proc.stdout.strip()}]}
+        print(json.dumps({"jsonrpc": "2.0", "id": rid, "result": res}), flush=True)
+    elif rid is not None:
+        print(json.dumps({"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found"}}), flush=True)
+'
+    fi
+    ;;
   # A linked computer's request, from omalauncher-link (ComputerLink.kt); not for agents, so not in the usage.
   link) [ $# -ge 3 ] || usage ;;
   *) usage ;;

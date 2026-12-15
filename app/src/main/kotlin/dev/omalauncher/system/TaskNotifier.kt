@@ -1,0 +1,221 @@
+package dev.omalauncher.system
+
+import android.app.Notification
+
+data class TaskNotifierStrings(
+    val channelOngoing: String,
+    val channelAttention: String,
+    val channelDone: String,
+    val stopLabel: String,
+    val openLabel: String,
+    val summaryTitle: (Int) -> String,
+    val stateQueued: String,
+    val stateRunning: String,
+    val stateWaiting: String,
+    val stateDone: String,
+    val stateFailed: String,
+    val stateCancelled: String,
+    val stateInterrupted: String,
+    val ranLateSuffix: String,
+)
+
+class TaskNotifier(
+    private val center: TaskCenter,
+    private val hub: NotifyHub,
+    private val backend: NotifyBackend,
+    private val strings: TaskNotifierStrings,
+    private val onOpenActivity: (() -> Unit)? = null,
+) {
+    private val lock = Any()
+    private val postedSignatures = HashMap<String, String>()
+    private val mutedKinds = HashSet<TaskKind>()
+    private var summaryPosted = false
+
+    private val producer = NotifyProducer(NotifyProducerKind.TASK, id = "center")
+
+    fun setKindMuted(
+        kind: TaskKind,
+        muted: Boolean,
+    ) {
+        synchronized(lock) {
+            if (muted) mutedKinds.add(kind) else mutedKinds.remove(kind)
+        }
+        sync(center.snapshot(), emptyList())
+    }
+
+    fun isKindMuted(kind: TaskKind): Boolean = synchronized(lock) { kind in mutedKinds }
+
+    fun mutedKinds(): Set<TaskKind> = synchronized(lock) { mutedKinds.toSet() }
+
+    fun sync(
+        tasks: List<TaskRecord> = center.snapshot(),
+        evicted: List<String> = emptyList(),
+    ) {
+        evicted.forEach { id ->
+            cancelTaskNotification(id)
+        }
+        val activeCount = tasks.count { it.state.isActive && !isKindMuted(it.kind) }
+        tasks.forEach { task ->
+            if (isKindMuted(task.kind)) {
+                cancelTaskNotification(task.id)
+            } else {
+                postOrUpdate(task)
+            }
+        }
+        syncSummary(activeCount)
+    }
+
+    private fun cancelTaskNotification(taskId: String) {
+        val had = synchronized(lock) { postedSignatures.remove(taskId) != null }
+        if (had) {
+            hub.cancelByKey(backend, producer.scopedKey(taskId))
+        }
+    }
+
+    private fun postOrUpdate(task: TaskRecord) {
+        val req = buildRequest(task)
+        val sig = signature(task, req)
+        val unchanged = synchronized(lock) { postedSignatures[task.id] == sig }
+        if (unchanged) return
+        val res = hub.postWithResult(backend, req)
+        if (res.ok) {
+            synchronized(lock) { postedSignatures[task.id] = sig }
+        }
+    }
+
+    private fun syncSummary(activeCount: Int) {
+        if (activeCount >= 2) {
+            val req =
+                NotifyRequest(
+                    channel = CHANNEL_ONGOING,
+                    channelName = strings.channelOngoing,
+                    title = strings.summaryTitle(activeCount),
+                    importance = NotifyUrgency.LOW.importance,
+                    group = GROUP_TASKS,
+                    logicalId = SUMMARY_LOGICAL_ID,
+                    producer = producer,
+                    ongoing = true,
+                    silent = true,
+                    onlyAlertOnce = true,
+                    autoCancel = false,
+                    onTap = onOpenActivity,
+                )
+            hub.postWithResult(backend, req)
+            synchronized(lock) { summaryPosted = true }
+        } else if (synchronized(lock) { summaryPosted }) {
+            hub.cancelByKey(backend, producer.scopedKey(SUMMARY_LOGICAL_ID))
+            synchronized(lock) { summaryPosted = false }
+        }
+    }
+
+    fun buildRequest(task: TaskRecord): NotifyRequest {
+        val (channel, channelName, urgency) =
+            when (task.state) {
+                TaskState.QUEUED, TaskState.RUNNING -> Triple(CHANNEL_ONGOING, strings.channelOngoing, NotifyUrgency.LOW)
+                TaskState.WAITING_FOR_USER -> Triple(CHANNEL_ATTENTION, strings.channelAttention, NotifyUrgency.HIGH)
+                TaskState.DONE, TaskState.FAILED, TaskState.CANCELLED, TaskState.INTERRUPTED ->
+                    Triple(CHANNEL_DONE, strings.channelDone, NotifyUrgency.NORMAL)
+            }
+        val stateLabel =
+            when (task.state) {
+                TaskState.QUEUED -> strings.stateQueued
+                TaskState.RUNNING -> strings.stateRunning
+                TaskState.WAITING_FOR_USER -> strings.stateWaiting
+                TaskState.DONE -> strings.stateDone
+                TaskState.FAILED -> strings.stateFailed
+                TaskState.CANCELLED -> strings.stateCancelled
+                TaskState.INTERRUPTED -> strings.stateInterrupted
+            }
+        val bodyBase = task.result?.takeIf { task.state.isTerminal } ?: task.detail ?: stateLabel
+        val bodyText = if (task.runLate && task.state.isTerminal) "$bodyBase (${strings.ranLateSuffix})" else bodyBase
+        val style =
+            when {
+                task.messages.isNotEmpty() ->
+                    NotifyStyle.Conversation(
+                        messages = task.messages.map { NotifyStyle.ConversationMessage(it.sender, it.text, it.timeMs, it.isSelf) },
+                        title = task.title,
+                    )
+                task.state.isActive && task.progress is TaskProgress.Fraction ->
+                    NotifyStyle.Progress(task.progress.current, task.progress.total, indeterminate = false)
+                task.state.isActive && task.progress is TaskProgress.Indeterminate ->
+                    NotifyStyle.Progress(0, 100, indeterminate = true)
+                bodyText.length > 64 -> NotifyStyle.BigText(bodyText)
+                else -> NotifyStyle.Standard
+            }
+        val actions = buildList {
+            task.actions.forEach { act ->
+                add(
+                    NotifyAction(
+                        id = act.id,
+                        label = act.label,
+                        reply = act.reply,
+                        replyLabel = act.replyLabel,
+                        choices = act.choices,
+                    ),
+                )
+            }
+            if (task.state.isActive && task.canCancel && none { it.id == ACTION_STOP }) {
+                add(NotifyAction(id = ACTION_STOP, label = strings.stopLabel))
+            }
+            if (none { it.id == ACTION_OPEN }) {
+                add(NotifyAction(id = ACTION_OPEN, label = strings.openLabel, launcherWord = "activity"))
+            }
+        }
+        val ongoing = task.state.isActive
+        return NotifyRequest(
+            channel = channel,
+            channelName = channelName,
+            title = task.title,
+            text = bodyText,
+            importance = urgency.importance,
+            group = GROUP_TASKS,
+            logicalId = task.id,
+            producer = producer,
+            style = style,
+            ongoing = ongoing,
+            silent = ongoing && task.state != TaskState.WAITING_FOR_USER,
+            onlyAlertOnce = ongoing && task.state != TaskState.WAITING_FOR_USER,
+            autoCancel = !ongoing,
+            subText = stateLabel,
+            category = if (task.state.isActive) Notification.CATEGORY_PROGRESS else Notification.CATEGORY_STATUS,
+            actions = actions,
+            onTap = {
+                if (!center.open(task.id)) onOpenActivity?.invoke()
+            },
+            onAction = { actionId ->
+                when (actionId) {
+                    ACTION_STOP -> center.cancel(task.id)
+                    ACTION_OPEN -> if (!center.open(task.id)) onOpenActivity?.invoke()
+                    else -> center.performAction(task.id, actionId)
+                }
+            },
+            onReply = { actionId, text, _ ->
+                center.reply(task.id, actionId, text)
+            },
+        )
+    }
+
+    private fun signature(
+        task: TaskRecord,
+        req: NotifyRequest,
+    ): String =
+        buildString {
+            append(task.state.wire).append('|')
+            append(task.title).append('|')
+            append(req.text).append('|')
+            append(task.progress).append('|')
+            append(task.actions.joinToString(",") { "${it.id}:${it.label}:${it.reply}" }).append('|')
+            append(task.messages.size).append('|')
+            append(task.runLate)
+        }
+
+    companion object {
+        const val CHANNEL_ONGOING = "tasks_ongoing"
+        const val CHANNEL_ATTENTION = "tasks_attention"
+        const val CHANNEL_DONE = "tasks_done"
+        const val GROUP_TASKS = "tasks"
+        const val SUMMARY_LOGICAL_ID = "__summary__"
+        const val ACTION_STOP = "__stop__"
+        const val ACTION_OPEN = "__open__"
+    }
+}

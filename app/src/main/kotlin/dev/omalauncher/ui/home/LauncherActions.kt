@@ -35,6 +35,10 @@ internal sealed interface LauncherWord {
         override val wire = "settings"
     }
 
+    data object Activity : LauncherWord {
+        override val wire = "activity"
+    }
+
     data object Lock : LauncherWord {
         override val wire = "lock"
     }
@@ -55,6 +59,7 @@ internal sealed interface LauncherWord {
                 "linux" -> Linux
                 "drawer" -> Drawer
                 "settings" -> Settings
+                "activity" -> Activity
                 "lock" -> Lock
                 else -> word.removePrefix("page:").takeIf { it != word }?.toIntOrNull()?.let(::Page)
             }
@@ -77,6 +82,7 @@ internal class LauncherActions(
             LauncherWord.Linux -> state.show(SettingsPage.Linux)
             LauncherWord.Drawer -> state.open()
             LauncherWord.Settings -> state.show()
+            LauncherWord.Activity -> state.show(SettingsPage.Activity)
             LauncherWord.Lock -> if (runtime.gestures.systemActionsOffered && !ScreenLock.lock()) onServiceOff()
             is LauncherWord.Page -> {
                 state.close()
