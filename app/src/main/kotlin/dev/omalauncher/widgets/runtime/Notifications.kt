@@ -20,6 +20,7 @@ import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.NotificationListenerService.RankingMap
 import android.service.notification.StatusBarNotification
 import dev.omalauncher.apps.AppLabels
+import dev.omalauncher.widgets.WidgetConnections
 import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
@@ -35,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
 
@@ -43,6 +45,8 @@ class Notifications(
     private val media: Media,
     private val profile: (UserHandle) -> String?,
 ) {
+    internal var published: PublishedNotificationStore? = null
+    internal var connections: WidgetConnections? = null
     private val worker = Dispatchers.Default.limitedParallelism(1)
 
     private val labels = AppLabels(context)
@@ -71,7 +75,11 @@ class Notifications(
 
     fun value(): Value = value(null)
 
-    fun value(arg: Value?): Value {
+    fun value(
+        arg: Value?,
+        readerWidgetId: String? = null,
+        canReadNotifications: Boolean = true,
+    ): Value {
         val listener = MediaListener.connected
         val available = media.granted && listener != null
         if (arg == null) {
@@ -80,25 +88,61 @@ class Notifications(
             val items = shown.take(MAX_ITEMS).mapNotNull { sbn -> runCatching { item(sbn) }.getOrNull() }
             return Obj(mapOf("available" to bool(available), "count" to Num(shown.size.toDouble()), "items" to Lst(items)))
         }
-        refreshStore(listener)
+        refreshStore(listener, readerWidgetId, canReadNotifications)
         return store.feed(NotificationFeedOptions.from(arg))
     }
 
-    private fun refreshStore(listener: MediaListener?): List<StatusBarNotification> {
+    private fun refreshStore(
+        listener: MediaListener?,
+        readerWidgetId: String? = null,
+        canReadNotifications: Boolean = true,
+    ): List<StatusBarNotification> {
         val granted = media.granted
         val connected = granted && listener != null
-        if (!connected || listener == null) {
-            images.clear()
-            store.update(granted = granted, connected = false, records = emptyList())
-            return emptyList()
+        val raw = if (connected && listener != null) runCatching { listener.activeNotifications }.getOrNull().orEmpty().toList() else emptyList()
+        val rankingMap = if (connected && listener != null) runCatching { listener.currentRanking }.getOrNull() else null
+        val matchedAndroidIds = HashSet<Int>()
+        val ownPkg = context.packageName
+        val pub = published
+        val records =
+            raw.mapNotNull { sbn ->
+                runCatching {
+                    val base = recordOf(sbn, rankingMap)
+                    val matched =
+                        if (sbn.packageName == ownPkg && pub != null) {
+                            pub.recordForAndroidId(sbn.id, readerWidgetId, canReadNotifications, connections)?.also {
+                                matchedAndroidIds += sbn.id
+                            }
+                        } else {
+                            null
+                        }
+                    if (matched != null) {
+                        val authorizedData = pub?.authorizeData(matched, readerWidgetId, canReadNotifications, connections) ?: Null
+                        base.copy(
+                            origin = matched.producer.kind.wire,
+                            logicalId = matched.logicalId,
+                            revision = matched.revision,
+                            destination = matched.destinationValue(),
+                            privateData = authorizedData,
+                        )
+                    } else {
+                        base
+                    }
+                }.getOrNull()
+            }.toMutableList()
+        if (connected && pub != null) {
+            pub.reconcileActiveAndroid(raw.filter { it.packageName == ownPkg }.mapTo(HashSet()) { it.id })
         }
-        val raw = runCatching { listener.activeNotifications }.getOrNull().orEmpty().toList()
-        val rankingMap = runCatching { listener.currentRanking }.getOrNull()
-        val records = raw.mapNotNull { sbn -> runCatching { recordOf(sbn, rankingMap) }.getOrNull() }
-        shownButtons.show(raw.associate { it.key to actions(it).map(::button) })
-        val activeKeys = raw.mapTo(HashSet(raw.size)) { it.key }
-        if (activeKeys.isEmpty()) images.clear()
-        store.update(granted = true, connected = true, records = records)
+        if (pub != null) {
+            records += pub.internalRecords(readerWidgetId, canReadNotifications, connections, matchedAndroidIds)
+        }
+        if (connected) {
+            shownButtons.show(raw.associate { it.key to actions(it).map(::button) })
+        } else {
+            shownButtons.show(emptyMap())
+        }
+        if (records.isEmpty()) images.clear()
+        store.update(granted = granted, connected = connected, records = records)
         return raw
     }
 
@@ -325,9 +369,25 @@ class Notifications(
 
     private fun action(b: ShownButton) = Obj(mapOf("title" to Str(b.title), "reply" to bool(b.reply)))
 
-    fun updates(arg: Value? = null): Flow<Value> = MediaListener.changes.map { withContext(worker) { value(arg) } }.distinctUntilChanged()
+    fun updates(
+        arg: Value? = null,
+        readerWidgetId: String? = null,
+        canReadNotifications: () -> Boolean = { true },
+    ): Flow<Value> {
+        val sources =
+            buildList {
+                add(MediaListener.changes)
+                published?.let { add(it.updates) }
+                connections?.let { add(it.changes) }
+            }
+        return sources.merge().map { withContext(worker) { value(arg, readerWidgetId, canReadNotifications()) } }.distinctUntilChanged()
+    }
 
-    fun read(args: List<Value>): Value {
+    fun read(
+        args: List<Value>,
+        readerWidgetId: String? = null,
+        canReadNotifications: Boolean = true,
+    ): Value {
         val op = args.getOrNull(0).textOrNull() ?: return Null
         val listener = MediaListener.connected
         return when (op) {
@@ -338,7 +398,7 @@ class Notifications(
             }
             "detail" -> {
                 val key = args.getOrNull(1).textOrNull() ?: return Obj(mapOf("available" to FALSE, "status" to Str("missing")))
-                refreshStore(listener)
+                refreshStore(listener, readerWidgetId, canReadNotifications)
                 store.detail(key) { record ->
                     record.imageLoader?.invoke()?.let { bmp ->
                         images.put(record.key, record.profile, record.postTimeMs, downscaleBitmap(bmp, 540))
@@ -363,6 +423,22 @@ class Notifications(
     fun controlWithOutcome(args: List<Value>): Value {
         val command = args.getOrNull(0).textOrNull() ?: return outcome(false, "failed", "invalidInput")
         val listener = MediaListener.connected
+        val targetKey = args.getOrNull(1).textOrNull()
+        val pub = published
+        if (targetKey != null && pub != null) {
+            val sbnMatch =
+                if (media.granted && listener != null) {
+                    runCatching { listener.getActiveNotifications(arrayOf(targetKey)) }.getOrNull()?.firstOrNull()
+                        ?.takeIf { it.packageName == context.packageName }
+                } else {
+                    null
+                }
+            val actionTarget = if (command == "reply") args.getOrNull(3) else args.getOrNull(2)
+            val replyText = if (command == "reply") args.getOrNull(2).textOrNull() else null
+            val inputKey = if (command == "reply") args.getOrNull(4).textOrNull() else null
+            val pubResult = pub.dispatchControl(targetKey, sbnMatch?.id, command, actionTarget, replyText, inputKey)
+            if (pubResult != null) return pubResult
+        }
         if (!media.granted) {
             media.openAccessSettings()
             return outcome(false, "unavailable", "denied")

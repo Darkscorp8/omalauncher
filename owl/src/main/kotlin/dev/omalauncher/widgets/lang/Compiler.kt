@@ -1647,6 +1647,11 @@ class Compiler private constructor(
             animated = true
             return Trigger(TriggerKind.FRAME, Ev.of(Null), handler(Handler(d.kind, d.stmts, d.pos), root, listOf("dt")), d.pos)
         }
+        if (d.kind == "on" && d.each && (d.expr as? Expr.Name)?.name == "notify") {
+            since("on notify each", d.pos)
+            val bodyAction = handler(Handler(d.kind, d.stmts, d.pos), root, TRIGGER_PARAMS[d.kind].orEmpty())
+            return Trigger(TriggerKind.ON, Ev.of(Null), bodyAction, d.pos, d.first, each = -1, key = "notify", notify = true)
+        }
         val expr =
             if (d.kind == "every") {
                 val seconds = constant(d.expr, "every").num() ?: fail("every takes an interval, like every 10s { ... }, or frame: every frame { ... }", d.expr.pos)
@@ -2260,6 +2265,11 @@ class Compiler private constructor(
                     val args = notificationArgs(call, scope)
                     val run: (Env) -> Unit = { env -> env.host.notificationInto(args.map { it(env) }, slot) }
                     run
+                } else if (call?.name == "notify") {
+                    since("notify(object)", call.pos)
+                    compileNotify(call, scope, slot)
+                } else if (call?.name == "notifyCancel") {
+                    compileNotifyCancel(call, scope, slot)
                 } else if (call?.name == "storage") {
                     val args = storageArgs(call, scope)
                     val run: (Env) -> Unit = { env -> env.host.storageInto(args.map { it(env) }, slot) }
@@ -2303,6 +2313,8 @@ class Compiler private constructor(
                     val run: (Env) -> Unit = { env -> env.host.act(call.name, args.map { it(env) }) }
                     return run
                 }
+                if (call.name == "notify") return compileNotify(call, scope, null)
+                if (call.name == "notifyCancel") return compileNotifyCancel(call, scope, null)
                 if (call.name == "storage") {
                     val args = storageArgs(call, scope)
                     val run: (Env) -> Unit = { env -> env.host.storageInto(args.map { it(env) }, null) }
@@ -2550,6 +2562,34 @@ class Compiler private constructor(
         val name = (e as? Expr.Name)?.name ?: return null
         val ref = lookup(name, scope) as? Ref.Slot ?: return null
         return ref.index.takeIf { (globals[it] as? Global.Source)?.kind == "ws" }
+    }
+
+    private fun compileNotify(
+        call: Expr.Call,
+        scope: Scope,
+        slot: Int?,
+    ): (Env) -> Unit {
+        if (call.named.isNotEmpty()) fail("notify takes 1-2 values or an object: notify({title: ...})", call.named[0].second.pos)
+        val arity = Builtins.actions.getValue("notify")
+        if (call.args.size !in arity) fail("notify takes ${arity.first}-${arity.last} values", call.pos)
+        val args = call.args.map { ex(it, scope) }
+        if (call.args.size == 1 && (call.args[0] is Expr.MapLit || args[0].const is Obj)) {
+            since("notify(object)", call.pos)
+        }
+        since("notify", call.pos)
+        return { env -> env.host.notifyInto(args.map { it(env) }, slot) }
+    }
+
+    private fun compileNotifyCancel(
+        call: Expr.Call,
+        scope: Scope,
+        slot: Int?,
+    ): (Env) -> Unit {
+        if (call.named.isNotEmpty()) fail("notifyCancel takes one notification id", call.named[0].second.pos)
+        if (call.args.size != 1) fail("notifyCancel takes one notification id", call.pos)
+        since("notifyCancel", call.pos)
+        val idEv = ex(call.args[0], scope)
+        return { env -> env.host.notifyCancelInto(idEv(env).toString(), slot) }
     }
 
     private fun notificationArgs(

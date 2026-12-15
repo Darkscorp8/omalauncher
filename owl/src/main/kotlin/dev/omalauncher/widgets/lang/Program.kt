@@ -46,6 +46,20 @@ interface Host {
         act("notification", args)
     }
 
+    fun notifyInto(
+        args: List<Value>,
+        slot: Int?,
+    ) {
+        act("notify", args)
+    }
+
+    fun notifyCancelInto(
+        id: String,
+        slot: Int?,
+    ) {
+        act("notifyCancel", listOf(Str(id)))
+    }
+
     fun pasteInto(slot: Int) {}
 
     fun post(
@@ -477,6 +491,7 @@ class Trigger(
     val dictation: Boolean = false,
     val each: Int? = null,
     val key: String = "",
+    val notify: Boolean = false,
 )
 
 class Program(

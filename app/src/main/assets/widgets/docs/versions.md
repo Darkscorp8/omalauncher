@@ -60,4 +60,5 @@ higher than the file needs only shuts out older launchers: a store widget at the
   private per-widget storage and quotas: `storage(...)`, `storageList(...)`, `storageQuota()` sources and `storage(...)` actions (`put`, `putCache`, `get`, `getCache`, `delete`, `deleteCache`, `list`, `listCache`, `clear`, `clearCache`, `quota`) (see docs/declarations.md and docs/handlers.md);
   `calc(text)` for arithmetic and unit conversion (see docs/expressions.md);
   `android.search` source and `webSearch(query[, package])` action (see docs/android.md and docs/handlers.md);
-  `appShortcut(ref)` action to launch an owner-bound app shortcut by opaque reference in a user gesture handler (see docs/handlers.md)
+  `appShortcut(ref)` action to launch an owner-bound app shortcut by opaque reference in a user gesture handler (see docs/handlers.md);
+  `notify({ ... })` object form, `notifyCancel(id)`, `on notify each` callback trigger, and `origin`/`logicalId`/`revision`/`destination`/scoped `data` on `android.notifications(all: true)` (see docs/handlers.md and docs/android.md)

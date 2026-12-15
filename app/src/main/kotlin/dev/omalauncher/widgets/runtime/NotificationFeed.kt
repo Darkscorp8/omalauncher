@@ -153,6 +153,11 @@ internal data class NotificationRecord(
     val progress: NotificationProgressRecord?,
     val actions: List<NotificationActionRecord>,
     val imageLoader: (() -> Bitmap?)? = null,
+    val origin: String? = null,
+    val logicalId: String? = null,
+    val revision: Long? = null,
+    val destination: Value? = null,
+    val privateData: Value? = null,
 ) {
     fun iconSrc(): String = "app:$packageName" + (profile?.let { "@$it" } ?: "")
 
@@ -187,6 +192,11 @@ internal data class NotificationRecord(
                 "badge" to bool(badge),
                 "progress" to (progress?.toValue() ?: Null),
                 "actions" to Lst(actions.map { it.toValue() }),
+                "origin" to (origin?.let(::Str) ?: Null),
+                "logicalId" to (logicalId?.let(::Str) ?: Null),
+                "revision" to (revision?.let { Num(it.toDouble()) } ?: Null),
+                "destination" to (destination ?: Null),
+                "data" to (privateData ?: Null),
             ),
         )
 
@@ -238,8 +248,8 @@ internal class NotificationSnapshotStore {
 
     fun feed(options: NotificationFeedOptions): Value =
         synchronized(lock) {
-            if (!granted) return@synchronized emptyResponse("denied", available = false)
-            if (!connected) return@synchronized emptyResponse("disconnected", available = false)
+            if (!granted && latest.isEmpty()) return@synchronized emptyResponse("denied", available = false)
+            if (!connected && latest.isEmpty()) return@synchronized emptyResponse("disconnected", available = false)
             val filtered = latest.filter { options.matches(it) }
             if (filtered.isEmpty()) return@synchronized emptyResponse("empty", available = true)
             sliceResponse(revision, filtered, offset = 0, limit = options.limit)
@@ -251,8 +261,8 @@ internal class NotificationSnapshotStore {
         options: NotificationFeedOptions = NotificationFeedOptions(),
     ): Value =
         synchronized(lock) {
-            if (!granted) return@synchronized emptyResponse("denied", available = false)
-            if (!connected) return@synchronized emptyResponse("disconnected", available = false)
+            if (!granted && latest.isEmpty()) return@synchronized emptyResponse("denied", available = false)
+            if (!connected && latest.isEmpty()) return@synchronized emptyResponse("disconnected", available = false)
             val parts = cursor.split(':')
             val rev = parts.getOrNull(0)?.toLongOrNull()
             val offset = parts.getOrNull(1)?.toIntOrNull()
@@ -273,9 +283,11 @@ internal class NotificationSnapshotStore {
             synchronized(lock) {
                 Triple(granted, connected, latest.firstOrNull { it.key == key })
             }
-        if (!isGranted) return Obj(mapOf("available" to FALSE, "status" to Str("denied")))
-        if (!isConnected) return Obj(mapOf("available" to FALSE, "status" to Str("disconnected")))
-        if (record == null) return Obj(mapOf("available" to FALSE, "status" to Str("missing")))
+        if (record == null) {
+            if (!isGranted) return Obj(mapOf("available" to FALSE, "status" to Str("denied")))
+            if (!isConnected) return Obj(mapOf("available" to FALSE, "status" to Str("disconnected")))
+            return Obj(mapOf("available" to FALSE, "status" to Str("missing")))
+        }
         val handle = registerImage(record)
         return record.toDetailValue(handle)
     }

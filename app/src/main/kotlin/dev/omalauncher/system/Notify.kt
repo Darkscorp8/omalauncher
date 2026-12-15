@@ -4,11 +4,14 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Person
+import android.app.RemoteInput
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
+import android.os.Build
 import dev.omalauncher.MainActivity
 import dev.omalauncher.ProcessTextActivity
 import dev.omalauncher.R
@@ -21,10 +24,131 @@ enum class NotifyUrgency(
     HIGH(NotificationManager.IMPORTANCE_HIGH),
 }
 
+enum class NotifyProducerKind(
+    val wire: String,
+) {
+    WIDGET("widget"),
+    LINUX("linux"),
+    TASK("task"),
+    SERVICE("service"),
+}
+
+data class NotifyProducer(
+    val kind: NotifyProducerKind,
+    val id: String,
+    val installationId: String = "default",
+    val profile: String = "personal",
+) {
+    fun scopePrefix(): String = "${kind.wire}:$installationId:$profile:$id"
+
+    fun scopedKey(logicalId: String): String = "${scopePrefix()}:$logicalId"
+
+    fun scopedGroup(group: String): String = "${scopePrefix()}:$group"
+}
+
+enum class NotifyMode(
+    val wire: String,
+) {
+    ANDROID("android"),
+    INTERNAL("internal"),
+    BOTH("both"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): NotifyMode? =
+            when (raw?.lowercase()) {
+                null, "android" -> ANDROID
+                "internal" -> INTERNAL
+                "both" -> BOTH
+                else -> null
+            }
+    }
+}
+
+sealed interface NotifyStyle {
+    val wire: String
+
+    data object Standard : NotifyStyle {
+        override val wire: String = "standard"
+    }
+
+    data class BigText(
+        val bigText: String,
+    ) : NotifyStyle {
+        override val wire: String = "text"
+    }
+
+    data class Inbox(
+        val lines: List<String>,
+        val summaryText: String? = null,
+    ) : NotifyStyle {
+        override val wire: String = "list"
+    }
+
+    data class Picture(
+        val bitmap: Bitmap?,
+        val summaryText: String? = null,
+    ) : NotifyStyle {
+        override val wire: String = "picture"
+    }
+
+    data class ConversationMessage(
+        val sender: String,
+        val text: String,
+        val timeMs: Long,
+        val isSelf: Boolean = false,
+    )
+
+    data class Conversation(
+        val messages: List<ConversationMessage>,
+        val title: String? = null,
+        val selfName: String = "You",
+    ) : NotifyStyle {
+        override val wire: String = "conversation"
+    }
+
+    data class Progress(
+        val value: Int,
+        val max: Int,
+        val indeterminate: Boolean = false,
+    ) : NotifyStyle {
+        override val wire: String = "progress"
+    }
+
+    data class LiveUpdate(
+        val value: Int,
+        val max: Int,
+        val indeterminate: Boolean = false,
+    ) : NotifyStyle {
+        override val wire: String = "liveUpdate"
+    }
+
+    data object Media : NotifyStyle {
+        override val wire: String = "media"
+    }
+
+    data object Call : NotifyStyle {
+        override val wire: String = "call"
+    }
+}
+
+data class NotifyDestinationResult(
+    val ok: Boolean,
+    val status: String,
+    val reason: String? = null,
+    val androidId: Int? = null,
+    val fallback: String? = null,
+)
+
 data class NotifyAction(
     val id: String,
     val label: String,
     val launcherWord: String? = null,
+    val reply: Boolean = false,
+    val replyLabel: String? = null,
+    val choices: List<String> = emptyList(),
+    val inputKey: String? = null,
+    val semantic: String? = null,
 )
 
 data class NotifyRequest(
@@ -46,7 +170,22 @@ data class NotifyRequest(
     val onTap: (() -> Unit)? = null,
     val onAction: ((String) -> Unit)? = null,
     val onDismiss: (() -> Unit)? = null,
+    val producer: NotifyProducer? = null,
+    val logicalId: String? = null,
+    val revision: Long = 0L,
+    val style: NotifyStyle = NotifyStyle.Standard,
+    val ongoing: Boolean = false,
+    val silent: Boolean = false,
+    val subText: String? = null,
+    val summaryText: String? = null,
+    val category: String? = null,
+    val onReply: ((actionId: String, text: String, inputKey: String?) -> Unit)? = null,
 )
+
+enum class ChannelState {
+    OK,
+    BLOCKED,
+}
 
 interface NotifyBackend {
     fun areNotificationsEnabled(): Boolean
@@ -56,6 +195,12 @@ interface NotifyBackend {
         name: String,
         importance: Int,
     ): Boolean
+
+    fun checkChannel(
+        id: String,
+        name: String,
+        importance: Int,
+    ): ChannelState = if (ensureChannel(id, name, importance)) ChannelState.OK else ChannelState.BLOCKED
 
     fun post(
         id: Int,
@@ -71,6 +216,7 @@ class NotifyHub {
         val onTap: (() -> Unit)?,
         val onAction: ((String) -> Unit)?,
         val onDismiss: (() -> Unit)?,
+        val onReply: ((String, String, String?) -> Unit)?,
     )
 
     private val lock = Any()
@@ -81,31 +227,70 @@ class NotifyHub {
     fun post(
         backend: NotifyBackend,
         request: NotifyRequest,
-    ): Int? {
-        if (!backend.areNotificationsEnabled()) return null
-        if (!backend.ensureChannel(request.channel, request.channelName, request.importance)) return null
-        val id =
+    ): Int? = postWithResult(backend, request).androidId
+
+    fun postWithResult(
+        backend: NotifyBackend,
+        request: NotifyRequest,
+    ): NotifyDestinationResult {
+        val invalidReason = validateRequest(request)
+        if (invalidReason != null) {
+            return NotifyDestinationResult(ok = false, status = "failed", reason = invalidReason)
+        }
+        if (!backend.areNotificationsEnabled()) {
+            return NotifyDestinationResult(ok = false, status = "denied", reason = "notificationsDisabled")
+        }
+        if (backend.checkChannel(request.channel, request.channelName, request.importance) != ChannelState.OK) {
+            return NotifyDestinationResult(ok = false, status = "blocked", reason = "channelDisabled")
+        }
+        val effectiveKey = request.key ?: request.producer?.let { p -> request.logicalId?.let { p.scopedKey(it) } }
+        val effectiveGroup = request.group?.let { g -> request.producer?.scopedGroup(g) ?: g }
+        val scopedRequest =
+            if (effectiveKey == request.key && effectiveGroup == request.group) {
+                request
+            } else {
+                request.copy(key = effectiveKey, group = effectiveGroup)
+            }
+        val (id, isUpdate) =
             synchronized(lock) {
-                val chosen =
-                    request.replaceId
-                        ?: request.key?.let { keyToId[it] }
-                        ?: NotificationIds.next()
-                if (request.key != null) {
+                val existingId = request.replaceId ?: effectiveKey?.let { keyToId[it] }
+                val chosen = existingId ?: NotificationIds.next()
+                if (effectiveKey != null) {
                     idToKey[chosen]?.let { oldKey ->
-                        if (oldKey != request.key) keyToId.remove(oldKey)
+                        if (oldKey != effectiveKey) keyToId.remove(oldKey)
                     }
-                    keyToId[request.key] = chosen
-                    idToKey[chosen] = request.key
+                    keyToId[effectiveKey] = chosen
+                    idToKey[chosen] = effectiveKey
                 }
-                if (request.onTap != null || request.onAction != null || request.onDismiss != null) {
-                    callbacks[chosen] = Callbacks(request.autoCancel, request.onTap, request.onAction, request.onDismiss)
+                if (scopedRequest.onTap != null || scopedRequest.onAction != null || scopedRequest.onDismiss != null || scopedRequest.onReply != null) {
+                    callbacks[chosen] = Callbacks(scopedRequest.autoCancel, scopedRequest.onTap, scopedRequest.onAction, scopedRequest.onDismiss, scopedRequest.onReply)
                 } else {
                     callbacks.remove(chosen)
                 }
-                chosen
+                chosen to (existingId != null)
             }
-        backend.post(id, request)
-        return id
+        backend.post(id, scopedRequest)
+        return NotifyDestinationResult(
+            ok = true,
+            status = if (isUpdate) "updated" else "sent",
+            androidId = id,
+        )
+    }
+
+    private fun validateRequest(request: NotifyRequest): String? {
+        if (request.title.isBlank()) return "invalidTitle"
+        if (request.timeoutMs != null && request.timeoutMs < 0L) return "invalidTimeout"
+        when (val s = request.style) {
+            is NotifyStyle.Progress -> {
+                if (s.max < 0 || (!s.indeterminate && (s.value < 0 || (s.max > 0 && s.value > s.max)))) return "invalidProgress"
+            }
+            is NotifyStyle.LiveUpdate -> {
+                if (s.max < 0 || (!s.indeterminate && (s.value < 0 || (s.max > 0 && s.value > s.max)))) return "invalidProgress"
+            }
+            else -> Unit
+        }
+        if (request.actions.any { it.id.isBlank() || it.label.isBlank() }) return "invalidAction"
+        return null
     }
 
     fun cancel(
@@ -119,10 +304,17 @@ class NotifyHub {
     fun cancelByKey(
         backend: NotifyBackend,
         key: String,
-    ) {
-        val id = synchronized(lock) { keyToId[key] } ?: return
+    ): Boolean {
+        val id = synchronized(lock) { keyToId[key] } ?: return false
         cancel(backend, id)
+        return true
     }
+
+    fun cancelByScope(
+        backend: NotifyBackend,
+        producer: NotifyProducer,
+        logicalId: String,
+    ): Boolean = cancelByKey(backend, producer.scopedKey(logicalId))
 
     fun idForKey(key: String): Int? = synchronized(lock) { keyToId[key] }
 
@@ -140,6 +332,24 @@ class NotifyHub {
             }
         if (autoCancel) backend.cancel(id)
         cb?.invoke(actionId)
+    }
+
+    fun dispatchReply(
+        backend: NotifyBackend,
+        id: Int,
+        actionId: String,
+        replyText: String,
+        inputKey: String?,
+        autoCancel: Boolean,
+    ) {
+        val cb =
+            synchronized(lock) {
+                val entry = callbacks[id]
+                if (autoCancel) removeLocked(id)
+                entry?.onReply
+            }
+        if (autoCancel) backend.cancel(id)
+        cb?.invoke(actionId, replyText, inputKey)
     }
 
     fun dispatchTap(id: Int) {
@@ -238,10 +448,14 @@ internal class AndroidNotifyBackend(
                 .setSmallIcon(request.smallIconRes)
                 .setContentTitle(request.title)
                 .setContentText(request.text)
-                .setStyle(request.text?.let { Notification.BigTextStyle().bigText(it) })
                 .setContentIntent(tapIntent)
                 .setAutoCancel(request.autoCancel)
                 .setOnlyAlertOnce(request.onlyAlertOnce)
+                .setOngoing(request.ongoing)
+        if (request.silent) builder.setOnlyAlertOnce(true)
+        if (request.subText != null) builder.setSubText(request.subText)
+        if (request.category != null) builder.setCategory(request.category)
+        applyStyle(builder, request)
         if (request.largeIcon != null) builder.setLargeIcon(request.largeIcon)
         if (request.group != null) builder.setGroup(request.group)
         if (request.timeoutMs != null && request.timeoutMs > 0L) builder.setTimeoutAfter(request.timeoutMs)
@@ -258,38 +472,127 @@ internal class AndroidNotifyBackend(
                 )
             builder.setDeleteIntent(dismissIntent)
         }
-        request.actions.forEach { act ->
+        request.actions.take(MAX_ANDROID_ACTIONS).forEach { act ->
+            val hasInput = act.reply || act.choices.isNotEmpty()
             val pi =
-                if (act.launcherWord != null) {
-                    PendingIntent.getActivity(
-                        context,
-                        NotificationIds.nextRequestCode(),
-                        Intent(context, MainActivity::class.java).apply {
-                            putExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD, act.launcherWord)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        },
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                    )
-                } else {
-                    PendingIntent.getBroadcast(
-                        context,
-                        NotificationIds.nextRequestCode(),
-                        Intent(context, NotificationActionReceiver::class.java).apply {
-                            action = NotificationActionReceiver.ACTION_INVOKE
-                            putExtra(NotificationActionReceiver.EXTRA_NOTIFY_ID, id)
-                            putExtra(NotificationActionReceiver.EXTRA_ACTION_ID, act.id)
-                            putExtra(NotificationActionReceiver.EXTRA_AUTO_CANCEL, request.autoCancel)
-                        },
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                    )
+                when {
+                    act.launcherWord != null ->
+                        PendingIntent.getActivity(
+                            context,
+                            NotificationIds.nextRequestCode(),
+                            Intent(context, MainActivity::class.java).apply {
+                                putExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD, act.launcherWord)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            },
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
+                    hasInput -> {
+                        val mutability = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                        PendingIntent.getBroadcast(
+                            context,
+                            NotificationIds.nextRequestCode(),
+                            Intent(context, NotificationActionReceiver::class.java).apply {
+                                action = NotificationActionReceiver.ACTION_REPLY
+                                putExtra(NotificationActionReceiver.EXTRA_NOTIFY_ID, id)
+                                putExtra(NotificationActionReceiver.EXTRA_ACTION_ID, act.id)
+                                putExtra(NotificationActionReceiver.EXTRA_INPUT_KEY, act.inputKey ?: NotificationActionReceiver.DEFAULT_INPUT_KEY)
+                                putExtra(NotificationActionReceiver.EXTRA_AUTO_CANCEL, request.autoCancel)
+                            },
+                            mutability or PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
+                    }
+                    else ->
+                        PendingIntent.getBroadcast(
+                            context,
+                            NotificationIds.nextRequestCode(),
+                            Intent(context, NotificationActionReceiver::class.java).apply {
+                                action = NotificationActionReceiver.ACTION_INVOKE
+                                putExtra(NotificationActionReceiver.EXTRA_NOTIFY_ID, id)
+                                putExtra(NotificationActionReceiver.EXTRA_ACTION_ID, act.id)
+                                putExtra(NotificationActionReceiver.EXTRA_AUTO_CANCEL, request.autoCancel)
+                            },
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
                 }
-            builder.addAction(Notification.Action.Builder(null as Icon?, act.label, pi).build())
+            val actionBuilder = Notification.Action.Builder(null as Icon?, act.label, pi)
+            if (hasInput) {
+                val inputKey = act.inputKey ?: NotificationActionReceiver.DEFAULT_INPUT_KEY
+                val riBuilder =
+                    RemoteInput
+                        .Builder(inputKey)
+                        .setLabel(act.replyLabel ?: act.label)
+                        .setAllowFreeFormInput(act.reply)
+                if (act.choices.isNotEmpty()) {
+                    riBuilder.setChoices(act.choices.toTypedArray())
+                }
+                actionBuilder.addRemoteInput(riBuilder.build())
+            }
+            builder.addAction(actionBuilder.build())
         }
         nm.notify(id, builder.build())
     }
 
+    private fun applyStyle(
+        builder: Notification.Builder,
+        request: NotifyRequest,
+    ) {
+        when (val s = request.style) {
+            NotifyStyle.Standard -> {
+                if (request.text != null) builder.setStyle(Notification.BigTextStyle().bigText(request.text))
+            }
+            is NotifyStyle.BigText -> {
+                builder.setStyle(
+                    Notification
+                        .BigTextStyle()
+                        .bigText(s.bigText)
+                        .apply { if (request.summaryText != null) setSummaryText(request.summaryText) },
+                )
+            }
+            is NotifyStyle.Inbox -> {
+                val inbox = Notification.InboxStyle()
+                s.lines.take(7).forEach { inbox.addLine(it) }
+                (s.summaryText ?: request.summaryText)?.let { inbox.setSummaryText(it) }
+                builder.setStyle(inbox)
+            }
+            is NotifyStyle.Picture -> {
+                if (s.bitmap != null && !s.bitmap.isRecycled) {
+                    val pic = Notification.BigPictureStyle().bigPicture(s.bitmap)
+                    (s.summaryText ?: request.summaryText)?.let { pic.setSummaryText(it) }
+                    builder.setStyle(pic)
+                } else if (request.text != null) {
+                    builder.setStyle(Notification.BigTextStyle().bigText(request.text))
+                }
+            }
+            is NotifyStyle.Conversation -> {
+                val self = Person.Builder().setName(s.selfName).build()
+                val msgStyle = Notification.MessagingStyle(self)
+                s.title?.let { msgStyle.conversationTitle = it }
+                s.messages.takeLast(20).forEach { m ->
+                    val person = if (m.isSelf) self else Person.Builder().setName(m.sender).build()
+                    msgStyle.addMessage(m.text, m.timeMs, person)
+                }
+                builder.setStyle(msgStyle)
+            }
+            is NotifyStyle.Progress -> {
+                builder.setProgress(s.max, s.value, s.indeterminate)
+                if (request.text != null) builder.setStyle(Notification.BigTextStyle().bigText(request.text))
+            }
+            is NotifyStyle.LiveUpdate -> {
+                builder.setProgress(s.max, s.value, s.indeterminate)
+                if (request.text != null) builder.setStyle(Notification.BigTextStyle().bigText(request.text))
+            }
+            NotifyStyle.Media, NotifyStyle.Call -> {
+                if (request.text != null) builder.setStyle(Notification.BigTextStyle().bigText(request.text))
+            }
+        }
+    }
+
     override fun cancel(id: Int) {
         nm.cancel(id)
+    }
+
+    companion object {
+        private const val MAX_ANDROID_ACTIONS = 3
     }
 }
 
@@ -308,6 +611,14 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 val autoCancel = intent.getBooleanExtra(EXTRA_AUTO_CANCEL, true)
                 Notify.hub.dispatchAction(backend, id, actionId, autoCancel)
             }
+            ACTION_REPLY -> {
+                val actionId = intent.getStringExtra(EXTRA_ACTION_ID) ?: return
+                val inputKey = intent.getStringExtra(EXTRA_INPUT_KEY) ?: DEFAULT_INPUT_KEY
+                val autoCancel = intent.getBooleanExtra(EXTRA_AUTO_CANCEL, true)
+                val results = RemoteInput.getResultsFromIntent(intent)
+                val replyText = results?.getCharSequence(inputKey)?.toString() ?: return
+                Notify.hub.dispatchReply(backend, id, actionId, replyText, inputKey, autoCancel)
+            }
             ACTION_TAP -> Notify.hub.dispatchTap(id)
             ACTION_DISMISS -> Notify.hub.dispatchDismiss(id)
         }
@@ -315,11 +626,14 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_INVOKE = "dev.omalauncher.NOTIFY_ACTION"
+        const val ACTION_REPLY = "dev.omalauncher.NOTIFY_REPLY"
         const val ACTION_TAP = "dev.omalauncher.NOTIFY_TAP"
         const val ACTION_DISMISS = "dev.omalauncher.NOTIFY_DISMISS"
         const val EXTRA_NOTIFY_ID = "notify_id"
         const val EXTRA_ACTION_ID = "action_id"
+        const val EXTRA_INPUT_KEY = "input_key"
         const val EXTRA_AUTO_CANCEL = "auto_cancel"
+        const val DEFAULT_INPUT_KEY = "reply"
     }
 }
 

@@ -79,6 +79,8 @@ import dev.omalauncher.net.pin
 import dev.omalauncher.search.SearchScope
 import dev.omalauncher.search.SearchSnapshot
 import dev.omalauncher.search.SearchUrls
+import dev.omalauncher.system.NotifyProducer
+import dev.omalauncher.system.NotifyProducerKind
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.lang.Builtins
@@ -336,9 +338,47 @@ class WidgetServices(
 
     override fun androidImage(src: String) = if (src.startsWith("notif:")) notifications.image(src) else media.art(src)
 
+    internal fun attachPublishedNotifications(
+        published: dev.omalauncher.widgets.runtime.PublishedNotificationStore,
+        connections: WidgetConnections,
+    ) {
+        notifications.published = published
+        notifications.connections = connections
+    }
+
     override fun notificationsRead(args: List<Value>): Value = notifications.read(args)
 
+    override fun notificationsReadFor(
+        widgetId: String?,
+        args: List<Value>,
+    ): Value = notifications.read(args, readerWidgetId = widgetId, canReadNotifications = true)
+
+    override fun notificationsUpdatesFor(
+        widgetId: String?,
+        arg: Value?,
+    ): Flow<Value>? =
+        notifications.updates(arg, readerWidgetId = widgetId).shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1)
+
     override fun notificationControl(args: List<Value>): Value = notifications.controlWithOutcome(args)
+
+    override fun notifyPublish(
+        widgetId: String,
+        args: List<Value>,
+    ): Value =
+        notifications.published?.publish(
+            NotifyProducer(NotifyProducerKind.WIDGET, widgetId),
+            args,
+            imageLoader = { src -> androidImage(src) },
+        ) ?: Null
+
+    override fun notifyCancel(
+        widgetId: String,
+        logicalId: String,
+    ): Value =
+        notifications.published?.cancel(
+            NotifyProducer(NotifyProducerKind.WIDGET, widgetId),
+            logicalId,
+        ) ?: Null
 
     override fun speechUpdates(owner: Any) = runtime.dictation.updates(owner)
 

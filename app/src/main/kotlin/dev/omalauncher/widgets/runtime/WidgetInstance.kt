@@ -185,7 +185,27 @@ interface Services {
 
     fun notificationsRead(args: List<Value>): Value = Null
 
+    fun notificationsReadFor(
+        widgetId: String?,
+        args: List<Value>,
+    ): Value = notificationsRead(args)
+
+    fun notificationsUpdatesFor(
+        widgetId: String?,
+        arg: Value?,
+    ): Flow<Value>? = androidUpdates("notifications", arg)
+
     fun notificationControl(args: List<Value>): Value = Null
+
+    fun notifyPublish(
+        widgetId: String,
+        args: List<Value>,
+    ): Value = Null
+
+    fun notifyCancel(
+        widgetId: String,
+        logicalId: String,
+    ): Value = Null
 
     fun speechUpdates(owner: Any): Flow<Value>? = null
 
@@ -580,6 +600,18 @@ class WidgetInstance internal constructor(
         return true
     }
 
+    fun deliverNotifyEvent(event: Value): Boolean {
+        if (stopped || frozen) return false
+        var delivered = false
+        for ((i, t) in program.triggers.withIndex()) {
+            if (t.notify) {
+                fire(i, t, listOf(event))
+                delivered = true
+            }
+        }
+        return delivered
+    }
+
     override fun atomic(statements: () -> Unit) {
         atomicDepth++
         val snapshot = Snapshot.takeMutableSnapshot()
@@ -736,6 +768,22 @@ class WidgetInstance internal constructor(
     ) {
         val result = services.notificationControl(args)
         if (result != Null) write(slot, result)
+    }
+
+    override fun notifyInto(
+        args: List<Value>,
+        slot: Int?,
+    ) {
+        val result = services.notifyPublish(owner.id, args)
+        if (slot != null && result != Null) write(slot, result)
+    }
+
+    override fun notifyCancelInto(
+        id: String,
+        slot: Int?,
+    ) {
+        val result = services.notifyCancel(owner.id, id)
+        if (slot != null && result != Null) write(slot, result)
     }
 
     override fun pasteInto(slot: Int) {

@@ -22,8 +22,12 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import dev.omalauncher.system.AndroidNotifyBackend
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.Notify
+import dev.omalauncher.system.NotifyProducerKind
 import dev.omalauncher.system.WorkPriority
+import dev.omalauncher.widgets.runtime.PublishedNotificationStore
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
@@ -203,6 +207,17 @@ class WidgetEngine(
             connections,
             dev.omalauncher.widgets.runtime.PermissionChecker { id, req -> req.all { permissions.allows(id, it) } },
         )
+
+    internal val publishedNotifications =
+        PublishedNotificationStore(
+            Notify.hub,
+            AndroidNotifyBackend(context.applicationContext),
+            context.getString(dev.omalauncher.R.string.widgets_notify_channel),
+        ) { producer, event ->
+            if (producer.kind == NotifyProducerKind.WIDGET) {
+                instances.values.firstOrNull { it.owner.id == producer.id }?.deliverNotifyEvent(event)
+            }
+        }
 
     var launcherAction by services::launcherAction
 
@@ -958,6 +973,7 @@ class WidgetEngine(
         permissions.remove(spec.id)
         storage.removeNamespace(spec.id)
         connections.forgetWidget(spec.id)
+        publishedNotifications.forgetProducer(NotifyProducerKind.WIDGET, spec.id)
         identity.remove(spec.id)
     }
 
@@ -988,7 +1004,10 @@ class WidgetEngine(
         listing: Set<String>,
     ) {
         val stores: List<FileKeyed> = listOf(layout, shortcuts, power, temporary, recovery.startup) + markets
-        outcome.orphaned.forEach { connections.forgetWidget(it.id) }
+        outcome.orphaned.forEach {
+            connections.forgetWidget(it.id)
+            publishedNotifications.forgetProducer(NotifyProducerKind.WIDGET, it.id)
+        }
         identity.applyOutcome(outcome, stores, ::forgetFile)
         if (listing.isNotEmpty()) {
             power.retain(listing)
@@ -1301,6 +1320,7 @@ class WidgetEngine(
                 snapshotFlow { runtime.style.style[Style.LANDSCAPE_COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.LANDSCAPE).values.toList(), Screen.LANDSCAPE) }
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
+            services.attachPublishedNotifications(publishedNotifications, connections)
             launch {
                 connections.changes.collect { eventBroker.onConnectionsChanged() }
             }
@@ -2171,6 +2191,7 @@ class WidgetEngine(
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;
             ${HomeStore.ERRORS} next to it says what was left out and why. docs/home.md in the widgets folder explains it.
             Widgets that build notification panels can use `android.notifications(all: true)` with `notifications("page", ...)` / `notifications("detail", ...)` and scoped `notification(...)` actions (see docs/android.md and docs/handlers.md).
+            Widgets can also publish, update and cancel their own Android/internal notifications via `notify({ id, title, mode, style, progress, actions, data })`, `notifyCancel(id)` and `on notify each` (private `data` stays in launcher memory and reaches other panels only through an explicit widget connection on `notifications`/`notificationData`).
 
             An app's icon is the user's to change (Settings > Style > Icons), and the files behind it are not yours to edit.
             To propose one, make a new folder in ~/${IconProposals.GUEST_DIR}, named with letters, digits, - and _, holding a

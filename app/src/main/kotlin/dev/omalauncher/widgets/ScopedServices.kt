@@ -196,7 +196,13 @@ class ScopedServices(
             if (!allowed) {
                 flowOf(deniedAndroidValue(name, arg))
             } else {
-                delegate.androidUpdates(name, arg)?.map { v ->
+                val flow =
+                    if (name == "notifications" && arg != null) {
+                        delegate.notificationsUpdatesFor(widgetId, arg)
+                    } else {
+                        delegate.androidUpdates(name, arg)
+                    }
+                flow?.map { v ->
                     if (permissions.allows(widgetId, perm)) v else deniedAndroidValue(name, arg)
                 } ?: emptyFlow()
             }
@@ -205,7 +211,7 @@ class ScopedServices(
 
     override fun notificationsRead(args: List<Value>): Value =
         if (permissions.allows(widgetId, WidgetPermission.NOTIFICATIONS)) {
-            delegate.notificationsRead(args)
+            delegate.notificationsReadFor(widgetId, args)
         } else {
             Obj(
                 mapOf(
@@ -227,6 +233,16 @@ class ScopedServices(
         } else {
             Obj(mapOf("ok" to FALSE, "status" to Str("unavailable"), "reason" to Str("denied")))
         }
+
+    override fun notifyPublish(
+        widgetId: String,
+        args: List<Value>,
+    ): Value = delegate.notifyPublish(this.widgetId, args)
+
+    override fun notifyCancel(
+        widgetId: String,
+        logicalId: String,
+    ): Value = delegate.notifyCancel(this.widgetId, logicalId)
 
     override fun speechUpdates(owner: Any): Flow<Value>? =
         permissions.observe(widgetId, WidgetPermission.SPEECH).flatMapLatest { allowed ->

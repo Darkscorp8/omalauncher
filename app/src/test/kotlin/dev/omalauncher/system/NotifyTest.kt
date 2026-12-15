@@ -121,4 +121,49 @@ class NotifyTest {
         assertEquals(listOf("action:allow", "dismiss2"), events)
         assertNull(hub.idForKey("dbus:9"))
     }
+
+    @Test
+    fun scopedProducersSeparateIdsAndInvalidReplacementKeepsPrevious() {
+        val hub = NotifyHub()
+        val backend = FakeBackend()
+        val widgetProducer = NotifyProducer(NotifyProducerKind.WIDGET, "w1")
+        val taskProducer = NotifyProducer(NotifyProducerKind.TASK, "w1")
+
+        val wRes = hub.postWithResult(backend, NotifyRequest("widgets", "Widgets", "Widget", producer = widgetProducer, logicalId = "same"))
+        val tRes = hub.postWithResult(backend, NotifyRequest("tasks", "Tasks", "Task", producer = taskProducer, logicalId = "same"))
+        assertTrue(wRes.ok)
+        assertTrue(tRes.ok)
+        assertNotEquals(wRes.androidId, tRes.androidId)
+
+        val badUpdate = hub.postWithResult(backend, NotifyRequest("widgets", "Widgets", "   ", producer = widgetProducer, logicalId = "same"))
+        assertEquals(false, badUpdate.ok)
+        assertEquals("invalidTitle", badUpdate.reason)
+        assertEquals("Widget", backend.posted[wRes.androidId]?.title)
+
+        assertTrue(hub.cancelByScope(backend, widgetProducer, "same"))
+        assertNull(backend.posted[wRes.androidId])
+        assertNotNull(backend.posted[tRes.androidId])
+    }
+
+    @Test
+    fun replyCallbackRoutesTextAndConsumesOnAutoCancel() {
+        val hub = NotifyHub()
+        val backend = FakeBackend()
+        var got: Triple<String, String, String?>? = null
+        val res =
+            hub.postWithResult(
+                backend,
+                NotifyRequest(
+                    channel = "widgets",
+                    channelName = "Widgets",
+                    title = "Chat",
+                    actions = listOf(NotifyAction("reply", "Reply", reply = true, inputKey = "msg")),
+                    onReply = { actionId, text, inputKey -> got = Triple(actionId, text, inputKey) },
+                ),
+            )
+        assertTrue(res.ok)
+        hub.dispatchReply(backend, res.androidId!!, "reply", "On my way", "msg", autoCancel = true)
+        assertEquals(Triple("reply", "On my way", "msg"), got)
+        assertNull(backend.posted[res.androidId])
+    }
 }
