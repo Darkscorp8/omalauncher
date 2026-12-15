@@ -296,4 +296,11 @@
     <string name="linux_reset_associations">restablecer aplicaciones recordadas</string>
     <string name="linux_shortcuts_title">accesos directos de aplicaciones</string>
     <string name="linux_shortcuts_hint">fija hasta %1$d aplicaciones de Linux en los accesos directos de Omalauncher</string>
+    <string name="linux_guest_priority_title">priorizar ventanas interactivas</string>
+    <string name="linux_guest_priority_adaptive">adaptativo: limita trabajos en segundo plano y baja la prioridad verificada durante ventanas activas</string>
+    <string name="linux_guest_priority_scheduling">solo planificación: limita la concurrencia en segundo plano sin cambiar la prioridad del sistema</string>
+    <string name="linux_guest_priority_off">desactivado: los trabajos y comandos usan sus límites configurados</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptativo</string>
+    <string name="linux_guest_priority_mode_scheduling">planificar</string>
+    <string name="linux_guest_priority_mode_off">no</string>
 </resources>

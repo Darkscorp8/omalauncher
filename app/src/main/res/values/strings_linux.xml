@@ -345,4 +345,11 @@
     <string name="linux_reset_associations">reset remembered apps</string>
     <string name="linux_shortcuts_title">app shortcuts</string>
     <string name="linux_shortcuts_hint">pin up to %1$d Linux apps to Omalauncher\'s launcher shortcuts</string>
+    <string name="linux_guest_priority_title">prioritize interactive windows</string>
+    <string name="linux_guest_priority_adaptive">adaptive: throttles background jobs and lowers verified process priority during active windows</string>
+    <string name="linux_guest_priority_scheduling">scheduling only: limits background concurrency during active windows without changing os priority</string>
+    <string name="linux_guest_priority_off">off: background jobs and commands use their configured limits</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptive</string>
+    <string name="linux_guest_priority_mode_scheduling">schedule</string>
+    <string name="linux_guest_priority_mode_off">off</string>
 </resources>

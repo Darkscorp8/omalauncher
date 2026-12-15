@@ -295,4 +295,11 @@
     <string name="linux_reset_associations">réinitialiser les applications mémorisées</string>
     <string name="linux_shortcuts_title">raccourcis d\'applications</string>
     <string name="linux_shortcuts_hint">épingle jusqu\'à %1$d applications Linux dans les raccourcis d\'Omalauncher</string>
+    <string name="linux_guest_priority_title">prioriser les fenêtres interactives</string>
+    <string name="linux_guest_priority_adaptive">adaptatif : limite les tâches de fond et abaisse la priorité vérifiée pendant les fenêtres actives</string>
+    <string name="linux_guest_priority_scheduling">planification seule : limite la concurrence de fond sans modifier la priorité système</string>
+    <string name="linux_guest_priority_off">désactivé : les tâches et commandes utilisent leurs limites configurées</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptatif</string>
+    <string name="linux_guest_priority_mode_scheduling">planif.</string>
+    <string name="linux_guest_priority_mode_off">arrêt</string>
 </resources>

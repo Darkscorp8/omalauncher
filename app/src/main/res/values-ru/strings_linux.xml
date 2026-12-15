@@ -301,4 +301,11 @@
     <string name="linux_reset_associations">сбросить запомненные приложения</string>
     <string name="linux_shortcuts_title">ярлыки приложений</string>
     <string name="linux_shortcuts_hint">закрепите до %1$d приложений Linux в ярлыках Omalauncher</string>
+    <string name="linux_guest_priority_title">приоритет интерактивным окнам</string>
+    <string name="linux_guest_priority_adaptive">адаптивно: ограничивает фоновые задачи и снижает приоритет проверенных процессов при активных окнах</string>
+    <string name="linux_guest_priority_scheduling">только планирование: ограничивает параллелизм фоновых задач без изменения приоритета ОС</string>
+    <string name="linux_guest_priority_off">выкл: фоновые задачи и команды используют настроенные лимиты</string>
+    <string name="linux_guest_priority_mode_adaptive">адаптивно</string>
+    <string name="linux_guest_priority_mode_scheduling">планир.</string>
+    <string name="linux_guest_priority_mode_off">выкл</string>
 </resources>

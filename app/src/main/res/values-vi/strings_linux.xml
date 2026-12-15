@@ -300,4 +300,11 @@
     <string name="linux_reset_associations">đặt lại ứng dụng đã ghi nhớ</string>
     <string name="linux_shortcuts_title">lối tắt ứng dụng</string>
     <string name="linux_shortcuts_hint">ghim tối đa %1$d ứng dụng Linux vào lối tắt của Omalauncher</string>
+    <string name="linux_guest_priority_title">ưu tiên cửa sổ tương tác</string>
+    <string name="linux_guest_priority_adaptive">thích ứng: giới hạn tác vụ nền và hạ mức ưu tiên tiến trình đã xác minh khi có cửa sổ hoạt động</string>
+    <string name="linux_guest_priority_scheduling">chỉ lập lịch: giới hạn đồng thời nền khi cửa sổ hoạt động mà không đổi ưu tiên hệ điều hành</string>
+    <string name="linux_guest_priority_off">tắt: tác vụ và lệnh nền dùng giới hạn đã cấu hình</string>
+    <string name="linux_guest_priority_mode_adaptive">thích ứng</string>
+    <string name="linux_guest_priority_mode_scheduling">lập lịch</string>
+    <string name="linux_guest_priority_mode_off">tắt</string>
 </resources>

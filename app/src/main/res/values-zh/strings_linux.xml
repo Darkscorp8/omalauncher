@@ -286,4 +286,11 @@
     <string name="linux_reset_associations">重置记住的应用</string>
     <string name="linux_shortcuts_title">应用快捷方式</string>
     <string name="linux_shortcuts_hint">最多将 %1$d 个 Linux 应用固定到 Omalauncher 快捷方式</string>
+    <string name="linux_guest_priority_title">优先处理交互窗口</string>
+    <string name="linux_guest_priority_adaptive">自适应：在活动窗口期间限制后台任务并降低已验证进程的优先级</string>
+    <string name="linux_guest_priority_scheduling">仅调度：在活动窗口期间限制后台并发，不更改系统进程优先级</string>
+    <string name="linux_guest_priority_off">关闭：后台任务和命令使用已配置的限制</string>
+    <string name="linux_guest_priority_mode_adaptive">自适应</string>
+    <string name="linux_guest_priority_mode_scheduling">仅调度</string>
+    <string name="linux_guest_priority_mode_off">关</string>
 </resources>

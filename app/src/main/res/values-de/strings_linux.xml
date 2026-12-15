@@ -291,4 +291,11 @@
     <string name="linux_reset_associations">gemerkte apps zurücksetzen</string>
     <string name="linux_shortcuts_title">app-verknüpfungen</string>
     <string name="linux_shortcuts_hint">hefte bis zu %1$d linux-apps an die launcher-verknüpfungen von omalauncher</string>
+    <string name="linux_guest_priority_title">interaktive fenster priorisieren</string>
+    <string name="linux_guest_priority_adaptive">adaptiv: drosselt hintergrundjobs und senkt geprüfte prozesspriorität bei aktiven fenstern</string>
+    <string name="linux_guest_priority_scheduling">nur zeitplanung: begrenzt hintergrund-parallelität bei aktiven fenstern ohne os-priorität</string>
+    <string name="linux_guest_priority_off">aus: hintergrundjobs und befehle nutzen ihre festgelegten grenzen</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptiv</string>
+    <string name="linux_guest_priority_mode_scheduling">zeitplan</string>
+    <string name="linux_guest_priority_mode_off">aus</string>
 </resources>

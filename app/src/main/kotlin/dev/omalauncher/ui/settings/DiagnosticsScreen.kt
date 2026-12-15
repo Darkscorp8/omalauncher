@@ -634,6 +634,19 @@ fun DiagnosticsScreen(
                             ),
                             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                         )
+                        val gp = delta.linux.guestPriority
+                        BasicText(
+                            stringResource(
+                                R.string.diagnostics_linux_priority,
+                                gp.requestedPolicy.wire,
+                                gp.appliedJobCap,
+                                gp.configuredJobMax,
+                                gp.appliedShellDeferrableCap,
+                                gp.fallbackReason ?: gp.osPrioritySupport.name.lowercase(),
+                                gp.adjustedProcessCount,
+                            ),
+                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        )
                     }
                 }
             }

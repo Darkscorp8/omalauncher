@@ -149,6 +149,8 @@ private fun Installed(runtime: Runtime) {
     Spacer(Modifier.height(8.dp))
     CpuPinningRow(runtime)
     Spacer(Modifier.height(8.dp))
+    GuestPriorityRow(runtime)
+    Spacer(Modifier.height(8.dp))
     LinuxDocumentsRow(runtime)
     Spacer(Modifier.height(8.dp))
     NotificationsRow(runtime)
@@ -308,6 +310,44 @@ private fun CpuPinningRow(runtime: Runtime) {
             BracketAction(stringResource(R.string.linux_gpu_turn_off), Palette.red, passed) { proot.changeCpuPinning(false) }
         } else {
             BracketAction(stringResource(R.string.linux_gpu_turn_on), Palette.accent, passed) { proot.changeCpuPinning(true) }
+        }
+    }
+}
+
+@Composable
+private fun GuestPriorityRow(runtime: Runtime) {
+    val controller = runtime.guestPriority
+    val policy = runtime.guestPrioritySettings.policy
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(stringResource(R.string.linux_guest_priority_title), style = Mono.copy(fontSize = TextSize.Item))
+        val description =
+            when (policy) {
+                dev.omalauncher.linux.GuestPriorityPolicy.ADAPTIVE -> stringResource(R.string.linux_guest_priority_adaptive)
+                dev.omalauncher.linux.GuestPriorityPolicy.SCHEDULING_ONLY -> stringResource(R.string.linux_guest_priority_scheduling)
+                dev.omalauncher.linux.GuestPriorityPolicy.OFF -> stringResource(R.string.linux_guest_priority_off)
+            }
+        BasicText(
+            description,
+            style = Mono.copy(
+                color = if (policy == dev.omalauncher.linux.GuestPriorityPolicy.OFF) Palette.muted else Palette.green,
+                fontSize = TextSize.Small,
+            ),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            val modes =
+                listOf(
+                    dev.omalauncher.linux.GuestPriorityPolicy.ADAPTIVE to R.string.linux_guest_priority_mode_adaptive,
+                    dev.omalauncher.linux.GuestPriorityPolicy.SCHEDULING_ONLY to R.string.linux_guest_priority_mode_scheduling,
+                    dev.omalauncher.linux.GuestPriorityPolicy.OFF to R.string.linux_guest_priority_mode_off,
+                )
+            for ((option, labelId) in modes) {
+                BracketAction(
+                    stringResource(labelId),
+                    if (policy == option) Palette.accent else Palette.muted,
+                    passed,
+                ) { controller.choosePolicy(option) }
+            }
         }
     }
 }

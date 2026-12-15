@@ -2,6 +2,7 @@ package dev.omalauncher.jobs
 
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.HeadlessKind
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficDecision
@@ -84,6 +85,8 @@ class JobRunner(
     private val resolveGuestFile: ((String) -> File?)? = null,
     private val onAuditDecision: ((String, String, String) -> Unit)? = null,
     private val trafficPolicy: TrafficPolicyEngine? = null,
+    private val guestPriority: GuestPriorityController? = null,
+    private val thermalSaving: () -> Boolean = { false },
 ) {
     private val seq = AtomicInteger(0)
     private val timers: ScheduledExecutorService =
@@ -98,6 +101,10 @@ class JobRunner(
     private val activeLogs = ConcurrentHashMap<String, ArrayDeque<String>>()
     private val pendingApprovals = ConcurrentHashMap<String, PendingApproval>()
     private val hadApproval = ConcurrentHashMap<String, Boolean>()
+
+    init {
+        guestPriority?.addListener { drainQueue() }
+    }
 
     fun resolveAgent(
         rawBin: String,
@@ -520,7 +527,8 @@ class JobRunner(
         item: QueuedRun,
         mode: JobMode,
     ): Boolean {
-        val maxConcurrent = store.settings().maxConcurrentRuns
+        val configuredMax = store.settings().maxConcurrentRuns
+        val maxConcurrent = guestPriority?.effectiveJobConcurrency(configuredMax, thermalSaving()) ?: configuredMax
         if (activeSlots.size >= maxConcurrent) return false
         val isWriter = mode != JobMode.READ_ONLY
         val key = item.projectId ?: item.workdir

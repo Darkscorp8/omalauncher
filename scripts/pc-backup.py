@@ -121,6 +121,7 @@ SECTIONS = [
     section("linux-associations", "INCLUDE", ["linux-associations.json"]),
     section("selected-text-actions", "INCLUDE", ["selected-text-actions.json"]),
     section("bound-app-actions", "INCLUDE", ["bound-app-actions.json"]),
+    section("guest-priority", "INCLUDE", ["guest-priority.json"]),
 ]
 
 OMISSIONS = {

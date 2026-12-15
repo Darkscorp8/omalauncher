@@ -340,4 +340,11 @@
     <string name="linux_reset_associations">기억된 앱 재설정</string>
     <string name="linux_shortcuts_title">앱 바로가기</string>
     <string name="linux_shortcuts_hint">최대 %1$d개의 Linux 앱을 Omalauncher 바로가기에 고정합니다</string>
+    <string name="linux_guest_priority_title">대화형 창 우선 처리</string>
+    <string name="linux_guest_priority_adaptive">적응형: 활성 창 사용 중 백그라운드 작업을 제한하고 확인된 프로세스 우선순위를 낮춥니다</string>
+    <string name="linux_guest_priority_scheduling">스케줄링만: OS 우선순위 변경 없이 활성 창 사용 중 백그라운드 동시 실행을 제한합니다</string>
+    <string name="linux_guest_priority_off">꺼짐: 백그라운드 작업과 명령이 설정된 한도를 사용합니다</string>
+    <string name="linux_guest_priority_mode_adaptive">적응형</string>
+    <string name="linux_guest_priority_mode_scheduling">스케줄</string>
+    <string name="linux_guest_priority_mode_off">끔</string>
 </resources>

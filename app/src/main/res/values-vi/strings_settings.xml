@@ -310,4 +310,5 @@
     <string name="traffic_coverage_agents">chỉ kiểm soát khởi chạy: tác vụ tác nhân (byte trong tiến trình khách không được kiểm soát).</string>
     <string name="traffic_coverage_uncontrolled">không kiểm soát: ô Browser, WebView, terminal &amp; ứng dụng Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">hạn mức: %1$s</string>
+    <string name="diagnostics_linux_priority">ưu tiên: %1$s · tác vụ %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
 </resources>

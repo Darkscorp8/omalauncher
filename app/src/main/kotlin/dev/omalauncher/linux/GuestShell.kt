@@ -132,8 +132,14 @@ class ShellPool internal constructor(
     size: Int,
     reserved: Int,
     newShell: () -> GuestShell,
+    private val guestPriority: GuestPriorityController? = null,
 ) {
-    constructor(proot: Proot, size: Int, reserved: Int) : this(size, reserved, { GuestShell(proot) })
+    constructor(
+        proot: Proot,
+        size: Int,
+        reserved: Int,
+        guestPriority: GuestPriorityController? = null,
+    ) : this(size, reserved, { GuestShell(proot) }, guestPriority)
 
     private val admission =
         Admission(
@@ -142,7 +148,12 @@ class ShellPool internal constructor(
             reserved = reserved,
             maxDeferred = MAX_DEFERRED_COMMANDS,
             agingNanos = AGING_NANOS,
+            deferrableCap = { guestPriority?.effectiveShellDeferrableCap(size, reserved) ?: (size - reserved) },
         )
+
+    init {
+        guestPriority?.addListener { admission.nudge() }
+    }
     private val idle = Channel<GuestShell>(size).apply { repeat(size) { trySend(newShell()) } }
 
     fun stats(): AdmissionStats = admission.stats()

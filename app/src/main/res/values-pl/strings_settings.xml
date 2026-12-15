@@ -314,4 +314,5 @@
     <string name="traffic_coverage_agents">tylko kontrola startu: zaplanowane zadania agentów (bajtów procesu gościa nie kontrolujemy).</string>
     <string name="traffic_coverage_uncontrolled">niekontrolowane: kafelki Browser, WebView, terminal i aplikacje Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">limit: %1$s</string>
+    <string name="diagnostics_linux_priority">priorytet: %1$s · zadania %2$d/%3$d · powłoki %4$d · os %5$s (%6$d)</string>
 </resources>

@@ -297,4 +297,5 @@
     <string name="traffic_coverage_agents">solo avvio controllato: job pianificati degli agenti (i byte del processo guest non sono controllati).</string>
     <string name="traffic_coverage_uncontrolled">non controllato: riquadri Browser, WebView, terminale e app Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">limite: %1$s</string>
+    <string name="diagnostics_linux_priority">priorità: %1$s · job %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
 </resources>

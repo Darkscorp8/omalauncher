@@ -45,6 +45,7 @@ class Admission(
     private val maxDeferred: Int,
     private val agingNanos: Long,
     private val clock: () -> Long = System::nanoTime,
+    private val deferrableCap: () -> Int = { slots - reserved },
 ) {
     init {
         require(slots > 0 && reserved in 0 until slots)
@@ -122,6 +123,11 @@ class Admission(
         granted.forEach(::wake)
     }
 
+    fun nudge() {
+        val granted = synchronized(lock) { grantReady(clock()) }
+        granted.forEach(::wake)
+    }
+
     private fun wake(waiter: Waiter) {
         waiter.cont.resume(Unit) { _, _, _ -> release() }
     }
@@ -168,5 +174,10 @@ class Admission(
         return maxOf(0, waiter.priority.ordinal - steps)
     }
 
-    private fun limitFor(rank: Int) = if (rank == WorkPriority.DEFERRABLE.ordinal) slots - reserved else slots
+    private fun limitFor(rank: Int) =
+        if (rank == WorkPriority.DEFERRABLE.ordinal) {
+            deferrableCap().coerceIn(1, (slots - reserved).coerceAtLeast(1))
+        } else {
+            slots
+        }
 }

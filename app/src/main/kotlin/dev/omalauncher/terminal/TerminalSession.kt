@@ -17,13 +17,14 @@ class TerminalSession(
     leader: Boolean = true,
     @Volatile var onOutput: () -> Unit = {},
     private val onExit: (Int) -> Unit = {},
+    @Volatile var onInput: () -> Unit = {},
 ) : AutoCloseable {
     @Volatile var onEvent: (VtEvent) -> Unit = {}
 
     val vt = Vt(cols, rows, cellWidth, cellHeight)
 
     private val fd: Int
-    private val pid: Int
+    val pid: Int
     private val wakeRead: Int
     private val wakeWrite: Int
 
@@ -91,6 +92,7 @@ class TerminalSession(
 
     fun send(bytes: ByteArray): Boolean {
         if (!open) return false
+        onInput()
         outbox.put(bytes)
         return true
     }
@@ -147,10 +149,11 @@ class TerminalSession(
             cellHeight: Int = 0,
             onOutput: () -> Unit = {},
             onExit: (Int) -> Unit = {},
+            onInput: () -> Unit = {},
         ): TerminalSession {
             if (!TerminalLibrary.available) throw IOException("no built-in terminal in this build")
             val (argv, env) = proot.ptyCommand(guestScript(command))
-            return TerminalSession(argv, env, proot.filesDir.path, cols, rows, cellWidth, cellHeight, false, onOutput, onExit)
+            return TerminalSession(argv, env, proot.filesDir.path, cols, rows, cellWidth, cellHeight, false, onOutput, onExit, onInput)
         }
 
         /** foot also sets COLORTERM. */

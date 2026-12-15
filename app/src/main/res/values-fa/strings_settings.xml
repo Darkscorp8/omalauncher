@@ -311,4 +311,5 @@
     <string name="traffic_coverage_agents">فقط کنترل شروع: کارهای زمان‌بندی‌شده عامل‌ها (ترافیک فرایند مهمان کنترل نمی‌شود).</string>
     <string name="traffic_coverage_uncontrolled">کنترل‌نشده: کاشی‌های Browser، WebView، ترمینال و برنامه‌های لینوکس (pacman, mise, curl)، Play Store.</string>
     <string name="traffic_cap_button">سقف: %1$s</string>
+    <string name="diagnostics_linux_priority">اولویت: %1$s · کارها %2$d/%3$d · شل‌ها %4$d · سیستم %5$s (%6$d)</string>
 </resources>

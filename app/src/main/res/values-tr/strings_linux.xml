@@ -290,4 +290,11 @@
     <string name="linux_reset_associations">hatırlanan uygulamaları sıfırla</string>
     <string name="linux_shortcuts_title">uygulama kısayolları</string>
     <string name="linux_shortcuts_hint">en fazla %1$d Linux uygulamasını Omalauncher kısayollarına sabitle</string>
+    <string name="linux_guest_priority_title">etkileşimli pencerelere öncelik ver</string>
+    <string name="linux_guest_priority_adaptive">uyarlanabilir: etkin pencereler sırasında arka plan işlerini kısıtlar ve doğrulanmış süreç önceliğini düşürür</string>
+    <string name="linux_guest_priority_scheduling">yalnızca zamanlama: işletim sistemi önceliğini değiştirmeden arka plan eşzamanlılığını sınırlar</string>
+    <string name="linux_guest_priority_off">kapalı: arka plan işleri ve komutlar yapılandırılan sınırları kullanır</string>
+    <string name="linux_guest_priority_mode_adaptive">uyarlanabilir</string>
+    <string name="linux_guest_priority_mode_scheduling">zamanla</string>
+    <string name="linux_guest_priority_mode_off">kapalı</string>
 </resources>

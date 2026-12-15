@@ -345,4 +345,11 @@
     <string name="linux_reset_associations">بازنشانی برنامه‌های به‌خاطرسپرده‌شده</string>
     <string name="linux_shortcuts_title">میان‌برهای برنامه</string>
     <string name="linux_shortcuts_hint">تا %1$d برنامه لینوکس را به میان‌برهای لانچر Omalauncher سنجاق کن</string>
+    <string name="linux_guest_priority_title">اولویت‌بندی پنجره‌های تعاملی</string>
+    <string name="linux_guest_priority_adaptive">تطبیقی: کارهای پس‌زمینه را محدود و اولویت فرآیندهای تاییدشده را هنگام پنجره‌های فعال کم می‌کند</string>
+    <string name="linux_guest_priority_scheduling">فقط زمان‌بندی: همزمانی پس‌زمینه را بدون تغییر اولویت سیستم‌عامل محدود می‌کند</string>
+    <string name="linux_guest_priority_off">خاموش: کارها و دستورهای پس‌زمینه از محدودیت‌های تنظیم‌شده استفاده می‌کنند</string>
+    <string name="linux_guest_priority_mode_adaptive">تطبیقی</string>
+    <string name="linux_guest_priority_mode_scheduling">زمان‌بندی</string>
+    <string name="linux_guest_priority_mode_off">خاموش</string>
 </resources>

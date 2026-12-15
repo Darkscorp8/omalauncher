@@ -184,7 +184,7 @@ class WidgetServices(
     private val runtime: Runtime,
     private val scope: CoroutineScope,
 ) : Services, SharedServices {
-    val shells = ShellPool(proot, size = 3, reserved = 1)
+    val shells = ShellPool(proot, size = 3, reserved = 1, guestPriority = runtime.guestPriority)
 
     private val actionShell = GuestShell(proot)
     private val streams = Streams(proot, scope, runtime.resources)

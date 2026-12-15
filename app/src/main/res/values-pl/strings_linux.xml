@@ -355,4 +355,11 @@
     <string name="linux_reset_associations">resetuj zapamiętane aplikacje</string>
     <string name="linux_shortcuts_title">skróty aplikacji</string>
     <string name="linux_shortcuts_hint">przypnij maksymalnie %1$d aplikacji Linux do skrótów Omalaunchera</string>
+    <string name="linux_guest_priority_title">priorytet dla okien interaktywnych</string>
+    <string name="linux_guest_priority_adaptive">adaptacyjny: ogranicza zadania w tle i obniża zweryfikowany priorytet podczas aktywnych okien</string>
+    <string name="linux_guest_priority_scheduling">tylko szeregowanie: ogranicza współbieżność w tle bez zmiany priorytetu systemu</string>
+    <string name="linux_guest_priority_off">wyłączone: zadania i polecenia używają skonfigurowanych limitów</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptacyjny</string>
+    <string name="linux_guest_priority_mode_scheduling">szeregowanie</string>
+    <string name="linux_guest_priority_mode_off">wył.</string>
 </resources>

@@ -1,6 +1,7 @@
 package dev.omalauncher.system
 
 import dev.omalauncher.Runtime
+import dev.omalauncher.linux.GuestPrioritySnapshot
 import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.widgets.runtime.Ceilings
 import dev.omalauncher.widgets.runtime.PowerChoice
@@ -85,6 +86,7 @@ data class LinuxDiagnosticsSnapshot(
     val openStreams: Int,
     val openTerminals: Int,
     val overdueResources: Int,
+    val guestPriority: GuestPrioritySnapshot = GuestPrioritySnapshot(),
 )
 
 data class DiagnosticsSnapshot(
@@ -240,6 +242,7 @@ fun captureDiagnostics(
                 openStreams = resources.open[ResourceKind.STREAM_PROCESS] ?: 0,
                 openTerminals = resources.open[ResourceKind.TERMINAL] ?: 0,
                 overdueResources = resources.overdueCount,
+                guestPriority = runtime.guestPriority.snapshot(configuredJobMax = runtime.jobStore.settings().maxConcurrentRuns),
             ),
         memory = runtime.memory.snapshot(),
     )

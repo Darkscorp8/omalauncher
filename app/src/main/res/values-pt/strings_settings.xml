@@ -297,4 +297,5 @@
     <string name="traffic_coverage_agents">apenas controle de início: tarefas agendadas de agentes (bytes do processo convidado são não controlados).</string>
     <string name="traffic_coverage_uncontrolled">não controlado: blocos Browser, WebView, terminal e apps Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">limite: %1$s</string>
+    <string name="diagnostics_linux_priority">prioridade: %1$s · tarefas %2$d/%3$d · shells %4$d · so %5$s (%6$d)</string>
 </resources>

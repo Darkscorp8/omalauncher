@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
 import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.terminal.TerminalSession
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.async
 class TerminalWindows(
     private val proot: Proot,
     private val scope: CoroutineScope,
+    private val guestPriority: GuestPriorityController? = null,
 ) {
     class Window internal constructor(
         val id: String,
@@ -56,14 +58,26 @@ class TerminalWindows(
         cellHeight: Int,
     ): TerminalSession =
         TerminalSession
-            .guest(proot, window.command, cols, rows, cellWidth, cellHeight, onExit = { main.post { end(window) } })
-            .also { window.session = it }
+            .guest(
+                proot,
+                window.command,
+                cols,
+                rows,
+                cellWidth,
+                cellHeight,
+                onExit = {
+                    guestPriority?.clearTerminalInput("term-win:${window.id}")
+                    main.post { end(window) }
+                },
+                onInput = { guestPriority?.noteTerminalInput("term-win:${window.id}") },
+            ).also { window.session = it }
 
     private val main = Handler(Looper.getMainLooper())
 
     /** Hangs its terminal up, as closing foot's window does. */
     fun close(window: Window) {
         open.remove(window.id)
+        guestPriority?.clearTerminalInput("term-win:${window.id}")
         window.session?.close()
     }
 

@@ -3,6 +3,8 @@ package dev.omalauncher.jobs
 import android.os.Handler
 import android.os.Looper
 import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.BackgroundWorkloadKind
+import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.headlessInvocation
 import dev.omalauncher.linux.shellQuote
@@ -79,6 +81,7 @@ class LinkExecutor(
     private val links: Map<String, ((String) -> Unit) -> AgentLink> = VOICE_LINKS,
     private val startProcess: ((String) -> Process)? = null,
     private val dispatch: ((() -> Unit) -> Unit)? = null,
+    private val guestPriority: GuestPriorityController? = null,
 ) : AgentExecutor {
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "job-link-write").apply { isDaemon = true } }
     private val timers: ScheduledExecutorService =
@@ -94,8 +97,18 @@ class LinkExecutor(
     ): AgentExecutorHandle {
         val factory = links[agent.bin] ?: error("no link for ${agent.bin}")
         val workdirPrefix = spec.workdir?.let { "cd ${shellQuote(it)} && " }.orEmpty()
+        val processKey = "job-link:${spec.id}:${System.nanoTime()}"
         val processStarter: (String) -> Process =
-            startProcess ?: { cmd -> proot.process(workdirPrefix + cmd, keepChildren = true).redirectErrorStream(false).start() }
+            { cmd ->
+                val p =
+                    if (startProcess != null) {
+                        startProcess(cmd)
+                    } else {
+                        proot.process(workdirPrefix + cmd, keepChildren = true).redirectErrorStream(false).start()
+                    }
+                guestPriority?.registerProcess(processKey, p, BackgroundWorkloadKind.AGENT_JOB)
+                p
+            }
         val eventDispatch: (() -> Unit) -> Unit = dispatch ?: { block -> main.post(block) }
 
         var promptSent = false
@@ -111,6 +124,7 @@ class LinkExecutor(
         ) {
             if (finished) return
             finished = true
+            guestPriority?.unregisterProcess(processKey)
             run.stop()
             val text = output.toString().trim().ifEmpty { null }
             onEvent(ExecutorEvent.Finished(exitCode = exitCode, summary = text, error = error, cancelled = cancelled))
@@ -248,6 +262,7 @@ class LinkExecutor(
 
 class TerminalExecutor(
     private val proot: Proot,
+    private val guestPriority: GuestPriorityController? = null,
 ) : AgentExecutor {
     private val timers: ScheduledExecutorService =
         Executors.newSingleThreadScheduledExecutor { Thread(it, "job-term-timeout").apply { isDaemon = true } }
@@ -264,6 +279,7 @@ class TerminalExecutor(
         var cancelled = false
         val transcript = StringBuilder()
 
+        val processKey = "job-term:${spec.id}:${System.nanoTime()}"
         lateinit var session: TerminalSession
         session =
             TerminalSession.guest(
@@ -279,6 +295,7 @@ class TerminalExecutor(
                     }
                 },
                 onExit = { code ->
+                    guestPriority?.unregisterProcess(processKey)
                     if (!finished) {
                         finished = true
                         val text = transcript.toString().trim().ifEmpty { null }
@@ -294,6 +311,7 @@ class TerminalExecutor(
                     }
                 },
             )
+        guestPriority?.registerProcess(processKey, session.pid, BackgroundWorkloadKind.AGENT_JOB)
 
         val timeoutFuture =
             timers.schedule({

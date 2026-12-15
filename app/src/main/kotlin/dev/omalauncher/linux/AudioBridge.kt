@@ -21,6 +21,7 @@ private const val MAX_BACKOFF_MS = 60_000L
  */
 class AudioBridge(
     private val proot: Proot,
+    private val onPlayingChanged: (Boolean) -> Unit = {},
 ) {
     private val fifo = File(proot.runtimeDir, "audio.fifo")
     private val runtimeDir = Proot.GUEST_RUNTIME_DIR
@@ -120,6 +121,7 @@ class AudioBridge(
                             if (!playing) {
                                 track.play()
                                 playing = true
+                                onPlayingChanged(true)
                                 lock.notify()
                             }
                         }
@@ -141,6 +143,7 @@ class AudioBridge(
                 if (playing && SystemClock.uptimeMillis() - lastData > 1000) {
                     track.pause()
                     playing = false
+                    onPlayingChanged(false)
                 }
             }
         }

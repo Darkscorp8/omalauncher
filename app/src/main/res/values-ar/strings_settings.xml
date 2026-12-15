@@ -315,4 +315,5 @@
     <string name="traffic_coverage_agents">تقييد التشغيل فقط: مهام الوكلاء المجدولة (بيانات عملية الضيف غير خاضعة للتحكم).</string>
     <string name="traffic_coverage_uncontrolled">غير خاضع للتحكم: مربعات المتصفح وWebView والطرفية وتطبيقات Linux (pacman, mise, curl) ومتجر Play.</string>
     <string name="traffic_cap_button">الحد: %1$s</string>
+    <string name="diagnostics_linux_priority">الأولوية: %1$s · المهام %2$d/%3$d · الأصداف %4$d · النظام %5$s (%6$d)</string>
 </resources>

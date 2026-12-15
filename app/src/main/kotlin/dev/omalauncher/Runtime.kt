@@ -149,6 +149,8 @@ class Runtime(
 ) {
     val style = StyleStore(context)
     val proot = Proot(context)
+    val guestPrioritySettings = dev.omalauncher.linux.GuestPrioritySettings(File(context.filesDir, dev.omalauncher.linux.GuestPrioritySettings.FILE_NAME))
+    val guestPriority = dev.omalauncher.linux.GuestPriorityController(guestPrioritySettings)
     val wm = WindowManager()
     val focus = dev.omalauncher.ui.FocusOwners.registry
     val uiRestoration = UiSnapshotStore(File(context.filesDir, UiSnapshotStore.FILE_NAME))
@@ -193,7 +195,7 @@ class Runtime(
         )
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest, trafficPolicy = trafficPolicy)
     val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))
-    private val audio = AudioBridge(proot)
+    private val audio = AudioBridge(proot, onPlayingChanged = { guestPriority.setAudioActive(it) })
     private val sessionBus = SessionBus(proot)
     val linuxNotifications = dev.omalauncher.dbus.LinuxNotificationsStore(File(context.filesDir, dev.omalauncher.dbus.LinuxNotificationsStore.FILE_NAME))
     val desktopPortal =
@@ -297,8 +299,8 @@ class Runtime(
         dev.omalauncher.jobs.JobRunner(
             store = jobStore,
             taskCenter = taskCenter,
-            linkExecutor = dev.omalauncher.jobs.LinkExecutor(proot),
-            terminalExecutor = dev.omalauncher.jobs.TerminalExecutor(proot),
+            linkExecutor = dev.omalauncher.jobs.LinkExecutor(proot, guestPriority = guestPriority),
+            terminalExecutor = dev.omalauncher.jobs.TerminalExecutor(proot, guestPriority = guestPriority),
             strings =
                 dev.omalauncher.jobs.JobRunnerStrings(
                     allowLabel = context.getString(R.string.voice_allow),
@@ -320,6 +322,8 @@ class Runtime(
                 bridgeConsent.recordExternalDecision(op, decision, reason)
             },
             trafficPolicy = trafficPolicy,
+            guestPriority = guestPriority,
+            thermalSaving = { powerState.state.value.savingFrames },
         )
     }
 
@@ -444,13 +448,20 @@ class Runtime(
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
 
-    val terminalWindows = TerminalWindows(proot, scope)
+    val terminalWindows = TerminalWindows(proot, scope, guestPriority)
 
     init {
         scope.launch(Dispatchers.IO) {
             transfer.reconcile(listOf(LocalSide, PhoneSide(phoneFolders))).forEach { Log.w(TAG, it) }
         }
-        scope.launch { powerState.state.collect { server.setFramesSaving(it.savingFrames) } }
+        scope.launch {
+            powerState.state.collect {
+                server.setFramesSaving(it.savingFrames)
+                guestPriority.onThermalChanged(it.savingFrames)
+            }
+        }
+        scope.launch { focus.changes.collect { guestPriority.onFocusChanged(it) } }
+        scope.launch { snapshotFlow { wm.appWindows.size }.collect { guestPriority.setVisibleLinuxWindows(it) } }
     }
     private var started = false
     private var prepared = false
@@ -749,7 +760,10 @@ class Runtime(
                 sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
-                withContext(Dispatchers.IO) { proot.stop() }
+                withContext(Dispatchers.IO) {
+                    proot.stop()
+                    guestPriority.onLinuxStopped()
+                }
                 setService(false)
             }
     }

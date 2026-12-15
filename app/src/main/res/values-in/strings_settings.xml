@@ -295,4 +295,5 @@
     <string name="traffic_coverage_agents">hanya gerbang mulai: tugas agen terjadwal (byte proses tamu tidak terkontrol).</string>
     <string name="traffic_coverage_uncontrolled">tidak terkontrol: ubin Browser, WebView, terminal &amp; aplikasi Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">batas: %1$s</string>
+    <string name="diagnostics_linux_priority">prioritas: %1$s · tugas %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
 </resources>

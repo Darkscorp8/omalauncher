@@ -298,4 +298,5 @@
     <string name="traffic_coverage_agents">только контроль запуска: задачи агентов (трафик внутри процесса гостя не контролируется).</string>
     <string name="traffic_coverage_uncontrolled">не контролируется: плитки Browser, WebView, терминал и Linux-приложения (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">лимит: %1$s</string>
+    <string name="diagnostics_linux_priority">приоритет: %1$s · задачи %2$d/%3$d · оболочки %4$d · ОС %5$s (%6$d)</string>
 </resources>

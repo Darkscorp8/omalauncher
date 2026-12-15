@@ -365,4 +365,11 @@
     <string name="linux_reset_associations">إعادة تعيين التطبيقات المحفوظة</string>
     <string name="linux_shortcuts_title">اختصارات التطبيقات</string>
     <string name="linux_shortcuts_hint">تثبيت ما يصل إلى %1$d من تطبيقات Linux في اختصارات المشغل</string>
+    <string name="linux_guest_priority_title">منح الأولوية للنوافذ التفاعلية</string>
+    <string name="linux_guest_priority_adaptive">تكيفي: يحد المهام الخلفية ويخفض أولوية العمليات الموثقة أثناء النوافذ النشطة</string>
+    <string name="linux_guest_priority_scheduling">الجدولة فقط: يحد التزامن في الخلفية أثناء النوافذ النشطة دون تغيير أولوية النظام</string>
+    <string name="linux_guest_priority_off">متوقف: تستخدم المهام والأوامر الخلفية حدودها المحددة</string>
+    <string name="linux_guest_priority_mode_adaptive">تكيفي</string>
+    <string name="linux_guest_priority_mode_scheduling">جدولة</string>
+    <string name="linux_guest_priority_mode_off">إيقاف</string>
 </resources>

@@ -312,4 +312,5 @@
     <string name="traffic_coverage_agents">launch-gated only: scheduled agent jobs (guest process bytes are uncontrolled).</string>
     <string name="traffic_coverage_uncontrolled">uncontrolled: Browser tiles, WebView, terminal &amp; Linux apps (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">cap: %1$s</string>
+    <string name="diagnostics_linux_priority">priority: %1$s · jobs %2$d/%3$d · shells %4$d · os %5$s (%6$d)</string>
 </resources>

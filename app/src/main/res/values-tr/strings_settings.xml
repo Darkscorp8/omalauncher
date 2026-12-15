@@ -296,4 +296,5 @@
     <string name="traffic_coverage_agents">yalnızca başlatma kapısı: zamanlanmış ajan işleri (konuk süreç baytları kontrolsüzdür).</string>
     <string name="traffic_coverage_uncontrolled">kontrolsüz: Browser kutucukları, WebView, uçbirim ve Linux uygulamaları (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">sınır: %1$s</string>
+    <string name="diagnostics_linux_priority">öncelik: %1$s · işler %2$d/%3$d · kabuklar %4$d · os %5$s (%6$d)</string>
 </resources>

@@ -297,4 +297,5 @@
     <string name="traffic_coverage_agents">lancement contrôlé uniquement : tâches planifiées d’agents (le trafic du processus invité est incontrôlé).</string>
     <string name="traffic_coverage_uncontrolled">incontrôlé : tuiles Browser, WebView, terminal et apps Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">plafond : %1$s</string>
+    <string name="diagnostics_linux_priority">priorité : %1$s · tâches %2$d/%3$d · shells %4$d · os %5$s (%6$d)</string>
 </resources>

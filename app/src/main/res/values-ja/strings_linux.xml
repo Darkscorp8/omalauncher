@@ -285,4 +285,11 @@
     <string name="linux_reset_associations">記憶したアプリをリセット</string>
     <string name="linux_shortcuts_title">アプリのショートカット</string>
     <string name="linux_shortcuts_hint">最大 %1$d 個の Linux アプリを Omalauncher のショートカットに固定します</string>
+    <string name="linux_guest_priority_title">対話型ウィンドウを優先</string>
+    <string name="linux_guest_priority_adaptive">適応: アクティブウィンドウ時にバックグラウンドジョブを制限し確認済みプロセスの優先度を下げます</string>
+    <string name="linux_guest_priority_scheduling">スケジューリングのみ: OS優先度を変えずにアクティブウィンドウ中のバックグラウンド同時実行を制限します</string>
+    <string name="linux_guest_priority_off">オフ: バックグラウンドジョブとコマンドは設定された上限を使用します</string>
+    <string name="linux_guest_priority_mode_adaptive">適応</string>
+    <string name="linux_guest_priority_mode_scheduling">スケジュール</string>
+    <string name="linux_guest_priority_mode_off">オフ</string>
 </resources>

@@ -295,4 +295,11 @@
     <string name="linux_reset_associations">reimposta app memorizzate</string>
     <string name="linux_shortcuts_title">scorciatoie app</string>
     <string name="linux_shortcuts_hint">fissa fino a %1$d app Linux nelle scorciatoie di Omalauncher</string>
+    <string name="linux_guest_priority_title">dai priorità alle finestre interattive</string>
+    <string name="linux_guest_priority_adaptive">adattivo: limita i processi in background e abbassa la priorità verificata con finestre attive</string>
+    <string name="linux_guest_priority_scheduling">solo pianificazione: limita la concorrenza in background senza cambiare la priorità di sistema</string>
+    <string name="linux_guest_priority_off">disattivo: processi e comandi usano i limiti configurati</string>
+    <string name="linux_guest_priority_mode_adaptive">adattivo</string>
+    <string name="linux_guest_priority_mode_scheduling">pianifica</string>
+    <string name="linux_guest_priority_mode_off">off</string>
 </resources>

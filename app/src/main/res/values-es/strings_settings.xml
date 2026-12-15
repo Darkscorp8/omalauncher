@@ -297,4 +297,5 @@
     <string name="traffic_coverage_agents">solo control de inicio: tareas programadas de agentes (el tráfico del proceso invitado no está controlado).</string>
     <string name="traffic_coverage_uncontrolled">no controlado: mosaicos Browser, WebView, terminal y apps Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">límite: %1$s</string>
+    <string name="diagnostics_linux_priority">prioridad: %1$s · trabajos %2$d/%3$d · shells %4$d · so %5$s (%6$d)</string>
 </resources>

@@ -286,4 +286,11 @@
     <string name="linux_reset_associations">atur ulang aplikasi yang diingat</string>
     <string name="linux_shortcuts_title">pintasan aplikasi</string>
     <string name="linux_shortcuts_hint">sematkan hingga %1$d aplikasi Linux ke pintasan peluncur Omalauncher</string>
+    <string name="linux_guest_priority_title">prioritaskan jendela interaktif</string>
+    <string name="linux_guest_priority_adaptive">adaptif: membatasi tugas latar dan menurunkan prioritas proses terverifikasi saat jendela aktif</string>
+    <string name="linux_guest_priority_scheduling">penjadwalan saja: membatasi konkurensi latar saat jendela aktif tanpa mengubah prioritas os</string>
+    <string name="linux_guest_priority_off">mati: tugas dan perintah latar menggunakan batas yang dikonfigurasi</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptif</string>
+    <string name="linux_guest_priority_mode_scheduling">jadwal</string>
+    <string name="linux_guest_priority_mode_off">mati</string>
 </resources>

@@ -311,4 +311,5 @@
     <string name="traffic_coverage_agents">시작 제어만 적용: 예약된 에이전트 작업 (게스트 프로세스 바이트는 비제어).</string>
     <string name="traffic_coverage_uncontrolled">비제어: Browser 타일, WebView, 터미널 및 Linux 앱(pacman, mise, curl), Play 스토어.</string>
     <string name="traffic_cap_button">상한: %1$s</string>
+    <string name="diagnostics_linux_priority">우선순위: %1$s · 작업 %2$d/%3$d · 셸 %4$d · OS %5$s (%6$d)</string>
 </resources>

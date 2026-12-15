@@ -296,4 +296,11 @@
     <string name="linux_reset_associations">redefinir aplicativos lembrados</string>
     <string name="linux_shortcuts_title">atalhos de aplicativos</string>
     <string name="linux_shortcuts_hint">fixe até %1$d aplicativos Linux nos atalhos do Omalauncher</string>
+    <string name="linux_guest_priority_title">priorizar janelas interativas</string>
+    <string name="linux_guest_priority_adaptive">adaptativo: limita tarefas em segundo plano e reduz a prioridade verificada com janelas ativas</string>
+    <string name="linux_guest_priority_scheduling">apenas agendamento: limita a concorrência em segundo plano sem alterar a prioridade do sistema</string>
+    <string name="linux_guest_priority_off">desativado: tarefas e comandos usam seus limites configurados</string>
+    <string name="linux_guest_priority_mode_adaptive">adaptativo</string>
+    <string name="linux_guest_priority_mode_scheduling">agendar</string>
+    <string name="linux_guest_priority_mode_off">não</string>
 </resources>

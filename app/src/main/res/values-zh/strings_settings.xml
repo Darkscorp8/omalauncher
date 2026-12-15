@@ -295,4 +295,5 @@
     <string name="traffic_coverage_agents">仅启动门控：定时代理任务（客体进程内流量不受控）。</string>
     <string name="traffic_coverage_uncontrolled">不受控：Browser 磁贴、WebView、终端与 Linux 应用（pacman、mise、curl）、Play 商店。</string>
     <string name="traffic_cap_button">上限：%1$s</string>
+    <string name="diagnostics_linux_priority">优先级: %1$s · 任务 %2$d/%3$d · shell %4$d · 系统 %5$s (%6$d)</string>
 </resources>
