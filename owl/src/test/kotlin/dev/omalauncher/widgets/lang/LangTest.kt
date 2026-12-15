@@ -1168,6 +1168,19 @@ class LangTest {
         assertTrue(compileError("widget {\n meta { owl: 12 }\n source n = android.network\n Text { text: 1 } }").contains("android.network needs owl 13"))
     }
 
+    @Test fun androidConnectivity() {
+        val p =
+            Compiler.compile(
+                "widget {\n meta { owl: 31 }\n source c = android.connectivity\n" +
+                    " Text { text: c.state + \" \" + (c.wifi.rssi ?? \"none\") } }",
+            )
+        val c = p.globals.first() as Global.Source
+        assertEquals("android.connectivity", c.kind)
+        assertTrue(!p.needsLinux)
+        assertTrue(p.commands.isEmpty())
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n source c = android.connectivity\n Text { text: 1 } }").contains("android.connectivity needs owl 31"))
+    }
+
     @Test fun androidPower() {
         val p = Compiler.compile("widget {\n meta { owl: 15 }\n source p = android.power every 2s\n Text { text: p.current + \" mA \" + p.watts + \" W\" } }")
         val s = p.globals.first() as Global.Source

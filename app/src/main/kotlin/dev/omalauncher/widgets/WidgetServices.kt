@@ -119,6 +119,7 @@ import dev.omalauncher.ui.home.recentApps
 import dev.omalauncher.widgets.runtime.battery
 import dev.omalauncher.widgets.runtime.AirPods
 import dev.omalauncher.widgets.runtime.Alarm
+import dev.omalauncher.widgets.runtime.Connectivity
 import dev.omalauncher.widgets.runtime.Media
 import dev.omalauncher.widgets.runtime.Modes
 import dev.omalauncher.widgets.runtime.Motion
@@ -192,6 +193,7 @@ class WidgetServices(
     private val alarm = Alarm(context)
     private val modes = Modes(context, runtime.powerState)
     private val sim = Sim(context)
+    val connectivity = Connectivity(context)
     private val motion = Motion(context)
     val airpods = AirPods(context, scope)
     val calls = PhoneCalls(context, media)
@@ -270,6 +272,7 @@ class WidgetServices(
             "device" -> device()
             "system" -> system()
             "network" -> network()
+            "connectivity" -> connectivity.value()
             "media" -> media.value()
             "volume" -> volume.value()
             "alarm" -> alarm.value()
@@ -309,6 +312,7 @@ class WidgetServices(
             "alarm" -> alarm.updates()
             "modes" -> modes.updates()
             "sim" -> sim.updates()
+            "connectivity" -> connectivity.updates()
             "motion" -> motion.updates()
             "location" -> runtime.location.updates()
             "calendar" -> runtime.calendar.updates()
