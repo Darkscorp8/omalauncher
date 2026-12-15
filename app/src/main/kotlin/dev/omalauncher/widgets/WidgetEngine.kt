@@ -43,6 +43,8 @@ import dev.omalauncher.widgets.runtime.PersistenceFence
 import dev.omalauncher.widgets.runtime.planHotReload
 import dev.omalauncher.widgets.lang.CompatibilityChecker
 import dev.omalauncher.widgets.lang.CompatibilityTarget
+import dev.omalauncher.widgets.lang.CompileCache
+import dev.omalauncher.widgets.lang.CompileCancelledException
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.ComponentExtractor
@@ -52,6 +54,7 @@ import dev.omalauncher.widgets.lang.ModuleResolver
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.ResolvedModule
+import dev.omalauncher.widgets.lang.RevisionGate
 import dev.omalauncher.widgets.lang.Source
 import dev.omalauncher.widgets.lang.phoneLanguage
 import dev.omalauncher.widgets.market.Shared
@@ -130,6 +133,10 @@ class WidgetEngine(
     private val limits by lazy { BuildLimits.of(context) }
 
     private val decoded = DecodedImages<WidgetImage.Raster>(memoryBudget = runtime.memory)
+
+    val compileCache = CompileCache()
+
+    private val compileRevisions = RevisionGate()
 
     /** What `owl-check` reads: per file, the SHA-256 the launcher last compiled, the result and the preview. */
     private val checkDir get() = File(dir, ".check")
@@ -1187,6 +1194,23 @@ class WidgetEngine(
                 }
             },
         )
+        runtime.memory.registerPool(
+            object : MemoryPool {
+                override val id = "owl-compile-cache"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.ESTIMATED
+                override val stage = ReclaimStage.STAGE_2_COLD_ARTIFACTS
+
+                override fun bytes(): Long = compileCache.usedBytes()
+
+                override fun entries(): Int = compileCache.entryCount()
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long = compileCache.evictTo(if (aggressive) 0L else targetBytes)
+            },
+        )
         scope.launch {
             withContext(Dispatchers.IO) {
                 transactions.recover().problems.forEach { Log.w("widgets", it) }
@@ -1751,8 +1775,12 @@ class WidgetEngine(
         val text = String(source.bytes)
         val hash = sha256Hex(source.bytes)
         hashes[file.name] = hash
+        val isCancelled = compileRevisions.begin(file.name, hash)
         return try {
-            val p = Compiler.compile(text, language, resolver)
+            val p = compileCache.compile(text, language, resolver, isCancelled)
+            if (!compileRevisions.isCurrent(file.name, hash)) {
+                return previous ?: WidgetSpec(file, id, file.nameWithoutExtension, layout.pageOn(file.name, OwlKind.of(text).let { if (it == OwlKind.Face) FACE_PAGE else 1 }), 999, null, null, null, 1 to 1, stamp, OwlKind.of(text))
+            }
             writeError(file, null)
             runCatching { recovery.revisions.record(id, source.bytes, compilerIdentity) }
                 .onFailure { writeError(file, "warning: this version was not kept as a revision: ${it.message}", append = true) }
@@ -1760,8 +1788,10 @@ class WidgetEngine(
             for (w in p.warnings + limits.warnings(p)) writeError(file, "warning: $w", append = true)
             writeCheck(file, hash, "ok", lib = lib)
             WidgetSpec(file, id, p.name, layout.pageOn(file.name, p.page), p.order, p, null, p.size, p.minSize, stamp, p.kind)
+        } catch (_: CompileCancelledException) {
+            previous ?: WidgetSpec(file, id, file.nameWithoutExtension, layout.pageOn(file.name, OwlKind.of(text).let { if (it == OwlKind.Face) FACE_PAGE else 1 }), 999, null, null, null, 1 to 1, stamp, OwlKind.of(text))
         } catch (e: CompileError) {
-            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.bytes, compatibility.priorOutcomes()[file.name])), resolver, language)
+            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.bytes, compatibility.priorOutcomes()[file.name])), resolver, language, cache = compileCache)
             val entry = check.entries.firstOrNull()
             val formatted = Source(text).format(e)
             val msg = listOfNotNull(formatted, entry?.repair?.let { "repair: $it" }).joinToString("\n")

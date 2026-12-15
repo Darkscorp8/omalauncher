@@ -8,6 +8,8 @@ class Compiler private constructor(
     private val src: String,
     private val language: String,
     private val modules: ModuleResolver? = null,
+    private val cache: CompileCache? = null,
+    private val isCancelled: (() -> Boolean)? = null,
 ) {
     companion object {
         const val MAX_NODES = 500
@@ -43,6 +45,30 @@ class Compiler private constructor(
                 throw CompileError("too deeply nested", 0)
             }
 
+        fun compile(
+            src: String,
+            language: String = phoneLanguage(),
+            modules: ModuleResolver?,
+            cache: CompileCache?,
+            isCancelled: (() -> Boolean)? = null,
+        ): Program {
+            if (cache == null && isCancelled == null) return compile(src, language, modules)
+            if (isCancelled?.invoke() == true) throw CompileCancelledException()
+            val srcDigest = sha256Hex(src.toByteArray())
+            cache?.getProgram(srcDigest, language, LEVEL, modules)?.let { return it }
+            if (isCancelled?.invoke() == true) throw CompileCancelledException()
+            return try {
+                val ast = cache?.getOrParseWidget(src, srcDigest) ?: Parser.parse(src)
+                if (isCancelled?.invoke() == true) throw CompileCancelledException()
+                Compiler(ast, src, language, modules, cache, isCancelled).program().also { prog ->
+                    if (isCancelled?.invoke() == true) throw CompileCancelledException()
+                    cache?.putProgram(srcDigest, language, LEVEL, src.length, prog)
+                }
+            } catch (e: StackOverflowError) {
+                throw CompileError("too deeply nested", 0)
+            }
+        }
+
         const val LINUX = "linux"
 
         const val IF_LINUX = "if Linux is installed: "
@@ -73,7 +99,7 @@ class Compiler private constructor(
         val eventParams: Set<String> = emptySet(),
     )
 
-    private class Component(
+    internal class Component(
         val name: String,
         val defSite: SourceSite,
         val params: List<String>,
@@ -82,13 +108,43 @@ class Compiler private constructor(
         val defaults: List<Ev?>,
         val body: List<WNode>,
         val eventParams: Set<String> = emptySet(),
-    )
+    ) {
+        fun rebaseLines(delta: Int): Component {
+            if (delta == 0) return this
+            val locs =
+                if (defSite.file == null) {
+                    declLocs.map { loc ->
+                        if (loc.startsWith("line ")) {
+                            val n = loc.removePrefix("line ").toIntOrNull()
+                            if (n != null) "line ${n + delta}" else loc
+                        } else {
+                            loc
+                        }
+                    }
+                } else {
+                    declLocs
+                }
+            return Component(
+                name = name,
+                defSite = defSite.rebaseLines(delta),
+                params = params,
+                paramTypes = paramTypes,
+                declLocs = locs,
+                defaults = defaults.map { it?.rebaseLines(delta) },
+                body = body.map { it.rebaseLines(delta) },
+                eventParams = eventParams,
+            )
+        }
+    }
 
-    private class CompiledFn(
+    internal class CompiledFn(
         val params: List<String>,
         val body: Ev,
         val defSite: SourceSite,
-    )
+    ) {
+        fun rebaseLines(delta: Int): CompiledFn =
+            if (delta == 0) this else CompiledFn(params, body.rebaseLines(delta), defSite.rebaseLines(delta))
+    }
 
     private class FnEntry(
         val name: String,
@@ -97,7 +153,7 @@ class Compiler private constructor(
         var compiled: CompiledFn? = null,
     )
 
-    private class ModuleScope(
+    internal class ModuleScope(
         val components: Map<String, Component>,
         val exported: Set<String>,
         val functions: Map<String, CompiledFn>,
@@ -277,6 +333,8 @@ class Compiler private constructor(
         return sha256Hex(sb.toString().toByteArray())
     }
     private val moduleCache = HashMap<String, ModuleScope>()
+    private val moduleDepsCache = HashMap<String, Map<String, String>>()
+    private val modDepsStack = ArrayList<LinkedHashMap<String, String>>()
     private val dependencies = LinkedHashMap<String, String>()
     private val importStack = ArrayList<String>()
     private var inModule = false
@@ -331,6 +389,125 @@ class Compiler private constructor(
 
     private fun <T> chancy(f: () -> T): T = setting(::chance, f)
 
+    private fun checkCancelled() {
+        if (isCancelled?.invoke() == true) throw CompileCancelledException()
+    }
+
+    private val declDigests = HashMap<String, String>()
+    private val fnDigests = HashMap<String, String>()
+    private val compDigests = HashMap<String, String>()
+    private val fnRawRefs = HashMap<String, Set<String>>()
+    private val compRawRefs = HashMap<String, Set<String>>()
+
+    private fun <T> captureEffects(block: () -> T): Pair<T, DeclEffects> {
+        val prevNeeds = needs
+        val prevCommands = commands.toHashSet()
+        val prevWarnings = warnings.toHashSet()
+        val prevScripts = scripts.toHashSet()
+        val prevShadersSize = shaders.size
+        val prevGuest = guest
+        val prevAnimated = animated
+        val prevTerminal = terminal
+        val prevBrowser = browser
+        val prevWebAt = webAt
+        val prevScreenAction = screenAction
+        val prevOpenScreen = openScreen
+        val prevTextsRtl = textsRtl
+        val prevSecretHosts = secretHosts.mapValues { it.value.toHashSet() }
+        val prevNodes = nodes
+        val result = block()
+        val addedNeeds = if (needs !== prevNeeds) needs else null
+        val addedCommands = commands.filter { it !in prevCommands }
+        val addedWarnings = warnings.filter { it !in prevWarnings }
+        val addedScripts = scripts.filter { it !in prevScripts }
+        val addedShaders = shaders.subList(prevShadersSize, shaders.size).toList()
+        val addedSecrets = HashMap<String, Set<String>>()
+        for ((k, v) in secretHosts) {
+            val prev = prevSecretHosts[k]
+            val diff = if (prev == null) v.toSet() else v.filterTo(HashSet()) { it !in prev }
+            if (diff.isNotEmpty()) addedSecrets[k] = diff
+        }
+        val effects =
+            DeclEffects(
+                needs = addedNeeds,
+                commands = addedCommands,
+                warnings = addedWarnings,
+                scripts = addedScripts,
+                shaders = addedShaders,
+                guest = guest && !prevGuest,
+                animated = animated && !prevAnimated,
+                terminal = terminal && !prevTerminal,
+                browser = browser && !prevBrowser,
+                webAt = if (prevWebAt == null) webAt else null,
+                screenAction = if (prevScreenAction == null) screenAction else null,
+                openScreen = if (prevOpenScreen == null) openScreen else null,
+                textsRtl = textsRtl && !prevTextsRtl,
+                secretHosts = addedSecrets,
+                nodes = nodes - prevNodes,
+            )
+        return result to effects
+    }
+
+    private fun replayEffects(e: DeclEffects) {
+        e.needs?.let { (v, feat, pos) -> if (v > (needs?.first ?: 1)) needs = Triple(v, feat, pos) }
+        commands.addAll(e.commands)
+        warnings.addAll(e.warnings)
+        scripts.addAll(e.scripts)
+        shaders.addAll(e.shaders)
+        if (e.guest) guest = true
+        if (e.animated) animated = true
+        if (e.terminal) terminal = true
+        if (e.browser) browser = true
+        if (webAt == null && e.webAt != null) webAt = e.webAt
+        if (screenAction == null && e.screenAction != null) screenAction = e.screenAction
+        if (openScreen == null && e.openScreen != null) openScreen = e.openScreen
+        if (e.textsRtl) textsRtl = true
+        for ((k, hosts) in e.secretHosts) secretHosts.getOrPut(k) { HashSet() }.addAll(hosts)
+        nodes += e.nodes
+    }
+
+    private fun expandRefs(
+        initial: Set<String>,
+        out: MutableSet<String>,
+        visited: MutableSet<String> = HashSet(),
+    ) {
+        for (n in initial) {
+            if (!visited.add(n)) continue
+            out += n
+            fnRawRefs[n]?.let { expandRefs(it, out, visited) }
+            compRawRefs[n]?.let { expandRefs(it, out, visited) }
+        }
+    }
+
+    private fun envSignature(directRefs: Set<String>): String {
+        val allRefs = HashSet<String>()
+        expandRefs(directRefs, allRefs)
+        val sb = StringBuilder()
+        for (n in allRefs.sorted()) {
+            val slot = slots[n]
+            if (slot != null) {
+                sb.append("S:").append(n).append('=').append(slot)
+                sb.append(':').append(declDigests[n].orEmpty())
+                if (n in secrets) sb.append(":sec")
+                if (n in states) sb.append(":st")
+                if (n in sources) sb.append(":src")
+                slotPermissions[slot]?.let { perms -> sb.append(':').append(perms.sorted().joinToString(",")) }
+                sb.append(';')
+            } else if (n in currentFunctions) {
+                sb.append("F:").append(n).append('=').append(fnDigests[n].orEmpty()).append(';')
+            } else if (n in currentComponents) {
+                sb.append("C:").append(n).append('=').append(compDigests[n].orEmpty()).append(';')
+            }
+        }
+        return sha256Hex(sb.toString().toByteArray())
+    }
+
+    private fun canReuseEffects(e: DeclEffects, level: Int): Boolean {
+        if (e.needs != null && level < e.needs.first) return false
+        if (e.webAt != null || e.screenAction != null || e.openScreen != null) return false
+        return true
+    }
+
     private fun fail(
         msg: String,
         pos: Int,
@@ -347,9 +524,13 @@ class Compiler private constructor(
         }
 
         for (d in body.decls) {
+            checkCancelled()
             if (d !is Decl.Meta && d !is Decl.Trigger && (d.name in slots || d.name in currentFunctions || d.name in outputPorts)) fail("'${d.name}' is already declared", d.pos)
             when (d) {
-                is Decl.Source -> reserve(d.name, d.pos).also { sources += d.name }
+                is Decl.Source -> {
+                    reserve(d.name, d.pos).also { sources += d.name }
+                    if (cache != null) declDigests[d.name] = sha256Hex(d.canonical().toByteArray())
+                }
                 is Decl.State ->
                     reserve(d.name, d.pos).also {
                         states += d.name
@@ -357,12 +538,17 @@ class Compiler private constructor(
                             since(SECRET, d.pos)
                             secrets += d.name
                         }
+                        if (cache != null) declDigests[d.name] = sha256Hex(d.canonical().toByteArray())
                     }
-                is Decl.Asset -> reserve(d.name, d.pos)
+                is Decl.Asset -> {
+                    reserve(d.name, d.pos)
+                    if (cache != null) declDigests[d.name] = sha256Hex(d.canonical().toByteArray())
+                }
                 is Decl.InputPort -> {
                     since(INPUT_PORT, d.pos)
                     checkPortType(d.type, d.pos)
                     reserve(d.name, d.pos)
+                    if (cache != null) declDigests[d.name] = sha256Hex(d.canonical().toByteArray())
                 }
                 is Decl.OutputPort -> {
                     since(OUTPUT_PORT, d.pos)
@@ -376,11 +562,19 @@ class Compiler private constructor(
                     if (d.exported) fail("'export' is only for library modules in components/", d.pos)
                     since(FN_DECL, d.pos)
                     registerFn(d, root, currentFunctions)
+                    if (cache != null) {
+                        fnDigests[d.name] = sha256Hex(d.canonical().toByteArray())
+                        val refs = HashSet<String>()
+                        collectReferencedNames(d.body, refs)
+                        refs.removeAll(d.params.toSet())
+                        fnRawRefs[d.name] = refs
+                    }
                 }
                 else -> {}
             }
         }
         for (d in body.decls) {
+            checkCancelled()
             when (d) {
                 is Decl.Source -> {
                     val g = source(d)
@@ -389,7 +583,24 @@ class Compiler private constructor(
                     permissionForSourceKind(g.kind)?.let { slotPermissions.getOrPut(slot) { LinkedHashSet() } += it }
                 }
                 is Decl.State -> globals[slots[d.name]!!] = Global.State(d.name, chancy { ex(d.init, root) }, d.persist, d.secret)
-                is Decl.Asset -> globals[slots[d.name]!!] = asset(d)
+                is Decl.Asset -> {
+                    val c = cache
+                    val g =
+                        if (c != null) {
+                            val key = "decl:asset:${d.name}:${sha256Hex(d.base64.toByteArray())}"
+                            val hit = c.getDecl(key)
+                            if (hit != null && hit.value is Global.Asset) {
+                                hit.value
+                            } else {
+                                asset(d).also { built ->
+                                    c.putDecl(key, built.bytes.size.toLong() + 128L, CachedDecl("asset", 0, 0, built, DeclEffects()))
+                                }
+                            }
+                        } else {
+                            asset(d)
+                        }
+                    globals[slots[d.name]!!] = g
+                }
                 is Decl.InputPort -> {
                     val slot = slots[d.name]!!
                     globals[slot] = Global.InputPort(d.name, d.type)
@@ -404,17 +615,78 @@ class Compiler private constructor(
                     globals[slot] = g
                     val perms = exprPermissions(d.value, root)
                     if (perms.isNotEmpty()) slotPermissions.getOrPut(slot) { LinkedHashSet() }.addAll(perms)
+                    if (cache != null) declDigests[d.name] = sha256Hex(d.canonical().toByteArray())
                 }
                 is Decl.Component -> {
                     if (d.exported && !inModule) fail("'export' is only for library modules in components/", d.pos)
                     if (d.name in currentComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
-                    currentComponents[d.name] = component(d)
+                    val c = cache
+                    if (c != null) {
+                        val canonical = d.canonical()
+                        val refs = HashSet<String>()
+                        d.params.forEach { p -> p.default?.let { collectReferencedNames(it, refs) } }
+                        collectReferencedNames(d.body, refs)
+                        refs.removeAll(d.params.map { it.name }.toSet())
+                        compRawRefs[d.name] = refs
+                        compDigests[d.name] = sha256Hex(canonical.toByteArray())
+                        val (curLine, curCol) = lineColAt(d.pos)
+                        val key = "decl:comp:$LEVEL:$language:${d.name}:${sha256Hex(canonical.toByteArray())}:${envSignature(refs)}"
+                        val hit = c.getDecl(key)
+                        val comp =
+                            if (hit != null && hit.value is Component && hit.baseCol == curCol && canReuseEffects(hit.effects, level)) {
+                                replayEffects(hit.effects)
+                                hit.value.rebaseLines(curLine - hit.baseLine)
+                            } else {
+                                val (built, fx) = captureEffects { component(d) }
+                                c.putDecl(key, canonical.length * 2L + 512L, CachedDecl("comp", curLine, curCol, built, fx))
+                                built
+                            }
+                        currentComponents[d.name] = comp
+                    } else {
+                        currentComponents[d.name] = component(d)
+                    }
                 }
-                is Decl.Fn -> compileFn(currentFunctions[d.name]!!, callPos = null)
+                is Decl.Fn -> {
+                    val entry = currentFunctions[d.name]!!
+                    val c = cache
+                    if (c != null && entry.compiled == null) {
+                        val canonical = d.canonical()
+                        val refs = fnRawRefs[d.name] ?: emptySet()
+                        val (curLine, curCol) = lineColAt(d.pos)
+                        val key = "decl:fn:$LEVEL:$language:${d.name}:${sha256Hex(canonical.toByteArray())}:${envSignature(refs)}"
+                        val hit = c.getDecl(key)
+                        if (hit != null && hit.value is CompiledFn && hit.baseCol == curCol && canReuseEffects(hit.effects, level)) {
+                            replayEffects(hit.effects)
+                            entry.compiled = hit.value.rebaseLines(curLine - hit.baseLine)
+                        } else {
+                            val (built, fx) = captureEffects { compileFn(entry, callPos = null) }
+                            c.putDecl(key, canonical.length * 2L + 256L, CachedDecl("fn", curLine, curCol, built, fx))
+                        }
+                    } else {
+                        compileFn(entry, callPos = null)
+                    }
+                }
                 is Decl.Import -> importInto(d, currentComponents, currentFunctions)
                 is Decl.Strings -> {
                     if (d.name in currentFunctions) fail("'${d.name}' is already declared", d.pos)
-                    val g = strings(d)
+                    val c = cache
+                    val g =
+                        if (c != null) {
+                            val canonical = d.canonical()
+                            declDigests[d.name] = sha256Hex(canonical.toByteArray())
+                            val key = "decl:str:$LEVEL:$language:${sha256Hex(canonical.toByteArray())}"
+                            val hit = c.getDecl(key)
+                            if (hit != null && hit.value is Global && canReuseEffects(hit.effects, level)) {
+                                replayEffects(hit.effects)
+                                hit.value
+                            } else {
+                                val (built, fx) = captureEffects { strings(d) }
+                                c.putDecl(key, canonical.length * 2L + 256L, CachedDecl("str", 0, 0, built, fx))
+                                built
+                            }
+                        } else {
+                            strings(d)
+                        }
                     reserve(d.name, d.pos)
                     globals[slots[d.name]!!] = g
                 }
@@ -580,10 +852,12 @@ class Compiler private constructor(
                     if (local in KINDS) fail("'$local' is already a built-in node", entry.pos)
                     if (local in targetComponents) fail("'$local' is already imported or declared", entry.pos)
                     targetComponents[local] = mod.components[entry.name]!!
+                    if (!inModule && cache != null) compDigests[local] = "${d.from}:${dependencies[d.from]}:${entry.name}"
                 }
                 entry.name in mod.exportedFunctions -> {
                     checkFnName(local, entry.pos, targetFunctions)
                     targetFunctions[local] = FnEntry(local, null, root, mod.functions[entry.name]!!)
+                    if (!inModule && cache != null) fnDigests[local] = "${d.from}:${dependencies[d.from]}:${entry.name}"
                 }
                 else -> {
                     val msg =
@@ -602,12 +876,30 @@ class Compiler private constructor(
         name: String,
         pos: Int,
     ): ModuleScope {
+        checkCancelled()
         if (name in importStack) fail("import cycle: ${(importStack + name).joinToString(" -> ")}", pos)
-        moduleCache[name]?.let { return it }
+        moduleCache[name]?.let { cached ->
+            val depDigest = dependencies[name]
+            val subDeps = moduleDepsCache[name].orEmpty()
+            for (parent in modDepsStack) {
+                if (depDigest != null) parent[name] = depDigest
+                parent.putAll(subDeps)
+            }
+            return cached
+        }
         if (importStack.size >= MAX_IMPORT_DEPTH) fail("imports are nested too deeply (max $MAX_IMPORT_DEPTH)", pos)
         if (dependencies.size >= MAX_MODULES) fail("too many imported modules (max $MAX_MODULES)", pos)
         val mod = modules!!.resolve(name) ?: fail("can't find module '$name' in components/", pos)
         dependencies[name] = mod.digest
+        for (parent in modDepsStack) parent[name] = mod.digest
+        cache?.getModule(name, mod.digest, language, LEVEL, modules, importStack, dependencies.size, MAX_MODULES)?.let { hit ->
+            dependencies.putAll(hit.dependencyDigests)
+            for (parent in modDepsStack) parent.putAll(hit.dependencyDigests)
+            replayEffects(hit.effects)
+            moduleCache[name] = hit.scope
+            moduleDepsCache[name] = hit.dependencyDigests
+            return hit.scope
+        }
         importStack += name
         val prevComponents = currentComponents
         val prevFunctions = currentFunctions
@@ -616,49 +908,60 @@ class Compiler private constructor(
         val prevFile = currentFile
         val modComponents = HashMap<String, Component>()
         val modFunctions = HashMap<String, FnEntry>()
+        val myDeps = LinkedHashMap<String, String>()
+        modDepsStack += myDeps
         currentComponents = modComponents
         currentFunctions = modFunctions
         inModule = true
         currentSrc = mod.text
         currentFile = mod.path
         try {
-            val modAst = Parser.parseModule(mod.text)
-            val body = modAst.body
-            if (body.props.isNotEmpty() || body.handlers.isNotEmpty() || body.animations.isNotEmpty() || body.items.isNotEmpty()) {
-                val p = body.props.firstOrNull()?.pos ?: body.handlers.firstOrNull()?.pos ?: body.animations.firstOrNull()?.pos ?: body.items.first().pos
-                fail("a library module only holds 'import', 'component' and 'fn' declarations", p)
-            }
-            val exported = HashSet<String>()
-            val exportedFunctions = HashSet<String>()
-            for (d in body.decls) {
-                if (d is Decl.Fn) {
-                    if (d.exported) {
-                        since(EXPORT_FN, d.pos)
-                        exportedFunctions += d.name
+            val (scope, fx) =
+                captureEffects {
+                    val modAst = cache?.getOrParseModule(mod.text, mod.digest) ?: Parser.parseModule(mod.text)
+                    val body = modAst.body
+                    if (body.props.isNotEmpty() || body.handlers.isNotEmpty() || body.animations.isNotEmpty() || body.items.isNotEmpty()) {
+                        val p = body.props.firstOrNull()?.pos ?: body.handlers.firstOrNull()?.pos ?: body.animations.firstOrNull()?.pos ?: body.items.first().pos
+                        fail("a library module only holds 'import', 'component' and 'fn' declarations", p)
                     }
-                    registerFn(d, moduleRoot, modFunctions)
-                }
-            }
-            for (d in body.decls) {
-                when (d) {
-                    is Decl.Import -> importInto(d, modComponents, modFunctions)
-                    is Decl.Component -> {
-                        if (d.name in modComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
-                        if (d.exported) {
-                            since(EXPORT_COMPONENT, d.pos)
-                            exported += d.name
+                    val exported = HashSet<String>()
+                    val exportedFunctions = HashSet<String>()
+                    for (d in body.decls) {
+                        if (d is Decl.Fn) {
+                            if (d.exported) {
+                                since(EXPORT_FN, d.pos)
+                                exportedFunctions += d.name
+                            }
+                            registerFn(d, moduleRoot, modFunctions)
                         }
-                        modComponents[d.name] = component(d)
                     }
-                    is Decl.Fn -> compileFn(modFunctions[d.name]!!, callPos = null)
-                    else -> fail("only 'import', 'component' and 'fn' declarations are allowed in a library module", d.pos)
+                    for (d in body.decls) {
+                        checkCancelled()
+                        when (d) {
+                            is Decl.Import -> importInto(d, modComponents, modFunctions)
+                            is Decl.Component -> {
+                                if (d.name in modComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
+                                if (d.exported) {
+                                    since(EXPORT_COMPONENT, d.pos)
+                                    exported += d.name
+                                }
+                                modComponents[d.name] = component(d)
+                            }
+                            is Decl.Fn -> compileFn(modFunctions[d.name]!!, callPos = null)
+                            else -> fail("only 'import', 'component' and 'fn' declarations are allowed in a library module", d.pos)
+                        }
+                    }
+                    val compiledFunctions = modFunctions.mapValues { it.value.compiled!! }
+                    ModuleScope(modComponents, exported, compiledFunctions, exportedFunctions)
                 }
-            }
-            val compiledFunctions = modFunctions.mapValues { it.value.compiled!! }
-            return ModuleScope(modComponents, exported, compiledFunctions, exportedFunctions).also { moduleCache[name] = it }
+            moduleCache[name] = scope
+            moduleDepsCache[name] = myDeps
+            cache?.putModule(name, mod.digest, language, LEVEL, mod.text.length, myDeps, scope, fx)
+            return scope
         } catch (e: CompileError) {
             throw CompileError(e.message ?: "compile error", e.pos, e.file ?: mod.path, e.sourceText ?: mod.text, e.chain.ifEmpty { importStack.toList() })
         } finally {
+            modDepsStack.removeAt(modDepsStack.lastIndex)
             currentComponents = prevComponents
             currentFunctions = prevFunctions
             inModule = prevInModule

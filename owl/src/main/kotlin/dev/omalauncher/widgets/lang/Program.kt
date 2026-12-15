@@ -167,7 +167,10 @@ data class SourceSite(
     val line: Int,
     val col: Int,
     val symbol: String? = null,
-)
+) {
+    internal fun rebaseLines(delta: Int): SourceSite =
+        if (delta == 0 || file != null) this else copy(line = line + delta)
+}
 
 object EvalTrace {
     interface Listener {
@@ -213,6 +216,14 @@ class Ev internal constructor(
         return if (v is Num) v.v else v.num() ?: default
     }
 
+    internal fun rebaseLines(delta: Int): Ev {
+        if (delta == 0) return this
+        val copy = Ev(const, f, fast, slow)
+        copy.items = items?.map { it.rebaseLines(delta) }
+        copy.site = site?.rebaseLines(delta)
+        return copy
+    }
+
     companion object {
         fun of(v: Value) = Ev(v, { v }, (v as? Num)?.let { n -> Fast { n.v } })
     }
@@ -229,6 +240,46 @@ class Action(
 
 sealed interface WNode {
     val pos: Int
+
+    fun rebaseLines(delta: Int): WNode =
+        if (delta == 0) {
+            this
+        } else {
+            when (this) {
+                is Element ->
+                    Element(
+                        kind = kind,
+                        props = props.mapValues { it.value.rebaseLines(delta) },
+                        handlers = handlers,
+                        animations = animations.mapValues { it.value.rebaseLines(delta) },
+                        children = children.map { it.rebaseLines(delta) },
+                        pos = pos,
+                        site = site?.rebaseLines(delta),
+                    )
+                is If -> If(cond.rebaseLines(delta), then.map { it.rebaseLines(delta) }, orElse.map { it.rebaseLines(delta) }, pos)
+                is For -> For(list.rebaseLines(delta), key?.rebaseLines(delta), body.map { it.rebaseLines(delta) }, pos)
+                is Lets -> Lets(values.map { it.rebaseLines(delta) }, children.map { it.rebaseLines(delta) }, pos)
+                is Use ->
+                    Use(
+                        component = component,
+                        args = args.map { it.rebaseLines(delta) },
+                        wrapper = wrapper.mapValues { it.value.rebaseLines(delta) },
+                        body = body.map { it.rebaseLines(delta) },
+                        pos = pos,
+                        defSite = defSite?.rebaseLines(delta),
+                        callSite = callSite?.rebaseLines(delta),
+                    )
+                is Draw ->
+                    Draw(
+                        op = op,
+                        args = args.map { it.rebaseLines(delta) },
+                        named = named.mapValues { it.value.rebaseLines(delta) },
+                        children = children?.map { it.rebaseLines(delta) },
+                        pos = pos,
+                        site = site?.rebaseLines(delta),
+                    )
+            }
+        }
 
     class Element(
         val kind: String,

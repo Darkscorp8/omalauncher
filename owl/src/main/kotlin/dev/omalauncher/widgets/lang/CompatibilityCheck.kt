@@ -79,6 +79,7 @@ object CompatibilityChecker {
         language: String = phoneLanguage(),
         compilerIdentity: String = "owl ${Compiler.LEVEL}",
         limits: CompatibilityLimits = CompatibilityLimits(),
+        cache: CompileCache? = null,
     ): CompatibilityReport {
         val startNs = limits.clock()
         val deadlineNs = startNs + limits.timeoutMs.coerceAtLeast(0L) * 1_000_000L
@@ -109,7 +110,7 @@ object CompatibilityChecker {
                 entries += skippedEntry(target, "total checked source exceeds ${limits.maxTotalBytes} bytes", "Reduce total widget source size")
                 continue
             }
-            entries += checkOne(target, modules, language, limits.clock)
+            entries += checkOne(target, modules, language, limits.clock, cache)
         }
 
         val elapsedMs = ((limits.clock() - startNs).coerceAtLeast(0L)) / 1_000_000L
@@ -153,6 +154,7 @@ object CompatibilityChecker {
         modules: ModuleResolver?,
         language: String,
         clock: () -> Long,
+        cache: CompileCache? = null,
     ): CompatibilityEntry {
         val startNs = clock()
         val sourceSha = sha256Hex(target.bytes)
@@ -168,7 +170,7 @@ object CompatibilityChecker {
             }
 
         return try {
-            val program = Compiler.compile(text, language, recordingResolver)
+            val program = Compiler.compile(text, language, recordingResolver, cache)
             val elapsedMs = ((clock() - startNs).coerceAtLeast(0L)) / 1_000_000L
             CompatibilityEntry(
                 name = target.name,
