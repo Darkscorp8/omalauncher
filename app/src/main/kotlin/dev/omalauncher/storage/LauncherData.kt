@@ -36,6 +36,10 @@ object LauncherData {
 
     fun homeLockFile(context: Context) = File(context.filesDir, "home-lock.json")
 
+    fun jobsDir(context: Context) = File(context.filesDir, "jobs")
+
+    fun privateRunsDir(context: Context) = File(context.filesDir, "private-runs")
+
     fun configTransactionDir(context: Context) = File(context.filesDir, "config-transaction")
 
     /** Keys carry their owner's prefix. */

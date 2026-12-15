@@ -1,0 +1,327 @@
+package dev.omalauncher.jobs
+
+import android.os.Handler
+import android.os.Looper
+import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.headlessInvocation
+import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.terminal.TerminalSession
+import dev.omalauncher.voice.AgentLink
+import dev.omalauncher.voice.AgentRun
+import dev.omalauncher.voice.LinkEvent
+import dev.omalauncher.voice.VOICE_LINKS
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+
+sealed interface ExecutorEvent {
+    data class Session(
+        val id: String,
+    ) : ExecutorEvent
+
+    data class Log(
+        val line: String,
+    ) : ExecutorEvent
+
+    data class OutputText(
+        val text: String,
+    ) : ExecutorEvent
+
+    data class Step(
+        val summary: String,
+    ) : ExecutorEvent
+
+    data class ApprovalRequest(
+        val id: String,
+        val summary: String,
+        val detail: String,
+        val key: String,
+        val choices: List<String>? = null,
+    ) : ExecutorEvent
+
+    data class Finished(
+        val exitCode: Int,
+        val summary: String?,
+        val error: String? = null,
+        val cancelled: Boolean = false,
+    ) : ExecutorEvent
+}
+
+interface AgentExecutorHandle {
+    fun answerApproval(
+        id: String,
+        allow: Boolean,
+        always: Boolean = false,
+        instead: String? = null,
+    )
+
+    fun answerQuestion(
+        id: String,
+        answer: String?,
+    )
+
+    fun cancel()
+}
+
+interface AgentExecutor {
+    fun start(
+        spec: JobSpec,
+        agent: Agent,
+        mode: JobMode,
+        resumeSessionId: String?,
+        onEvent: (ExecutorEvent) -> Unit,
+    ): AgentExecutorHandle
+}
+
+class LinkExecutor(
+    private val proot: Proot,
+    private val links: Map<String, ((String) -> Unit) -> AgentLink> = VOICE_LINKS,
+    private val startProcess: ((String) -> Process)? = null,
+    private val dispatch: ((() -> Unit) -> Unit)? = null,
+) : AgentExecutor {
+    private val writer = Executors.newSingleThreadExecutor { Thread(it, "job-link-write").apply { isDaemon = true } }
+    private val timers: ScheduledExecutorService =
+        Executors.newSingleThreadScheduledExecutor { Thread(it, "job-link-timeout").apply { isDaemon = true } }
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+
+    override fun start(
+        spec: JobSpec,
+        agent: Agent,
+        mode: JobMode,
+        resumeSessionId: String?,
+        onEvent: (ExecutorEvent) -> Unit,
+    ): AgentExecutorHandle {
+        val factory = links[agent.bin] ?: error("no link for ${agent.bin}")
+        val workdirPrefix = spec.workdir?.let { "cd ${shellQuote(it)} && " }.orEmpty()
+        val processStarter: (String) -> Process =
+            startProcess ?: { cmd -> proot.process(workdirPrefix + cmd, keepChildren = true).redirectErrorStream(false).start() }
+        val eventDispatch: (() -> Unit) -> Unit = dispatch ?: { block -> main.post(block) }
+
+        var promptSent = false
+        var finished = false
+        var cancelled = false
+        val output = StringBuilder()
+        val alwaysKeys = HashSet<String>()
+        lateinit var run: AgentRun
+
+        fun finish(
+            exitCode: Int,
+            error: String?,
+        ) {
+            if (finished) return
+            finished = true
+            run.stop()
+            val text = output.toString().trim().ifEmpty { null }
+            onEvent(ExecutorEvent.Finished(exitCode = exitCode, summary = text, error = error, cancelled = cancelled))
+        }
+
+        run =
+            AgentRun.start(
+                linkFactory = factory,
+                resume = resumeSessionId,
+                startProcess = processStarter,
+                writer = writer,
+                dispatch = eventDispatch,
+                onEvents = { list ->
+                    for (e in list) {
+                        when (e) {
+                            is LinkEvent.Session -> onEvent(ExecutorEvent.Session(e.id))
+                            LinkEvent.Ready -> {
+                                if (!promptSent) {
+                                    promptSent = true
+                                    run.prompt(spec.prompt)
+                                }
+                            }
+                            is LinkEvent.Text -> {
+                                output.append(e.text)
+                                onEvent(ExecutorEvent.OutputText(e.text))
+                            }
+                            is LinkEvent.Step -> {
+                                val label = "${e.act.verb.name.lowercase()}: ${e.act.what}".trim()
+                                onEvent(ExecutorEvent.Step(label))
+                            }
+                            is LinkEvent.Ask -> {
+                                when (mode) {
+                                    JobMode.READ_ONLY -> {
+                                        onEvent(ExecutorEvent.Log("denied (read-only): ${e.act.what}"))
+                                        run.answer(e.id, allow = false, always = false, instead = null)
+                                    }
+                                    JobMode.FULL -> {
+                                        onEvent(ExecutorEvent.Log("allowed (full): ${e.act.what}"))
+                                        run.answer(e.id, allow = true, always = false, instead = null)
+                                    }
+                                    JobMode.ASK -> {
+                                        if (e.key in alwaysKeys) {
+                                            onEvent(ExecutorEvent.Log("allowed (always): ${e.act.what}"))
+                                            run.answer(e.id, allow = true, always = false, instead = null)
+                                        } else {
+                                            onEvent(
+                                                ExecutorEvent.ApprovalRequest(
+                                                    id = e.id,
+                                                    summary = "${e.act.verb.name.lowercase()}: ${e.act.what}".trim(),
+                                                    detail = e.detail,
+                                                    key = e.key,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            is LinkEvent.Question -> {
+                                if (mode == JobMode.ASK) {
+                                    onEvent(
+                                        ExecutorEvent.ApprovalRequest(
+                                            id = e.id,
+                                            summary = e.question,
+                                            detail = e.question,
+                                            key = "question:${e.id}",
+                                            choices = e.choices,
+                                        ),
+                                    )
+                                } else {
+                                    run.answerQuestion(e.id, null)
+                                }
+                            }
+                            is LinkEvent.Done -> {
+                                if (e.cancelled) cancelled = true
+                                finish(if (e.error == null && !e.cancelled) 0 else 1, e.error)
+                            }
+                            is LinkEvent.Failed -> finish(1, e.message)
+                            LinkEvent.ResumeFailed -> onEvent(ExecutorEvent.Log("resume failed, starting fresh"))
+                            is LinkEvent.Retrying -> onEvent(ExecutorEvent.Log("retrying: ${e.error}"))
+                            LinkEvent.Thinking, LinkEvent.Working -> Unit
+                        }
+                    }
+                },
+                onErrorLine = { line -> onEvent(ExecutorEvent.Log("stderr: $line")) },
+                onExit = { code -> finish(code, if (code == 0 || cancelled) null else "exit $code") },
+            )
+
+        if (!promptSent) {
+            promptSent = true
+            run.prompt(spec.prompt)
+        }
+
+        val timeoutFuture =
+            timers.schedule({
+                eventDispatch {
+                    if (!finished) {
+                        cancelled = true
+                        onEvent(ExecutorEvent.Log("timed out after ${spec.timeoutMinutes}m"))
+                        run.cancel()
+                        finish(124, "timed out after ${spec.timeoutMinutes}m")
+                    }
+                }
+            }, spec.timeoutMinutes.toLong(), TimeUnit.MINUTES)
+
+        return object : AgentExecutorHandle {
+            override fun answerApproval(
+                id: String,
+                allow: Boolean,
+                always: Boolean,
+                instead: String?,
+            ) {
+                if (allow && always) alwaysKeys += id
+                val took = run.answer(id, allow, always, instead)
+                if (!took && instead != null) {
+                    run.prompt(instead)
+                }
+            }
+
+            override fun answerQuestion(
+                id: String,
+                answer: String?,
+            ) {
+                run.answerQuestion(id, answer)
+            }
+
+            override fun cancel() {
+                timeoutFuture.cancel(false)
+                cancelled = true
+                run.cancel()
+                finish(130, null)
+            }
+        }
+    }
+}
+
+class TerminalExecutor(
+    private val proot: Proot,
+) : AgentExecutor {
+    private val timers: ScheduledExecutorService =
+        Executors.newSingleThreadScheduledExecutor { Thread(it, "job-term-timeout").apply { isDaemon = true } }
+
+    override fun start(
+        spec: JobSpec,
+        agent: Agent,
+        mode: JobMode,
+        resumeSessionId: String?,
+        onEvent: (ExecutorEvent) -> Unit,
+    ): AgentExecutorHandle {
+        val cmd = headlessInvocation(agent.bin, spec.prompt, spec.workdir)
+        var finished = false
+        var cancelled = false
+        val transcript = StringBuilder()
+
+        lateinit var session: TerminalSession
+        session =
+            TerminalSession.guest(
+                proot = proot,
+                command = cmd,
+                cols = 120,
+                rows = 40,
+                onOutput = {
+                    val snapshot = session.vt.text()
+                    if (snapshot.isNotEmpty()) {
+                        transcript.clear()
+                        transcript.append(snapshot)
+                    }
+                },
+                onExit = { code ->
+                    if (!finished) {
+                        finished = true
+                        val text = transcript.toString().trim().ifEmpty { null }
+                        text?.lines()?.forEach { onEvent(ExecutorEvent.Log(it)) }
+                        onEvent(
+                            ExecutorEvent.Finished(
+                                exitCode = code,
+                                summary = text?.lines()?.takeLast(5)?.joinToString("\n"),
+                                error = if (code == 0 || cancelled) null else "exit $code",
+                                cancelled = cancelled,
+                            ),
+                        )
+                    }
+                },
+            )
+
+        val timeoutFuture =
+            timers.schedule({
+                if (!finished) {
+                    cancelled = true
+                    onEvent(ExecutorEvent.Log("timed out after ${spec.timeoutMinutes}m"))
+                    session.close()
+                }
+            }, spec.timeoutMinutes.toLong(), TimeUnit.MINUTES)
+
+        return object : AgentExecutorHandle {
+            override fun answerApproval(
+                id: String,
+                allow: Boolean,
+                always: Boolean,
+                instead: String?,
+            ) = Unit
+
+            override fun answerQuestion(
+                id: String,
+                answer: String?,
+            ) = Unit
+
+            override fun cancel() {
+                timeoutFuture.cancel(false)
+                cancelled = true
+                session.close()
+            }
+        }
+    }
+}

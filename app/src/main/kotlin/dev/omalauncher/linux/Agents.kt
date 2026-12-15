@@ -20,6 +20,15 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
+enum class HeadlessKind { LINK, TERMINAL }
+
+data class AgentCapability(
+    val headless: HeadlessKind,
+    val supportsApprovals: Boolean,
+    val supportsReadOnly: Boolean,
+    val supportsResume: Boolean,
+)
+
 /**
  * A coding agent CLI, installed the way Omarchy's omarchy-default-agent does it: via mise, or with its
  * [own] installer when mise has no package for it.
@@ -33,6 +42,13 @@ data class Agent(
     /** Whether mise needs node to install it: npm packages run their postinstall scripts with it. */
     val node: Boolean = pkg.startsWith("npm:"),
     val own: OwnInstaller? = null,
+    val capability: AgentCapability =
+        AgentCapability(
+            headless = HeadlessKind.LINK,
+            supportsApprovals = true,
+            supportsReadOnly = true,
+            supportsResume = true,
+        ),
 ) {
     val windowAlias get() = bin.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) } + "Window"
 }
@@ -68,7 +84,13 @@ val AGENTS =
         Agent("codex", "Codex", R.string.linux_agent_codex, "codex"),
         Agent("grok", "Grok", R.string.linux_agent_grok, "npm:@xai-official/grok"),
         Agent("copilot", "GitHub Copilot", R.string.linux_agent_copilot, "copilot"),
-        Agent("crush", "Crush", R.string.linux_agent_crush, "crush"),
+        Agent(
+            "crush",
+            "Crush",
+            R.string.linux_agent_crush,
+            "crush",
+            capability = AgentCapability(HeadlessKind.TERMINAL, supportsApprovals = false, supportsReadOnly = false, supportsResume = false),
+        ),
         Agent("cursor-agent", "Cursor CLI", R.string.linux_agent_cursor, "cursor-agent"),
         Agent("agy", "Antigravity", R.string.linux_agent_antigravity, "antigravity-cli"),
         Agent("pi", "Pi", R.string.linux_agent_pi, "pi"),
@@ -98,13 +120,21 @@ val AGENTS =
                 ),
         ),
         Agent("omp", "Oh My Pi", R.string.linux_agent_omp, "github:can1357/oh-my-pi"),
-        Agent("ori", "Ori", R.string.linux_agent_ori, "github:OpenRouterLabs/ori-releases", command = "ori code"),
+        Agent(
+            "ori",
+            "Ori",
+            R.string.linux_agent_ori,
+            "github:OpenRouterLabs/ori-releases",
+            command = "ori code",
+            capability = AgentCapability(HeadlessKind.TERMINAL, supportsApprovals = false, supportsReadOnly = false, supportsResume = false),
+        ),
         Agent(
             "muse",
             "Muse Code",
             R.string.linux_agent_muse,
             // Meta's launcher fetches and updates the native binary for this platform.
             "http:muse[url=https://api.meta.ai/muse-launcher.sh,bin=muse,version_list_url=https://api.meta.ai/muse-code/channels/muse-stable,version_json_path=.version]",
+            capability = AgentCapability(HeadlessKind.TERMINAL, supportsApprovals = false, supportsReadOnly = false, supportsResume = false),
         ),
         Agent("kimi", "Kimi", R.string.linux_agent_kimi, "npm:@moonshot-ai/kimi-code"),
         // mise installs Qwen Code from npm.
@@ -120,6 +150,7 @@ val AGENTS =
                 "platforms_linux_arm64_url=https://prod.download.cli.kiro.dev/stable/{{version}}/kirocli-aarch64-linux.tar.gz," +
                 "version_list_url=https://prod.download.cli.kiro.dev/stable/latest/manifest.json,version_json_path=.version]",
             command = "kiro-cli chat",
+            capability = AgentCapability(HeadlessKind.LINK, supportsApprovals = true, supportsReadOnly = true, supportsResume = false),
         ),
         Agent("kilo", "Kilo", R.string.linux_agent_kilo, "npm:@kilocode/cli"),
         Agent(
@@ -132,7 +163,14 @@ val AGENTS =
                 "bin_path=bin,version_list_url=https://static.devin.ai/cli/current/manifest.json,version_json_path=.version]",
         ),
         // From npm; every Amp release has a prerelease-style version (0.0.<n>-g<hash>), which mise skips unless told.
-        Agent("amp", "Amp", R.string.linux_agent_amp, "amp[prerelease=true]", node = true),
+        Agent(
+            "amp",
+            "Amp",
+            R.string.linux_agent_amp,
+            "amp[prerelease=true]",
+            node = true,
+            capability = AgentCapability(HeadlessKind.TERMINAL, supportsApprovals = false, supportsReadOnly = false, supportsResume = false),
+        ),
         Agent("commandcode", "Command Code", R.string.linux_agent_commandcode, "npm:command-code"),
     )
 
@@ -223,6 +261,23 @@ fun agentInvocation(
         agentBin == "amp" -> "printf '%s\\n' $quoted | amp"
         else -> "$agentBin $quoted"
     }
+}
+
+fun headlessInvocation(
+    agentBin: String,
+    prompt: String,
+    workdir: String? = null,
+): String {
+    val quoted = shellQuote(if (prompt.startsWith("-")) " $prompt" else prompt)
+    val cmd =
+        when (agentBin) {
+            "crush" -> "crush run " + (workdir?.let { "--cwd ${shellQuote(it)} " } ?: "") + quoted
+            "amp" -> "amp --execute $quoted"
+            "muse" -> "muse exec $quoted"
+            "ori" -> "ori code --prompt $quoted"
+            else -> agentInvocation(agentBin, prompt, readOnly = false)
+        }
+    return if (workdir != null && agentBin != "crush") "cd ${shellQuote(workdir)} && $cmd" else cmd
 }
 
 class AgentStore(

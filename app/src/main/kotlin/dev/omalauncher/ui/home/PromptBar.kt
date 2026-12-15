@@ -160,6 +160,29 @@ internal fun PromptBar(
         clearBar()
     }
 
+    fun sendBackground(prompt: String) {
+        val p = prompt.trim()
+        if (p.isEmpty()) return
+        if (!linux) return runtime.whenLinux({ sendBackground(p) }, unavailable = ::offerLinux)
+        val target = runtime.agents.default
+        if (target == null) {
+            state.query = p
+            state.show(SettingsPage.Agents)
+            return
+        }
+        val spec =
+            dev.omalauncher.jobs.JobSpec(
+                id = dev.omalauncher.jobs.JobSpec.sanitizeId("bg-${System.currentTimeMillis()}"),
+                title = p.take(40),
+                agent = target.bin,
+                prompt = p,
+                mode = dev.omalauncher.jobs.JobMode.ASK,
+            )
+        runtime.jobStore.saveFromUi(spec, target.bin, spec.mode)
+        runtime.jobRunner.startJob(spec)
+        clearBar()
+    }
+
     fun runTerminal(cmd: String) {
         val c = cmd.trim()
         if (c.isEmpty()) return
@@ -399,6 +422,13 @@ internal fun PromptBar(
                         else -> drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
                     }
                 if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
+                    if (mode == null && linux && agent != null) {
+                        Box(
+                            Modifier
+                                .clickable { sendBackground(text) }
+                                .padding(horizontal = 6.dp, vertical = 12.dp),
+                        ) { BasicText(stringResource(R.string.jobs_run_background), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+                    }
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
                     ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }

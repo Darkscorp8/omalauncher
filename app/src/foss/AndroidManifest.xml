@@ -10,6 +10,7 @@
     <!-- Widgets' android.sms reads texts, and sms("send", ...) sends one, only after a tap on sms("request"). Play
          allows SMS only to the default messaging app; the Play build's sms("send", ...) opens the messaging app instead. -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature
         android:name="android.hardware.telephony"

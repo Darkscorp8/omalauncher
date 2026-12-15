@@ -1,0 +1,197 @@
+package dev.omalauncher.jobs
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.PersistableBundle
+import dev.omalauncher.App
+import dev.omalauncher.system.declares
+
+interface JobScheduleBackend {
+    fun scheduleStandard(
+        jobId: String,
+        delayMs: Long,
+        persisted: Boolean,
+    )
+
+    fun scheduleExact(
+        jobId: String,
+        triggerAtMs: Long,
+    ): Boolean
+
+    fun cancel(jobId: String)
+
+    fun canUseExact(): Boolean
+}
+
+class AndroidJobScheduleBackend(
+    private val context: Context,
+) : JobScheduleBackend {
+    private val scheduler = context.getSystemService(JobScheduler::class.java)
+    private val alarms = context.getSystemService(AlarmManager::class.java)
+
+    override fun canUseExact(): Boolean {
+        if (!context.declares(Manifest.permission.SCHEDULE_EXACT_ALARM)) return false
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun scheduleStandard(
+        jobId: String,
+        delayMs: Long,
+        persisted: Boolean,
+    ) {
+        val extras = PersistableBundle().apply { putString(EXTRA_JOB_ID, jobId) }
+        val info =
+            JobInfo
+                .Builder(platformId(jobId), ComponentName(context, AgentJobService::class.java))
+                .setMinimumLatency(delayMs.coerceAtLeast(0L))
+                .setPersisted(persisted && context.declares(Manifest.permission.RECEIVE_BOOT_COMPLETED))
+                .setExtras(extras)
+                .build()
+        scheduler.schedule(info)
+    }
+
+    override fun scheduleExact(
+        jobId: String,
+        triggerAtMs: Long,
+    ): Boolean {
+        if (!canUseExact()) return false
+        return runCatching {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, alarmIntent(jobId))
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun cancel(jobId: String) {
+        scheduler.cancel(platformId(jobId))
+        alarms.cancel(alarmIntent(jobId))
+    }
+
+    private fun alarmIntent(jobId: String): PendingIntent {
+        val intent =
+            Intent(context, JobAlarmReceiver::class.java).apply {
+                action = ACTION_RUN_ALARM
+                putExtra(EXTRA_JOB_ID, jobId)
+            }
+        return PendingIntent.getBroadcast(
+            context,
+            platformId(jobId),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun platformId(jobId: String): Int = 20_000 + (jobId.hashCode() and 0x7FFF)
+
+    companion object {
+        const val ACTION_RUN_ALARM = "dev.omalauncher.action.RUN_AGENT_JOB_ALARM"
+        const val EXTRA_JOB_ID = "job_id"
+    }
+}
+
+class JobCoordinator(
+    private val store: JobStore,
+    private val runner: JobRunner,
+    private val backend: JobScheduleBackend,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    fun reconcile() {
+        val now = clock()
+        val entries = store.currentEntries()
+        val activeIds = HashSet<String>()
+        for (entry in entries) {
+            val id = entry.spec.id
+            activeIds += id
+            if (entry.paused || !entry.approved) {
+                backend.cancel(id)
+                store.clearOccurrence(id)
+                continue
+            }
+            val digest = JobToml.digest(entry.spec)
+            val planned = store.plannedOccurrence(id)
+            if (planned != null &&
+                planned.revision == digest &&
+                planned.claimedAtMs == null &&
+                planned.scheduledAtMs <= now
+            ) {
+                if (store.claimOccurrence(id, digest, planned.scheduledAtMs)) {
+                    if (entry.spec.onMissed == MissedPolicy.RUN_ONCE) {
+                        runner.startJob(entry.spec, runLate = true)
+                    }
+                }
+            }
+            val nextMs = entry.nextRunAtMs
+            if (nextMs != null) {
+                store.planOccurrence(id, digest, nextMs)
+                val wantExact = entry.spec.exact && store.settings().exactMode && backend.canUseExact()
+                val scheduledExact = wantExact && backend.scheduleExact(id, nextMs)
+                if (!scheduledExact) {
+                    backend.scheduleStandard(id, (nextMs - now).coerceAtLeast(0L), persisted = true)
+                }
+            } else {
+                backend.cancel(id)
+            }
+        }
+    }
+
+    fun dispatchScheduled(jobId: String) {
+        val now = clock()
+        val entry = store.find(jobId) ?: return
+        if (entry.paused || !entry.approved) return
+        val digest = JobToml.digest(entry.spec)
+        val planned = store.plannedOccurrence(jobId)
+        if (planned != null && planned.revision == digest) {
+            if (!store.claimOccurrence(jobId, digest, planned.scheduledAtMs)) return
+            val late = now - planned.scheduledAtMs > LATE_THRESHOLD_MS
+            runner.startJob(entry.spec, runLate = late)
+        }
+        reconcile()
+    }
+
+    companion object {
+        private const val LATE_THRESHOLD_MS = 60_000L
+    }
+}
+
+class AgentJobService : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        val jobId = params.extras.getString(AndroidJobScheduleBackend.EXTRA_JOB_ID) ?: return false
+        val app = application as? App ?: return false
+        app.runtime.jobCoordinator.dispatchScheduled(jobId)
+        return false
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean = false
+}
+
+class JobAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val jobId = intent.getStringExtra(AndroidJobScheduleBackend.EXTRA_JOB_ID) ?: return
+        val app = context.applicationContext as? App ?: return
+        app.runtime.jobCoordinator.dispatchScheduled(jobId)
+    }
+}
+
+class JobBootReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val app = context.applicationContext as? App ?: return
+        app.runtime.jobCoordinator.reconcile()
+    }
+}

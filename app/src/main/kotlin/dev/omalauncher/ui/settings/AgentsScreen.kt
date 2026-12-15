@@ -44,6 +44,9 @@ fun AgentsScreen(
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "agent-jobs") {
+                AgentJobsSection(runtime)
+            }
             items(AGENTS, key = { it.bin }) { agent ->
                 AgentRow(
                     agent = agent,

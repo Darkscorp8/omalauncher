@@ -70,6 +70,8 @@ omalauncher get Camera/IMG_1.jpg .          # copy from one into Linux
 omalauncher put report.pdf Documents        # and back
 omalauncher pick              # Android's file picker; what you pick is copied to ~/Downloads
 omalauncher devices          # the other phones and Omarchy computers that sync with this one
+omalauncher job list          # scheduled and background agent jobs
+omalauncher ask "Continue?"   # ask the user on the phone and print their answer
 omalauncher version           # the launcher's version and the commands it has
 ```
 

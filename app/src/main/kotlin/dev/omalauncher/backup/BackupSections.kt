@@ -111,6 +111,10 @@ object BackupSections {
             Section("bridge-grants", Kind.DEVICE_BOUND, Area.PERMISSIONS, dev.omalauncher.linux.BridgeConsent.GRANTS_FILE),
             Section("bridge-audit", Kind.DEVICE_BOUND, Area.PERMISSIONS, dev.omalauncher.linux.BridgeConsent.AUDIT_FILE),
             Section("automation-tokens", Kind.DEVICE_BOUND, Area.SETTINGS, dev.omalauncher.linux.AutomationTokens.FILE_NAME),
+            Section("agent-jobs", Kind.SENSITIVE, Area.SETTINGS, "jobs", except = listOf("jobs/.errors")),
+            Section("agent-jobs-errors", Kind.TRANSIENT, Area.SETTINGS, "jobs/.errors"),
+            Section("agent-jobs-runs", Kind.SENSITIVE, Area.SETTINGS, "private-runs"),
+            Section("agent-jobs-state", Kind.DEVICE_BOUND, Area.PERMISSIONS, dev.omalauncher.jobs.JobStore.STATE_FILE),
         )
 
     fun byId(id: String): Section? = all.firstOrNull { it.id == id }

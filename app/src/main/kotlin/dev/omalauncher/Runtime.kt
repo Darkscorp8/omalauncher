@@ -249,6 +249,46 @@ class Runtime(
 
     val taskCenter = dev.omalauncher.system.TaskCenter()
 
+    val jobStore by lazy {
+        dev.omalauncher.jobs.JobStore(
+            jobsDir = dev.omalauncher.storage.LauncherData.jobsDir(context),
+            runsDir = dev.omalauncher.storage.LauncherData.privateRunsDir(context),
+            stateFile = File(context.filesDir, dev.omalauncher.jobs.JobStore.STATE_FILE),
+        )
+    }
+
+    val jobRunner by lazy {
+        dev.omalauncher.jobs.JobRunner(
+            store = jobStore,
+            taskCenter = taskCenter,
+            linkExecutor = dev.omalauncher.jobs.LinkExecutor(proot),
+            terminalExecutor = dev.omalauncher.jobs.TerminalExecutor(proot),
+            strings =
+                dev.omalauncher.jobs.JobRunnerStrings(
+                    allowLabel = context.getString(R.string.voice_allow),
+                    alwaysAllowLabel = context.getString(R.string.voice_always),
+                    denyLabel = context.getString(R.string.voice_deny),
+                    resumeLabel = context.getString(R.string.jobs_resume),
+                    skippedLinuxStopped = context.getString(R.string.jobs_skipped_linux_stopped),
+                    skippedDailyLimit = context.getString(R.string.jobs_skipped_daily_limit),
+                    skippedUnsupportedMode = { name, mode -> context.getString(R.string.jobs_skipped_unsupported_mode, name, mode) },
+                    approvalNeededDetail = { summary -> context.getString(R.string.jobs_review_detail, summary) },
+                    interruptedSummary = context.getString(R.string.jobs_interrupted),
+                ),
+            defaultAgent = { agents.default?.bin ?: "claude" },
+            linuxStopped = { proot.stopped },
+            onOpenJob = { _, _ -> openSettings(SettingsPage.Agents) },
+        )
+    }
+
+    val jobCoordinator by lazy {
+        dev.omalauncher.jobs.JobCoordinator(
+            store = jobStore,
+            runner = jobRunner,
+            backend = dev.omalauncher.jobs.AndroidJobScheduleBackend(context.applicationContext),
+        )
+    }
+
     val bridgeConsent = dev.omalauncher.linux.BridgeConsent(context.filesDir)
 
     val automationTokens = dev.omalauncher.linux.AutomationTokens(context.filesDir)
@@ -284,7 +324,7 @@ class Runtime(
     }
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope, taskCenter, bridgeConsent) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -404,6 +444,48 @@ class Runtime(
         proot.stopped = linuxStopped
         bridgeConsent.load()
         automationTokens.load()
+        jobStore.onApprovalNeeded = { spec ->
+            val resolved = jobRunner.resolveAgent(spec.agent)
+            val agentBin = resolved?.bin ?: spec.agent
+            val agentName = resolved?.name ?: spec.agent
+            val taskId = "job-approval:${spec.id}"
+            taskCenter.upsert(
+                dev.omalauncher.system.TaskRecord(
+                    id = taskId,
+                    kind = dev.omalauncher.system.TaskKind.AGENT_RUN,
+                    title = context.getString(R.string.jobs_awaiting_approval),
+                    state = dev.omalauncher.system.TaskState.WAITING_FOR_USER,
+                    detail = context.getString(R.string.jobs_approval_prompt, agentName, spec.title, spec.schedule.ifEmpty { "manual" }),
+                    startedAtMs = System.currentTimeMillis(),
+                    actions =
+                        listOf(
+                            dev.omalauncher.system.TaskAction("approve", context.getString(R.string.jobs_approve)),
+                            dev.omalauncher.system.TaskAction("delete", context.getString(R.string.jobs_delete)),
+                        ),
+                ),
+                dev.omalauncher.system.TaskCallbacks(
+                    onOpen = { openSettings(SettingsPage.Agents) },
+                    onAction = { actionId ->
+                        when (actionId) {
+                            "approve" -> {
+                                jobStore.approve(spec.id, agentBin, spec.mode)
+                                taskCenter.remove(taskId)
+                                jobCoordinator.reconcile()
+                            }
+                            "delete" -> {
+                                jobStore.delete(spec.id)
+                                taskCenter.remove(taskId)
+                                jobCoordinator.reconcile()
+                            }
+                        }
+                    },
+                ),
+            )
+        }
+        jobStore.onChanged = { jobCoordinator.reconcile() }
+        jobStore.startWatching()
+        jobRunner.markInterruptedOnStartup()
+        jobCoordinator.reconcile()
         taskCenter.addListener { tasks, evicted ->
             taskNotifier.sync(tasks, evicted)
             syncServiceOwners()

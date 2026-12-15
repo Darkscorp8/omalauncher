@@ -81,6 +81,9 @@ class PhoneBridge(
     private val scope: CoroutineScope,
     private val tasks: dev.omalauncher.system.TaskCenter? = null,
     private val consent: BridgeConsent? = null,
+    private val jobStore: (() -> dev.omalauncher.jobs.JobStore)? = null,
+    private val jobRunner: (() -> dev.omalauncher.jobs.JobRunner)? = null,
+    private val jobCoordinator: (() -> dev.omalauncher.jobs.JobCoordinator)? = null,
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
     private var observer: FileObserver? = null
@@ -139,6 +142,8 @@ class PhoneBridge(
                             "pick",
                             "link",
                             "devices",
+                            "job",
+                            "ask",
                         )
                 val decision =
                     if (consent != null && cmd !in setOf("task", "mcp")) {
@@ -166,6 +171,8 @@ class PhoneBridge(
                         "link" -> link().handle(args.drop(1), deviceSync())
                         "devices" -> link().devices(args.drop(1), deviceSync())
                         "task" -> taskCommand(args.drop(1))
+                        "job" -> jobCommand(args.drop(1))
+                        "ask" -> askCommand(args.drop(1))
                         "mcp" -> mcpCommand(args.drop(1))
                         else -> Answer.Usage("unknown command '$cmd'")
                     }
@@ -366,6 +373,174 @@ class PhoneBridge(
         return Answer.Ok(after.without("supported", "granted"))
     }
 
+    private suspend fun jobCommand(args: List<String>): Answer {
+        val store = jobStore?.invoke() ?: return Answer.Error("jobs unavailable")
+        val runner = jobRunner?.invoke() ?: return Answer.Error("jobs unavailable")
+        val coord = jobCoordinator?.invoke()
+        val sub = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job: list|add|run|pause|resume|rm|logs")
+        return when (sub) {
+            "list" -> {
+                val items =
+                    store.currentEntries().map { e ->
+                        Obj(
+                            buildMap {
+                                put("id", Str(e.spec.id))
+                                put("title", Str(e.spec.title))
+                                put("agent", Str(e.spec.agent))
+                                put("mode", Str(e.spec.mode.wire))
+                                put("paused", Bool(e.paused))
+                                put("approved", Bool(e.approved))
+                                put("schedule", Str(e.spec.schedule))
+                                e.nextRunAtMs?.let { put("nextRunAtMs", Num(it.toDouble())) }
+                                e.lastRun?.let { put("lastStatus", Str(it.status.wire)) }
+                            },
+                        )
+                    }
+                Answer.Ok(Lst(items))
+            }
+            "add" -> {
+                val rawId = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job add <id> <agent> <schedule> <prompt>")
+                val agent = args.getOrNull(2)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job add <id> <agent> <schedule> <prompt>")
+                val schedule = args.getOrNull(3) ?: return Answer.Usage("job add <id> <agent> <schedule> <prompt>")
+                val prompt = args.drop(4).filter { it.isNotEmpty() }.joinToString(" ")
+                if (prompt.isEmpty()) return Answer.Usage("job add <id> <agent> <schedule> <prompt>")
+                dev.omalauncher.jobs.Schedule.parse(schedule).getOrElse {
+                    return Answer.Usage("invalid schedule: ${it.message}")
+                }
+                val id = dev.omalauncher.jobs.JobSpec.sanitizeId(rawId)
+                val spec =
+                    dev.omalauncher.jobs.JobSpec(
+                        id = id,
+                        title = id,
+                        agent = agent,
+                        prompt = prompt,
+                        schedule = schedule,
+                        paused = true,
+                    )
+                withContext(Dispatchers.IO) { store.saveFromGuest(spec) }
+                coord?.reconcile()
+                Answer.Ok(Obj(mapOf("id" to Str(id), "paused" to Bool(true), "approved" to Bool(false))))
+            }
+            "run" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job run <id>")
+                val entry = store.find(id) ?: return Answer.Error("no such job: $id")
+                if (!entry.approved) return Answer.Denied("job '$id' requires approval on the phone")
+                val rec = runner.startJob(entry.spec) ?: return Answer.Denied("job '$id' cannot start")
+                Answer.Ok(Obj(mapOf("runId" to Str(rec.runId), "status" to Str(rec.status.wire))))
+            }
+            "pause" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job pause <id>")
+                if (!store.setPaused(id, true)) return Answer.Error("no such job: $id")
+                coord?.reconcile()
+                Answer.Ok(Obj(mapOf("id" to Str(id), "paused" to Bool(true))))
+            }
+            "resume" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job resume <id>")
+                val entry = store.find(id) ?: return Answer.Error("no such job: $id")
+                if (!entry.approved) return Answer.Denied("job '$id' requires approval on the phone")
+                if (!store.setPaused(id, false)) return Answer.Error("no such job: $id")
+                coord?.reconcile()
+                Answer.Ok(Obj(mapOf("id" to Str(id), "paused" to Bool(false))))
+            }
+            "rm" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job rm <id>")
+                if (!store.delete(id)) return Answer.Error("no such job: $id")
+                coord?.reconcile()
+                Answer.Ok(Obj(mapOf("id" to Str(id), "deleted" to Bool(true))))
+            }
+            "logs" -> {
+                val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job logs <id>")
+                val last = store.listRuns(id).firstOrNull() ?: return Answer.Error("no runs for job: $id")
+                val log = withContext(Dispatchers.IO) { store.readRunLog(id, last.runId) }
+                Answer.Ok(
+                    Obj(
+                        mapOf(
+                            "runId" to Str(last.runId),
+                            "status" to Str(last.status.wire),
+                            "log" to Str(log),
+                        ),
+                    ),
+                )
+            }
+            else -> Answer.Usage("job: list|add|run|pause|resume|rm|logs")
+        }
+    }
+
+    private suspend fun askCommand(args: List<String>): Answer {
+        val center = tasks ?: return Answer.Error("task center unavailable")
+        val sep = args.indexOf("--")
+        val optArgs = if (sep >= 0) args.subList(0, sep) else emptyList()
+        val words = (if (sep >= 0) args.subList(sep + 1, args.size) else args).filter { it.isNotEmpty() }
+        val question = words.joinToString(" ").trim()
+        if (question.isEmpty()) return Answer.Usage("ask: <question> [--options=a,b]")
+        val options =
+            optArgs
+                .firstOrNull { it.startsWith("--options=") }
+                ?.removePrefix("--options=")
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?: emptyList()
+
+        val deferred = kotlinx.coroutines.CompletableDeferred<Answer>()
+        val taskId = "ask:${System.nanoTime()}"
+        val actions =
+            if (options.isNotEmpty()) {
+                listOf(
+                    dev.omalauncher.system.TaskAction(
+                        id = "reply",
+                        label = context.getString(dev.omalauncher.R.string.voice_allow),
+                        reply = true,
+                        choices = options,
+                    ),
+                    dev.omalauncher.system.TaskAction(
+                        id = "deny",
+                        label = context.getString(dev.omalauncher.R.string.voice_deny),
+                    ),
+                )
+            } else {
+                listOf(
+                    dev.omalauncher.system.TaskAction(
+                        id = "allow",
+                        label = context.getString(dev.omalauncher.R.string.voice_allow),
+                    ),
+                    dev.omalauncher.system.TaskAction(
+                        id = "deny",
+                        label = context.getString(dev.omalauncher.R.string.voice_deny),
+                    ),
+                )
+            }
+        center.upsert(
+            dev.omalauncher.system.TaskRecord(
+                id = taskId,
+                kind = dev.omalauncher.system.TaskKind.AGENT_RUN,
+                title = context.getString(dev.omalauncher.R.string.jobs_ask_title),
+                state = dev.omalauncher.system.TaskState.WAITING_FOR_USER,
+                detail = question,
+                startedAtMs = System.currentTimeMillis(),
+                actions = actions,
+                canCancel = true,
+            ),
+            dev.omalauncher.system.TaskCallbacks(
+                onAction = { actionId ->
+                    when (actionId) {
+                        "allow" -> deferred.complete(Answer.Ok(Str("yes")))
+                        "deny" -> deferred.complete(Answer.Denied("denied"))
+                    }
+                },
+                onReply = { _, text ->
+                    deferred.complete(Answer.Ok(Str(text)))
+                },
+                onCancel = {
+                    deferred.complete(Answer.Denied("cancelled"))
+                },
+            ),
+        )
+        val result = withTimeoutOrNull(PICK_MS) { deferred.await() } ?: Answer.Error("timed out")
+        center.remove(taskId)
+        return result
+    }
+
     private suspend fun taskCommand(args: List<String>): Answer {
         val center = tasks ?: return Answer.Error("task center unavailable")
         val sub = args.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("task: list|show|watch|stop")
@@ -558,7 +733,7 @@ class PhoneBridge(
         const val PUT_USAGE = "put: [--replace] [--was=<mtime>] <linux path>... <folder>[/path]"
         const val SCRIPT = "$COMMAND.sh"
         const val CAPABILITIES_VERSION = 1
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "mcp", "version")
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "job", "ask", "mcp", "version")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
         const val LOCATION_MS = 10_000L

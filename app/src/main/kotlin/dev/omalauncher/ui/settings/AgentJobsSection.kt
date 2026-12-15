@@ -1,0 +1,339 @@
+package dev.omalauncher.ui.settings
+
+import android.Manifest
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import dev.omalauncher.R
+import dev.omalauncher.Runtime
+import dev.omalauncher.jobs.JobEntry
+import dev.omalauncher.jobs.JobMode
+import dev.omalauncher.jobs.JobSpec
+import dev.omalauncher.jobs.Schedule
+import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.system.declares
+import dev.omalauncher.ui.ActionsRow
+import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.Palette
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.card
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@Composable
+fun AgentJobsSection(runtime: Runtime) {
+    val context = LocalContext.current
+    val entries by runtime.jobStore.entries.collectAsState()
+    val settings = remember(entries) { runtime.jobStore.settings() }
+    var showCreate by remember { mutableStateOf(false) }
+    var logsJob by remember { mutableStateOf<JobEntry?>(null) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ActionsRow(
+            actions = {
+                BracketAction(stringResource(R.string.jobs_new), Palette.accent) { showCreate = true }
+            },
+        ) {
+            Column {
+                BasicText(stringResource(R.string.jobs_title), style = Mono.copy(fontSize = TextSize.Item))
+                BasicText(stringResource(R.string.jobs_subtitle), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
+        }
+
+        if (context.declares(Manifest.permission.SCHEDULE_EXACT_ALARM)) {
+            val exactOn = settings.exactMode
+            BracketAction(
+                label = stringResource(R.string.jobs_exact_toggle) + ": " + if (exactOn) "on" else "off",
+                color = if (exactOn) Palette.green else Palette.muted,
+            ) {
+                runtime.jobStore.updateSettings { it.copy(exactMode = !exactOn) }
+            }
+        } else {
+            BasicText(stringResource(R.string.jobs_exact_unavailable), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        }
+
+        if (entries.isEmpty()) {
+            BasicText(stringResource(R.string.jobs_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        } else {
+            for (entry in entries) {
+                JobRow(
+                    entry = entry,
+                    onApprove = {
+                        val agentBin = runtime.jobRunner.resolveAgent(entry.spec.agent)?.bin ?: entry.spec.agent
+                        runtime.jobStore.approve(entry.spec.id, agentBin, entry.spec.mode)
+                        runtime.jobCoordinator.reconcile()
+                    },
+                    onRunNow = { runtime.jobRunner.startJob(entry.spec) },
+                    onTogglePause = {
+                        runtime.jobStore.setPaused(entry.spec.id, !entry.spec.paused)
+                        runtime.jobCoordinator.reconcile()
+                    },
+                    onLogs = { logsJob = entry },
+                    onDelete = {
+                        runtime.jobStore.delete(entry.spec.id)
+                        runtime.jobCoordinator.reconcile()
+                    },
+                )
+            }
+        }
+    }
+
+    if (showCreate) {
+        NewJobDialog(
+            runtime = runtime,
+            onDismiss = { showCreate = false },
+        )
+    }
+
+    logsJob?.let { entry ->
+        JobLogsDialog(
+            runtime = runtime,
+            entry = entry,
+            onDismiss = { logsJob = null },
+        )
+    }
+}
+
+@Composable
+private fun JobRow(
+    entry: JobEntry,
+    onApprove: () -> Unit,
+    onRunNow: () -> Unit,
+    onTogglePause: () -> Unit,
+    onLogs: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val formatter = remember { DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault()) }
+    Column(Modifier.card(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ActionsRow(
+            actions = {
+                if (!entry.approved) {
+                    BracketAction(stringResource(R.string.jobs_approve), Palette.green, onClick = onApprove)
+                } else {
+                    BracketAction(stringResource(R.string.jobs_run_now), Palette.accent, onClick = onRunNow)
+                    BracketAction(
+                        stringResource(if (entry.spec.paused) R.string.jobs_resume else R.string.jobs_pause),
+                        Palette.muted,
+                        onClick = onTogglePause,
+                    )
+                }
+                BracketAction(stringResource(R.string.jobs_logs), Palette.muted, onClick = onLogs)
+                BracketAction(stringResource(R.string.jobs_delete), Palette.red, onClick = onDelete)
+            },
+        ) {
+            Column {
+                val badge =
+                    when {
+                        !entry.approved -> " · " + stringResource(R.string.jobs_awaiting_approval)
+                        entry.paused -> " · " + stringResource(R.string.jobs_paused_badge)
+                        else -> ""
+                    }
+                BasicText("${entry.spec.title} (${entry.spec.agent}, ${entry.spec.mode.wire})$badge", style = Mono.copy(fontSize = TextSize.Item))
+                if (entry.nextRunAtMs != null) {
+                    BasicText(
+                        stringResource(R.string.jobs_next_run, formatter.format(Instant.ofEpochMilli(entry.nextRunAtMs))),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                }
+                entry.lastRun?.let { last ->
+                    val summary = last.summary?.take(80)?.let { " · $it" }.orEmpty()
+                    BasicText(
+                        stringResource(R.string.jobs_last_run, last.status.wire + summary),
+                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewJobDialog(
+    runtime: Runtime,
+    onDismiss: () -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var agentBin by remember { mutableStateOf(runtime.agents.default?.bin ?: "claude") }
+    var prompt by remember { mutableStateOf("") }
+    var schedule by remember { mutableStateOf("") }
+    var workdir by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(JobMode.READ_ONLY) }
+    var confirmFull by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(Palette.background)
+                    .border(1.dp, Palette.border)
+                    .padding(14.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText(stringResource(R.string.jobs_new), style = Mono.copy(fontSize = TextSize.Item))
+            DialogField(stringResource(R.string.jobs_field_title), title) { title = it }
+            DialogField(stringResource(R.string.jobs_field_agent), agentBin) { agentBin = it }
+            DialogField(stringResource(R.string.jobs_field_prompt), prompt) { prompt = it }
+            DialogField(stringResource(R.string.jobs_field_schedule), schedule) { schedule = it }
+            DialogField(stringResource(R.string.jobs_field_workdir), workdir) { workdir = it }
+
+            BasicText(stringResource(R.string.jobs_field_mode), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (m in JobMode.entries) {
+                    val selected = mode == m
+                    BracketAction(
+                        label = m.wire,
+                        color = if (selected) Palette.accent else Palette.muted,
+                    ) {
+                        if (m == JobMode.FULL && !selected) {
+                            confirmFull = true
+                        } else {
+                            mode = m
+                        }
+                    }
+                }
+            }
+
+            if (confirmFull) {
+                Column(Modifier.card(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BasicText(stringResource(R.string.jobs_full_confirm), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BracketAction(stringResource(R.string.jobs_approve), Palette.red) {
+                            mode = JobMode.FULL
+                            confirmFull = false
+                        }
+                        BracketAction(stringResource(R.string.jobs_cancel), Palette.muted) { confirmFull = false }
+                    }
+                }
+            }
+
+            error?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BracketAction(stringResource(R.string.jobs_save), Palette.green) {
+                    val p = prompt.trim()
+                    if (p.isEmpty()) {
+                        error = "Prompt is required"
+                        return@BracketAction
+                    }
+                    val parsed = Schedule.parse(schedule.trim())
+                    if (parsed.isFailure) {
+                        error = parsed.exceptionOrNull()?.message ?: "Invalid schedule"
+                        return@BracketAction
+                    }
+                    val cleanTitle = title.trim().ifEmpty { p.take(32) }
+                    val id = JobSpec.sanitizeId(cleanTitle + "-" + (System.currentTimeMillis() % 10_000))
+                    val resolvedAgent = AGENTS.firstOrNull { it.bin == agentBin.trim() }?.bin ?: agentBin.trim()
+                    val spec =
+                        JobSpec(
+                            id = id,
+                            title = cleanTitle,
+                            agent = resolvedAgent,
+                            prompt = p,
+                            workdir = workdir.trim().ifEmpty { null },
+                            schedule = schedule.trim(),
+                            mode = mode,
+                        )
+                    runtime.jobStore.saveFromUi(spec, resolvedAgent, mode)
+                    runtime.jobCoordinator.reconcile()
+                    onDismiss()
+                }
+                BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        BasicText(label, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .border(1.dp, Palette.border)
+                .padding(8.dp),
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                textStyle = Mono.copy(fontSize = TextSize.Item, color = Palette.foreground),
+                cursorBrush = SolidColor(Palette.accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun JobLogsDialog(
+    runtime: Runtime,
+    entry: JobEntry,
+    onDismiss: () -> Unit,
+) {
+    val runs = remember(entry.spec.id) { runtime.jobStore.listRuns(entry.spec.id) }
+    val latest = runs.firstOrNull()
+    val logText = remember(latest?.runId) { latest?.let { runtime.jobStore.readRunLog(entry.spec.id, it.runId) }.orEmpty() }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .background(Palette.background)
+                    .border(1.dp, Palette.border)
+                    .padding(14.dp)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText("${entry.spec.title} · ${stringResource(R.string.jobs_logs)}", style = Mono.copy(fontSize = TextSize.Item))
+            if (latest == null) {
+                BasicText(stringResource(R.string.jobs_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            } else {
+                BasicText("${latest.runId} · ${latest.status.wire}", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                if (latest.approvals.isNotEmpty()) {
+                    for (a in latest.approvals) {
+                        BasicText("• ${a.decision}: ${a.summary}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    }
+                }
+                BasicText(logText.ifEmpty { latest.summary.orEmpty() }, style = Mono.copy(fontSize = TextSize.Small))
+            }
+            BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+        }
+    }
+}

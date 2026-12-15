@@ -65,8 +65,10 @@ a module folder; the OWL language is under
   home screen, the bar and its app list, folders and tiles; `settings/` the
   settings pages and first-run setup; `files/` Files and the editor;
   `store/` the widget store and sharing; `voice/` the Voice screen
-- `voice/`: what Voice runs on: its session with an agent, the agents' links,
+- `voice/`: what Voice runs on: its session with an agent (`AgentRun`), the agents' links,
   speech to text (the phone's recognizer or Parakeet) and text to speech
+- `jobs/`: scheduled and background agent jobs (`JobSpec`, `Schedule`, `JobStore`,
+  `JobRunner`, `LinkExecutor`, `TerminalExecutor`, `JobCoordinator`)
 - `apps/`: the phone's Android apps, their shortcuts, usage and icon packs; the
   icons the user chose for single apps (`IconOverrides`, `overrides.toml` and its
   images) and the proposals agents leave in `icons/proposals` (`IconProposals`)

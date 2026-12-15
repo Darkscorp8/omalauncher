@@ -128,8 +128,10 @@ class LinuxService : Service() {
             wanted = on
             val intent = Intent(context, LinuxService::class.java)
             if (on) {
-                context.startForegroundService(intent)
-                pending++
+                runCatching {
+                    context.startForegroundService(intent)
+                    pending++
+                }.onFailure { wanted = false }
             } else if (pending == 0) {
                 context.stopService(intent)
             }

@@ -176,4 +176,16 @@ class AgentsTest {
             assertEquals(config, withoutOpenCodeNpmOptions(config))
         }
     }
+
+    @Test fun everyAgentResolvesToACapability() {
+        for (agent in AGENTS) {
+            val hasLink = agent.bin in dev.omalauncher.voice.VOICE_LINKS
+            val expected = if (hasLink) HeadlessKind.LINK else HeadlessKind.TERMINAL
+            assertEquals("capability mismatch for ${agent.bin}", expected, agent.capability.headless)
+            if (expected == HeadlessKind.TERMINAL) {
+                assertFalse(agent.capability.supportsApprovals)
+                assertFalse(agent.capability.supportsReadOnly)
+            }
+        }
+    }
 }

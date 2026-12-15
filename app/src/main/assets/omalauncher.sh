@@ -70,6 +70,10 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   JSON (omalauncher-sync --help lists them)
        omalauncher task list|show <id>|watch [id] [s]|stop <id>
                                   running and recent launcher tasks
+       omalauncher job list|add <id> <agent> <schedule> <prompt>|run <id>|pause <id>|resume <id>|rm <id>|logs <id>
+                                  scheduled and background agent jobs
+       omalauncher ask <question> [--options=a,b]
+                                  ask the user on the phone and print their answer
        omalauncher mcp            stdio MCP server for agents (tools/list, tools/call)
        omalauncher version        {version, versionCode, commands}
 
@@ -139,6 +143,28 @@ while [ $# -gt 0 ]; do
       fi
       opts+=("$1")
       ;;
+    --options=*)
+      case $cmd in
+        ask) ;;
+        *)
+          echo "omalauncher: $cmd has no option $1" >&2
+          exit 2
+          ;;
+      esac
+      opts+=("$1")
+      ;;
+    --options)
+      case $cmd in
+        ask) ;;
+        *)
+          echo "omalauncher: $cmd has no option $1" >&2
+          exit 2
+          ;;
+      esac
+      [ $# -ge 2 ] || usage
+      opts+=("--options=$2")
+      shift
+      ;;
     -?*)
       echo "omalauncher: $cmd has no option $1 (put -- before a word that starts with -)" >&2
       exit 2
@@ -189,6 +215,11 @@ case $1 in
     ;;
   devices) [ $# -le 5 ] || usage ;;
   task) [ $# -ge 2 ] && [ $# -le 4 ] || usage ;;
+  job) [ $# -ge 2 ] || usage ;;
+  ask)
+    [ $# -ge 2 ] || usage
+    set -- ask ${opts[@]+"${opts[@]}"} -- "${@:2}"
+    ;;
   mcp)
     if [ $# -eq 1 ]; then
       exec python3 -c '

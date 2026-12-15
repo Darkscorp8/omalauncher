@@ -23,7 +23,6 @@ import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Proot
-import dev.omalauncher.linux.killTree
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.wayland.GuestImages
 import kotlinx.coroutines.Dispatchers
@@ -220,8 +219,7 @@ class VoiceSession(
 
     private var sent = 0
 
-    private var link: AgentLink? = null
-    private var process: Process? = null
+    private var run: AgentRun? = null
 
     private var session: String? = null
     private val always = HashSet<String>()
@@ -339,7 +337,7 @@ class VoiceSession(
             if (!busy && approvals.isEmpty()) putAside()
         }
         noteAbout()
-        if (agent != null && process?.isAlive != true) start()
+        if (agent != null && run?.isAlive != true) start()
     }
 
     fun closed() {
@@ -368,8 +366,8 @@ class VoiceSession(
             }
             return
         }
-        if (process?.isAlive != true) start()
-        if (process == null) return
+        if (run?.isAlive != true) start()
+        if (run == null) return
         val fresh = turns == 0
         keptEarly = !fresh && (keptEarly || kept)
         if (fresh) {
@@ -399,7 +397,7 @@ class VoiceSession(
         val text = about?.let { "${it.prompt}\n\n$message" } ?: message
         about?.let { aboutSent = it }
         about = null
-        link?.prompt(withNote(text))
+        run?.prompt(withNote(text))
     }
 
     private fun noteAbout() {
@@ -415,7 +413,7 @@ class VoiceSession(
         val note =
             when {
                 typing != toldTyping -> if (typing) TYPING_NOTE else TALKING_NOTE
-                !typing && link?.instructed == false && sent % REMIND_EVERY == 0 -> VOICE_REMINDER
+                !typing && run?.link?.instructed == false && sent % REMIND_EVERY == 0 -> VOICE_REMINDER
                 else -> null
             }
         toldTyping = typing
@@ -437,10 +435,10 @@ class VoiceSession(
     fun stop() {
         speaker.stop()
         for (a in approvals.toList()) if (a.choices != null) reply(a.id, null) else answer(a.id, false)
-        if (turns > 0) link?.cancel()
+        if (turns > 0) run?.cancel()
         turns = 0
         endReply()
-        phase = if (process?.isAlive == true) Phase.Idle else Phase.Off
+        phase = if (run?.isAlive == true) Phase.Idle else Phase.Off
         scheduleIdleStop()
     }
 
@@ -456,12 +454,12 @@ class VoiceSession(
         val what = if (a.act.verb == Act.Verb.Run) a.act.what else a.label
         transcript += Entry("note", (if (allow) "✓ " else "✗ ") + what + if (always) " · " + str(R.string.voice_always) else "")
         saveTranscript()
-        val took = link?.answer(id, allow, always, instead) ?: true
+        val took = run?.answer(id, allow, always, instead) ?: true
         // ACP can't take what to do instead with the refusal.
         if (!took && instead != null) {
             turns++
             lastEvent = System.currentTimeMillis()
-            link?.prompt(withNote(instead))
+            run?.prompt(withNote(instead))
         }
         for (other in approvals.toList()) if (other.choices == null && (approveAll || Steps.covered(other.key, this.always))) answer(other.id, true)
         settle()
@@ -478,7 +476,7 @@ class VoiceSession(
             transcript += Entry("note", "✗ " + str(R.string.voice_skipped))
             saveTranscript()
         }
-        link?.answerQuestion(id, answer)
+        run?.answerQuestion(id, answer)
         settle()
         approvals.firstOrNull()?.let(::announce)
     }
@@ -493,7 +491,7 @@ class VoiceSession(
 
     /** mise won't delete a running agent. */
     fun release(bin: String): Boolean {
-        if (agent?.bin != bin || process == null) return false
+        if (agent?.bin != bin || run == null) return false
         stopAgent()
         return true
     }
@@ -525,7 +523,7 @@ class VoiceSession(
         if (agent == null || busy) return
         putAside()
         noteAbout()
-        if (process?.isAlive != true) start()
+        if (run?.isAlive != true) start()
     }
 
     fun resume() {
@@ -607,80 +605,45 @@ class VoiceSession(
 
     private fun start() {
         val a = agent ?: return
-        var to: Process? = null
-        val l = VOICE_LINKS.getValue(a.bin).invoke { line -> to?.let { p -> writer.execute { write(p, line) } } }
-        link = l
         toldTyping = false
         sent = 0
         complaints.clear()
         phase = Phase.Starting
-        val p =
-            runCatching { proot.process(l.command(session)).redirectErrorStream(false).start() }.getOrElse {
+        lateinit var started: AgentRun
+        started =
+            runCatching {
+                AgentRun.start(
+                    linkFactory = VOICE_LINKS.getValue(a.bin),
+                    resume = session,
+                    startProcess = { cmd -> proot.process(cmd).redirectErrorStream(false).start() },
+                    writer = writer,
+                    dispatch = { block -> main.post(block) },
+                    onEvents = { list -> if (run === started) events(list) },
+                    onErrorLine = { line -> if (run === started) complain(line) },
+                    onExit = { code -> exited(started, code) },
+                    onTrace = ::trace,
+                    stopExecutor = files,
+                )
+            }.getOrElse {
                 phase = Phase.Off
                 notice = str(R.string.voice_cant_start, a.name, it.message.orEmpty())
                 return
             }
-        process = p
-        to = p
-        val opening = l.open(session)
+        run = started
         trace('$', "start ${a.bin}" + (session?.let { " resuming $it" } ?: ""))
-        // Stopping the agent closes its pipes under these readers: that ends them, it isn't an error.
-        Thread({
-            runCatching {
-                p.inputStream.bufferedReader().forEachLine { line ->
-                    trace('<', line)
-                    main.post {
-                        if (process === p) {
-                            runCatching { events(read(l, line)) }.onFailure { Log.w(TAG, "couldn't handle the agent's line", it) }
-                        }
-                    }
-                }
-            }
-            runCatching { p.waitFor() }
-            main.post { exited(p) }
-        }, "voice-read").apply { isDaemon = true }.start()
-        Thread({
-            runCatching {
-                p.errorStream.bufferedReader().forEachLine { line ->
-                    trace('!', line)
-                    main.post { if (process === p) complain(line) }
-                }
-            }
-        }, "voice-err").apply { isDaemon = true }.start()
-        events(opening)
         startWatch()
     }
 
-    private fun read(
-        l: AgentLink,
-        line: String,
-    ): List<LinkEvent> =
-        runCatching { l.read(line) }.getOrElse {
-            Log.w(TAG, "couldn't read the agent's line", it)
-            emptyList()
-        }
-
-    private fun write(
-        p: Process,
-        line: String,
-    ) {
-        trace('>', line)
-        runCatching {
-            p.outputStream.write((line + "\n").toByteArray())
-            p.outputStream.flush()
-        }.onFailure { Log.w(TAG, "couldn't write to the agent", it) }
-    }
-
     private fun stopAgent() {
-        val p = process ?: return
-        process = null
+        val r = run ?: return
+        run = null
         if (turns > 0) saveSession(busy = true)
         speaker.stop()
         approvals.clear()
         turns = 0
         endReply()
         phase = Phase.Off
-        files.execute { killTree(p) }
+        r.stop()
     }
 
     private val idleStop = Runnable { if (screens == 0 && !busy && approvals.isEmpty()) stopAgent() }
@@ -690,10 +653,12 @@ class VoiceSession(
         if (screens == 0) main.postDelayed(idleStop, IDLE_STOP_MS)
     }
 
-    private fun exited(p: Process) {
-        if (process !== p) return
-        process = null
-        val code = runCatching { p.exitValue() }.getOrDefault(-1)
+    private fun exited(
+        r: AgentRun,
+        code: Int,
+    ) {
+        if (run !== r) return
+        run = null
         val said = complaints.joinToString(" ").lowercase()
         // The agent's output can quote the conversation: release logs get only its length.
         Log.i(TAG, "${agent?.bin} exited $code" + if (BuildConfig.DEBUG) ": ${said.takeLast(300)}" else ", ${said.length} chars of output")
@@ -765,7 +730,7 @@ class VoiceSession(
                     heardBack = true
                     val a = Approval(e.id, e.act, shown(e.act), said(e.act), e.detail.take(400), e.key)
                     if (approveAll || Steps.covered(e.key, always)) {
-                        link?.answer(e.id, true, false, null)
+                        run?.answer(e.id, true, false, null)
                     } else {
                         approvals += a
                         if (approvals.size == 1) {
@@ -903,7 +868,7 @@ class VoiceSession(
             override fun run() {
                 val now = System.currentTimeMillis()
                 // Claude can fold a prompt sent mid-task into that task, with no answer of its own.
-                if (link?.foldsPrompts == true && turns > 0 && doneAt > 0 && lastEvent <= doneAt && now - doneAt > 4000) {
+                if (run?.link?.foldsPrompts == true && turns > 0 && doneAt > 0 && lastEvent <= doneAt && now - doneAt > 4000) {
                     turns = 0
                     doneAt = 0
                     settle()
@@ -911,7 +876,7 @@ class VoiceSession(
                 // Nothing at all since the prompt: OpenCode out of its free quota leaves a prompt hanging without a word.
                 if (turns > 0 && !heardBack && now - asked > SILENT_MS && notice == null) silent(R.string.voice_no_answer)
                 if (turns > 0 && now - lastEvent > QUIET_MS && notice == null) silent(R.string.voice_quiet)
-                if (process != null) main.postDelayed(this, 1000)
+                if (run != null) main.postDelayed(this, 1000)
             }
 
             /** Agents just wait when the phone is offline. */
