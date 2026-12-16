@@ -15,7 +15,7 @@ import dev.omalauncher.system.PoolRole
 import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

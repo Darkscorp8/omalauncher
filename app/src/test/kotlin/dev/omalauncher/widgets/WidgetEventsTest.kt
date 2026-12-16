@@ -33,9 +33,9 @@ class WidgetEventsTest {
                 method: String,
                 pin: String?,
             ) = error("unused")
-            override suspend fun stream(command: String, onLine: (String) -> Unit) = error("unused")
+            override suspend fun stream(command: String, onLine: suspend (String) -> Unit) = error("unused")
             override fun run(command: String, done: (dev.omalauncher.linux.ShellResult?) -> Unit) {}
-            override fun android(name: String): Value = dev.omalauncher.widgets.lang.Null
+            override suspend fun android(name: String): Value = dev.omalauncher.widgets.lang.Null
             override suspend fun webSocket(
                 url: String,
                 headers: Map<String, String>,

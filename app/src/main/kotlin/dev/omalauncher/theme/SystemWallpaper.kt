@@ -6,7 +6,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.omalauncher.ui.decodeForScreen
+import dev.omalauncher.graphics.decodeForScreen
 import dev.omalauncher.upgrade.Versioned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

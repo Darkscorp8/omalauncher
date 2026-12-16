@@ -198,4 +198,5 @@
     <string name="drop_importing">در حال وارد کردن فایل‌های رهاشده…</string>
     <string name="drop_failed">رها کردن کامل نشد</string>
     <string name="home_terminal_expand">گسترش</string>
+    <string name="home_create_wallpaper">کاغذدیواری</string>
 </resources>

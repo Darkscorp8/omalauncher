@@ -9,7 +9,6 @@
     <string name="style_system_bars">системные панели</string>
     <string name="style_launcher_widgets">лаунчер и виджеты</string>
     <string name="style_theme">тема</string>
-    <string name="style_background">фон</string>
     <string name="style_terminal">терминал</string>
 
     <string name="style_icons">значки</string>
@@ -101,7 +100,6 @@
     <string name="style_download_themes">скачать темы</string>
 
     <string name="style_add_image">+ изображение</string>
-    <string name="style_wallpaper_active">✓ обои android и системные цвета подстраиваются под тему (системные цвета обновятся, когда экран выключится)</string>
     <string name="style_wallpaper_use">установить как обои android + системные цвета</string>
     <string name="style_remove_background_title">удалить фон?</string>
 
@@ -262,4 +260,16 @@
     <string name="style_external_display_off">выкл</string>
     <string name="style_external_display_auto">авто</string>
     <string name="style_external_display_hint">когда внешний экран поддерживает запуск окон, новые окна Linux и терминалы открываются на нём, а главный экран остаётся на телефоне. Экраны только с зеркалированием остаются на телефоне.</string>
+    <string name="style_page_turn">перелистывание</string>
+    <string name="style_page_turn_flat">обычное</string>
+    <string name="style_page_turn_curl">изгиб</string>
+    <string name="style_screens_frame">рамка</string>
+    <string name="style_screens_wrap">весь экран</string>
+    <string name="style_screens_inset">с отступом</string>
+    <string name="style_wallpaper_animated">анимация</string>
+    <string name="style_wallpaper">обои</string>
+    <string name="style_wallpaper_lock">экран блокировки</string>
+    <string name="style_wallpaper_like_home">как на главном</string>
+    <string name="style_wallpaper_image">изображение</string>
+    <string name="style_wallpaper_lock_use">показать на экране блокировки</string>
 </resources>

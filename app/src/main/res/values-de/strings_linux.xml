@@ -14,7 +14,6 @@
     <string name="linux_step_no_kernel">Kernel-Pakete werden entfernt</string>
     <string name="linux_step_packages">Pakete werden installiert</string>
     <string name="linux_step_keymap">Tastaturbelegung wird kompiliert</string>
-    <string name="linux_step_cliamp">cliamp wird installiert</string>
     <string name="linux_step_agent">%1$s wird installiert</string>
     <string name="linux_step_downloaded">%1$d von %2$d MB</string>
     <string name="linux_step_downloaded_unknown">%1$d MB</string>
@@ -298,4 +297,9 @@
     <string name="linux_guest_priority_mode_adaptive">adaptiv</string>
     <string name="linux_guest_priority_mode_scheduling">zeitplan</string>
     <string name="linux_guest_priority_mode_off">aus</string>
+    <string name="linux_app_removes_package">Entfernt das Paket %1$s und alles, was nur dafür nötig war.</string>
+    <string name="linux_app_deletes_file">Löscht %1$s.</string>
+    <string name="linux_app_uninstall_failed">%1$s konnte nicht deinstalliert werden</string>
+    <string name="licenses_use_digital_eye">animierter hintergrund von daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">ziffern im hintergrund digital eye</string>
 </resources>

@@ -5,11 +5,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
+import dev.omalauncher.graphics.Dimensions
+import dev.omalauncher.graphics.decodeAt
+import dev.omalauncher.graphics.imageDimensions
 import dev.omalauncher.system.AdmissionRefused
 import dev.omalauncher.system.WorkPriority
-import dev.omalauncher.ui.Dimensions
-import dev.omalauncher.ui.decodeAt
-import dev.omalauncher.ui.imageDimensions
 import dev.omalauncher.widgets.lang.Program
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +28,7 @@ internal class WidgetImages(
     private val priority: () -> WorkPriority,
     private val imageDecoder: ImageDecodeCoordinator? = null,
     private val ownerId: String = "",
+    private val pickedFile: (String) -> File? = { null },
 ) {
     var scope: CoroutineScope? = null
 
@@ -294,7 +295,12 @@ internal class WidgetImages(
 
     private suspend fun locate(src: String): Source? {
         val remote = src.startsWith("https://")
-        val file = if (src.startsWith("asset:") || remote) null else services.guestFile(src)
+        val file =
+            when {
+                src.startsWith("asset:") || remote -> null
+                src.startsWith(PickedImages.PREFIX) -> pickedFile(src) ?: return null
+                else -> services.guestFile(src)
+            }
         if (file != null) return Source(fileIdentity(file), file, null)
         if (remote) {
             if (program.level < 8) return null
@@ -431,6 +437,8 @@ internal class WidgetImages(
         private const val STREAM_RECHECK_MS = 1_000L
 
         private const val MAX_IMAGES = 64
+
+        private const val ANIMATED_LEVEL = 31
 
         private const val UNUSED_MS = 2_000L
 

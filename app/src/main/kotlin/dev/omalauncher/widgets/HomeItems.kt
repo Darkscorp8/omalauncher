@@ -7,6 +7,7 @@ import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.apps.ShortcutRef
 import androidx.compose.runtime.mutableStateListOf
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.widgets.lang.STORE_APP
 
 sealed interface HomeItem {
     val key: String
@@ -78,6 +79,8 @@ data class Shortcut(
     override val size get() = 1 to 1
     override val minSize get() = 1 to 1
     override val resizable get() = false
+
+    val isStore get() = key == STORE_APP
 
     fun launchKey(): String? =
         when {
@@ -229,6 +232,13 @@ class Shortcuts(
         page: Int,
     ) = add(Shortcut("linux:" + app.id, page, app.name, linux = app))
 
+    fun removeLinux(id: String) {
+        val key = "linux:$id"
+        if (items.none { it.key == key }) return
+        layout.remove(key)
+        remove(key)
+    }
+
     fun addAndroidShortcut(
         shortcut: AndroidShortcut,
         page: Int,
@@ -285,6 +295,11 @@ class Shortcuts(
         items[index] = old.copy(key = key, owl = to)
         save()
     }
+
+    fun addStore(
+        label: String,
+        page: Int,
+    ) = add(Shortcut(STORE_APP, page, label))
 
     fun removeOwl(spec: WidgetSpec) {
         val key = keyOf(spec)

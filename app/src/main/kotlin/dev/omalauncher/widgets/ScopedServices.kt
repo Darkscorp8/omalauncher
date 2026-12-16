@@ -4,8 +4,8 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.system.Owner
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
@@ -148,7 +148,7 @@ class ScopedServices(
 
     override suspend fun stream(
         command: String,
-        onLine: (String) -> Unit,
+        onLine: suspend (String) -> Unit,
     ) {
         if (!permissions.allows(widgetId, WidgetPermission.GUEST)) return
         delegate.stream(command) { line ->
@@ -157,7 +157,7 @@ class ScopedServices(
         }
     }
 
-    override fun android(name: String): Value = android(name, null)
+    override suspend fun android(name: String): Value = android(name, null)
 
     override fun android(
         name: String,

@@ -1,97 +1,55 @@
 package dev.omalauncher.ui.home
 
-import android.content.Context
-import android.graphics.SurfaceTexture
-import android.os.Handler
-import android.os.Looper
-import android.view.Surface
-import android.view.TextureView
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import androidx.annotation.MainThread
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.platform.LocalContext
-import dev.omalauncher.linux.Proot
-import dev.omalauncher.storage.Conflict
-import dev.omalauncher.storage.IncomingSide
-import dev.omalauncher.storage.LocalSide
-import dev.omalauncher.system.DragGrantHandle
-import dev.omalauncher.system.DropActionKind
-import dev.omalauncher.system.DropItem
-import dev.omalauncher.system.DropProposal
-import dev.omalauncher.system.DropTargetKind
-import dev.omalauncher.system.DropTargetSpec
-import dev.omalauncher.system.withDragGrant
-import dev.omalauncher.ui.DropPreviewDialog
-import dev.omalauncher.ui.androidDropTarget
-import dev.omalauncher.ui.dropTargetHighlight
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import android.net.Uri
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import dev.omalauncher.R
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.shellQuote
-import dev.omalauncher.system.Lease
 import dev.omalauncher.system.Owner
 import dev.omalauncher.system.ResourceKind
 import dev.omalauncher.terminal.TerminalBackend
 import dev.omalauncher.terminal.TerminalHost
-import dev.omalauncher.wayland.WindowRenderer
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.tile
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import dev.omalauncher.R
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import java.util.Collections
 import java.util.WeakHashMap
-import dev.omalauncher.ui.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedBrowser
 import dev.omalauncher.ui.KeyboardSink
-import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.guestCursor
-import dev.omalauncher.ui.keyActivated
-import dev.omalauncher.ui.tile
-import dev.omalauncher.ui.linuxWindowInput
-import dev.omalauncher.ui.tileHover
 
 /**
  * Each tile runs its own foot with a unique app_id, and the window manager hands that toplevel to the tile. A WebView
@@ -615,278 +573,6 @@ class TileField(
     val release: () -> Unit,
 )
 
-class EmbeddedTerminal internal constructor(
-    internal val tiles: TerminalTiles,
-    val appId: String,
-    val handoffId: String,
-    val name: String,
-    val command: String?,
-    val fontSize: Double?,
-    internal val surface: Lease,
-) {
-    private val main = Handler(Looper.getMainLooper())
-
-    var window by mutableStateOf<XdgToplevel?>(null)
-        private set
-
-    var running by mutableStateOf(false)
-        private set
-
-    var expanded by mutableStateOf(false)
-        internal set
-
-    var windowHandle by mutableStateOf<String?>(null)
-        internal set
-
-    var windowDisplayId by mutableStateOf(0)
-        internal set
-
-    var hostGeneration by mutableStateOf(1L)
-        internal set
-
-    var originDetached by mutableStateOf(false)
-        internal set
-
-    var onCloseWindow: (() -> Unit)? = null
-
-    private var closed = false
-    private var started = false
-
-    internal var bounds = Rect.Zero
-
-    /** Paging a tile back into composition must not restart an exited terminal. */
-    internal fun autoStart() {
-        if (!started) start()
-    }
-
-    fun start() {
-        if (running || closed) return
-        started = true
-        running = true
-        tiles.launch(this) {
-            main.post {
-                running = false
-                window = null
-                tiles.markExited(this)
-                if (closed) tiles.forget(this)
-            }
-        }
-    }
-
-    fun closeOrDetachOrigin() {
-        if (tiles.shouldCloseOnTileStop(this)) {
-            close()
-        } else {
-            detachOrigin()
-        }
-    }
-
-    fun detachOrigin() {
-        originDetached = true
-        surface.claimants(0)
-        tiles.detachOrigin(this)
-    }
-
-    /** One still starting stays claimable until its window shows up, else that window would open as an app of its own. */
-    fun close() {
-        closed = true
-        expanded = false
-        surface.claimants(0)
-        if (running && window == null) return
-        tiles.forget(this)
-        window?.let(tiles::close)
-    }
-
-    internal fun attach(w: XdgToplevel) {
-        if (closed) {
-            tiles.forget(this)
-            tiles.close(w)
-        } else {
-            window = w
-        }
-    }
-
-    internal fun detach() {
-        window = null
-        expanded = false
-    }
-}
-
-@Composable
-fun TerminalView(
-    term: EmbeddedTerminal,
-    modifier: Modifier,
-    interactive: Boolean = true,
-) {
-    val tiles = term.tiles
-    val window = term.window
-    val active = tiles.active === term
-    LaunchedEffect(term) { term.autoStart() }
-    // Otherwise the keys go to wherever Android gives the window's focus as the terminal lets the keyboard go.
-    val back = remember { FocusRequester() }
-    var keysIn by remember { mutableStateOf(false) }
-    LaunchedEffect(active) {
-        if (active || !keysIn) return@LaunchedEffect
-        keysIn = false
-        val expectedGen = tiles.focusGeneration
-        withFrameNanos {}
-        if (tiles.focusGeneration == expectedGen && !tiles.typing) back.requestFocus()
-    }
-    DisposableEffect(term) { onDispose { if (tiles.active === term) tiles.deactivate() } }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var dropHover by remember { mutableStateOf<DropProposal?>(null) }
-    var pendingDrop by remember { mutableStateOf<Triple<DropProposal, List<DropItem>, DragGrantHandle?>?>(null) }
-    Box(
-        modifier
-            .onGloballyPositioned { term.bounds = it.boundsInWindow().translate(0f, tiles.lift) }
-            .androidDropTarget(
-                spec = DropTargetSpec(term.appId, DropTargetKind.TERMINAL),
-                enabled = interactive && !term.expanded && window != null,
-                onHover = { dropHover = it },
-                onDropAccepted = { proposal, items, grant -> pendingDrop = Triple(proposal, items, grant) },
-            )
-            .dropTargetHighlight(dropHover),
-    ) {
-        if (!term.expanded) {
-            AndroidView(
-                factory = { EmbeddedWindowView(it, tiles) },
-                update = { it.window = window },
-                onRelease = { it.window = null },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        when {
-            term.expanded ->
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    androidx.compose.foundation.layout.Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BasicText(
-                            stringResource(R.string.home_terminal_expanded),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                        Box(
-                            Modifier
-                                .padding(top = 8.dp)
-                                .background(Palette.overlay, CircleShape)
-                                .clickable { tiles.returnToTile(term) }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            BasicText(
-                                stringResource(R.string.home_terminal_return_to_tile),
-                                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-                            )
-                        }
-                    }
-                }
-            window == null ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .keyActivated({ term.start() }, null, ring = true)
-                        .tileHover()
-                        .pointerInput(term) { detectTapGestures { term.start() } },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText(stringResource(if (term.running) R.string.home_terminal_starting else R.string.home_terminal_exited), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                }
-            active -> {
-                // Over the TextureView, which Compose's pointer input doesn't reach.
-                Box(Modifier.fillMaxSize().guestCursor(tiles.windowManager).linuxWindowInput(tiles.windowManager, window) { tiles.keyboard?.takeUnless { it.showing }?.show() })
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 44.dp, bottom = 6.dp)
-                        .size(32.dp)
-                        .background(Palette.overlay, CircleShape)
-                        .clickable { tiles.expand(term) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText("⤢", style = Mono.copy(color = Palette.foreground))
-                }
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .size(32.dp)
-                        .background(Palette.overlay, CircleShape)
-                        .clickable { tiles.keyboard?.toggle() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText("⌨", style = Mono.copy(color = Palette.foreground))
-                }
-            }
-            interactive ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .focusRequester(back)
-                        .keyActivated({
-                            keysIn = true
-                            tiles.activate(term)
-                        }, null, ring = true)
-                        .tileHover()
-                        .pointerInput(term) { detectTapGestures { tiles.activate(term) } },
-                )
-        }
-        pendingDrop?.let { (proposal, items, grant) ->
-            DropPreviewDialog(
-                proposal = proposal,
-                onConfirm = {
-                    pendingDrop = null
-                    when (proposal.action) {
-                        DropActionKind.PASTE_TEXT -> {
-                            grant?.release()
-                            val text = items.filterIsInstance<DropItem.Text>().joinToString(" ") { it.text }.trimEnd('\r', '\n')
-                            if (text.isNotEmpty()) {
-                                tiles.activate(term)
-                                tiles.server.insertText(text)
-                            }
-                        }
-                        DropActionKind.INSERT_QUOTED_PATH -> {
-                            val uris = items.filterIsInstance<DropItem.UriItem>()
-                            val linuxFiles = items.filterIsInstance<DropItem.LinuxFile>()
-                            if (uris.isNotEmpty()) {
-                                scope.launch {
-                                    val paths =
-                                        withContext(Dispatchers.IO) {
-                                            withDragGrant(grant) {
-                                                val dir = tiles.appRuntime.proot.guestFile(Proot.GUEST_DOWNLOADS)?.takeIf { it.isDirectory || it.mkdirs() }
-                                                    ?: return@withDragGrant emptyList()
-                                                val incoming = IncomingSide(uris.map { tiles.appRuntime.phoneFolders.incoming(Uri.parse(it.uriString)) })
-                                                val written = tiles.appRuntime.transfer.runAndReport(incoming, incoming.picks, LocalSide, dir.path, move = false, conflict = Conflict.RENAME).written
-                                                written.map { "${Proot.GUEST_DOWNLOADS}/$it" }
-                                            }
-                                        }
-                                    if (paths.isNotEmpty()) {
-                                        tiles.activate(term)
-                                        tiles.server.insertText(paths.joinToString(" ") { shellQuote(it) })
-                                    }
-                                }
-                            } else if (linuxFiles.isNotEmpty()) {
-                                grant?.release()
-                                tiles.activate(term)
-                                tiles.server.insertText(linuxFiles.joinToString(" ") { shellQuote(it.guestPath) })
-                            } else {
-                                grant?.release()
-                            }
-                        }
-                        else -> grant?.release()
-                    }
-                },
-                onCancel = {
-                    pendingDrop = null
-                    grant?.release()
-                },
-            )
-        }
-    }
-}
-
 @Composable
 fun BuiltInTerminalTiles(
     runtime: Runtime,
@@ -986,117 +672,4 @@ fun BuiltInTerminalTiles(
             }
         }
     }
-}
-
-/** A TextureView, since a SurfaceView would stay behind on its own layer instead of moving with the Compose tile. */
-private class EmbeddedWindowView(
-    context: Context,
-    private val tiles: TerminalTiles,
-) : TextureView(context),
-    TextureView.SurfaceTextureListener {
-    private var surface: Surface? = null
-    private var surfaceWidth = 0
-    private var surfaceHeight = 0
-    private var renderer: WindowRenderer? = null
-
-    /** Android keeps a TextureView's surface while home is stopped: a busy tile (`yes`, btop) kept the launcher drawing behind other apps. */
-    private var stopped = false
-    private val lifecycle =
-        LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_STOP -> {
-                    stopped = true
-                    renderer?.detach()
-                }
-                Lifecycle.Event.ON_START -> {
-                    stopped = false
-                    surface?.let(::attachSurface)
-                }
-                else -> Unit
-            }
-        }
-
-    var window: XdgToplevel? = null
-        set(value) {
-            if (value === field) return
-            unbind()
-            field = value
-            bind()
-        }
-
-    init {
-        surfaceTextureListener = this
-        isOpaque = false
-    }
-
-    private fun bind() {
-        val w = window ?: return
-        if (renderer != null || !isAttachedToWindow) return
-        val r = WindowRenderer(tiles.server, w, translucent = true).also { it.background = android.graphics.Color.TRANSPARENT }
-        renderer = r
-        showing.getOrPut(w) { ArrayList() } += r
-        w.renderer = r
-        surface?.let { attachSurface(it) }
-    }
-
-    private fun unbind() {
-        val r = renderer ?: return
-        window?.let { w ->
-            val others = showing[w]?.apply { remove(r) }
-            if (others.isNullOrEmpty()) showing -= w
-            if (w.renderer === r) w.renderer = others?.lastOrNull()?.also { it.requestFrame() }
-        }
-        r.release()
-        renderer = null
-    }
-
-    companion object {
-        private val showing = HashMap<XdgToplevel, ArrayList<WindowRenderer>>()
-    }
-
-    private fun attachSurface(s: Surface) {
-        if (!stopped) renderer?.attach(s, surfaceWidth, surfaceHeight)
-        window?.let { tiles.windowManager.applyAppLayout(it, surfaceWidth, surfaceHeight) }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        findViewTreeLifecycleOwner()?.lifecycle?.let { stopped = !it.currentState.isAtLeast(Lifecycle.State.STARTED); it.addObserver(lifecycle) }
-        bind()
-    }
-
-    override fun onDetachedFromWindow() {
-        findViewTreeLifecycleOwner()?.lifecycle?.removeObserver(lifecycle)
-        unbind()
-        super.onDetachedFromWindow()
-    }
-
-    override fun onSurfaceTextureAvailable(
-        st: SurfaceTexture,
-        width: Int,
-        height: Int,
-    ) {
-        surfaceWidth = width
-        surfaceHeight = height
-        attachSurface(Surface(st).also { surface = it })
-    }
-
-    override fun onSurfaceTextureSizeChanged(
-        st: SurfaceTexture,
-        width: Int,
-        height: Int,
-    ) {
-        surfaceWidth = width
-        surfaceHeight = height
-        surface?.let(::attachSurface)
-    }
-
-    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-        renderer?.detach()
-        surface?.release()
-        surface = null
-        return true
-    }
-
-    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
 }

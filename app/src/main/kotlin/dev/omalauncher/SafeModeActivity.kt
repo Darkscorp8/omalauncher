@@ -5,7 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import dev.omalauncher.storage.LauncherData
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.applySystemBars
 import dev.omalauncher.ui.recovery.SafeModeScreen
 

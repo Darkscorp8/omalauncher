@@ -1,8 +1,8 @@
 package dev.omalauncher.widgets.runtime
 
 import android.os.ParcelFileDescriptor
-import dev.omalauncher.ui.decodeAt
-import dev.omalauncher.ui.imageDimensions
+import dev.omalauncher.graphics.decodeAt
+import dev.omalauncher.graphics.imageDimensions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream

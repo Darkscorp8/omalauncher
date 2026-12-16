@@ -265,4 +265,7 @@
     <string name="store_panel_pick">pick a gesture</string>
     <string name="store_home_unsaved">home\'s layout can\'t be saved, so nothing was installed; fix the layout first</string>
     <string name="store_home_busy">home is saving; try the install again in a moment</string>
+    <string name="store_kind_wallpapers">animated wallpapers</string>
+    <string name="store_kind_wallpaper">animated wallpaper</string>
+    <string name="store_pick_wallpaper">pick an animated wallpaper to see what it reads</string>
 </resources>

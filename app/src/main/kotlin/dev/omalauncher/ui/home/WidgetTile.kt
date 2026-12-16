@@ -46,11 +46,13 @@ import dev.omalauncher.widgets.render.WidgetScreen
 import androidx.compose.foundation.layout.fillMaxWidth
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.ui.BackTitle
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LauncherDirection
+import dev.omalauncher.ui.LocalScreenShape
+import dev.omalauncher.ui.screenBorder
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
@@ -80,7 +82,7 @@ internal fun WidgetTile(
             .then(
                 when {
                     !bare -> Modifier.tile(focused)
-                    focused -> Modifier.frame(LauncherStyle.focusWidth, LauncherStyle.focusBorder)
+                    focused -> Modifier.screenBorder(LauncherStyle.focusWidth, LauncherStyle.focusBorder, LocalScreenShape.current)
                     else -> Modifier
                 },
             ).tileHover().pointerInput(spec) { detectTapGestures(onTap = { onTap() }) },

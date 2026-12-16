@@ -23,7 +23,7 @@ import dev.omalauncher.storage.TransferUnsupported
 import dev.omalauncher.storage.Entry.Kind
 import dev.omalauncher.PickActivity
 import dev.omalauncher.R
-import dev.omalauncher.ui.files.mimeOf
+import dev.omalauncher.storage.mimeOf
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.runtime.battery
 import android.content.ActivityNotFoundException

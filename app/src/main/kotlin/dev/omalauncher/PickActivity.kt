@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.omalauncher.storage.showingStorage
 import kotlinx.coroutines.CompletableDeferred
@@ -52,17 +53,33 @@ class PickActivity : ComponentActivity() {
             finish()
         }
 
+    private val photo =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            answerOpen(listOfNotNull(uri))
+            finish()
+        }
+
+    private val photos =
+        registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)) { uris ->
+            answerOpen(uris)
+            finish()
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null && waitingOpen == null && waitingSave == null) return finish()
         if (savedInstanceState == null) {
             val save = intent.getBooleanExtra(EXTRA_SAVE, false)
+            val photoKind = intent.getStringExtra(EXTRA_PHOTOS)
             val mimes = intent.getStringArrayExtra(EXTRA_MIME_TYPES)?.takeIf { it.isNotEmpty() } ?: arrayOf("*/*")
             val multiple = intent.getBooleanExtra(EXTRA_MULTIPLE, true)
             val currentName = intent.getStringExtra(EXTRA_CURRENT_NAME)?.takeIf { it.isNotBlank() } ?: "file"
+            val images = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             runCatching {
                 when {
                     save -> saveDocument.launch(currentName)
+                    photoKind == PHOTO -> photo.launch(images)
+                    photoKind == PHOTOS -> photos.launch(images)
                     multiple -> pickMultiple.launch(mimes)
                     else -> pickSingle.launch(mimes)
                 }
@@ -88,6 +105,10 @@ class PickActivity : ComponentActivity() {
         const val EXTRA_SAVE = "save"
         const val EXTRA_CURRENT_NAME = "current_name"
         const val EXTRA_SAVE_MIME = "save_mime"
+        const val EXTRA_PHOTOS = "photos"
+        const val PHOTO = "one"
+        const val PHOTOS = "many"
+        const val MAX_PHOTOS = 20
 
         @Volatile private var waitingOpen: CompletableDeferred<List<Uri>>? = null
 

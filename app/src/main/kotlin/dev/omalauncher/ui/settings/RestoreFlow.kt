@@ -29,7 +29,7 @@ import dev.omalauncher.backup.BackupRestore
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import java.text.DateFormat

@@ -15,7 +15,7 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.system.Os
 import dev.omalauncher.R
-import dev.omalauncher.ui.files.mimeOf
+import dev.omalauncher.storage.mimeOf
 import java.io.FileNotFoundException
 import java.io.IOException
 

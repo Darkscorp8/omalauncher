@@ -1,5 +1,6 @@
 package dev.omalauncher
 
+import androidx.annotation.MainThread
 import android.app.ActivityManager
 import android.content.ComponentCallbacks
 import android.content.Context
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import android.widget.Toast
 import dev.omalauncher.backup.BackupRun
 import dev.omalauncher.actions.BoundAppActions
 import dev.omalauncher.actions.SelectedTextStore
@@ -35,10 +37,12 @@ import dev.omalauncher.linux.GuestPrioritySettings
 import dev.omalauncher.linux.LinuxCapability
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
+import dev.omalauncher.linux.AppRemoval
 import dev.omalauncher.linux.AudioBridge
 import dev.omalauncher.linux.Bootstrap
 import dev.omalauncher.linux.EDIT_COMMAND
 import dev.omalauncher.linux.FILES_COMMAND
+import dev.omalauncher.linux.OMATERMINAL_COMMAND
 import dev.omalauncher.linux.TERMINAL_COMMAND
 import dev.omalauncher.linux.VOICE_COMMAND
 import dev.omalauncher.linux.Gpu
@@ -71,10 +75,11 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.theme.SystemWallpaper
 import dev.omalauncher.theme.ThemeStore
+import dev.omalauncher.theme.WallpaperFile
+import dev.omalauncher.theme.wallpaperProblems
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.InputRouter
 import dev.omalauncher.ui.KeyboardBridge
-import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.SpeechCapability
 import dev.omalauncher.voice.VoiceSession
@@ -85,10 +90,12 @@ import dev.omalauncher.terminal.TerminalHandoff
 import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.terminal.TerminalLibrary
 import dev.omalauncher.ui.WindowManager
-import dev.omalauncher.ui.bitmapMask
-import dev.omalauncher.ui.Palette
-import dev.omalauncher.ui.decodeImageIcon
-import dev.omalauncher.ui.decodeSvgIcon
+import dev.omalauncher.ui.STORE_BAG_SVG
+import dev.omalauncher.graphics.bitmapMask
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.graphics.decodeImageIcon
+import dev.omalauncher.graphics.decodeSvgIcon
+import dev.omalauncher.ui.storeSvg
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
@@ -104,6 +111,7 @@ import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
+import dev.omalauncher.widgets.render.ShaderGuard
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.runtime.SystemPanels
@@ -122,7 +130,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -247,7 +257,15 @@ class Runtime(
             isMuted = linuxNotifications::isMuted,
             onTapApp = ::openNotificationTarget,
         )
-    private val openBridge = OpenBridge(context, proot, onOpenFiles = ::openFiles, onOpenVoice = ::openVoice, onEdit = ::edit)
+    private val openBridge =
+        OpenBridge(
+            context,
+            proot,
+            onOpenFiles = ::openFiles,
+            onOpenVoice = ::openVoice,
+            onOpenTerminal = { scope.launch { openOmaterminal() } },
+            onEdit = ::edit,
+        )
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this, recovery)
@@ -271,6 +289,8 @@ class Runtime(
     var currentHomePage: () -> Int = { 1 }
     var onWorkspacePageRestored: (Int) -> Unit = {}
     private var workspaceRuleJob: kotlinx.coroutines.Job? = null
+
+    internal val shaderGuard by lazy { ShaderGuard.of(context) }
 
     val dictation = Dictation(context)
 
@@ -457,7 +477,7 @@ class Runtime(
             proot.filesDir,
             LauncherData.GUEST_MANIFEST,
             listOf(
-                { defaultApps(proot.applications) },
+                { defaultApps(proot.applications, omaterminal = TerminalLibrary.available) },
                 { rootFlags(proot.home) },
                 { bundledIcons(context, proot.home) },
                 openBridge::managed,
@@ -546,6 +566,21 @@ class Runtime(
     private fun saveStopped(stopped: Boolean) {
         linuxStopped = stopped
         prefs.edit { putBoolean(LINUX_STOPPED, stopped) }
+    }
+
+    private suspend fun reportWallpaperProblems() {
+        var known = emptyList<String>()
+        snapshotFlow { Triple(style.style, themes.current, widgets.specs.toList()) to style.errors }
+            .collectLatest { (inputs, errors) ->
+                val (style, theme, specs) = inputs
+                if (theme == null || specs.isEmpty()) return@collectLatest
+                val files = specs.associate { it.file.name to WallpaperFile(it.kind, it.program != null) }
+                val problems = withContext(Dispatchers.IO) { wallpaperProblems(style, theme.name, files) { theme.backgroundNamed(it) != null } }
+                val solved = known - problems.toSet()
+                known = problems
+                if (solved.isNotEmpty()) this.style.solved(solved)
+                (problems - errors.toSet()).forEach(this.style::report)
+            }
     }
 
     init {
@@ -644,6 +679,7 @@ class Runtime(
         scope.launch {
             snapshotFlow { style.style[Style.HOME_BACKGROUND] }.drop(1).collect { themes.refreshWallpaper() }
         }
+        scope.launch { reportWallpaperProblems() }
         androidApps.iconsFirst = {
             usage.recent.take(20).filter { it.startsWith("a:") }.mapTo(HashSet()) { it.substringAfter(':') } + widgets.shortcuts.items.mapNotNull(::androidKeyOf)
         }
@@ -684,6 +720,7 @@ class Runtime(
         val activity =
             when (name) {
                 "Terminal" -> "TerminalWindow"
+                OMATERMINAL_COMMAND -> "OmaterminalWindow"
                 "btop" -> "BtopWindow"
                 else -> agent?.windowAlias ?: "LinuxWindowActivity"
             }
@@ -1363,14 +1400,55 @@ class Runtime(
         }
     }
 
+    fun uninstall(
+        app: LinuxApp,
+        removal: AppRemoval,
+    ) {
+        val sameRemoval = linuxApps.removals.filterValues { it == removal }.keys + app.id
+        scope.launch {
+            val removed =
+                when (removal) {
+                    is AppRemoval.Package -> pacman.remove(removal.name)
+                    is AppRemoval.Program -> withContext(Dispatchers.IO) { removal.file.delete() }
+                    is AppRemoval.Entry -> withContext(Dispatchers.IO) { removal.file.delete() }
+                }
+            refreshApps()
+            if (!removed) {
+                Toast.makeText(context, context.getString(R.string.linux_app_uninstall_failed, app.name), Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val listed = linuxApps.apps.mapTo(HashSet()) { it.id }
+            for (id in sameRemoval - listed) widgets.shortcuts.removeLinux(id)
+        }
+    }
+
     fun shortcutIcon(
         shortcut: Shortcut,
         mono: Boolean,
     ): ImageBitmap? {
+        if (shortcut.isStore) return storeIcon(mono)
         androidKeyOf(shortcut)?.let { return androidApps.icon(it, mono) }
         shortcut.owl?.let { file -> return widgets.specs.app(file)?.let { owlIcon(it, mono) } }
         val id = shortcut.linux?.id ?: return null
         return if (mono) linuxApps.masks[id] else linuxApps.icons[id]
+    }
+
+    val storeLabel get() = context.getString(R.string.store_apps_title)
+
+    private var storeIcons: Triple<Int, Int, Pair<ImageBitmap, ImageBitmap>>? = null
+
+    @MainThread
+    fun storeIcon(mono: Boolean): ImageBitmap? {
+        val accent = Palette.accent.toArgb()
+        val plate = Palette.surface.toArgb()
+        val icons =
+            storeIcons?.takeIf { it.first == accent && it.second == plate }?.third ?: run {
+                val size = (52 * context.resources.displayMetrics.density).toInt()
+                val icon = decodeSvgIcon(storeSvg(plate), size, accent) ?: return null
+                val bag = decodeSvgIcon(STORE_BAG_SVG, size, accent) ?: return null
+                (icon.asImageBitmap() to bitmapMask(bag).asImageBitmap()).also { storeIcons = Triple(accent, plate, it) }
+            }
+        return if (mono) icons.second else icons.first
     }
 
     private val owlIcons = mutableStateMapOf<Pair<String, Int>, Pair<ImageBitmap, ImageBitmap>>()
@@ -1417,7 +1495,8 @@ class Runtime(
     }
 
     fun shortcutLabel(shortcut: Shortcut) =
-        androidKeyOf(shortcut)?.let { androidApps.labels[it] }
+        storeLabel.takeIf { shortcut.isStore }
+            ?: androidKeyOf(shortcut)?.let { androidApps.labels[it] }
             ?: shortcut.owl?.let { widgets.specs.app(it)?.name }
             ?: shortcut.label
 
@@ -1447,9 +1526,10 @@ class Runtime(
         command: String?,
         name: String,
         agent: Agent? = null,
+        builtIn: Boolean = builtInTerminal,
     ) {
-        if (!linux) return whenLinux({ terminal(command, name, agent) })
-        if (builtInTerminal) {
+        if (!linux) return whenLinux({ terminal(command, name, agent, builtIn) })
+        if (builtIn) {
             val runs = agent ?: AGENTS.firstOrNull { it.name == name }
             val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command))
             openWindowTask(name, runs, "omarchy://${TerminalWindows.HOST}/${window.id}")
@@ -1463,7 +1543,14 @@ class Runtime(
         launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args")
     }
 
-    private val builtInTerminal get() = style.style[Style.TERMINAL_BUILT_IN] && TerminalLibrary.available
+    val builtInTerminal get() = style.style[Style.TERMINAL_BUILT_IN] && TerminalLibrary.available
+
+    val linuxWindowShown = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    fun opensBuiltInTerminal(app: LinuxApp) =
+        linux && if (app.exec == OMATERMINAL_COMMAND) TerminalLibrary.available else builtInTerminal && (app.terminal || app.exec == TERMINAL_COMMAND)
+
+    private fun openOmaterminal() = terminal(null, OMATERMINAL_COMMAND, builtIn = TerminalLibrary.available)
 
     fun open(shortcut: Shortcut) {
         shortcut.linux?.let { pinned -> launch(linuxApps.apps.firstOrNull { it.id == pinned.id } ?: pinned) }
@@ -1473,6 +1560,7 @@ class Runtime(
         }
         shortcut.androidShortcut?.let { androidApps.open(it, shortcut.profile) }
         shortcut.owl?.let(::openOwlApp)
+        if (shortcut.isStore) openAppStore()
     }
 
     fun runBoundAppAction(opaqueId: String): Boolean {
@@ -1511,6 +1599,7 @@ class Runtime(
         if (app.exec == EDIT_COMMAND) return edit()
         if (app.exec == VOICE_COMMAND) return openVoice()
         workspaceSession.recordLinuxApp(workspaces.active().id, app.id, app.name)
+        if (app.exec == OMATERMINAL_COMMAND) return openOmaterminal()
         if (app.terminal) return terminal(app.exec, app.name)
         if (app.exec == TERMINAL_COMMAND && builtInTerminal) return terminal(null, app.name)
         // Single-instance apps exit on a second launch, showing nothing. Quickshell apps (App Finder) all share the
@@ -1688,6 +1777,8 @@ class Runtime(
     ) {
         InstantActivity.startInstantly(context, SettingsActivity.intent(context, page, homePage))
     }
+
+    fun openAppStore() = openSettings(SettingsPage.AppStore, widgets.activePage)
 
     fun openOwlApp(name: String) {
         if (!widgets.isApp(name)) return

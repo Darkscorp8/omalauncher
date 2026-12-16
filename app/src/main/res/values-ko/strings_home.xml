@@ -196,4 +196,5 @@
     <string name="drop_importing">드롭된 파일 가져오는 중…</string>
     <string name="drop_failed">드롭을 완료할 수 없습니다</string>
     <string name="home_terminal_expand">확장</string>
+    <string name="home_create_wallpaper">배경화면</string>
 </resources>

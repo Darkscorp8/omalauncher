@@ -23,7 +23,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import dev.omalauncher.R
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.widgets.AndroidWidgetItem

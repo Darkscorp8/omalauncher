@@ -14,7 +14,6 @@
     <string name="linux_step_no_kernel">移除内核软件包</string>
     <string name="linux_step_packages">安装软件包</string>
     <string name="linux_step_keymap">编译键盘映射</string>
-    <string name="linux_step_cliamp">安装 cliamp</string>
     <string name="linux_step_agent">安装 %1$s</string>
     <string name="linux_step_downloaded">%1$d / %2$d MB</string>
     <string name="linux_step_downloaded_unknown">%1$d MB</string>
@@ -293,4 +292,9 @@
     <string name="linux_guest_priority_mode_adaptive">自适应</string>
     <string name="linux_guest_priority_mode_scheduling">仅调度</string>
     <string name="linux_guest_priority_mode_off">关</string>
+    <string name="linux_app_removes_package">会移除软件包 %1$s 以及只有它需要的内容。</string>
+    <string name="linux_app_deletes_file">会删除 %1$s。</string>
+    <string name="linux_app_uninstall_failed">无法卸载 %1$s</string>
+    <string name="licenses_use_digital_eye">动态壁纸，作者 daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">digital eye 壁纸中的数字</string>
 </resources>

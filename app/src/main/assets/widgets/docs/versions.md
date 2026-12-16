@@ -2,7 +2,7 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-`meta { owl: N }` is the language version a file needs; this launcher has 31, and without `meta` it's 1. Declare
+`meta { owl: N }` is the language version a file needs; this launcher has 32, and without `meta` it's 1. Declare
 the highest level of what the file uses: using something from a later level than the file declares is an error,
 and a launcher older than the level says "update the launcher" instead of failing on what it doesn't know. Declaring
 higher than the file needs only shuts out older launchers: a store widget at the lowest level that works reaches the most phones.
@@ -49,7 +49,8 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
 - **30**: `launcher("lock")`, which locks the screen (the launcher from GitHub and F-Droid) and older launchers ignore
-- **31**: `android.capabilities`, what the phone can do now (`available`, `unsupported`, `disabled`, `blocked` or `unknown`, with a reason), without starting Linux or asking for anything, including `system.actions` (see docs/android.md);
+- **31**: an animated GIF or WebP plays in `Image` and Canvas `image(...)` while it's on screen, where launchers before it show its first frame; `radius: screen`, a node's outline following the screen's rounded corners, and `screenRadius`, their radius; `photo = pickImage()` and `photos = pickImages()`, photos picked on Android for a widget to show;
+  `android.capabilities`, what the phone can do now (`available`, `unsupported`, `disabled`, `blocked` or `unknown`, with a reason), without starting Linux or asking for anything, including `system.actions` (see docs/android.md);
   `atomic { }` in handlers and triggers, which publishes its state writes together or not at all (see `atomic { }` in docs/handlers.md); `launcher("done")`, which ends this widget's temporary place on home, and older launchers ignore it (see Temporary tiles in docs/home.md);
   `android.drawer`'s `labels` and its `monochrome` now follow `icons.monochrome-drawer`, and drawer.owl 1.5 draws no names when `labels` is false (see docs/android.md);
   `android.notifications(all: true)` with `status`, `total`, `complete`, `cursor`, `revision`, ranking updates, metadata, `notifications("page", ...)`, `notifications("detail", ...)` (including `messages`, `lines`, `bigText`, `progress` and revocable `image` handles), targeted `notification("reply", ...)` with choices, `notification("dismissMany", ...)` / `"snoozeMany"` and `res = notification(...)` outcomes (see docs/android.md and docs/handlers.md);
@@ -66,3 +67,4 @@ higher than the file needs only shuts out older launchers: a store widget at the
   `notify({ ... })` object form, `notifyCancel(id)`, `on notify each` callback trigger, and `origin`/`logicalId`/`revision`/`destination`/scoped `data` on `android.notifications(all: true)` (see docs/handlers.md and docs/android.md);
   `android.connectivity` for event-driven network state, transports, metering, VPN and nullable Wi-Fi quality without polling (see docs/android.md);
   `launcher("workspaces")` and `launcher("workspace:<id>")` to open or switch workspaces (see docs/handlers.md)
+- **32**: a `zht` set in `strings`, shown on a phone in Traditional Chinese, where launchers before it show the `zh` set; a file with one can declare a lower level; `appAction("pin", "launcher:store")`, the app store put on home; `wallpaper "…" { }` files

@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asAndroidPath
@@ -40,13 +41,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import dev.omalauncher.graphics.iconMask
 import dev.omalauncher.system.AccountingAccuracy
 import dev.omalauncher.system.MemoryBudget
 import dev.omalauncher.system.MemoryPool
 import dev.omalauncher.system.PoolRole
 import dev.omalauncher.system.ReclaimStage
-import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.iconMask
+import dev.omalauncher.theme.LauncherStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -328,6 +329,23 @@ class AndroidAppCatalog(
         }
 
     private val drawnWith = HashMap<String, String?>()
+
+    private class Landed(
+        val icon: ImageBitmap,
+        val mask: ImageBitmap,
+        val drawn: () -> Unit,
+    )
+
+    private val landing =
+        Batched<String, Landed>(scope, ICONS_EVERY_MS) { batch ->
+            Snapshot.withMutableSnapshot {
+                for ((key, l) in batch) {
+                    icons[key] = l.icon
+                    masks[key] = l.mask
+                }
+            }
+            batch.values.forEach { it.drawn() }
+        }
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
 
@@ -720,6 +738,7 @@ class AndroidAppCatalog(
         val gen = ++generation
         loading =
             scope.launch {
+                landing.flush()
                 val wanted = iconPack
                 if (wanted != packRead) {
                     pack = wanted?.let { withContext(Dispatchers.IO) { packs.get(it) } }
@@ -790,7 +809,7 @@ class AndroidAppCatalog(
                 val first = iconsFirst()
                 for ((info, app) in infos.sortedBy { it.second.key !in first }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
+                        loadIcon(app.key, app.profile, app.clone, gen, now = app.key in first, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
@@ -842,6 +861,7 @@ class AndroidAppCatalog(
                 shortcuts += pinned
             }
             val present = pinned.mapTo(HashSet()) { it.key }
+            landing.flush()
             val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
             icons.keys.removeAll(gone)
             masks.keys.removeAll(gone)
@@ -868,6 +888,7 @@ class AndroidAppCatalog(
         profile: Long?,
         clone: Boolean,
         gen: Int,
+        now: Boolean = false,
         drawn: () -> Unit = {},
         drawable: () -> Drawable?,
     ) = launch {
@@ -877,12 +898,17 @@ class AndroidAppCatalog(
             return@launch
         }
         if (rendered != null) {
-            icons[key] = rendered.first
-            masks[key] = rendered.second
-            iconBudget.touch(key, rendered.first.asAndroidBitmap().allocationByteCount.toLong() + rendered.second.asAndroidBitmap().allocationByteCount)
-            iconsAsked.remove(key)
-            drawn()
-            trimIcons(ICON_BUDGET_BYTES)
+            val bytes = rendered.first.asAndroidBitmap().allocationByteCount.toLong() + rendered.second.asAndroidBitmap().allocationByteCount
+            landing.put(
+                key,
+                Landed(rendered.first, rendered.second) {
+                    iconBudget.touch(key, bytes)
+                    iconsAsked.remove(key)
+                    drawn()
+                    trimIcons(ICON_BUDGET_BYTES)
+                },
+                now,
+            )
         }
     }
 
@@ -1016,6 +1042,7 @@ class AndroidAppCatalog(
 
     companion object {
         private const val TAG = "apps"
+        private const val ICONS_EVERY_MS = 16L
 
         private val shortcutOrder = compareBy<AndroidShortcut>({ it.label.lowercase() }, { it.profile != null })
 

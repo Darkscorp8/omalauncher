@@ -2,8 +2,8 @@ package dev.omalauncher.widgets.runtime
 
 import dev.omalauncher.system.Owner
 import dev.omalauncher.linux.ShellResult
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Value
@@ -45,10 +45,10 @@ class WidgetInstanceBrowserTest {
 
         override suspend fun stream(
             command: String,
-            onLine: (String) -> Unit,
+            onLine: suspend (String) -> Unit,
         ) = error("no stream")
 
-        override fun android(name: String): Value = error("no android")
+        override suspend fun android(name: String): Value = error("no android")
 
         override fun act(
             name: String,

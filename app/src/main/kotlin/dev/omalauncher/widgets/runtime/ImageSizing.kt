@@ -2,8 +2,8 @@ package dev.omalauncher.widgets.runtime
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
-import dev.omalauncher.ui.Dimensions
-import dev.omalauncher.ui.sampleSize
+import dev.omalauncher.graphics.Dimensions
+import dev.omalauncher.graphics.sampleSize
 import dev.omalauncher.widgets.lang.sha256Hex
 
 internal object ImageSizing {

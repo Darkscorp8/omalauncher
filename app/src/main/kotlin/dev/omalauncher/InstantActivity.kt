@@ -48,9 +48,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.doOnPreDraw
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.KeyIndicated
 import dev.omalauncher.ui.LauncherDirection
-import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.SystemBarsEffect
 import dev.omalauncher.ui.animatorsOff
 import dev.omalauncher.ui.applySystemBars
@@ -219,6 +220,20 @@ abstract class InstantActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         if (application is App) runtime.inputRouter.onFocusLost(window.decorView)
+    }
+
+    /** Android shows no starting window, in a color fixed in the theme, for a translucent activity. */
+    protected fun openOverPrevious(onShown: () -> Unit) {
+        window.setBackgroundDrawable(Palette.background.toArgb().toDrawable())
+        val decor = window.decorView
+        decor.doOnPreDraw {
+            decor.viewTreeObserver.registerFrameCommitCallback {
+                decor.post {
+                    if (Build.VERSION.SDK_INT >= 30 && !leaving) setTranslucent(false)
+                    onShown()
+                }
+            }
+        }
     }
 
     fun closeInstantly() = leave { finishAndRemoveTask() }

@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -60,18 +61,18 @@ import dev.omalauncher.theme.ThemeSort
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.sortThemes
 import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LocalPanelBack
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.RefreshButton
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.ZoomableImage
-import dev.omalauncher.ui.decodeForScreen
-import dev.omalauncher.ui.decodeSampled
+import dev.omalauncher.graphics.decodeForScreen
+import dev.omalauncher.graphics.decodeSampled
 import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.hexColor
+import dev.omalauncher.theme.hexColor
 import dev.omalauncher.ui.SearchField
 import dev.omalauncher.widgets.lang.matchScore
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +108,7 @@ fun ThemeCatalogScreen(
         stringResource(R.string.store_theme_title),
         onDismiss,
         onBack = if (viewing != null) ({ viewing = null }) else LocalPanelBack.current,
+        scrollsUnderBars = viewing == null,
         actions = {
             if (viewing == null) RefreshButton(catalog.loading) { scope.launch { catalog.refresh() } }
         },
@@ -139,6 +141,7 @@ fun ThemeCatalogScreen(
             columns = GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize(),
             state = grid,
+            contentPadding = LocalPanelScrollEnd.current,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

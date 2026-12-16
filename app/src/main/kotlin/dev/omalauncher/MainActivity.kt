@@ -28,10 +28,10 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.TextRange
-import dev.omalauncher.ui.BrowserPages
+import dev.omalauncher.widgets.render.BrowserPages
 import dev.omalauncher.ui.ImagePicker
 import dev.omalauncher.ui.WidgetAsks
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.KeyIndicated
 import dev.omalauncher.ui.InputRouter
@@ -48,7 +48,7 @@ import dev.omalauncher.ui.keysStartAgain
 import dev.omalauncher.ui.movesFocus
 import dev.omalauncher.ui.home.homePageIn
 import dev.omalauncher.ui.home.panelOf
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.SystemBarsEffect
 import dev.omalauncher.ui.applySystemBars
 import dev.omalauncher.ui.showStatusBar
@@ -315,7 +315,7 @@ class MainActivity : ComponentActivity() {
             snapshotFlow { runtime.launcherReady && runtime.linuxApps.listed }.first { it }
             if (!runtime.launchPinnedLinuxApp(appId)) {
                 if (!runtime.bootstrap.wanted) {
-                    state.show(dev.omalauncher.ui.settings.SettingsPage.Linux)
+                    state.show(dev.omalauncher.SettingsPage.Linux)
                 } else {
                     state.open()
                 }

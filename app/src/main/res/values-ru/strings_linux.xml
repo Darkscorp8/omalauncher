@@ -14,7 +14,6 @@
     <string name="linux_step_no_kernel">Удаление пакетов ядра</string>
     <string name="linux_step_packages">Установка пакетов</string>
     <string name="linux_step_keymap">Компиляция раскладки клавиатуры</string>
-    <string name="linux_step_cliamp">Установка cliamp</string>
     <string name="linux_step_agent">Установка %1$s</string>
     <string name="linux_step_downloaded">%1$d из %2$d МБ</string>
     <string name="linux_step_downloaded_unknown">%1$d МБ</string>
@@ -308,4 +307,9 @@
     <string name="linux_guest_priority_mode_adaptive">адаптивно</string>
     <string name="linux_guest_priority_mode_scheduling">планир.</string>
     <string name="linux_guest_priority_mode_off">выкл</string>
+    <string name="linux_app_removes_package">Будет удалён пакет %1$s и всё, что было нужно только ему.</string>
+    <string name="linux_app_deletes_file">Будет удалён файл %1$s.</string>
+    <string name="linux_app_uninstall_failed">не удалось удалить %1$s</string>
+    <string name="licenses_use_digital_eye">анимированные обои, автор daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">цифры в обоях digital eye</string>
 </resources>

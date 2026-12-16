@@ -14,7 +14,6 @@
     <string name="linux_step_no_kernel">Видалення пакетів ядра</string>
     <string name="linux_step_packages">Встановлення пакетів</string>
     <string name="linux_step_keymap">Компіляція розкладки клавіатури</string>
-    <string name="linux_step_cliamp">Встановлення cliamp</string>
     <string name="linux_step_agent">Встановлення %1$s</string>
     <string name="linux_step_downloaded">%1$d з %2$d МБ</string>
     <string name="linux_step_downloaded_unknown">%1$d МБ</string>
@@ -307,4 +306,9 @@
     <string name="linux_guest_priority_mode_adaptive">адаптивно</string>
     <string name="linux_guest_priority_mode_scheduling">планув.</string>
     <string name="linux_guest_priority_mode_off">вимк</string>
+    <string name="linux_app_removes_package">Видаляє пакет %1$s і все, що було потрібне лише йому.</string>
+    <string name="linux_app_deletes_file">Видаляє %1$s.</string>
+    <string name="linux_app_uninstall_failed">не вдалося видалити %1$s</string>
+    <string name="licenses_use_digital_eye">анімовані шпалери, автор daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">цифри в шпалерах digital eye</string>
 </resources>

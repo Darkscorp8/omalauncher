@@ -4,8 +4,8 @@ import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.system.Owner
 import dev.omalauncher.system.ResourceKind
 import dev.omalauncher.system.ResourceLedger
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.FileModuleResolver
 import dev.omalauncher.widgets.lang.Null

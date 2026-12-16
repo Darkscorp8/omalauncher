@@ -20,8 +20,6 @@
     <string name="linux_step_no_kernel">Removing kernel packages</string>
     <string name="linux_step_packages">Installing packages</string>
     <string name="linux_step_keymap">Compiling keymap</string>
-    <!-- cliamp is a music player's name. -->
-    <string name="linux_step_cliamp">Installing cliamp</string>
     <!-- %1$s: a coding agent's name. -->
     <string name="linux_step_agent">Installing %1$s</string>
     <!-- Download progress in megabytes: %1$d done of %2$d. -->
@@ -38,7 +36,7 @@
 
     <!-- Lines setup adds to the output it shows. %1$s: the error (technical, English). %2$d of %3$d: the attempt. -->
     <string name="linux_log_retrying">%1$s; trying again (%2$d of %3$d)</string>
-    <!-- %1$s: the step (Installing cliamp), %2$s: the error (technical, English). -->
+    <!-- %1$s: the step (Installing packages), %2$s: the error (technical, English). -->
     <string name="linux_log_step_failed">%1$s failed: %2$s; retry in settings</string>
     <!-- %1$s: a coding agent's name. -->
     <string name="linux_log_agent_failed">%1$s didn\'t install; try again in settings › coding agents</string>
@@ -352,4 +350,13 @@
     <string name="linux_guest_priority_mode_adaptive">adaptive</string>
     <string name="linux_guest_priority_mode_scheduling">schedule</string>
     <string name="linux_guest_priority_mode_off">off</string>
+    <!-- %1$s: a pacman package name, like btop. -->
+    <string name="linux_app_removes_package">Removes the package %1$s and whatever only it needed.</string>
+    <!-- %1$s: a path in Linux, like /usr/local/bin/cliamp. -->
+    <string name="linux_app_deletes_file">Deletes %1$s.</string>
+    <!-- A toast. %1$s: the app, like btop. -->
+    <string name="linux_app_uninstall_failed">couldn\'t uninstall %1$s</string>
+    <!-- Settings, licenses: what Digital eye is. daniil43ru is its author\'s name. -->
+    <string name="licenses_use_digital_eye">animated wallpaper by daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">digits in the digital eye wallpaper</string>
 </resources>

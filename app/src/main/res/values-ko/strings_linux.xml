@@ -20,8 +20,6 @@
     <string name="linux_step_no_kernel">커널 패키지 삭제 중</string>
     <string name="linux_step_packages">패키지 설치 중</string>
     <string name="linux_step_keymap">키맵 컴파일 중</string>
-    <!-- cliamp is a music player's name. -->
-    <string name="linux_step_cliamp">cliamp 설치 중</string>
     <!-- %1$s: a coding agent's name. -->
     <string name="linux_step_agent">%1$s 설치 중</string>
     <!-- Download progress in megabytes: %1$d done of %2$d. -->
@@ -37,7 +35,7 @@
 
     <!-- Lines setup adds to the output it shows. %1$s: the error (technical, English). %2$d of %3$d: the attempt. -->
     <string name="linux_log_retrying">%1$s. 다시 시도하는 중(%2$d/%3$d)</string>
-    <!-- %1$s: the step (Installing cliamp), %2$s: the error (technical, English). -->
+    <!-- %1$s: the step (Installing packages), %2$s: the error (technical, English). -->
     <string name="linux_log_step_failed">%1$s 실패: %2$s. 설정에서 다시 시도하세요</string>
     <!-- %1$s: a coding agent's name. -->
     <string name="linux_log_agent_failed">%1$s을(를) 설치하지 못했습니다. 설정 › 코딩 에이전트에서 다시 시도하세요</string>
@@ -347,4 +345,9 @@
     <string name="linux_guest_priority_mode_adaptive">적응형</string>
     <string name="linux_guest_priority_mode_scheduling">스케줄</string>
     <string name="linux_guest_priority_mode_off">끔</string>
+    <string name="linux_app_removes_package">%1$s 패키지와 이 패키지에만 필요했던 항목을 삭제합니다.</string>
+    <string name="linux_app_deletes_file">%1$s 파일을 삭제합니다.</string>
+    <string name="linux_app_uninstall_failed">%1$s을(를) 제거하지 못했습니다</string>
+    <string name="licenses_use_digital_eye">daniil43ru 제작 움직이는 배경화면</string>
+    <string name="licenses_use_jetbrains_mono">digital eye 배경화면의 숫자</string>
 </resources>

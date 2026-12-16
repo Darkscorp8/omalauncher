@@ -14,7 +14,6 @@
     <string name="linux_step_no_kernel">Kernel paketleri kaldırılıyor</string>
     <string name="linux_step_packages">Paketler yükleniyor</string>
     <string name="linux_step_keymap">Tuş haritası derleniyor</string>
-    <string name="linux_step_cliamp">cliamp yükleniyor</string>
     <string name="linux_step_agent">%1$s yükleniyor</string>
     <string name="linux_step_downloaded">%1$d / %2$d MB</string>
     <string name="linux_step_downloaded_unknown">%1$d MB</string>
@@ -297,4 +296,9 @@
     <string name="linux_guest_priority_mode_adaptive">uyarlanabilir</string>
     <string name="linux_guest_priority_mode_scheduling">zamanla</string>
     <string name="linux_guest_priority_mode_off">kapalı</string>
+    <string name="linux_app_removes_package">%1$s paketini ve yalnızca onun gerektirdiklerini kaldırır.</string>
+    <string name="linux_app_deletes_file">%1$s dosyasını siler.</string>
+    <string name="linux_app_uninstall_failed">%1$s kaldırılamadı</string>
+    <string name="licenses_use_digital_eye">hareketli duvar kâğıdı, yapan: daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">digital eye duvar kâğıdındaki rakamlar</string>
 </resources>

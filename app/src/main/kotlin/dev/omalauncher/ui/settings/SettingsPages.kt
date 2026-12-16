@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.checkSecretsCommand
 import dev.omalauncher.widgets.publishWidgetCommand
@@ -21,51 +22,11 @@ import androidx.compose.ui.Modifier
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.ui.LocalPanelBack
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.home.GesturesScreen
 import dev.omalauncher.ui.home.PagesScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.StoreScreen
-
-enum class SettingsPage {
-    Settings,
-    Style,
-
-    Pages,
-
-    Workspaces,
-
-    Themes,
-    Agents,
-    Store,
-
-    FaceStore,
-
-    AppStore,
-    Packages,
-
-    Icons,
-
-    Linux,
-    Licenses,
-    Gestures,
-
-    Permissions,
-
-    Backup,
-
-    Computers,
-
-    HallOfFame,
-
-    PanelStore,
-
-    Diagnostics,
-
-    Activity,
-
-    Traffic,
-}
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
     val at = indexOf(page)

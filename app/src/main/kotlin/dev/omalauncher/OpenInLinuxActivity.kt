@@ -46,11 +46,11 @@ import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.EXTRA_FROM_LAUNCHER
 import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.files.mimeOf
+import dev.omalauncher.storage.mimeOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

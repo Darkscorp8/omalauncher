@@ -26,6 +26,7 @@ import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.Keys
 import dev.omalauncher.widgets.lang.KeyNames
 import kotlin.concurrent.thread
+import dev.omalauncher.theme.LauncherStyle
 
 enum class Latch { Off, Once, Locked }
 
@@ -282,7 +283,7 @@ class KeyboardSink(
      * A focused editor makes Android route hardware keys through the keyboard app first, which hands some back
      * asynchronously and reorders or doubles keystrokes.
      */
-    private var softKeyboard = false
+    private var softKeyboard by mutableStateOf(false)
 
     val wanted get() = softKeyboard
 

@@ -171,4 +171,5 @@
     <string name="drop_importing">importiere abgelegte dateien…</string>
     <string name="drop_failed">ablegen konnte nicht abgeschlossen werden</string>
     <string name="home_terminal_expand">erweitern</string>
+    <string name="home_create_wallpaper">hintergrund</string>
 </resources>

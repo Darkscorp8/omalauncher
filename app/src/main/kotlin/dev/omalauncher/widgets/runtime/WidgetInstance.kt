@@ -43,10 +43,10 @@ import androidx.compose.ui.unit.IntSize
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
-import dev.omalauncher.ui.home.EmbeddedTerminal
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.widgets.render.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.widgets.HTTP_TOO_BIG
 import dev.omalauncher.widgets.WidgetPermission
 import dev.omalauncher.widgets.WidgetStorage
@@ -80,6 +80,7 @@ import dev.omalauncher.widgets.lang.WidgetError
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Job
@@ -89,9 +90,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
@@ -166,15 +171,15 @@ interface Services {
 
     suspend fun stream(
         command: String,
-        onLine: (String) -> Unit,
+        onLine: suspend (String) -> Unit,
     )
 
-    fun android(name: String): Value
+    suspend fun android(name: String): Value
 
     fun android(
         name: String,
         arg: Value?,
-    ): Value = android(name)
+    ): Value = Null
 
     fun androidUpdates(name: String): Flow<Value>? = null
 
@@ -236,6 +241,12 @@ interface Services {
     ) = done(Lst(emptyList()))
 
     fun clipboardText(): String = ""
+
+    fun pickImages(
+        many: Boolean,
+        into: PickedImages,
+        done: (List<String>) -> Unit,
+    ) = done(emptyList())
 
     fun act(
         name: String,
@@ -315,6 +326,7 @@ class WidgetInstance internal constructor(
     private val persistenceGen: Long = persistenceFence.current(),
     private val eventAccepting: () -> Boolean = { true },
     private val onStop: () -> Unit = {},
+    pickedDir: File? = null,
 ) : Host,
     EventEndpoint {
     override val widgetId: String get() = owner.id
@@ -331,7 +343,8 @@ class WidgetInstance internal constructor(
     private var handling = 0
     private var inFrame = false
     private val cells = arrayOfNulls<State<Value>>(program.globals.size)
-    private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority, imageDecoder, owner.id)
+    private val picked = pickedDir?.let(::PickedImages)
+    private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority, imageDecoder, owner.id) { src -> picked?.file(src) }
     private val fonts = WidgetFonts(program, services, ::report)
 
     private var scope: CoroutineScope? = null
@@ -641,6 +654,10 @@ class WidgetInstance internal constructor(
         lentTime = 0.0
     }
 
+    fun holdClock() {
+        clockStart = NOT_STARTED
+    }
+
     suspend fun awaitTimeRead() {
         while (timeWake.tryReceive().isSuccess) Unit
         if (timeRead) return
@@ -695,6 +712,14 @@ class WidgetInstance internal constructor(
         screenRight.doubleValue = right
     }
 
+    private val screenRadius = mutableDoubleStateOf(0.0)
+
+    val screenRadiusDp: Double get() = screenRadius.doubleValue
+
+    fun setScreenRadius(dp: Double) {
+        screenRadius.doubleValue = dp
+    }
+
     var query by mutableStateOf<() -> String>({ "" })
 
     override fun tile(name: String): Value {
@@ -712,6 +737,7 @@ class WidgetInstance internal constructor(
                 "screenTop" -> screenTop.doubleValue
                 "screenLeft" -> screenLeft.doubleValue
                 "screenRight" -> screenRight.doubleValue
+                "screenRadius" -> screenRadius.doubleValue
                 "cols" -> tileSize.value[0]
                 "rows" -> tileSize.value[1]
                 "tileWidth" -> tileSize.value[2]
@@ -791,6 +817,18 @@ class WidgetInstance internal constructor(
         write(slot, Str(services.clipboardText()))
     }
 
+    override fun pickImagesInto(
+        slot: Int,
+        many: Boolean,
+    ) {
+        if (inTrigger) return report("pickImage() works in onTap, not in a trigger")
+        val into = picked ?: return
+        services.pickImages(many, into) { srcs ->
+            if (srcs.isEmpty()) return@pickImages
+            write(slot, if (many) Lst(srcs.map(::Str)) else Str(srcs.first()))
+        }
+    }
+
     private val posts = java.util.concurrent.ConcurrentHashMap<Int, Int>()
 
     override fun post(
@@ -810,8 +848,9 @@ class WidgetInstance internal constructor(
             val r = services.http(url, sent, POST_TIMEOUT_S, bytes, method, pin)
             val ok = r.code in 200..299
             if (!ok && slot == null) report("post: ${httpFailure(r)}")
+            val out = if (slot == null || r.out.isEmpty()) Null else withContext(Dispatchers.Default) { Json.parseOrText(r.out) }
             if (slot != null && posts[slot] == n) {
-                write(slot, Obj(mapOf("code" to Num(r.code.toDouble()), "ok" to if (ok) TRUE else FALSE, "out" to if (r.out.isEmpty()) Null else Json.parseOrText(r.out), "err" to Str(r.err))))
+                write(slot, Obj(mapOf("code" to Num(r.code.toDouble()), "ok" to if (ok) TRUE else FALSE, "out" to out, "err" to Str(r.err))))
             }
             if (ok) refresh()
         }
@@ -1119,6 +1158,10 @@ class WidgetInstance internal constructor(
         this.scope = scope
         images.scope = scope
         fonts.scope = scope
+        picked?.let { store ->
+            val kept = PickedImages.mentioned(persisted.map { read(it) })
+            jobs += scope.launch(Dispatchers.IO) { store.sweep(kept) }
+        }
         jobs +=
             scope.launch {
                 var shown = foreground()
@@ -1173,6 +1216,10 @@ class WidgetInstance internal constructor(
                                 when {
                                     g.kind == "android.speech" -> inst.services.speechUpdates(inst.owner.id)
                                     g.kind == "android.search" -> inst.services.searchUpdates({ inst.query() })
+                                    g.kind == "android.motion" && inst.program.kind == OwlKind.Wallpaper ->
+                                        inst.services.androidUpdates("motion")?.let { inst.unlessStill(it) }
+                                    g.kind == "android.media" && inst.program.kind == OwlKind.Wallpaper ->
+                                        inst.services.androidUpdates("media")?.map(::onlyWhetherPlaying)?.distinctUntilChanged()
                                     g.kind.startsWith("android.") ->
                                         inst.services.androidUpdates(
                                             g.kind.removePrefix("android."),
@@ -1201,14 +1248,14 @@ class WidgetInstance internal constructor(
                                     }
                                     val current = if (g.arg!!.const == null) ({ active() && binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) == command }) else active
                                     inst.usage.guestRan()
-                                    val ended = inst.untilPaused(current, g) { inst.services.stream(command.toString()) { line -> binding.instance.set(binding.slot, binding.source, line) } }
+                                    val ended = inst.untilPaused(current, g) { inst.services.stream(command.toString()) { line -> binding.instance.set(binding.slot, binding.source, valueOf(binding.source, line)) } }
                                     if (ended) delay(5000)
                                 }
                                 "ws" -> inst.untilPaused(active, g) { binding.instance.listen(binding) }
                                 "file" ->
                                     inst.untilPaused(active, g) {
                                         snapshotFlow { binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) }.collectLatest { path ->
-                                            if (path != Null) binding.instance.services.fileUpdates(path.toString()).collect { text -> binding.instance.set(binding.slot, binding.source, text) }
+                                            if (path != Null) binding.instance.services.fileUpdates(path.toString()).collect { text -> binding.instance.set(binding.slot, binding.source, valueOf(binding.source, text)) }
                                         }
                                     }
                                 "storage" ->
@@ -1245,7 +1292,7 @@ class WidgetInstance internal constructor(
                                                     ),
                                                 )
                                             } else if (r.ok && r.text != null) {
-                                                curInst.set(binding.slot, binding.source, r.text)
+                                                curInst.set(binding.slot, binding.source, valueOf(binding.source, r.text))
                                             } else {
                                                 curInst.write(binding.slot, Null)
                                             }
@@ -1667,10 +1714,16 @@ class WidgetInstance internal constructor(
         val read = timeRead
         val n = (eval(ev, root, "fps") as? Num)?.v
         timeRead = read
-        return if (n == null || n.isNaN()) MAX_FPS.toDouble() else n.coerceIn(1.0, MAX_FPS.toDouble())
+        val fewest = if (program.kind == OwlKind.Wallpaper && n != null && n <= 0) 0.0 else 1.0
+        return if (n == null || n.isNaN()) MAX_FPS.toDouble() else n.coerceIn(fewest, MAX_FPS.toDouble())
     }
 
     fun frameRate(): Double = minOf(declaredFrameRate(), ceilings().maxFps)
+
+    val standsStill get() = frameRate() == 0.0
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun unlessStill(updates: Flow<Value>): Flow<Value> = snapshotFlow { standsStill }.flatMapLatest { if (it) emptyFlow() else updates }
 
     fun holdsHome() = program.lock?.let { eval(it, root, "lock").truthy } == true
 
@@ -1903,12 +1956,17 @@ class WidgetInstance internal constructor(
         }
     }
 
+    private fun valueOf(
+        g: Global.Source,
+        text: String,
+    ) = if (g.json) Json.parseOrText(text) else Str(text)
+
     private fun set(
         slot: Int,
         g: Global.Source,
-        line: String,
+        value: Value,
     ) {
-        write(slot, if (g.json) Json.parseOrText(line) else Str(line))
+        write(slot, value)
         sample(g)
     }
 
@@ -1975,3 +2033,5 @@ private fun commandFailure(r: ShellResult) = "exit ${r.code}: ${r.err.lines().ta
 private enum class Wake { DUE, REFRESH, CHANGED, AWAY }
 
 private data class WakeResult(val wake: Wake, val batchId: Long)
+
+internal fun onlyWhetherPlaying(media: Value): Value = Obj((media as? Obj)?.fields.orEmpty().filterKeys { it == "available" || it == "playing" })

@@ -61,156 +61,20 @@ import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.runtime.NotificationDots
 import dev.omalauncher.ui.ClearTextButton
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.Icons
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.linux.AppRemoval
+import dev.omalauncher.apps.*
 import dev.omalauncher.ui.leavesUpDown
-
-internal sealed interface AppHit {
-    val key: String
-    val label: String
-
-    val spoken: String get() = label
-
-    val alias: String? get() = null
-
-    fun paused(runtime: Runtime) = false
-
-    val hasDot: Boolean get() = false
-
-    data class Linux(
-        val app: LinuxApp,
-    ) : AppHit {
-        override val key get() = "l:" + app.id
-        override val label get() = app.name
-    }
-
-    data class Android(
-        val app: AndroidApp,
-    ) : AppHit {
-        override val key get() = "a:" + app.key
-        override val label get() = app.label
-        override val spoken get() = app.spoken
-        override val alias get() = if (app.profile != null) "${app.label} ${if (app.clone) "clone" else "work"}" else null
-
-        override val hasDot get() = NotificationDots.has(app.component.packageName, app.profile)
-
-        override fun paused(runtime: Runtime) = runtime.androidApps.paused(app.profile)
-    }
-
-    data class Owl(
-        val spec: WidgetSpec,
-    ) : AppHit {
-        override val key get() = "o:" + spec.file.name
-        override val label get() = spec.name
-    }
-
-    data class Shortcut(
-        val shortcut: AndroidShortcut,
-    ) : AppHit {
-        override val key get() = "s:" + shortcut.key
-        override val label get() = shortcut.label
-        override val spoken get() = shortcut.spoken
-        override val alias get() = if (shortcut.profile != null) "${shortcut.label} ${if (shortcut.clone) "clone" else "work"}" else null
-
-        override val hasDot get() = NotificationDots.has(shortcut.ref.packageName, shortcut.profile, shortcut.ref.id)
-
-        override fun paused(runtime: Runtime) = runtime.androidApps.paused(shortcut.profile)
-    }
-}
-
-internal fun allApps(runtime: Runtime): List<AppHit> =
-    runtime.widgets.apps().map { AppHit.Owl(it) } + runtime.linuxApps.apps.map { AppHit.Linux(it) } + runtime.androidApps.apps.map { AppHit.Android(it) } +
-        runtime.androidApps.shortcuts.map { AppHit.Shortcut(it) }
-
-internal class AppHandlers(
-    val launch: (AppHit) -> Unit,
-    val pin: (AppHit) -> Unit,
-    val info: (AndroidApp) -> Unit,
-    val uninstall: (AndroidApp) -> Unit,
-    val remove: (AndroidShortcut) -> Unit,
-    val shortcuts: (AndroidApp) -> ShortcutMenu,
-    val edit: (WidgetSpec) -> Unit,
-    val voice: (WidgetSpec) -> Unit,
-    val share: (WidgetSpec) -> Unit,
-    val removeOwl: (WidgetSpec) -> Unit,
-)
-
-/** What `android.drawer` and `android.recent` call its kind. */
-internal val AppHit.kind: String
-    get() =
-        when (this) {
-            is AppHit.Android -> "android"
-            is AppHit.Linux -> "linux"
-            is AppHit.Owl -> "owl"
-            is AppHit.Shortcut -> "shortcut"
-        }
-
-internal val AppHit.profileKind: String?
-    get() =
-        when (this) {
-            is AppHit.Android -> app.profile?.let { if (app.clone) "clone" else "work" }
-            is AppHit.Shortcut -> shortcut.profile?.let { if (shortcut.clone) "clone" else "work" }
-            else -> null
-        }
-
-internal fun AppHit.actionWords(voice: Boolean = true): List<String> =
-    when (this) {
-        is AppHit.Linux -> listOf("pin")
-        is AppHit.Owl -> listOfNotNull("pin", "edit", if (voice) "voice" else null, "share", "remove")
-        is AppHit.Android -> listOfNotNull("pin", "info", if (app.system) null else "uninstall")
-        is AppHit.Shortcut -> listOf("pin", "remove")
-    }
-
-/** A word the app's menu doesn't offer does nothing: widgets call this through `appAction(...)`. */
-internal fun AppHit.act(
-    word: String,
-    handlers: AppHandlers,
-) {
-    if (word !in actionWords()) return
-    when (word) {
-        "pin" -> handlers.pin(this)
-        "info" -> (this as? AppHit.Android)?.let { handlers.info(it.app) }
-        "uninstall" -> (this as? AppHit.Android)?.let { handlers.uninstall(it.app) }
-        "remove" ->
-            when (this) {
-                is AppHit.Shortcut -> handlers.remove(shortcut)
-                is AppHit.Owl -> handlers.removeOwl(spec)
-                else -> {}
-            }
-        "edit" -> (this as? AppHit.Owl)?.let { handlers.edit(it.spec) }
-        "voice" -> (this as? AppHit.Owl)?.let { handlers.voice(it.spec) }
-        "share" -> (this as? AppHit.Owl)?.let { handlers.share(it.spec) }
-    }
-}
-
-internal fun AppHit.icons(runtime: Runtime): Pair<ImageBitmap?, ImageBitmap?> =
-    when (this) {
-        is AppHit.Linux -> runtime.linuxApps.icons[app.id] to runtime.linuxApps.masks[app.id]
-        is AppHit.Owl -> runtime.owlIcon(spec, mono = false) to runtime.owlIcon(spec, mono = true)
-        is AppHit.Android -> runtime.androidApps.icon(app.key, mono = false) to runtime.androidApps.icon(app.key, mono = true)
-        is AppHit.Shortcut -> runtime.androidApps.icon(shortcut.key, mono = false) to runtime.androidApps.icon(shortcut.key, mono = true)
-    }
-
-internal val AppHit.opensAnimated: Boolean
-    get() = LauncherStyle.appAnimation
-
-internal fun AppHit.open(runtime: Runtime) {
-    runtime.usage.record(key)
-    when (this) {
-        is AppHit.Linux -> runtime.launch(app)
-        is AppHit.Android -> runtime.androidApps.open(app)
-        is AppHit.Shortcut -> runtime.androidApps.open(shortcut)
-        is AppHit.Owl -> runtime.openOwlApp(spec.file.name)
-    }
-}
 
 internal fun appIconOf(
     runtime: Runtime,
@@ -301,32 +165,6 @@ internal fun StripPreview(inst: WidgetInstance) {
     ) {
         WidgetStrip(inst, vertical = false, Modifier.padding(horizontal = EdgeGap).fillMaxWidth())
     }
-}
-
-internal fun familiarApps(
-    runtime: Runtime,
-    limit: Int,
-): List<AppHit> = (recentApps(runtime, limit) + allApps(runtime)).distinctBy { it.key }.take(limit)
-
-internal fun recentApps(
-    runtime: Runtime,
-    limit: Int,
-): List<AppHit> {
-    val android = runtime.androidApps
-    val owl by lazy { runtime.widgets.apps() }
-    return runtime.usage.recent
-        .asSequence()
-        .mapNotNull { key ->
-            val id = key.substringAfter(':')
-            when (key.substringBefore(':')) {
-                "a" -> android.byKey[id]?.let(AppHit::Android)
-                "s" -> android.shortcuts.lastOrNull { it.key == id }?.let(AppHit::Shortcut)
-                "l" -> runtime.linuxApps.apps.lastOrNull { it.id == id }?.let(AppHit::Linux)
-                "o" -> owl.lastOrNull { it.file.name == id }?.let(AppHit::Owl)
-                else -> null
-            }
-        }.take(limit)
-        .toList()
 }
 
 @Composable

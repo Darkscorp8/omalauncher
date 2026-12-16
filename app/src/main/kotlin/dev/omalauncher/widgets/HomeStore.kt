@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.annotation.MainThread
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
@@ -45,7 +46,7 @@ class HomeStore(
 
     val writable get() = ready && synced.readable
 
-    fun settled(): Boolean = synced.settle()
+    fun settled(): Boolean = synced.flushNow()
 
     fun rendered(): String = synced.rendered()
 
@@ -84,6 +85,8 @@ class HomeStore(
             held = false
         }
     }
+
+    suspend fun settle() = synced.settle()
 
     fun loaded() {
         if (ready) return
@@ -171,7 +174,7 @@ class HomeStore(
     private fun move(delta: Int): HomeMove {
         if (lock.locked) return HomeMove.LOCKED
         if (!synced.readable) return report(HomeMove.UNAVAILABLE)
-        if (!synced.settle()) return report(HomeMove.BUSY)
+        if (!synced.flushNow()) return report(HomeMove.BUSY)
         val onDisk = synced.onDiskText()
         return when (val step = history.step(delta, onDisk)) {
             HomeHistory.Step.None -> done(HomeMove.NOTHING)
@@ -539,6 +542,7 @@ class HomeStore(
                 runtime.androidApps.shortcuts.firstOrNull { SHORTCUT + it.key == key }?.let {
                     Shortcut(key, 1, it.label, profile = it.profile, androidShortcut = it.ref)
                 }
+            key == STORE_APP -> Shortcut(key, 1, runtime.storeLabel)
             else -> null
         }
 
@@ -554,7 +558,7 @@ class HomeStore(
         private const val LINUX = "linux:"
         private const val OWL = "owl:"
         private const val SHORTCUT = "shortcut:"
-        private val PREFIXES = listOf(APP, LINUX, OWL, SHORTCUT)
+        private val PREFIXES = listOf(APP, LINUX, OWL, SHORTCUT, STORE_APP)
         private const val TAG = "HomeStore"
         private const val CHANGED_PROBLEM = "$FILE changed outside the launcher; that version is now the newest revision, so undo steps back from it"
         private const val BUSY_PROBLEM = "$FILE is being saved; try undo or redo again in a moment"

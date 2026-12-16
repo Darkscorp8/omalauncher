@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,9 +58,9 @@ import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.ImageViewer
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelFrame
-import dev.omalauncher.ui.PanelGap
+import dev.omalauncher.ui.panelInsets
 import dev.omalauncher.ui.PanelIcon
 import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.PanelTitle
@@ -71,6 +70,7 @@ import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.settings.rememberAddPhoneFolder
 import dev.omalauncher.ui.takesPassedKeys
+import dev.omalauncher.storage.mimeOf
 
 @Composable
 fun FilesScreen(
@@ -250,7 +250,7 @@ fun FilesScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(PanelGap)) {
+    Box(Modifier.fillMaxSize().background(Palette.background).panelInsets()) {
         val q = query
         val close = remember { FocusRequester() }
         PanelFrame(

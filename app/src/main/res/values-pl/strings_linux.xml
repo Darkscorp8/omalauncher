@@ -20,8 +20,6 @@
     <string name="linux_step_no_kernel">Usuwanie pakietów jądra</string>
     <string name="linux_step_packages">Instalowanie pakietów</string>
     <string name="linux_step_keymap">Kompilowanie mapy klawiszy</string>
-    <!-- cliamp is a music player's name. -->
-    <string name="linux_step_cliamp">Instalowanie cliamp</string>
     <!-- %1$s: a coding agent's name. -->
     <string name="linux_step_agent">Instalowanie: %1$s</string>
     <!-- Download progress in megabytes: %1$d done of %2$d. -->
@@ -40,7 +38,7 @@
 
     <!-- Lines setup adds to the output it shows. %1$s: the error (technical, English). %2$d of %3$d: the attempt. -->
     <string name="linux_log_retrying">%1$s; ponowna próba (%2$d z %3$d)</string>
-    <!-- %1$s: the step (Installing cliamp), %2$s: the error (technical, English). -->
+    <!-- %1$s: the step (Installing packages), %2$s: the error (technical, English). -->
     <string name="linux_log_step_failed">%1$s nie powiodło się: %2$s; ponów w ustawieniach</string>
     <!-- %1$s: a coding agent's name. -->
     <string name="linux_log_agent_failed">nie udało się zainstalować: %1$s; spróbuj ponownie w ustawieniach › agenci kodujący</string>
@@ -362,4 +360,9 @@
     <string name="linux_guest_priority_mode_adaptive">adaptacyjny</string>
     <string name="linux_guest_priority_mode_scheduling">szeregowanie</string>
     <string name="linux_guest_priority_mode_off">wył.</string>
+    <string name="linux_app_removes_package">Usuwa pakiet %1$s i to, co było potrzebne tylko jemu.</string>
+    <string name="linux_app_deletes_file">Usuwa %1$s.</string>
+    <string name="linux_app_uninstall_failed">nie udało się odinstalować %1$s</string>
+    <string name="licenses_use_digital_eye">animowana tapeta, autor: daniil43ru</string>
+    <string name="licenses_use_jetbrains_mono">cyfry w tapecie digital eye</string>
 </resources>

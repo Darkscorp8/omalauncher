@@ -3,8 +3,8 @@ package dev.omalauncher.widgets.runtime
 import android.graphics.Bitmap
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.system.Owner
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.RequestedAccess
 import dev.omalauncher.widgets.ScopedServices
 import dev.omalauncher.widgets.WidgetOrigin
@@ -242,8 +242,8 @@ class NotificationFeedTest {
                 override suspend fun cmd(command: String, timeoutSeconds: Int) = ShellResult("", "", 0)
                 override suspend fun http(url: String, headers: Map<String, String>, timeoutSeconds: Int, body: ByteArray?, method: String, pin: String?) = ShellResult("", "", 200)
                 override fun run(command: String, done: (ShellResult?) -> Unit) = done(null)
-                override suspend fun stream(command: String, onLine: (String) -> Unit) {}
-                override fun android(name: String): Value = Null
+                override suspend fun stream(command: String, onLine: suspend (String) -> Unit) {}
+                override suspend fun android(name: String): Value = Null
                 override fun android(name: String, arg: Value?): Value = Obj(mapOf("available" to TRUE, "status" to Str("ok")))
                 override fun androidUpdates(name: String): Flow<Value>? = emptyFlow()
                 override fun androidImage(src: String): Bitmap? {

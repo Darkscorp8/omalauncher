@@ -2,8 +2,8 @@ package dev.omalauncher.widgets
 
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.system.Owner
-import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
+import dev.omalauncher.widgets.render.EmbeddedBrowser
+import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Null
@@ -281,9 +281,9 @@ class WidgetPermissionsTest {
 
             override fun run(command: String, done: (ShellResult?) -> Unit) = runCall(command, done)
 
-            override suspend fun stream(command: String, onLine: (String) -> Unit) {}
+            override suspend fun stream(command: String, onLine: suspend (String) -> Unit) {}
 
-            override fun android(name: String) = androidRead(name)
+            override suspend fun android(name: String) = androidRead(name)
 
             override fun androidUpdates(name: String) = androidFlow(name)
 

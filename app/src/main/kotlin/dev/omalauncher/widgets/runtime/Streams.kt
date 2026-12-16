@@ -47,7 +47,7 @@ class Streams internal constructor(
 
     suspend fun collect(
         command: String,
-        onLine: (String) -> Unit,
+        onLine: suspend (String) -> Unit,
     ) {
         val entry =
             synchronized(entries) {

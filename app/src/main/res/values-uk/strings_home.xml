@@ -174,4 +174,5 @@
     <string name="drop_importing">імпорт перетягнутих файлів…</string>
     <string name="drop_failed">не вдалося завершити перетягування</string>
     <string name="home_terminal_expand">розгорнути</string>
+    <string name="home_create_wallpaper">шпалери</string>
 </resources>

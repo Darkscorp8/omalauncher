@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.coroutines.CoroutineContext
 
@@ -106,6 +107,13 @@ class SyncedFile(
             }
     }
 
+    suspend fun settle() {
+        if (watching == null) return
+        withTimeoutOrNull(SETTLE_MS) {
+            while (withContext(Dispatchers.IO) { runCatching { file.readText().trimEnd() }.getOrNull() } != onDisk) delay(SETTLE_POLL_MS)
+        }
+    }
+
     val exists get() = file.isFile
 
     fun onDiskText(): String? = runCatching { file.takeIf { it.isFile }?.readText() }.getOrNull()
@@ -134,7 +142,7 @@ class SyncedFile(
         onDisk = text.trimEnd()
     }
 
-    fun settle(): Boolean {
+    fun flushNow(): Boolean {
         val pending = saving
         if (pending == null || !pending.isActive) return true
         if (!writing.tryLock()) return false
@@ -206,6 +214,10 @@ class SyncedFile(
 
     private companion object {
         const val SAVE_DELAY_MS = 400L
+
+        const val SETTLE_MS = 3_000L
+
+        const val SETTLE_POLL_MS = 50L
 
         const val MAX_OURS = 8
     }

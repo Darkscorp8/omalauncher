@@ -2,7 +2,7 @@ package dev.omalauncher.widgets.runtime
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
-import dev.omalauncher.ui.Dimensions
+import dev.omalauncher.graphics.Dimensions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

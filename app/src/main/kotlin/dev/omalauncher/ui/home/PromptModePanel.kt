@@ -31,12 +31,12 @@ import dev.omalauncher.search.SavedScenario
 import dev.omalauncher.search.ScenarioKind
 import dev.omalauncher.system.copyText
 import dev.omalauncher.theme.Style
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.widgets.lang.Calc
 import dev.omalauncher.widgets.lang.matchScore
 import dev.omalauncher.widgets.lang.rankMatches

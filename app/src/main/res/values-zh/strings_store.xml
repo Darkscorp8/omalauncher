@@ -197,4 +197,7 @@
     <string name="store_panel_pick">选择手势</string>
     <string name="store_home_unsaved">无法保存主屏幕布局，因此没有安装任何内容；请先修复布局</string>
     <string name="store_home_busy">主屏幕正在保存；请稍后再试安装</string>
+    <string name="store_kind_wallpapers">动态壁纸</string>
+    <string name="store_kind_wallpaper">动态壁纸</string>
+    <string name="store_pick_wallpaper">选一个动态壁纸，看看它会读取什么</string>
 </resources>

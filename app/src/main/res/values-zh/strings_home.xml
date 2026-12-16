@@ -169,4 +169,5 @@
     <string name="drop_importing">正在导入拖放的文件…</string>
     <string name="drop_failed">无法完成拖放</string>
     <string name="home_terminal_expand">展开</string>
+    <string name="home_create_wallpaper">壁纸</string>
 </resources>

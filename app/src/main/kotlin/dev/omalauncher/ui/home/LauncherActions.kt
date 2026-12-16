@@ -2,7 +2,7 @@ package dev.omalauncher.ui.home
 
 import dev.omalauncher.Runtime
 import dev.omalauncher.system.ScreenLock
-import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.SettingsPage
 
 internal sealed interface LauncherWord {
     val wire: String

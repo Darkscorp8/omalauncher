@@ -29,8 +29,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.graphics.PixelsNative
 import dev.omalauncher.ui.LocalEffectQuality
-import dev.omalauncher.ui.PixelsNative
 import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.system.AccountingAccuracy
 import dev.omalauncher.system.MemoryBudget

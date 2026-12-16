@@ -89,8 +89,9 @@ object HomeFile {
         |# { androidwidget = "id", provider = "pkg/class" } or { stack = "id", tiles = [...] }, at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
-        |# profile's), "linux:<desktop id>" or "owl:<file>". Each app on home has an [[item]] with its key, label
-        |# and what launches it, so it stays on home while its app isn't installed; the launcher writes those.
+        |# profile's), "linux:<desktop id>", "owl:<file>" or "launcher:store", the app store. Each app on home
+        |# has an [[item]] with its key, label and what launches it, so it stays on home while its app isn't
+        |# installed; the launcher writes those.
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.

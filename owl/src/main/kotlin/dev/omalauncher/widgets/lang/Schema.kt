@@ -55,6 +55,7 @@ internal val ENUMS =
         "cap" to setOf("round", "butt", "square"),
         "position" to setOf("above", "below"),
         "drag" to setOf("horizontal", "vertical"),
+        "radius" to setOf(SCREEN_RADIUS),
     )
 
 internal val TEXT_STYLE = setOf("font", "fontWeight", "italic", "letterSpacing")
@@ -177,7 +178,14 @@ internal val SINCE =
             "android.connectivity" to 31,
             "launcher(\"workspaces\")" to 31,
             "launcher(\"workspace:<id>\")" to 31,
-        )
+        ) +
+        listOf("screenRadius", RADIUS_SCREEN).associateWith { 31 } +
+        listOf("pickImage", PICK_INTO_STATE).associateWith { 31 } +
+        mapOf(STORE_ACTION to 32, WALLPAPER_FILE to 32)
+
+const val STORE_APP = "launcher:store"
+
+internal const val STORE_ACTION = "appAction(…, \"$STORE_APP\")"
 
 internal const val RTL_LEVEL = 27
 
@@ -221,6 +229,8 @@ internal const val KEYBAR_FILE = "keybar \"…\" { }"
 
 internal const val STRIP_FILE = "strip \"…\" { }"
 
+internal const val WALLPAPER_FILE = "wallpaper \"…\" { }"
+
 internal const val QUERY = "query"
 
 internal const val GRADIENT_BACKGROUND = "a gradient background"
@@ -234,6 +244,8 @@ const val MAX_FPS = 60
 internal const val HOME_LOCK = "lock"
 
 internal const val FACE_EDGE = "a face's edge"
+const val SCREEN_RADIUS = "screen"
+internal const val RADIUS_SCREEN = "radius: screen"
 
 internal const val FONT_FILE = "a font of its own"
 
@@ -340,6 +352,8 @@ internal class Words(
 )
 
 internal val PASTE_HANDLERS = setOf("onTap", "onLongPress")
+
+internal const val PICK_INTO_STATE = "x = pickImages()"
 
 internal val CALL_HANDLERS = setOf("onTap", "onLongPress")
 
@@ -450,7 +464,7 @@ internal val ACTION_WORDS =
             ),
     )
 
-internal val TILE = setOf("cols", "rows", "tileWidth", "tileHeight", "screenWidth", "screenHeight", "screenInset", "screenTop", "screenLeft", "screenRight", "corners", "gapsIn", "gapsOut", "borderWidth", "tileOpacity", "tileFrost")
+internal val TILE = setOf("cols", "rows", "tileWidth", "tileHeight", "screenWidth", "screenHeight", "screenInset", "screenTop", "screenLeft", "screenRight", "screenRadius", "corners", "gapsIn", "gapsOut", "borderWidth", "tileOpacity", "tileFrost")
 
 internal val NUMBERS = setOf("int", "round", "floor", "ceil", "abs", "fixed", "len", "count", "sum", "min", "max", "clamp")
 

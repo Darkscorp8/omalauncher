@@ -172,4 +172,5 @@
     <string name="drop_importing">importazione dei file rilasciati…</string>
     <string name="drop_failed">impossibile completare il rilascio</string>
     <string name="home_terminal_expand">espandi</string>
+    <string name="home_create_wallpaper">sfondo</string>
 </resources>

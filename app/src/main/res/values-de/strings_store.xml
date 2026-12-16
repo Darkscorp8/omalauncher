@@ -259,4 +259,7 @@
     <string name="store_panel_pick">geste wählen</string>
     <string name="store_home_unsaved">das layout von home lässt sich nicht speichern, deshalb wurde nichts installiert; bring zuerst das layout in ordnung</string>
     <string name="store_home_busy">home speichert gerade; versuch die installation gleich nochmal</string>
+    <string name="store_kind_wallpapers">animierte hintergründe</string>
+    <string name="store_kind_wallpaper">animierter hintergrund</string>
+    <string name="store_pick_wallpaper">tipp einen animierten hintergrund an und sieh, was er liest</string>
 </resources>

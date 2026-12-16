@@ -1,5 +1,8 @@
 package dev.omalauncher.ui
 
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Palette
+
 import android.app.Activity
 import android.content.ClipData
 import android.content.Context

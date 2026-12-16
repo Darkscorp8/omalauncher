@@ -28,9 +28,9 @@ a module folder; the OWL language is under
 
 - the package root: the `Application`, `Runtime` (the one object that holds
   the launcher's services and wires them together), and the activities and
-  services the manifest names (but `theme/OmarchyWallpaperService` and
-  `widgets/runtime/MediaListener`). Their class names are public (the home-screen
-  choice, pinned shortcuts, `am start`), so they stay where they are
+  services the manifest names (but `theme/OmarchyWallpaperService`
+  and `widgets/runtime/MediaListener`). Their class names are public (the home-screen
+  choice, the wallpaper set in Android, pinned shortcuts, `am start`), so they stay where they are
 - `app/src/main/cpp/wlbridge.c`: JNI for unix sockets with fd passing, shm
   mapping, per-surface pixel stores, and compositing them into a window's
   `ANativeWindow`
@@ -42,7 +42,7 @@ a module folder; the OWL language is under
   holds it, set in `App`, and the Kotlin it ports runs where it isn't set
   (`MeshNativeTest`). The native tests build the C for the machine they run
   on (`HostNative`) and are skipped without a compiler
-- `app/src/main/cpp/pixels.c`: frost's blur and icon masks, with the Kotlin
+- `app/src/main/cpp/pixels.c`: frost's blur and icon masks (`graphics/PixelsNative`), with the Kotlin
   kept as the fallback (`PixelsNativeTest`)
 - `app/src/main/cpp/procstat.c`: `ProcShim`'s count of CPU time, with the
   Kotlin kept as the fallback (`ProcStatNativeTest`)
@@ -60,8 +60,8 @@ a module folder; the OWL language is under
   (or, for a widget's `Terminal`, into a TextureView in the tile)
 - `linux/`: proot, the rootfs setup and its update steps, pacman, coding
   agents, and the bridges to Android (audio, URLs, /proc)
-- `ui/`: Compose. The package itself holds what every screen shares (the
-  palette, panels and dialogs, icons, key focus, the keyboard); `home/` is the
+- `ui/`: Compose. The package itself holds what every screen shares (text
+  styles, panels and dialogs, icons, key focus, the keyboard); `home/` is the
   home screen, the bar and its app list, folders and tiles; `settings/` the
   settings pages and first-run setup; `files/` Files and the editor;
   `store/` the widget store and sharing; `voice/` the Voice screen
@@ -69,22 +69,33 @@ a module folder; the OWL language is under
   speech to text (the phone's recognizer or Parakeet) and text to speech
 - `jobs/`: scheduled and background agent jobs (`JobSpec`, `Schedule`, `JobStore`,
   `JobRunner`, `LinkExecutor`, `TerminalExecutor`, `JobCoordinator`)
-- `apps/`: the phone's Android apps, their shortcuts, usage and icon packs; the
+- `apps/`: the phone's Android apps, their shortcuts, usage and icon packs,
+  and `AppHit`, one entry of the launcher's app list (Android, Linux, OWL,
+  shortcut or the store) with how it opens and its menu's actions; the
   icons the user chose for single apps (`IconOverrides`, `overrides.toml` and its
   images) and the proposals agents leave in `icons/proposals` (`IconProposals`)
 - `net/`: HTTPS with pinning, WebSocket, the local network
-- `storage/`: the launcher's own data directories (`LauncherData`) and the
-  phone's folders and shared storage that Files and Linux reach
+- `storage/`: the launcher's own data directories (`LauncherData`), the
+  phone's folders and shared storage that Files and Linux reach, and file
+  names' MIME types
 - `system/`: small Android helpers (notifications, broadcasts, permissions,
   URLs and sharing, the app language)
-- `widgets/`: the widget engine (`render/` draws nodes, `runtime/` holds a
-  running widget and its `android.*` sources); the language itself, its
+- `widgets/`: the widget engine (`render/` draws nodes, a Browser's WebView
+  and a Terminal's window among them, and renders previews offscreen;
+  `runtime/` holds a running widget and its `android.*` sources); the language itself, its
   compiler (`lang/`) and the store's checks (`market/`) are in the `owl` module.
   A widget's state and sources live in its `WidgetInstance`, which runs while
-  its page or a neighbour is on screen, but the pager composes only the
-  current page: a node drawn in Kotlin loses its `remember` state when its
-  page is swiped away, and keeps anything lasting in the instance
-- `theme/`: Omarchy themes, applied to the launcher and the guest
+  its page or a neighbour is on screen, but the pager composes only the pages
+  near the current one (`PAGES_KEPT_EITHER_SIDE`, see Launcher performance): a
+  node drawn in Kotlin loses its `remember` state once its page is further away,
+  and keeps anything lasting in the instance
+- `theme/`: Omarchy themes, applied to the launcher and the guest, and the
+  launcher's current palette and style (`LauncherStyle.kt`)
+- `graphics/`: decoding images and icons, icon masks and wallpaper crops, and
+  `PixelsNative`
+- Only `ui/`, `widgets/render/` and the package root use `ui/`
+  (`UiImportTest`): what other packages share with it goes in `theme/`,
+  `graphics/`, `storage/`, `apps/` or `system/`
 - `upgrade/`: how installs follow app updates (see below)
 
 ## Rendering
@@ -125,10 +136,75 @@ time counts only while the drawer, a panel or the pager is moving, so an idle la
 "remove animations" (animator scale 0) turns the decorative motion off in every tier. The tiers and thresholds are
 proposals: no frame, rebuild or input-latency figure was measured on a device.
 
+## Launcher performance
+
+These look like they could be simpler, and each was slower that way. Measure on
+a device with a release build before changing one.
+
+- **Home's pager** (`PAGES_KEPT_EITHER_SIDE`, `ui/home/HomeGrid.kt`) keeps two
+  pages either side, swiping or not. A page coming into that reach starts empty,
+  and `TilesMadeOutOfSight` adds its tiles one per frame once home rests; a page
+  in sight has all of its tiles at once. Making whole pages dropped a frame in
+  nearly every swipe: with one page during a swipe and two at rest, the swipe's
+  end made the second one in 20-30 ms on a Pixel 10. One tile a frame took the
+  time a swipe between tile pages runs late from 17 ms to 2. Four pages either
+  side swiped as well, but coming home and unlocking took 3-4 ms longer.
+- **What `HomeGrid` is given** stays the same object between recompositions:
+  the double-tap action (`ui/home/Home.kt`) and the page curl's modifier are
+  remembered. A new one each time recomposes the whole grid, and restarts the
+  curl's finger tracking partway through a swipe.
+- **The drawer** (`DesktopScreen`, `ui/home/Launcher.kt`) stays composed after
+  its first opening, upright and in landscape, so both go through the same
+  `Column`. Building its list on each opening held a Galaxy Tab A8's first frame
+  for 120-220 ms. It's also made three seconds after home starts, while home
+  rests: the first opening's worst frame on a Pixel 10 went from 34 ms to 17.
+- **A `Shader` node** (`ShaderNode`, `widgets/render/Canvas.kt`) always has a
+  graphics layer. One that reads `time` redraws every frame, and without a layer
+  of its own so does everything around it. One that doesn't is kept in an
+  offscreen layer, so its pixels are computed again only when what it draws
+  from changes.
+- **The store's list** (`StoreList`, `ui/store/StoreScreen.kt`) takes what's
+  installed and what has updates from `derivedStateOf`. Asking
+  `installedVersion` for each entry while composing checks files on disk with
+  every key typed in the search.
+- **The store's grid** (`StoreFilter`, `ui/store/StoreScreen.kt`) prefetches
+  with `LazyGridPrefetchStrategy()`, not Compose's default cache window. The
+  cache window composes the cards around the visible ones again inside the
+  measure pass after each change to the filter: after a scroll, typing in the
+  search spent up to 48 ms of a frame there on a Pixel 10. What it shows is
+  filtered once, in `Shelf`, for the list and the tablet's detail pane.
+
+## Page curl
+
+`home.page-turn = "curl"` turns home's pages like sheets of paper; Android's
+animation setting switched off keeps them flat. It's all in
+`ui/home/PageCurl.kt`, drawn over the same `HorizontalPager` that slides the
+pages flat:
+
+- `CurlSheet` is the paper: springs move its progress from 0 (flat on the right)
+  to 1 (turned over), and `build` bends a mesh to match. The constants at the
+  top of the file set how it feels.
+- `CurlTurnMachine` decides which sheet (`leaf`) turns, whether the finger or
+  the pager leads it, and which page it lands on. Like `CurlSheet` it needs no
+  Android, so `PageCurlTest` plays whole swipes through it. A wrong landing or a
+  jump gets a test there first.
+- `CurlOutline` projects the mesh to the screen and finds the fold, and
+  `CurlPainter` draws the front and back of the sheet around it.
+- `PageCurlStage` ties these to the pager. Each page records into a
+  `GraphicsLayer`; while a sheet turns, the pages are held in place and drawn
+  from there, and the turning one from a bitmap of its layer. If that bitmap
+  fails, this swipe is flat. `CurlFling` brings the pager to the page the sheet
+  lands on.
+
+Unfolded, where two pages show side by side, the sheet turns around the middle
+and its back is the next spread's left page. Otherwise it turns around the
+screen's left edge and its back is the theme's background. `PageCurlTest` covers
+the sheet, outline and turns, not the painting: check that on a device.
+
 ## Browser tiles
 
 A widget's `Browser` node draws an Android System WebView inside the tile
-(`ui/BrowserView.kt`), not a client of the Wayland compositor. Nothing runs in
+(`widgets/render/BrowserView.kt`), not a client of the Wayland compositor. Nothing runs in
 the guest, so a file with a Browser needs no Linux, and its frames go into the
 tile the way any other view's do. What the page may reach is decided there and
 nowhere else: https only, no file or content access, script and DOM storage only
@@ -184,7 +260,7 @@ The app writes into the rootfs and keeps state of its own, so an update must
 reach existing installs without breaking them. There are four mechanisms:
 
 - **Rootfs steps** (`linux/Bootstrap.kt`): an ordered list of idempotent steps
-  (`/etc` configuration, packages, the keymap, cliamp).
+  (`/etc` configuration, packages, the keymap).
   Each one's id is recorded once it succeeds (`files/rootfs-steps.json`). To
   change what a step does on existing installs, give it a new id, for example
   `packages-1` → `packages-2` after changing the package list. A fresh install
@@ -231,15 +307,13 @@ them.
 
 Pinned versions: `ThemeStore.OMARCHY_REF` (the Omarchy commit) with
 `ThemeStore.BACKGROUNDS_REF` (the omarchy-themes-backgrounds commit, where the
-themes' backgrounds live since Omarchy 4.6), and `CLIAMP_VERSION` in
-`Bootstrap.kt`. Changing either of the first two makes every install
+themes' backgrounds live since Omarchy 4.6). Changing either makes every install
 download the new themes on its next start (`ThemeStore.ensureRelease`, with or
 without Linux); rerun `scripts/fetch-theme-colors.sh` with it, since first run
 fetches only the picked theme's colors and first background by the names that
 script bundles, and the download fetches the files it lists in
 `assets/omarchy-files.txt` one by one (about 80 MB, where the repo's tarball
-is 180), keeping what arrived across interrupted attempts. Changing `CLIAMP_VERSION` updates Linux installs through the steps
-above.
+is 180), keeping what arrived across interrupted attempts.
 
 Guest processes die with the app, so the Wayland protocol, the socket and the
 guest environment carry no state across an update. A guest command's leftover
@@ -430,6 +504,14 @@ they cover, in `owl/src/test` or `app/src/test`.
   permissions screen (`ui/settings/PermissionsScreen.kt`). It goes in
   `app/play-permissions.txt` too, or, if Play restricts it, in
   `app/src/foss/AndroidManifest.xml` only (see Two builds).
+- **A style setting** (a key in `style.toml`): a `Setting` in `theme/Style.kt`,
+  whose `doc` is what users and agents read in `defaults.toml`, and its place in
+  `StyleFile.ALL`, next to the others of its section: a setting missing there is
+  reported as unknown. Then a getter in `LauncherStyle` (`theme/LauncherStyle.kt`) if the
+  UI reads it, its row in `ui/settings/StyleScreen.kt`, that row's text in every
+  `strings_style.xml`, and a case in `StyleTest` for a new kind of value.
+  The default keeps existing installs as they are. Renaming a key or changing
+  what a value means takes a step in `StyleFile.MIGRATIONS`.
 - **A stock widget** (`assets/widgets/*.owl`): these are `Seeded` files, so
   an edit reaches every install that hasn't changed its copy. Raise the
   `version` in its `meta { }` and keep its `strings { }` sets in every app language.

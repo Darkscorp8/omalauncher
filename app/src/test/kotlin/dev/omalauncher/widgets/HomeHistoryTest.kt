@@ -283,7 +283,7 @@ class HomeHistoryTest {
             s.save()
             shown = text(TilePage(listOf(tile("a.owl", 3), tile("b.owl", 4))))
             s.save()
-            assertTrue(s.settle())
+            assertTrue(s.flushNow())
             assertEquals(2, history.list.size)
             val back = history.step(-1, s.onDiskText()) as HomeHistory.Step.To
             assertEquals(before, back.text)

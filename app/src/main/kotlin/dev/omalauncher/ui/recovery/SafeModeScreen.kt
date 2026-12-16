@@ -31,7 +31,7 @@ import dev.omalauncher.recovery.SourceRevisions
 import dev.omalauncher.recovery.compilerIdentity
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.home.TileButton
 import dev.omalauncher.widgets.WidgetEngine

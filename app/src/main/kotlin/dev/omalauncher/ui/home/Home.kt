@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.apps.shortcutMenu
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
@@ -105,16 +107,17 @@ import dev.omalauncher.ui.ExtraKeys
 import dev.omalauncher.ui.ExtraKeysHeight
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.KeyboardSink
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.passesKeys
-import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.keyActivated
+import dev.omalauncher.apps.shortcutMenu
 
 @Composable
 internal fun HomeScreen(
@@ -245,6 +248,7 @@ internal fun HomeScreen(
     SideEffect {
         state.faceShowing = faceShowing
         state.statusBarAway = statusBarAway
+        state.homeMoving = { pager.isScrollInProgress }
         state.barShift = { barShift(fullSlots, pager.currentPage + pager.currentPageOffsetFraction) }
     }
     val view = LocalView.current
@@ -361,7 +365,7 @@ internal fun HomeScreen(
                         windowHeight = view.height,
                         margin = 8.dp.toPx() + keys,
                         top = statusBar.getTop(density) + EdgeGap.toPx(),
-                        minHeight = 64.dp.toPx(),
+                        minHeight = 40.dp.toPx(),
                     )
             }
             .drawWithContent {
@@ -391,6 +395,9 @@ internal fun HomeScreen(
                     bottom = bars.getBottom(density) + if (side != null) 0 else barRoom.roundToPx(),
                 )
             }
+        val recognizer = rememberRecognizer()
+        val doubleTapChoice = runtime.gestures.doubleTap
+        val doubleTap = remember(runtime, state, doubleTapChoice) { actions.gesture(GestureAction.of(doubleTapChoice), onServiceOff = gesturesPage) }
         LeftToRight {
         HomeGrid(
             pager = pager,
@@ -455,7 +462,7 @@ internal fun HomeScreen(
                                 renaming = spec
                             }
                         }
-                        if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
+                        if (spec != null && recognizer.value && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
                         if (spec != null && !engine.isAgentWidget(spec)) {
                             EditAction(stringResource(R.string.home_share)) {
                                 state.editing = null
@@ -559,7 +566,7 @@ internal fun HomeScreen(
             side = side,
             per = per,
             onLongPressEmpty = { state.homeMenuOpen = true },
-            onDoubleTap = actions.gesture(GestureAction.of(runtime.gestures[GestureSlot.DOUBLE_TAP]), onServiceOff = gesturesPage),
+            onDoubleTap = doubleTap,
             feed = { page ->
                 val agent = runtime.agents.default?.name
                 LauncherDirection {

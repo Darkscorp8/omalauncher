@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.TextRange
 import kotlinx.coroutines.Dispatchers
 import dev.omalauncher.Runtime
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.FocusRegistry
 import dev.omalauncher.ui.RestoredDestination
 import dev.omalauncher.ui.ScrollAnchor
@@ -25,7 +26,6 @@ import dev.omalauncher.ui.SurfaceKind
 import dev.omalauncher.ui.TextSelectionSnapshot
 import dev.omalauncher.ui.UiDestination
 import dev.omalauncher.ui.UiSnapshot
-import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.widgets.WidgetEngine
 
 class LauncherState {
@@ -39,6 +39,8 @@ class LauncherState {
     var onSettings: (SettingsPage, Int) -> Unit = { _, _ -> }
 
     fun show(page: SettingsPage = SettingsPage.Settings) = onSettings(page, currentPage)
+
+    var uninstalling by mutableStateOf<Pair<dev.omalauncher.linux.LinuxApp, dev.omalauncher.linux.AppRemoval>?>(null)
 
     var sharing by mutableStateOf<dev.omalauncher.widgets.WidgetSpec?>(null)
 
@@ -104,6 +106,8 @@ class LauncherState {
     var faceShowing by mutableStateOf(false)
 
     var barShift by mutableStateOf<() -> Float>({ 0f })
+
+    var homeMoving by mutableStateOf<() -> Boolean>({ false })
 
     var statusBarAway by mutableStateOf(false)
 
