@@ -265,4 +265,29 @@ class NotificationPublisherTest {
         store.forgetProducer(NotifyProducerKind.WIDGET, "w1")
         assertTrue(backend.posted.isEmpty())
     }
+
+    @Test
+    fun review_emptyExposureDoesNotPublishScalarToPanel() {
+        val dir = createTempDirectory("notif-scope").toFile()
+        try {
+            val connections = WidgetConnections(File(dir, "connections.json"))
+            connections.connect("owner", "notifications", "panel", "notifications")
+            val store = PublishedNotificationStore(
+                hub = NotifyHub(),
+                backend = FakeBackend(),
+                channelTitle = "Widgets",
+                sdkInt = 35,
+                clockMs = { 1000L },
+                wallClockMs = { 1000L },
+            )
+            val owner = NotifyProducer(NotifyProducerKind.WIDGET, "owner")
+            val fields = mapOf("id" to Str("notice"), "title" to Str("Update"), "mode" to Str("internal"),
+                "data" to Str("private"), "expose" to Lst(emptyList()))
+            store.publish(owner, listOf(Obj(fields)))
+            val records = store.internalRecords("panel", true, connections, emptySet())
+            assertTrue(records.all { it.privateData == Null })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

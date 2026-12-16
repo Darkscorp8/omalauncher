@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 class WidgetConnections(
     private val store: File,
@@ -28,8 +31,13 @@ class WidgetConnections(
 
     private val records = mutableListOf<Connection>()
     private var loaded = false
+    private var loadedGeneration = -1L
     private val changesFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 32)
     val changes: SharedFlow<Unit> = changesFlow.asSharedFlow()
+
+    init {
+        registerLive(store, this)
+    }
 
     @Synchronized
     fun all(): List<Connection> {
@@ -120,9 +128,19 @@ class WidgetConnections(
         return removed
     }
 
+    fun reloadFromRestore() {
+        synchronized(this) {
+            loaded = false
+            load()
+        }
+        changesFlow.tryEmit(Unit)
+    }
+
     private fun load() {
-        if (loaded) return
+        val gen = generationFor(store).get()
+        if (loaded && loadedGeneration == gen) return
         loaded = true
+        loadedGeneration = gen
         records.clear()
         if (!store.exists()) return
         val data =
@@ -181,12 +199,40 @@ class WidgetConnections(
         const val REASON_RESTORED = "restored"
         const val REASON_USER = "disabled"
 
+        private val generations = ConcurrentHashMap<String, AtomicLong>()
+        private val liveInstances = ConcurrentHashMap<String, MutableList<WeakReference<WidgetConnections>>>()
+
+        private fun keyFor(file: File): String = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+
+        private fun generationFor(file: File): AtomicLong = generations.computeIfAbsent(keyFor(file)) { AtomicLong(0L) }
+
+        private fun registerLive(
+            file: File,
+            instance: WidgetConnections,
+        ) {
+            val list = liveInstances.computeIfAbsent(keyFor(file)) { mutableListOf() }
+            synchronized(list) {
+                list.removeAll { it.get() == null }
+                list += WeakReference(instance)
+            }
+        }
+
         fun disableOnRestore(filesDir: File) {
             val file = File(filesDir, FILE_NAME)
-            if (!file.exists()) return
-            val store = WidgetConnections(file)
-            for (c in store.all()) {
-                store.setEnabled(c.id, enabled = false, reason = REASON_RESTORED)
+            if (file.exists()) {
+                val store = WidgetConnections(file)
+                for (c in store.all()) {
+                    store.setEnabled(c.id, enabled = false, reason = REASON_RESTORED)
+                }
+            }
+            generationFor(file).incrementAndGet()
+            val list = liveInstances[keyFor(file)] ?: return
+            val active = synchronized(list) {
+                list.removeAll { it.get() == null }
+                list.mapNotNull { it.get() }
+            }
+            for (instance in active) {
+                instance.reloadFromRestore()
             }
         }
     }

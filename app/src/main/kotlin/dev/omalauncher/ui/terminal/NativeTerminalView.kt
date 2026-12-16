@@ -52,19 +52,47 @@ class NativeTerminalView(
     context: Context,
 ) : View(context),
     KeyTarget {
+    private var attachedOutput: (() -> Unit)? = null
+    private var attachedEvent: ((dev.omalauncher.terminal.VtEvent) -> Unit)? = null
+    private var previousOutput: (() -> Unit)? = null
+    private var previousEvent: ((dev.omalauncher.terminal.VtEvent) -> Unit)? = null
+    private var pendingAttachAction: (() -> Unit)? = null
+
+    fun whenAttached(action: () -> Unit) {
+        if (isAttachedToWindow && session != null) {
+            pendingAttachAction = null
+            previousOutput = null
+            previousEvent = null
+            action()
+        } else {
+            pendingAttachAction = action
+        }
+    }
+
     var session: TerminalSession? = null
         set(value) {
             if (value === field) return
             field?.let {
-                it.onOutput = {}
-                it.onEvent = {}
+                if (it.onOutput === attachedOutput) it.onOutput = previousOutput ?: {}
+                if (it.onEvent === attachedEvent) it.onEvent = previousEvent ?: {}
             }
+            attachedOutput = null
+            attachedEvent = null
+            previousOutput = null
+            previousEvent = null
+            if (value == null) pendingAttachAction = null
             field = value
             keys.reset()
             if (value != null) {
+                previousOutput = value.onOutput
+                previousEvent = value.onEvent
+                val out: () -> Unit = ::requestFrame
+                val ev: (dev.omalauncher.terminal.VtEvent) -> Unit = { e -> post { event(e) } }
+                attachedOutput = out
+                attachedEvent = ev
                 value.vt.colors(colors.foreground, colors.background, colors.cursor, colors.palette)
-                value.onOutput = ::requestFrame
-                value.onEvent = { e -> post { event(e) } }
+                value.onOutput = out
+                value.onEvent = ev
                 lastGrid = null
                 fitGrid()
             }
@@ -335,6 +363,14 @@ class NativeTerminalView(
         super.onAttachedToWindow()
         joinAtlas()
         invalidateRows()
+        pendingAttachAction?.let { action ->
+            if (session != null) {
+                pendingAttachAction = null
+                previousOutput = null
+                previousEvent = null
+                action()
+            }
+        }
     }
 
     private val whites = Array(4) { Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { color = Color.WHITE } }

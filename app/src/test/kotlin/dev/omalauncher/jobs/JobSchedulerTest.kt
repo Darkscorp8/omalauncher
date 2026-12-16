@@ -171,4 +171,237 @@ class JobSchedulerTest {
         assertTrue(backend.exactCalls.isEmpty())
         assertEquals(listOf("j3"), backend.standardCalls)
     }
+
+    @Test
+    fun review_staleCallbackMustNotConsumeCurrentDueJob() {
+        val (store, exec, pair) = setup()
+        val coord = pair.first
+        val spec = JobSpec(id = "hourly", title = "Hourly", agent = "claude", prompt = "new", schedule = "@every 1h", onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", JobMode.READ_ONLY)
+        coord.reconcile()
+        val planned = store.plannedOccurrence(spec.id)!!
+        now = planned.scheduledAtMs
+        coord.dispatchScheduled(spec.id, "stale", planned.scheduledAtMs - 3600000L)
+        coord.dispatchScheduled(spec.id, planned.revision, planned.scheduledAtMs)
+        assertEquals("The valid callback should still run the due job", 1, exec.starts)
+    }
+
+    @Test
+    fun review_simultaneousValidCallbacksMustBothRun() {
+        val (store, exec, pair) = setup()
+        store.updateSettings { it.copy(maxConcurrentRuns = 2) }
+        val coord = pair.first
+        val ids = listOf("first", "second")
+        for (id in ids) {
+            val spec = JobSpec(id = id, title = id, agent = "claude", prompt = "read", schedule = "@every 1h",
+                mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+            store.saveFromUi(spec, "claude", spec.mode)
+        }
+        coord.reconcile()
+        val alarms = ids.associateWith { store.plannedOccurrence(it)!! }
+        now = alarms.getValue("first").scheduledAtMs
+        for ((id, alarm) in alarms) {
+            assertEquals(now, alarm.scheduledAtMs)
+            coord.dispatchScheduled(id, alarm.revision, alarm.scheduledAtMs)
+        }
+        assertEquals("Both on-time callbacks must start", 2, exec.starts)
+    }
+
+    @Test
+    fun review_simultaneousAlarmsWithRuntimeStoreListener() {
+        val (store, exec, pair) = setup()
+        val coord = pair.first
+        store.updateSettings { it.copy(maxConcurrentRuns = 2) }
+        store.onChanged = { coord.reconcile(recoverMissed = false) }
+        val ids = listOf("first", "second")
+        for (id in ids) {
+            val spec = JobSpec(id = id, title = id, agent = "claude", prompt = "read", schedule = "@every 1h",
+                mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+            store.saveFromUi(spec, "claude", spec.mode)
+        }
+        coord.reconcile()
+        val alarms = ids.associateWith { store.plannedOccurrence(it)!! }
+        now = alarms.getValue("first").scheduledAtMs
+        for ((id, alarm) in alarms) {
+            assertEquals(now, alarm.scheduledAtMs)
+            coord.dispatchScheduled(id, alarm.revision, alarm.scheduledAtMs)
+        }
+        assertEquals("Both valid callbacks must start with the production listener", 2, exec.starts)
+    }
+
+    @Test
+    fun review_simultaneousAlarmsBothOrdersAndReplayWithStoreListener() {
+        for ((idx, order) in listOf(listOf("first", "second"), listOf("second", "first")).withIndex()) {
+            val dir = tmp.newFolder("order-$idx")
+            val store =
+                JobStore(
+                    jobsDir = File(dir, "jobs"),
+                    runsDir = File(dir, "private-runs"),
+                    stateFile = File(dir, "jobs-state.json"),
+                    clock = { now },
+                    zone = { ZoneId.of("UTC") },
+                )
+            val exec = CountingExecutor()
+            val runner =
+                JobRunner(
+                    store = store,
+                    taskCenter = TaskCenter(clock = { now }),
+                    linkExecutor = exec,
+                    terminalExecutor = exec,
+                    strings =
+                        JobRunnerStrings(
+                            allowLabel = "Allow",
+                            alwaysAllowLabel = "Always",
+                            denyLabel = "Deny",
+                            resumeLabel = "Resume",
+                            skippedLinuxStopped = "Linux stopped",
+                            skippedDailyLimit = "Daily limit",
+                            skippedUnsupportedMode = { n, m -> "$n $m" },
+                            approvalNeededDetail = { s -> s },
+                            interruptedSummary = "Interrupted",
+                        ),
+                    agents = AGENTS,
+                    clock = { now },
+                )
+            val backend = FakeBackend()
+            val coord = JobCoordinator(store, runner, backend, clock = { now })
+            store.updateSettings { it.copy(maxConcurrentRuns = 2) }
+            store.onChanged = { coord.reconcile(recoverMissed = false) }
+            val ids = listOf("first", "second")
+            for (id in ids) {
+                val spec = JobSpec(id = id, title = id, agent = "claude", prompt = "read", schedule = "@every 1h",
+                    mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+                store.saveFromUi(spec, "claude", spec.mode)
+            }
+            coord.reconcile()
+            val alarms = ids.associateWith { store.plannedOccurrence(it)!! }
+            now = alarms.getValue("first").scheduledAtMs
+            for (id in order) {
+                val alarm = alarms.getValue(id)
+                coord.dispatchScheduled(id, alarm.revision, alarm.scheduledAtMs)
+            }
+            assertEquals("Expected one start per ID for order=$order", 2, exec.starts)
+            for (id in ids) {
+                assertEquals(1, store.listRuns(id).size)
+                assertTrue(store.plannedOccurrence(id)!!.scheduledAtMs > now)
+                assertTrue(backend.standardCalls.contains(id))
+            }
+            for (id in order) {
+                val alarm = alarms.getValue(id)
+                coord.dispatchScheduled(id, alarm.revision, alarm.scheduledAtMs)
+            }
+            assertEquals("Replaying callbacks must not add extra starts", 2, exec.starts)
+        }
+    }
+
+    @Test fun review_onTimeAlarmThatInitializesRuntimeStillRunsOnce() {
+        val (store, _, first) = setup()
+        val spec = JobSpec(id = "hourly", title = "Hourly", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        first.first.reconcile()
+        val alarm = store.plannedOccurrence(spec.id)!!
+        now = alarm.scheduledAtMs
+        val (reopened, exec, pair) = setup()
+        val coord = pair.first
+        reopened.onChanged = { coord.reconcile(recoverMissed = false) }
+        assertEquals(alarm, reopened.plannedOccurrence(spec.id))
+        coord.reconcile()
+        repeat(2) { coord.dispatchScheduled(spec.id, alarm.revision, alarm.scheduledAtMs) }
+        assertEquals("A valid alarm delivered at its scheduled time must run exactly once", 1, exec.starts)
+    }
+
+    @Test fun review_unrelatedStoreRefreshKeepsDeadlineOfUnchangedIntervalJob() {
+        val (store, exec, pair) = setup()
+        val coord = pair.first
+        store.onChanged = { coord.reconcile(recoverMissed = false) }
+        val spec = JobSpec(id = "hourly", title = "Hourly", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        val alarm = store.plannedOccurrence(spec.id)!!
+        now += 600000L
+        store.saveFromUi(spec.copy(id = "manual", schedule = ""), "claude", spec.mode)
+        val changed = store.plannedOccurrence(spec.id)!!
+        now = alarm.scheduledAtMs
+        coord.dispatchScheduled(spec.id, alarm.revision, alarm.scheduledAtMs)
+        assertEquals("Alarm shifted by " + (changed.scheduledAtMs - alarm.scheduledAtMs) + "ms", 1, exec.starts)
+    }
+
+    @Test fun review_coldCallbackAfterOneMillisecondRunsOnce() {
+        val (store, _, first) = setup()
+        val spec = JobSpec(id = "hourly", title = "Hourly", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        first.first.reconcile()
+        val alarm = store.plannedOccurrence(spec.id)!!
+        now = alarm.scheduledAtMs + 1L
+        val (reopened, exec, pair) = setup()
+        val coord = pair.first
+        reopened.onChanged = { coord.reconcile(recoverMissed = false) }
+        assertEquals(alarm, reopened.plannedOccurrence(spec.id))
+        coord.reconcile()
+        repeat(2) { coord.dispatchScheduled(spec.id, alarm.revision, alarm.scheduledAtMs) }
+        assertEquals("A valid alarm delivered after 1 ms of initialization must run exactly once", 1, exec.starts)
+    }
+
+    @Test fun review_warmCallbackAfterOneMillisecondRunsOnce() {
+        val (store, exec, first) = setup()
+        val spec = JobSpec(id = "hourly", title = "Hourly", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        first.first.reconcile()
+        val alarm = store.plannedOccurrence(spec.id)!!
+        now = alarm.scheduledAtMs + 1L
+        val coord = first.first
+        store.onChanged = { coord.reconcile(recoverMissed = false) }
+        repeat(2) { coord.dispatchScheduled(spec.id, alarm.revision, alarm.scheduledAtMs) }
+        assertEquals("A valid alarm delivered after 1 ms of initialization must run exactly once", 1, exec.starts)
+    }
+
+    @Test fun review_bootWithoutDeliveryMustRearmRecentMissedExactJob() {
+        val (store, _, first) = setup(exactAvailable = true)
+        store.updateSettings { it.copy(exactMode = true) }
+        val spec = JobSpec(id = "boot", title = "Boot", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, exact = true, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        first.first.reconcile()
+        val due = store.plannedOccurrence(spec.id)!!
+        now = due.scheduledAtMs + 1_000L
+        val (reopened, exec, pair) = setup(exactAvailable = true)
+        reopened.onChanged = { pair.first.reconcile(recoverMissed = false) }
+        repeat(2) { pair.first.reconcile() }
+        assertEquals(0, exec.starts)
+        val registrations = pair.second.exactCalls + pair.second.standardCalls
+        assertTrue("No backend registration after boot, planned=" + reopened.plannedOccurrence(spec.id),
+            spec.id in registrations)
+    }
+
+    @Test fun review_liveDeliveryAfterFiveSecondsMatchesWarmDelivery() {
+        val (store, _, first) = setup()
+        val spec = JobSpec(id = "cold", title = "Cold", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        first.first.reconcile()
+        val due = store.plannedOccurrence(spec.id)!!
+        now = due.scheduledAtMs + 5_000L
+        val (reopened, exec, pair) = setup()
+        reopened.onChanged = { pair.first.reconcile(recoverMissed = false) }
+        pair.first.reconcile()
+        repeat(2) { pair.first.dispatchScheduled(spec.id, due.revision, due.scheduledAtMs) }
+        assertEquals("Current delivery was lost during runtime initialization", 1, exec.starts)
+    }
+
+    @Test fun review_warmDeliveryAfterFiveSecondsRunsOnce() {
+        val (store, exec, first) = setup()
+        val spec = JobSpec(id = "cold", title = "Cold", agent = "claude", prompt = "read",
+            schedule = "@every 1h", mode = JobMode.READ_ONLY, onMissed = MissedPolicy.SKIP)
+        store.saveFromUi(spec, "claude", spec.mode)
+        first.first.reconcile()
+        val due = store.plannedOccurrence(spec.id)!!
+        now = due.scheduledAtMs + 5_000L
+        val pair = first
+        store.onChanged = { pair.first.reconcile(recoverMissed = false) }
+        repeat(2) { pair.first.dispatchScheduled(spec.id, due.revision, due.scheduledAtMs) }
+        assertEquals("Warm delivery should execute once", 1, exec.starts)
+    }
 }

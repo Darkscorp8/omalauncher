@@ -121,4 +121,96 @@ class TerminalHandoffTest {
         assertTrue(handoff.sessions().isEmpty())
         assertNull(handoff.activeInput())
     }
+
+    @Test
+    fun builtInTerminalCanTransferBetweenWindowAndTile() {
+        val handoff = TerminalHandoff("p5")
+        val win = TerminalHost.Window("win-1", displayId = 0)
+        val tile = TerminalHost.Tile("omarchy.tile-9")
+        val s = handoff.register(TerminalBackend.BUILT_IN, "zsh", null, win)
+
+        val toTile = handoff.beginTransfer(s.id, tile)
+        assertNotNull(toTile)
+        val onTile = handoff.commitTransfer(toTile!!)
+        assertEquals(tile, onTile?.host)
+
+        val toWin = handoff.beginTransfer(s.id, win)
+        assertNotNull(toWin)
+        val backInWin = handoff.commitTransfer(toWin!!)
+        assertEquals(win, backInWin?.host)
+    }
+
+    @Test
+    fun builtInTransferFailureDoubleTapAndStaleHostDestroy() {
+        val handoff = TerminalHandoff("p6")
+        val win0 = TerminalHost.Window("win-1", displayId = 0)
+        val tile = TerminalHost.Tile("built-in-win-1")
+        val s = handoff.register(TerminalBackend.BUILT_IN, "bash", null, win0)
+
+        assertTrue(handoff.claimInput(s.id, win0))
+        assertNull(handoff.beginTransfer(s.id, tile) { false })
+        assertEquals(win0, handoff[s.id]?.host)
+        assertEquals(s.id to win0, handoff.activeInput())
+
+        val ticket = handoff.beginTransfer(s.id, tile)!!
+        assertNull(handoff.beginTransfer(s.id, TerminalHost.Window("win-1", displayId = 2)))
+        val rolledBack = handoff.rollbackTransfer(ticket)!!
+        assertEquals(win0, rolledBack.host)
+        assertTrue(rolledBack.alive)
+
+        val t2 = handoff.beginTransfer(s.id, tile)!!
+        val onTile = handoff.commitTransfer(t2)!!
+        assertEquals(tile, onTile.host)
+        assertEquals(2L, onTile.generation)
+        assertFalse(handoff.shouldCloseOnHostDestroy(s.id, win0, hostGeneration = 1L))
+        assertTrue(handoff.claimInput(s.id, tile))
+        assertEquals(s.id to tile, handoff.activeInput())
+        assertTrue(handoff[s.id]!!.alive)
+        assertTrue(handoff[s.id]!!.hasTransferred)
+    }
+
+    @Test
+    fun bothAttachmentOrdersAndStaleGenerationRejection() {
+        val handoff = TerminalHandoff("p7")
+        val win0 = TerminalHost.Window("win-1", displayId = 0)
+        val tile = TerminalHost.Tile("built-in-win-1")
+        val s = handoff.register(TerminalBackend.BUILT_IN, "zsh", null, win0)
+
+        val ticket = handoff.beginTransfer(s.id, tile)!!
+        assertTrue(handoff.shouldCloseOnHostDestroy(s.id, win0, hostGeneration = 1L).not())
+        assertNull(handoff.commitTransfer(ticket.copy(expectedGeneration = 99L)))
+        assertEquals(win0, handoff[s.id]?.host)
+
+        val committed = handoff.commitTransfer(ticket)!!
+        assertEquals(tile, committed.host)
+        assertEquals(2L, committed.generation)
+        assertFalse(handoff.shouldCloseOnHostDestroy(s.id, win0, hostGeneration = 1L))
+        assertTrue(handoff.shouldCloseOnHostDestroy(s.id, tile, hostGeneration = 2L))
+    }
+
+    @Test fun review_oldCommitCannotAcceptRetryToSameTile() {
+        val h = TerminalHandoff("retry")
+        val source = TerminalHost.Window("w")
+        val tile = TerminalHost.Tile("t")
+        val s = h.register(TerminalBackend.BUILT_IN, "zsh", null, source)
+        val old = h.beginTransfer(s.id, tile)!!
+        h.rollbackTransfer(old)
+        val retry = h.beginTransfer(s.id, tile)!!
+        assertNull("A stale acknowledgment committed the retry", h.commitTransfer(old))
+        assertEquals(source, h[s.id]?.host)
+        assertEquals(tile, h.commitTransfer(retry)?.host)
+    }
+
+    @Test fun review_oldRollbackCannotCancelRetryToSameWindow() {
+        val h = TerminalHandoff("retry")
+        val tile = TerminalHost.Tile("t")
+        val dest = TerminalHost.Window("w", 2)
+        val s = h.register(TerminalBackend.BUILT_IN, "zsh", null, tile)
+        val old = h.beginTransfer(s.id, dest)!!
+        h.rollbackTransfer(old)
+        val retry = h.beginTransfer(s.id, dest)!!
+        h.rollbackTransfer(old)
+        assertEquals("Old release cancelled a newer request", dest, h[s.id]?.pendingDestination)
+        assertEquals(dest, h.commitTransfer(retry)?.host)
+    }
 }

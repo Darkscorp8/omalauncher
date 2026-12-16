@@ -18,7 +18,10 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.WeakReference
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 enum class WidgetPermission(
     val wire: String,
@@ -208,11 +211,16 @@ class WidgetPermissions(
     private val lock = Any()
     private val decisions = LinkedHashMap<String, Decision>()
     private var loaded = false
+    private var loadedGeneration = -1L
     private var migrated = false
     private var restored = false
     private val snapshot = MutableStateFlow<Map<String, Decision>>(emptyMap())
     private val _changes = MutableSharedFlow<Change>(extraBufferCapacity = 64)
     val changes: Flow<Change> = _changes.asSharedFlow()
+
+    init {
+        registerLive(store, this)
+    }
 
     fun decision(widgetId: String): Decision? = synchronized(lock) { load(); decisions[widgetId] }
 
@@ -448,9 +456,27 @@ class WidgetPermissions(
         snapshot.value = synchronized(lock) { decisions.toMap() }
     }
 
+    fun reloadFromRestore() {
+        val revocations = synchronized(lock) {
+            val prev = decisions.values.filter { it.granted.isNotEmpty() }.map { it.widgetId to it.granted }
+            loaded = false
+            load()
+            prev
+        }
+        emitSnapshot()
+        for ((id, granted) in revocations) {
+            _changes.tryEmit(Change(id, granted, emptySet()))
+        }
+    }
+
     private fun load() {
-        if (loaded) return
+        val gen = generationFor(store).get()
+        if (loaded && loadedGeneration == gen) return
         loaded = true
+        loadedGeneration = gen
+        decisions.clear()
+        migrated = false
+        restored = false
         if (!store.isFile) return
         val data = Versioned.readFile(store, VERSION)
         if (data == null) {
@@ -518,9 +544,37 @@ class WidgetPermissions(
         private const val REQUESTED_ORIGINS = "requestedOrigins"
         private const val REQUESTED_DYNAMIC_ORIGINS = "requestedDynamicOrigins"
 
+        private val generations = ConcurrentHashMap<String, AtomicLong>()
+        private val liveInstances = ConcurrentHashMap<String, MutableList<WeakReference<WidgetPermissions>>>()
+
+        private fun keyFor(file: File): String = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+
+        private fun generationFor(file: File): AtomicLong = generations.computeIfAbsent(keyFor(file)) { AtomicLong(0L) }
+
+        private fun registerLive(
+            file: File,
+            instance: WidgetPermissions,
+        ) {
+            val list = liveInstances.computeIfAbsent(keyFor(file)) { mutableListOf() }
+            synchronized(list) {
+                list.removeAll { it.get() == null }
+                list += WeakReference(instance)
+            }
+        }
+
         fun resetOnRestore(filesDir: File) {
+            val file = File(filesDir, FILE_NAME)
             val root = JSONObject().put(MIGRATED, true).put(RESTORED, true).put(WIDGETS, JSONObject())
-            AtomicFiles.write(File(filesDir, FILE_NAME), Versioned.write(VERSION, root).toByteArray())
+            AtomicFiles.write(file, Versioned.write(VERSION, root).toByteArray())
+            generationFor(file).incrementAndGet()
+            val list = liveInstances[keyFor(file)] ?: return
+            val active = synchronized(list) {
+                list.removeAll { it.get() == null }
+                list.mapNotNull { it.get() }
+            }
+            for (instance in active) {
+                instance.reloadFromRestore()
+            }
         }
     }
 }

@@ -27,6 +27,7 @@ data class TerminalSessionRecord(
     val originTileId: String?,
     val host: TerminalHost,
     val pendingDestination: TerminalHost? = null,
+    val pendingAttemptId: Long? = null,
     val generation: Long = 1L,
     val inputOwner: TerminalHost? = null,
     val alive: Boolean = true,
@@ -38,6 +39,7 @@ data class TransferTicket(
     val fromHost: TerminalHost,
     val toHost: TerminalHost,
     val expectedGeneration: Long,
+    val attemptId: Long = 0L,
 )
 
 class TerminalHandoff(
@@ -47,6 +49,7 @@ class TerminalHandoff(
     private val waylandSessions = LinkedHashMap<String, TerminalSessionRecord>()
     private val builtInSessions = LinkedHashMap<String, TerminalSessionRecord>()
     private var nextSeq = 1L
+    private var nextAttemptId = 1L
     private var activeInputSessionId: String? = null
 
     private fun storeFor(backend: TerminalBackend): LinkedHashMap<String, TerminalSessionRecord> =
@@ -118,16 +121,17 @@ class TerminalHandoff(
         synchronized(lock) {
             val (store, record) = findRecord(id) ?: return null
             if (!record.alive) return null
-            if (record.backend == TerminalBackend.BUILT_IN && toHost is TerminalHost.Tile) return null
             if (record.pendingDestination != null) return null
             if (record.host == toHost) return null
             if (!isDestinationAvailable(toHost)) return null
-            store[id] = record.copy(pendingDestination = toHost)
+            val attemptId = nextAttemptId++
+            store[id] = record.copy(pendingDestination = toHost, pendingAttemptId = attemptId)
             TransferTicket(
                 sessionId = id,
                 fromHost = record.host,
                 toHost = toHost,
                 expectedGeneration = record.generation,
+                attemptId = attemptId,
             )
         }
 
@@ -137,11 +141,13 @@ class TerminalHandoff(
             if (!record.alive) return null
             if (record.generation != ticket.expectedGeneration) return null
             if (record.pendingDestination != ticket.toHost) return null
+            if (record.pendingAttemptId != ticket.attemptId) return null
             if (activeInputSessionId == ticket.sessionId) activeInputSessionId = null
             val updated =
                 record.copy(
                     host = ticket.toHost,
                     pendingDestination = null,
+                    pendingAttemptId = null,
                     generation = record.generation + 1L,
                     inputOwner = null,
                     hasTransferred = true,
@@ -155,7 +161,8 @@ class TerminalHandoff(
             val (store, record) = findRecord(ticket.sessionId) ?: return null
             if (record.generation != ticket.expectedGeneration) return record
             if (record.pendingDestination != ticket.toHost) return record
-            val updated = record.copy(pendingDestination = null)
+            if (record.pendingAttemptId != ticket.attemptId) return record
+            val updated = record.copy(pendingDestination = null, pendingAttemptId = null)
             store[ticket.sessionId] = updated
             updated
         }

@@ -153,15 +153,30 @@ class BackupRestore(
         env.checkpoint("snapshot")
 
         val guest = guestParts(preview)
-        var journal = Journal(importId, attempt, sections.associate { it.id to State.PENDING }, guest.associateWith { State.PENDING })
+        val needsPermReset = sections.any { it.id in WIDGET_PERMISSION_SECTIONS }
+        val needsConnDisable = sections.any { it.id in WIDGET_CONNECTION_SECTIONS }
+        var journal =
+            Journal(
+                import = importId,
+                attempt = attempt,
+                launcher = sections.associate { it.id to State.PENDING },
+                guest = guest.associateWith { State.PENDING },
+                operation = Journal.Operation.RESTORE,
+                resetWidgetPermissions = needsPermReset,
+                disableWidgetConnections = needsConnDisable,
+            )
         Journal.write(journalFile, journal)
+        if (needsPermReset) dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir)
+        if (needsConnDisable) dev.omalauncher.widgets.WidgetConnections.disableOnRestore(env.filesDir)
         val applied = ArrayList<String>()
         val failed = ArrayList<String>()
         val presentIds = sections.mapTo(HashSet()) { it.id }
+        val activeGroup = LinkedHashSet<String>()
         for (section in sections) {
-            val carried = BackupSections.carriedBy(section).filter { it.id in presentIds }
-            val rollbackGroup = listOf(section) + carried
-            journal = journal.copy(current = rollbackGroup.joinToString(",") { it.id })
+            val rollbackGroup = carryGroup(section, presentIds)
+            val groupIds = rollbackGroup.mapTo(LinkedHashSet()) { it.id }
+            activeGroup += groupIds
+            journal = journal.copy(current = activeGroup.joinToString(","))
             Journal.write(journalFile, journal)
             try {
                 env.checkpoint("apply:${section.id}")
@@ -170,15 +185,20 @@ class BackupRestore(
                 applied += section.id
             } catch (e: Exception) {
                 failed += "${section.id}: ${e.message ?: e.javaClass.simpleName}"
-                for (member in rollbackGroup) {
+                for (id in activeGroup) {
+                    val member = BackupSections.byId(id) ?: continue
                     journal = journal.withLauncher(member.id, putBack(member))
                     applied.remove(member.id)
                 }
+                activeGroup.clear()
                 journal = journal.copy(current = null)
                 Journal.write(journalFile, journal)
                 break
             }
-            journal = journal.copy(current = null)
+            if (groupIds.all { id -> journal.launcher[id] == State.DONE }) {
+                activeGroup.removeAll(groupIds)
+                journal = journal.copy(current = activeGroup.takeIf { it.isNotEmpty() }?.joinToString(","))
+            }
             Journal.write(journalFile, journal)
         }
         val home = env.linuxHome()
@@ -190,12 +210,20 @@ class BackupRestore(
         } else if (failed.isNotEmpty()) {
             journal = journal.copy(guest = journal.guest.mapValues { (_, s) -> if (s == State.PENDING) State.FAILED else s })
         }
+        journal = applyWidgetResets(journal, failed)
         Journal.write(journalFile, journal)
-        if ("widgets" in applied || "widget-identity" in applied || "widget-storage" in applied) {
-            runCatching { dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir) }
-        }
-        if ("widget-connections" in applied || "widgets" in applied || "widget-identity" in applied) {
-            runCatching { dev.omalauncher.widgets.WidgetConnections.disableOnRestore(env.filesDir) }
+        if (failed.isEmpty()) {
+            if (!journal.resetWidgetPermissions && !journal.disableWidgetConnections) {
+                journal = journal.copy(current = null, operation = Journal.Operation.NONE)
+                Journal.write(journalFile, journal)
+            }
+        } else if (journal.launcher.values.none { it == State.FAILED }) {
+            val resolved = journal.launcher.mapValues { (_, s) -> if (s == State.PENDING) State.ROLLED_BACK else s }
+            journal = journal.copy(launcher = resolved, current = null)
+            if (!journal.resetWidgetPermissions && !journal.disableWidgetConnections) {
+                journal = journal.copy(operation = Journal.Operation.NONE)
+            }
+            Journal.write(journalFile, journal)
         }
         if (journal.waitingForLinux().isEmpty()) dir.deleteRecursively()
         return RestoreReport(applied, journal.waitingForLinux(), failed, skipped, replaced)
@@ -204,21 +232,63 @@ class BackupRestore(
     fun undo(): RestoreReport? {
         recover()
         val info = undoInfo() ?: return null
+        val previous = journal()
+        val preserveGuest = previous != null && previous.import == info.import
+        val attempt = if (preserveGuest) previous.attempt else info.attempt
+        val guest = if (preserveGuest) previous.guest else emptyMap()
+        val needsPermReset = info.sections.any { it in WIDGET_PERMISSION_SECTIONS }
+        val needsConnDisable = info.sections.any { it in WIDGET_CONNECTION_SECTIONS }
         val applied = ArrayList<String>()
         val failed = ArrayList<String>()
+        var journal =
+            Journal(
+                import = info.import,
+                attempt = attempt,
+                launcher = info.sections.associateWith { State.PENDING },
+                guest = guest,
+                operation = Journal.Operation.UNDO,
+                resetWidgetPermissions = needsPermReset,
+                disableWidgetConnections = needsConnDisable,
+            )
+        Journal.write(journalFile, journal)
+        if (needsPermReset) dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir)
+        if (needsConnDisable) dev.omalauncher.widgets.WidgetConnections.disableOnRestore(env.filesDir)
+        val presentIds = info.sections.toSet()
+        val activeGroup = LinkedHashSet<String>()
         for (id in info.sections) {
             val section = BackupSections.byId(id) ?: continue
+            val rollbackGroup = carryGroup(section, presentIds)
+            val groupIds = rollbackGroup.mapTo(LinkedHashSet()) { it.id }
+            activeGroup += groupIds
+            journal = journal.copy(current = activeGroup.joinToString(","))
+            Journal.write(journalFile, journal)
             try {
                 LauncherApply(env, undo, sensitive = true).replace(section)
+                journal = journal.withLauncher(id, State.DONE)
                 applied += id
             } catch (e: Exception) {
                 failed += "$id: ${e.message ?: e.javaClass.simpleName}"
+                for (memberId in activeGroup) {
+                    val member = BackupSections.byId(memberId) ?: continue
+                    journal = journal.withLauncher(member.id, putBack(member))
+                    applied.remove(member.id)
+                }
+                activeGroup.clear()
+                journal = journal.copy(current = null)
+                Journal.write(journalFile, journal)
                 break
             }
+            if (groupIds.all { memberId -> journal.launcher[memberId] == State.DONE }) {
+                activeGroup.removeAll(groupIds)
+                journal = journal.copy(current = activeGroup.takeIf { it.isNotEmpty() }?.joinToString(","))
+            }
+            Journal.write(journalFile, journal)
         }
+        journal = applyWidgetResets(journal, failed)
+        Journal.write(journalFile, journal)
         if (failed.isEmpty()) {
             undo.deleteRecursively()
-            journal()?.let { Journal.write(journalFile, it.copy(launcher = emptyMap(), current = null)) }
+            Journal.write(journalFile, journal.copy(launcher = emptyMap(), current = null, operation = Journal.Operation.NONE))
         }
         return RestoreReport(applied, emptyList(), failed, emptyList())
     }
@@ -239,10 +309,58 @@ class BackupRestore(
                 val section = BackupSections.byId(id)
                 val state = if (section != null && hasUndo) putBack(section) else State.FAILED
                 journal = journal.withLauncher(id, state)
+                if (id in WIDGET_PERMISSION_SECTIONS) journal = journal.copy(resetWidgetPermissions = true)
+                if (id in WIDGET_CONNECTION_SECTIONS) journal = journal.copy(disableWidgetConnections = true)
             }
             journal = journal.copy(current = null)
             Journal.write(journalFile, journal)
             interrupted = true
+        }
+        val info = undoInfo()
+        if (journal.operation == Journal.Operation.UNDO && info?.import == journal.import) {
+            val remaining = journal.launcher.filterValues { it == State.PENDING || it == State.FAILED }.keys.toList()
+            for (id in remaining) {
+                val section = BackupSections.byId(id) ?: continue
+                journal = journal.copy(current = id)
+                if (id in WIDGET_PERMISSION_SECTIONS) journal = journal.copy(resetWidgetPermissions = true)
+                if (id in WIDGET_CONNECTION_SECTIONS) journal = journal.copy(disableWidgetConnections = true)
+                Journal.write(journalFile, journal)
+                val state = putBack(section)
+                journal = journal.withLauncher(id, state).copy(current = null)
+                Journal.write(journalFile, journal)
+                interrupted = true
+            }
+        } else if (journal.operation == Journal.Operation.RESTORE) {
+            if (info?.import == journal.import) {
+                val failedIds = journal.launcher.filterValues { it == State.FAILED }.keys.toList()
+                for (id in failedIds) {
+                    val section = BackupSections.byId(id) ?: continue
+                    val state = putBack(section)
+                    journal = journal.withLauncher(id, state)
+                    interrupted = true
+                }
+            }
+            val resolved = journal.launcher.mapValues { (_, s) -> if (s == State.PENDING) State.ROLLED_BACK else s }
+            if (resolved != journal.launcher) {
+                journal = journal.copy(launcher = resolved)
+                Journal.write(journalFile, journal)
+            }
+        }
+        val afterResets = applyWidgetResets(journal, failed = null)
+        if (afterResets != journal) {
+            journal = afterResets
+            Journal.write(journalFile, journal)
+        }
+        if (!journal.resetWidgetPermissions &&
+            !journal.disableWidgetConnections &&
+            journal.current == null &&
+            journal.launcher.values.none { it == State.FAILED || it == State.PENDING }
+        ) {
+            if (journal.operation == Journal.Operation.UNDO) undo.deleteRecursively()
+            if (journal.operation != Journal.Operation.NONE) {
+                journal = journal.copy(launcher = emptyMap(), current = null, operation = Journal.Operation.NONE)
+                Journal.write(journalFile, journal)
+            }
         }
         val keep = importDir(journal.import, journal.attempt).name
         imports.listFiles().orEmpty().filter { it.name != keep }.forEach(File::deleteRecursively)
@@ -268,6 +386,15 @@ class BackupRestore(
         return RestoreReport(waiting.filterNot { it in next.waitingForLinux() }, next.waitingForLinux(), emptyList(), result.skipped)
     }
 
+    fun hasPendingInvalidation(): Boolean {
+        val journal = journal() ?: return false
+        return journal.current != null ||
+            journal.resetWidgetPermissions ||
+            journal.disableWidgetConnections ||
+            journal.operation == Journal.Operation.UNDO ||
+            journal.launcher.values.any { it == State.PENDING || it == State.FAILED }
+    }
+
     fun status(): RestoreStatus {
         val journal = journal()
         return RestoreStatus(
@@ -288,6 +415,64 @@ class BackupRestore(
     fun packagesInstalled() {
         val journal = journal() ?: return
         Journal.write(journalFile, journal.withGuest(PACKAGES, State.DONE))
+    }
+
+    private fun carryGroup(
+        section: Section,
+        presentIds: Set<String>,
+    ): List<Section> {
+        val seen = LinkedHashSet<Section>()
+        val queue = ArrayDeque<Section>()
+        queue += section
+        while (queue.isNotEmpty()) {
+            val next = queue.removeFirst()
+            if (next.id !in presentIds || !seen.add(next)) continue
+            BackupSections.carriedBy(next).forEach { queue += it }
+            BackupSections.carriersOf(next).forEach { queue += it }
+        }
+        return seen.toList()
+    }
+
+    private fun applyWidgetResets(
+        initial: Journal,
+        failed: MutableList<String>?,
+    ): Journal {
+        var journal = initial
+        if (journal.resetWidgetPermissions) {
+            val anyTouched = WIDGET_PERMISSION_SECTIONS.any { id -> journal.launcher[id]?.let { it != State.PENDING } == true }
+            if (!anyTouched && journal.launcher.isNotEmpty() && journal.current == null && failed?.isNotEmpty() == true) {
+                journal = journal.copy(resetWidgetPermissions = false)
+            } else {
+                try {
+                    dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir)
+                    journal = journal.copy(resetWidgetPermissions = false)
+                } catch (e: Exception) {
+                    if (failed != null) {
+                        failed += "widget-permissions: ${e.message ?: e.javaClass.simpleName}"
+                    } else {
+                        throw e
+                    }
+                }
+            }
+        }
+        if (journal.disableWidgetConnections) {
+            val anyTouched = WIDGET_CONNECTION_SECTIONS.any { id -> journal.launcher[id]?.let { it != State.PENDING } == true }
+            if (!anyTouched && journal.launcher.isNotEmpty() && journal.current == null && failed?.isNotEmpty() == true) {
+                journal = journal.copy(disableWidgetConnections = false)
+            } else {
+                try {
+                    dev.omalauncher.widgets.WidgetConnections.disableOnRestore(env.filesDir)
+                    journal = journal.copy(disableWidgetConnections = false)
+                } catch (e: Exception) {
+                    if (failed != null) {
+                        failed += "widget-connections: ${e.message ?: e.javaClass.simpleName}"
+                    } else {
+                        throw e
+                    }
+                }
+            }
+        }
+        return journal
     }
 
     private fun guestApplied(
@@ -333,13 +518,14 @@ class BackupRestore(
 
     private class UndoInfo(
         val import: String,
+        val attempt: Int,
         val sections: List<String>,
     )
 
     private fun undoInfo(): UndoInfo? {
         val json = Versioned.readFile(File(undo, UNDO_FILE), UNDO_VERSION) ?: return null
         val list = json.getJSONArray("sections")
-        return UndoInfo(json.getString("import"), (0 until list.length()).map { list.getString(it) })
+        return UndoInfo(json.getString("import"), json.optInt("attempt", 1), (0 until list.length()).map { list.getString(it) })
     }
 
     private fun journal() = Journal.read(journalFile)
@@ -357,6 +543,8 @@ class BackupRestore(
         private const val NATIVE_LIST = "pacman-native.txt"
         private const val UNDO_FILE = "undo.json"
         private const val UNDO_VERSION = 1
+        private val WIDGET_PERMISSION_SECTIONS = setOf("widgets", "widget-identity", "widget-storage")
+        private val WIDGET_CONNECTION_SECTIONS = setOf("widget-connections", "widgets", "widget-identity")
 
         fun declaresSecret(source: String): Boolean = runCatching { Compiler.compile(source).globals.any { it is Global.State && it.secret } }.getOrDefault(false)
 

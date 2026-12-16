@@ -51,6 +51,17 @@ data class Agent(
         ),
 ) {
     val windowAlias get() = bin.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) } + "Window"
+
+    fun resumeCommand(sessionId: String): String? {
+        if (!capability.supportsResume || sessionId.isBlank()) return null
+        val q = shellQuote(sessionId)
+        return when (bin) {
+            "claude", "copilot", "cursor-agent", "qwen", "hermes" -> "$command --resume $q"
+            "codex" -> "$command resume $q"
+            "opencode", "pi", "kimi" -> "$command --session $q"
+            else -> null
+        }
+    }
 }
 
 data class OwnInstaller(

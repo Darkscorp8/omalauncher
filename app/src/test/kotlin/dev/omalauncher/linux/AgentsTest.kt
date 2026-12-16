@@ -189,4 +189,13 @@ class AgentsTest {
             }
         }
     }
+
+    @Test fun resumeCommandBuildsPerAgentCliSyntax() {
+        val byBin = AGENTS.associateBy { it.bin }
+        assertEquals("claude --resume 's-1'", byBin.getValue("claude").resumeCommand("s-1"))
+        assertEquals("codex resume 's-2'", byBin.getValue("codex").resumeCommand("s-2"))
+        assertEquals("opencode --session 's-3'", byBin.getValue("opencode").resumeCommand("s-3"))
+        assertEquals("hermes --yolo --resume 's-4'", byBin.getValue("hermes").resumeCommand("s-4"))
+        assertEquals(null, byBin.getValue("crush").resumeCommand("s-5"))
+    }
 }

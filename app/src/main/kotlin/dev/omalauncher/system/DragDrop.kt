@@ -67,6 +67,7 @@ sealed interface DropItem {
         val label: String,
         val componentName: String? = null,
         val userId: Int = 0,
+        val profile: Long? = userId.takeIf { it != 0 }?.toLong(),
         override val mime: String = MIME_APP_ICON,
     ) : DropItem
 
@@ -99,6 +100,7 @@ data class LocalAppDrag(
     val label: String,
     val componentName: String? = null,
     val userId: Int = 0,
+    val profile: Long? = userId.takeIf { it != 0 }?.toLong(),
 )
 
 data class DropTargetSpec(
@@ -447,7 +449,7 @@ object DragEventExtractor {
         val local = event.localState
         if (local is LocalTileDrag) return emptyList()
         if (local is LocalAppDrag) {
-            return listOf(DropItem.AppIcon(local.packageName, local.label, local.componentName, local.userId))
+            return listOf(DropItem.AppIcon(local.packageName, local.label, local.componentName, local.userId, local.profile))
         }
         val clip = event.clipData ?: return emptyList()
         return extractFromClip(clip, resolver)

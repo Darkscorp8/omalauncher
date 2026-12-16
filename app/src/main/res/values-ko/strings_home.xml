@@ -195,4 +195,5 @@
     <string name="drop_newlines_warning">줄바꿈이 포함되어 있습니다. 붙여넣기 전에 확인하세요</string>
     <string name="drop_importing">드롭된 파일 가져오는 중…</string>
     <string name="drop_failed">드롭을 완료할 수 없습니다</string>
+    <string name="home_terminal_expand">확장</string>
 </resources>

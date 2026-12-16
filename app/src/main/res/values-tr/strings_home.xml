@@ -169,4 +169,5 @@
     <string name="drop_newlines_warning">satır sonu içeriyor; yapıştırmadan önce kontrol et</string>
     <string name="drop_importing">bırakılan dosyalar içe aktarılıyor…</string>
     <string name="drop_failed">bırakma tamamlanamadı</string>
+    <string name="home_terminal_expand">genişlet</string>
 </resources>

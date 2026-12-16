@@ -618,10 +618,7 @@ internal class PublishedNotificationStore(
                 connections.outgoing(entry.producer.id, PORT_NOTIFICATION_DATA).any { it.enabled && it.targetId == readerWidgetId }
         if (!allowed) return Null
         val keys = entry.exposedKeys ?: return Null
-        if (raw is Obj) {
-            return Obj(raw.fields.filterKeys { it in keys })
-        }
-        return raw
+        return if (raw is Obj) Obj(raw.fields.filterKeys { it in keys }) else Null
     }
 
     fun internalRecords(

@@ -171,4 +171,5 @@
     <string name="drop_newlines_warning">contiene nuove righe; controlla prima di incollare</string>
     <string name="drop_importing">importazione dei file rilasciati…</string>
     <string name="drop_failed">impossibile completare il rilascio</string>
+    <string name="home_terminal_expand">espandi</string>
 </resources>

@@ -197,4 +197,5 @@
     <string name="drop_newlines_warning">contains newlines; review before pasting</string>
     <string name="drop_importing">importing dropped files…</string>
     <string name="drop_failed">drop could not be completed</string>
+    <string name="home_terminal_expand">expand</string>
 </resources>

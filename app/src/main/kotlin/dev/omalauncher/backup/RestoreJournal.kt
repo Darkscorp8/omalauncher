@@ -9,8 +9,24 @@ internal data class Journal(
     val attempt: Int,
     val launcher: Map<String, State>,
     val guest: Map<String, State>,
+    val operation: Operation = Operation.RESTORE,
     val current: String? = null,
+    val resetWidgetPermissions: Boolean = false,
+    val disableWidgetConnections: Boolean = false,
 ) {
+    enum class Operation(
+        val wire: String,
+    ) {
+        NONE("none"),
+        RESTORE("restore"),
+        UNDO("undo"),
+        ;
+
+        companion object {
+            fun of(wire: String?) = entries.firstOrNull { it.wire == wire } ?: RESTORE
+        }
+    }
+
     enum class State(
         val wire: String,
     ) {
@@ -47,7 +63,10 @@ internal data class Journal(
                 attempt = json.getInt("attempt"),
                 launcher = json.getJSONObject("launcher").states(),
                 guest = json.getJSONObject("guest").states(),
+                operation = Operation.of(json.optString("operation").takeIf { it.isNotEmpty() }),
                 current = json.optString("current").takeIf { it.isNotEmpty() },
+                resetWidgetPermissions = json.optBoolean("resetWidgetPermissions", false),
+                disableWidgetConnections = json.optBoolean("disableWidgetConnections", false),
             )
         }
 
@@ -61,7 +80,10 @@ internal data class Journal(
                     .put("attempt", journal.attempt)
                     .put("launcher", JSONObject(journal.launcher.mapValues { it.value.wire }))
                     .put("guest", JSONObject(journal.guest.mapValues { it.value.wire }))
+                    .put("operation", journal.operation.wire)
                     .put("current", journal.current.orEmpty())
+                    .put("resetWidgetPermissions", journal.resetWidgetPermissions)
+                    .put("disableWidgetConnections", journal.disableWidgetConnections)
             Versioned.writeFile(file, VERSION, json)
         }
 

@@ -148,7 +148,8 @@ class JobRunner(
         resumedFromRunId: String? = null,
     ): RunRecord? {
         val approved = if (bypassApproval) null else store.approvalFor(spec.id)
-        if (!bypassApproval && approved == null) return null
+        val revision = JobToml.digest(spec)
+        if (!bypassApproval && (approved == null || approved.digest != revision)) return null
 
         val effectiveProjectId = projectId ?: spec.projectId
         if (source == RunSource.SCHEDULED) {
@@ -157,7 +158,6 @@ class JobRunner(
 
         val agent = resolveAgent(approved?.agent ?: spec.agent, effectiveProjectId)
         val effectiveMode = approved?.mode ?: spec.mode
-        val revision = JobToml.digest(spec)
         val runId = "run-${clock()}-${seq.incrementAndGet()}"
 
         val validatedProject =
@@ -556,7 +556,7 @@ class JobRunner(
                     val idx =
                         queuedRuns.indexOfFirst { item ->
                             val approved = if (item.bypassApproval) null else store.approvalFor(item.spec.id)
-                            val approvalChanged = !item.bypassApproval && (approved == null || approved.digest != item.approvedRevision)
+                            val approvalChanged = !item.bypassApproval && (approved == null || approved.digest != item.approvedRevision || approved.digest != item.revision)
                             val mode = if (approvalChanged) item.spec.mode else (approved?.mode ?: item.spec.mode)
                             approvalChanged || canDispatchLocked(item, mode)
                         }
@@ -564,7 +564,7 @@ class JobRunner(
                 } ?: break
 
             val approved = if (next.bypassApproval) null else store.approvalFor(next.spec.id)
-            if (!next.bypassApproval && (approved == null || approved.digest != next.approvedRevision)) {
+            if (!next.bypassApproval && (approved == null || approved.digest != next.approvedRevision || approved.digest != next.revision)) {
                 recordSkipped(
                     spec = next.spec,
                     agentBin = next.spec.agent,

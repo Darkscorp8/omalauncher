@@ -99,4 +99,82 @@ class WidgetRenameStoresTest {
 
         assertEquals(installed("clock", "clock.owl"), records.getValue("clock"))
     }
+
+    @Test fun review_existingShortcutDropPersistsAndReleasesGridCell() {
+        val key = "app:demo"
+        val grid = layout(key to (Cell(1, 1, 1, 1) to 1))
+        val shortcuts = Shortcuts(grid, HomeSeed(folders = listOf(FolderEntry("folder", 1))))
+        shortcuts.items += Shortcut("app:first", 1, "First", folder = "folder")
+        shortcuts.items += Shortcut("app:second", 1, "Second", folder = "folder")
+        shortcuts.items += Shortcut(key, 1, "Demo")
+        var saved = false
+        shortcuts.onSave = { saved = true }
+        shortcuts.addAppToFolder("folder", "demo", "Demo", null, 0)
+        assertEquals("folder", shortcuts.items.single { it.key == key }.folder)
+        assertTrue("Drop left saved=$saved and cell=" + grid.cell(key), saved && grid.cell(key) == null)
+    }
+
+    @Test fun review_existingComponentAndProfileDropPersistsMovesAndSameFolderNoOps() {
+        val personalKey = "app:com.example.app"
+        val workKey = "app:com.example.app@10"
+        val siblingKey = "app:com.example.sibling"
+        val grid = layout(
+            personalKey to (Cell(1, 1, 1, 1) to 1),
+            workKey to (Cell(2, 1, 1, 1) to 1),
+            siblingKey to (Cell(3, 1, 1, 1) to 1),
+        )
+        val shortcuts = Shortcuts(grid, HomeSeed(folders = listOf(FolderEntry("folder", 1))))
+        shortcuts.items += Shortcut("app:first", 1, "First", folder = "folder")
+        shortcuts.items += Shortcut("app:second", 1, "Second", folder = "folder")
+        shortcuts.items += Shortcut(personalKey, 1, "App", profile = null)
+        shortcuts.items += Shortcut(workKey, 1, "App Work", profile = 10L)
+        shortcuts.items += Shortcut(siblingKey, 1, "Sibling")
+        var saveCount = 0
+        shortcuts.onSave = { saveCount++ }
+
+        shortcuts.addAppToFolder("folder", "com.example.app", "App Work", null, 10, 10L)
+        assertEquals(1, saveCount)
+        assertEquals("folder", shortcuts.items.single { it.key == workKey }.folder)
+        assertEquals(null, grid.cell(workKey))
+        assertEquals(Cell(1, 1, 1, 1), grid.cell(personalKey))
+        assertEquals(Cell(3, 1, 1, 1), grid.cell(siblingKey))
+
+        shortcuts.addAppToFolder("folder", "com.example.app", "App Work", null, 10, 10L)
+        assertEquals("Dropping into same folder must not save again", 1, saveCount)
+    }
+
+    @Test fun review_folderDropSurvivesSerializationAndHistoryUndo() {
+        val key = "app:demo@10"
+        val cell = Cell(1, 1, 1, 1)
+        val grid = layout(key to (cell to 1))
+        val shortcuts = Shortcuts(grid, HomeSeed(folders = listOf(FolderEntry("folder", 1))))
+        shortcuts.items += Shortcut("app:first", 1, "First", folder = "folder")
+        shortcuts.items += Shortcut("app:second", 1, "Second", folder = "folder")
+        shortcuts.items += Shortcut("app:demo", 1, "Personal")
+        shortcuts.items += Shortcut(key, 1, "Work", profile = 10L)
+        val tmp = kotlin.io.path.createTempDirectory("folder-history").toFile()
+        try {
+            fun history() = HomeHistory(File(tmp, "history"), File(tmp, "widgets"))
+            val disk = File(tmp, "layout.toml")
+            fun decode(text: String) = HomeSeed.fromFile(HomeFile.decode(dev.omalauncher.theme.Toml.parse(text), 5))
+            shortcuts.onSave = {
+                val view = HomeFile.snapshot(5, shortcuts.onGrid().groupBy { it.page }, { grid.cell(it) }, { it })
+                val table = HomeFile.encode(emptyMap(), view, items = shortcuts.items.map { it.toAppItem() })
+                disk.writeText(dev.omalauncher.theme.Toml.write(table))
+                history().record(disk.readText())
+            }
+            shortcuts.onSave()
+            shortcuts.addAppToFolder("folder", "demo", "Work", null, 10, 10L)
+            val after = decode(disk.readText())
+            assertEquals(after.folders.single().key, after.items.single { it.item.key == key }.folder)
+            assertNull(after.items.single { it.item.key == "app:demo" }.folder)
+            assertNull(after.cells[Screen.MAIN]?.get(key))
+            val undo = history().step(-1, disk.readText()) as HomeHistory.Step.To
+            val before = decode(undo.text)
+            assertNull(before.items.single { it.item.key == key }.folder)
+            assertEquals(cell, before.cells[Screen.MAIN]?.get(key))
+        } finally {
+            tmp.deleteRecursively()
+        }
+    }
 }

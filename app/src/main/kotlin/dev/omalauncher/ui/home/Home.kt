@@ -327,7 +327,7 @@ internal fun HomeScreen(
             .collect { terminals.keyboardLeaving = it }
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val extraKeys = terminals.active != null && extraKeysWanted()
+    val extraKeys = (terminals.active != null || terminals.activeBuiltIn != null) && extraKeysWanted()
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
@@ -599,12 +599,18 @@ internal fun HomeScreen(
             onReorder = { app, before -> engine.shortcuts.moveBefore(app.key, before) },
             onRenameFolder = { folder, name -> engine.shortcuts.rename(folder.key, name) },
             onDropAppToFolder = { folder, app ->
-                engine.shortcuts.addAppToFolder(folder.key, app.packageName, app.label, app.componentName, app.userId)
+                engine.shortcuts.addAppToFolder(folder.key, app.packageName, app.label, app.componentName, app.userId, app.profile)
             },
         )
         }
     }
     }
+
+    BuiltInTerminalTiles(
+        runtime = runtime,
+        tiles = terminals,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 12.dp),
+    )
 
     // Over the pages, so a widget that covers the tile area can't cover the way out.
     if (terminals.locked) {

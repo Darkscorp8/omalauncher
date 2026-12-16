@@ -390,8 +390,8 @@ class RestoreTest {
 
             val report = restore(backupFile)
 
-            val carried = BackupSections.carriedBy(BackupSections.byId(id)!!).mapTo(HashSet()) { it.id }
-            val expected = launcherIds.take(index).filterNot { it in carried }
+            val incomplete = incompleteGroupIds(index)
+            val expected = launcherIds.take(index).filterNot { it in incomplete }
             assertEquals(expected, report.applied)
             assertEquals(listOf("$id: disk gone"), report.failed)
             assertSections(expected)
@@ -409,9 +409,21 @@ class RestoreTest {
             env.failAt = null
             BackupRestore(env).recover()
 
-            val carried = BackupSections.carriedBy(BackupSections.byId(id)!!).mapTo(HashSet()) { it.id }
-            assertSections(launcherIds.take(index).filterNot { it in carried })
+            val incomplete = incompleteGroupIds(index)
+            assertSections(launcherIds.take(index).filterNot { it in incomplete })
         }
+    }
+
+    private fun incompleteGroupIds(failedIndex: Int): Set<String> {
+        val remaining = launcherIds.drop(failedIndex)
+        val out = HashSet<String>()
+        for (remId in remaining) {
+            val s = BackupSections.byId(remId) ?: continue
+            BackupSections.carriedBy(s).forEach { out += it.id }
+            BackupSections.carriersOf(s).forEach { out += it.id }
+            out += s.id
+        }
+        return out
     }
 
     @Test
@@ -885,5 +897,306 @@ class RestoreTest {
         assertEquals("this phone's", text("widget-state/keep01.secret"))
         assertEquals("{\"v\":1,\"values\":{\"n\":5}}", text("widget-state/keep01.json"))
         assertEquals("keep01", identityOf(setOf("clock.owl")).ids["clock.owl"])
+    }
+
+    @Test
+    fun review_layoutAndMigrationFlagStayTogetherWhenKilledBeforeStyle() {
+        env.stores["launcher"] = hashMapOf(HomeAuthority.TOOK_OVER to true, HomeStore.WRITTEN to "stale")
+        write(target, "home/layout.toml", v2Home)
+        env.failAt = "apply:style"
+        env.failWith = Error("killed")
+        assertThrows(Error::class.java) { restore(backupFile) }
+        env.failAt = null
+        BackupRestore(env).recover()
+        assertEquals("Layout and preferences must have the same generation",
+            env.stores["launcher"]?.get(HomeAuthority.TOOK_OVER) == true,
+            text("home/layout.toml") == v2Home)
+    }
+
+    @Test
+    fun review_interruptedRestoreMustNotGiveTheImportedWidgetExistingGrants() {
+        val id = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        val grants = File(target, dev.omalauncher.widgets.WidgetPermissions.FILE_NAME)
+        val perm = dev.omalauncher.widgets.WidgetPermission.GUEST
+        dev.omalauncher.widgets.WidgetPermissions(grants).approveInstall(
+            id, dev.omalauncher.widgets.WidgetOrigin.LOCAL,
+            dev.omalauncher.widgets.RequestedAccess(permissions = setOf(perm)),
+        )
+        env.failAt = "apply:widget-values"
+        env.failWith = Error("killed")
+        assertThrows(Error::class.java) { restore(backupFile) }
+        env.failAt = null
+        BackupRestore(env).recover()
+        if (text("widgets/clock.owl") == oldClock) return
+        assertEquals(clock, text("widgets/clock.owl"))
+        val restoredId = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        val afterRestart = dev.omalauncher.widgets.WidgetPermissions(grants)
+        afterRestart.sync(mapOf(restoredId to ("clock.owl" to dev.omalauncher.widgets.RequestedAccess())), emptySet())
+        assertFalse("The imported widget has the old guest grant", afterRestart.allows(restoredId, perm))
+    }
+
+    @Test
+    fun review_restoreInvalidatesTheRunningEnginesPermissions() {
+        val id = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        val grants = File(target, dev.omalauncher.widgets.WidgetPermissions.FILE_NAME)
+        val live = dev.omalauncher.widgets.WidgetPermissions(grants)
+        val perm = dev.omalauncher.widgets.WidgetPermission.GUEST
+        val request = dev.omalauncher.widgets.RequestedAccess(permissions = setOf(perm, dev.omalauncher.widgets.WidgetPermission.FILES))
+        live.sync(mapOf(id to ("clock.owl" to request)), emptySet())
+        live.approveInstall(id, dev.omalauncher.widgets.WidgetOrigin.LOCAL, request)
+        val imported = clock.replace(" Text", " source probe = cmd(\"echo hello\") every 1h\n Text")
+        val report = restore(archive(item("launcher/widgets/clock.owl", imported)))
+        assertTrue(report.failed.toString(), report.failed.isEmpty())
+        assertEquals(imported, text("widgets/clock.owl"))
+        assertFalse(dev.omalauncher.widgets.WidgetPermissions(grants).allows(id, perm))
+        val loaded = dev.omalauncher.widgets.lang.Compiler.compile(imported)
+        val access = dev.omalauncher.widgets.RequestedAccess.from(loaded)
+        assertTrue(perm in access.permissions)
+        live.sync(mapOf(id to ("clock.owl" to access)), emptySet())
+        val retained = live.allows(id, perm)
+        val persisted = dev.omalauncher.widgets.WidgetPermissions(grants).allows(id, perm)
+        assertFalse("GUEST after restore: live=$retained, reopened=$persisted", retained || persisted)
+    }
+
+    @Test
+    fun review_restoringWidgetsMustDisableConnectionsInTheRunningEngine() {
+        val id = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        val file = File(target, dev.omalauncher.widgets.WidgetConnections.FILE_NAME)
+        val live = dev.omalauncher.widgets.WidgetConnections(file)
+        live.connect(id, "notifications", "panel", "notifications")
+        val report = restore(archive(item("launcher/widgets/clock.owl", clock)))
+        assertTrue(report.failed.toString(), report.failed.isEmpty())
+        assertEquals(clock, text("widgets/clock.owl"))
+        assertFalse(dev.omalauncher.widgets.WidgetConnections(file).all().any { it.enabled })
+        assertFalse("Live connection survived restore", live.outgoing(id, "notifications").any { it.enabled })
+    }
+
+    @Test
+    fun review_undoDoesNotTransferAReplacementWidgetsGrantToPreviousCode() {
+        val id = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        val grants = File(target, dev.omalauncher.widgets.WidgetPermissions.FILE_NAME)
+        val perm = dev.omalauncher.widgets.WidgetPermission.GUEST
+        val before = oldClock.replace(" Text", " source old = cmd(\"echo old\") every 1h\n Text")
+        val after = clock.replace(" Text", " source other = cmd(\"echo new\") every 1h\n Text")
+        write(target, "widgets/clock.owl", before)
+        val report = restore(archive(item("launcher/widgets/clock.owl", after)))
+        assertTrue(report.failed.isEmpty())
+        assertEquals(after, text("widgets/clock.owl"))
+        val restored = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        dev.omalauncher.widgets.WidgetPermissions(grants).approveInstall(restored, dev.omalauncher.widgets.WidgetOrigin.LOCAL,
+            dev.omalauncher.widgets.RequestedAccess(permissions = setOf(perm)))
+        assertTrue(BackupRestore(env).undo()!!.failed.isEmpty())
+        assertEquals(before, text("widgets/clock.owl"))
+        assertEquals(id, identityOf(setOf("clock.owl")).ids.getValue("clock.owl"))
+        assertFalse("Old code inherited a grant after undo", dev.omalauncher.widgets.WidgetPermissions(grants).allows(id, perm))
+    }
+
+    @Test
+    fun review_undoLauncherKeepsGuestHomeWaitingForLinux() {
+        val file = archive(item("launcher/widgets/clock.owl", clock), item("guest/home/.bashrc", "saved"),
+            sections = listOf("widgets", "guest-home"), encrypted = true)
+        val backup = BackupRestore(env)
+        val first = restore(file, pass())
+        assertEquals(listOf(BackupRestore.HOME_PART), first.waiting)
+        assertTrue(backup.undo()!!.failed.isEmpty())
+        assertEquals(oldClock, text("widgets/clock.owl"))
+        val restarted = BackupRestore(env)
+        restarted.recover()
+        assertEquals("Pending Linux home disappeared", first.waiting, restarted.status().waiting)
+        env.home = tmp.newFolder("pending-home")
+        assertTrue(restarted.applyPendingGuest()!!.failed.isEmpty())
+        assertEquals("saved", File(env.home, ".bashrc").readText())
+        assertNull("Second applyPendingGuest must do nothing", restarted.applyPendingGuest())
+    }
+
+    @Test
+    fun review_undoLauncherKeepsGuestHomeSystemLayerAndPackagesWaiting() {
+        val file =
+            archive(
+                item("guest/home/.bashrc", "saved"),
+                item("guest/system-layer/etc/motd", "welcome"),
+                item("guest/system-layer/pacman-native.txt", "htop\nripgrep\n"),
+                item("launcher/widgets/clock.owl", clock),
+                sections = listOf("widgets", "guest-home", "system-layer"),
+                encrypted = true,
+            )
+        val backup = BackupRestore(env)
+        val first = restore(file, pass())
+        assertEquals(listOf(BackupRestore.HOME_PART, BackupRestore.SYSTEM_PART), first.waiting)
+        assertTrue(backup.undo()!!.failed.isEmpty())
+        assertEquals(oldClock, text("widgets/clock.owl"))
+        val restarted = BackupRestore(env)
+        assertFalse(restarted.recover())
+        assertEquals(listOf(BackupRestore.HOME_PART, BackupRestore.SYSTEM_PART), restarted.status().waiting)
+        env.home = tmp.newFolder("pending-home-sys")
+        assertTrue(restarted.applyPendingGuest()!!.failed.isEmpty())
+        assertEquals("saved", File(env.home, ".bashrc").readText())
+        assertEquals(listOf("htop", "ripgrep"), restarted.packageList())
+        assertNull(restarted.applyPendingGuest())
+    }
+
+    @Test
+    fun review_noOldGrantsWhileImportedWidgetsAreVisible() {
+        val id = identityOf(setOf("clock.owl")).ids.getValue("clock.owl")
+        val file = File(target, dev.omalauncher.widgets.WidgetPermissions.FILE_NAME)
+        val live = dev.omalauncher.widgets.WidgetPermissions(file)
+        val guest = dev.omalauncher.widgets.WidgetPermission.GUEST
+        val request = dev.omalauncher.widgets.RequestedAccess(permissions = setOf(guest))
+        live.sync(mapOf(id to ("clock.owl" to request)), emptySet())
+        live.approveInstall(id, dev.omalauncher.widgets.WidgetOrigin.LOCAL, request)
+        val connFile = File(target, dev.omalauncher.widgets.WidgetConnections.FILE_NAME)
+        val liveConn = dev.omalauncher.widgets.WidgetConnections(connFile)
+        val conn = liveConn.connect(id, "out", "other", "in")
+        assertTrue(conn.enabled)
+        val imported = clock.replace(" Text", " source probe = cmd(\"echo hello\") every 1h\n Text")
+        val backup = archive(item("launcher/widgets/clock.owl", imported), item("launcher/widget-state/clock.json", "{}"),
+            sections = listOf("widgets", "widget-values"))
+        var inherited = false
+        var freshAllowed = false
+        var connStillEnabled = false
+        val observing = object : RestoreEnv by env {
+            override fun checkpoint(stage: String) {
+                if (stage == "apply:widget-values" && text("widgets/clock.owl") == imported) {
+                    val req = dev.omalauncher.widgets.RequestedAccess.from(dev.omalauncher.widgets.lang.Compiler.compile(imported))
+                    assertTrue(guest in req.permissions)
+                    live.sync(mapOf(id to ("clock.owl" to req)), emptySet())
+                    inherited = live.allows(id, guest)
+                    freshAllowed = dev.omalauncher.widgets.WidgetPermissions(file).allows(id, guest)
+                    connStillEnabled = liveConn.outgoing(id, "out").any { it.enabled }
+                }
+            }
+        }
+        assertTrue(BackupRestore(observing).restore(preview(backup)).failed.isEmpty())
+        assertFalse("Imported code was visible with GUEST before restore finished", inherited)
+        assertFalse("Fresh reader saw GUEST before restore finished", freshAllowed)
+        assertFalse("Live connection stayed enabled while imported code was visible", connStillEnabled)
+    }
+
+    @Test
+    fun review_interruptedUndoMustNotKeepWidgetGrants() {
+        val names = setOf("clock.owl", "other.owl")
+        write(target, "widgets/other.owl", oldClock)
+        val ids = identityOf(names).ids
+        val grants = File(target, dev.omalauncher.widgets.WidgetPermissions.FILE_NAME)
+        val guest = dev.omalauncher.widgets.WidgetPermission.GUEST
+        val archive = archive(item("launcher/widgets/clock.owl", clock), item("launcher/widgets/other.owl", clock))
+        assertTrue(restore(archive).failed.isEmpty())
+        val live = dev.omalauncher.widgets.WidgetPermissions(grants)
+        for (name in names) {
+            live.approveInstall(ids.getValue(name), dev.omalauncher.widgets.WidgetOrigin.LOCAL,
+                dev.omalauncher.widgets.RequestedAccess(permissions = setOf(guest)))
+        }
+        val interrupted = object : RestoreEnv by env {
+            override val filesDir: File
+                get() {
+                    if (names.count { text("widgets/" + it) == oldClock } == 1) throw Error("killed")
+                    return target
+                }
+        }
+        assertThrows(Error::class.java) { BackupRestore(interrupted).undo() }
+        val replaced = names.single { text("widgets/" + it) == oldClock }
+        assertTrue(BackupRestore(env).recover())
+        assertFalse(BackupRestore(env).recover())
+        for (name in names) {
+            assertEquals(oldClock, text("widgets/$name"))
+            assertFalse("Interrupted undo retained GUEST for $name", dev.omalauncher.widgets.WidgetPermissions(grants).allows(ids.getValue(name), guest))
+        }
+    }
+
+    @Test
+    fun review_undoRecoveryKeepsCodeIdentityAndValuesTogether() {
+        val names = setOf("clock.owl", "other.owl")
+        write(target, "widgets/other.owl", oldClock)
+        val initial = identityOf(names).ids.getValue("clock.owl")
+        write(target, "widget-state/$initial.json", "{\"n\":1}")
+        val file = archive(
+            item("launcher/widgets/clock.owl", clock),
+            item("launcher/widgets/other.owl", clock),
+            item("launcher/widget-identity.json", identityStore),
+            item("launcher/widget-state/keep01.json", "{\"n\":2}"),
+            sections = listOf("widgets", "widget-identity", "widget-values"),
+        )
+        assertTrue(restore(file).failed.isEmpty())
+        assertEquals("keep01", identityOf(names).ids.getValue("clock.owl"))
+        val interrupted = object : RestoreEnv by env {
+            override val filesDir: File
+                get() {
+                    if (names.count { text("widgets/" + it) == oldClock } == 1) throw Error("killed")
+                    return target
+                }
+        }
+        assertThrows(Error::class.java) { BackupRestore(interrupted).undo() }
+        BackupRestore(env).recover()
+        BackupRestore(env).recover()
+        val current = identityOf(names).ids.getValue("clock.owl")
+        val value = text("widget-state/$current.json")
+        val original = names.all { text("widgets/" + it) == oldClock } && current == initial && value == "{\"n\":1}"
+        val imported = names.all { text("widgets/" + it) == clock } && current == "keep01" && value == "{\"n\":2}"
+        assertTrue("Old code=" + (text("widgets/clock.owl") == oldClock) + " id=$current value=$value", original || imported)
+    }
+
+    @Test
+    fun review_pendingSystemLayerFilesRemainAfterUndoAndTwoRestarts() {
+        val file = archive(
+            item("guest/home/.bashrc", "saved"),
+            item("guest/system-layer/etc/motd", "welcome"),
+            item("guest/system-layer/pacman-native.txt", "htop\nripgrep\n"),
+            item("launcher/widgets/clock.owl", clock),
+            sections = listOf("widgets", "guest-home", "system-layer"), encrypted = true,
+        )
+        assertTrue(restore(file, pass()).failed.isEmpty())
+        assertTrue(BackupRestore(env).undo()!!.failed.isEmpty())
+        repeat(2) { BackupRestore(env).recover() }
+        val home = tmp.newFolder("pending-again")
+        env.home = home
+        val restarted = BackupRestore(env)
+        assertTrue(restarted.applyPendingGuest()!!.failed.isEmpty())
+        assertEquals("saved", File(home, ".bashrc").readText())
+        assertEquals("welcome", File(home, "restored-from-backup/etc/motd").readText())
+        assertEquals(listOf("htop", "ripgrep"), restarted.packageList())
+        assertNull(restarted.applyPendingGuest())
+    }
+
+    @Test
+    fun review_interruptedRestoreReleasesWidgetEngineAfterRecovery() {
+        env.failAt = "apply:style"
+        env.failWith = Error("killed")
+        assertThrows(Error::class.java) { restore(backupFile) }
+        env.failAt = null
+        repeat(2) { BackupRestore(env).recover() }
+        assertFalse("Recovered RESTORE still blocks widgets", BackupRestore(env).hasPendingInvalidation())
+    }
+
+    @Test
+    fun review_handledRestoreFailureReleasesWidgetEngineAfterRecovery() {
+        env.failAt = "apply:style"
+        env.failWith = IOException("temporary failure")
+        assertTrue(restore(backupFile).failed.isNotEmpty())
+        env.failAt = null
+        repeat(2) { BackupRestore(env).recover() }
+        assertFalse("Recovered RESTORE still blocks widgets", BackupRestore(env).hasPendingInvalidation())
+    }
+
+    @Test
+    fun review_crashAfterInitialRestoreJournalDoesNotBlockWidgets() {
+        val file = File(target, BackupRestore.ROOT + "/journal.json")
+        val interrupted = object : RestoreEnv by env {
+            override val filesDir: File
+                get() {
+                    if (file.isFile) throw Error("killed after initial journal")
+                    return target
+                }
+        }
+        val engine = BackupRestore(interrupted)
+        val preview = engine.preview(backupFile, null)
+        val error = assertThrows(Error::class.java) { engine.restore(preview) }
+        assertEquals("killed after initial journal", error.message)
+        val journal = Journal.read(file)!!
+        assertEquals(Journal.Operation.RESTORE, journal.operation)
+        assertNull(journal.current)
+        assertTrue(journal.launcher.isNotEmpty() && journal.launcher.values.all { it == Journal.State.PENDING })
+        repeat(2) { BackupRestore(env).recover() }
+        assertEquals(oldClock, text("widgets/clock.owl"))
+        assertFalse("Untouched restore still blocks widget loading", BackupRestore(env).hasPendingInvalidation())
     }
 }

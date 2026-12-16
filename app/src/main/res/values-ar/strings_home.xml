@@ -205,4 +205,5 @@
     <string name="drop_newlines_warning">يحتوي على أسطر جديدة؛ راجع قبل اللصق</string>
     <string name="drop_importing">جارٍ استيراد الملفات المسقطة…</string>
     <string name="drop_failed">تعذر إكمال الإفلات</string>
+    <string name="home_terminal_expand">توسيع</string>
 </resources>

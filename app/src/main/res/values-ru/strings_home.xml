@@ -173,4 +173,5 @@
     <string name="drop_newlines_warning">содержит переносы строк; проверьте перед вставкой</string>
     <string name="drop_importing">импорт перетащенных файлов…</string>
     <string name="drop_failed">не удалось завершить перетаскивание</string>
+    <string name="home_terminal_expand">развернуть</string>
 </resources>

@@ -89,11 +89,13 @@ internal fun PromptModePanel(
     linux: Boolean,
     onSendAgent: (String) -> Unit,
     onRunTerminal: (String) -> Unit,
+    onConfirmJob: (String, String, String) -> Unit,
     onDone: () -> Unit,
+    pendingConfirmedJob: dev.omalauncher.search.PendingConfirmedJob? = null,
 ) {
     val context = LocalContext.current
     val trimmed = query.trim()
-    val entries = rememberModeEntries(mode, trimmed, runtime, state, linux, context, onSendAgent, onRunTerminal, onDone)
+    val entries = rememberModeEntries(mode, trimmed, runtime, state, linux, context, onSendAgent, onRunTerminal, onConfirmJob, onDone)
 
     Column(
         Modifier
@@ -105,21 +107,43 @@ internal fun PromptModePanel(
     ) {
         when (mode) {
             InputModeKind.AGENT -> {
+                val boundEntry = pendingConfirmedJob?.let { runtime.jobStore.find(it.jobId) }
                 val agent = runtime.agents.default
                 if (!linux) {
                     BasicText(stringResource(R.string.prompt_mode_no_linux), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                } else if (agent == null) {
+                } else if (boundEntry == null && agent == null) {
                     BasicText(stringResource(R.string.prompt_mode_no_agent), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                 } else {
+                    val label =
+                        if (boundEntry != null) {
+                            val scopeName = boundEntry.spec.projectId ?: boundEntry.spec.workdir ?: "-"
+                            val modeName = boundEntry.spec.mode.name.lowercase()
+                            "${boundEntry.spec.agent} ($scopeName, $modeName): $trimmed"
+                        } else if (trimmed.isEmpty()) {
+                            agent!!.bin
+                        } else {
+                            "${agent!!.bin}: $trimmed"
+                        }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         BasicText(
-                            text = if (trimmed.isEmpty()) agent.bin else "${agent.bin}: $trimmed",
+                            text = label,
                             modifier = Modifier.weight(1f),
                             style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (trimmed.isNotEmpty()) {
+                            ModeActionChip(stringResource(R.string.prompt_mode_save)) {
+                                runtime.savedScenarios.save(
+                                    SavedScenario(
+                                        id = "agent:${trimmed.hashCode()}",
+                                        title = trimmed,
+                                        kind = ScenarioKind.AGENT,
+                                        payload = trimmed,
+                                        requiresConfirm = true,
+                                    ),
+                                )
+                            }
                             ModeActionChip(stringResource(R.string.prompt_mode_run)) { onSendAgent(trimmed) }
                         }
                     }
@@ -222,6 +246,7 @@ private fun rememberModeEntries(
     context: android.content.Context,
     onSendAgent: (String) -> Unit,
     onRunTerminal: (String) -> Unit,
+    onConfirmJob: (String, String, String) -> Unit,
     onDone: () -> Unit,
 ): List<ModeEntry> {
     var fileHits by remember(mode, query) { mutableStateOf<List<ModeEntry>>(emptyList()) }
@@ -256,7 +281,7 @@ private fun rememberModeEntries(
         }
         InputModeKind.ACTION -> actionEntries(query, runtime, state, onDone)
         InputModeKind.SETTINGS -> settingsEntries(query, runtime, state, context, onDone)
-        InputModeKind.SCENARIO -> scenarioEntries(query, runtime, state, linux, onSendAgent, onRunTerminal, onDone)
+        InputModeKind.SCENARIO -> scenarioEntries(query, runtime, state, linux, onSendAgent, onRunTerminal, onDone, onConfirmJob)
         else -> emptyList()
     }
 }
@@ -270,12 +295,13 @@ internal fun submitMode(
     context: android.content.Context,
     onSendAgent: (String) -> Unit,
     onRunTerminal: (String) -> Unit,
+    onConfirmJob: (String, String, String) -> Unit,
     onDone: () -> Unit,
 ): Boolean {
     val q = query.trim()
     return when (mode) {
         InputModeKind.AGENT -> {
-            if (!linux || runtime.agents.default == null || q.isEmpty()) return false
+            if (q.isEmpty()) return false
             onSendAgent(q)
             true
         }
@@ -301,7 +327,7 @@ internal fun submitMode(
             true
         }
         InputModeKind.SCENARIO -> {
-            val top = scenarioEntries(q, runtime, state, linux, onSendAgent, onRunTerminal, onDone).firstOrNull() ?: return false
+            val top = scenarioEntries(q, runtime, state, linux, onSendAgent, onRunTerminal, onDone, onConfirmJob).firstOrNull() ?: return false
             top.run()
             true
         }
@@ -376,9 +402,15 @@ private fun scenarioEntries(
     onSendAgent: (String) -> Unit,
     onRunTerminal: (String) -> Unit,
     onDone: () -> Unit,
+    onConfirmJob: (String, String, String) -> Unit,
 ): List<ModeEntry> {
     val all =
-        runtime.savedScenarios.list().map { sc ->
+        runtime.savedScenarios.list().mapNotNull { sc ->
+            if (sc.kind == ScenarioKind.AGENT && sc.id.startsWith("job-") &&
+                runtime.savedScenarios.resolveAgentActivation(sc, runtime.jobStore) == dev.omalauncher.search.AgentActivation.Disabled
+            ) {
+                return@mapNotNull null
+            }
             ModeEntry(sc.id, sc.title, sc.kind.name.lowercase()) {
                 when (sc.kind) {
                     ScenarioKind.ACTION -> LauncherWord.of(sc.payload)?.let { LauncherActions(runtime, state).run(it) }
@@ -390,14 +422,19 @@ private fun scenarioEntries(
                             onRunTerminal(sc.payload)
                         }
                     ScenarioKind.AGENT -> {
-                        val approvedJob = runtime.savedScenarios.approvedJobFor(sc.id, runtime.jobStore)
-                        if (approvedJob != null) {
-                            if (linux) runtime.jobRunner.startJob(approvedJob.spec, source = dev.omalauncher.jobs.RunSource.PROMPT)
-                        } else if (sc.requiresConfirm) {
-                            state.inputMode = InputModeKind.AGENT
-                            state.query = sc.payload
-                        } else if (linux) {
-                            onSendAgent(sc.payload)
+                        when (val act = runtime.savedScenarios.resolveAgentActivation(sc, runtime.jobStore)) {
+                            is dev.omalauncher.search.AgentActivation.RunJob ->
+                                if (linux) runtime.jobRunner.startJob(act.entry.spec, source = dev.omalauncher.jobs.RunSource.PROMPT)
+                            is dev.omalauncher.search.AgentActivation.Confirm -> {
+                                state.inputMode = InputModeKind.AGENT
+                                state.query = act.payload
+                                if (act.jobId != null && act.jobDigest != null) {
+                                    onConfirmJob(act.jobId, act.jobDigest, act.payload)
+                                }
+                            }
+                            is dev.omalauncher.search.AgentActivation.RunPrompt ->
+                                if (linux) onSendAgent(act.payload)
+                            dev.omalauncher.search.AgentActivation.Disabled -> Unit
                         }
                     }
                 }

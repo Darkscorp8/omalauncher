@@ -10,8 +10,13 @@ import androidx.annotation.MainThread
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -78,11 +83,13 @@ import java.util.Collections
 import java.util.WeakHashMap
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.KeyboardSink
+import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.guestCursor
 import dev.omalauncher.ui.keyActivated
+import dev.omalauncher.ui.tile
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.ui.tileHover
 
@@ -123,7 +130,12 @@ class TerminalTiles(
     var browser by mutableStateOf<EmbeddedBrowser?>(null)
         private set
 
-    val typing get() = active != null || field != null || browser != null
+    var activeBuiltIn by mutableStateOf<Pair<String, dev.omalauncher.ui.terminal.TerminalWindows.Window>?>(null)
+        private set
+
+    private var activeBuiltInView: dev.omalauncher.ui.terminal.NativeTerminalView? = null
+
+    val typing get() = active != null || activeBuiltIn != null || field != null || browser != null
 
     private val holds = HomeLock()
 
@@ -149,6 +161,118 @@ class TerminalTiles(
     }
 
     fun typingIn(instance: WidgetInstance) = instance.owns(active) || instance.owns(browser) || field?.widget === instance
+
+    data class PendingBuiltInTileTransfer(
+        val tileId: String,
+        val window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        val ticket: dev.omalauncher.terminal.TransferTicket,
+        val oldEnd: (() -> Unit)?,
+    )
+
+    val builtInTiles = mutableStateMapOf<String, dev.omalauncher.ui.terminal.TerminalWindows.Window>()
+    private val pendingBuiltInTransfers = HashMap<String, PendingBuiltInTileTransfer>()
+
+    fun stageBuiltInTransfer(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        ticket: dev.omalauncher.terminal.TransferTicket,
+        oldEnd: (() -> Unit)?,
+    ): Boolean {
+        if (!attachBuiltIn(tileId, window)) return false
+        pendingBuiltInTransfers[tileId] = PendingBuiltInTileTransfer(tileId, window, ticket, oldEnd)
+        return true
+    }
+
+    fun pendingBuiltInAttemptId(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+    ): Long? = pendingBuiltInTransfers[tileId]?.takeIf { it.window === window }?.ticket?.attemptId
+
+    fun takePendingBuiltInTransfer(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        attemptId: Long,
+    ): PendingBuiltInTileTransfer? {
+        val pending = pendingBuiltInTransfers[tileId] ?: return null
+        if (pending.window !== window || pending.ticket.attemptId != attemptId) return null
+        return pendingBuiltInTransfers.remove(tileId)
+    }
+
+    fun failBuiltInTransfer(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        attemptId: Long,
+    ): PendingBuiltInTileTransfer? {
+        val pending = takePendingBuiltInTransfer(tileId, window, attemptId)
+        if (pending != null) detachBuiltIn(tileId, window)
+        return pending
+    }
+
+    fun activeBuiltInViewFor(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+    ): dev.omalauncher.ui.terminal.NativeTerminalView? =
+        if (activeBuiltIn?.first == tileId && activeBuiltIn?.second === window) activeBuiltInView else null
+
+    fun attachBuiltIn(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+    ): Boolean {
+        if (window.ended || window.session == null) return false
+        val existing = builtInTiles[tileId]
+        if (existing != null && existing !== window) return false
+        builtInTiles[tileId] = window
+        return true
+    }
+
+    fun detachBuiltIn(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+    ) {
+        if (builtInTiles[tileId] === window) {
+            if (activeBuiltIn?.first == tileId && activeBuiltIn?.second === window) deactivateBuiltIn()
+            builtInTiles.remove(tileId)
+        }
+    }
+
+    fun activateBuiltIn(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        view: dev.omalauncher.ui.terminal.NativeTerminalView? = null,
+    ) {
+        if (window.ended) return
+        if (activeBuiltIn?.first == tileId && activeBuiltIn?.second === window) {
+            view?.let { v ->
+                activeBuiltInView = v
+                runtime.keyboard.target = v
+                v.keyboardFocus = true
+            }
+            keyboard?.show()
+            return
+        }
+        deactivate()
+        val hid = window.handoffId
+        if (hid != null && !runtime.terminalHandoff.claimInput(hid, TerminalHost.Tile(tileId))) return
+        activeBuiltIn = tileId to window
+        activeBuiltInView = view
+        view?.let { v ->
+            runtime.keyboard.target = v
+            v.keyboardFocus = true
+        }
+        keyboard?.show()
+    }
+
+    private fun deactivateBuiltIn() {
+        activeBuiltIn?.let { (tileId, window) ->
+            window.handoffId?.let { runtime.terminalHandoff.releaseInput(it, TerminalHost.Tile(tileId)) }
+        }
+        activeBuiltInView?.let { v ->
+            if (runtime.keyboard.target === v) runtime.keyboard.target = null
+            v.keyboardFocus = false
+        }
+        activeBuiltIn = null
+        activeBuiltInView = null
+    }
 
     init {
         wm.claim = { window -> sessions.firstOrNull { it.appId == window.appId }?.attach(window) != null }
@@ -340,6 +464,7 @@ class TerminalTiles(
 
     fun deactivate() {
         focusGeneration++
+        deactivateBuiltIn()
         active?.let {
             runtime.terminalHandoff.releaseInput(it.handoffId, TerminalHost.Tile(it.appId))
             // Keys still down, like the Super of Super+Esc, would stay held for the terminal.
@@ -758,6 +883,107 @@ fun TerminalView(
                     grant?.release()
                 },
             )
+        }
+    }
+}
+
+@Composable
+fun BuiltInTerminalTiles(
+    runtime: Runtime,
+    tiles: TerminalTiles,
+    modifier: Modifier = Modifier,
+) {
+    val entries = tiles.builtInTiles.entries.toList()
+    if (entries.isEmpty()) return
+    val font = runtime.terminalFont
+    val theme = runtime.themes.current
+    val opacity = LauncherStyle.style[dev.omalauncher.theme.Style.TERMINAL_OPACITY].toFloat()
+    var faces by remember(font.family) { mutableStateOf<dev.omalauncher.ui.terminal.TerminalFaces?>(null) }
+    LaunchedEffect(font.family) { faces = runtime.terminalWindows.faces(font.family) }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for ((tileId, window) in entries) {
+            androidx.compose.runtime.key(tileId) {
+                val active = tiles.activeBuiltIn?.let { it.first == tileId && it.second === window } == true
+                val pendingAttemptId = remember(tileId, window, window.hostGeneration) { tiles.pendingBuiltInAttemptId(tileId, window) }
+                DisposableEffect(tileId, window, pendingAttemptId) {
+                    onDispose {
+                        if (pendingAttemptId != null) {
+                            runtime.failBuiltInTileTransfer(tileId, window, pendingAttemptId)
+                        }
+                        if (tiles.activeBuiltIn?.first == tileId && tiles.activeBuiltIn?.second === window) {
+                            tiles.deactivate()
+                        }
+                    }
+                }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .tile(active),
+                ) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(
+                            window.name,
+                            style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
+                        )
+                        Box(
+                            Modifier
+                                .background(Palette.overlay, CircleShape)
+                                .clickable { runtime.expandBuiltInTile(window) }
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            BasicText(
+                                stringResource(R.string.home_terminal_expand),
+                                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+                            )
+                        }
+                    }
+                    AndroidView(
+                        factory = { context ->
+                            dev.omalauncher.ui.terminal.NativeTerminalView(context).also { v ->
+                                v.emPx = font.emPx(window.ownSize ?: font.size)
+                                v.padPx = font.padPx
+                                v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
+                                v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
+                                window.session?.let {
+                                    v.session = it
+                                    if (pendingAttemptId != null) {
+                                        v.whenAttached { runtime.acknowledgeBuiltInTileAttached(tileId, window, pendingAttemptId) }
+                                    }
+                                }
+                            }
+                        },
+                        update = { v ->
+                            v.emPx = font.emPx(window.ownSize ?: font.size)
+                            v.padPx = font.padPx
+                            v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
+                            faces?.let { v.faces = it }
+                            if (v.session !== window.session) v.session = window.session
+                            if (v.session != null && pendingAttemptId != null) {
+                                v.whenAttached { runtime.acknowledgeBuiltInTileAttached(tileId, window, pendingAttemptId) }
+                            }
+                            v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
+                        },
+                        onRelease = { v ->
+                            if (pendingAttemptId != null) {
+                                runtime.failBuiltInTileTransfer(tileId, window, pendingAttemptId)
+                            }
+                            if (runtime.keyboard.target === v) runtime.keyboard.target = null
+                            v.session = null
+                        },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }

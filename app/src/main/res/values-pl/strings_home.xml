@@ -201,4 +201,5 @@
     <string name="drop_newlines_warning">zawiera nowe linie; sprawdź przed wklejeniem</string>
     <string name="drop_importing">importowanie upuszczonych plików…</string>
     <string name="drop_failed">nie udało się ukończyć upuszczenia</string>
+    <string name="home_terminal_expand">rozwiń</string>
 </resources>

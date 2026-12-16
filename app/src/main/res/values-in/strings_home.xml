@@ -168,4 +168,5 @@
     <string name="drop_newlines_warning">berisi baris baru; tinjau sebelum menempel</string>
     <string name="drop_importing">mengimpor file yang dijatuhkan…</string>
     <string name="drop_failed">pelepasan tidak dapat diselesaikan</string>
+    <string name="home_terminal_expand">perluas</string>
 </resources>

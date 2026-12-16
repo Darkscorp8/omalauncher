@@ -106,7 +106,9 @@ import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.agentInvocation
 import dev.omalauncher.search.InputModeKind
 import dev.omalauncher.search.InputModeParser
+import dev.omalauncher.search.PendingConfirmedJob
 import dev.omalauncher.search.PromptDispatch
+import dev.omalauncher.search.PromptSubmitController
 import dev.omalauncher.search.SubmitOutcome
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -170,7 +172,24 @@ internal fun PromptBar(
         state.show(SettingsPage.Linux)
     }
 
+    val submitController = remember { PromptSubmitController() }
+    var pendingConfirmedJob by remember { mutableStateOf<PendingConfirmedJob?>(null) }
+
+    fun clearConfirmedJob() {
+        submitController.clear()
+        pendingConfirmedJob = null
+    }
+
+    fun confirmJob(
+        jobId: String,
+        digest: String,
+        payload: String,
+    ) {
+        pendingConfirmedJob = submitController.confirmJob(jobId, digest, payload)
+    }
+
     fun clearBar() {
+        clearConfirmedJob()
         state.query = ""
         state.inputMode = null
         state.querySelection = null
@@ -181,16 +200,13 @@ internal fun PromptBar(
         state.closeNow()
     }
 
-    fun send(prompt: String) {
-        val p = prompt.trim()
-        if (p.isEmpty()) return
-        if (!linux) return runtime.whenLinux({ send(p) }, unavailable = ::offerLinux)
+    fun dispatchOrdinaryAgent(p: String): Boolean {
         val project = runtime.projectStore.selected()
         val validatedProject =
             if (project != null) {
                 runtime.projectStore.validateForLaunch(project.id).getOrElse {
                     state.show(SettingsPage.Agents)
-                    return
+                    return false
                 }
             } else {
                 null
@@ -200,11 +216,34 @@ internal fun PromptBar(
         if (target == null) {
             state.query = p
             state.show(SettingsPage.Agents)
-            return
+            return false
         }
         val cdPrefix = validatedProject?.let { "cd ${dev.omalauncher.linux.shellQuote(it.workdir)} && " }.orEmpty()
         runtime.terminal("$cdPrefix${agentInvocation(target.bin, p)}; exec bash", validatedProject?.name ?: target.name, target)
-        clearBar()
+        return true
+    }
+
+    fun send(prompt: String) {
+        submitController.submit(
+            prompt = prompt,
+            isLinuxReady = { runtime.isLinuxRunning },
+            findJob = runtime.jobStore::find,
+            digestOf = dev.omalauncher.jobs.JobToml::digest,
+            whenLinux = { onReady, onCancelled ->
+                runtime.whenLinux(
+                    run = onReady,
+                    unavailable = {
+                        onCancelled()
+                        offerLinux()
+                    },
+                    dropped = onCancelled,
+                )
+            },
+            startJob = { spec -> runtime.jobRunner.startJob(spec, source = dev.omalauncher.jobs.RunSource.PROMPT) },
+            startGenericAgent = ::dispatchOrdinaryAgent,
+            onClear = ::clearBar,
+        )
+        pendingConfirmedJob = submitController.pendingConfirmedJob
     }
 
     fun sendBackground(prompt: String) {
@@ -263,7 +302,18 @@ internal fun PromptBar(
 
     fun submit() {
         if (mode != null) {
-            submitMode(mode, text, runtime, state, linux, context, onSendAgent = ::send, onRunTerminal = ::runTerminal, onDone = ::clearBar)
+            submitMode(
+                mode = mode,
+                query = text,
+                runtime = runtime,
+                state = state,
+                linux = linux,
+                context = context,
+                onSendAgent = ::send,
+                onRunTerminal = ::runTerminal,
+                onConfirmJob = ::confirmJob,
+                onDone = ::clearBar,
+            )
             return
         }
         val handled = drawer()?.submit(text) == true
@@ -289,6 +339,7 @@ internal fun PromptBar(
         val typed = text
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         speech.start(hold) { heard ->
+            clearConfirmedJob()
             val full = listOf(typed, heard).filter { it.isNotBlank() }.joinToString(" ") { it.trim() }
             if (PromptDispatch.allowVoiceAutoSend(explicitOnly, hold = sendWhenDone, cancelled = false, heard = heard)) send(full) else state.query = full
         }
@@ -341,6 +392,11 @@ internal fun PromptBar(
             keyboard?.hide()
         }
     }
+    LaunchedEffect(panelShown, mode, text) {
+        if (!panelShown || mode != InputModeKind.AGENT || (pendingConfirmedJob != null && text != pendingConfirmedJob?.displayText)) {
+            clearConfirmedJob()
+        }
+    }
     BackHandler(enabled = speech.listening) { speech.cancel() }
 
     val listening = speech.listening
@@ -386,7 +442,9 @@ internal fun PromptBar(
                 linux = linux,
                 onSendAgent = ::send,
                 onRunTerminal = ::runTerminal,
+                onConfirmJob = ::confirmJob,
                 onDone = ::clearBar,
+                pendingConfirmedJob = pendingConfirmedJob,
             )
         }
         Box(Modifier.onSizeChanged { frame = it.height }) {
@@ -450,7 +508,10 @@ internal fun PromptBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (mode != null) {
-                    PromptModeChip(mode) { state.inputMode = null }
+                    PromptModeChip(mode) {
+                        state.inputMode = null
+                        clearConfirmedJob()
+                    }
                 } else {
                     AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
                 }
@@ -466,6 +527,9 @@ internal fun PromptBar(
                     onValueChange = {
                         if (!listening) {
                             val (nextMode, nextText) = InputModeParser.detectTypedPrefix(text, it.text, mode)
+                            if (nextMode != InputModeKind.AGENT || nextText != pendingConfirmedJob?.displayText) {
+                                clearConfirmedJob()
+                            }
                             state.inputMode = nextMode
                             state.query = nextText
                             state.querySelection = if (nextMode != mode) TextRange(nextText.length) else it.selection
@@ -490,6 +554,7 @@ internal fun PromptBar(
                             .onInterceptKeyBeforeSoftKeyboard { e ->
                                 if (e.key != Key.Escape || !panelShown) return@onInterceptKeyBeforeSoftKeyboard false
                                 if (e.type == KeyEventType.KeyUp) {
+                                    clearConfirmedJob()
                                     focusManager.clearFocus()
                                     state.close()
                                 }
@@ -499,7 +564,10 @@ internal fun PromptBar(
                                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 val oneLine = '\n' !in text
                                 when {
-                                    e.key == Key.Backspace && text.isEmpty() && mode != null -> state.inputMode = null
+                                    e.key == Key.Backspace && text.isEmpty() && mode != null -> {
+                                        state.inputMode = null
+                                        clearConfirmedJob()
+                                    }
                                     e.key == Key.Enter && !e.isShiftPressed -> submit()
                                     text.isEmpty() && panelShown && (e.key == Key.Tab || e.key == Key.DirectionUp) ->
                                         focusManager.moveFocus(if (e.key == Key.Tab && e.isShiftPressed) FocusDirection.Previous else FocusDirection.Up)
@@ -541,6 +609,7 @@ internal fun PromptBar(
                     ClearTextButton {
                         state.query = ""
                         state.inputMode = null
+                        clearConfirmedJob()
                     }
                 }
                 val enter =
@@ -595,6 +664,7 @@ internal fun PromptBar(
                             grant?.release()
                             val droppedText = (items.firstOrNull() as? DropItem.Text)?.text.orEmpty()
                             if (droppedText.isNotEmpty()) {
+                                clearConfirmedJob()
                                 state.query = droppedText
                                 state.querySelection = TextRange(droppedText.length)
                                 runtime.drafts.savePromptDraft(droppedText, droppedText.length, droppedText.length)

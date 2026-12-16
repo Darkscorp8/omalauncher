@@ -167,4 +167,5 @@
     <string name="drop_newlines_warning">改行を含みます。貼り付け前に確認してください</string>
     <string name="drop_importing">ドロップされたファイルをインポート中…</string>
     <string name="drop_failed">ドロップを完了できませんでした</string>
+    <string name="home_terminal_expand">拡大</string>
 </resources>

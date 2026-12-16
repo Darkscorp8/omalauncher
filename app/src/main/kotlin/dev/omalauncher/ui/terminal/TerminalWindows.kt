@@ -48,6 +48,9 @@ class TerminalWindows(
 
         var originTileId: String? = null
             internal set
+
+        var pendingExpandAttemptId: Long? = null
+            internal set
     }
 
     private val open = HashMap<String, Window>()
@@ -129,6 +132,26 @@ class TerminalWindows(
         return store.beginTransfer(hid, TerminalHost.Window(window.id, targetDisplayId)) { host ->
             host is TerminalHost.Window && isDestinationAvailable(host.displayId)
         }
+    }
+
+    fun beginTileTransfer(
+        window: Window,
+        tileId: String,
+    ): TransferTicket? {
+        val hid = window.handoffId ?: return null
+        val store = handoff ?: return null
+        return store.beginTransfer(hid, TerminalHost.Tile(tileId))
+    }
+
+    fun commitTileTransfer(
+        window: Window,
+        ticket: TransferTicket,
+    ): Boolean {
+        val updated = handoff?.commitTransfer(ticket) ?: return false
+        val dest = ticket.toHost as? TerminalHost.Tile ?: return false
+        window.originTileId = dest.tileId
+        window.hostGeneration = updated.generation
+        return true
     }
 
     fun commitDisplayMove(

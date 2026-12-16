@@ -380,4 +380,25 @@ class AgentProjectsAndQueueTest {
         assertEquals(RunStatus.SKIPPED, bigRec.status)
         assertEquals(1, exec.started.size)
     }
+
+    @Test
+    fun review_staleManualDispatchCannotUseAnotherRevisionsFullApproval() {
+        val store = newStore()
+        val exec = ControllableExecutor()
+        val runner = JobRunner(
+            store = store,
+            taskCenter = TaskCenter(clock = { now }),
+            linkExecutor = exec,
+            terminalExecutor = exec,
+            strings = newStrings(),
+            agents = AGENTS,
+            clock = { now },
+        )
+        val old = JobSpec(id = "manual", title = "Manual", agent = "claude", prompt = "old", mode = JobMode.ASK)
+        store.saveFromUi(old, "claude", JobMode.ASK)
+        val row = store.find(old.id)!!
+        store.saveFromUi(old.copy(prompt = "new", mode = JobMode.FULL), "claude", JobMode.FULL)
+        runner.startJob(row.spec)
+        assertTrue("Unexpected dispatch: " + exec.started.map { it.spec.prompt to it.mode }, exec.started.isEmpty())
+    }
 }

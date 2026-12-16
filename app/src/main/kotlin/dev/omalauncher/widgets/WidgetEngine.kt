@@ -89,6 +89,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -224,6 +225,14 @@ class WidgetEngine(
     internal var appHandlers by services::appHandlers
 
     var view by services::view
+
+    private val restoreBlocked = MutableStateFlow(false)
+
+    fun setRestoreBlocked(blocked: Boolean) {
+        val prev = restoreBlocked.value
+        restoreBlocked.value = blocked
+        if (prev && !blocked) changes.trySend(false)
+    }
 
     val airpods get() = services.airpods
 
@@ -1377,6 +1386,7 @@ class WidgetEngine(
                 // Editors write in several steps (truncate, write, rename); let them finish.
                 if (written) delay(200)
                 changes.tryReceive()
+                restoreBlocked.first { !it }
                 val hadIdentities = identity.records().isNotEmpty()
                 val existingBeforeMigration = if (!loaded && hadIdentities) identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id } else emptySet()
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
@@ -1960,6 +1970,10 @@ class WidgetEngine(
             runCatching { AtomicFiles.write(File(checkDir, "${file.name}.txt"), text.toByteArray()) }
         }
     }
+
+    fun isLiveWidgetFile(hostFile: File): Boolean =
+        hostFile.name.endsWith(".owl") &&
+            runCatching { hostFile.canonicalFile.parentFile == dir.canonicalFile }.getOrDefault(false)
 
     suspend fun extractComponent(
         widgetFileName: String,

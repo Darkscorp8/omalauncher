@@ -494,7 +494,7 @@ class Runtime(
 
     val backups by lazy { BackupRun(context, proot, scope, installed = { bootstrap.isInstalled }, running = { linuxRunning && !linuxStopped }) }
 
-    val restore by lazy { RestoreRun(context, proot, pacman, scope, installed = { bootstrap.isInstalled }, managed = provisioner::isManaged) }
+    val restore by lazy { RestoreRun(context, proot, pacman, scope, installed = { bootstrap.isInstalled }, managed = provisioner::isManaged, onRestoreBlocked = widgets::setRestoreBlocked) }
 
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
@@ -526,6 +526,7 @@ class Runtime(
         private set
 
     private var linux by mutableStateOf(false)
+    val isLinuxRunning: Boolean get() = linux
     val isLinuxInstalled: Boolean get() = linux
 
     val linuxRunning get() = linux
@@ -589,7 +590,7 @@ class Runtime(
                 ),
             )
         }
-        jobStore.onChanged = { jobCoordinator.reconcile() }
+        jobStore.onChanged = { jobCoordinator.reconcile(recoverMissed = false) }
         jobStore.startWatching()
         jobRunner.markInterruptedOnStartup()
         jobCoordinator.reconcile()
@@ -743,12 +744,137 @@ class Runtime(
         return true
     }
 
+    private data class PendingWindowExpand(
+        val tileId: String,
+        val window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        val ticket: dev.omalauncher.terminal.TransferTicket,
+        val wasActive: Boolean,
+        val oldView: dev.omalauncher.ui.terminal.NativeTerminalView?,
+    )
+
+    private val pendingWindowExpands = HashMap<String, PendingWindowExpand>()
+
+    private fun openHomeTask() {
+        val intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        context.startActivity(intent)
+    }
+
+    fun returnTerminalWindowToTile(
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        tileId: String = window.originTileId ?: "built-in-${window.id}",
+    ): Boolean {
+        if (window.ended || window.session == null) return false
+        val ticket = terminalWindows.beginTileTransfer(window, tileId) ?: return false
+        val oldEnd = window.onEnd
+        if (!terminals.stageBuiltInTransfer(tileId, window, ticket, oldEnd)) {
+            terminalWindows.rollbackDisplayMove(ticket)
+            return false
+        }
+        val opened = runCatching { openHomeTask() }.isSuccess
+        if (!opened) {
+            terminals.failBuiltInTransfer(tileId, window, ticket.attemptId)
+            terminalWindows.rollbackDisplayMove(ticket)
+            window.onEnd = oldEnd
+            return false
+        }
+        return true
+    }
+
+    fun acknowledgeBuiltInTileAttached(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        attemptId: Long,
+    ): Boolean {
+        val pending = terminals.takePendingBuiltInTransfer(tileId, window, attemptId) ?: return false
+        if (!terminalWindows.commitTileTransfer(window, pending.ticket)) {
+            terminals.detachBuiltIn(tileId, window)
+            window.onEnd = pending.oldEnd
+            terminalWindows.rollbackDisplayMove(pending.ticket)
+            return false
+        }
+        window.onEnd = {
+            terminals.detachBuiltIn(tileId, window)
+            window.session?.close()
+        }
+        pending.oldEnd?.invoke()
+        return true
+    }
+
+    fun failBuiltInTileTransfer(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        attemptId: Long,
+    ): Boolean {
+        val pending = terminals.failBuiltInTransfer(tileId, window, attemptId) ?: return false
+        terminalWindows.rollbackDisplayMove(pending.ticket)
+        window.onEnd = pending.oldEnd
+        return true
+    }
+
+    fun expandBuiltInTile(
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        targetDisplayId: Int = 0,
+    ): Boolean {
+        val tileId = window.originTileId ?: return false
+        if (window.ended || window.session == null) return false
+        val wasActive = terminals.activeBuiltIn?.second === window
+        val oldView = terminals.activeBuiltInViewFor(tileId, window)
+        val ticket = terminalWindows.beginDisplayMove(window, targetDisplayId, ::isDisplayAvailable) ?: return false
+        if (wasActive) terminals.deactivate()
+        window.pendingExpandAttemptId = ticket.attemptId
+        pendingWindowExpands[window.id] = PendingWindowExpand(tileId, window, ticket, wasActive, oldView)
+        val opened =
+            runCatching {
+                openWindowTask(window.name, window.agent, "omarchy://${dev.omalauncher.ui.terminal.TerminalWindows.HOST}/${window.id}", targetDisplayId)
+            }.isSuccess
+        if (!opened) {
+            pendingWindowExpands.remove(window.id)
+            window.pendingExpandAttemptId = null
+            terminalWindows.rollbackDisplayMove(ticket)
+            if (wasActive) terminals.activateBuiltIn(tileId, window, oldView)
+            return false
+        }
+        return true
+    }
+
+    fun acknowledgeTerminalWindowAttached(
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        attemptId: Long,
+    ): Boolean {
+        val pending = pendingWindowExpands[window.id] ?: return false
+        if (pending.window !== window || pending.ticket.attemptId != attemptId) return false
+        pendingWindowExpands.remove(window.id)
+        if (window.pendingExpandAttemptId == attemptId) window.pendingExpandAttemptId = null
+        if (!terminalWindows.commitDisplayMove(window, pending.ticket)) {
+            terminalWindows.rollbackDisplayMove(pending.ticket)
+            if (pending.wasActive) terminals.activateBuiltIn(pending.tileId, window, pending.oldView)
+            return false
+        }
+        terminals.detachBuiltIn(pending.tileId, window)
+        return true
+    }
+
+    fun failTerminalWindowAttach(
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+        attemptId: Long,
+    ): Boolean {
+        val pending = pendingWindowExpands[window.id] ?: return false
+        if (pending.window !== window || pending.ticket.attemptId != attemptId) return false
+        pendingWindowExpands.remove(window.id)
+        if (window.pendingExpandAttemptId == attemptId) window.pendingExpandAttemptId = null
+        terminalWindows.rollbackDisplayMove(pending.ticket)
+        if (pending.wasActive) terminals.activateBuiltIn(pending.tileId, window, pending.oldView)
+        return true
+    }
+
     fun start() {
         if (started) return
         started = true
-        restore.recover()
         scope.launch {
             withContext(Dispatchers.IO) {
+                restore.recoverNow()
                 launcherFiles.sync()
                 agents.load()
             }
@@ -1041,8 +1167,9 @@ class Runtime(
                     }
                     TerminalBackend.BUILT_IN -> {
                         val win = terminalWindows.byHandoffId(record.id) ?: continue
-                        if (fallbackHost is TerminalHost.Window) {
-                            moveTerminalWindowToDisplay(win, fallbackHost.displayId)
+                        when (fallbackHost) {
+                            is TerminalHost.Tile -> returnTerminalWindowToTile(win, fallbackHost.tileId)
+                            is TerminalHost.Window -> moveTerminalWindowToDisplay(win, fallbackHost.displayId)
                         }
                     }
                 }
@@ -1174,10 +1301,13 @@ class Runtime(
                     val pid = c.projectId ?: continue
                     val p = projectStore.validateForLaunch(pid).getOrNull() ?: continue
                     val agent = agents.installed.firstOrNull { it.bin == (c.agentBin ?: p.preferredAgent) } ?: agents.default
-                    val resume = c.sessionId?.takeIf { agent != null && agent.capability.supportsResume && p.sessionRefs[agent.bin] == it }
+                    val resumeCmd =
+                        c.sessionId
+                            ?.takeIf { agent != null && p.sessionRefs[agent.bin] == it }
+                            ?.let { agent?.resumeCommand(it) }
                     val cmd =
-                        if (agent != null && resume != null) {
-                            "cd ${shellQuote(p.workdir)} && ${agent.bin} --resume ${shellQuote(resume)}"
+                        if (resumeCmd != null) {
+                            "cd ${shellQuote(p.workdir)} && $resumeCmd"
                         } else {
                             "cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL"
                         }

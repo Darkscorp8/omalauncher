@@ -108,6 +108,7 @@ class LinuxWindowActivity : InstantActivity() {
     private var terminalView: NativeTerminalView? = null
     private var hostGeneration: Long = 1L
     private var hostDisplayId: Int = 0
+    private var expandAttemptId: Long? = null
 
     private var facesLoaded = false
     private val closeWhenEnded = { closeInstantly() }
@@ -155,6 +156,7 @@ class LinuxWindowActivity : InstantActivity() {
         this.terminal = terminal
         hostGeneration = terminal.hostGeneration
         hostDisplayId = terminal.displayId
+        expandAttemptId = terminal.pendingExpandAttemptId
         terminal.onEnd = closeWhenEnded
         val font = runtime.terminalFont
         // Android draws the wallpaper behind a window only when its background is transparent and it asks for it.
@@ -218,7 +220,18 @@ class LinuxWindowActivity : InstantActivity() {
                                 v.onTap = { sink?.takeUnless { it.showing }?.show() }
                                 v.onFirstContent = { landing = it }
                                 v.onGrid = { _, _, _, _ -> startTerminal(v) }
-                                terminal.session?.let { v.session = it }
+                                terminal.session?.let {
+                                    v.session = it
+                                    val attemptId = expandAttemptId
+                                    if (attemptId != null) {
+                                        v.whenAttached {
+                                            if (runtime.acknowledgeTerminalWindowAttached(terminal, attemptId)) {
+                                                hostGeneration = terminal.hostGeneration
+                                                hostDisplayId = terminal.displayId
+                                            }
+                                        }
+                                    }
+                                }
                                 if (hasWindowFocus()) takeKeyboard()
                             }
                         },
@@ -229,7 +242,7 @@ class LinuxWindowActivity : InstantActivity() {
                         modifier = Modifier.align(Alignment.BottomEnd),
                         showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
                         onKeyboard = { sink?.toggle() },
-                        returnToTile = null,
+                        returnToTile = { runtime.returnTerminalWindowToTile(terminal) },
                         moveDisplayLabel =
                             if (terminal.displayId != 0) {
                                 R.string.home_terminal_move_to_phone
@@ -321,7 +334,10 @@ class LinuxWindowActivity : InstantActivity() {
         terminal?.let { t ->
             if (runtime.keyboard.target === terminalView) runtime.keyboard.target = null
             if (t.onEnd === closeWhenEnded) t.onEnd = null
-            if (isFinishing) runtime.terminalWindows.closeIfHostMatches(t, hostDisplayId, hostGeneration)
+            if (isFinishing) {
+                expandAttemptId?.let { runtime.failTerminalWindowAttach(t, it) }
+                runtime.terminalWindows.closeIfHostMatches(t, hostDisplayId, hostGeneration)
+            }
         }
         val w = window ?: return
         runtime.terminals.sessionForWindow(w)?.let { term ->

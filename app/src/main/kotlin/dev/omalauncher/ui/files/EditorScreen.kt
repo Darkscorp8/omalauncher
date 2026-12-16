@@ -326,7 +326,7 @@ private fun EditorBody(
                     Box {
                         PanelIcon(Icons.More, stringResource(R.string.files_more)) { menuOpen = true }
                         if (menuOpen) {
-                            val isWidgetOwl = name.endsWith(".owl") && fs.host(path).parentFile?.name == "widgets"
+                            val isWidgetOwl = remember(path) { runtime.widgets.isLiveWidgetFile(fs.host(path)) }
                             val menuItems =
                                 buildList<Pair<String, () -> Unit>> {
                                     add(
@@ -469,17 +469,25 @@ private fun EditorBody(
                     val trimmed = input.trim()
                     if (trimmed.isEmpty()) return@TextDialog
                     scope.launch {
+                        val hostFile = fs.host(path)
+                        if (!runtime.widgets.isLiveWidgetFile(hostFile)) return@launch
                         if (dirty && !save()) return@launch
                         val errors =
                             if (isExtract) {
                                 val comp = trimmed.substringBefore(':').trim()
                                 val mod = trimmed.substringAfter(':', comp.lowercase()).trim().ifEmpty { comp.lowercase() }
-                                runtime.widgets.extractComponent(name, comp, mod)
+                                runtime.widgets.extractComponent(hostFile.name, comp, mod)
                             } else {
-                                runtime.widgets.makeLocalCopy(name, trimmed)
+                                runtime.widgets.makeLocalCopy(hostFile.name, trimmed)
                             }
                         if (errors.isNotEmpty()) {
                             Toast.makeText(context, errors.joinToString("\n"), Toast.LENGTH_LONG).show()
+                        } else {
+                            val reloaded = withContext(Dispatchers.IO) { readEditorFile(hostFile) as? EditorFile.Text }
+                            if (reloaded != null) {
+                                state.edit { replace(0, length, reloaded.text) }
+                                saved = reloaded.text
+                            }
                         }
                     }
                 }

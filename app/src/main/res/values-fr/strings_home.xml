@@ -171,4 +171,5 @@
     <string name="drop_newlines_warning">contient des sauts de ligne ; vérifier avant de coller</string>
     <string name="drop_importing">importation des fichiers déposés…</string>
     <string name="drop_failed">le dépôt n\'a pas pu être terminé</string>
+    <string name="home_terminal_expand">agrandir</string>
 </resources>

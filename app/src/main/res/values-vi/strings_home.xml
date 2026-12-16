@@ -195,4 +195,5 @@
     <string name="drop_newlines_warning">chứa xuống dòng; kiểm tra trước khi dán</string>
     <string name="drop_importing">đang nhập tệp đã thả…</string>
     <string name="drop_failed">không thể hoàn tất thao tác thả</string>
+    <string name="home_terminal_expand">mở rộng</string>
 </resources>

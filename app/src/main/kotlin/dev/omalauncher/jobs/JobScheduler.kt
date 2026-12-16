@@ -125,42 +125,71 @@ class JobCoordinator(
     private val backend: JobScheduleBackend,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    fun reconcile() {
+    fun reconcile(recoverMissed: Boolean = true) {
         val now = clock()
         val entries = store.currentEntries()
-        val activeIds = HashSet<String>()
         for (entry in entries) {
-            val id = entry.spec.id
-            activeIds += id
-            if (entry.paused || !entry.approved) {
-                backend.cancel(id)
-                store.clearOccurrence(id)
-                continue
-            }
-            val digest = JobToml.digest(entry.spec)
-            val planned = store.plannedOccurrence(id)
-            if (planned != null &&
-                planned.revision == digest &&
-                planned.claimedAtMs == null &&
-                planned.scheduledAtMs <= now
-            ) {
-                if (store.claimOccurrence(id, digest, planned.scheduledAtMs)) {
+            reconcileEntry(entry, now, recoverMissed)
+        }
+    }
+
+    private fun scheduleBackend(
+        entry: JobEntry,
+        triggerAtMs: Long,
+        now: Long,
+        digest: String,
+    ) {
+        val id = entry.spec.id
+        val wantExact = entry.spec.exact && store.settings().exactMode && backend.canUseExact()
+        val scheduledExact = wantExact && backend.scheduleExact(id, triggerAtMs, digest)
+        if (!scheduledExact) {
+            backend.scheduleStandard(
+                id,
+                (triggerAtMs - now).coerceAtLeast(0L),
+                persisted = true,
+                revision = digest,
+                scheduledAtMs = triggerAtMs,
+            )
+        }
+    }
+
+    private fun reconcileEntry(
+        entry: JobEntry,
+        now: Long,
+        recoverMissed: Boolean,
+    ) {
+        val id = entry.spec.id
+        if (entry.paused || !entry.approved) {
+            backend.cancel(id)
+            store.clearOccurrence(id)
+            return
+        }
+        val digest = JobToml.digest(entry.spec)
+        val existingPlanned = store.plannedOccurrence(id)
+        if (existingPlanned != null &&
+            existingPlanned.revision == digest &&
+            existingPlanned.claimedAtMs == null
+        ) {
+            val isPendingDelivery = isIncomingDelivery(id, digest, existingPlanned.scheduledAtMs)
+            if (recoverMissed && !isPendingDelivery && now - existingPlanned.scheduledAtMs >= MISSED_GRACE_MS) {
+                if (store.claimOccurrence(id, digest, existingPlanned.scheduledAtMs)) {
                     if (entry.spec.onMissed == MissedPolicy.RUN_ONCE) {
                         runner.startJob(entry.spec, runLate = true, source = RunSource.SCHEDULED)
                     }
                 }
-            }
-            val nextMs = entry.nextRunAtMs
-            if (nextMs != null) {
-                store.planOccurrence(id, digest, nextMs)
-                val wantExact = entry.spec.exact && store.settings().exactMode && backend.canUseExact()
-                val scheduledExact = wantExact && backend.scheduleExact(id, nextMs, digest)
-                if (!scheduledExact) {
-                    backend.scheduleStandard(id, (nextMs - now).coerceAtLeast(0L), persisted = true, revision = digest, scheduledAtMs = nextMs)
-                }
             } else {
-                backend.cancel(id)
+                if (recoverMissed || existingPlanned.scheduledAtMs > now) {
+                    scheduleBackend(entry, existingPlanned.scheduledAtMs, now, digest)
+                }
+                return
             }
+        }
+        val nextMs = entry.nextRunAtMs
+        if (nextMs != null) {
+            store.planOccurrence(id, digest, nextMs)
+            scheduleBackend(entry, nextMs, now, digest)
+        } else {
+            backend.cancel(id)
         }
     }
 
@@ -169,27 +198,64 @@ class JobCoordinator(
         expectedRevision: String? = null,
         expectedScheduledAtMs: Long? = null,
     ) {
+        clearIncomingDelivery(jobId)
         val now = clock()
         val entry = store.find(jobId) ?: return
-        if (entry.paused || !entry.approved) return
+        if (entry.paused || !entry.approved) {
+            backend.cancel(jobId)
+            store.clearOccurrence(jobId)
+            return
+        }
         val digest = JobToml.digest(entry.spec)
         val planned = store.plannedOccurrence(jobId)
+        if (expectedRevision != null && planned?.revision != expectedRevision) return
+        if (expectedScheduledAtMs != null && planned?.scheduledAtMs != expectedScheduledAtMs) return
         if (planned != null &&
             planned.revision == digest &&
             planned.claimedAtMs == null &&
-            planned.scheduledAtMs <= now &&
-            (expectedRevision == null || planned.revision == expectedRevision) &&
-            (expectedScheduledAtMs == null || planned.scheduledAtMs == expectedScheduledAtMs)
+            planned.scheduledAtMs <= now
         ) {
             if (!store.claimOccurrence(jobId, digest, planned.scheduledAtMs)) return
             val late = now - planned.scheduledAtMs > LATE_THRESHOLD_MS
             runner.startJob(entry.spec, runLate = late, source = RunSource.SCHEDULED)
         }
-        reconcile()
+        reconcileEntry(entry, now, recoverMissed = false)
     }
 
     companion object {
+        private const val MISSED_GRACE_MS = 10_000L
         private const val LATE_THRESHOLD_MS = 60_000L
+
+        private data class IncomingDelivery(
+            val jobId: String,
+            val revision: String?,
+            val scheduledAtMs: Long?,
+        )
+
+        private val incomingDeliveries = java.util.concurrent.ConcurrentHashMap<String, IncomingDelivery>()
+
+        fun noteIncomingDelivery(
+            jobId: String,
+            revision: String?,
+            scheduledAtMs: Long?,
+        ) {
+            incomingDeliveries[jobId] = IncomingDelivery(jobId, revision, scheduledAtMs)
+        }
+
+        private fun clearIncomingDelivery(jobId: String) {
+            incomingDeliveries.remove(jobId)
+        }
+
+        private fun isIncomingDelivery(
+            jobId: String,
+            revision: String,
+            scheduledAtMs: Long,
+        ): Boolean {
+            val d = incomingDeliveries[jobId] ?: return false
+            if (d.revision != null && d.revision != revision) return false
+            if (d.scheduledAtMs != null && d.scheduledAtMs != scheduledAtMs) return false
+            return true
+        }
     }
 }
 
@@ -204,6 +270,7 @@ class AgentJobService : JobService() {
                 null
             }
         val app = application as? App ?: return false
+        JobCoordinator.noteIncomingDelivery(jobId, revision, scheduledAtMs)
         app.runtime.jobCoordinator.dispatchScheduled(jobId, revision, scheduledAtMs)
         return false
     }
@@ -225,6 +292,7 @@ class JobAlarmReceiver : BroadcastReceiver() {
                 null
             }
         val app = context.applicationContext as? App ?: return
+        JobCoordinator.noteIncomingDelivery(jobId, revision, scheduledAtMs)
         app.runtime.jobCoordinator.dispatchScheduled(jobId, revision, scheduledAtMs)
     }
 }

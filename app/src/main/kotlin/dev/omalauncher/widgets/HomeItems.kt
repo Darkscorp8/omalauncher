@@ -151,11 +151,20 @@ class Shortcuts(
             }
         if (folder == app.folder) return folder
         val page = folderEntries.first { it.key == folder }.page
+        moveIntoFolder(app, folder, page)
+        return folder
+    }
+
+    private fun moveIntoFolder(
+        app: Shortcut,
+        folderKey: String,
+        page: Int,
+    ) {
+        if (folderKey == app.folder) return
         layout.remove(app.key)
-        setFolder(app.key, folder, page)
+        setFolder(app.key, folderKey, page)
         tidy()
         save()
-        return folder
     }
 
     fun rename(
@@ -235,11 +244,28 @@ class Shortcuts(
         label: String,
         componentName: String?,
         userId: Int,
+        profile: Long? = userId.takeIf { it != 0 }?.toLong(),
     ) {
-        val targetPage = folderEntries.firstOrNull { it.key == folderKey }?.page ?: return
-        val comp = componentName?.let { android.content.ComponentName(packageName, it) }
-        val key = if (userId == 0) "app:$packageName" else "app:$packageName@$userId"
-        add(Shortcut(key, targetPage, label, folder = folderKey, component = comp, profile = userId.takeIf { it != 0 }?.toLong()))
+        val folder = folderEntries.firstOrNull { it.key == folderKey } ?: return
+        val comp =
+            componentName?.let {
+                android.content.ComponentName.unflattenFromString(it)
+                    ?: android.content.ComponentName(packageName, it)
+            }
+        val key =
+            if (comp != null) {
+                "app:" + dev.omalauncher.apps.androidAppKey(comp, profile)
+            } else if (profile == null) {
+                "app:$packageName"
+            } else {
+                "app:$packageName@$profile"
+            }
+        val existing = items.firstOrNull { it.key == key }
+        if (existing != null) {
+            moveIntoFolder(existing, folderKey, folder.page)
+        } else {
+            add(Shortcut(key, folder.page, label, folder = folderKey, component = comp, profile = profile))
+        }
     }
 
     fun addOwl(

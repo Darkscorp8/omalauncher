@@ -60,6 +60,7 @@ class RestoreRun(
     private val scope: CoroutineScope,
     private val installed: () -> Boolean,
     private val managed: (File) -> Boolean,
+    private val onRestoreBlocked: (Boolean) -> Unit = {},
 ) {
     private val recovery = RecoverySnapshot.forApp(context)
     private val env = AndroidEnv()
@@ -79,9 +80,18 @@ class RestoreRun(
 
     fun recover() {
         scope.launch(Dispatchers.IO) {
-            lock.withLock {
+            recoverNow()
+        }
+    }
+
+    suspend fun recoverNow() {
+        lock.withLock {
+            onRestoreBlocked(true)
+            try {
                 if (restore.recover()) Log.w(TAG, "an earlier restore was interrupted and was put back")
                 _status.value = restore.status()
+            } finally {
+                onRestoreBlocked(restore.hasPendingInvalidation())
             }
         }
     }
@@ -134,9 +144,14 @@ class RestoreRun(
         scope.launch(Dispatchers.IO) {
             try {
                 lock.withLock {
-                    val report = restore.restore(preview)
-                    _status.value = restore.status()
-                    _state.value = RestoreState.Done(report)
+                    onRestoreBlocked(true)
+                    try {
+                        val report = restore.restore(preview)
+                        _status.value = restore.status()
+                        _state.value = RestoreState.Done(report)
+                    } finally {
+                        onRestoreBlocked(restore.hasPendingInvalidation())
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "restore failed", e)
@@ -151,10 +166,15 @@ class RestoreRun(
         if (busy()) return
         scope.launch(Dispatchers.IO) {
             lock.withLock {
-                _state.value = RestoreState.Working
-                val report = restore.undo()
-                _status.value = restore.status()
-                _state.value = report?.let { RestoreState.Undone(it) } ?: RestoreState.Idle
+                onRestoreBlocked(true)
+                try {
+                    _state.value = RestoreState.Working
+                    val report = restore.undo()
+                    _status.value = restore.status()
+                    _state.value = report?.let { RestoreState.Undone(it) } ?: RestoreState.Idle
+                } finally {
+                    onRestoreBlocked(restore.hasPendingInvalidation())
+                }
             }
         }
     }

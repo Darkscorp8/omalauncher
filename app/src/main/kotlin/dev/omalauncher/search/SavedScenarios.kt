@@ -18,7 +18,19 @@ data class SavedScenario(
     val kind: ScenarioKind,
     val payload: String,
     val requiresConfirm: Boolean = kind != ScenarioKind.ACTION,
+    val jobDigest: String? = null,
 )
+
+sealed interface AgentActivation {
+    data class RunJob(val entry: dev.omalauncher.jobs.JobEntry) : AgentActivation
+    data class Confirm(
+        val payload: String,
+        val jobId: String? = null,
+        val jobDigest: String? = null,
+    ) : AgentActivation
+    data class RunPrompt(val payload: String) : AgentActivation
+    data object Disabled : AgentActivation
+}
 
 internal object SavedScenariosFormat {
     const val VERSION = 1
@@ -35,7 +47,8 @@ internal object SavedScenariosFormat {
             val payload = item.optString("payload").trim()
             if (id.isEmpty() || title.isEmpty() || payload.isEmpty()) continue
             val confirm = item.optBoolean("confirm", kind != ScenarioKind.ACTION)
-            out += SavedScenario(id, title, kind, payload, confirm)
+            val jobDigest = item.optString("jobDigest").takeIf { it.isNotEmpty() }
+            out += SavedScenario(id, title, kind, payload, confirm, jobDigest)
         }
         return out
     }
@@ -49,7 +62,8 @@ internal object SavedScenariosFormat {
                     .put("title", item.title)
                     .put("kind", item.kind.name.lowercase())
                     .put("payload", item.payload)
-                    .put("confirm", item.requiresConfirm),
+                    .put("confirm", item.requiresConfirm)
+                    .apply { item.jobDigest?.let { put("jobDigest", it) } },
             )
         }
         return Versioned.write(VERSION, JSONObject().put("items", arr))
@@ -102,6 +116,7 @@ class SavedScenarios(
                 kind = ScenarioKind.AGENT,
                 payload = spec.prompt,
                 requiresConfirm = spec.mode != dev.omalauncher.jobs.JobMode.READ_ONLY,
+                jobDigest = dev.omalauncher.jobs.JobToml.digest(spec),
             ),
         )
         return true
@@ -115,6 +130,27 @@ class SavedScenarios(
         val jobId = scenarioId.removePrefix("job-")
         val entry = jobStore.find(jobId) ?: return null
         return if (entry.approved && !entry.paused) entry else null
+    }
+
+    fun resolveAgentActivation(
+        scenario: SavedScenario,
+        jobStore: dev.omalauncher.jobs.JobStore,
+    ): AgentActivation {
+        if (scenario.id.startsWith("job-")) {
+            val approvedJob = approvedJobFor(scenario.id, jobStore) ?: return AgentActivation.Disabled
+            val currentDigest = dev.omalauncher.jobs.JobToml.digest(approvedJob.spec)
+            if (scenario.jobDigest == null || scenario.jobDigest != currentDigest) return AgentActivation.Disabled
+            return if (scenario.requiresConfirm || approvedJob.spec.mode != dev.omalauncher.jobs.JobMode.READ_ONLY) {
+                AgentActivation.Confirm(scenario.payload, approvedJob.spec.id, currentDigest)
+            } else {
+                AgentActivation.RunJob(approvedJob)
+            }
+        }
+        return if (scenario.requiresConfirm) {
+            AgentActivation.Confirm(scenario.payload)
+        } else {
+            AgentActivation.RunPrompt(scenario.payload)
+        }
     }
 
     private fun persistLocked() {

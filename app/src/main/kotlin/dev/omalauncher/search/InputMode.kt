@@ -1,5 +1,8 @@
 package dev.omalauncher.search
 
+import dev.omalauncher.jobs.JobEntry
+import dev.omalauncher.jobs.JobSpec
+
 enum class InputModeKind(
     val token: Char,
 ) {
@@ -73,6 +76,158 @@ enum class SubmitOutcome {
     NOTHING,
 }
 
+data class PendingConfirmedJob(
+    val jobId: String,
+    val digest: String,
+    val displayText: String,
+)
+
+class PromptSubmitController {
+    private data class InFlightJob(
+        val confirmed: PendingConfirmedJob,
+        val generation: Long,
+        val startJob: (JobSpec) -> Unit,
+        val onClear: () -> Unit,
+    )
+
+    var pendingConfirmedJob: PendingConfirmedJob? = null
+        private set
+
+    val hasInFlightJob: Boolean get() = inFlightJob != null
+
+    private var inFlightJob: InFlightJob? = null
+    private var generation: Long = 0L
+
+    fun confirmJob(
+        jobId: String,
+        digest: String,
+        displayText: String,
+    ): PendingConfirmedJob {
+        generation++
+        inFlightJob = null
+        return PendingConfirmedJob(jobId, digest, displayText).also { pendingConfirmedJob = it }
+    }
+
+    fun clear() {
+        generation++
+        pendingConfirmedJob = null
+        inFlightJob = null
+    }
+
+    fun submit(
+        prompt: String,
+        isLinuxReady: () -> Boolean,
+        findJob: (String) -> JobEntry?,
+        digestOf: (JobSpec) -> String,
+        whenLinux: (() -> Unit) -> Unit,
+        startJob: (JobSpec) -> Unit,
+        startGenericAgent: (String) -> Unit,
+        onClear: () -> Unit,
+    ) = submit(
+        prompt = prompt,
+        isLinuxReady = isLinuxReady,
+        findJob = findJob,
+        digestOf = digestOf,
+        whenLinux = { onReady, _ -> whenLinux(onReady) },
+        startJob = startJob,
+        startGenericAgent = {
+            startGenericAgent(it)
+            true
+        },
+        onClear = onClear,
+    )
+
+    fun submit(
+        prompt: String,
+        isLinuxReady: () -> Boolean,
+        findJob: (String) -> JobEntry?,
+        digestOf: (JobSpec) -> String,
+        whenLinux: (onReady: () -> Unit, onCancelled: () -> Unit) -> Unit,
+        startJob: (JobSpec) -> Unit,
+        startGenericAgent: (String) -> Boolean,
+        onClear: () -> Unit,
+    ) {
+        val p = prompt.trim()
+        if (p.isEmpty()) return
+        val activeInFlight = inFlightJob
+        if (activeInFlight != null) {
+            if (activeInFlight.confirmed.displayText != p) {
+                clear()
+                return
+            }
+            if (isLinuxReady()) {
+                val reqGen = activeInFlight.generation
+                inFlightJob = null
+                val entry = findJob(activeInFlight.confirmed.jobId)
+                if (entry != null && entry.approved && !entry.paused && digestOf(entry.spec) == activeInFlight.confirmed.digest) {
+                    activeInFlight.startJob(entry.spec)
+                }
+                if (generation == reqGen) activeInFlight.onClear()
+            }
+            return
+        }
+        val confirmed = pendingConfirmedJob
+        if (confirmed != null) {
+            if (confirmed.displayText != p) {
+                clear()
+                return
+            }
+            val entry = findJob(confirmed.jobId)
+            if (entry == null || !entry.approved || entry.paused || digestOf(entry.spec) != confirmed.digest) {
+                clear()
+                onClear()
+                return
+            }
+            val reqGen = ++generation
+            if (isLinuxReady()) {
+                pendingConfirmedJob = null
+                startJob(entry.spec)
+                if (generation == reqGen) onClear()
+                return
+            }
+            val req = InFlightJob(confirmed, reqGen, startJob, onClear)
+            inFlightJob = req
+            pendingConfirmedJob = null
+            whenLinux(
+                {
+                    if (generation != reqGen || inFlightJob !== req) return@whenLinux
+                    inFlightJob = null
+                    if (!isLinuxReady()) {
+                        onClear()
+                        return@whenLinux
+                    }
+                    val current = findJob(confirmed.jobId)
+                    if (current != null && current.approved && !current.paused && digestOf(current.spec) == confirmed.digest) {
+                        startJob(current.spec)
+                    }
+                    if (generation == reqGen) onClear()
+                },
+                {
+                    if (generation == reqGen && inFlightJob === req) {
+                        inFlightJob = null
+                        generation++
+                    }
+                },
+            )
+            return
+        }
+        val reqGen = ++generation
+        if (isLinuxReady()) {
+            if (startGenericAgent(p) && generation == reqGen) onClear()
+            return
+        }
+        whenLinux(
+            {
+                if (generation != reqGen || !isLinuxReady()) return@whenLinux
+                if (startGenericAgent(p) && generation == reqGen) onClear()
+            },
+            {
+                if (generation == reqGen) generation++
+            },
+        )
+    }
+}
+
 object PromptDispatch {
     fun decideSubmit(
         text: String,
@@ -93,4 +248,35 @@ object PromptDispatch {
         cancelled: Boolean,
         heard: String,
     ): Boolean = !explicitOnly && hold && !cancelled && heard.isNotEmpty()
+
+    fun dispatchConfirmedJob(
+        confirmed: PendingConfirmedJob,
+        linux: Boolean,
+        findJob: (String) -> JobEntry?,
+        digestOf: (JobSpec) -> String,
+        whenLinux: (() -> Unit) -> Unit,
+        startJob: (JobSpec) -> Unit,
+        onClear: () -> Unit,
+        isStillActive: () -> Boolean = { true },
+    ) {
+        fun runIfValid() {
+            if (!isStillActive()) return
+            val entry = findJob(confirmed.jobId)
+            if (entry != null && entry.approved && !entry.paused && digestOf(entry.spec) == confirmed.digest) {
+                startJob(entry.spec)
+            }
+            if (isStillActive()) onClear()
+        }
+        if (!isStillActive()) return
+        val entry = findJob(confirmed.jobId)
+        if (entry == null || !entry.approved || entry.paused || digestOf(entry.spec) != confirmed.digest) {
+            if (isStillActive()) onClear()
+            return
+        }
+        if (!linux) {
+            whenLinux { runIfValid() }
+            return
+        }
+        runIfValid()
+    }
 }

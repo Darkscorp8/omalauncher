@@ -168,4 +168,5 @@
     <string name="drop_newlines_warning">包含换行符；粘贴前请检查</string>
     <string name="drop_importing">正在导入拖放的文件…</string>
     <string name="drop_failed">无法完成拖放</string>
+    <string name="home_terminal_expand">展开</string>
 </resources>

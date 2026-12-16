@@ -74,7 +74,8 @@ fun ShortcutTile(
                                 packageName = cn.packageName,
                                 label = label,
                                 componentName = cn.flattenToShortString(),
-                                userId = shortcut.profile?.hashCode() ?: 0,
+                                userId = (shortcut.profile ?: 0L).toInt(),
+                                profile = shortcut.profile,
                             ),
                         )
                     },
