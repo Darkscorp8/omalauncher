@@ -112,9 +112,9 @@ class WidgetScheduleTest {
             assertEquals(commands.size.toLong(), w.usage.refreshes)
         }
 
-    @Test fun aPausedWidgetRefreshesOnlyOnceItIsResumed() =
+    @Test fun aPausedWidgetRefreshesOnlyOnceItIsResumed() {
+        paused.value = true
         run(" source s = cmd(\"date\") every 1s\n") { _, timer, _ ->
-            paused.value = true
             delay(1300)
             assertEquals(0, commands.size)
             assertEquals(0, timer.waiting)
@@ -122,6 +122,7 @@ class WidgetScheduleTest {
             withTimeout(1000) { while (commands.isEmpty()) delay(10) }
             assertEquals(1, commands.size)
         }
+    }
 
     @Test fun anEveryTriggerParksOutOfViewAndDoesNotCatchUp() =
         run(" state n = 0\n every 1s { n = n + 1 }\n") { w, _, slot ->
