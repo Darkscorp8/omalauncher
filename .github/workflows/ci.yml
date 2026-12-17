@@ -30,7 +30,7 @@ jobs:
       - name: Install the NDK
         run: |
           ndk=$(sed -n 's/^NDK_VERSION=//p' scripts/fetch-proot.sh)
-          [ -d "$ANDROID_HOME/ndk/$ndk" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
+          [ -d "$ANDROID_HOME/ndk/$ndk" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=1 --install "ndk;$ndk" >/dev/null
 
       # libghostty-vt, the built-in terminal's engine: its library and its tests need it. Zig and its cache (the
       # source's packages and what it built) are kept between runs until the script changes.
