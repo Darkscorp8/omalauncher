@@ -132,4 +132,4 @@ jobs:
         run: |
           apk="${{ steps.apk.outputs.file }}"
           notes="${{ steps.version.outputs.notes }}"
-          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS "mapping-${{ steps.version.outputs.name }}.txt" --title "$GITHUB_REF_NAME" --notes-file "$notes" --verify-tag
+          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS "mapping-${{ steps.version.outputs.name }}.txt" scripts/legacy-backup.sh --title "$GITHUB_REF_NAME" --notes-file "$notes" --verify-tag

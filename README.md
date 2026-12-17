@@ -173,6 +173,9 @@ or to cloud storage, and check that the copy has the size in bytes the script
 printed. Only then uninstall the old app, install this build, choose Restore on
 its first screen and finish Linux setup.
 
+A coding agent can do all of this for you: [docs/backup-prompt.md](docs/backup-prompt.md) is a prompt to paste
+to the agent in the old app's terminal.
+
 ### Copying from a computer
 
 `scripts/pc-backup.py` copies the launcher's data over USB with `adb`, with
