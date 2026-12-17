@@ -22,7 +22,7 @@ TALLOC=2.5.0
 SHMEM=0.7
 # The NDK Termux builds proot with (its clang version string), and one GitHub's Ubuntu runners have.
 # app/build.gradle.kts builds wlbridge with it too, and CI installs it from here.
-NDK_VERSION=31.0.16996043-beta1
+NDK_VERSION=31.0.16996043
 
 fetch() {
   local name=$1 url=$2 sha=$3
