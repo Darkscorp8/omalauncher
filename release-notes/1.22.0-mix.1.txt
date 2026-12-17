@@ -1,4 +1,4 @@
-First release of the fork, on upstream 1.21.0. It is signed with the fork's own key, so it does not install over a build from Play or from upstream's releases: back up first (settings › backup, or the script in the README for a build that has no backup), install this one, then restore.
+First release of the fork, on upstream 1.22.0. It is signed with the fork's own key, so it does not install over a build from Play or from upstream's releases: back up first (settings › backup, or the script in the README for a build that has no backup), install this one, then restore.
 
 Your data
 - Back up and restore everything that has no other source as one verified .omabackup: settings, home, widgets, themes, voice data and the Linux home, with an optional passphrase for logins and secrets. It is offered from settings and from the first-run screen, and an old build without backup can be saved with a script.
@@ -35,7 +35,7 @@ Linux and agents
 - omalauncher get and put no longer overwrite a file that is already there; add --replace to write over it.
 
 Widgets (mix 1)
-- New language features sit on their own axis, meta { mix: 1 }, beside owl: 32, so they never take a level number upstream may use. A widget that needs them says so in its error; the stock drawer uses them.
+- New language features sit on their own axis, meta { mix: 1 }, beside upstream's owl level (33 on this release), so they never take a level number upstream may use. A widget that needs them says so in its error; the stock drawer uses them.
 - Widgets have per-widget permissions for Android data, network origins, Linux files, storage and shell access, reviewed and revoked from the widget's menu. Updates that ask for more start with the new access off.
 - The language gains reusable components in a components/ folder, imports and exports, your own functions with fn, typed component parameters, atomic { } writes, input and output event ports that you connect between widgets, private per-widget storage with quotas, drag and drop, calc(), android.search, android.connectivity, android.tasks, android.capabilities, and launcher actions for workspaces and for ending a temporary tile.
 - Widgets can read the phone's notifications in full, with details, replies and dismiss or snooze for many at once, and can post, update and cancel Android notifications of their own.
@@ -50,6 +50,8 @@ Speed and memory
 - Traffic controls for what the launcher downloads: per kind, unrestricted, unmetered-only or Wi-Fi-only, with optional byte caps, and a queue for what had to wait.
 
 Fixes
+- Animated widgets and Linux windows keep their pace when several draw at once: a widget that fell behind catches up to the next frame instead of drawing a burst.
+- Opening a file from Android in a Linux app picks the app by the file's real type.
 - Notification widgets show a repost after a dismissal again and reconnect their listener instead of asking for access again.
 
 Not yet tried on a phone: this release was built and tested on a computer without a device attached. Expect rough edges on real hardware, above all in the multi-display, drag and drop, document picker, portal and background job features.
