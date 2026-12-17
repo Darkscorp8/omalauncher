@@ -383,9 +383,13 @@ private class WidgetFrameTarget(
             inst.timeRead = value
         }
 
-    override fun frameRate(): Double = inst.frameRate()
+    var rate = inst.frameRate()
+
+    override fun frameRate(): Double = rate
 
     override fun startClock(systemNanos: Long) = inst.startClock(systemNanos)
+
+    override fun holdClock() = inst.holdClock()
 
     override fun onFrame(
         timeSeconds: Double,
@@ -409,7 +413,9 @@ private fun FrameClock(
     LaunchedEffect(inst, covered, displayId) {
         val clock = coroutineContext[MonotonicFrameClock] ?: return@LaunchedEffect
         val coordinator = DisplayFrameCoordinators.forDisplay(displayId, clock, refreshHz)
-        val consumer = FrameConsumer(WidgetFrameTarget(inst), covered)
+        val target = WidgetFrameTarget(inst)
+        val consumer = FrameConsumer(target, covered)
+        launch { snapshotFlow { inst.frameRate() }.collect { target.rate = it } }
         try {
             while (true) {
                 if (covered()) {
@@ -420,6 +426,11 @@ private fun FrameClock(
                     coordinator.unregister(consumer)
                     inst.awaitTimeRead()
                     consumer.unread = 0
+                }
+                if (inst.standsStill) {
+                    coordinator.unregister(consumer)
+                    snapshotFlow { inst.standsStill }.first { !it }
+                    target.rate = inst.frameRate()
                 }
                 suspendCancellableCoroutine<Unit> { cont ->
                     consumer.onPark = {

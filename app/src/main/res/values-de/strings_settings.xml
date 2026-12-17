@@ -305,4 +305,6 @@
     <string name="traffic_coverage_uncontrolled">unkontrolliert: Browser-kacheln, WebView, terminal &amp; Linux-apps (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">limit: %1$s</string>
     <string name="diagnostics_linux_priority">priorität: %1$s · jobs %2$d/%3$d · shells %4$d · os %5$s (%6$d)</string>
+    <string name="permissions_steps">körperliche aktivität</string>
+    <string name="permissions_steps_uses">deine schritte heute, vom schrittzähler · schritt-widgets · agenten mit omalauncher steps</string>
 </resources>

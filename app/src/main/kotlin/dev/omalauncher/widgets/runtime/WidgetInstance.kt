@@ -2,7 +2,9 @@ package dev.omalauncher.widgets.runtime
 
 import android.graphics.Bitmap
 import android.util.Log
+import androidx.annotation.CheckResult
 import androidx.annotation.MainThread
+import androidx.annotation.WorkerThread
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.AdmissionRefused
 import dev.omalauncher.system.Lease
@@ -79,6 +81,7 @@ import dev.omalauncher.widgets.lang.Trigger
 import dev.omalauncher.widgets.lang.WidgetError
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -327,6 +330,8 @@ class WidgetInstance internal constructor(
     private val eventAccepting: () -> Boolean = { true },
     private val onStop: () -> Unit = {},
     pickedDir: File? = null,
+    kept: Kept? = null,
+    private val writer: CoroutineDispatcher = Dispatchers.IO,
 ) : Host,
     EventEndpoint {
     override val widgetId: String get() = owner.id
@@ -425,7 +430,7 @@ class WidgetInstance internal constructor(
 
     private var lastSaved: List<Value>? = null
 
-    private val secrets = program.globals.indices.filter { (program.globals[it] as? Global.State)?.secret == true }
+    private val secrets = secretSlots(program)
 
     private var lastSealed: List<Value>? = null
 
@@ -440,85 +445,89 @@ class WidgetInstance internal constructor(
                 }
         }
         program.globals.forEachIndexed { i, g -> if (g is Global.State) write(i, eval(g.init, root, g.name)) }
-        restore()
-        unseal()
+        restore(kept?.saved ?: readSaved(program, savedFile))
+        unseal(kept?.sealed ?: readSealed(program, services, secretFile))
     }
 
-    private fun unseal() {
-        val file = secretFile?.takeIf { secrets.isNotEmpty() && it.exists() } ?: return
-        // As if just written: one that can't be read (another install's key, or a keystore not ready yet) stays for the
-        // next start, rather than being deleted as all unset, until a secret is set again.
-        lastSealed = secrets.map { read(it) }
-        val unreadable = "couldn't read the secrets it kept, so it asks for them again"
-        val text = runCatching { file.readBytes() }.getOrNull()?.let(services::unseal)?.toString(Charsets.UTF_8) ?: return report(unreadable)
-        val saved = (runCatching { Json.parse(text) }.getOrNull() as? Obj)?.fields ?: return report(unreadable)
-        for (i in secrets) {
-            val name = program.globals[i].name
-            // Sealed for other servers: the file was changed to send it elsewhere, so it's asked for again.
-            if ((saved[name] as? Obj)?.fields?.get("hosts") == hosts(name)) (saved[name] as Obj).fields["value"]?.let { write(i, it) }
+    private fun unseal(sealed: KeptFile) {
+        when (sealed) {
+            KeptFile.Missing -> {}
+            KeptFile.Unreadable -> {
+                // As if just written: one that can't be read (another install's key, or a keystore not ready yet) stays for the
+                // next start, rather than being deleted as all unset, until a secret is set again.
+                lastSealed = secrets.map { read(it) }
+                report("couldn't read the secrets it kept, so it asks for them again")
+            }
+            is KeptFile.Read -> {
+                for ((i, v) in sealed.values) write(i, v)
+                lastSealed = secrets.map { read(it) }
+            }
         }
-        lastSealed = secrets.map { read(it) }
     }
-
-    private fun hosts(name: String): Value = Lst(program.secretHosts[name].orEmpty().map { Str(it) })
 
     @Volatile private var persistenceFenced = false
 
     @Volatile private var stopped = false
 
-    @Synchronized
     private fun seal(values: List<Value>) {
+        if (persistenceFenced) return
+        persistenceFence.writeIfCurrent(persistenceGen) { writeSealed(values) }
+    }
+
+    @Synchronized
+    private fun writeSealed(values: List<Value>) {
         val file = secretFile ?: return
-        if (persistenceFenced || values == lastSealed) return
-        persistenceFence.writeIfCurrent(persistenceGen) {
-            runCatching {
-                if (values.all { it == Null || it == Str("") }) {
-                    file.delete()
-                } else {
-                    val json =
-                        Json.write(
-                            Obj(
-                                secrets.indices.associate {
-                                    val name = program.globals[secrets[it]].name
-                                    name to Obj(mapOf("value" to values[it], "hosts" to hosts(name)))
-                                },
-                            ),
-                        ) ?: return@writeIfCurrent
-                    AtomicFiles.write(file, services.seal(json.toByteArray()) ?: error("no key to encrypt them with"))
-                }
-                lastSealed = values
-            }.onFailure { report("couldn't keep the secrets: ${it.message}") }
-        }
+        if (values == lastSealed) return
+        runCatching {
+            if (values.all { it == Null || it == Str("") }) {
+                file.delete()
+            } else {
+                val json =
+                    Json.write(
+                        Obj(
+                            secrets.indices.associate {
+                                val name = program.globals[secrets[it]].name
+                                name to Obj(mapOf("value" to values[it], "hosts" to hosts(program, name)))
+                            },
+                        ),
+                    ) ?: return
+                AtomicFiles.write(file, services.seal(json.toByteArray()) ?: error("no key to encrypt them with"))
+            }
+            lastSealed = values
+        }.onFailure { report("couldn't keep the secrets: ${it.message}") }
     }
 
     @MainThread
-    fun reloadPersisted() = restore()
+    fun reloadPersisted() = restore(readSaved(program, savedFile))
 
-    private fun restore() {
-        val file = savedFile?.takeIf { persisted.isNotEmpty() && it.exists() }
-        if (file == null) {
+    private fun restore(saved: KeptFile) {
+        when (saved) {
             // Nothing saved yet: the starting values aren't written until one changes. Written at once, with the time,
             // they'd be the newest save of a widget a linked computer had just sent with its values, and win over them.
-            if (persisted.isNotEmpty()) lastSaved = persisted.map { read(it) }
-            return
+            KeptFile.Missing -> if (persisted.isNotEmpty()) lastSaved = persisted.map { read(it) }
+            KeptFile.Unreadable -> {}
+            is KeptFile.Read -> {
+                for ((i, v) in saved.values) write(i, v)
+                lastSaved = persisted.map { read(it) }
+            }
         }
-        val text = runCatching { file.readText() }.getOrNull() ?: return
-        for ((i, v) in PersistedValues.decode(program, text, System.currentTimeMillis() / 1000.0)) write(i, v)
-        lastSaved = persisted.map { read(it) }
+    }
+
+    private fun save(values: List<Value>) {
+        if (persistenceFenced) return
+        persistenceFence.writeIfCurrent(persistenceGen) { writeSaved(values) }
     }
 
     @Synchronized
-    private fun save(values: List<Value>) {
+    private fun writeSaved(values: List<Value>) {
         val file = savedFile ?: return
-        if (persistenceFenced || values == lastSaved) return
+        if (values == lastSaved) return
         // A list of lists thousands deep overflows the stack when compared or written as JSON.
-        persistenceFence.writeIfCurrent(persistenceGen) {
-            runCatching {
-                val text = PersistedValues.encode(program, values, System.currentTimeMillis() / 1000)
-                AtomicFiles.write(file, text.toByteArray())
-                lastSaved = values
-            }.onFailure { report("couldn't save persisted values: ${it.message}") }
-        }
+        runCatching {
+            val text = PersistedValues.encode(program, values, System.currentTimeMillis() / 1000)
+            AtomicFiles.write(file, text.toByteArray())
+            lastSaved = values
+        }.onFailure { report("couldn't save persisted values: ${it.message}") }
     }
 
     override fun read(slot: Int): Value = cells[slot]!!.value
@@ -1173,14 +1182,14 @@ class WidgetInstance internal constructor(
         if (secrets.isNotEmpty() && secretFile != null) {
             jobs +=
                 scope.launch {
-                    snapshotFlow { secrets.map { read(it) } }.collect { values -> withContext(Dispatchers.IO) { seal(values) } }
+                    snapshotFlow { secrets.map { read(it) } }.collect { values -> withContext(writer) { seal(values) } }
                 }
         }
         if (persisted.isNotEmpty() && savedFile != null) {
             jobs +=
                 scope.launch {
                     snapshotFlow { persisted.map { read(it) } }.conflate().collect { values ->
-                        withContext(Dispatchers.IO) { save(values) }
+                        withContext(writer) { save(values) }
                         delay(5000)
                     }
                 }
@@ -1203,13 +1212,13 @@ class WidgetInstance internal constructor(
                         var batchId = 0L
                         var manualRefresh = false
                         while (isActive) {
-                            snapshotFlow { active() }.first { it }
+                            awaitTrue(active)
                             val inst = binding.instance
                             val slot = binding.slot
                             val g = binding.source
                             if (g.optional && !inst.linux()) {
                                 inst.write(slot, Null)
-                                snapshotFlow { inst.linux() }.first { it }
+                                awaitTrue { inst.linux() }
                                 continue
                             }
                             val pushed =
@@ -1386,6 +1395,10 @@ class WidgetInstance internal constructor(
             sourceSessions[initialSlot] = binding
             job.start()
         }
+    }
+
+    private suspend fun awaitTrue(condition: () -> Boolean) {
+        if (!condition()) snapshotFlow(condition).first { it }
     }
 
     private suspend fun untilPaused(
@@ -1568,7 +1581,7 @@ class WidgetInstance internal constructor(
                         TriggerKind.EVERY -> {
                             val ms = (t.expr.const!!.num()!! * 1000).toLong().coerceAtLeast(1000)
                             while (isActive) {
-                                snapshotFlow { refreshing() }.first { it }
+                                awaitTrue(refreshing)
                                 val deadline = System.nanoTime() + (ms * ceilings().refreshStretch).toLong() * NANOS_PER_MS
                                 if (waitFor(timer, deadline, refreshing) { awaitCancellation() }.wake == Wake.DUE) fire(i, t)
                             }
@@ -1839,7 +1852,9 @@ class WidgetInstance internal constructor(
 
     fun owns(b: EmbeddedBrowser?) = b != null && b in browsers.values
 
-    fun stop() {
+    @MainThread
+    @CheckResult
+    fun stop(): () -> Unit {
         stopped = true
         onStop()
         resources.retire(owner)
@@ -1853,9 +1868,12 @@ class WidgetInstance internal constructor(
         browsers.values.forEach { it.close() }
         browsers.clear()
         images.close()
-        if (!persistenceFenced && persistenceFence.current() == persistenceGen) {
-            if (persisted.isNotEmpty()) save(persisted.map { read(it) })
-            if (secrets.isNotEmpty()) seal(secrets.map { read(it) })
+        val current = !persistenceFenced && persistenceFence.current() == persistenceGen
+        val saved = persisted.takeIf { current && it.isNotEmpty() }?.map { read(it) }
+        val sealed = secrets.takeIf { current && it.isNotEmpty() }?.map { read(it) }
+        return {
+            saved?.let(::writeSaved)
+            sealed?.let(::writeSealed)
         }
     }
 
@@ -1992,7 +2010,64 @@ class WidgetInstance internal constructor(
 
     private val lastSample = HashMap<Int, Value>()
 
+    class Kept(
+        val saved: KeptFile,
+        val sealed: KeptFile,
+    )
+
+    sealed interface KeptFile {
+        data object Missing : KeptFile
+
+        data object Unreadable : KeptFile
+
+        class Read(
+            val values: Map<Int, Value>,
+        ) : KeptFile
+    }
+
     companion object {
+        @WorkerThread
+        fun kept(
+            program: Program,
+            services: Services,
+            savedFile: File?,
+            secretFile: File?,
+        ) = Kept(readSaved(program, savedFile), readSealed(program, services, secretFile))
+
+        private fun readSaved(
+            program: Program,
+            file: File?,
+        ): KeptFile {
+            val found = file?.takeIf { PersistedValues.slots(program).isNotEmpty() && it.exists() } ?: return KeptFile.Missing
+            val text = runCatching { found.readText() }.getOrNull() ?: return KeptFile.Unreadable
+            return KeptFile.Read(PersistedValues.decode(program, text, System.currentTimeMillis() / 1000.0))
+        }
+
+        private fun readSealed(
+            program: Program,
+            services: Services,
+            file: File?,
+        ): KeptFile {
+            val secrets = secretSlots(program)
+            val found = file?.takeIf { secrets.isNotEmpty() && it.exists() } ?: return KeptFile.Missing
+            val text = runCatching { found.readBytes() }.getOrNull()?.let(services::unseal)?.toString(Charsets.UTF_8) ?: return KeptFile.Unreadable
+            val saved = (runCatching { Json.parse(text) }.getOrNull() as? Obj)?.fields ?: return KeptFile.Unreadable
+            val values = HashMap<Int, Value>()
+            for (i in secrets) {
+                val name = program.globals[i].name
+                // Sealed for other servers: the file was changed to send it elsewhere, so it's asked for again.
+                if ((saved[name] as? Obj)?.fields?.get("hosts") == hosts(program, name)) (saved[name] as Obj).fields["value"]?.let { values[i] = it }
+            }
+            return KeptFile.Read(values)
+        }
+
+        private fun secretSlots(program: Program) = program.globals.indices.filter { (program.globals[it] as? Global.State)?.secret == true }
+
+        private fun hosts(
+            program: Program,
+            name: String,
+        ): Value = Lst(program.secretHosts[name].orEmpty().map { Str(it) })
+
         private const val SLOW_DRAW_NANOS = 4_000_000.0
 
         private const val NOT_STARTED = Long.MIN_VALUE

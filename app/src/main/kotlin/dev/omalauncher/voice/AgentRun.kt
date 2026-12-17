@@ -65,9 +65,10 @@ class AgentRun private constructor(
             runCatching {
                 process.inputStream.bufferedReader().forEachLine { line ->
                     onTrace('<', line)
+                    val ev = AgentLink.parse(line) ?: return@forEachLine
                     dispatch {
                         if (!stopped) {
-                            runCatching { onEvents(link.read(line)) }.onFailure { Log.w(TAG, "couldn't handle the agent's line", it) }
+                            runCatching { onEvents(link.read(ev)) }.onFailure { Log.w(TAG, "couldn't handle the agent's line", it) }
                         }
                     }
                 }

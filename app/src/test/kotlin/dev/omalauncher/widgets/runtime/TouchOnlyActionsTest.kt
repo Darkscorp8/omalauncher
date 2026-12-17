@@ -129,7 +129,7 @@ class TouchOnlyActionsTest {
                 assertEquals(listOf("typeText ls"), acted)
                 assertTrue(errors.toString(), errors.single().contains("typeText(...) works in handlers like onPress"))
             } finally {
-                w.stop()
+                w.stop().invoke()
                 scope.cancel()
             }
         }

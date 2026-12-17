@@ -299,4 +299,6 @@
     <string name="traffic_coverage_uncontrolled">не контролюється: плитки Browser, WebView, термінал і Linux-програми (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">ліміт: %1$s</string>
     <string name="diagnostics_linux_priority">пріоритет: %1$s · завдання %2$d/%3$d · оболонки %4$d · ОС %5$s (%6$d)</string>
+    <string name="permissions_steps">фізична активність</string>
+    <string name="permissions_steps_uses">ваші кроки за сьогодні, з лічильника кроків · віджети кроків · агенти через omalauncher steps</string>
 </resources>

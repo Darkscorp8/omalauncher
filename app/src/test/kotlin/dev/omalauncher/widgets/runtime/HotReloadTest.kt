@@ -145,7 +145,7 @@ class HotReloadTest {
                 assertEquals(1, snap.open[ResourceKind.SOURCE])
                 assertEquals(1L, snap.acquired)
                 assertEquals(0L, snap.released)
-                next.stop()
+                next.stop()()
             } finally {
                 scope.cancel()
             }
@@ -212,7 +212,7 @@ class HotReloadTest {
                 delay(50)
                 assertEquals(1, fetches.get())
                 assertEquals(1, ledger.snapshot().open[ResourceKind.SOURCE])
-                next.stop()
+                next.stop()()
             } finally {
                 scope.cancel()
             }
@@ -298,7 +298,7 @@ class HotReloadTest {
                 assertEquals(1, aCount.get())
                 assertEquals(Str("a-val"), next.read(aSlot))
                 assertEquals(Str("fresh-b2"), next.read(bSlot))
-                next.stop()
+                next.stop()()
             } finally {
                 scope.cancel()
             }
@@ -369,7 +369,7 @@ class HotReloadTest {
                 delay(100)
 
                 assertEquals(listOf("notify:high"), actions)
-                next.stop()
+                next.stop()()
             } finally {
                 scope.cancel()
             }
@@ -464,10 +464,10 @@ class HotReloadTest {
         val gen2 = fence.advance()
         val next = testInstance(p2, ownerId = "w-p", savedFile = saved, fence = fence, gen = gen2)
         next.commitHotReload(old, plan)
-        old.stop()
+        old.stop()()
         assertFalse(saved.exists())
 
-        next.stop()
+        next.stop()()
         assertTrue(saved.exists())
         assertTrue(saved.readText().contains("7"))
     }

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.StrictMode
 import dev.omalauncher.backup.RecoverySnapshot
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
@@ -40,6 +41,9 @@ class App : Application() {
         super.onCreate()
         if (!isMainProcess(this)) return
         RecoverySnapshot.forApp(this).atStart()
+        if (BuildConfig.DEBUG) {
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().penaltyLog().build())
+        }
         MeshKernels.kernel = NativeMeshKernel
         val startup = recovery.startup
         safeMode = startup.begin() == StartupGuard.Mode.SAFE

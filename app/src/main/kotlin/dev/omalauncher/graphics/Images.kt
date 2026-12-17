@@ -55,6 +55,16 @@ fun decodeSampled(
     return decodeChecked(size, sampleSize(size, minWidth, minHeight), maxBytes) { options -> BitmapFactory.decodeFile(file.path, options) }
 }
 
+fun decodeSampled(
+    bytes: ByteArray,
+    minWidth: Int,
+    minHeight: Int = minWidth,
+    maxBytes: Long = Long.MAX_VALUE,
+): Bitmap? {
+    val size = imageDimensions(bytes) ?: return null
+    return decodeChecked(size, sampleSize(size, minWidth, minHeight), maxBytes) { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+}
+
 fun decodeAt(
     file: File,
     size: Dimensions,
@@ -130,6 +140,14 @@ private fun renderSvg(
     return createBitmap(size, size).also { svg.renderToCanvas(Canvas(it), options) }
 }
 
+private const val MAX_SCREEN_SIDE = 8192
+
+internal fun screenScale(
+    width: Int,
+    height: Int,
+    side: Int,
+): Float = minOf(side.toFloat() / minOf(width, height), MAX_SCREEN_SIDE.toFloat() / maxOf(width, height))
+
 /** A hardware bitmap needs no upload on the first frame. */
 fun decodeForScreen(
     file: File,
@@ -140,7 +158,7 @@ fun decodeForScreen(
     return runCatching {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
             val (w, h) = info.size.width to info.size.height
-            val scale = side.toFloat() / minOf(w, h)
+            val scale = screenScale(w, h, side)
             if (scale < 1f) decoder.setTargetSize((w * scale).roundToInt(), (h * scale).roundToInt())
             decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
         }

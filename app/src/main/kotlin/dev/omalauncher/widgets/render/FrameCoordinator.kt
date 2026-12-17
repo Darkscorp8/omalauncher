@@ -19,6 +19,8 @@ internal interface FrameTarget {
 
     fun startClock(systemNanos: Long)
 
+    fun holdClock()
+
     fun onFrame(
         timeSeconds: Double,
         dtSeconds: Double,
@@ -57,6 +59,7 @@ internal class FrameConsumer(
 ) {
     var startNanos: Long = Long.MIN_VALUE
     var lastNanos: Long = Long.MIN_VALUE
+    var heldNanos: Long = 0L
     var dueNanos: Long = Long.MIN_VALUE
     var slowFrameCount: Long = 0L
     var unread: Int = 0
@@ -155,12 +158,21 @@ internal class FrameCoordinator(
                 continue
             }
             if (c.startNanos == Long.MIN_VALUE) {
-                c.startNanos = now
+                c.startNanos = now - c.heldNanos
+                c.heldNanos = 0L
                 c.lastNanos = now
                 c.dueNanos = now
-                c.target.startClock(now)
+                c.target.startClock(c.startNanos)
             }
             val fps = c.target.frameRate()
+            if (fps <= 0.0) {
+                c.heldNanos = c.lastNanos - c.startNanos
+                c.startNanos = Long.MIN_VALUE
+                c.target.holdClock()
+                unregister(c)
+                c.onPark?.invoke()
+                continue
+            }
             val tick = (1e9 / fps).toLong().coerceAtLeast(1L)
             if (c.dueNanos - now > tick + tick / 4) c.dueNanos = now
             if (now < c.dueNanos - tick / 4) continue

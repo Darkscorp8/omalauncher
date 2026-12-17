@@ -228,6 +228,8 @@ class WidgetEngine(
             }
         }
 
+    private val stateFiles = WidgetStateFiles(stateDir, pickedDir, scope)
+
     var launcherAction by services::launcherAction
 
     internal var appHandlers by services::appHandlers
@@ -243,6 +245,7 @@ class WidgetEngine(
     }
 
     val airpods get() = services.airpods
+    val surroundings get() = services.surroundings
 
     val volume get() = services.volume
 
@@ -337,7 +340,7 @@ class WidgetEngine(
 
     var openScreen by mutableStateOf<String?>(null)
 
-    fun persistedFile(name: String): File? = identity.linkedId(name)?.let { File(stateDir, "$it.json") }
+    fun persistedFile(name: String): File? = identity.linkedId(name)?.let(stateFiles::saved)
 
     @MainThread
     fun reloadPersisted(name: String) {
@@ -1005,13 +1008,14 @@ class WidgetEngine(
     fun removeWidget(spec: WidgetSpec) {
         val trash = File(dir, ".removed").apply { mkdirs() }
         spec.file.renameTo(File(trash, spec.file.name))
-        instances.remove(spec.file.name)?.stop()
+        instances.remove(spec.file.name)?.let(stateFiles::stop)
         if (spec.kind == OwlKind.App) dropAppTasks(setOf(spec.file.name))
         if (openScreen == spec.file.name) openScreen = null
         if (quickView == spec.file.name) quickView = null
         shortcuts.removeOwl(spec)
         specs.remove(spec)
         forgetFile(spec.file.name)
+        stateFiles.discard(spec.id)
         permissions.remove(spec.id)
         storage.removeNamespace(spec.id)
         connections.forgetWidget(spec.id)
@@ -1115,7 +1119,7 @@ class WidgetEngine(
         power.forget(fileName)
         layout.remove(fileName)
         temporary.remove(fileName)
-        File(pickedDir, fileName).deleteRecursively()
+        stateFiles.forget(fileName)
         hashes.remove(fileName)
         recovery.startup.release(fileName)
         File(checkDir, "$fileName.txt").delete()
@@ -1429,7 +1433,7 @@ class WidgetEngine(
                     val spec = specs.firstOrNull { it.id == change.widgetId } ?: return@collect
                     instances[spec.file.name]?.revoke(change.revoked)
                     if (change.revoked.any { it == WidgetPermission.GUEST || it == WidgetPermission.NETWORK } || change.granted.isNotEmpty()) {
-                        instances.remove(spec.file.name)?.stop()
+                        instances.remove(spec.file.name)?.let(stateFiles::stop)
                         changes.trySend(false)
                     }
                 }
@@ -1541,8 +1545,11 @@ class WidgetEngine(
         val forced = retrying.toSet()
         retrying.clear()
         var libChanged = false
-        val parsed =
+        val running = instances.mapValues { it.value.program }
+        val linuxNow = linux
+        val compiled =
             withContext(Dispatchers.IO) {
+                stateFiles.settled()
                 val resolver = moduleResolver(sources)
                 val currentLibDigest = libDigest(sources)
                 libChanged = currentLibDigest != lastLibDigest
@@ -1555,11 +1562,16 @@ class WidgetEngine(
                         val id = identity.resolve(f.name)
                         val prev = old[f.name]
                         val depsOk = if (prev?.program != null) dependenciesUnchanged(prev.program.dependencies, resolver) else !libChanged
-                        prev?.takeIf { !relanguaged && it.id == id && it.stamp == f.lastModified() && f.name !in forced && depsOk }
-                            ?: compile(f, prev, sources, resolver, currentLibDigest)
+                        val spec =
+                            prev?.takeIf { !relanguaged && it.id == id && it.stamp == f.lastModified() && f.name !in forced && depsOk }
+                                ?: compile(f, prev, sources, resolver, currentLibDigest)
+                        val starts = spec.program?.takeIf { running[f.name] !== it && (linuxNow || !it.needsLinux) }
+                        spec to starts?.let { stateFiles.kept(it, services, spec.id) }
                     }
                 }.awaitAll()
             }
+        val parsed = compiled.map { it.first }
+        val kept = compiled.mapNotNull { (spec, k) -> k?.let { spec.file.name to it } }.toMap()
         temporary.reconcile()
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
@@ -1613,7 +1625,7 @@ class WidgetEngine(
                     null
                 }
             val fence = persistenceFences.getOrPut(spec.id) { PersistenceFence() }
-            if (plan !is HotReloadPlan.Hot) prev?.stop()
+            if (plan !is HotReloadPlan.Hot) prev?.let(stateFiles::stop)
             val gen = fence.advance()
             val current = { specs.firstOrNull { it.file.name == name } ?: spec }
             val inst =
@@ -1624,8 +1636,8 @@ class WidgetEngine(
                         recovery.startup.faulted(name)
                         writeError(spec.file, message, append = true)
                     },
-                    File(stateDir, "${spec.id}.json"),
-                    File(stateDir, "${spec.id}.secret"),
+                    stateFiles.saved(spec.id),
+                    stateFiles.sealed(spec.id),
                     onScreen = { open ->
                         when {
                             program.kind == OwlKind.App -> if (!open) appCloses.tryEmit(name)
@@ -1649,11 +1661,13 @@ class WidgetEngine(
                     persistenceGen = gen,
                     eventAccepting = { isLive(current()) && name !in power.paused },
                     onStop = { eventBroker.unregister(spec.id) },
-                    pickedDir = File(pickedDir, name),
+                    pickedDir = stateFiles.picked(name),
+                    kept = kept[name],
+                    writer = stateFiles.writer,
                 )
             if (plan is HotReloadPlan.Hot && prev != null) {
                 inst.commitHotReload(prev, plan) { oldInst, newInst -> runtime.terminals.transferFocus(oldInst, newInst) }
-                prev.stop()
+                stateFiles.stop(prev)
                 reloadReasons[name] = plan.reason
             } else {
                 prev?.let(inst::adopt)
@@ -1674,7 +1688,7 @@ class WidgetEngine(
         }
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
         if (quickView?.let { name -> specs.firstOrNull { it.file.name == name }?.takeIf { canQuickView(it) && onActivePage(it) } } == null) quickView = null
-        previous.values.forEach { it.stop() }
+        previous.values.forEach(stateFiles::stop)
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
         if (allLoaded) changed.forEach(::requestPreview)
         if (!loaded) {
@@ -2352,8 +2366,10 @@ class WidgetEngine(
 
             ## The phone
 
-            The phone's approximate location, its calendar, the AirPods connected to it and its battery are
-            `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods` and `omalauncher battery`
+            The phone's approximate location, its calendar, the AirPods connected to it, its battery, what its
+            air pressure, light, temperature and humidity sensors read and the steps walked today are
+            `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods`, `omalauncher battery`,
+            `omalauncher environment` and `omalauncher steps`
             (JSON; `omalauncher --help` says more), where the launcher was allowed them.
             `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should
             know while away, such as a long task being done; desktop notifications sent over the session D-Bus

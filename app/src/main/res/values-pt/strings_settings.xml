@@ -298,4 +298,6 @@
     <string name="traffic_coverage_uncontrolled">não controlado: blocos Browser, WebView, terminal e apps Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">limite: %1$s</string>
     <string name="diagnostics_linux_priority">prioridade: %1$s · tarefas %2$d/%3$d · shells %4$d · so %5$s (%6$d)</string>
+    <string name="permissions_steps">atividade física</string>
+    <string name="permissions_steps_uses">seus passos de hoje, do contador de passos · widgets de passos · agentes com omalauncher steps</string>
 </resources>

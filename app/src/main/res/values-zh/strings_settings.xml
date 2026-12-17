@@ -296,4 +296,6 @@
     <string name="traffic_coverage_uncontrolled">不受控：Browser 磁贴、WebView、终端与 Linux 应用（pacman、mise、curl）、Play 商店。</string>
     <string name="traffic_cap_button">上限：%1$s</string>
     <string name="diagnostics_linux_priority">优先级: %1$s · 任务 %2$d/%3$d · shell %4$d · 系统 %5$s (%6$d)</string>
+    <string name="permissions_steps">身体活动</string>
+    <string name="permissions_steps_uses">你今天的步数，来自计步器 · 步数小组件 · 智能体用 omalauncher steps</string>
 </resources>

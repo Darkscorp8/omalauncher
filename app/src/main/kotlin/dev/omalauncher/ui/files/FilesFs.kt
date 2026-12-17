@@ -13,6 +13,7 @@ import dev.omalauncher.storage.Transfer
 import dev.omalauncher.linux.GuestEntry
 import dev.omalauncher.linux.GuestFs
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onCompletion
 import java.io.File
 import java.io.IOException
 
@@ -23,6 +24,7 @@ internal class FilesFs(
     private val transfer: Transfer,
 ) {
     private val phoneSide = PhoneSide(phone)
+    private val known = KnownDocs<PhoneFolders.Doc>()
 
     fun isPhone(path: String) = path.startsWith(PHONE)
 
@@ -45,7 +47,10 @@ internal class FilesFs(
         showHidden: Boolean,
     ): List<GuestEntry> {
         if (!isPhone(dir)) return guest.list(dir, showHidden)
-        val docs = if (inPhone(dir).isEmpty()) phone.folders().map { it.root } else phone.list(doc(dir))
+        val at = inPhone(dir)
+        val version = known.version(phone.changes)
+        val docs = if (at.isEmpty()) phone.folders().map { it.root } else phone.list(doc(dir))
+        known.keepListing(version, at, docs.associateBy { it.path })
         return docs
             .filter { showHidden || !it.name.startsWith('.') }
             .map { GuestEntry(it.name, "$PHONE/${it.path}", it.isDir, isLink = false, size = it.size, modified = it.modified, children = null) }
@@ -54,12 +59,12 @@ internal class FilesFs(
     fun mkdir(
         dir: String,
         name: String,
-    ): String = if (isPhone(dir)) phonePath(phone.mkdir(writable(dir), name)) else guest.mkdir(dir, name)
+    ): String = if (isPhone(dir)) changing { phonePath(phone.mkdir(writable(dir), name)) } else guest.mkdir(dir, name)
 
     fun createFile(
         dir: String,
         name: String,
-    ): String = if (isPhone(dir)) phonePath(phone.createFile(writable(dir), name)) else guest.createFile(dir, name)
+    ): String = if (isPhone(dir)) changing { phonePath(phone.createFile(writable(dir), name)) } else guest.createFile(dir, name)
 
     fun rename(
         path: String,
@@ -70,13 +75,13 @@ internal class FilesFs(
         val doc = doc(path)
         val dir = doc.path.substringBeforeLast('/')
         if (name != doc.name && phone.child(doc(PHONE + "/" + dir), name) != null) throw IOException("$name already exists")
-        return phonePath(phone.rename(doc, name))
+        return changing { phonePath(phone.rename(doc, name)) }
     }
 
     fun delete(path: String) {
         if (!isPhone(path)) return guest.delete(path)
         if (isPhoneFolder(path)) throw IOException(NOT_THE_FOLDER)
-        phone.delete(doc(path))
+        changing { phone.delete(doc(path)) }
     }
 
     fun paste(
@@ -97,10 +102,22 @@ internal class FilesFs(
             } else {
                 guest.host(dir).path
             }
-        return transfer.run(source, sources.map { Pick(it) }, dest, destDir, move, Conflict.RENAME)
+        return transfer.run(source, sources.map { Pick(it) }, dest, destDir, move, Conflict.RENAME).onCompletion { known.clear() }
     }
 
-    private fun doc(path: String): PhoneFolders.Doc = phone.find(inPhone(path)) ?: throw IOException("no ${inPhone(path)}")
+    private fun doc(path: String): PhoneFolders.Doc {
+        val at = inPhone(path)
+        known.get(at, phone.changes)?.let { return it }
+        val version = known.version(phone.changes)
+        return (phone.find(at) ?: throw IOException("no $at")).also { known.keep(version, at, it) }
+    }
+
+    private fun <T> changing(block: () -> T): T =
+        try {
+            block()
+        } finally {
+            known.clear()
+        }
 
     private fun writable(dir: String): PhoneFolders.Doc {
         if (inPhone(dir).isEmpty()) throw IOException(NOT_HERE)
@@ -126,5 +143,59 @@ internal class FilesFs(
                     .maxByOrNull { it.first.length } ?: return null
             return ("$PHONE/$name/" + inStorage.removePrefix(at).trim('/')).trimEnd('/')
         }
+    }
+}
+
+internal class KnownDocs<D : Any> {
+    private val known = HashMap<String, D>()
+    private var version = 0
+    private var changes: Int? = null
+
+    @Synchronized
+    fun get(
+        path: String,
+        changes: Int,
+    ): D? {
+        follow(changes)
+        return known[path]
+    }
+
+    @Synchronized
+    fun version(changes: Int): Int {
+        follow(changes)
+        return version
+    }
+
+    @Synchronized
+    fun keep(
+        version: Int,
+        path: String,
+        doc: D,
+    ) {
+        if (version == this.version) known[path] = doc
+    }
+
+    @Synchronized
+    fun keepListing(
+        version: Int,
+        dir: String,
+        docs: Map<String, D>,
+    ) {
+        if (version != this.version) return
+        val under = if (dir.isEmpty()) "" else "$dir/"
+        known.keys.removeAll { it.startsWith(under) && it != dir }
+        known.putAll(docs)
+    }
+
+    @Synchronized
+    fun clear() {
+        known.clear()
+        version++
+    }
+
+    private fun follow(changes: Int) {
+        if (changes == this.changes) return
+        clear()
+        this.changes = changes
     }
 }

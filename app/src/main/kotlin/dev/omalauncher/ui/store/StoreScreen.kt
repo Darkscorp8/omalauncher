@@ -138,7 +138,7 @@ fun StoreScreen(
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Pair<OwlKind, String>?>(null) }
     var message by remember { mutableStateOf<StoreMessage?>(null) }
-    var viewing by remember { mutableStateOf<ImageBitmap?>(null) }
+    var viewing by remember { mutableStateOf<Viewed?>(null) }
     var placing by remember { mutableStateOf<CatalogEntry?>(null) }
     val filters =
         remember {
@@ -190,7 +190,7 @@ fun StoreScreen(
                         message = message,
                         ratings = ratingsOf(l),
                         modifier = modifier,
-                        onView = { viewing = it },
+                        onView = { image, whole -> viewing = Viewed(image, whole) },
                         onOpen = { market.installedVersion(e)?.let { onOpenApp(it.file) } },
                         gestures = gestures?.takeIf { market.kind == OwlKind.Panel },
                         onPlace = { placing = e },
@@ -243,7 +243,8 @@ fun StoreScreen(
         }
         viewing?.let {
             BackHandler { viewing = null }
-            ImageViewer(it, title = null) { viewing = null }
+            val whole by produceState(it.image, it) { it.whole?.invoke()?.let { b -> value = b } }
+            ImageViewer(whole, title = null) { viewing = null }
         }
         val placed = placing?.let { e -> engine.panelMarket.installedVersion(e)?.file?.let { e to it } }
         if (placed != null && gestures != null) PanelGestureDialog(engine, gestures, placed.first.name, placed.second) { placing = null }
@@ -974,20 +975,26 @@ private fun Stars(stars: Double) =
         BasicText(starsText(stars), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small))
     }
 
+private class Viewed(
+    val image: ImageBitmap,
+    val whole: (suspend () -> ImageBitmap?)?,
+)
+
 @Composable
 private fun Screens(
     market: Market,
     preview: ImageBitmap?,
     screens: List<String>,
-    onView: (ImageBitmap) -> Unit,
+    onView: (ImageBitmap, (suspend () -> ImageBitmap?)?) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val most = maxWidth * 0.8f
+    val shotHeight = with(LocalDensity.current) { ScreenHeight.roundToPx() }
     LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         val placeholder = preview?.let { it.width.toFloat() / it.height } ?: PHONE_RATIO
-        item(key = "preview") { Shot(preview, most, placeholder, onView) }
+        item(key = "preview") { Shot(preview, most, placeholder) { onView(it, null) } }
         items(screens, key = { it }) { path ->
-            val img by produceState(market.decodedImage(path), path) { if (value == null) value = market.image(path) }
-            Shot(img, most, placeholder, onView)
+            val img by produceState(market.decodedImage(path, shotHeight), path, shotHeight) { if (value == null) value = market.image(path, shotHeight) }
+            Shot(img, most, placeholder) { onView(it) { market.image(path) } }
         }
     }
 }
@@ -1019,7 +1026,7 @@ private fun Detail(
     message: StoreMessage?,
     ratings: Map<String, Double>,
     modifier: Modifier,
-    onView: (ImageBitmap) -> Unit,
+    onView: (ImageBitmap, (suspend () -> ImageBitmap?)?) -> Unit,
     onOpen: () -> Unit,
     gestures: Gestures?,
     onPlace: () -> Unit,
@@ -1041,7 +1048,7 @@ private fun Detail(
                 preview?.let {
                     val ratio = it.width.toFloat() / it.height
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        val tap = if (market.kind == OwlKind.Widget) Modifier else Modifier.clickable { onView(it) }
+                        val tap = if (market.kind == OwlKind.Widget) Modifier else Modifier.clickable { onView(it, null) }
                         Image(it, null, Modifier.widthIn(max = ScreenHeight * ratio).fillMaxWidth().aspectRatio(ratio).then(tap), contentScale = ContentScale.Fit)
                     }
                 }

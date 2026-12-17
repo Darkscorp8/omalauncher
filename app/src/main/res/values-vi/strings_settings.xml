@@ -311,4 +311,6 @@
     <string name="traffic_coverage_uncontrolled">không kiểm soát: ô Browser, WebView, terminal &amp; ứng dụng Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">hạn mức: %1$s</string>
     <string name="diagnostics_linux_priority">ưu tiên: %1$s · tác vụ %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
+    <string name="permissions_steps">hoạt động thể chất</string>
+    <string name="permissions_steps_uses">số bước hôm nay của bạn, từ bộ đếm bước · tiện ích bước chân · tác nhân qua omalauncher steps</string>
 </resources>

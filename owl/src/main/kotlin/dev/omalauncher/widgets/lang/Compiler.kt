@@ -26,7 +26,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 32
+        const val LEVEL = 33
 
         const val MIX_LEVEL = 1
 
@@ -409,6 +409,7 @@ class Compiler private constructor(
     private var mixNeeds: Triple<Int, String, Int>? = null
 
     private var declaredMix = 0
+    private var watched: String? = null
 
     private fun since(
         feature: String,
@@ -1615,6 +1616,10 @@ class Compiler private constructor(
                 if (e.name == "sms") commands += SMS_COMMAND
                 if (e.name == "airpods") commands += AIRPODS_COMMAND
                 if (e.name == "motion") commands += "read how the phone is tilted while it shows"
+                if (e.name == "acceleration") commands += "read how the phone is moved and shaken while it shows"
+                if (e.name == "compass") commands += "read which way the phone points while it shows"
+                if (e.name == "steps") commands += "read how many steps you walked today, once you allow it"
+                if (e.name == "environment") commands += "read the phone's air pressure, light, temperature and humidity sensors while it shows"
                 Global.Source(d.name, "android.${e.name}", null, (every ?: 60.0).coerceAtLeast(1.0), false, 0, exprKey = e.canonical())
             }
             else -> fail("a source is cmd(\"...\"), stream(\"...\"), http(\"...\"), file(\"...\"), clock, or android.${ANDROID.joinToString("/")}", e.pos)
@@ -1740,13 +1745,30 @@ class Compiler private constructor(
         val dictation = d.kind == "on" && (d.expr as? Expr.Member)?.let { m -> m.name == "final" && (m.e as? Expr.Name)?.name in speechSources } == true
         val prevTriggerPerms = triggerPermissions
         triggerPermissions = if (d.kind == "every") emptySet() else exprPermissions(d.expr, root)
+        watched = if (d.kind == "on") androidSource(d.expr, root) else null
         val bodyAction =
             try {
                 handler(Handler(d.kind, d.stmts, d.pos), root, TRIGGER_PARAMS[d.kind].orEmpty())
             } finally {
                 triggerPermissions = prevTriggerPerms
+                watched = null
             }
         return Trigger(TriggerKind.of(d.kind), expr, bodyAction, d.pos, d.first, dictation, each, key = d.expr.canonical())
+    }
+
+    private fun androidSource(
+        e: Expr,
+        s: Scope,
+    ): String? {
+        val name = (e as? Expr.Name)?.name ?: return null
+        var scope: Scope? = s
+        while (scope != null) {
+            val here = scope
+            if (name in here.names.subList(0, here.visible)) return watched.takeIf { here.parent === root && here.names.take(2) == TRIGGER_PARAMS["on"] }
+            scope = here.parent
+        }
+        val source = ast.body.decls.firstOrNull { it is Decl.Source && it.name == name } as Decl.Source? ?: return null
+        return (source.expr as? Expr.Member)?.takeIf { (it.e as? Expr.Name)?.name == "android" }?.let { "android.${it.name}" }
     }
 
     private val speechSources by lazy { androidSources("speech") }
@@ -3004,6 +3026,7 @@ class Compiler private constructor(
                     val n = (text(e.name, e.pos) as Expr.Lambda).params.size
                     fail("str.${e.name} takes $n value${if (n == 1) "" else "s"}: str.${e.name}(…)", e.pos)
                 }
+                androidSource(e.e, s)?.let { since("$it.${e.name}", e.pos) }
                 val o = ex(e.e, s)
                 fold(listOf(o)) { env -> Builtins.member(o(env), e.name) }
             }

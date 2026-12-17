@@ -84,6 +84,7 @@ import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.SpeechCapability
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
+import dev.omalauncher.ui.terminal.FontFilesCache
 import dev.omalauncher.ui.terminal.TerminalWindows
 import dev.omalauncher.terminal.TerminalBackend
 import dev.omalauncher.terminal.TerminalHandoff
@@ -121,6 +122,7 @@ import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.runtime.AirPodsCapability
 import dev.omalauncher.widgets.runtime.Dictation
 import dev.omalauncher.widgets.runtime.PhoneLocation
+import dev.omalauncher.widgets.runtime.StepCounter
 import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.NotificationDots
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -298,6 +300,8 @@ class Runtime(
 
     val calendar = PhoneCalendar(context)
 
+    val steps = StepCounter(context)
+
     val phoneFolders = PhoneFolders(context)
 
     val fileSearchIndex = FileSearchIndex(File(context.filesDir, FileSearchIndex.FILE_NAME), phoneFolders)
@@ -441,7 +445,7 @@ class Runtime(
     }
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, { widgets.airpods }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, steps, { widgets.airpods }, { widgets.surroundings }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -521,7 +525,7 @@ class Runtime(
 
     val terminalHandoff = TerminalHandoff()
 
-    val terminalWindows = TerminalWindows(proot, scope, guestPriority, terminalHandoff)
+    val terminalWindows = TerminalWindows(proot, scope, FontFilesCache { File(context.cacheDir, "terminal-fonts") }, guestPriority, terminalHandoff)
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -1435,20 +1439,35 @@ class Runtime(
 
     val storeLabel get() = context.getString(R.string.store_apps_title)
 
-    private var storeIcons: Triple<Int, Int, Pair<ImageBitmap, ImageBitmap>>? = null
+    private var storeIcons by mutableStateOf<Triple<Int, Int, Pair<ImageBitmap, ImageBitmap>>?>(null)
+
+    private var storeIconsAsked: Pair<Int, Int>? = null
 
     @MainThread
     fun storeIcon(mono: Boolean): ImageBitmap? {
         val accent = Palette.accent.toArgb()
         val plate = Palette.surface.toArgb()
-        val icons =
-            storeIcons?.takeIf { it.first == accent && it.second == plate }?.third ?: run {
-                val size = (52 * context.resources.displayMetrics.density).toInt()
-                val icon = decodeSvgIcon(storeSvg(plate), size, accent) ?: return null
-                val bag = decodeSvgIcon(STORE_BAG_SVG, size, accent) ?: return null
-                (icon.asImageBitmap() to bitmapMask(bag).asImageBitmap()).also { storeIcons = Triple(accent, plate, it) }
+        val drawn = storeIcons
+        val wanted = accent to plate
+        if ((drawn == null || drawn.first != accent || drawn.second != plate) && storeIconsAsked != wanted) {
+            storeIconsAsked = wanted
+            scope.launch {
+                val icons = withContext(Dispatchers.Default) { drawStoreIcons(accent, plate) } ?: return@launch
+                if (storeIconsAsked == wanted) storeIcons = Triple(accent, plate, icons)
             }
+        }
+        val icons = drawn?.third ?: return null
         return if (mono) icons.second else icons.first
+    }
+
+    private fun drawStoreIcons(
+        accent: Int,
+        plate: Int,
+    ): Pair<ImageBitmap, ImageBitmap>? {
+        val size = (52 * context.resources.displayMetrics.density).toInt()
+        val icon = decodeSvgIcon(storeSvg(plate), size, accent) ?: return null
+        val bag = decodeSvgIcon(STORE_BAG_SVG, size, accent) ?: return null
+        return icon.asImageBitmap() to bitmapMask(bag).asImageBitmap()
     }
 
     private val owlIcons = mutableStateMapOf<Pair<String, Int>, Pair<ImageBitmap, ImageBitmap>>()

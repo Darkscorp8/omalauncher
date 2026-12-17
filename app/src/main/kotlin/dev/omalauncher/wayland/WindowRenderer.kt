@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Choreographer
+import android.view.Display
 import androidx.annotation.AnyThread
 import dev.omalauncher.system.traced
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,12 +74,60 @@ internal fun fitScale(
     viewH: Int,
 ): Float = if (w <= 0 || h <= 0 || viewW <= 0 || viewH <= 0) 1f else minOf(1f, viewW.toFloat() / w, viewH.toFloat() / h)
 
+private fun whole(
+    rect: IntArray,
+    out: IntArray,
+): Int {
+    rect.copyInto(out, 0, 0, 4)
+    return 1
+}
+
+internal fun uncovered(
+    rect: IntArray,
+    left: Int,
+    top: Int,
+    right: Int,
+    bottom: Int,
+    out: IntArray,
+): Int {
+    val (l, t, r, b) = rect
+    val cl = maxOf(left, l)
+    val ct = maxOf(top, t)
+    val cr = minOf(right, r)
+    val cb = minOf(bottom, b)
+    if (cl >= cr || ct >= cb) return whole(rect, out)
+    var n = put(out, 0, l, t, r, ct)
+    n = put(out, n, l, ct, cl, cb)
+    n = put(out, n, cr, ct, r, cb)
+    return put(out, n, l, cb, r, b)
+}
+
+private fun put(
+    out: IntArray,
+    n: Int,
+    x0: Int,
+    y0: Int,
+    x1: Int,
+    y1: Int,
+): Int {
+    if (x0 >= x1 || y0 >= y1) return n
+    out[n * 4] = x0
+    out[n * 4 + 1] = y0
+    out[n * 4 + 2] = x1
+    out[n * 4 + 3] = y1
+    return n + 1
+}
+
 class WindowRenderer(
     private val server: WaylandServer,
     private val window: XdgToplevel,
     private val translucent: Boolean = false,
+    private val display: () -> Display? = { null },
 ) {
-    private var lastFrame = 0L
+    private val fullPacer = FramePacer(LINUX_APP_FPS)
+    private val savingPacer = FramePacer(SAVING_APP_FPS)
+    private var vsyncPeriod = 1_000_000_000L / 60
+    private var periodRead = Long.MIN_VALUE / 2
 
     private val stats = MutableStateFlow(FrameStats(0, 0.0))
     val frameStats: StateFlow<FrameStats> = stats.asStateFlow()
@@ -115,6 +164,7 @@ class WindowRenderer(
     @Volatile
     private var redrawAll = true
     private val dirty = IntArray(4)
+    private val fills = IntArray(16)
 
     private var buffers = BufferDamage()
     private val callback = Choreographer.FrameCallback(::frame)
@@ -164,11 +214,14 @@ class WindowRenderer(
     }
 
     private fun frame(nanos: Long) {
-        if (nanos - lastFrame < minInterval()) {
+        if (nanos - periodRead > 1_000_000_000L) {
+            periodRead = nanos
+            display()?.refreshRate?.takeIf { it >= 1f }?.let { vsyncPeriod = (1_000_000_000L / it).toLong() }
+        }
+        if (!pacer().draws(nanos, vsyncPeriod)) {
             choreographer?.postFrameCallback(callback)
             return
         }
-        lastFrame = nanos
         frameRequested.set(false)
         traced("wl.frame") {
             lock.withLock {
@@ -191,7 +244,7 @@ class WindowRenderer(
         }
     }
 
-    private fun minInterval() = if (server.framesSaving) SAVING_MIN_INTERVAL else MIN_INTERVAL
+    private fun pacer() = if (server.framesSaving) savingPacer else fullPacer
 
     private fun active() {
         hint(ACTIVE_RATE)
@@ -238,17 +291,25 @@ class WindowRenderer(
         val buffer = traced("wl.begin") { Native.windowBegin(native) }
         if (buffer == 0L) return false
         buffers.repaint(buffer, Native.windowCanary(native), dirty, width, height)
-        Native.windowClear(native, dirty, background)
+        var cleared = false
         for (layer in layers) {
             val store = layer.store ?: continue
             synchronized(store) {
-                if (store.ptr != 0L) {
+                val live = store.ptr != 0L
+                if (!cleared) {
+                    val covers = live && (store.opaque || Native.storeOpaque(store.ptr))
+                    val n = if (covers) uncovered(dirty, layer.x, layer.y, layer.x + layer.width, layer.y + layer.height, fills) else whole(dirty, fills)
+                    Native.windowClear(native, dirty, fills, n, background)
+                    cleared = true
+                }
+                if (live) {
                     traced("wl.blit") {
                         Native.windowBlit(native, store.ptr, layer.x, layer.y, layer.width, layer.height, store.opaque)
                     }
                 }
             }
         }
+        if (!cleared) Native.windowClear(native, dirty, fills, whole(dirty, fills), background)
         buffers.drawn(buffer, Native.windowCanary(native))
         traced("wl.end") { Native.windowEnd(native) }
         return true
@@ -322,9 +383,9 @@ class WindowRenderer(
 
     private companion object {
         /** Linux apps draw in software under proot: following a 120 Hz screen took twice the CPU and battery. */
-        const val MIN_INTERVAL = 1_000_000_000L / 60 * 3 / 4
+        const val LINUX_APP_FPS = 60
 
-        const val SAVING_MIN_INTERVAL = 1_000_000_000L / 30 * 3 / 4
+        const val SAVING_APP_FPS = 30
 
         const val ACTIVE_RATE = 60f
 

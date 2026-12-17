@@ -1,5 +1,6 @@
 package dev.omalauncher.voice
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -66,17 +67,17 @@ class AgentRunTest {
             return true
         }
 
-        override fun read(line: String): List<LinkEvent> =
+        override fun read(ev: JSONObject): List<LinkEvent> =
             when {
-                line.startsWith("text:") -> listOf(LinkEvent.Text(line.removePrefix("text:")))
-                line == "done" -> listOf(LinkEvent.Done())
+                ev.has("text") -> listOf(LinkEvent.Text(ev.getString("text")))
+                ev.optBoolean("done") -> listOf(LinkEvent.Done())
                 else -> emptyList()
             }
     }
 
     @Test
     fun streamsEventsErrorsAndWritesPrompts() {
-        val process = FakeProcess("text:hello\ndone\n", stderr = "warn\n", exitCode = 7)
+        val process = FakeProcess("{\"text\":\"hello\"}\n{\"done\":true}\n", stderr = "warn\n", exitCode = 7)
         val events = mutableListOf<LinkEvent>()
         val errors = mutableListOf<String>()
         val exitLatch = CountDownLatch(1)

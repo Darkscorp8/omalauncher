@@ -312,4 +312,6 @@
     <string name="traffic_coverage_uncontrolled">비제어: Browser 타일, WebView, 터미널 및 Linux 앱(pacman, mise, curl), Play 스토어.</string>
     <string name="traffic_cap_button">상한: %1$s</string>
     <string name="diagnostics_linux_priority">우선순위: %1$s · 작업 %2$d/%3$d · 셸 %4$d · OS %5$s (%6$d)</string>
+    <string name="permissions_steps">신체 활동</string>
+    <string name="permissions_steps_uses">오늘 걸음 수, 걸음 수 센서에서 · 걸음 수 위젯 · omalauncher steps를 사용하는 에이전트</string>
 </resources>

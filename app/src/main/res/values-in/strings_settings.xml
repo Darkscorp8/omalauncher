@@ -296,4 +296,6 @@
     <string name="traffic_coverage_uncontrolled">tidak terkontrol: ubin Browser, WebView, terminal &amp; aplikasi Linux (pacman, mise, curl), Play Store.</string>
     <string name="traffic_cap_button">batas: %1$s</string>
     <string name="diagnostics_linux_priority">prioritas: %1$s · tugas %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
+    <string name="permissions_steps">aktivitas fisik</string>
+    <string name="permissions_steps_uses">langkahmu hari ini, dari penghitung langkah · widget langkah · agen dengan omalauncher steps</string>
 </resources>

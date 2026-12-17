@@ -108,6 +108,7 @@ SECTIONS = [
     section("prefs-app-usage", "REBUILDABLE", ["prefs/app_usage"]),
     section("prefs-links", "SENSITIVE", ["prefs/link"]),
     section("prefs-calls", "DEVICE_BOUND", ["prefs/calls"]),
+    section("prefs-steps", "DEVICE_BOUND", ["prefs/steps"]),
     section("prefs-permissions", "DEVICE_BOUND", ["prefs/permissions_refused"]),
     section("startup", "INCLUDE", ["startup.json"]),
     section("widget-identity", "INCLUDE", ["widget-identity.json"]),

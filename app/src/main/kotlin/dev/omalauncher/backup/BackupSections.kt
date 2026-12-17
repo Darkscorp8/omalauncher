@@ -94,6 +94,7 @@ object BackupSections {
             Section("prefs-app-usage", Kind.REBUILDABLE, Area.SETTINGS, "prefs/app_usage", copied = true),
             Section("prefs-links", Kind.SENSITIVE, Area.LINKS, "prefs/link"),
             Section("prefs-calls", Kind.DEVICE_BOUND, Area.CALLS, "prefs/calls"),
+            Section("prefs-steps", Kind.DEVICE_BOUND, Area.WIDGETS, "prefs/steps"),
             Section("prefs-permissions", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/permissions_refused"),
             Section("startup", Kind.INCLUDE, Area.SETTINGS, "startup.json"),
             Section("widget-identity", Kind.INCLUDE, Area.WIDGETS, WidgetIdentity.FILE_NAME),

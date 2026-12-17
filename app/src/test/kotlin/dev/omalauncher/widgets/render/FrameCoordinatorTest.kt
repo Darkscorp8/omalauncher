@@ -49,6 +49,10 @@ class FrameCoordinatorTest {
             clockStart = systemNanos
         }
 
+        override fun holdClock() {
+            clockStart = Long.MIN_VALUE
+        }
+
         override fun onFrame(
             timeSeconds: Double,
             dtSeconds: Double,
