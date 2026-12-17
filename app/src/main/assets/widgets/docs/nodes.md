@@ -250,7 +250,7 @@ Parameters are live expressions from the caller. Layout properties like
 property value you use inside, like `icon` with `font: icon`: the parameter wins, and the
 property gets its value instead.
 
-Parameter types are optional (owl 31): `number`, `text`, `bool`, `color`, `list`, `map`,
+Parameter types are optional (mix 1): `number`, `text`, `bool`, `color`, `list`, `map`,
 `gradient` or `event` (for `onX...` event parameters), with `?` for nullable (`number?`,
 `text?`, etc.). Unannotated parameters accept any value as before. Known wrong constants and
 invalid defaults fail at compile time with the parameter declaration and caller locations;
@@ -260,7 +260,7 @@ arrives.
 
 ```owl
 widget "typed-stat" {
-  meta { owl: 31 }
+  meta { owl: 32; mix: 1 }
   source bat = android.battery
   component Meter(label: text, value: number?, tint: color = accent) {
     Column { gap: 0

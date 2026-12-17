@@ -74,7 +74,7 @@ class OwlProfilerTest {
         val src =
             """
             widget "demo.owl" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import heavy, RowCard as Card from "helpers"
               state items = [1, 2, 3]
               Column {
@@ -143,7 +143,7 @@ class OwlProfilerTest {
 
     @Test
     fun disabledPathOverheadIsBounded() {
-        val program = Compiler.compile("widget {\n meta { owl: 31 }\n state x = 1\n Text { text: \"\${x + 1}\" }\n}")
+        val program = Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n state x = 1\n Text { text: \"\${x + 1}\" }\n}")
         val inst = WidgetInstance(program, NoServices(), {})
         val el = program.root.single() as WNode.Element
         val ev = el.props.getValue("text")

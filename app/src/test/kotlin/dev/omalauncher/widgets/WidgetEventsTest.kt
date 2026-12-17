@@ -67,7 +67,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "sender" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   output out: text
                   state s = 0
                   onTap: {
@@ -86,7 +86,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "receiver" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   input incoming: text
                   state log = []
                   on incoming each { log = log + [value] }
@@ -99,7 +99,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "third" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   input out: text
                   Text { text: out ?? "none" }
                 }
@@ -141,7 +141,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "sender" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   output out: number
                   state x = 1
                   onTap: {
@@ -159,7 +159,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "receiver" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   input incoming: number
                   Text { text: "${'$'}{incoming ?? 0}" }
                 }
@@ -188,7 +188,7 @@ class WidgetEventsTest {
         val loopSrc =
             """
             widget "loop" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               input ping: number
               output pong: number
               state count = 0
@@ -227,7 +227,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "a" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   output out: text requires notifications
                   onTap: emit(out, "secret-notif")
                   Text { text: "a" }
@@ -239,7 +239,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "b" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   input inp: text
                   output out: text
                   on inp each { emit(out, value) }
@@ -252,7 +252,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "c" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   input inp: text
                   Text { text: inp ?? "none" }
                 }
@@ -295,7 +295,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "s" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   output out: text
                   onTap: emit(out, "ok")
                   Text { text: "s" }
@@ -307,7 +307,7 @@ class WidgetEventsTest {
             Compiler.compile(
                 """
                 widget "r" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   input inp: text
                   Text { text: inp ?? "" }
                 }

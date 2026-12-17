@@ -12,7 +12,7 @@ import dev.omalauncher.system.Contacts
 import dev.omalauncher.system.copyText
 import dev.omalauncher.system.hasPermission
 import dev.omalauncher.system.openUrl
-import dev.omalauncher.ui.WindowManager
+import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.lang.Calc
 import dev.omalauncher.widgets.lang.isExactMatch
 import dev.omalauncher.widgets.lang.matchScore
@@ -22,8 +22,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+interface AppWindows {
+    val appWindows: List<XdgToplevel>
+    val openAppWindow: (handle: String) -> Unit
+
+    fun handleOf(window: XdgToplevel): String?
+}
+
 class WindowSearchSource(
-    private val wm: WindowManager,
+    private val wm: AppWindows,
 ) : SearchSource {
     override val id = ID
     override val labelRes = R.string.search_source_windows

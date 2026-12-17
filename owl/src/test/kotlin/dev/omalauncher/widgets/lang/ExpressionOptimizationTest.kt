@@ -47,7 +47,7 @@ class ExpressionOptimizationTest {
         val src =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               state s = 10
               fn readTime(x) = time + x
               fn readTheme(x) = mix(accent, background, x)
@@ -78,7 +78,7 @@ class ExpressionOptimizationTest {
         val prevLocale = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("de"))
-            val pLoc = Compiler.compile("widget {\n meta { owl: 31 }\n fn dayName(t) = fmtTime(t, \"EEEE\")\n Text { text: dayName(${3 * 86400 + 43200}) }\n}")
+            val pLoc = Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n fn dayName(t) = fmtTime(t, \"EEEE\")\n Text { text: dayName(${3 * 86400 + 43200}) }\n}")
             val evLoc = (pLoc.root.single() as WNode.Element).props.getValue("text")
             assertEquals("Sonntag", host.budget.run { evLoc(Env.root(host)).toString() })
             Locale.setDefault(Locale.forLanguageTag("en"))
@@ -93,7 +93,7 @@ class ExpressionOptimizationTest {
         val src =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               state dyn = 5
               let a = false && round("nan")
               let b = true || fmtTime(0, "HH", "Mars/Olympus")
@@ -115,13 +115,13 @@ class ExpressionOptimizationTest {
 
         val reachableErr =
             runCatching {
-                Compiler.compile("widget {\n meta { owl: 31 }\n Text { text: fmtTime(0, \"HH\", \"Mars/Olympus\") }\n}")
+                Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n Text { text: fmtTime(0, \"HH\", \"Mars/Olympus\") }\n}")
             }.exceptionOrNull()
         assertTrue(reachableErr is CompileError)
 
         val secretLeak =
             runCatching {
-                Compiler.compile("widget {\n meta { owl: 31 }\n state tok = \"x\" secret\n Text { text: false && tok }\n}")
+                Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n state tok = \"x\" secret\n Text { text: false && tok }\n}")
             }.exceptionOrNull()
         assertTrue(secretLeak is CompileError)
     }
@@ -131,7 +131,7 @@ class ExpressionOptimizationTest {
         val src =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               state z = 0
               fn work(n) = sum(range(0, 60), i => sin(i + n))
               let d0 = 10 / z
@@ -174,7 +174,7 @@ class ExpressionOptimizationTest {
         val src =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import heavy from "ops"
               state items = range(0, 600)
               let res = map(items, x => heavy(x % 4))
@@ -250,7 +250,7 @@ class ExpressionOptimizationTest {
             val src =
                 """
                 widget {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state s = ${idx % 7}
                   fn helper(x) = sum(range(0, 5), i => (x ?? 0) + i)
                   let out = $expr

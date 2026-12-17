@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.MainThread
 import dev.omalauncher.linux.TerminalText
 import dev.omalauncher.storage.LauncherData
-import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.SyncedFile
@@ -127,7 +126,7 @@ class StyleStore(
         internal fun importGestures(
             style: Style,
             oldSwipeUp: String?,
-        ): Style = if (oldSwipeUp == Gestures.NONE) style.with(Style.SWIPE_UP, Gestures.NONE) else style
+        ): Style = if (oldSwipeUp == Style.GESTURE_NONE) style.with(Style.SWIPE_UP, Style.GESTURE_NONE) else style
 
         private const val OLD_SWIPE_UP = "gesture_swipe_up"
 

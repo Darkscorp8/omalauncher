@@ -166,8 +166,16 @@
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">usuń</string>
     <string name="voice_model_language">%1$s nie zna języka %2$s: zamiast niego słucha inny moduł rozpoznawania.</string>
-    <string name="voice_recognition_gigaam">GigaAM v2 (rosyjski)</string>
-    <string name="voice_gigaam_licence">Tylko do użytku niekomercyjnego.</string>
-    <string name="voice_gigaam_about">GigaAM v2 rozpoznaje rosyjską mowę na tym telefonie: offline, bez sygnałów dźwiękowych. Do pobrania: %1$s.</string>
-    <string name="voice_gigaam_delete">usuń GigaAM · %1$s</string>
+    <string name="voice_model_about">%1$s (pobieranie %2$s)</string>
+    <string name="voice_model_licence">licencja: %1$s</string>
+    <string name="voice_model_delete">usuń %1$s · %2$s</string>
+    <string name="voice_model_remove">usuń z listy</string>
+    <string name="voice_find_models">znajdź modele mowy dla %1$s za pomocą agenta</string>
+    <string name="voice_find_started">Agent szuka modeli; to, co znajdzie, pojawi się tutaj. Postęp zobaczysz w Aktywności.</string>
+    <string name="voice_find_activity">otwórz aktywność</string>
+    <string name="voice_proposals">modele zaproponowane przez agenta (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · z %3$s</string>
+    <string name="voice_proposal_add">dodaj i pobierz · %1$s</string>
+    <string name="voice_proposal_dismiss">odrzuć</string>
+    <string name="voice_proposal_refused">pominięto: %1$s</string>
 </resources>

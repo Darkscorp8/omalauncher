@@ -70,6 +70,8 @@ These are what CI runs (`.github/workflows/ci.yml`), apart from
   CHANGELOG.md), bump it, otherwise add to it. Record the addition in `SINCE`
   (`owl/.../widgets/lang/Schema.kt`) and in
   `app/src/main/assets/widgets/docs/versions.md`.
+  A fork keeps its own additions off that numbering: they go in `SINCE_MIX` and `Compiler.MIX_LEVEL`, are declared with
+  `meta { mix: N }` and listed under "The mix axis" in `versions.md`, so merging upstream never touches them.
 - **The widget docs are part of the feature.** A language change updates the
   matching page in `app/src/main/assets/widgets/docs/`. Agents on the phone
   only know what's written there.
@@ -121,6 +123,9 @@ is an issue or PR. No body is needed. Stage files by name, not with
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the compositor, rendering,
   GPU, updates, and where to change what
-- [docs/RELEASING.md](docs/RELEASING.md): Play releases (the maintainer's job)
+- [docs/SUBSYSTEMS.md](docs/SUBSYSTEMS.md): what each subsystem owns, the rule it
+  keeps and the test that guards it
+- [docs/RELEASING.md](docs/RELEASING.md): Play releases (the maintainer's job), and releases of a fork, whose
+  notes you write before tagging
 - [docs/plans/](docs/plans/): design plans for features that have landed.
   They are history: where a plan and the code disagree, the code is right

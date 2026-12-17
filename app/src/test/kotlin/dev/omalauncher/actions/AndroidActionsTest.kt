@@ -4,7 +4,6 @@ import android.content.Intent
 import dev.omalauncher.apps.OfferedCacheKey
 import dev.omalauncher.apps.OfferedShortcutCache
 import dev.omalauncher.ui.home.GestureAction
-import dev.omalauncher.ui.home.LauncherWord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -18,35 +17,28 @@ import kotlin.io.path.createTempDirectory
 class AndroidActionsTest {
     @Test
     fun processTextInputRejectsSpoofedAndMissingContentAndBoundsLongSelections() {
+        val process = Intent.ACTION_PROCESS_TEXT
         assertNull(SelectedTextInput.parse(null))
-        assertNull(SelectedTextInput.parse(Intent(Intent.ACTION_VIEW).putExtra(Intent.EXTRA_PROCESS_TEXT, "hello")))
-        assertNull(SelectedTextInput.parse(Intent(Intent.ACTION_PROCESS_TEXT).setType("image/png").putExtra(Intent.EXTRA_PROCESS_TEXT, "hello")))
-        assertNull(SelectedTextInput.parse(Intent(Intent.ACTION_PROCESS_TEXT)))
-        assertNull(SelectedTextInput.parse(Intent(Intent.ACTION_PROCESS_TEXT).putExtra(Intent.EXTRA_PROCESS_TEXT, "   \n  ")))
+        assertNull(SelectedTextInput.parse(Intent.ACTION_VIEW, null, "hello", false))
+        assertNull(SelectedTextInput.parse(process, "image/png", "hello", false))
+        assertNull(SelectedTextInput.parse(process, null, null, false))
+        assertNull(SelectedTextInput.parse(process, null, "   \n  ", false))
 
-        val editable = SelectedTextInput.parse(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, "hello world"))
+        val editable = SelectedTextInput.parse(process, "text/plain", "hello world", false)
         assertNotNull(editable)
         assertEquals("hello world", editable!!.text)
         assertFalse(editable.readOnly)
         assertFalse(editable.truncated)
 
-        val readOnly =
-            SelectedTextInput.parse(
-                Intent(Intent.ACTION_PROCESS_TEXT)
-                    .putExtra(Intent.EXTRA_PROCESS_TEXT, "locked")
-                    .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true),
-            )
+        val readOnly = SelectedTextInput.parse(process, null, "locked", true)
         assertNotNull(readOnly)
         assertTrue(readOnly!!.readOnly)
 
         val huge = "x".repeat(SelectedTextInput.MAX_CHARS + 500)
-        val bounded = SelectedTextInput.parse(Intent(Intent.ACTION_PROCESS_TEXT).putExtra(Intent.EXTRA_PROCESS_TEXT, huge))
+        val bounded = SelectedTextInput.parse(process, null, huge, false)
         assertNotNull(bounded)
         assertTrue(bounded!!.truncated)
         assertEquals(SelectedTextInput.MAX_CHARS, bounded.text.length)
-
-        val result = SelectedTextInput.resultIntent("replaced")
-        assertEquals("replaced", result.getStringExtra(Intent.EXTRA_PROCESS_TEXT))
     }
 
     @Test
@@ -159,6 +151,8 @@ class AndroidActionsTest {
         assertNull(cache.get(kPersonal))
 
         cache.put(kPersonal, listOf("New tab"))
+        cache.put(kWork, listOf("Work tab"))
+        cache.put(kOther, listOf("New note"))
         cache.invalidatePackage(null, "com.example.browser")
         assertNull(cache.get(kPersonal))
         assertEquals(listOf("Work tab"), cache.get(kWork))

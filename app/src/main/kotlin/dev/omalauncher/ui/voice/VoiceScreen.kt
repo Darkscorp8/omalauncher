@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
+import android.text.format.Formatter
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -151,7 +152,10 @@ import dev.omalauncher.linux.JobState
 import dev.omalauncher.Runtime
 import dev.omalauncher.voice.Parakeet
 import dev.omalauncher.voice.ModelFiles
+import dev.omalauncher.voice.InstalledSpeechModels
 import dev.omalauncher.voice.SpeechModel
+import dev.omalauncher.voice.SpeechModelProposals
+import dev.omalauncher.voice.SpeechModelSearch
 import dev.omalauncher.voice.SpeechModels
 import dev.omalauncher.voice.SupertonicModel
 import dev.omalauncher.voice.Speaker
@@ -623,7 +627,7 @@ fun VoiceScreen(
 
         viewing?.let { path -> ImageViewer(path) { viewing = null } }
         if (tuning) {
-            VoiceSettings(session, speaker) {
+            VoiceSettings(runtime, session, speaker) {
                 tuning = false
                 speaker.stop()
             }
@@ -633,6 +637,7 @@ fun VoiceScreen(
 
 @Composable
 private fun VoiceSettings(
+    runtime: Runtime,
     session: VoiceSession,
     speaker: Speaker,
     onDismiss: () -> Unit,
@@ -700,7 +705,7 @@ private fun VoiceSettings(
             }
         }
 
-        Recognition(speaker.locale)
+        Recognition(runtime, speaker.locale)
 
         Setting(stringResource(R.string.voice_send_after)) {
             Row {
@@ -773,22 +778,25 @@ private fun VoiceSettings(
 }
 
 @Composable
-private fun Recognition(locale: Locale) {
+private fun Recognition(
+    runtime: Runtime,
+    locale: Locale,
+) {
     val context = LocalContext.current
-    val resources = LocalResources.current
-    val models = SpeechModels.ALL
+    val installedVersion = InstalledSpeechModels.changes
+    val models = remember(installedVersion) { SpeechModels.all(context) }
     val changes = models.map { it.files.changes }
     var selectionVersion by remember { mutableIntStateOf(0) }
-    val downloaded = remember(changes) { models.filter { it.files.downloaded(context) } }
+    val downloaded = remember(changes, models) { models.filter { it.files.downloaded(context) } }
     val eligible = remember(downloaded, locale) { downloaded.filter { it.speaks(locale) } }
-    val active = remember(changes, selectionVersion, locale) { SpeechModels.activeFor(context, locale, models) }
+    val active = remember(changes, selectionVersion, locale, models) { SpeechModels.activeFor(context, locale, models) }
     val phone = stringResource(R.string.voice_recognition_phone)
     Setting(stringResource(R.string.voice_recognition)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (eligible.isNotEmpty()) {
                 var picking by remember { mutableStateOf(false) }
                 Box {
-                    Pick(active?.let { stringResource(it.labelRes) } ?: phone) { picking = true }
+                    Pick(active?.label?.invoke(context) ?: phone) { picking = true }
                     if (picking) {
                         ChoicePopup(
                             options = listOf<SpeechModel?>(null) + eligible,
@@ -799,7 +807,7 @@ private fun Recognition(locale: Locale) {
                                 SpeechModels.setPreferred(context, locale, picked?.id ?: SpeechModels.PHONE_RECOGNIZER, models)
                                 selectionVersion++
                             },
-                            label = { it?.let { m -> resources.getString(m.labelRes) } ?: phone },
+                            label = { it?.label?.invoke(context) ?: phone },
                         )
                     }
                 }
@@ -807,9 +815,75 @@ private fun Recognition(locale: Locale) {
                 BasicText(phone, Modifier.padding(vertical = 6.dp), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
             }
             for (model in models) {
-                SpeechModelRow(model = model, locale = locale)
+                SpeechModelRow(model = model, locale = locale, installed = model !in SpeechModels.BUILTIN)
             }
+            ModelProposals(runtime, locale, models)
         }
+    }
+}
+
+@Composable
+private fun ModelProposals(
+    runtime: Runtime,
+    locale: Locale,
+    models: List<SpeechModel>,
+) {
+    val context = LocalContext.current
+    val language = AppLanguage.name(locale.language)
+    var round by remember { mutableIntStateOf(0) }
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(PROPOSALS_POLL_MS)
+            round++
+        }
+    }
+    val taken = models.map { it.id }.toSet()
+    val scan by produceState<SpeechModelProposals.Scan?>(null, round, taken) {
+        value = withContext(Dispatchers.IO) { SpeechModelProposals.scan(SpeechModelProposals.dir(context), taken) }
+    }
+    val proposals = scan?.proposals.orEmpty()
+    if (proposals.isNotEmpty()) {
+        Note(stringResource(R.string.voice_proposals, proposals.size), Palette.muted)
+        for (proposal in proposals) {
+            ProposalRow(
+                proposal = proposal,
+                onAdd = {
+                    SpeechModelProposals.accept(context, proposal)
+                    round++
+                },
+                onDismiss = {
+                    SpeechModelProposals.discard(proposal)
+                    round++
+                },
+            )
+        }
+    }
+    scan?.refused.orEmpty().forEach { Note(stringResource(R.string.voice_proposal_refused, it), Palette.muted) }
+    if (started && proposals.isEmpty()) {
+        Note(stringResource(R.string.voice_find_started), Palette.muted)
+        BracketAction(stringResource(R.string.voice_find_activity), Palette.muted) { runtime.openSettings(SettingsPage.Activity) }
+    }
+    BracketAction(stringResource(R.string.voice_find_models, language), Palette.accent) {
+        SpeechModelSearch.start(runtime, locale, language, models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
+    }
+}
+
+@Composable
+private fun ProposalRow(
+    proposal: SpeechModelProposals.Proposal,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val manifest = proposal.manifest
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        BasicText(manifest.name, style = Mono.copy(fontSize = TextSize.Item))
+        Note(stringResource(R.string.voice_proposal_meta, manifest.languages.sorted().joinToString(" "), Formatter.formatShortFileSize(context, manifest.size), manifest.host), Palette.muted)
+        if (manifest.description.isNotEmpty()) Note(manifest.description, Palette.muted)
+        Note(stringResource(R.string.voice_model_licence, manifest.licence), Palette.muted)
+        BracketAction(stringResource(R.string.voice_proposal_add, Formatter.formatShortFileSize(context, manifest.size)), Palette.accent, onClick = onAdd)
+        BracketAction(stringResource(R.string.voice_proposal_dismiss), Palette.muted, onClick = onDismiss)
     }
 }
 
@@ -817,21 +891,21 @@ private fun Recognition(locale: Locale) {
 private fun SpeechModelRow(
     model: SpeechModel,
     locale: Locale,
+    installed: Boolean,
 ) {
     val context = LocalContext.current
     val files = model.files
-    val size = files.size(context, files.size)
     val downloaded = remember(files.changes) { files.downloaded(context) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (downloaded) {
             if (!model.speaks(locale)) {
-                Note(stringResource(R.string.voice_model_language, stringResource(model.labelRes), AppLanguage.name(locale.language)), Palette.muted)
+                Note(stringResource(R.string.voice_model_language, model.label(context), AppLanguage.name(locale.language)), Palette.muted)
             }
-            model.licenceRes?.let { Note(stringResource(it), Palette.muted) }
-            BracketAction(stringResource(model.deleteRes, size), Palette.muted) { files.delete(context) }
+            model.licence?.let { Note(it(context), Palette.muted) }
+            BracketAction(model.delete(context), Palette.muted) { files.delete(context) }
         } else {
-            Note(stringResource(model.aboutRes, size), Palette.muted)
-            model.licenceRes?.let { Note(stringResource(it), Palette.muted) }
+            Note(model.about(context), Palette.muted)
+            model.licence?.let { Note(it(context), Palette.muted) }
             if (files.downloading) {
                 val fraction = (files.done.toFloat() / files.size).coerceIn(0f, 1f)
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(LauncherStyle.shape(2.dp)).background(Palette.muted.copy(alpha = 0.25f))) {
@@ -847,6 +921,7 @@ private fun SpeechModelRow(
                 val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
                 if (metered) Note(stringResource(R.string.voice_parakeet_mobile_data), Palette.named("yellow") ?: Palette.accent)
                 BracketAction(stringResource(R.string.voice_parakeet_download), Palette.accent) { files.download(context) }
+                if (installed) BracketAction(stringResource(R.string.voice_model_remove), Palette.muted) { InstalledSpeechModels.remove(context, model.id) }
             }
         }
     }
@@ -985,6 +1060,8 @@ private fun Pick(
 )
 
 private const val QUIET_STOP_MS = 30_000L
+
+private const val PROPOSALS_POLL_MS = 4_000L
 
 private val CAPTION = 28.dp
 

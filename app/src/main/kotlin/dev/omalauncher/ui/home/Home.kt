@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.actions.LauncherWord
 import dev.omalauncher.apps.shortcutMenu
 
 import androidx.compose.runtime.getValue

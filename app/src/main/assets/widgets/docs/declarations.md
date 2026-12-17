@@ -11,19 +11,19 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 | `source x = http("https://...") every 10m` | an HTTP GET from Android, no curl or shell needed. Takes `json`, `timeout` and `status` like cmd (with `status`, `code` is the HTTP status and `ok` means 2xx), and optionally headers: `http(url, {Accept: "application/json"})`, and `pin:` for a server with a certificate of its own (owl 17, see Sending). A response over 1 MB fails (`the response is over 1 MB`), and the interval is 5 s or more. Prefer it over `cmd("curl ...")`. A URL can hold values, through `enc()` (see Values in URLs); it's fetched again as soon as it or the headers change (an answer that comes after they changed is dropped, so another account's data never shows), and a `null` URL pauses the source, keeping its last value: `http(tab == "news" ? "https://..." : null)` fetches only while that tab shows. A failed fetch (offline, an error status, a rate limit) is tried again after 30 s |
 | `source x = ws("wss://...")` | a WebSocket from Android (owl 17): every message the server sends becomes the new value. Takes `json`, headers and `pin:` like `http`, and `status` for `{out, open, err}`: the last message, whether it's connected, and why it last failed. Connected while its page shows, again when its URL changes, and again after it drops; a `null` URL keeps it closed. `send(x, message)` talks back, and `on x each { }` runs for every message. See WebSockets in docs/handlers.md |
 | `source x = file("~/.cache/x.json")` | a file in this system, read again whenever it changes (no polling, no shell). Add `json` to parse it. A missing file reads as `""`; at most 1 MB is read. Prefer it over `cmd("cat ...") every 5s` (owl 4) |
-| `source x = storage("key")` | reads a record from this widget's private storage namespace (or `"cache"` as a second argument for discardable cache). Add `json` to parse JSON, or `status` for `{ok, status, value, bytes, version}`. Updates automatically on writes (owl 31) |
-| `source keys = storageList("prefix")` | lists keys in this widget's private storage namespace (optional prefix and `"durable"` / `"cache"` scope) (owl 31) |
-| `source q = storageQuota()` | reads `{durableBytes, durableLimit, durableCount, durableCountLimit, cacheBytes, cacheLimit, cacheCount, cacheCountLimit}` for this widget (owl 31) |
+| `source x = storage("key")` | reads a record from this widget's private storage namespace (or `"cache"` as a second argument for discardable cache). Add `json` to parse JSON, or `status` for `{ok, status, value, bytes, version}`. Updates automatically on writes (mix 1) |
+| `source keys = storageList("prefix")` | lists keys in this widget's private storage namespace (optional prefix and `"durable"` / `"cache"` scope) (mix 1) |
+| `source q = storageQuota()` | reads `{durableBytes, durableLimit, durableCount, durableCountLimit, cacheBytes, cacheLimit, cacheCount, cacheCountLimit}` for this widget (mix 1) |
 | `source now = clock every 1s` | Unix time in seconds, with no shell involved. Use `fmtTime(now, "HH:mm")`. Every second without `every`, and at most every 0.1 s |
 | `source bat = android.battery` | the phone's own data, from Android: the battery, what's playing, notifications, volume, the next alarm, modes, apps, the drawer, coding agents. See docs/android.md |
 | `state x = 0` | a value that handlers can change. Add `persist` to keep it across restarts: `state endsAt = 0 persist` |
-| `input x: text` | a named event input port (owl 31), optional type (`number`, `text`, `bool`, `list`, `map`, with `?` for nullable). Starts `null`, not persisted, and receives only from connections you approve; `on x each { ... }` runs for every event in order |
-| `output x: text requires notifications` | a named event output port (owl 31), optional type and `requires` permissions. Send to connected widgets with `emit(x, value)` |
+| `input x: text` | a named event input port (mix 1), optional type (`number`, `text`, `bool`, `list`, `map`, with `?` for nullable). Starts `null`, not persisted, and receives only from connections you approve; `on x each { ... }` runs for every event in order |
+| `output x: text requires notifications` | a named event output port (mix 1), optional type and `requires` permissions. Send to connected widgets with `emit(x, value)` |
 | `state token = null secret` | a token or password: kept across restarts encrypted, never in the persisted values, and it only goes into `http(...)`'s, `post(...)`'s and `ws(...)`'s headers, `post`'s body and `send`'s message, into their URL as `enc(token)`, or `token == null` (or `!= ""`) to see whether it's set, with the server written out in the URL; anything else that reads it is an error. Use it for every API key, token and password. See Tokens and passwords in docs/handlers.md (owl 12) |
 | `let x = expr` | a derived value, recomputed only when what it reads changes. It can use sources, state and earlier lets |
 | `let h = history(x, 60)` | the last 60 values of `x`, sampled whenever a source updates (for Sparkline). With `persist` it survives restarts, unless it's older than it would take to fill |
 | `let p = prev(x)` | the previous value of `x`, for rates: `let rate = (bytes - p) / 5` |
-| `fn name(a, b) = expr` | a reusable pure expression function (owl 31); call it as `name(1, 2)`. Cannot shadow built-ins, recurse, or read `secret` states |
+| `fn name(a, b) = expr` | a reusable pure expression function (mix 1); call it as `name(1, 2)`. Cannot shadow built-ins, recurse, or read `secret` states |
 | `component Name(a, b = 1) { ... }` | a reusable node; use it as `Name { a: 1 }` |
 | `import Name [as Alias] from "mod"` | import an exported component or function from `components/mod.owl` |
 
@@ -45,11 +45,11 @@ export component Gauge(label, amount, tint = accent) {
 }
 ```
 
-Use them in a widget (with `meta { owl: 31 }`):
+Use them in a widget (with `meta { owl: 32; mix: 1 }`):
 
 ```
 widget "battery" {
-  meta { owl: 31 }
+  meta { owl: 32; mix: 1 }
   import Gauge as UsageBar from "stats"
   source bat = android.battery
   UsageBar { label: "battery"; amount: bat.level }

@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.actions.LauncherWord
 import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes

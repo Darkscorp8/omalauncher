@@ -28,7 +28,7 @@ class WidgetInstanceAtomicTest {
         tap: String,
         extra: String = "",
         persist: Boolean = false,
-    ) = "widget \"atomic\" {\n meta { owl: 31 }\n state a = 0${if (persist) " persist" else ""}\n state b = 0${if (persist) " persist" else ""}\n" +
+    ) = "widget \"atomic\" {\n meta { owl: 32; mix: 1 }\n state a = 0${if (persist) " persist" else ""}\n state b = 0${if (persist) " persist" else ""}\n" +
         " state bad = \"x\"\n let twice = a * 2\n state fires = 0\n state seenB = -1\n state mismatch = 0\n state readBack = -1\n" +
         " state derivedBack = -1\n state bSeen = -1\n state changes = 0\n state log = \"\"\n" +
         " on a { seenB = b; fires = fires + 1 }\n when a != b { mismatch = mismatch + 1 }\n on b { bSeen = a; changes = changes + 1 }\n" +
@@ -189,7 +189,7 @@ class WidgetInstanceAtomicTest {
     @Test fun triggersOnOneCommitRunInDeclaredOrder() {
         val errors = ArrayList<String>()
         val src =
-            "widget \"atomic\" {\n meta { owl: 31 }\n state a = 0\n state log = \"\"\n on a { log = log + \"1\" }\n on a { log = log + \"2\" }\n" +
+            "widget \"atomic\" {\n meta { owl: 32; mix: 1 }\n state a = 0\n state log = \"\"\n on a { log = log + \"1\" }\n on a { log = log + \"2\" }\n" +
                 " onTap: { atomic { a = 1; a = 2 } }\n Text { text: a } }"
         withWidget(src, errors) {
             tap()

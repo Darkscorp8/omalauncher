@@ -27,6 +27,10 @@ class Compiler private constructor(
         const val MAX_SCREEN_NODES = 1000
 
         const val LEVEL = 32
+
+        const val MIX_LEVEL = 1
+
+        const val IDENTITY = "owl $LEVEL, mix $MIX_LEVEL"
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -402,12 +406,16 @@ class Compiler private constructor(
 
     private var needs: Triple<Int, String, Int>? = null
 
+    private var mixNeeds: Triple<Int, String, Int>? = null
+
+    private var declaredMix = 0
+
     private fun since(
         feature: String,
         pos: Int,
     ) {
-        val v = SINCE[feature] ?: return
-        if (v > (needs?.first ?: 1)) needs = Triple(v, feature, pos)
+        SINCE[feature]?.let { v -> if (v > (needs?.first ?: 1)) needs = Triple(v, feature, pos) }
+        SINCE_MIX[feature]?.let { v -> if (v > (mixNeeds?.first ?: 0)) mixNeeds = Triple(v, feature, pos) }
     }
 
     private fun <T> chancy(f: () -> T): T = setting(::chance, f)
@@ -424,6 +432,7 @@ class Compiler private constructor(
 
     private fun <T> captureEffects(block: () -> T): Pair<T, DeclEffects> {
         val prevNeeds = needs
+        val prevMixNeeds = mixNeeds
         val prevCommands = commands.toHashSet()
         val prevWarnings = warnings.toHashSet()
         val prevScripts = scripts.toHashSet()
@@ -440,6 +449,7 @@ class Compiler private constructor(
         val prevNodes = nodes
         val result = block()
         val addedNeeds = if (needs !== prevNeeds) needs else null
+        val addedMixNeeds = if (mixNeeds !== prevMixNeeds) mixNeeds else null
         val addedCommands = commands.filter { it !in prevCommands }
         val addedWarnings = warnings.filter { it !in prevWarnings }
         val addedScripts = scripts.filter { it !in prevScripts }
@@ -453,6 +463,7 @@ class Compiler private constructor(
         val effects =
             DeclEffects(
                 needs = addedNeeds,
+                mixNeeds = addedMixNeeds,
                 commands = addedCommands,
                 warnings = addedWarnings,
                 scripts = addedScripts,
@@ -473,6 +484,7 @@ class Compiler private constructor(
 
     private fun replayEffects(e: DeclEffects) {
         e.needs?.let { (v, feat, pos) -> if (v > (needs?.first ?: 1)) needs = Triple(v, feat, pos) }
+        e.mixNeeds?.let { (v, feat, pos) -> if (v > (mixNeeds?.first ?: 0)) mixNeeds = Triple(v, feat, pos) }
         commands.addAll(e.commands)
         warnings.addAll(e.warnings)
         scripts.addAll(e.scripts)
@@ -527,6 +539,7 @@ class Compiler private constructor(
 
     private fun canReuseEffects(e: DeclEffects, level: Int): Boolean {
         if (e.needs != null && level < e.needs.first) return false
+        if (e.mixNeeds != null && declaredMix < e.mixNeeds.first) return false
         if (e.webAt != null || e.screenAction != null || e.openScreen != null) return false
         return true
     }
@@ -541,6 +554,9 @@ class Compiler private constructor(
         val levelField = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.firstOrNull { it.name == "owl" }
         val level = levelField?.let { constant(it.value, "meta values").num()?.toInt() ?: fail("owl: takes a number, like owl: 1", it.pos) } ?: 1
         if (level > LEVEL) fail("this widget needs owl $level; the launcher supports up to $LEVEL, so update the launcher", levelField!!.pos)
+        val mixField = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.firstOrNull { it.name == "mix" }
+        declaredMix = mixField?.let { constant(it.value, "meta values").num()?.toInt() ?: fail("mix: takes a number, like mix: 1", it.pos) } ?: 0
+        if (declaredMix > MIX_LEVEL) fail("this widget needs mix $declaredMix; the launcher supports up to $MIX_LEVEL, so update the launcher", mixField!!.pos)
         if (body.animations.isNotEmpty()) fail("animate belongs inside a node", body.animations[0].pos)
         if (ast.kind == OwlKind.Wallpaper) checkWallpaper(body)
         if (ast.kind == OwlKind.Widget || isFace) {
@@ -762,6 +778,7 @@ class Compiler private constructor(
             name = ast.name ?: "widget",
             meta = meta,
             level = level,
+            mix = declaredMix,
             rtl = level >= RTL_LEVEL && textsRtl,
             size = props["size"]?.let { cells(it) },
             statusBar = statusBar,
@@ -1001,6 +1018,7 @@ class Compiler private constructor(
 
     private fun finish(level: Int) {
         needs?.let { (v, feature, pos) -> if (level < v) fail("$feature needs owl $v: add meta { owl: $v }", pos) }
+        mixNeeds?.let { (v, feature, pos) -> if (declaredMix < v) fail("$feature needs mix $v: add meta { mix: $v }", pos) }
         webAt?.let { if (!browser) fail("web(...) steers this file's Browser, and it has none: add Browser { url: \"https://host/page\" }", it) }
     }
 
@@ -1063,6 +1081,7 @@ class Compiler private constructor(
             name = ast.name ?: "app",
             meta = meta,
             level = level,
+            mix = declaredMix,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -1137,6 +1156,7 @@ class Compiler private constructor(
             name = ast.name ?: "panel",
             meta = meta,
             level = level,
+            mix = declaredMix,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -1194,6 +1214,7 @@ class Compiler private constructor(
             name = ast.name ?: ast.kind.word,
             meta = meta,
             level = level,
+            mix = declaredMix,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -1236,6 +1257,7 @@ class Compiler private constructor(
             name = ast.name ?: ast.kind.word,
             meta = meta,
             level = level,
+            mix = declaredMix,
             rtl = level >= RTL_LEVEL && textsRtl,
             padding = padding,
             background = background,
@@ -2386,7 +2408,7 @@ class Compiler private constructor(
                     if (c != null && c !in w.words && !(w.numbers && c.toDoubleOrNull() != null)) fail(w.message, call.pos)
                     w.forms[c]?.let { (arity, usage) -> if (call.args.size !in arity) fail("it's $usage", call.pos) }
                 }
-                if (c != null && "${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)
+                if (c != null) since("${call.name}(\"$c\")", call.pos)
                 if (call.name == "launcher" && c != null && c.startsWith("workspace:")) since("launcher(\"workspace:<id>\")", call.pos)
                 since(call.name, call.pos)
                 if (call.name == "web" && webAt == null) webAt = call.pos
@@ -2664,7 +2686,7 @@ class Compiler private constructor(
         val w = ACTION_WORDS.getValue("notification")
         if (c != null && c !in w.words) fail(w.message, call.pos)
         w.forms[c]?.let { (formArity, usage) -> if (call.args.size !in formArity) fail("it's $usage", call.pos) }
-        if (c != null && "notification(\"$c\")" in SINCE) since("notification(\"$c\")", call.pos)
+        if (c != null) since("notification(\"$c\")", call.pos)
         since("notification", call.pos)
         if (call.args.size != 2) since("notification(\"action\")", call.pos)
         if (c == "reply" && call.args.size > 3) since("notification(\"reply\", action)", call.pos)

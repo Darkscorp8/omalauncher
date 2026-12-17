@@ -16,9 +16,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 
 class TemporaryLeaseTest {
-    private val timer = "widget \"timer\" {\n meta { owl: 31 }\n state taps = 0\n onTap: { taps = taps + 1 }\n Text { text: taps } }"
+    private val timer = "widget \"timer\" {\n meta { owl: 32; mix: 1 }\n state taps = 0\n onTap: { taps = taps + 1 }\n Text { text: taps } }"
 
-    private val eventDriven = "widget \"event\" {\n meta { owl: 31 }\n onTap: launcher(\"done\")\n Text { text: 1 } }"
+    private val eventDriven = "widget \"event\" {\n meta { owl: 32; mix: 1 }\n onTap: launcher(\"done\")\n Text { text: 1 } }"
 
     private fun withLeasedWidget(
         src: String,

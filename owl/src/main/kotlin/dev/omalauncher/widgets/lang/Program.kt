@@ -503,6 +503,7 @@ class Program(
     val name: String,
     val meta: Map<String, Value>,
     val level: Int,
+    val mix: Int = 0,
     /** Only owl 27 or later: an older file stays left to right on every phone, as it was made. */
     val rtl: Boolean = false,
     val size: Pair<Int, Int>? = null,

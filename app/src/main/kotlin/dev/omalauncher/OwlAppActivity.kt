@@ -47,7 +47,7 @@ class OwlAppActivity : InstantActivity() {
         super.onWindowFocusChanged(hasFocus)
         val displayId = window.decorView.display?.displayId ?: 0
         if (hasFocus) {
-            runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.ui.SurfaceKind.OWL_APP, name)
+            runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.system.SurfaceKind.OWL_APP, name)
         } else {
             runtime.focus.releaseWindowFocus(window.decorView)
         }

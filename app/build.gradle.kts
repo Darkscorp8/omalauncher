@@ -44,6 +44,9 @@ android {
         create("foss") {
             dimension = "store"
             isDefault = true
+            val releasesRepo = providers.gradleProperty("releasesRepo").getOrElse("SimonSchubert/omalauncher")
+            require(Regex("""[\w.-]+/[\w.-]+""").matches(releasesRepo)) { "releasesRepo is owner/name, like SimonSchubert/omalauncher" }
+            buildConfigField("String", "RELEASES_REPO", "\"$releasesRepo\"")
         }
         create("play") { dimension = "store" }
     }
@@ -182,7 +185,20 @@ abstract class CheckPlayPermissions : DefaultTask() {
     }
 }
 
+val versionSuffix = providers.gradleProperty("versionSuffix").map { suffix ->
+    require(Regex("""[a-z]+\.[1-9]\d?""").matches(suffix)) { "versionSuffix is a name, a dot and a revision from 1 to 99, like mix.2" }
+    suffix
+}
+
 androidComponents {
+    onVariants { variant ->
+        val suffix = versionSuffix.orNull ?: return@onVariants
+        val revision = suffix.substringAfter('.').toInt()
+        variant.outputs.forEach { output ->
+            output.versionName.set("${output.versionName.get()}-$suffix")
+            output.versionCode.set(output.versionCode.get()!! * 100 + revision)
+        }
+    }
     onVariants(selector().withFlavor("store" to "play")) { variant ->
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val checkPermissions =

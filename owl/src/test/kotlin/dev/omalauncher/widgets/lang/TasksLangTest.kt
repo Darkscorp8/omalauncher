@@ -7,11 +7,11 @@ import org.junit.Test
 
 class TasksLangTest {
     @Test
-    fun androidTasksSourceRequiresLevel31() {
+    fun androidTasksSourceRequiresMix1() {
         val src =
             """
             widget "Tasks" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 source tasks = android.tasks
                 Column {
                     Text { text: len(tasks) }
@@ -22,8 +22,8 @@ class TasksLangTest {
         assertNotNull(ok)
 
         assertThrows(CompileError::class.java) {
-            Compiler.compile(src.replace("owl: 31", "owl: 30"))
+            Compiler.compile(src.replace("owl: 32; mix: 1", "owl: 30"))
         }
-        assertEquals(31, SINCE["android.tasks"])
+        assertEquals(1, SINCE_MIX["android.tasks"])
     }
 }

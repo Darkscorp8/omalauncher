@@ -532,7 +532,7 @@ class AndroidAppCatalog(
     ) {
         if (resume(user)) return
         val profile = if (user == Process.myUserHandle()) null else serialOf(user)
-        val transition = openAnimation.transitionFor(LauncherStyle.style, "a:" + androidAppKey(component, profile), dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        val transition = openAnimation.transitionFor(LauncherStyle.style, "a:" + androidAppKey(component, profile), dev.omalauncher.system.animatorsOff(context.contentResolver))
         val options = openAnimation.options(transition)
         val sourceBounds = openAnimation.sourceBoundsRect(transition)
         runCatching {
@@ -571,7 +571,7 @@ class AndroidAppCatalog(
     ) {
         if (resume(user)) return
         val profile = if (user == Process.myUserHandle()) null else serialOf(user)
-        val transition = openAnimation.transitionFor(LauncherStyle.style, "s:" + androidShortcutKey(ref, profile), dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        val transition = openAnimation.transitionFor(LauncherStyle.style, "s:" + androidShortcutKey(ref, profile), dev.omalauncher.system.animatorsOff(context.contentResolver))
         val options = openAnimation.options(transition)
         val sourceBounds = openAnimation.sourceBoundsRect(transition)
         runCatching { launcherApps.startShortcut(ref.packageName, ref.id, sourceBounds, options, user) }

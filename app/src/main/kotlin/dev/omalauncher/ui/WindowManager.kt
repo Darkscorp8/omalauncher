@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.search.AppWindows
 import dev.omalauncher.wayland.GuestCursor
 import dev.omalauncher.wayland.Keys
 import dev.omalauncher.wayland.Surface
@@ -16,21 +17,21 @@ import dev.omalauncher.wayland.WindowManagerHooks
 import dev.omalauncher.wayland.XdgToplevel
 import kotlin.math.abs
 
-class WindowManager : WindowManagerHooks {
+class WindowManager : WindowManagerHooks, AppWindows {
     lateinit var server: WaylandServer
     private val main = Handler(Looper.getMainLooper())
 
     var focused by mutableStateOf<XdgToplevel?>(null)
         private set
 
-    val appWindows = mutableStateListOf<XdgToplevel>()
+    override val appWindows = mutableStateListOf<XdgToplevel>()
 
     var cursor by mutableStateOf(GuestCursor.DEFAULT)
         private set
 
     private val sizes = HashMap<XdgToplevel, Pair<Int, Int>>()
 
-    var openAppWindow: (handle: String) -> Unit = {}
+    override var openAppWindow: (handle: String) -> Unit = {}
 
     var claim: (XdgToplevel) -> Boolean = { false }
 
@@ -57,7 +58,7 @@ class WindowManager : WindowManagerHooks {
     fun windowByHandle(handle: String?) = handle?.let(handles::get)
 
     @MainThread
-    fun handleOf(window: XdgToplevel) = handles.entries.firstOrNull { it.value === window }?.key
+    override fun handleOf(window: XdgToplevel): String? = handles.entries.firstOrNull { it.value === window }?.key
 
     fun scaleFor(window: XdgToplevel): Int = server.outputFor(window.displayId).scale
 

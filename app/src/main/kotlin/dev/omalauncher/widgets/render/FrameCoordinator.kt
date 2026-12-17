@@ -162,7 +162,7 @@ internal class FrameCoordinator(
             }
             val fps = c.target.frameRate()
             val tick = (1e9 / fps).toLong().coerceAtLeast(1L)
-            if (c.dueNanos - now > tick) c.dueNanos = now
+            if (c.dueNanos - now > tick + tick / 4) c.dueNanos = now
             if (now < c.dueNanos - tick / 4) continue
             c.dueNanos = if (now - c.dueNanos > tick) now + tick else c.dueNanos + tick
             if (c.target.slow && c.slowFrameCount++ % 2 != 0L) continue

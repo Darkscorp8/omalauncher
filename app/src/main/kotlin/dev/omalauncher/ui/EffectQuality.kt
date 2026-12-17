@@ -1,6 +1,5 @@
 package dev.omalauncher.ui
 
-import android.content.ContentResolver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -14,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
+import dev.omalauncher.system.animatorsOff
 import dev.omalauncher.system.changeObserver
 import dev.omalauncher.system.defaultRefreshMilliHz
 import dev.omalauncher.widgets.runtime.PowerChoice
@@ -179,8 +179,6 @@ fun rememberReduceMotion(): Boolean {
     }
     return reduce
 }
-
-internal fun animatorsOff(resolver: ContentResolver) = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 @Composable
 fun EffectFrames(

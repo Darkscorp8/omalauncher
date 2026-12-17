@@ -10,4 +10,4 @@ class Recovery(
     val identity: WidgetIdentity,
 )
 
-val compilerIdentity: String get() = "owl ${Compiler.LEVEL}, launcher ${BuildConfig.VERSION_CODE}"
+val compilerIdentity: String get() = "${Compiler.IDENTITY}, launcher ${BuildConfig.VERSION_CODE}"

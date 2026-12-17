@@ -29,7 +29,7 @@ class CompatibilityCheckTest {
         val modular =
             """
             widget "mod" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 import Badge from "badge"
                 source s = cmd("echo should-not-run")
                 Badge { label: s ?? "hi" }
@@ -46,14 +46,14 @@ class CompatibilityCheckTest {
         assertTrue(report.failures.joinToString { "${it.name}: ${it.status} ${it.message}" }, report.ok)
         assertEquals(2, report.entries.size)
         assertEquals(1, report.entries[0].declaredLevel)
-        assertEquals(31, report.entries[1].declaredLevel)
+        assertEquals(32, report.entries[1].declaredLevel)
         assertTrue(report.entries[1].dependencyDigests.containsKey("badge"))
     }
 
     @Test
     fun classifiesUnsupportedLevelAndMissingDependencies() {
         val tooNew = """widget "future" { meta { owl: ${Compiler.LEVEL + 1} } Text { text: "hi" } }"""
-        val missingMod = """widget "broken" { meta { owl: 31 } import Foo from "missing_mod" Foo {} }"""
+        val missingMod = """widget "broken" { meta { owl: 32; mix: 1 } import Foo from "missing_mod" Foo {} }"""
         val partialMod =
             ModuleResolver { name ->
                 if (name == "present") {
@@ -62,7 +62,7 @@ class CompatibilityCheckTest {
                     null
                 }
             }
-        val missingSym = """widget "sym" { meta { owl: 31 } import Missing from "present" Missing {} }"""
+        val missingSym = """widget "sym" { meta { owl: 32; mix: 1 } import Missing from "present" Missing {} }"""
         val healthy = """widget "good" { Text { text: "ok" } }"""
 
         val report =

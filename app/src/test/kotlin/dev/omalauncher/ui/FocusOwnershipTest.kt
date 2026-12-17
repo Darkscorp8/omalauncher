@@ -1,5 +1,7 @@
 package dev.omalauncher.ui
 
+import dev.omalauncher.system.FocusRegistry
+import dev.omalauncher.system.SurfaceKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

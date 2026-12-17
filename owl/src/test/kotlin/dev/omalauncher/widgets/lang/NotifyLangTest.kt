@@ -22,7 +22,7 @@ class NotifyLangTest {
     }
 
     @Test
-    fun objectNotifyCancelAndTriggerRequireLevel31() {
+    fun objectNotifyCancelAndTriggerRequireMix1() {
         val src =
             """
             widget "n" {
@@ -39,7 +39,7 @@ class NotifyLangTest {
         val okSrc =
             """
             widget "n" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               state res = null
               state last = null
               on notify each { last = value }
@@ -50,7 +50,7 @@ class NotifyLangTest {
             }
             """.trimIndent()
         val p = Compiler.compile(okSrc)
-        assertEquals(31, p.level)
+        assertEquals(1, p.mix)
         assertTrue(p.triggers.any { it.notify })
     }
 
@@ -59,7 +59,7 @@ class NotifyLangTest {
         val src =
             """
             widget "n" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               state tok = "abc" secret
               Column {
                 Text { text: "go"; onTap: notify({ title: "Hi", data: { t: tok } }) }

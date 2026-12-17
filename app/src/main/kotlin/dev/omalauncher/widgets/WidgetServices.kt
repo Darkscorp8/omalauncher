@@ -1306,7 +1306,7 @@ class WidgetServices(
             return
         }
         context.packageManager.getLaunchIntentForPackage(arg)?.let { intent ->
-            val transition = apps.openAnimation.transitionFor(LauncherStyle.style, null, dev.omalauncher.ui.animatorsOff(context.contentResolver))
+            val transition = apps.openAnimation.transitionFor(LauncherStyle.style, null, dev.omalauncher.system.animatorsOff(context.contentResolver))
             context.startActivity(intent.addFlags(launchFlags(transition.enabled)), apps.openAnimation.options(transition))
         }
     }

@@ -28,6 +28,7 @@ class RevisionGate {
 
 internal class DeclEffects(
     val needs: Triple<Int, String, Int>? = null,
+    val mixNeeds: Triple<Int, String, Int>? = null,
     val commands: List<String> = emptyList(),
     val warnings: List<String> = emptyList(),
     val scripts: List<String> = emptyList(),

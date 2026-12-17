@@ -49,8 +49,19 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
 - **30**: `launcher("lock")`, which locks the screen (the launcher from GitHub and F-Droid) and older launchers ignore
-- **31**: an animated GIF or WebP plays in `Image` and Canvas `image(...)` while it's on screen, where launchers before it show its first frame; `radius: screen`, a node's outline following the screen's rounded corners, and `screenRadius`, their radius; `photo = pickImage()` and `photos = pickImages()`, photos picked on Android for a widget to show;
-  `android.capabilities`, what the phone can do now (`available`, `unsupported`, `disabled`, `blocked` or `unknown`, with a reason), without starting Linux or asking for anything, including `system.actions` (see docs/android.md);
+- **31**: an animated GIF or WebP plays in `Image` and Canvas `image(...)` while it's on screen, where launchers before it show its first frame; `radius: screen`, a node's outline following the screen's rounded corners, and `screenRadius`, their radius; `photo = pickImage()` and `photos = pickImages()`, photos picked on Android for a widget to show
+- **32**: a `zht` set in `strings`, shown on a phone in Traditional Chinese, where launchers before it show the `zh` set; a file with one can declare a lower level; `appAction("pin", "launcher:store")`, the app store put on home; `wallpaper "…" { }` files
+
+## The mix axis
+
+A fork of the launcher can add to the language without taking a level number the project's own releases will use. Those
+additions sit on a second axis: `meta { owl: 32; mix: 1 }`. `mix: N` is the fork's addition level a file needs; this
+launcher has 1, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
+declares is an error that says `add meta { mix: N }`, and a launcher with a lower mix says "update the launcher".
+A launcher without the fork ignores `mix` and fails on the first name it doesn't know, so a file that needs mix
+runs only on the fork. The `owl` level of such a file is the highest upstream level it uses.
+
+- **mix 1**: `android.capabilities`, what the phone can do now (`available`, `unsupported`, `disabled`, `blocked` or `unknown`, with a reason), without starting Linux or asking for anything, including `system.actions` (see docs/android.md);
   `atomic { }` in handlers and triggers, which publishes its state writes together or not at all (see `atomic { }` in docs/handlers.md); `launcher("done")`, which ends this widget's temporary place on home, and older launchers ignore it (see Temporary tiles in docs/home.md);
   `android.drawer`'s `labels` and its `monochrome` now follow `icons.monochrome-drawer`, and drawer.owl 1.5 draws no names when `labels` is false (see docs/android.md);
   `android.notifications(all: true)` with `status`, `total`, `complete`, `cursor`, `revision`, ranking updates, metadata, `notifications("page", ...)`, `notifications("detail", ...)` (including `messages`, `lines`, `bigText`, `progress` and revocable `image` handles), targeted `notification("reply", ...)` with choices, `notification("dismissMany", ...)` / `"snoozeMany"` and `res = notification(...)` outcomes (see docs/android.md and docs/handlers.md);
@@ -67,4 +78,3 @@ higher than the file needs only shuts out older launchers: a store widget at the
   `notify({ ... })` object form, `notifyCancel(id)`, `on notify each` callback trigger, and `origin`/`logicalId`/`revision`/`destination`/scoped `data` on `android.notifications(all: true)` (see docs/handlers.md and docs/android.md);
   `android.connectivity` for event-driven network state, transports, metering, VPN and nullable Wi-Fi quality without polling (see docs/android.md);
   `launcher("workspaces")` and `launcher("workspace:<id>")` to open or switch workspaces (see docs/handlers.md)
-- **32**: a `zht` set in `strings`, shown on a phone in Traditional Chinese, where launchers before it show the `zh` set; a file with one can declare a lower level; `appAction("pin", "launcher:store")`, the app store put on home; `wallpaper "…" { }` files

@@ -122,8 +122,16 @@
     <string name="voice_attach_failed">das bild ließ sich nicht anhängen</string>
     <string name="voice_detach">entfernen</string>
     <string name="voice_model_language">%1$s kennt %2$s nicht: ein anderer spracherkenner hört stattdessen zu.</string>
-    <string name="voice_recognition_gigaam">GigaAM v2 (russisch)</string>
-    <string name="voice_gigaam_licence">nur für nicht-kommerzielle nutzung.</string>
-    <string name="voice_gigaam_about">GigaAM v2 erkennt russische sprache auf diesem smartphone: offline, ohne pieptöne. ein download von %1$s.</string>
-    <string name="voice_gigaam_delete">GigaAM löschen · %1$s</string>
+    <string name="voice_model_about">%1$s (%2$s download)</string>
+    <string name="voice_model_licence">lizenz: %1$s</string>
+    <string name="voice_model_delete">%1$s löschen · %2$s</string>
+    <string name="voice_model_remove">aus der liste entfernen</string>
+    <string name="voice_find_models">mit einem agenten sprachmodelle für %1$s finden</string>
+    <string name="voice_find_started">ein agent sucht modelle; was er findet, erscheint hier. du kannst ihn unter aktivität verfolgen.</string>
+    <string name="voice_find_activity">aktivität öffnen</string>
+    <string name="voice_proposals">vom agenten vorgeschlagene modelle (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · von %3$s</string>
+    <string name="voice_proposal_add">hinzufügen und laden · %1$s</string>
+    <string name="voice_proposal_dismiss">verwerfen</string>
+    <string name="voice_proposal_refused">ausgelassen: %1$s</string>
 </resources>

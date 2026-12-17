@@ -226,7 +226,7 @@ class NotificationFeedTest {
             Compiler.compile(
                 """
                 widget "notif" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source n = android.notifications(all: true)
                   Text { text: n.status }
                 }

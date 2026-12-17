@@ -210,10 +210,8 @@ fun buildExecArgv(
                         j++
                     }
                 }
-                if (!hadArgCode || args.isNotEmpty()) {
-                    val value = expanded.toString()
-                    if (value.isNotEmpty()) out += value
-                }
+                val value = expanded.toString()
+                if (value.isNotEmpty()) out += value
             }
         }
     }

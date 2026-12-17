@@ -19,13 +19,13 @@ import androidx.compose.ui.text.TextRange
 import kotlinx.coroutines.Dispatchers
 import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
-import dev.omalauncher.ui.FocusRegistry
-import dev.omalauncher.ui.RestoredDestination
-import dev.omalauncher.ui.ScrollAnchor
-import dev.omalauncher.ui.SurfaceKind
-import dev.omalauncher.ui.TextSelectionSnapshot
-import dev.omalauncher.ui.UiDestination
-import dev.omalauncher.ui.UiSnapshot
+import dev.omalauncher.system.FocusRegistry
+import dev.omalauncher.system.RestoredDestination
+import dev.omalauncher.system.ScrollAnchor
+import dev.omalauncher.system.SurfaceKind
+import dev.omalauncher.system.TextSelectionSnapshot
+import dev.omalauncher.system.UiDestination
+import dev.omalauncher.system.UiSnapshot
 import dev.omalauncher.widgets.WidgetEngine
 
 class LauncherState {

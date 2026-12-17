@@ -321,7 +321,7 @@ class InvalidationFixtureTest {
     }
 
     private fun tappedGrid(body: String) =
-        "widget {\n meta { owl: 31 }\n state cells = [${cells(100)}]\n onTap: { $body }\n Column {\n" +
+        "widget {\n meta { owl: 32; mix: 1 }\n state cells = [${cells(100)}]\n onTap: { $body }\n Column {\n" +
             (0 until 100).joinToString("\n") { "Text { text: cells[$it] }" } + "\n}\n}"
 
     @Test fun anAtomicBlockCostsWhatAPlainWriteCosts() {
@@ -378,7 +378,7 @@ class InvalidationFixtureTest {
         assertEquals(0L, inst.evaluations - before)
         inst.setState("show", dev.omalauncher.widgets.lang.TRUE)
         mirror.render(inst.program.root)
-        assertEquals("31", mirror.out["/0/0.text"])
+        assertEquals("31", mirror.out["/0/0/0.text"])
     }
 
     @Test fun hiddenVisibleElementAndComponentWrapperSkipEvaluations() {
@@ -433,7 +433,7 @@ class InvalidationFixtureTest {
             step()
             mirror.render(inst.program.root)
         }
-        assertEquals("27", mirror.out["/0/0.text"])
+        assertEquals("27", mirror.out["/0/0/0/0.text"])
     }
 
     @Test fun closedScreenSkipsScreenLetsUntilOpened() {

@@ -408,12 +408,13 @@ class OpenInLinuxActivity : ComponentActivity() {
             resolverMime: String?,
             intentMime: String?,
             fileName: String?,
+            guessMime: (String) -> String? = ::mimeOf,
         ): String? {
             val candidates =
                 listOfNotNull(
                     LinuxAssociationsStore.normalizeMime(resolverMime).takeIf { it.isNotEmpty() },
                     LinuxAssociationsStore.normalizeMime(intentMime).takeIf { it.isNotEmpty() },
-                    fileName?.let { LinuxAssociationsStore.normalizeMime(mimeOf(it)) }?.takeIf { it.isNotEmpty() },
+                    fileName?.let { LinuxAssociationsStore.normalizeMime(guessMime(it)) }?.takeIf { it.isNotEmpty() },
                 )
             return candidates.firstOrNull { it != "*/*" && it != "application/octet-stream" } ?: candidates.firstOrNull()
         }

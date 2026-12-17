@@ -1,0 +1,64 @@
+package dev.omalauncher.widgets.lang
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MixAxisTest {
+    private fun error(src: String): String = (runCatching { Compiler.compile(src) }.exceptionOrNull() as? CompileError)?.message.orEmpty()
+
+    private val calc = "Text { text: calc(\"1+1\") }"
+
+    @Test
+    fun aFeatureOfTheMixAxisNeedsMixNotOwl() {
+        val msg = error("widget {\n meta { owl: ${Compiler.LEVEL} }\n $calc\n}")
+        assertTrue(msg, msg.contains("calc needs mix 1: add meta { mix: 1 }"))
+    }
+
+    @Test
+    fun declaringMixUnlocksTheFeatureAndIsRecordedOnTheProgram() {
+        val p = Compiler.compile("widget {\n meta { owl: ${Compiler.LEVEL}; mix: 1 }\n $calc\n}")
+        assertEquals(1, p.mix)
+        assertEquals(Compiler.LEVEL, p.level)
+    }
+
+    @Test
+    fun aWidgetWithoutMixIsMixZero() {
+        assertEquals(0, Compiler.compile("widget {\n Text { text: \"hi\" }\n}").mix)
+    }
+
+    @Test
+    fun aMixTheLauncherDoesNotKnowIsRefusedWithAnUpdateHint() {
+        val next = Compiler.MIX_LEVEL + 1
+        val msg = error("widget {\n meta { mix: $next }\n Text { text: \"hi\" }\n}")
+        assertTrue(msg, msg.contains("this widget needs mix $next; the launcher supports up to ${Compiler.MIX_LEVEL}"))
+    }
+
+    @Test
+    fun anUpstreamFeatureStillNeedsOnlyItsOwlLevelAndNoMix() {
+        val src = "widget {\n meta { owl: ${Compiler.LEVEL} }\n Text { text: \"hi\"; onTap: launcher(\"lock\") }\n}"
+        assertEquals(0, Compiler.compile(src).mix)
+    }
+
+    @Test
+    fun noFeatureIsOnBothAxes() {
+        assertTrue(SINCE.keys.intersect(SINCE_MIX.keys).toString(), SINCE.keys.intersect(SINCE_MIX.keys).isEmpty())
+        assertTrue(SINCE_MIX.values.all { it in 1..Compiler.MIX_LEVEL })
+        assertTrue(SINCE.values.all { it <= Compiler.LEVEL })
+    }
+
+    @Test
+    fun theCompatibilityCheckNamesTheAxisToDeclare() {
+        val src = "widget {\n meta { owl: ${Compiler.LEVEL} }\n $calc\n}".toByteArray()
+        val entry = CompatibilityChecker.check(listOf(CompatibilityTarget("w.owl", src))).entries.single()
+        assertEquals(CompatibilityStatus.UNSUPPORTED_LEVEL, entry.status)
+        assertTrue(entry.repair.orEmpty(), entry.repair.orEmpty().contains("meta { mix: 1 }"))
+        assertFalse(entry.repair.orEmpty().contains("owl:"))
+    }
+
+    @Test
+    fun theCompilerIdentityNamesBothAxes() {
+        assertTrue(Compiler.IDENTITY, Compiler.IDENTITY.contains("mix ${Compiler.MIX_LEVEL}"))
+    }
+}

@@ -107,8 +107,9 @@ class ExamplesTest {
     private val readme = File("src/main/assets/widgets/README.md")
     private val docs = File("src/main/assets/widgets/docs").listFiles { f -> f.extension == "md" }.orEmpty().sortedBy { it.name }
 
-    @Test fun readmeNamesTheCurrentLevel() {
+    @Test fun readmeNamesTheCurrentLevelAndMix() {
         assertTrue(readme.readText().contains("This launcher has ${dev.omalauncher.widgets.lang.Compiler.LEVEL}."))
+        assertTrue(readme.readText().contains("Its mix, the fork's additions on a second axis (see The mix axis in docs/versions.md), is ${dev.omalauncher.widgets.lang.Compiler.MIX_LEVEL}."))
     }
 
     @Test fun readmeSamplesCompile() {

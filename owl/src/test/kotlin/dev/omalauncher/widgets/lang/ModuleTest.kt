@@ -58,7 +58,7 @@ class ModuleTest {
             compile(
                 """
                 widget "weather" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   import Stat as Metric from "weather"
                   let items = [{k: "a", v: "1"}, {k: "b", v: "2"}]
                   Column {
@@ -101,7 +101,7 @@ class ModuleTest {
             compile(
                 """
                 widget "sys" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   import Meter from "sys"
                   component Line(label) {
                     Text { text: label }
@@ -137,7 +137,7 @@ class ModuleTest {
             failMessage(
                 """
                 widget "w" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state feed = "wttr"
                   import Feed from "weather"
                   Feed { id: "wttr"; label: "wttr.in" }
@@ -161,7 +161,7 @@ class ModuleTest {
             compile(
                 """
                 widget "w" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state feed = "wttr"
                   import Feed from "weather"
                   Row {
@@ -195,15 +195,15 @@ class ModuleTest {
     }
 
     @Test fun rejectsPrivateMissingCyclesPathEscapesAndOwnershipViolations() {
-        val priv = failMessage("widget { meta { owl: 31 }; import Hidden from \"m\"; Hidden {} }", mapOf("m" to "component Hidden() { Text { text: \"x\" } }"))
+        val priv = failMessage("widget { meta { owl: 32; mix: 1 }; import Hidden from \"m\"; Hidden {} }", mapOf("m" to "component Hidden() { Text { text: \"x\" } }"))
         assertTrue(priv, priv.contains("private"))
 
-        val missing = failMessage("widget { meta { owl: 31 }; import A from \"missing\"; A {} }")
+        val missing = failMessage("widget { meta { owl: 32; mix: 1 }; import A from \"missing\"; A {} }")
         assertTrue(missing, missing.contains("can't find module 'missing'"))
 
         val cycle =
             failMessage(
-                "widget { meta { owl: 31 }; import A from \"a\"; A {} }",
+                "widget { meta { owl: 32; mix: 1 }; import A from \"a\"; A {} }",
                 mapOf(
                     "a" to "import B from \"b\"\nexport component A() { B {} }",
                     "b" to "import A from \"a\"\nexport component B() { A {} }",
@@ -211,31 +211,31 @@ class ModuleTest {
             )
         assertTrue(cycle, cycle.contains("import cycle: a -> b -> a"))
 
-        val escape = failMessage("widget { meta { owl: 31 }; import A from \"../secret\"; A {} }")
+        val escape = failMessage("widget { meta { owl: 32; mix: 1 }; import A from \"../secret\"; A {} }")
         assertTrue(escape, escape.contains("'..'"))
 
-        val url = failMessage("widget { meta { owl: 31 }; import A from \"https://evil.com/a\"; A {} }")
+        val url = failMessage("widget { meta { owl: 32; mix: 1 }; import A from \"https://evil.com/a\"; A {} }")
         assertTrue(url, url.contains("URL"))
 
-        val shadow = failMessage("widget { meta { owl: 31 }; import A as Text from \"m\"; Text { text: \"x\" } }", mapOf("m" to "export component A() { Box {} }"))
+        val shadow = failMessage("widget { meta { owl: 32; mix: 1 }; import A as Text from \"m\"; Text { text: \"x\" } }", mapOf("m" to "export component A() { Box {} }"))
         assertTrue(shadow, shadow.contains("built-in node"))
 
         val actionInMod =
             failMessage(
-                "widget { meta { owl: 31 }; import A from \"m\"; A {} }",
+                "widget { meta { owl: 32; mix: 1 }; import A from \"m\"; A {} }",
                 mapOf("m" to "export component A() { Text { text: \"x\"; onTap: run(\"ls\") } }"),
             )
         assertTrue(actionInMod, actionInMod.contains("can't run 'run(...)'"))
 
         val stateInMod =
             failMessage(
-                "widget { meta { owl: 31 }; import A from \"m\"; A {} }",
+                "widget { meta { owl: 32; mix: 1 }; import A from \"m\"; A {} }",
                 mapOf("m" to "state x = 1\nexport component A() { Text { text: \"x\" } }"),
             )
         assertTrue(stateInMod, stateInMod.contains("only 'import', 'component' and 'fn'"))
 
         val oldLevel = failMessage("widget { meta { owl: 30 }; import A from \"m\"; A {} }", mapOf("m" to "export component A() { Text { text: \"x\" } }"))
-        assertTrue(oldLevel, oldLevel.contains("owl 31"))
+        assertTrue(oldLevel, oldLevel.contains("mix 1"))
     }
 
     @Test fun fileModuleResolverBlocksEscapesAndLoadsInsideComponentsRoot() {
@@ -349,7 +349,7 @@ class ModuleTest {
         """.trimIndent()
         val linkedWidget = """
             widget "sys" {
-              meta { owl: 31; description: "Memory and disk usage widget"; version: "1.0.0"; license: "MIT" }
+              meta { owl: 32; mix: 1; description: "Memory and disk usage widget"; version: "1.0.0"; license: "MIT" }
               size: 3x2
               import Meter from "sys"
               Meter { label: "mem"; used: 4; total: 8 }
@@ -378,7 +378,7 @@ class ModuleTest {
         """.trimIndent()
         val okWidget = """
             widget "ok" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import Gauge as UsageBar from "stats"
               UsageBar { label: "cpu"; amount: 42 }
             }
@@ -387,7 +387,7 @@ class ModuleTest {
 
         val badWidget = """
             widget "bad" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import Gauge as UsageBar from "stats"
               UsageBar { label: "cpu"; amount: "bad" }
             }
@@ -406,7 +406,7 @@ class ModuleTest {
 
         val localWidget = """
             widget "extract-typed" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               component Gauge(label: text, amount: number? = null) {
                 Text { text: "${'$'}{label}:${'$'}{amount ?? 0}" }
               }

@@ -79,7 +79,7 @@ class FunctionTest {
             compile(
                 """
                 widget "test" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state count = 3
                   fn zero() = 42
                   fn pct(part, total) = total ? round(part / total * 100) : 0
@@ -105,7 +105,7 @@ class FunctionTest {
             compile(
                 """
                 widget "test" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state n = 5
                   fn quad(x) = x + x + x + x
                   fn bump(v) = v + 1
@@ -127,7 +127,7 @@ class FunctionTest {
             compile(
                 """
                 widget "deep" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state n = 1
                   fn f0(x) = x + n
                   fn f1(x) = f0(x) + f0(x)
@@ -151,7 +151,7 @@ class FunctionTest {
             failMessage(
                 """
                 widget "test" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   fn readLoop() = item
                   Column {
                     for item in [1, 2] {
@@ -167,7 +167,7 @@ class FunctionTest {
             failMessage(
                 """
                 widget "test" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   import bad from "m"
                   state x = 1
                   Text { text: "${'$'}{bad()}" }
@@ -179,32 +179,32 @@ class FunctionTest {
     }
 
     @Test fun rejectsCollisionsDuplicatesArityNamedArgsAndOldOwlLevel() {
-        val dupFn = failMessage("widget { meta { owl: 31 }; fn f(a) = a; fn f(b) = b; Text { text: \"x\" } }")
+        val dupFn = failMessage("widget { meta { owl: 32; mix: 1 }; fn f(a) = a; fn f(b) = b; Text { text: \"x\" } }")
         assertTrue(dupFn, dupFn.contains("already declared"))
 
-        val dupParam = failMessage("widget { meta { owl: 31 }; fn f(a, a) = a; Text { text: \"${'$'}{f(1, 2)}\" } }")
+        val dupParam = failMessage("widget { meta { owl: 32; mix: 1 }; fn f(a, a) = a; Text { text: \"${'$'}{f(1, 2)}\" } }")
         assertTrue(dupParam, dupParam.contains("duplicate parameter 'a'"))
 
-        val shadowBuiltin = failMessage("widget { meta { owl: 31 }; fn len(x) = x; Text { text: \"x\" } }")
+        val shadowBuiltin = failMessage("widget { meta { owl: 32; mix: 1 }; fn len(x) = x; Text { text: \"x\" } }")
         assertTrue(shadowBuiltin, shadowBuiltin.contains("built-in"))
 
-        val shadowLet = failMessage("widget { meta { owl: 31 }; let x = 1; fn x() = 2; Text { text: \"x\" } }")
+        val shadowLet = failMessage("widget { meta { owl: 32; mix: 1 }; let x = 1; fn x() = 2; Text { text: \"x\" } }")
         assertTrue(shadowLet, shadowLet.contains("already declared"))
 
-        val badArity = failMessage("widget { meta { owl: 31 }; fn f(a, b) = a + b; Text { text: \"${'$'}{f(1)}\" } }")
+        val badArity = failMessage("widget { meta { owl: 32; mix: 1 }; fn f(a, b) = a + b; Text { text: \"${'$'}{f(1)}\" } }")
         assertTrue(badArity, badArity.contains("takes 2 arguments, not 1"))
 
-        val namedArg = failMessage("widget { meta { owl: 31 }; fn f(a) = a; Text { text: \"${'$'}{f(a: 1)}\" } }")
+        val namedArg = failMessage("widget { meta { owl: 32; mix: 1 }; fn f(a) = a; Text { text: \"${'$'}{f(a: 1)}\" } }")
         assertTrue(namedArg, namedArg.contains("takes no named arguments"))
 
         val oldLevel = failMessage("widget { meta { owl: 30 }; fn f(a) = a; Text { text: \"${'$'}{f(1)}\" } }")
-        assertTrue(oldLevel, oldLevel.contains("owl 31"))
+        assertTrue(oldLevel, oldLevel.contains("mix 1"))
 
         val trAndMapKey =
             compile(
                 """
                 widget "ok" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   strings { en { greet: who => "hi ${'$'}{who}" } }
                   fn greet(who) = "fn ${'$'}{who}"
                   let cfg = { fn: [1, 2] }
@@ -220,7 +220,7 @@ class FunctionTest {
             failMessage(
                 """
                 widget "rec" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   fn f(x) = x > 0 ? f(x - 1) : 0
                   Text { text: "${'$'}{f(3)}" }
                 }
@@ -233,7 +233,7 @@ class FunctionTest {
             failMessage(
                 """
                 widget "rec" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   fn a(x) = b(x)
                   fn b(x) = c(x)
                   fn c(x) = a(x)
@@ -246,14 +246,14 @@ class FunctionTest {
     }
 
     @Test fun disallowsSideEffectsAndSecretsInFunctions() {
-        val randInFn = failMessage("widget { meta { owl: 31 }; fn r() = random(); Text { text: \"${'$'}{r()}\" } }")
+        val randInFn = failMessage("widget { meta { owl: 32; mix: 1 }; fn r() = random(); Text { text: \"${'$'}{r()}\" } }")
         assertTrue(randInFn, randInFn.contains("random()"))
 
         val secretInFn =
             failMessage(
                 """
                 widget "sec" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state token = null secret
                   fn leak() = token
                   Text { text: "${'$'}{leak()}" }
@@ -279,7 +279,7 @@ class FunctionTest {
         val w1Src =
             """
             widget "cpu" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import formatPct as pctLabel from "units"
               state used = 3
               let out = pctLabel(used, 4)
@@ -289,7 +289,7 @@ class FunctionTest {
         val w2Src =
             """
             widget "mem" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import PctText from "units"
               state used = 1
               fn clampPct(v) = v
@@ -317,13 +317,13 @@ class FunctionTest {
         assertEquals(Num(9.0), evalLet(w2Linked, "out"))
         assertEquals(Num(9.0), evalLet(w2Standalone, "out"))
 
-        val privErr = failMessage("widget { meta { owl: 31 }; import clampPct from \"units\"; Text { text: \"x\" } }", modules)
+        val privErr = failMessage("widget { meta { owl: 32; mix: 1 }; import clampPct from \"units\"; Text { text: \"x\" } }", modules)
         assertTrue(privErr, privErr.contains("private; mark it: export fn clampPct"))
 
         val bundledWithMeta =
             """
             widget "cpu" {
-              meta { owl: 31; description: "CPU usage percentage widget"; version: "1.0"; license: "MIT"; category: "system" }
+              meta { owl: 32; mix: 1; description: "CPU usage percentage widget"; version: "1.0"; license: "MIT"; category: "system" }
               import formatPct from "units"
               state used = 3
               Text { text: formatPct(used, 4) }

@@ -177,7 +177,7 @@ object ComponentExtractor {
             cursor = lineEnd
         }
         if (cursor < widgetSrc.length) nextWidgetBuilder.append(widgetSrc, cursor, widgetSrc.length)
-        val nextWidgetSrc = ensureOwlLevel(nextWidgetBuilder.toString(), Compiler.LEVEL)
+        val nextWidgetSrc = ensureMeta(ensureMeta(nextWidgetBuilder.toString(), "owl", Compiler.LEVEL), "mix", Compiler.MIX_LEVEL)
 
         val checkResolver =
             ModuleResolver { name ->
@@ -659,13 +659,14 @@ object ComponentExtractor {
         return out.toString()
     }
 
-    private fun ensureOwlLevel(
+    private fun ensureMeta(
         src: String,
+        key: String,
         minLevel: Int,
     ): String {
         val ast = runCatching { Parser.parse(src) }.getOrNull() ?: return src
         val meta = ast.body.decls.filterIsInstance<Decl.Meta>().firstOrNull()
-        val owlField = meta?.fields?.firstOrNull { it.name == "owl" }
+        val owlField = meta?.fields?.firstOrNull { it.name == key }
         val current = (owlField?.value as? Expr.Lit)?.value?.num()?.toInt()
         if (current != null && current >= minLevel) return src
         if (owlField != null) {
@@ -677,13 +678,13 @@ object ComponentExtractor {
         if (meta != null) {
             val brace = src.indexOf('{', meta.pos)
             if (brace >= 0) {
-                return src.substring(0, brace + 1) + " owl: $minLevel;" + src.substring(brace + 1)
+                return src.substring(0, brace + 1) + " $key: $minLevel;" + src.substring(brace + 1)
             }
         }
         val firstBrace = src.indexOf('{')
         if (firstBrace < 0) return src
         val indent = "  "
-        return src.substring(0, firstBrace + 1) + "\n${indent}meta { owl: $minLevel }" + src.substring(firstBrace + 1)
+        return src.substring(0, firstBrace + 1) + "\n${indent}meta { $key: $minLevel }" + src.substring(firstBrace + 1)
     }
 
     private fun lineStart(src: String, pos: Int): Int {

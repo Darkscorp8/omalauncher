@@ -30,7 +30,7 @@ class SourceAttributionTest {
         val widgetSrc =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import Card as MyCard from "cards"
               state x = "hi"
               MyCard { title: x }
@@ -71,7 +71,7 @@ class SourceAttributionTest {
         val widgetSrc =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               import doubleIt from "math"
               state n = 7
               Text { text: "${'$'}{doubleIt(n)}" }
@@ -148,7 +148,7 @@ class SourceAttributionTest {
                 ModuleResolver { name ->
                     if (name == "m") ResolvedModule("m", "components/m.owl", modLine) else null
                 }
-            return Compiler.compile("widget {\n meta { owl: 31 }\n import C from \"m\"\n $widgetLine\n}", modules = resolver)
+            return Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n import C from \"m\"\n $widgetLine\n}", modules = resolver)
         }
         val p1 = compileWith("C { }", "export component C() { Text { text: \"a\" } }")
         val p2 = compileWith("C { }", "export component C() { Text { text: \"b\" } }")

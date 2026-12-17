@@ -1212,14 +1212,14 @@ class LangTest {
     @Test fun androidConnectivity() {
         val p =
             Compiler.compile(
-                "widget {\n meta { owl: 31 }\n source c = android.connectivity\n" +
+                "widget {\n meta { owl: 32; mix: 1 }\n source c = android.connectivity\n" +
                     " Text { text: c.state + \" \" + (c.wifi.rssi ?? \"none\") } }",
             )
         val c = p.globals.first() as Global.Source
         assertEquals("android.connectivity", c.kind)
         assertTrue(!p.needsLinux)
         assertTrue(p.commands.isEmpty())
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n source c = android.connectivity\n Text { text: 1 } }").contains("android.connectivity needs owl 31"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n source c = android.connectivity\n Text { text: 1 } }").contains("android.connectivity needs mix 1"))
     }
 
     @Test fun androidPower() {
@@ -1331,25 +1331,25 @@ class LangTest {
         Compiler.compile("widget {\n meta { owl: 15 }\n Text { text: 1; onTap: launcher(\"page:2\") } }")
     }
 
-    @Test fun endingATemporaryTileNeedsOwl31() {
-        val done = "widget {\n meta { owl: 31 }\n Text { text: 1; onTap: launcher(\"done\") } }"
+    @Test fun endingATemporaryTileNeedsMix1() {
+        val done = "widget {\n meta { owl: 32; mix: 1 }\n Text { text: 1; onTap: launcher(\"done\") } }"
         Compiler.compile(done)
-        assertTrue(compileError(done.replace("owl: 31", "owl: 30")).contains("owl 31"))
+        assertTrue(compileError(done.replace("owl: 32; mix: 1", "owl: 30")).contains("mix 1"))
     }
 
-    @Test fun calcEvaluatesMathAndUnitsAndNeedsOwl31() {
-        val owl = "meta { owl: 31 }"
+    @Test fun calcEvaluatesMathAndUnitsAndNeedsMix1() {
+        val owl = "meta { owl: 32; mix: 1 }"
         assertEquals("14", text("calc(\"2 + 3 * 4\").text", owl))
         assertEquals("2048 MiB", text("calc(\"2 GiB in MiB\").text", owl))
         assertEquals("null", text("calc(\"hello\")", owl))
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n let r = calc(\"1+1\")\n Text { text: 1 } }").contains("owl 31"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n let r = calc(\"1+1\")\n Text { text: 1 } }").contains("mix 1"))
     }
 
-    @Test fun searchSourceAndWebSearchNeedOwl31() {
-        val src = "panel \"p\" {\n meta { owl: 31 }\n source s = android.search\n Text { text: s.query; onTap: webSearch(\"hi\") } }"
+    @Test fun searchSourceAndWebSearchNeedMix1() {
+        val src = "panel \"p\" {\n meta { owl: 32; mix: 1 }\n source s = android.search\n Text { text: s.query; onTap: webSearch(\"hi\") } }"
         Compiler.compile(src)
-        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("owl 31"))
-        Compiler.compile("widget {\n meta { owl: 31 }\n Text { text: 1; onTap: webSearch(\"hi\", \"com.example.browser\") } }")
+        assertTrue(compileError(src.replace("owl: 32; mix: 1", "owl: 30")).contains("mix 1"))
+        Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n Text { text: 1; onTap: webSearch(\"hi\", \"com.example.browser\") } }")
     }
 
     @Test fun chunkMakesRows() {
@@ -1646,12 +1646,12 @@ class LangTest {
         assertEquals(listOf("sees calendar event titles, times and locations; check nothing sends them elsewhere"), Review.risks(p.commands).map { it.removePrefix("command ").substringBefore(": ") })
     }
 
-    @Test fun androidCapabilitiesNeedOwl31AndAreReadNotAsked() {
-        val src = "widget {\n meta { owl: 31 }\n source caps = android.capabilities\n Text { text: caps.linux.state }\n}"
+    @Test fun androidCapabilitiesNeedMix1AndAreReadNotAsked() {
+        val src = "widget {\n meta { owl: 32; mix: 1 }\n source caps = android.capabilities\n Text { text: caps.linux.state }\n}"
         val p = Compiler.compile(src)
         assertEquals("android.capabilities", (p.globals.single { it is Global.Source } as Global.Source).kind)
         assertEquals(emptyList<String>(), p.commands)
-        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("owl: 32; mix: 1", "owl: 30")).contains("needs mix 1"))
         assertTrue(compileError(src.replace("android.capabilities", "android.capability")).contains("unknown android source 'capability'"))
     }
 
@@ -2681,7 +2681,7 @@ class LangTest {
     }
 
     private fun atomicWidget(body: String, decls: String = "state a = 1\n state b = 1\n state bad = \"x\"\n") =
-        Compiler.compile("widget {\n meta { owl: 31 }\n$decls onTap: { $body }\n Text { text: a } }")
+        Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n$decls onTap: { $body }\n Text { text: a } }")
 
     @Test fun anAtomicBlockReadsItsOwnWritesAndPublishesThemOnce() {
         val p = atomicWidget("atomic { a = a + 1; b = a * 10; b = b + 1 }")
@@ -2723,14 +2723,14 @@ class LangTest {
     }
 
     @Test fun atomicIsStillAName() {
-        val p = Compiler.compile("widget {\n meta { owl: 31 }\n state atomic = 0\n onTap: { atomic = atomic + 1 }\n Text { text: atomic } }")
+        val p = Compiler.compile("widget {\n meta { owl: 32; mix: 1 }\n state atomic = 0\n onTap: { atomic = atomic + 1 }\n Text { text: atomic } }")
         val host = TestHost(p)
         p.onTap!!.run(Env.root(host), emptyList())
         assertEquals(Num(1.0), host.slots[0])
     }
 
     @Test fun aBlockHoldsNoActionsOrAnswersThatComeLater() {
-        val widget = "widget {\n meta { owl: 31 }\n state a = \"\"\n state clip = \"\"\n"
+        val widget = "widget {\n meta { owl: 32; mix: 1 }\n state a = \"\"\n state clip = \"\"\n"
         assertTrue(compileError("$widget onTap: atomic { a = \"x\"; pressKey(\"esc\") }\n Text { text: a } }").contains("pressKey(...) acts at once"))
         assertTrue(compileError("$widget onTap: atomic { a = run(\"date\") }\n Text { text: a } }").contains("run(...) gives its answer later, so it can't be in atomic { }"))
         assertTrue(compileError("$widget onTap: atomic { a = post(\"https://x.test/\") }\n Text { text: a } }").contains("post(...) gives its answer later"))
@@ -2739,18 +2739,18 @@ class LangTest {
         assertTrue(compileError("$widget every 5s { atomic { run(\"date\") } }\n Text { text: a } }").contains("run(...) acts at once"))
     }
 
-    @Test fun aBlockNeedsOwl31AndCannotReadASecret() {
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n state a = 0\n onTap: { atomic { a = 1 } }\n Text { text: a } }").contains("needs owl 31"))
-        val secret = compileError("widget {\n meta { owl: 31 }\n state key = \"\" secret\n state a = \"\"\n onTap: { atomic { a = key } }\n Text { text: a } }")
+    @Test fun aBlockNeedsMix1AndCannotReadASecret() {
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n state a = 0\n onTap: { atomic { a = 1 } }\n Text { text: a } }").contains("needs mix 1"))
+        val secret = compileError("widget {\n meta { owl: 32; mix: 1 }\n state key = \"\" secret\n state a = \"\"\n onTap: { atomic { a = key } }\n Text { text: a } }")
         assertTrue(secret, secret.contains("key is a secret"))
     }
 
-    @Test fun extendedNotificationsRequireOwl31AndSupportTwoPanelStyles() {
+    @Test fun extendedNotificationsRequireMix1AndSupportTwoPanelStyles() {
         val progressWidget =
             Compiler.compile(
                 """
                 widget "ongoing-progress" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source n = android.notifications(all: true, limit: 100)
                   state detail = null
                   Column {
@@ -2771,7 +2771,7 @@ class LangTest {
             Compiler.compile(
                 """
                 widget "grouped-inbox" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source n = android.notifications(all: true, ongoing: false, summary: false)
                   state page = null
                   state outcome = null
@@ -2802,7 +2802,7 @@ class LangTest {
             "widget {\n meta { owl: 30 }\n Text { text: 1; onTap: notification(\"snoozeMany\", [\"k\"], 60) } }",
             "widget {\n meta { owl: 30 }\n Text { text: 1; onTap: notification(\"reply\", \"k\", \"ok\", 0) } }",
         )) {
-            compileError(snippet).let { assertTrue(it, it.contains("needs owl 31")) }
+            compileError(snippet).let { assertTrue(it, it.contains("needs mix 1")) }
         }
     }
 
@@ -2811,7 +2811,7 @@ class LangTest {
             Compiler.compile(
                 """
                 widget "typed-params" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state chosen = ""
                   component Card(
                     title: text,
@@ -2856,12 +2856,12 @@ class LangTest {
         assertTrue(host.reported.isEmpty())
 
         compileError("widget {\n meta { owl: 30 }\n component C(x: text) { Text { text: x } }\n C { x: \"a\" }\n}")
-            .let { assertTrue(it, it.contains("needs owl 31")) }
-        compileError("widget {\n meta { owl: 31 }\n component C(x: bogus) { Text { text: x } }\n C { x: 1 }\n}")
+            .let { assertTrue(it, it.contains("needs mix 1")) }
+        compileError("widget {\n meta { owl: 32; mix: 1 }\n component C(x: bogus) { Text { text: x } }\n C { x: 1 }\n}")
             .let { assertTrue(it, it.contains("unknown parameter type 'bogus'")) }
-        compileError("widget {\n meta { owl: 31 }\n component C(onTap: text) { Text { text: \"a\" } }\n C { onTap: {} }\n}")
+        compileError("widget {\n meta { owl: 32; mix: 1 }\n component C(onTap: text) { Text { text: \"a\" } }\n C { onTap: {} }\n}")
             .let { assertTrue(it, it.contains("can only have type 'event' or 'event?'")) }
-        compileError("widget {\n meta { owl: 31 }\n component C(x: event) { Text { text: \"a\" } }\n C { x: 1 }\n}")
+        compileError("widget {\n meta { owl: 32; mix: 1 }\n component C(x: event) { Text { text: \"a\" } }\n C { x: 1 }\n}")
             .let { assertTrue(it, it.contains("only for event parameters")) }
     }
 
@@ -2870,7 +2870,7 @@ class LangTest {
             Compiler.compile(
                 """
                 widget "bad-default" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   component Meter(value: number = "secret-default") { Progress { value: value } }
                   Meter {}
                 }
@@ -2886,7 +2886,7 @@ class LangTest {
         compileError(
             """
             widget "bad-event-default" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               component Tab(onSelect: event = null) { Text { text: "a" } }
               Tab {}
             }
@@ -2898,7 +2898,7 @@ class LangTest {
         val badCallSrc =
             """
             widget "bad-call" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               component Stat(label: text, value: number) {
                 Text { text: "${'$'}{label}=${'$'}{value}" }
               }
@@ -2922,7 +2922,7 @@ class LangTest {
         compileError(
             """
             widget "bad-null" {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               component Stat(label: text) { Text { text: label } }
               Stat { label: null }
             }
@@ -2937,7 +2937,7 @@ class LangTest {
             Compiler.compile(
                 """
                 widget "async-meter" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source data = http("https://example.com/metrics") json
                   component Meter(value: number, note: text? = null) {
                     Column {
@@ -2976,32 +2976,32 @@ class LangTest {
         assertEquals(2, host.retracted.size)
     }
 
-    @Test fun appShortcutRequiresOwl31() {
-        val src = "widget {\n meta { owl: 31 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }"
+    @Test fun appShortcutRequiresMix1() {
+        val src = "widget {\n meta { owl: 32; mix: 1 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }"
         val program = Compiler.compile(src)
         val host = TestHost(program)
         val env = Env.root(host)
         (program.root[0] as WNode.Element).handlers["onTap"]!!.run(env, emptyList())
         assertEquals(listOf("appShortcut act_123"), host.actions)
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }").contains("needs owl 31"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"go\"; onTap: appShortcut(\"act_123\") } }").contains("needs mix 1"))
     }
 
-    @Test fun workspaceLauncherActionsRequireOwl31() {
-        val src = "widget {\n meta { owl: 31 }\n Text { text: \"ws\"; onTap: { launcher(\"workspaces\"); launcher(\"workspace:dev\") } } }"
+    @Test fun workspaceLauncherActionsRequireMix1() {
+        val src = "widget {\n meta { owl: 32; mix: 1 }\n Text { text: \"ws\"; onTap: { launcher(\"workspaces\"); launcher(\"workspace:dev\") } } }"
         val program = Compiler.compile(src)
         val host = TestHost(program)
         val env = Env.root(host)
         (program.root[0] as WNode.Element).handlers["onTap"]!!.run(env, emptyList())
         assertEquals(listOf("launcher workspaces", "launcher workspace:dev"), host.actions)
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspaces\") } }").contains("needs owl 31"))
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspace:dev\") } }").contains("needs owl 31"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspaces\") } }").contains("needs mix 1"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Text { text: \"ws\"; onTap: launcher(\"workspace:dev\") } }").contains("needs mix 1"))
     }
 
-    @Test fun dropAndOnDropRequireOwl31() {
+    @Test fun dropAndOnDropRequireMix1() {
         val src =
             """
             widget {
-              meta { owl: 31 }
+              meta { owl: 32; mix: 1 }
               Box {
                 drop: ["text/plain", "image/*"]
                 onDrop: copy(drop.text ?? drop.name)
@@ -3017,8 +3017,8 @@ class LangTest {
         val env = Env.root(host)
         box.handlers["onDrop"]!!.run(env, listOf(Obj(mapOf("text" to Str("dropped")))))
         assertEquals(listOf("copy dropped"), host.actions)
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n Box { drop: [\"text/plain\"]; onDrop: {} } }").contains("needs owl 31"))
-        assertTrue(compileError("widget {\n meta { owl: 31 }\n Box { drop: [\"text/plain\"] } }").contains("add onDrop"))
-        assertTrue(compileError("widget {\n meta { owl: 31 }\n Box { onDrop: {} } }").contains("requires drop"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n Box { drop: [\"text/plain\"]; onDrop: {} } }").contains("needs mix 1"))
+        assertTrue(compileError("widget {\n meta { owl: 32; mix: 1 }\n Box { drop: [\"text/plain\"] } }").contains("add onDrop"))
+        assertTrue(compileError("widget {\n meta { owl: 32; mix: 1 }\n Box { onDrop: {} } }").contains("requires drop"))
     }
 }

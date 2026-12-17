@@ -30,6 +30,10 @@ object LauncherData {
 
     fun iconProposalsDir(context: Context) = File(iconsDir(context), "proposals")
 
+    fun speechModelsDir(context: Context) = File(context.filesDir, "speech-models")
+
+    fun speechProposalsDir(context: Context) = File(context.filesDir, "speech-proposals")
+
     fun homeDir(context: Context) = File(context.filesDir, "home")
 
     fun homeHistoryDir(context: Context) = File(context.filesDir, "home-history")

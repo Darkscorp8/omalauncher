@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScreenTerminalTest {
-    private fun widget(body: String) = Compiler.compile("widget {\nmeta { owl: 31 }\nstate on = true\nText { text: \"root\" }\n$body\n}")
+    private fun widget(body: String) = Compiler.compile("widget {\nmeta { owl: 32; mix: 1 }\nstate on = true\nText { text: \"root\" }\n$body\n}")
 
     @Test fun aTerminalDirectlyInTheScreenIsFlagged() {
         assertTrue(widget("screen {\nTerminal { }\n}").screenTerminal)

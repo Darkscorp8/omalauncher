@@ -3,7 +3,7 @@ package dev.omalauncher.widgets
 import dev.omalauncher.search.WorkspaceSearchSource
 import dev.omalauncher.storage.ConfigTransaction
 import dev.omalauncher.ui.home.GestureAction
-import dev.omalauncher.ui.home.LauncherWord
+import dev.omalauncher.actions.LauncherWord
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

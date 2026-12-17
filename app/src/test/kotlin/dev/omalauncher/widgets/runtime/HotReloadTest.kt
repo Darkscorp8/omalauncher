@@ -90,7 +90,7 @@ class HotReloadTest {
             val src1 =
                 """
                 widget "live" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source data = http("https://example.com/a") every 60s
                   Column {
                     scroll: true
@@ -165,7 +165,7 @@ class HotReloadTest {
             val widgetSrc =
                 """
                 widget "comp" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   import Badge from "badge"
                   source feed = http("https://example.com/feed") every 60s
                   Badge { label: "one" }
@@ -256,7 +256,7 @@ class HotReloadTest {
                 Compiler.compile(
                     """
                     widget "urls" {
-                      meta { owl: 31 }
+                      meta { owl: 32; mix: 1 }
                       source a = http("https://example.com/a") every 60s
                       source b = http("https://example.com/b1") every 60s
                       Text { text: a + b }
@@ -267,7 +267,7 @@ class HotReloadTest {
                 Compiler.compile(
                     """
                     widget "urls" {
-                      meta { owl: 31 }
+                      meta { owl: 32; mix: 1 }
                       source b = http("https://example.com/b2") every 60s
                       source a = http("https://example.com/a") every 60s
                       Text { text: a + b }
@@ -315,20 +315,19 @@ class HotReloadTest {
                         arg: Value?,
                     ): Flow<Value> = updates
 
-                    override fun act(
-                        name: String,
+                    override fun notifyPublish(
+                        widgetId: String,
                         args: List<Value>,
-                        done: () -> Unit,
-                    ) {
-                        actions += "$name:${args.joinToString(",")}"
-                        done()
+                    ): Value {
+                        actions += "notify:${args.joinToString(",")}"
+                        return dev.omalauncher.widgets.lang.Null
                     }
                 }
             val p1 =
                 Compiler.compile(
                     """
                     widget "trig" {
-                      meta { owl: 31 }
+                      meta { owl: 32; mix: 1 }
                       source s = android.battery every 60s
                       when s > 50 { notify("high") }
                       Text { text: s }
@@ -339,7 +338,7 @@ class HotReloadTest {
                 Compiler.compile(
                     """
                     widget "trig" {
-                      meta { owl: 31 }
+                      meta { owl: 32; mix: 1 }
                       source s = android.battery every 60s
                       when s < 10 { notify("low") }
                       when s > 50 { notify("high") }
@@ -381,7 +380,7 @@ class HotReloadTest {
             Compiler.compile(
                 """
                 widget "ambig" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state x = 1
                   when x > 0 { notify("a") }
                   when x > 0 { notify("b") }
@@ -396,7 +395,7 @@ class HotReloadTest {
             Compiler.compile(
                 """
                 widget "ambig" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state x = 1
                   when x > 0 { notify("a") }
                   when x > 0 { notify("b") }
@@ -418,7 +417,7 @@ class HotReloadTest {
             Compiler.compile(
                 """
                 widget "sec" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state token = "" secret
                   source api = http("https://one.example", { "Authorization": token }) every 60s
                   Text { text: api }
@@ -429,7 +428,7 @@ class HotReloadTest {
             Compiler.compile(
                 """
                 widget "sec" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state token = "" secret
                   source api = http("https://two.example", { "Authorization": token }) every 60s
                   Text { text: api }
@@ -454,8 +453,8 @@ class HotReloadTest {
 
     @Test fun transferFencesOldPersistenceAndSavesOnImmediateRestart() {
         val saved = File(dir.root, "state.json")
-        val p1 = Compiler.compile("widget \"p\" {\n meta { owl: 31 }\n state count = 0 persist\n Text { text: count } }")
-        val p2 = Compiler.compile("widget \"p\" {\n meta { owl: 31 }\n state count = 0 persist\n Text { text: \"v2 \" + count } }")
+        val p1 = Compiler.compile("widget \"p\" {\n meta { owl: 32; mix: 1 }\n state count = 0 persist\n Text { text: count } }")
+        val p2 = Compiler.compile("widget \"p\" {\n meta { owl: 32; mix: 1 }\n state count = 0 persist\n Text { text: \"v2 \" + count } }")
         val fence = PersistenceFence()
 
         val old = testInstance(p1, ownerId = "w-p", savedFile = saved, fence = fence, gen = fence.current())

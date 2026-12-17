@@ -1,7 +1,6 @@
 package dev.omalauncher.voice
 
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
-import dev.omalauncher.R
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
@@ -28,9 +27,9 @@ class SpeechModelsTest {
     ): SpeechModel =
         SpeechModel(
             id = id,
-            labelRes = R.string.voice_recognition_parakeet,
-            aboutRes = R.string.voice_parakeet_about,
-            deleteRes = R.string.voice_parakeet_delete,
+            label = { id },
+            about = { id },
+            delete = { id },
             languages = languages,
             multilingual = multilingual,
             files = ModelFiles(id, "speech", emptyList(), pref = id),
@@ -54,17 +53,15 @@ class SpeechModelsTest {
     }
 
     @Test
-    fun registryContainsParakeet() {
-        assertEquals(listOf("parakeet", "gigaam"), SpeechModels.ALL.map { it.id })
-        assertEquals(ParakeetModel.model, SpeechModels.byId("parakeet"))
-        assertEquals(GigaAmModel.model, SpeechModels.byId("gigaam"))
-        assertNull(SpeechModels.byId("missing"))
+    fun theLauncherCarriesOnlyParakeet() {
+        assertEquals(listOf("parakeet"), SpeechModels.BUILTIN.map { it.id })
+        assertEquals(ParakeetModel.model, SpeechModels.BUILTIN.single())
     }
 
     @Test
     fun languageSpecificModelWinsOverMultilingualWhenDownloaded() {
         val parakeet = fakeModel("parakeet", setOf("en", "ru", "de"), multilingual = true)
-        val russian = fakeModel("gigaam", setOf("ru"), multilingual = false)
+        val russian = fakeModel("russian", setOf("ru"), multilingual = false)
         val models = listOf(parakeet, russian)
 
         assertEquals(
@@ -83,7 +80,7 @@ class SpeechModelsTest {
     @Test
     fun userOverrideAndPhoneChoiceAreRespected() {
         val parakeet = fakeModel("parakeet", setOf("en", "ru"), multilingual = true)
-        val russian = fakeModel("gigaam", setOf("ru"), multilingual = false)
+        val russian = fakeModel("russian", setOf("ru"), multilingual = false)
         val models = listOf(parakeet, russian)
 
         assertEquals(
@@ -98,7 +95,7 @@ class SpeechModelsTest {
     @Test
     fun restoredPreferenceWithoutFilesFallsBackToDownloadedModel() {
         val parakeet = fakeModel("parakeet", setOf("en", "ru"), multilingual = true)
-        val russian = fakeModel("gigaam", setOf("ru"), multilingual = false)
+        val russian = fakeModel("russian", setOf("ru"), multilingual = false)
         val models = listOf(parakeet, russian)
 
         assertEquals(
@@ -106,7 +103,7 @@ class SpeechModelsTest {
             SpeechModels.selectModel(
                 models = models,
                 language = "ru",
-                preferredId = "gigaam",
+                preferredId = "russian",
                 isDownloaded = { it.id == "parakeet" },
                 isOn = { true },
             ),
@@ -115,7 +112,7 @@ class SpeechModelsTest {
             SpeechModels.selectModel(
                 models = models,
                 language = "ru",
-                preferredId = "gigaam",
+                preferredId = "russian",
                 isDownloaded = { false },
                 isOn = { true },
             ),
@@ -125,7 +122,7 @@ class SpeechModelsTest {
     @Test
     fun disabledModelIsSkipped() {
         val parakeet = fakeModel("parakeet", setOf("en", "ru"), multilingual = true)
-        val russian = fakeModel("gigaam", setOf("ru"), multilingual = false)
+        val russian = fakeModel("russian", setOf("ru"), multilingual = false)
         val models = listOf(parakeet, russian)
 
         assertEquals(

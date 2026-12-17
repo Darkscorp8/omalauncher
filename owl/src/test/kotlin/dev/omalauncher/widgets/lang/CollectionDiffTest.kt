@@ -207,7 +207,7 @@ class CollectionDiffTest {
         val src =
             """
             widget {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 state prefix = "p"
                 state rows = [{ id: "1" }]
                 fn mk(x) = x

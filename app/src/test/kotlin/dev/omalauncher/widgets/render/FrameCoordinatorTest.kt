@@ -98,7 +98,7 @@ class FrameCoordinatorTest {
 
         assertEquals(60, t60.times.size)
         assertEquals(30, t30.times.size)
-        assertEquals(10, t10.times.size)
+        assertEquals(11, t10.times.size)
         assertEquals(t60.times[0], t30.times[0], 1e-9)
         assertEquals(t60.times[0], t10.times[0], 1e-9)
         assertEquals(t60.times[6], t30.times[3], 1e-9)
@@ -149,7 +149,7 @@ class FrameCoordinatorTest {
             coordinator.dispatch(now)
             now += 16_666_666L
         }
-        assertEquals(3, target.times.size)
+        assertEquals(4, target.times.size)
         assertEquals(1, parkedCount)
         assertFalse(consumer.active)
 
@@ -161,13 +161,13 @@ class FrameCoordinatorTest {
 
         now += 5_000_000_000L
         coordinator.dispatch(now)
-        assertEquals(4, target.times.size)
+        assertEquals(5, target.times.size)
         assertEquals(now + 16_666_666L, consumer.dueNanos)
 
         covered = true
         now += 16_666_666L
         coordinator.dispatch(now)
-        assertEquals(4, target.times.size)
+        assertEquals(5, target.times.size)
         assertEquals(2, parkedCount)
         assertFalse(consumer.active)
     }

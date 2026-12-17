@@ -45,7 +45,8 @@ agent. Short queries that name an app open it, sentences go to the agent; Tab
 and the arrow keys move the highlight. Tap the agent's name to pick another
 installed one; the choice is saved in `~/.config/omalauncher/agent`. Hold the mic to talk and release to send, or tap it to dictate
 into the field. Speech is recognized by Android (on the device when the phone
-supports it), so only text reaches Linux.
+supports it), or by a model on the phone: Parakeet, or one an agent finds for your language (Settings
+> Voice, "find speech models"; you see its size, source and licence before it downloads), so only text reaches Linux.
 
 The app drawer is a widget too, `drawer.owl` in the widgets folder, so an
 agent can rewrite it. Here Grok sorts it into folders:
@@ -72,11 +73,15 @@ omalauncher pick              # Android's file picker; what you pick is copied t
 omalauncher devices           # the other phones and Omarchy computers that sync with this one
 omalauncher devices sync Laptop theme off   # what syncs with one; also connect, disconnect
 omalauncher-sync call widgets # a request to a device this phone follows
-omalauncher job list          # scheduled and background agent jobs
+omalauncher job list          # scheduled and background agent jobs; also add, run, pause, resume, rm, logs
+omalauncher task list         # what the launcher is running: setups, updates, transfers, agent runs; also show, watch, stop
+omalauncher mcp               # a stdio MCP server for agents, added to Claude Code, Codex and opencode when they're installed
 omalauncher ask "Continue?"   # ask the user on the phone and print their answer
 omalauncher version           # the launcher's version and the commands it has
 ```
 
+Settings › linux can also offer folders of the Linux home to Android's document picker (read-only until you allow
+writing) and show Omalauncher in Android's Open with menu for documents and links, which then open in a Linux app.
 Linux apps' desktop notifications over the session D-Bus (`org.freedesktop.Notifications`, e.g. `notify-send`, Chromium, or Electron) also appear on Android with their action buttons and return to the app's window on tap. With Desktop integration enabled in settings › linux, `xdg-desktop-portal` connects GUI file dialogs, theme dark/light and accent color, links, portal notifications, and screen-on requests to Android, and files shared from Android can open in a matching Linux app.
 
 It prints JSON and only uses what the launcher was already allowed: it never

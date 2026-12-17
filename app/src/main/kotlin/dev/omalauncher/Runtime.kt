@@ -168,8 +168,8 @@ import dev.omalauncher.storage.Transfer
 import dev.omalauncher.storage.TransferJournal
 import dev.omalauncher.system.MemoryBudget
 import dev.omalauncher.system.ResourceLedger
-import dev.omalauncher.ui.InMemoryDrafts
-import dev.omalauncher.ui.UiSnapshotStore
+import dev.omalauncher.system.InMemoryDrafts
+import dev.omalauncher.system.UiSnapshotStore
 
 class Runtime(
     private val context: Context,
@@ -180,7 +180,7 @@ class Runtime(
     val guestPrioritySettings = GuestPrioritySettings(File(context.filesDir, GuestPrioritySettings.FILE_NAME))
     val guestPriority = dev.omalauncher.linux.GuestPriorityController(guestPrioritySettings)
     val wm = WindowManager()
-    val focus = dev.omalauncher.ui.FocusOwners.registry
+    val focus = dev.omalauncher.system.FocusOwners.registry
     val uiRestoration = UiSnapshotStore(File(context.filesDir, UiSnapshotStore.FILE_NAME))
     val drafts = InMemoryDrafts()
     val dragDrop by lazy {
@@ -727,7 +727,7 @@ class Runtime(
         val key =
             pendingLinuxLaunch?.takeIf { System.currentTimeMillis() - it.second in 0..5_000L }?.also { pendingLinuxLaunch = null }?.first
                 ?: name?.let { n -> linuxApps.apps.firstOrNull { it.name == n }?.let { "l:${it.id}" } }
-        val transition = androidApps.openAnimation.transitionFor(style.style, key, dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        val transition = androidApps.openAnimation.transitionFor(style.style, key, dev.omalauncher.system.animatorsOff(context.contentResolver))
         val intent =
             Intent()
                 .setClassName(context, "dev.omalauncher.$activity")
@@ -1782,7 +1782,7 @@ class Runtime(
 
     fun openOwlApp(name: String) {
         if (!widgets.isApp(name)) return
-        val transition = androidApps.openAnimation.transitionFor(style.style, "o:$name", dev.omalauncher.ui.animatorsOff(context.contentResolver))
+        val transition = androidApps.openAnimation.transitionFor(style.style, "o:$name", dev.omalauncher.system.animatorsOff(context.contentResolver))
         InstantActivity.startInstantly(context, OwlAppActivity.intent(context, name), transition)
     }
 

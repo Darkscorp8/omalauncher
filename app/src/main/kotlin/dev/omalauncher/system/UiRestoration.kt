@@ -1,4 +1,4 @@
-package dev.omalauncher.ui
+package dev.omalauncher.system
 
 import dev.omalauncher.upgrade.Versioned
 import org.json.JSONObject

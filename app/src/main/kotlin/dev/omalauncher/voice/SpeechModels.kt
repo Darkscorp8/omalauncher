@@ -1,7 +1,6 @@
 package dev.omalauncher.voice
 
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import java.io.File
@@ -9,10 +8,10 @@ import java.util.Locale
 
 internal class SpeechModel(
     val id: String,
-    @param:StringRes val labelRes: Int,
-    @param:StringRes val aboutRes: Int,
-    @param:StringRes val deleteRes: Int,
-    @param:StringRes val licenceRes: Int? = null,
+    val label: (Context) -> String,
+    val about: (Context) -> String,
+    val delete: (Context) -> String,
+    val licence: ((Context) -> String)? = null,
     val languages: Set<String>,
     val multilingual: Boolean,
     val files: ModelFiles,
@@ -43,9 +42,14 @@ internal object SpeechModels {
             shared = true,
         )
 
-    val ALL: List<SpeechModel> by lazy { listOf(ParakeetModel.model, GigaAmModel.model) }
+    val BUILTIN: List<SpeechModel> by lazy { listOf(ParakeetModel.model) }
 
-    fun byId(id: String): SpeechModel? = ALL.firstOrNull { it.id == id }
+    fun all(context: Context): List<SpeechModel> = BUILTIN + InstalledSpeechModels.list(context)
+
+    fun byId(
+        context: Context,
+        id: String,
+    ): SpeechModel? = all(context).firstOrNull { it.id == id }
 
     fun normalizeLanguage(language: String): String = if (language == "in") "id" else language
 
@@ -60,7 +64,7 @@ internal object SpeechModels {
         context: Context,
         locale: Locale,
         modelId: String?,
-        models: List<SpeechModel> = ALL,
+        models: List<SpeechModel> = all(context),
     ) {
         context.getSharedPreferences(ModelFiles.PREFS, Context.MODE_PRIVATE).edit {
             val key = prefKey(locale)
@@ -74,7 +78,7 @@ internal object SpeechModels {
     fun activeFor(
         context: Context,
         locale: Locale,
-        models: List<SpeechModel> = ALL,
+        models: List<SpeechModel> = all(context),
     ): SpeechModel? =
         selectModel(
             models = models,

@@ -378,6 +378,8 @@ class Style(
                 "The ⌨ button in the corner of terminals and Linux apps, which shows or hides the phone's keyboard. Without it, a tap on the line with the cursor opens the keyboard (anywhere in the launcher's own terminal) and Android's back closes it.",
             )
 
+        const val GESTURE_NONE = "none"
+
         const val GESTURE_ACTIONS =
             "\"none\" does nothing. \"lock\" locks the screen. \"shade\", \"quick-settings\", \"recents\" and \"power\" open the notification shade, " +
                 "quick settings, recent apps and the power menu; they and lock need the accessibility service, on in settings › gestures, " +

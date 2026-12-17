@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.voice.SpeechModelProposals
 import dev.omalauncher.storage.PhoneStorage
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
@@ -73,6 +74,7 @@ class Proot(
             "$GUEST_HOME/.config/omalauncher/home" to LauncherData.homeDir(context),
             "$GUEST_HOME/.config/omalauncher/jobs" to LauncherData.jobsDir(context),
             "$GUEST_HOME/.config/omalauncher/icons/proposals" to LauncherData.iconProposalsDir(context),
+            "$GUEST_HOME/.config/omalauncher/${SpeechModelProposals.GUEST_DIR}" to LauncherData.speechProposalsDir(context),
             "$GUEST_HOME/.config/omarchy/themes" to LauncherData.userThemesDir(context),
             "$GUEST_HOME/.config/omarchy/backgrounds" to LauncherData.userBackgroundsDir(context),
         )

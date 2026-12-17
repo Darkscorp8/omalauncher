@@ -29,7 +29,7 @@ class CompatibilityStoreTest {
             File(widgets, "ok.owl").writeText(
                 """
                 widget "ok" {
-                    meta { owl: 31 }
+                    meta { owl: 32; mix: 1 }
                     import SharedLabel from "shared"
                     SharedLabel { textValue: "hello" }
                 }
@@ -38,15 +38,15 @@ class CompatibilityStoreTest {
             File(widgets, ".stock-drawer.owl").writeText(
                 """
                 panel "drawer" {
-                    meta { owl: 31 }
+                    meta { owl: 32; mix: 1 }
                     Text { text: "drawer" }
                 }
                 """.trimIndent(),
             )
-            File(widgets, "my-app.owl").writeText("""app "app" { meta { owl: 31 } Text { text: "app" } }""")
-            File(widgets, "my-face.owl").writeText("""face "face" { meta { owl: 31 } Text { text: "face" } }""")
-            File(widgets, "my-keybar.owl").writeText("""keybar "kb" { meta { owl: 31 } Text { text: "kb" } }""")
-            File(widgets, "my-strip.owl").writeText("""strip "st" { meta { owl: 31 } Text { text: "st" } }""")
+            File(widgets, "my-app.owl").writeText("""app "app" { meta { owl: 32; mix: 1 } Text { text: "app" } }""")
+            File(widgets, "my-face.owl").writeText("""face "face" { meta { owl: 32; mix: 1 } Text { text: "face" } }""")
+            File(widgets, "my-keybar.owl").writeText("""keybar "kb" { meta { owl: 32; mix: 1 } Text { text: "kb" } }""")
+            File(widgets, "my-strip.owl").writeText("""strip "st" { meta { owl: 32; mix: 1 } Text { text: "st" } }""")
             File(widgets, "broken.owl").writeText("""widget "broken" { meta { owl: ${Compiler.LEVEL + 1} } Text { text: "x" } }""")
 
             val store = CompatibilityStore(File(root, CompatibilityStore.FILE_NAME))
@@ -91,7 +91,7 @@ class CompatibilityStoreTest {
             val widgetOrig =
                 """
                 widget "home" {
-                    meta { owl: 31 }
+                    meta { owl: 32; mix: 1 }
                     import Card from "card"
                     Card { title: "ok" }
                 }

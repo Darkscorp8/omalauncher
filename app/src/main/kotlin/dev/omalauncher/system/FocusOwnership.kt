@@ -1,4 +1,4 @@
-package dev.omalauncher.ui
+package dev.omalauncher.system
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

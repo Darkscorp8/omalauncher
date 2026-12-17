@@ -1,5 +1,7 @@
 package dev.omalauncher.ui
 
+import dev.omalauncher.system.FocusRegistry
+import dev.omalauncher.system.SurfaceKind
 import android.view.KeyEvent
 import android.view.MotionEvent
 import org.junit.Assert.assertEquals

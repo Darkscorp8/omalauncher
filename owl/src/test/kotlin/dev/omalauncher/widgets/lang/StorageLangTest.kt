@@ -6,11 +6,11 @@ import org.junit.Test
 
 class StorageLangTest {
     @Test
-    fun storageSourcesAndActionsCompileAtLevel31() {
+    fun storageSourcesAndActionsCompileAtMix1() {
         val src =
             """
             widget "StorageTest" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 size: 2x2
                 state last = null
                 source note = storage("note") status
@@ -26,12 +26,12 @@ class StorageLangTest {
             }
             """.trimIndent()
         val program = Compiler.compile(src, "en")
-        assertEquals(31, program.level)
+        assertEquals(1, program.mix)
         assertTrue(program.commands.any { it.contains("private widget storage") })
     }
 
     @Test
-    fun storageRequiresOwl31() {
+    fun storageRequiresMix1() {
         val src =
             """
             widget "OldStorage" {
@@ -50,7 +50,7 @@ class StorageLangTest {
         val inAtomic =
             """
             widget "AtomicStorage" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 size: 2x2
                 state x = 0
                 onTap: atomic {
@@ -64,7 +64,7 @@ class StorageLangTest {
 
         val modSrc =
             """
-            meta { owl: 31 }
+            meta { owl: 32; mix: 1 }
             export component Saver() {
                 Text {
                     text: "save"
@@ -75,7 +75,7 @@ class StorageLangTest {
         val hostSrc =
             """
             widget "Host" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 size: 2x2
                 import Saver from "saver"
                 Saver()
@@ -90,7 +90,7 @@ class StorageLangTest {
         val badOp =
             """
             widget "BadOp" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 size: 2x2
                 onTap: storage("truncate", "k")
                 Text { text: "hi" }
@@ -101,7 +101,7 @@ class StorageLangTest {
         val badArity =
             """
             widget "BadArity" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 size: 2x2
                 onTap: storage("put", "k")
                 Text { text: "hi" }

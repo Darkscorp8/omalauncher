@@ -14,8 +14,8 @@ import dev.omalauncher.jobs.JobStore
 import dev.omalauncher.jobs.RunSource
 import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.WorkPriority
-import dev.omalauncher.ui.FocusSnapshot
-import dev.omalauncher.ui.SurfaceKind
+import dev.omalauncher.system.FocusSnapshot
+import dev.omalauncher.system.SurfaceKind
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

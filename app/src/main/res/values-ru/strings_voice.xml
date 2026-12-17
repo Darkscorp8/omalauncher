@@ -124,8 +124,16 @@
     <string name="voice_attach_failed">не удалось прикрепить картинку</string>
     <string name="voice_detach">убрать</string>
     <string name="voice_model_language">%1$s не знает язык %2$s: вместо него слушает другое распознавание.</string>
-    <string name="voice_recognition_gigaam">GigaAM v2 (русский)</string>
-    <string name="voice_gigaam_licence">Только для некоммерческого использования.</string>
-    <string name="voice_gigaam_about">GigaAM v2 распознаёт русскую речь на телефоне: без интернета и звуковых сигналов. Загрузка — %1$s.</string>
-    <string name="voice_gigaam_delete">удалить GigaAM · %1$s</string>
+    <string name="voice_model_about">%1$s (загрузка %2$s)</string>
+    <string name="voice_model_licence">лицензия: %1$s</string>
+    <string name="voice_model_delete">удалить %1$s · %2$s</string>
+    <string name="voice_model_remove">убрать из списка</string>
+    <string name="voice_find_models">найти модели речи для языка «%1$s» с помощью агента</string>
+    <string name="voice_find_started">Агент ищет модели; найденное появится здесь. Ход работы виден в «Активности».</string>
+    <string name="voice_find_activity">открыть активность</string>
+    <string name="voice_proposals">модели, предложенные агентом (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · с %3$s</string>
+    <string name="voice_proposal_add">добавить и скачать · %1$s</string>
+    <string name="voice_proposal_dismiss">отклонить</string>
+    <string name="voice_proposal_refused">пропущено: %1$s</string>
 </resources>

@@ -1,6 +1,8 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.actions.LauncherWord
 import dev.omalauncher.system.SystemAction
+import dev.omalauncher.theme.Style
 
 internal sealed interface GestureAction {
     data object None : GestureAction
@@ -39,7 +41,7 @@ internal sealed interface GestureAction {
         }
 
     companion object {
-        const val NONE = "none"
+        const val NONE = Style.GESTURE_NONE
         const val LOCK = "lock"
         const val LAUNCHER = "launcher:"
         const val QUICK = "quick:"

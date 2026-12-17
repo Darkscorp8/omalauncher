@@ -67,8 +67,8 @@ class CompilerComparison(
 )
 
 object CompatibilityChecker {
-    private val NEEDS_LAUNCHER_RE = Regex("""this widget needs owl (\d+); the launcher supports up to \d+""")
-    private val ADD_META_RE = Regex("""needs owl (\d+); add meta \{ owl: \d+ \}""")
+    private val NEEDS_LAUNCHER_RE = Regex("""this widget needs (owl|mix) (\d+); the launcher supports up to \d+""")
+    private val ADD_META_RE = Regex("""needs (owl|mix) (\d+): add meta \{ (?:owl|mix): \d+ \}""")
     private val MISSING_MODULE_RE = Regex("""can't find module '([^']+)' in components/""")
     private val MISSING_SYMBOL_RE = Regex("""module '([^']+)' has no component or function '([^']+)'""")
     private val META_OWL_RE = Regex("""\bowl\s*:\s*(\d+)""")
@@ -77,7 +77,7 @@ object CompatibilityChecker {
         targets: List<CompatibilityTarget>,
         modules: ModuleResolver? = null,
         language: String = phoneLanguage(),
-        compilerIdentity: String = "owl ${Compiler.LEVEL}",
+        compilerIdentity: String = Compiler.IDENTITY,
         limits: CompatibilityLimits = CompatibilityLimits(),
         cache: CompileCache? = null,
     ): CompatibilityReport {
@@ -261,12 +261,10 @@ object CompatibilityChecker {
     ): Pair<CompatibilityStatus, String> {
         val msg = e.message.orEmpty()
         NEEDS_LAUNCHER_RE.find(msg)?.let { m ->
-            val needed = m.groupValues[1]
-            return CompatibilityStatus.UNSUPPORTED_LEVEL to "Update the launcher to support owl $needed"
+            return CompatibilityStatus.UNSUPPORTED_LEVEL to "Update the launcher to support ${m.groupValues[1]} ${m.groupValues[2]}"
         }
         ADD_META_RE.find(msg)?.let { m ->
-            val needed = m.groupValues[1]
-            return CompatibilityStatus.UNSUPPORTED_LEVEL to "Declare meta { owl: $needed } if compatible, or update the widget"
+            return CompatibilityStatus.UNSUPPORTED_LEVEL to "Declare meta { ${m.groupValues[1]}: ${m.groupValues[2]} } if compatible, or update the widget"
         }
         MISSING_MODULE_RE.find(msg)?.let { m ->
             val mod = m.groupValues[1]
@@ -282,7 +280,7 @@ object CompatibilityChecker {
         }
         val sameInputs = sameInputs(prior, sourceSha, deps)
         if (sameInputs && prior?.ok == true) {
-            return CompatibilityStatus.REGRESSION to "Restore a working revision or update the widget for owl ${Compiler.LEVEL}"
+            return CompatibilityStatus.REGRESSION to "Restore a working revision or update the widget for ${Compiler.IDENTITY}"
         }
         if (sameInputs && prior?.ok == false) {
             return CompatibilityStatus.PRE_EXISTING_FAILURE to "Fix the existing syntax or type error, or restore a working revision"

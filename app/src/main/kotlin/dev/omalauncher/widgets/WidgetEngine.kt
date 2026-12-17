@@ -37,6 +37,8 @@ import dev.omalauncher.linux.pacmanInstall
 import dev.omalauncher.linux.runJob
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Style
+import dev.omalauncher.voice.SpeechModelManifest
+import dev.omalauncher.voice.SpeechModelProposals
 import dev.omalauncher.apps.IconProposals
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.theme.WallpaperPlace
@@ -929,6 +931,10 @@ class WidgetEngine(
 
     fun installDependenciesWhenLoaded(fileName: String) {
         autoInstall += fileName
+    }
+
+    fun forgetDependencyInstall(fileName: String) {
+        autoInstall -= fileName
     }
 
     fun showTemporarily(
@@ -2337,6 +2343,13 @@ class WidgetEngine(
             the image beside it: a PNG, JPEG or WebP under 2 MB. The user sees each proposal with its preview and applies it
             or dismisses it, so propose, do not override.
 
+            A speech recognition model is the user's to add (Settings > Voice). To propose one, make a folder named with its id (a-z, 0-9 and -) in
+            ~/.config/omalauncher/${SpeechModelProposals.GUEST_DIR}, holding model.toml: id, name, kind (${SpeechModelManifest.Kind.entries.joinToString(", ") { it.wire }}), languages,
+            description, licence (as the model's page states it), a [roles] table naming the file for each role of the kind (encoder, decoder, joiner and tokens for
+            a transducer; model and tokens for the others) and one [[file]] block per file with name, an https url on ${SpeechModelManifest.HOSTS.joinToString(" or ")}, size in bytes and sha256
+            (the lfs oid of a large Hugging Face file is its sha256). Do not download the weights: the user sees each proposal with its size, source and
+            licence, and the launcher downloads it on a yes.
+
             ## The phone
 
             The phone's approximate location, its calendar, the AirPods connected to it and its battery are
@@ -2348,6 +2361,9 @@ class WidgetEngine(
             their action buttons and return to the app's window when tapped. `omalauncher share <file>...` opens Android's share sheet for files, to send them on
             with an app the user picks. `omalauncher capabilities [name...]` says what the phone can do now (available,
             unsupported, disabled, blocked or unknown, each with a reason), without starting Linux or asking for anything.
+            `omalauncher task list|show <id>|watch [id]|stop <id>` follows what the launcher is running for the user (setup
+            steps, updates, transfers, agent runs). `omalauncher mcp` is a stdio MCP server for agents; the launcher adds it
+            to Claude Code, Codex and opencode when they are installed.
             `omalauncher version` prints the launcher's version and the commands it has.
 
             ## Other devices

@@ -37,11 +37,11 @@ import dev.omalauncher.ui.KeyIndicated
 import dev.omalauncher.ui.InputRouter
 import dev.omalauncher.ui.KeyRouteRequest
 import dev.omalauncher.ui.LauncherDirection
-import dev.omalauncher.ui.RestoreEnvironment
+import dev.omalauncher.system.RestoreEnvironment
 import dev.omalauncher.ui.RoutingDecision
-import dev.omalauncher.ui.UiDestination
-import dev.omalauncher.ui.UiRestorer
-import dev.omalauncher.ui.WidgetTarget
+import dev.omalauncher.system.UiDestination
+import dev.omalauncher.system.UiRestorer
+import dev.omalauncher.system.WidgetTarget
 import dev.omalauncher.ui.keyPressed
 import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
@@ -234,7 +234,7 @@ class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         val displayId = window.decorView.display?.displayId ?: 0
         if (hasFocus) {
-            runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.ui.SurfaceKind.HOME)
+            runtime.focus.claimWindowFocus(window.decorView, displayId, dev.omalauncher.system.SurfaceKind.HOME)
         } else {
             runtime.inputRouter.onFocusLost(window.decorView)
             runtime.focus.releaseWindowFocus(window.decorView)
@@ -333,7 +333,7 @@ class MainActivity : ComponentActivity() {
             runCatching {
                 intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) ?: intent?.getStringExtra(dev.omalauncher.system.EXTRA_LAUNCHER_ACTION)
             }.getOrNull() ?: return
-        val word = dev.omalauncher.ui.home.LauncherWord.of(raw) ?: return
+        val word = dev.omalauncher.actions.LauncherWord.of(raw) ?: return
         dev.omalauncher.ui.home.LauncherActions(runtime, state).run(word)
     }
 

@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.omalauncher.ui.FocusSnapshot
-import dev.omalauncher.ui.SurfaceKind
+import dev.omalauncher.system.FocusSnapshot
+import dev.omalauncher.system.SurfaceKind
 import dev.omalauncher.upgrade.Versioned
 import org.json.JSONObject
 import java.io.File

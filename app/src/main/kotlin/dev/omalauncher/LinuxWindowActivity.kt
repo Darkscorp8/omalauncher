@@ -288,7 +288,7 @@ class LinuxWindowActivity : InstantActivity() {
         val decor = getWindow().decorView
         val displayId = decor.display?.displayId ?: 0
         if (hasFocus) {
-            val kind = if (terminal != null) dev.omalauncher.ui.SurfaceKind.TERMINAL_WINDOW else dev.omalauncher.ui.SurfaceKind.LINUX_WINDOW
+            val kind = if (terminal != null) dev.omalauncher.system.SurfaceKind.TERMINAL_WINDOW else dev.omalauncher.system.SurfaceKind.LINUX_WINDOW
             runtime.focus.claimWindowFocus(decor, displayId, kind, terminal ?: window)
             window?.let { runtime.focus.claimWaylandFocus(decor, displayId, it) }
         } else {

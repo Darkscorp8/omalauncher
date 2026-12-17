@@ -80,7 +80,7 @@ class WidgetStorageTest {
                 Compiler.compile(
                     """
                     widget "NeedStorage" {
-                        meta { owl: 31 }
+                        meta { owl: 32; mix: 1 }
                         size: 2x2
                         source x = storage("k")
                         Text { text: "${'$'}{x}" }

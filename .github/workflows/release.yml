@@ -1,6 +1,7 @@
 name: release
 
 # Builds a signed APK for a version tag (v0.4.0) and attaches it to a GitHub release.
+# A fork's tag names the upstream version it is built on, then the fork's name and its revision of it: v1.21.0-mix.2.
 # The Play Store AAB is still built and uploaded locally with fastlane.
 on:
   push:
@@ -27,18 +28,45 @@ jobs:
       - name: Check the tag matches the app version and has Play notes
         id: version
         run: |
-          name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          base=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           code=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
-          if [ "$GITHUB_REF_NAME" != "v$name" ]; then
-            echo "Tag $GITHUB_REF_NAME doesn't match versionName $name" >&2
+          suffix=
+          if [[ "$GITHUB_REF_NAME" =~ ^v(.+)-([a-z]+\.[0-9]+)$ ]]; then
+            tagged=${BASH_REMATCH[1]}
+            suffix=${BASH_REMATCH[2]}
+            name="$base-$suffix"
+          else
+            tagged=${GITHUB_REF_NAME#v}
+            name=$base
+          fi
+          if [ "$tagged" != "$base" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match versionName $base" >&2
             exit 1
           fi
-          notes=fastlane/metadata/android/en-US/changelogs/$code.txt
-          if [ ! -f "$notes" ]; then
-            echo "$notes is missing" >&2
+          upstream=fastlane/metadata/android/en-US/changelogs/$code.txt
+          if [ ! -f "$upstream" ]; then
+            echo "$upstream is missing" >&2
             exit 1
+          fi
+          notes=$upstream
+          if [ -n "$suffix" ]; then
+            if [ ! -f "release-notes/$name.txt" ]; then
+              echo "release-notes/$name.txt is missing: summarize the commits since the previous tag" >&2
+              exit 1
+            fi
+            notes="$RUNNER_TEMP/notes.txt"
+            {
+              echo "Built on upstream $base: https://github.com/SimonSchubert/omalauncher/releases/tag/v$base"
+              echo
+              cat "release-notes/$name.txt"
+              echo
+              echo "From upstream $base:"
+              echo
+              cat "$upstream"
+            } > "$notes"
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
           echo "notes=$notes" >> "$GITHUB_OUTPUT"
 
       - name: Fetch proot
@@ -79,11 +107,12 @@ jobs:
           EOF
 
       - name: Test and build
-        # The play AAB too, only for its R8 mapping: fastlane uploads one built locally, which maps the same.
-        run: ./gradlew :owl:test :app:testFossDebugUnitTest :app:assembleFossRelease :app:bundlePlayRelease
+        env:
+          VERSION_SUFFIX: ${{ steps.version.outputs.suffix }}
+        run: ./gradlew ${VERSION_SUFFIX:+-PversionSuffix=$VERSION_SUFFIX} -PreleasesRepo=$GITHUB_REPOSITORY :owl:test :app:testFossDebugUnitTest :app:assembleFossRelease
 
       # Checksum and provenance, so a sideloaded APK can be checked against what CI built:
-      # sha256sum -c SHA256SUMS, or gh attestation verify <apk> -R SimonSchubert/omalauncher.
+      # sha256sum -c SHA256SUMS, or gh attestation verify <apk> -R <owner>/<repo>.
       - name: Checksum
         id: apk
         run: |
@@ -91,10 +120,7 @@ jobs:
           cp app/build/outputs/apk/foss/release/app-foss-release.apk "$apk"
           sha256sum "$apk" > SHA256SUMS
           echo "file=$apk" >> "$GITHUB_OUTPUT"
-          # Both builds' R8 mappings: the APK's, and the play build's, which retraces Play crashes. Match a trace's
-          # `r8-map-id` to `# pg_map_id` at the top of one.
           cp app/build/outputs/mapping/fossRelease/mapping.txt "mapping-${{ steps.version.outputs.name }}.txt"
-          cp app/build/outputs/mapping/playRelease/mapping.txt "mapping-play-${{ steps.version.outputs.name }}.txt"
 
       - uses: actions/attest-build-provenance@v4
         with:
@@ -106,4 +132,4 @@ jobs:
         run: |
           apk="${{ steps.apk.outputs.file }}"
           notes="${{ steps.version.outputs.notes }}"
-          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS "mapping-${{ steps.version.outputs.name }}.txt" "mapping-play-${{ steps.version.outputs.name }}.txt" --title "$GITHUB_REF_NAME" --notes-file "$notes" --verify-tag
+          gh release create "$GITHUB_REF_NAME" "$apk" SHA256SUMS "mapping-${{ steps.version.outputs.name }}.txt" --title "$GITHUB_REF_NAME" --notes-file "$notes" --verify-tag

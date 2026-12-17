@@ -1,0 +1,55 @@
+First release of the fork, on upstream 1.21.0. It is signed with the fork's own key, so it does not install over a build from Play or from upstream's releases: back up first (settings › backup, or the script in the README for a build that has no backup), install this one, then restore.
+
+Your data
+- Back up and restore everything that has no other source as one verified .omabackup: settings, home, widgets, themes, voice data and the Linux home, with an optional passphrase for logins and secrets. It is offered from settings and from the first-run screen, and an old build without backup can be saved with a script.
+- A copy of your data is kept before every update and restore.
+- Files the launcher writes can no longer be left half-written by a crash. Moving files in Files stages each one and checks it before the original goes, with progress and cancel.
+- Home's layout is kept in layout.toml alone, and Undo and Redo step back and forward through edits to it, across restarts. A locked home refuses edits.
+- A widget whose edit fails stays stopped on its last working version, with Retry, Restore and Disable. Two crashes in a row start a safe mode, or set aside the widget that caused them.
+- A widget keeps its values, secrets and history when the launcher renames it. Installing a widget writes its files, record and place on home together, and updates are checked offline before they replace what works.
+- Settings › diagnostics builds a report on demand with guided recovery actions and a redacted export to share.
+
+Home and input
+- Android widgets can sit on home, picked from a searchable list, and any tile can be a vertical stack of several.
+- Home can keep its own layout and column count for a screen wider than tall.
+- Workspaces: switch between independent home layouts, with optional rules for a docked display or headphones, and reopen the sessions you had after a restart.
+- Gestures can run the shade, Quick Settings, Recents, power or any launcher action, with two-finger and pinch gestures on home. The shade, Quick Settings and Recents need the accessibility service, so they are in this build only and not in Play's.
+- Widgets can open as a temporary tile for five minutes, half an hour, two hours or until they say they are done, and as a quick view beside their tile.
+- Drag and drop between Android apps, home tiles, widgets, the editor, the terminal and Linux windows.
+- Launches and returns animate from the app's icon, and back is predictive on the launcher's windows.
+- Icons can be cut to a circle, squircle or rounded shape, single apps can get their own icon (settings › style › icons), and the list shows what an icon pack lacks. Agents can propose icons for you to accept.
+- Android's own wallpaper, a live one included, can show behind home with adjustable dimming, and a theme's background can be set as the system wallpaper.
+- Keyboard and mouse: Super+arrow and Page keys turn home's pages, tiles and Linux windows show hover and the right cursor, the terminal scrolls and zooms with the wheel and pinch and can be see-through, and Linux apps get primary selection with middle-click paste.
+- Search in the drawer also covers windows, settings, the calculator and unit conversion, contacts, files, packages, URLs and the web, with Russian layout and transliteration, your own aliases and leading mode letters. Apps still come first on Enter.
+- Selected text in other apps can be sent to the launcher, and apps show their quick actions in search and folders.
+- The launcher keeps its place after Android recreates it (a language change, a fold, a killed process) without replaying anything.
+- Linux apps can use more than one display: per-display outputs, fractional scaling, and a terminal that moves between a tile and a window or between displays without losing its session.
+
+Linux and agents
+- Linux starts on demand, when a terminal, agent, prompt or widget first needs it (settings › linux).
+- Desktop notifications from Linux apps reach Android with their buttons. With desktop integration on, xdg-desktop-portal connects file dialogs, theme, links and screen-on requests to Android, and files shared from Android open in a matching Linux app. Linux apps can also be opened from Android's Open with menu and handle links, and folders of the Linux home can be offered to Android's document picker.
+- Activity: one place for everything the launcher is running (setups, updates, transfers, agent runs), with grouped notifications, a log of what agents asked of the phone and what you allowed, and omalauncher task and omalauncher mcp for agents.
+- Agent jobs: run an agent in the background or on a schedule. Jobs an agent creates start paused until you approve them on the phone; they are read-only unless you allow more, and they resume after a restart. Agent projects keep a working folder, a preferred agent, a bounded queue, run history and a review of the changes a run made. omalauncher job and omalauncher ask are the agent's side.
+- Speech models are chosen per language. Besides Parakeet you can add your own: "find speech models" in Settings > Voice asks an agent for the best ones for your language, shows each with its size, source and licence, and downloads the one you accept. The launcher itself carries no other model.
+- Interactive Linux windows and terminals keep priority over background jobs.
+- omalauncher get and put no longer overwrite a file that is already there; add --replace to write over it.
+
+Widgets (mix 1)
+- New language features sit on their own axis, meta { mix: 1 }, beside owl: 32, so they never take a level number upstream may use. A widget that needs them says so in its error; the stock drawer uses them.
+- Widgets have per-widget permissions for Android data, network origins, Linux files, storage and shell access, reviewed and revoked from the widget's menu. Updates that ask for more start with the new access off.
+- The language gains reusable components in a components/ folder, imports and exports, your own functions with fn, typed component parameters, atomic { } writes, input and output event ports that you connect between widgets, private per-widget storage with quotas, drag and drop, calc(), android.search, android.connectivity, android.tasks, android.capabilities, and launcher actions for workspaces and for ending a temporary tile.
+- Widgets can read the phone's notifications in full, with details, replies and dismiss or snooze for many at once, and can post, update and cancel Android notifications of their own.
+- Editing a widget keeps its live subscriptions, terminals, browsers, scroll position and focus when the edit allows it, and the tile menu has a cold reload.
+- Widgets that read the same network source share one read, and settings › battery shows what keeps the launcher awake.
+
+Speed and memory
+- Widgets off the page stop refreshing, share one timer, and run under a power choice of balanced, economy or performance. Visible widgets' commands go before those of widgets you can't see, and a backlog of background work waits instead of piling up.
+- Images decode at the size they are shown and are shared between widgets, and image decoding runs in a separate process so a bad image cannot take home down. Caches share one memory budget that shrinks under pressure.
+- The Linux window draws at 30 fps under power saver or heat, the launcher reports the display's real refresh rate, and effects step down a tier while frames run late.
+- Widget compiling and rendering do less work: compiled programs are cached, constant branches are folded, hidden branches are skipped, and lists update only the rows that changed.
+- Traffic controls for what the launcher downloads: per kind, unrestricted, unmetered-only or Wi-Fi-only, with optional byte caps, and a queue for what had to wait.
+
+Fixes
+- Notification widgets show a repost after a dismissal again and reconnect their listener instead of asking for access again.
+
+Not yet tried on a phone: this release was built and tested on a computer without a device attached. Expect rough edges on real hardware, above all in the multi-display, drag and drop, document picker, portal and background job features.

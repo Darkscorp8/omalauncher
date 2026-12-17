@@ -14,7 +14,7 @@ class EventPortsTest {
             compile(
                 """
                 widget "sender" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source n = android.notifications
                   output alert: text requires notifications
                   output count: number?
@@ -45,7 +45,7 @@ class EventPortsTest {
             compile(
                 """
                 widget "relay" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   source n = android.notifications
                   let c = n.count
                   output ping: number
@@ -64,7 +64,7 @@ class EventPortsTest {
             compile(
                 """
                 widget "leak" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   state tok = null secret
                   output out: text?
                   onTap: emit(out, tok)
@@ -81,7 +81,7 @@ class EventPortsTest {
             compile(
                 """
                 widget "badtype" {
-                  meta { owl: 31 }
+                  meta { owl: 32; mix: 1 }
                   output c: color
                   Text { text: "ok" }
                 }

@@ -120,4 +120,16 @@
     <string name="voice_attach_paste">貼上</string>
     <string name="voice_attach_failed">無法附加這張圖片</string>
     <string name="voice_detach">移除</string>
+    <string name="voice_model_about">%1$s（下載大小 %2$s）</string>
+    <string name="voice_model_licence">授權：%1$s</string>
+    <string name="voice_model_delete">刪除 %1$s · %2$s</string>
+    <string name="voice_model_remove">從清單移除</string>
+    <string name="voice_find_models">請代理為 %1$s 尋找語音模型</string>
+    <string name="voice_find_started">代理正在尋找模型，找到的會顯示在這裡。你可以在「活動」中追蹤。</string>
+    <string name="voice_find_activity">開啟活動</string>
+    <string name="voice_proposals">代理建議的模型（%1$d）</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · 來自 %3$s</string>
+    <string name="voice_proposal_add">加入並下載 · %1$s</string>
+    <string name="voice_proposal_dismiss">略過</string>
+    <string name="voice_proposal_refused">已略過：%1$s</string>
 </resources>

@@ -1,6 +1,7 @@
 # Architecture
 
-How Omalauncher is put together, for anyone working on it.
+How Omalauncher is put together, for anyone working on it. [SUBSYSTEMS.md](SUBSYSTEMS.md) maps the rest: what
+each subsystem owns, the rule it keeps and the test that guards it.
 
 An Android home-screen launcher that runs Arch Linux ARM under proot and acts
 as its Wayland compositor. The home screen (widgets, pinned apps, the bar

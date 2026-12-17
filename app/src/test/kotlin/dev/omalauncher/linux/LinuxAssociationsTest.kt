@@ -12,7 +12,7 @@ class LinuxAssociationsTest {
     @Test
     fun parseDesktopExecHandlesQuotesEscapesAndRejectsAmbiguousForms() {
         assertEquals(
-            listOf("/usr/bin/my app", "--flag=100%", "%U"),
+            listOf("/usr/bin/my app", "--flag=100%%", "%U"),
             parseDesktopExec("\"/usr/bin/my app\" --flag=100%% %U"),
         )
         assertNull(parseDesktopExec(""))
@@ -105,7 +105,7 @@ class LinuxAssociationsTest {
             assertTrue(store.togglePinnedShortcut("app-2"))
             assertTrue(store.togglePinnedShortcut("app-3"))
             assertFalse(store.togglePinnedShortcut("app-4"))
-            assertTrue(store.togglePinnedShortcut("app-2"))
+            assertFalse(store.togglePinnedShortcut("app-2"))
             assertFalse("app-2" in store.pinnedShortcutIds)
             assertTrue(store.togglePinnedShortcut("app-4"))
 
@@ -131,11 +131,11 @@ class LinuxAssociationsTest {
     fun resolveEffectiveMimeFallsBackPastGenericTypes() {
         assertEquals(
             "application/pdf",
-            OpenInLinuxActivity.resolveEffectiveMime("application/octet-stream", "*/*", "report.pdf"),
+            OpenInLinuxActivity.resolveEffectiveMime("application/octet-stream", "*/*", "report.pdf") { "application/pdf" },
         )
         assertEquals(
             "text/plain",
-            OpenInLinuxActivity.resolveEffectiveMime("text/plain; charset=utf-8", "application/octet-stream", "notes.bin"),
+            OpenInLinuxActivity.resolveEffectiveMime("text/plain; charset=utf-8", "application/octet-stream", "notes.bin") { null },
         )
     }
 }

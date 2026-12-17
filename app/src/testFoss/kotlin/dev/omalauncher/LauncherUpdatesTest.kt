@@ -37,4 +37,17 @@ class LauncherUpdatesTest {
         assertTrue(compareVersions("0.20.0", "1.0.0") < 0)
         assertEquals(0, compareVersions("1.4", "1.4.0"))
     }
+
+    @Test fun aBuildOfAForkWatchesItsOwnReleases() {
+        val json = releases(release("v1.21.0-mix.1"), release("v1.21.0-mix.3"), release("v1.21.0-mix.2"))
+        assertEquals("1.21.0-mix.3" to "https://github.com/x/releases/tag/v1.21.0-mix.3", newerRelease(json, "1.21.0-mix.2"))
+        assertNull(newerRelease(json, "1.21.0-mix.3"))
+    }
+
+    @Test fun aForksRevisionIsAfterItsUpstreamVersionAndBeforeTheNext() {
+        assertTrue(compareVersions("1.21.0-mix.1", "1.21.0") > 0)
+        assertTrue(compareVersions("1.21.0-mix.2", "1.21.0-mix.1") > 0)
+        assertTrue(compareVersions("1.22.0", "1.21.0-mix.9") > 0)
+        assertTrue(compareVersions("1.22.0-mix.1", "1.21.0-mix.9") > 0)
+    }
 }

@@ -27,6 +27,6 @@ class SearchEngineTest {
     @Test fun stockDrawerCompilesCleanly() {
         val file = File("src/main/assets/widgets/drawer.owl").let { if (it.isFile) it else File("app/src/main/assets/widgets/drawer.owl") }
         val program = Compiler.compile(file.readText(), file.name)
-        assertEquals(31, program.level)
+        assertEquals(1, program.mix)
     }
 }

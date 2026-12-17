@@ -165,7 +165,7 @@ class IncrementalCompilerTest {
         val v1 =
             """
             widget "inc" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 import helperA, Badge from "a"
                 import helperB, Card from "b"
                 state count = 2
@@ -257,7 +257,7 @@ class IncrementalCompilerTest {
         val okSrc =
             """
             widget "sec" {
-                meta { owl: 31 }
+                meta { owl: 32; mix: 1 }
                 state tok = "abc" secret
                 source s = http("https://api.example.com/v1?k=" + tok)
                 Text { text: "ok" }

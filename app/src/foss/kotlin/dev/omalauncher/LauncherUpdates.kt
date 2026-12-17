@@ -68,12 +68,14 @@ class LauncherUpdates(
 
     internal companion object {
         const val TAG = "LauncherUpdates"
-        const val RELEASES = "https://api.github.com/repos/SimonSchubert/omalauncher/releases?per_page=20"
+        const val RELEASES = "https://api.github.com/repos/${BuildConfig.RELEASES_REPO}/releases?per_page=20"
         const val CHECK_EVERY = 60 * 60_000L
 
         val FDROID_CLIENTS = setOf("org.fdroid.fdroid", "org.fdroid.basic", "com.looker.droidify", "com.machiav3lli.fdroid")
 
-        private val TAG_VERSION = Regex("""v(\d+(?:\.\d+)*)""")
+        private val NUMBER = Regex("""\d+""")
+
+        private val TAG_VERSION = Regex("""v(\d+(?:\.\d+)*(?:-[a-z]+\.\d+)?)""")
 
         /** GitHub releases also hold drafts, pre-releases and tags that aren't the app's, like mesa-zink-…; the app's are like v1.5.0. */
         fun newerRelease(
@@ -95,13 +97,15 @@ class LauncherUpdates(
             a: String,
             b: String,
         ): Int {
-            val x = a.split('.').map { it.toIntOrNull() ?: 0 }
-            val y = b.split('.').map { it.toIntOrNull() ?: 0 }
+            val x = numbers(a)
+            val y = numbers(b)
             for (i in 0 until maxOf(x.size, y.size)) {
                 val c = x.getOrElse(i) { 0 }.compareTo(y.getOrElse(i) { 0 })
                 if (c != 0) return c
             }
             return 0
         }
+
+        private fun numbers(version: String) = NUMBER.findAll(version).map { it.value.toInt() }.toList()
     }
 }

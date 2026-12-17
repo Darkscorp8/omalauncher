@@ -2,7 +2,6 @@ package dev.omalauncher.actions
 
 import android.content.Intent
 import dev.omalauncher.storage.AtomicFiles
-import dev.omalauncher.ui.home.LauncherWord
 import dev.omalauncher.upgrade.Versioned
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,15 +16,27 @@ data class SelectedTextInput(
         const val MAX_CHARS = 32_768
 
         fun parse(intent: Intent?): SelectedTextInput? {
-            if (intent == null || intent.action != Intent.ACTION_PROCESS_TEXT) return null
-            val mime = intent.type
+            if (intent == null) return null
+            return parse(
+                action = intent.action,
+                mime = intent.type,
+                text = runCatching { intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) }.getOrNull(),
+                readOnly = runCatching { intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false) }.getOrDefault(false),
+            )
+        }
+
+        fun parse(
+            action: String?,
+            mime: String?,
+            text: CharSequence?,
+            readOnly: Boolean,
+        ): SelectedTextInput? {
+            if (action != Intent.ACTION_PROCESS_TEXT) return null
             if (mime != null && !mime.equals("text/plain", ignoreCase = true)) return null
-            val raw = runCatching { intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT) }.getOrNull() ?: return null
-            val str = raw.toString()
+            val str = text?.toString() ?: return null
             if (str.isBlank()) return null
             val truncated = str.length > MAX_CHARS
             val bounded = if (truncated) str.substring(0, MAX_CHARS) else str
-            val readOnly = runCatching { intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false) }.getOrDefault(false)
             return SelectedTextInput(bounded, readOnly, truncated)
         }
 

@@ -31,9 +31,9 @@ internal object ParakeetModel {
     val model =
         SpeechModel(
             id = "parakeet",
-            labelRes = R.string.voice_recognition_parakeet,
-            aboutRes = R.string.voice_parakeet_about,
-            deleteRes = R.string.voice_parakeet_delete,
+            label = { it.getString(R.string.voice_recognition_parakeet) },
+            about = { it.getString(R.string.voice_parakeet_about, files.size(it, files.size)) },
+            delete = { it.getString(R.string.voice_parakeet_delete, files.size(it, files.size)) },
             languages = LANGUAGES,
             multilingual = true,
             files = files,

@@ -258,16 +258,25 @@ class Market(
             val layoutText = engine.home.rendered()
             val outcome =
                 withContext(Dispatchers.IO) {
-                    for (n in picked) engine.installDependenciesWhenLoaded(names[n])
+                    val armed = picked.map { names[it] }
+                    armed.forEach(engine::installDependenciesWhenLoaded)
                     val edits =
                         picked.map { n -> edit(File(engine.dir, names[n]), bytes.getValue(n)) } +
                             edit(records.file, recordsText.toByteArray()) +
                             edit(engine.home.layoutFile, layoutText.toByteArray())
-                    engine.transactions.commit(edits, ::problems).also {
-                        if (it is ConfigTransaction.Outcome.Committed) {
-                            published = Published(entry, layoutText, picked.associate { n -> names[n] to bytes.getValue(n) })
+                    val committed =
+                        try {
+                            engine.transactions.commit(edits, ::problems)
+                        } catch (x: Throwable) {
+                            armed.forEach(engine::forgetDependencyInstall)
+                            throw x
                         }
+                    if (committed is ConfigTransaction.Outcome.Committed) {
+                        published = Published(entry, layoutText, picked.associate { n -> names[n] to bytes.getValue(n) })
+                    } else {
+                        armed.forEach(engine::forgetDependencyInstall)
                     }
+                    committed
                 }
             return when (outcome) {
                 is ConfigTransaction.Outcome.Committed -> null

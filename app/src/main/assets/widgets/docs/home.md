@@ -110,7 +110,7 @@ tiles = [
 ]
 ```
 
-## Temporary tiles (owl 31)
+## Temporary tiles (mix 1)
 
 A widget can be on home for a while instead of for good. The owner makes a tile temporary from its edit bar
 ("Make temporary") or shows a hidden widget again from the home menu, and picks how long: 5 minutes, 30 minutes,

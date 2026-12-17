@@ -39,11 +39,7 @@ signed APK and attaches it to a GitHub release with `SHA256SUMS` and the R8
 `mapping.txt`, using `changelogs/<versionCode>.txt` as the notes (it fails
 without one). That APK is the `foss` build, without Play's closed-source in-app
 update library, so F-Droid can build the same thing; fastlane uploads the `play`
-build. Their R8 mappings differ, so the release carries both:
-`mapping-<version>.txt` for the APK and `mapping-play-<version>.txt`, which
-retraces Play crashes (the workflow builds the play AAB for it; the same commit
-gives the same mapping as the one fastlane uploaded). A trace's `r8-map-id`
-matches the `# pg_map_id` at the top of the right one.
+build.
 
 Once the workflow has published the release, install its APK over an existing install with
 `adb install -r` on a phone with Play Protect on, and do it before announcing the release.
@@ -58,6 +54,44 @@ what the app bundles to run Linux without root.
 Bump `versionCode` for every upload and add its changelog. When releasing, add the
 release's most important changes, from the commits since the last one, to
 `CHANGELOG.md` under "Unreleased", and retitle that section with the version.
+
+## Releases of a fork
+
+A fork releases APKs from GitHub only, and its version says which upstream version it is built on, then the
+fork's own name and revision (here `mix`, for what this fork is: a mix of ideas from other forks; any lower case
+name works):
+
+| | upstream | fork's 2nd release on it |
+|---|---|---|
+| tag | `v1.21.0` | `v1.21.0-mix.2` |
+| versionName | `1.21.0` | `1.21.0-mix.2` |
+| versionCode | `57` | `5702` (upstream's × 100 + revision) |
+| APK | `omalauncher-1.21.0.apk` | `omalauncher-1.21.0-mix.2.apk` |
+
+`app/build.gradle.kts` keeps upstream's `versionName` and `versionCode`, so merging upstream doesn't conflict
+there. The workflow reads the suffix off the tag and passes it as `-PversionSuffix=mix.2`; a build without it
+(local, CI) is upstream's version. A tag counts only when its part before the suffix is the `versionName` in the
+code, so tag after merging the upstream release and start again at `.1` for the next upstream version.
+`versionCode` grows with the revision and with upstream's, so each release installs over the last; a revision
+goes up to 99.
+
+The release notes are the fork's own, then upstream's `changelogs/<versionCode>.txt`. The fork's are written by
+the coding agent that prepares the release, not by a person: before tagging it reads the commits since the previous
+tag of the fork (`git log <previous tag>..HEAD`, for the first one since the merge of upstream's release),
+summarizes what changed for the user in plain English, like `CHANGELOG.md` does, and commits it as
+`release-notes/<versionName>.txt` (`release-notes/1.21.0-mix.2.txt`). Merged upstream changes are upstream's
+notes, not the fork's. The workflow fails without the file.
+
+The build checks its own repository (`-PreleasesRepo=<owner>/<name>`, which the workflow sets from where it
+runs; `SimonSchubert/omalauncher` without it) for a newer release, so a fork's users are offered the fork's
+releases, not upstream's, whose APK another key signed.
+
+Releases need the `KEYSTORE_*` secrets (Settings › Secrets and variables › Actions) of the fork's own key; an
+APK signed with it doesn't install over upstream's (Play) install, or the other way round.
+
+```sh
+git tag v1.21.0-mix.1 && git push origin v1.21.0-mix.1
+```
 
 ## Store assets
 
