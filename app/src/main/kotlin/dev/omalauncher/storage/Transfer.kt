@@ -216,7 +216,6 @@ private class Planner(
         destVolume = dest.volume(destDir)
         for (pick in picks) {
             val entry = source.entry(pick.path) ?: throw IOException("${pick.path.substringAfterLast('/')} is gone")
-            if (entry.kind == Kind.OTHER) throw IOException("${entry.name} isn't a file or folder")
             if (source.name == dest.name) {
                 if (dest.within(destDir, pick.path)) throw IOException("can't put a folder inside itself")
                 if (move && source.parent(pick.path)?.let { dest.same(it, destDir) } == true) continue

@@ -61,6 +61,9 @@ class AgentRun private constructor(
 
     private fun begin(resume: String?) {
         val opening = link.open(resume)
+        if (opening.isNotEmpty()) {
+            onEvents(opening)
+        }
         Thread({
             runCatching {
                 process.inputStream.bufferedReader().forEachLine { line ->
@@ -91,9 +94,6 @@ class AgentRun private constructor(
                 }
             }
         }, "agent-run-err").apply { isDaemon = true }.start()
-        if (opening.isNotEmpty()) {
-            onEvents(opening)
-        }
     }
 
     companion object {

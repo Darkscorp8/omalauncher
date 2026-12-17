@@ -176,7 +176,7 @@ class LegacyBackupScriptTest {
         assumeFalse("file names cannot hold a backslash on Windows", File.separatorChar == '\\')
         write(home, "projects/bad\\name.txt", "x")
 
-        val run = run("--name", "unsafe-test")
+        val run = run("--passphrase-file", posix(passFile), "--name", "unsafe-test")
 
         assertEquals(1, run.code)
         assertTrue(run.err, run.err.contains("backslash"))

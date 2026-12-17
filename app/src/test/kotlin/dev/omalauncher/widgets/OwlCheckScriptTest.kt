@@ -35,7 +35,7 @@ class OwlCheckScriptTest {
         if (::home.isInitialized) home.deleteRecursively()
     }
 
-    private fun answer(cell: String) = check.writeText("sha256 $hash\nresult ok\npreview $hash 2x2 10x10\nhome $hash $cell\n")
+    private fun answer(cell: String) = check.writeText("sha256 $hash\nlib none\nresult ok\npreview $hash 2x2 10x10\nhome $hash $cell\n")
 
     private fun run(launcher: () -> Unit): String {
         val p =
@@ -71,7 +71,7 @@ class OwlCheckScriptTest {
     }
 
     private fun wallpaper(state: String): String {
-        check.writeText("sha256 $hash\nresult ok\npreview-skipped $hash a wallpaper has no tile\nscreen $hash 10x20\nlater $hash\nwallpaper $hash $state\n")
+        check.writeText("sha256 $hash\nlib none\nresult ok\npreview-skipped $hash a wallpaper has no tile\nscreen $hash 10x20\nlater $hash\nwallpaper $hash $state\n")
         return run { want.delete() }
     }
 

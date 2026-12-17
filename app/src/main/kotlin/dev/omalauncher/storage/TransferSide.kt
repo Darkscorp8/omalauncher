@@ -118,7 +118,11 @@ object LocalSide : Side {
         val p = Paths.get(path)
         val attrs =
             try {
-                Files.readAttributes(p, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                try {
+                    Files.readAttributes(p, PosixFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                } catch (e: UnsupportedOperationException) {
+                    Files.readAttributes(p, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                }
             } catch (e: NoSuchFileException) {
                 return null
             } catch (e: NotDirectoryException) {

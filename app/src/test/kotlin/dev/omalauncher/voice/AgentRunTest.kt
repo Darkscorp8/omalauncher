@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -78,8 +79,9 @@ class AgentRunTest {
     @Test
     fun streamsEventsErrorsAndWritesPrompts() {
         val process = FakeProcess("{\"text\":\"hello\"}\n{\"done\":true}\n", stderr = "warn\n", exitCode = 7)
-        val events = mutableListOf<LinkEvent>()
-        val errors = mutableListOf<String>()
+        val events = Collections.synchronizedList(mutableListOf<LinkEvent>())
+        val errors = Collections.synchronizedList(mutableListOf<String>())
+        val errorLatch = CountDownLatch(1)
         val exitLatch = CountDownLatch(1)
         var exitCode = -1
         val direct = Executor { it.run() }
@@ -95,7 +97,10 @@ class AgentRunTest {
                 writer = direct,
                 dispatch = { it() },
                 onEvents = { events += it },
-                onErrorLine = { errors += it },
+                onErrorLine = {
+                    errors += it
+                    errorLatch.countDown()
+                },
                 onExit = { code ->
                     exitCode = code
                     exitLatch.countDown()
@@ -104,6 +109,7 @@ class AgentRunTest {
             )
 
         assertTrue(exitLatch.await(5, TimeUnit.SECONDS))
+        assertTrue(errorLatch.await(5, TimeUnit.SECONDS))
         assertEquals(7, exitCode)
         assertEquals(listOf(LinkEvent.Ready, LinkEvent.Text("hello"), LinkEvent.Done()), events)
         assertEquals(listOf("warn"), errors)
