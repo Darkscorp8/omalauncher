@@ -142,6 +142,26 @@ class IncrementalCompilerTest {
     }
 
     @Test
+    fun cachedStringsKeepLocalizedFunctionsAfterAnEdit() {
+        val src =
+            """
+            widget "drawer" {
+              meta { owl: 32; mix: 1 }
+              strings {
+                en { searchWeb: q => "Search " + q }
+                ru { searchWeb: q => "Искать " + q }
+              }
+              Text { text: str.searchWeb("one") }
+            }
+            """.trimIndent()
+        val cache = CompileCache()
+        cache.compile(src, "ru")
+        val edited = src.replace("one", "two")
+        assertProgramsEquivalent(Compiler.compile(edited, "ru"), cache.compile(edited, "ru"))
+        assertTrue(cache.declHits > 0)
+    }
+
+    @Test
     fun editSequenceMatchesColdCompilationAndReusesUnchangedWork() {
         val cache = CompileCache()
         val mods =

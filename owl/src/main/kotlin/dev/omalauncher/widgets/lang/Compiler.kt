@@ -718,6 +718,8 @@ class Compiler private constructor(
                             val key = "decl:str:$LEVEL:$language:${sha256Hex(canonical.toByteArray())}"
                             val hit = c.getDecl(key)
                             if (hit != null && hit.value is Global && canReuseEffects(hit.effects, level)) {
+                                // The cached global holds plain values only. Bind functions from this source's AST.
+                                texts = selectedTexts(d)
                                 replayEffects(hit.effects)
                                 hit.value
                             } else {
@@ -1665,12 +1667,17 @@ class Compiler private constructor(
                 warnings += "${Source(src).lineCol(d.pos).let { "${it.first}:${it.second}" }}: $lang has no ${missing.joinToString()}, so those show in English"
             }
         }
-        val set = d.sets.firstOrNull { it.first == language } ?: d.sets.firstOrNull { language == TRADITIONAL_CHINESE && it.first == "zh" }
-        val mine = set?.second.orEmpty().associateBy { it.name }
-        val chosen = en.associate { it.name to (mine[it.name] ?: it).value }
+        val chosen = selectedTexts(d)
         texts = chosen
         textsRtl = language in RTL_LANGUAGES && d.sets.any { it.first == language }
         return Global.Let(d.name, ex(Expr.MapLit(chosen.filterValues { it !is Expr.Lambda }.toList(), d.pos), root))
+    }
+
+    private fun selectedTexts(d: Decl.Strings): Map<String, Expr> {
+        val en = d.sets.first { it.first == "en" }.second
+        val set = d.sets.firstOrNull { it.first == language } ?: d.sets.firstOrNull { language == TRADITIONAL_CHINESE && it.first == "zh" }
+        val mine = set?.second.orEmpty().associateBy { it.name }
+        return en.associate { it.name to (mine[it.name] ?: it).value }
     }
 
     private fun isTexts(
