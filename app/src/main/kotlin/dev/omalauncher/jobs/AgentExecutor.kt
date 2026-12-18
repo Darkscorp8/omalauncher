@@ -115,7 +115,7 @@ class LinkExecutor(
         var finished = false
         var cancelled = false
         val output = StringBuilder()
-        val alwaysKeys = HashSet<String>()
+        val approvals = StandingApprovals()
         lateinit var run: AgentRun
 
         fun finish(
@@ -166,10 +166,11 @@ class LinkExecutor(
                                         run.answer(e.id, allow = true, always = false, instead = null)
                                     }
                                     JobMode.ASK -> {
-                                        if (e.key in alwaysKeys) {
+                                        if (approvals.covers(e.key)) {
                                             onEvent(ExecutorEvent.Log("allowed (always): ${e.act.what}"))
                                             run.answer(e.id, allow = true, always = false, instead = null)
                                         } else {
+                                            approvals.asked(e.id, e.key)
                                             onEvent(
                                                 ExecutorEvent.ApprovalRequest(
                                                     id = e.id,
@@ -236,7 +237,7 @@ class LinkExecutor(
                 always: Boolean,
                 instead: String?,
             ) {
-                if (allow && always) alwaysKeys += id
+                approvals.answered(id, allow, always)
                 val took = run.answer(id, allow, always, instead)
                 if (!took && instead != null) {
                     run.prompt(instead)
