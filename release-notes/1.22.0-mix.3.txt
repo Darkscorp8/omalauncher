@@ -1,0 +1,4 @@
+- The app drawer now finishes opening before it asks for the keyboard, so a swipe up can bring the list fully into view.
+- Fixed a compiler cache bug that could mark drawer.owl as broken with “unknown function 'searchWeb'” when the launcher loaded both copies of the drawer.
+- If a restore fails, the screen now gives a short code for the step and cause. It also explains when local data changed during the recovery copy. These messages help diagnose a failed restore.
+- The encrypted legacy backup script now takes a snapshot of active agent data and skips build caches and toolchains by default.

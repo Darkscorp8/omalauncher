@@ -718,7 +718,6 @@ class Compiler private constructor(
                             val key = "decl:str:$LEVEL:$language:${sha256Hex(canonical.toByteArray())}"
                             val hit = c.getDecl(key)
                             if (hit != null && hit.value is Global && canReuseEffects(hit.effects, level)) {
-                                // The cached global holds plain values only. Bind functions from this source's AST.
                                 texts = selectedTexts(d)
                                 replayEffects(hit.effects)
                                 hit.value
