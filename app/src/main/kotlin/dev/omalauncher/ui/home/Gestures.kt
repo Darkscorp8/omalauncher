@@ -383,7 +383,8 @@ fun GesturesScreen(
         for ((index, slot) in GestureSlot.entries.withIndex()) {
             if (index > 0) Spacer(Modifier.height(8.dp))
             val current = gestures[slot]
-            GestureRow(stringResource(slot.label), choices, current) { picked ->
+            val unlisted = runtime.gestureLabel(current).takeIf { GestureAction.of(current) !is GestureAction.Panel }
+            GestureRow(stringResource(slot.label), choices, current, unlisted) { picked ->
                 if (picked == PICK_ACTION_VALUE) {
                     rebindId = null
                     pickingForSlot = slot
@@ -484,7 +485,6 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
     return buildList {
         add(GestureChoice(GestureAction.NONE, stringResource(R.string.gestures_nothing)))
         addAll(panels)
-        add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Drawer.wire, stringResource(R.string.gestures_app_drawer)))
         add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspaces.wire, stringResource(R.string.home_workspaces)))
         for (ws in runtime.workspaces.list()) {
             add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspace(ws.id).wire, ws.name))
@@ -575,6 +575,7 @@ private fun GestureRow(
     label: String,
     choices: List<GestureChoice>,
     current: String,
+    unlisted: String?,
     onPick: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -582,7 +583,7 @@ private fun GestureRow(
     val reason = stringResource(R.string.gestures_build_reason)
     val shown =
         when {
-            picked == null -> stringResource(R.string.gestures_missing, current)
+            picked == null -> unlisted ?: stringResource(R.string.gestures_missing, current)
             !picked.offered -> stringResource(R.string.gestures_not_in_build, picked.label)
             else -> picked.label
         }
