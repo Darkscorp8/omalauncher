@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -251,6 +252,18 @@ class WidgetPermissionsTest {
     }
 
     @Test
+    fun aWidgetShowsItsImagesFromLinuxWithoutFilesButReadsNoFileWithoutIt() = runTest {
+        val perms = WidgetPermissions(tmp.newFile("perms.json"))
+        val icon = tmp.newFile("airplane.svg")
+        val base = fakeServices(guestFile = { icon }, fileUpdates = { flowOf("secret") })
+        val scoped = ScopedServices("w1", base, perms)
+        assertEquals(icon, scoped.guestFile("~/.config/omalauncher/widgets/icons/airplane.svg"))
+        assertEquals("", scoped.fileUpdates("~/notes.txt").first())
+        perms.setPermission("w1", WidgetPermission.FILES, true)
+        assertEquals("secret", scoped.fileUpdates("~/notes.txt").first())
+    }
+
+    @Test
     fun backgroundPermissionDialogAndDelayedCallbacksAreBlocked() = runTest {
         val perms = WidgetPermissions(tmp.newFile("perms.json"))
         val p = Compiler.compile(
@@ -294,6 +307,8 @@ class WidgetPermissionsTest {
         invalidateRemote: (String) -> Unit = {},
         actCall: (String, List<Value>, () -> Unit) -> Unit = { _, _, d -> d() },
         runCall: (String, (ShellResult?) -> Unit) -> Unit = { _, d -> d(ShellResult("", "", 0)) },
+        guestFile: (String) -> File? = { null },
+        fileUpdates: (String) -> Flow<String> = { emptyFlow() },
     ): Services =
         object : Services {
             override suspend fun cmd(command: String, timeoutSeconds: Int) = ShellResult("", "", 0)
@@ -311,9 +326,9 @@ class WidgetPermissionsTest {
 
             override fun act(name: String, args: List<Value>, done: () -> Unit) = actCall(name, args, done)
 
-            override fun guestFile(path: String): File? = null
+            override fun guestFile(path: String): File? = guestFile(path)
 
-            override fun fileUpdates(path: String): Flow<String> = emptyFlow()
+            override fun fileUpdates(path: String): Flow<String> = fileUpdates(path)
 
             override fun terminal(command: String?, fontSize: Double?, owner: Owner): EmbeddedTerminal? = null
 

@@ -119,6 +119,7 @@ import dev.omalauncher.apps.profileKind
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.apps.allApps
+import dev.omalauncher.apps.appHasIcon
 import dev.omalauncher.apps.appIconOf
 import dev.omalauncher.apps.open
 import dev.omalauncher.apps.recentApps
@@ -791,7 +792,7 @@ class WidgetServices(
                 "alias" to (hit.alias?.let(::Str) ?: Null),
                 "aliases" to Lst(runtime.searchAliases.aliasesFor(hit.key).map(::Str)),
                 "paused" to bool(hit.paused(runtime)),
-                "hasIcon" to bool(appIconOf(runtime, hit.key, mono) != null),
+                "hasIcon" to bool(appHasIcon(runtime, hit.key, mono)),
                 "initials" to Str(initials(hit.label)),
                 "actions" to Lst(hit.actionWords(voice = voice).map(::Str)),
                 "score" to Num(Math.round(runtime.usage.score(hit.key) * 10.0) / 10.0),

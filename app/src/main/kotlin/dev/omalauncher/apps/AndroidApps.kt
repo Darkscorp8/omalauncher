@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
@@ -254,6 +255,10 @@ class AndroidAppCatalog(
     val icons = mutableStateMapOf<String, ImageBitmap>()
 
     val masks = mutableStateMapOf<String, ImageBitmap>()
+
+    private val iconless = mutableStateSetOf<String>()
+
+    fun hasIcon(key: String) = key !in iconless
 
     val openAnimation = AppOpenAnimation()
 
@@ -824,6 +829,7 @@ class AndroidAppCatalog(
         masks.keys.removeAll(keys)
         drawnWith.keys.removeAll(keys)
         iconsAsked.removeAll(keys)
+        iconless.removeAll(keys)
         keys.forEach(iconBudget::remove)
     }
 
@@ -841,6 +847,7 @@ class AndroidAppCatalog(
         drawnWith.clear()
         iconBudget.clear()
         iconsAsked.clear()
+        iconless.clear()
         reload()
     }
 
@@ -897,6 +904,7 @@ class AndroidAppCatalog(
             iconsAsked.remove(key)
             return@launch
         }
+        if (rendered == null) iconless += key else iconless -= key
         if (rendered != null) {
             val bytes = rendered.first.asAndroidBitmap().allocationByteCount.toLong() + rendered.second.asAndroidBitmap().allocationByteCount
             landing.put(

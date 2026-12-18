@@ -193,6 +193,16 @@ internal fun appIconOf(
     }
 }
 
+internal fun appHasIcon(
+    runtime: Runtime,
+    key: String,
+    mono: Boolean,
+): Boolean =
+    when (key.substringBefore(':')) {
+        "a", "s" -> runtime.androidApps.hasIcon(key.substringAfter(':'))
+        else -> appIconOf(runtime, key, mono) != null
+    }
+
 internal fun familiarApps(
     runtime: Runtime,
     limit: Int,

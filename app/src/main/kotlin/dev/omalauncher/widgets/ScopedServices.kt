@@ -327,8 +327,7 @@ class ScopedServices(
         }
     }
 
-    override fun guestFile(path: String): File? =
-        if (permissions.allows(widgetId, WidgetPermission.FILES)) delegate.guestFile(path) else null
+    override fun guestFile(path: String): File? = delegate.guestFile(path)
 
     override fun fileUpdates(path: String): Flow<String> =
         permissions.observe(widgetId, WidgetPermission.FILES).flatMapLatest { allowed ->
