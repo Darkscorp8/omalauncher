@@ -169,4 +169,5 @@
     <string name="voice_proposal_add">thêm và tải xuống · %1$s</string>
     <string name="voice_proposal_dismiss">bỏ qua</string>
     <string name="voice_proposal_refused">đã bỏ qua: %1$s</string>
+    <string name="voice_find_models_job">Mô hình giọng nói cho %1$s</string>
 </resources>

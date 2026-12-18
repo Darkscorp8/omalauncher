@@ -176,4 +176,5 @@
     <string name="voice_proposal_add">افزودن و دانلود · %1$s</string>
     <string name="voice_proposal_dismiss">نادیده گرفتن</string>
     <string name="voice_proposal_refused">کنار گذاشته شد: %1$s</string>
+    <string name="voice_find_models_job">مدل‌های گفتار برای %1$s</string>
 </resources>

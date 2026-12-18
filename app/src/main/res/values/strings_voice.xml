@@ -177,4 +177,5 @@
     <string name="voice_proposal_add">add and download · %1$s</string>
     <string name="voice_proposal_dismiss">dismiss</string>
     <string name="voice_proposal_refused">left out: %1$s</string>
+    <string name="voice_find_models_job">Speech models for %1$s</string>
 </resources>

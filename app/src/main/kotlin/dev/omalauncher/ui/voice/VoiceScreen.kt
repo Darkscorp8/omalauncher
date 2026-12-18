@@ -880,7 +880,7 @@ private fun ModelProposals(
         BracketAction(stringResource(R.string.voice_find_activity), Palette.muted) { runtime.openSettings(SettingsPage.Activity) }
     }
     BracketAction(stringResource(R.string.voice_find_models, language), Palette.accent) {
-        SpeechModelSearch.start(runtime, locale, language, models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
+        SpeechModelSearch.start(runtime, locale, language, context.getString(R.string.voice_find_models_job, language), models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
     }
 }
 

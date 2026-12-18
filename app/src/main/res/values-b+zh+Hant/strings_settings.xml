@@ -105,4 +105,10 @@
     <string name="settings_days_ago">%1$d 天前</string>
     <string name="permissions_steps">體能活動</string>
     <string name="permissions_steps_uses">你今天的步數，來自計步器 · 步數小工具 · AI 代理用 omalauncher steps</string>
+    <string name="tasks_state_skipped">已略過</string>
+    <string name="jobs_mode_read_only">唯讀</string>
+    <string name="jobs_mode_ask">每次操作前詢問</string>
+    <string name="jobs_mode_full">不詢問直接執行</string>
+    <string name="jobs_exact_on">精確鬧鐘：開，排程工作準時開始</string>
+    <string name="jobs_exact_off">精確鬧鐘：關，Android 可能會晚幾分鐘開始排程工作</string>
 </resources>

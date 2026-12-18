@@ -35,6 +35,7 @@ internal object SpeechModelSearch {
         runtime: Runtime,
         locale: Locale,
         languageName: String,
+        title: String,
         inList: List<String>,
         started: (Outcome) -> Unit,
     ) {
@@ -48,7 +49,7 @@ internal object SpeechModelSearch {
             val spec =
                 JobSpec(
                     id = JobSpec.sanitizeId("speech-models-$language-${System.currentTimeMillis()}"),
-                    title = "Speech models for $languageName",
+                    title = title,
                     agent = agent.bin,
                     prompt = prompt(language, languageName, inList),
                     mode = JobMode.ASK,

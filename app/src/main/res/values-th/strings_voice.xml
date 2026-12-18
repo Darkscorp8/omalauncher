@@ -132,4 +132,5 @@
     <string name="voice_proposal_add">เพิ่มและดาวน์โหลด · %1$s</string>
     <string name="voice_proposal_dismiss">ปิด</string>
     <string name="voice_proposal_refused">ข้ามไว้: %1$s</string>
+    <string name="voice_find_models_job">โมเดลเสียงพูดสำหรับ %1$s</string>
 </resources>

@@ -134,4 +134,5 @@
     <string name="voice_proposal_add">ekle ve indir · %1$s</string>
     <string name="voice_proposal_dismiss">reddet</string>
     <string name="voice_proposal_refused">dışarıda bırakıldı: %1$s</string>
+    <string name="voice_find_models_job">%1$s için konuşma modelleri</string>
 </resources>

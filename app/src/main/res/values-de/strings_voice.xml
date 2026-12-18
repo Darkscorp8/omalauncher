@@ -134,4 +134,5 @@
     <string name="voice_proposal_add">hinzufügen und laden · %1$s</string>
     <string name="voice_proposal_dismiss">verwerfen</string>
     <string name="voice_proposal_refused">ausgelassen: %1$s</string>
+    <string name="voice_find_models_job">Sprachmodelle für %1$s</string>
 </resources>

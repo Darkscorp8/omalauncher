@@ -168,7 +168,7 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun TaskCard(
+internal fun TaskCard(
     runtime: Runtime,
     task: TaskRecord,
 ) {
@@ -182,7 +182,7 @@ private fun TaskCard(
     Column(Modifier.fillMaxWidth().card().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(task.title, style = Mono)
-            BasicText(task.state.wire, style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
+            BasicText(stringResource(task.state.label()), style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
         }
         val subtitle =
             buildString {
@@ -200,6 +200,13 @@ private fun TaskCard(
             task.actions.filter { !it.reply }.forEach { act ->
                 BracketAction(act.label, Palette.accent) {
                     runtime.taskCenter.performAction(task.id, act.id)
+                }
+            }
+            task.actions.filter { it.reply }.forEach { act ->
+                act.choices.forEach { choice ->
+                    BracketAction(choice, Palette.accent) {
+                        runtime.taskCenter.reply(task.id, act.id, choice)
+                    }
                 }
             }
             if (task.state.isActive && task.canCancel) {
@@ -298,12 +305,12 @@ private fun RunHistoryCard(
                 listOfNotNull(project?.name, rec.jobId).joinToString(" · "),
                 style = Mono,
             )
-            BasicText(rec.status.wire, style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
+            BasicText(stringResource(rec.status.label()), style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
         }
         val elapsedSec = rec.metrics?.elapsedMs?.let { "${it / 1000}s" } ?: "-"
         val waitSec = rec.metrics?.queueWaitMs?.let { "${it / 1000}s" } ?: "0s"
         BasicText(
-            "${rec.agent} · ${rec.mode.wire} · ${rec.source.wire} · wait $waitSec · run $elapsedSec",
+            "${rec.agent} · ${stringResource(rec.mode.label())} · ${rec.source.wire} · wait $waitSec · run $elapsedSec",
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )
         val hasUsage = rec.metrics?.inputTokens != null || rec.metrics?.outputTokens != null || rec.metrics?.costUsd != null

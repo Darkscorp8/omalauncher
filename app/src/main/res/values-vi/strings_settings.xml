@@ -246,7 +246,6 @@
     <string name="jobs_field_workdir">Thư mục làm việc (tùy chọn)</string>
     <string name="jobs_field_mode">Chế độ quyền</string>
     <string name="jobs_full_confirm">Chế độ đầy đủ cho phép tác vụ này chạy công cụ và sửa tệp mà không cần hỏi. Tiếp tục?</string>
-    <string name="jobs_exact_toggle">Dùng báo thức chính xác khi được phép</string>
     <string name="jobs_exact_unavailable">Lập lịch chuẩn (không được phép báo thức chính xác)</string>
     <string name="jobs_ask_title">Câu hỏi của tác nhân</string>
     <string name="projects_section_title">Dự án</string>
@@ -313,4 +312,10 @@
     <string name="diagnostics_linux_priority">ưu tiên: %1$s · tác vụ %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
     <string name="permissions_steps">hoạt động thể chất</string>
     <string name="permissions_steps_uses">số bước hôm nay của bạn, từ bộ đếm bước · tiện ích bước chân · tác nhân qua omalauncher steps</string>
+    <string name="tasks_state_skipped">Đã bỏ qua</string>
+    <string name="jobs_mode_read_only">Chỉ đọc</string>
+    <string name="jobs_mode_ask">Hỏi trước mỗi thao tác</string>
+    <string name="jobs_mode_full">Làm mà không hỏi</string>
+    <string name="jobs_exact_on">Báo thức chính xác: bật, việc đã lên lịch bắt đầu đúng giờ</string>
+    <string name="jobs_exact_off">Báo thức chính xác: tắt, Android có thể bắt đầu việc đã lên lịch trễ vài phút</string>
 </resources>

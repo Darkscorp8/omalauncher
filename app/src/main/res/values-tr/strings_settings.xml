@@ -232,7 +232,6 @@
     <string name="jobs_field_workdir">Çalışma dizini (isteğe bağlı)</string>
     <string name="jobs_field_mode">İzin modu</string>
     <string name="jobs_full_confirm">Tam mod bu görevin sormadan araç çalıştırmasına ve dosya düzenlemesine izin verir. Devam edilsin mi?</string>
-    <string name="jobs_exact_toggle">İzin verildiğinde tam alarmları kullan</string>
     <string name="jobs_exact_unavailable">Standart zamanlama (tam alarmlara izin verilmiyor)</string>
     <string name="jobs_ask_title">Ajan sorusu</string>
     <string name="projects_section_title">Projeler</string>
@@ -299,4 +298,10 @@
     <string name="diagnostics_linux_priority">öncelik: %1$s · işler %2$d/%3$d · kabuklar %4$d · os %5$s (%6$d)</string>
     <string name="permissions_steps">fiziksel etkinlik</string>
     <string name="permissions_steps_uses">bugünkü adımların, adım sayardan · adım widget’ları · omalauncher steps ile ajanlar</string>
+    <string name="tasks_state_skipped">Atlandı</string>
+    <string name="jobs_mode_read_only">Salt okunur</string>
+    <string name="jobs_mode_ask">Her işlemden önce sorar</string>
+    <string name="jobs_mode_full">Sormadan işlem yapar</string>
+    <string name="jobs_exact_on">Kesin alarmlar: açık, zamanlanmış işler vaktinde başlar</string>
+    <string name="jobs_exact_off">Kesin alarmlar: kapalı, Android zamanlanmış işleri birkaç dakika geç başlatabilir</string>
 </resources>

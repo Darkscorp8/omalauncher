@@ -101,4 +101,10 @@
     <string name="settings_days_ago">เมื่อ %1$d วันที่แล้ว</string>
     <string name="permissions_steps">การเคลื่อนไหวร่างกาย</string>
     <string name="permissions_steps_uses">จำนวนก้าววันนี้จากตัวนับก้าว · วิดเจ็ตนับก้าว · เอเจนต์ที่ใช้ omalauncher steps</string>
+    <string name="tasks_state_skipped">ข้ามแล้ว</string>
+    <string name="jobs_mode_read_only">อ่านอย่างเดียว</string>
+    <string name="jobs_mode_ask">ถามก่อนทุกการกระทำ</string>
+    <string name="jobs_mode_full">ทำโดยไม่ถาม</string>
+    <string name="jobs_exact_on">นาฬิกาปลุกแบบแม่นยำ: เปิด งานตามกำหนดเริ่มตรงเวลา</string>
+    <string name="jobs_exact_off">นาฬิกาปลุกแบบแม่นยำ: ปิด Android อาจเริ่มงานตามกำหนดช้าไปไม่กี่นาที</string>
 </resources>

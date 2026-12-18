@@ -240,7 +240,6 @@
     <string name="jobs_field_workdir">Arbeitsverzeichnis (optional)</string>
     <string name="jobs_field_mode">Berechtigungsmodus</string>
     <string name="jobs_full_confirm">Im Vollmodus darf dieser Job Werkzeuge ausführen und Dateien ohne Rückfrage ändern. Weiter?</string>
-    <string name="jobs_exact_toggle">Genaue Alarme nutzen, wenn erlaubt</string>
     <string name="jobs_exact_unavailable">Standardplanung (genaue Alarme nicht erlaubt)</string>
     <string name="jobs_ask_title">Agent-Frage</string>
     <string name="projects_section_title">Projekte</string>
@@ -307,4 +306,10 @@
     <string name="diagnostics_linux_priority">priorität: %1$s · jobs %2$d/%3$d · shells %4$d · os %5$s (%6$d)</string>
     <string name="permissions_steps">körperliche aktivität</string>
     <string name="permissions_steps_uses">deine schritte heute, vom schrittzähler · schritt-widgets · agenten mit omalauncher steps</string>
+    <string name="tasks_state_skipped">Übersprungen</string>
+    <string name="jobs_mode_read_only">Nur lesen</string>
+    <string name="jobs_mode_ask">Fragt vor jeder Aktion</string>
+    <string name="jobs_mode_full">Handelt ohne zu fragen</string>
+    <string name="jobs_exact_on">Genaue Alarme: an, geplante Aufgaben starten pünktlich</string>
+    <string name="jobs_exact_off">Genaue Alarme: aus, Android startet geplante Aufgaben eventuell ein paar Minuten später</string>
 </resources>

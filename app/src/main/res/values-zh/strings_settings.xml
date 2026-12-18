@@ -231,7 +231,6 @@
     <string name="jobs_field_workdir">工作目录（可选）</string>
     <string name="jobs_field_mode">权限模式</string>
     <string name="jobs_full_confirm">完全模式允许此任务无需询问即可运行工具并编辑文件。继续吗？</string>
-    <string name="jobs_exact_toggle">允许时使用精确闹钟</string>
     <string name="jobs_exact_unavailable">标准调度（未允许精确闹钟）</string>
     <string name="jobs_ask_title">智能体提问</string>
     <string name="projects_section_title">项目</string>
@@ -298,4 +297,10 @@
     <string name="diagnostics_linux_priority">优先级: %1$s · 任务 %2$d/%3$d · shell %4$d · 系统 %5$s (%6$d)</string>
     <string name="permissions_steps">身体活动</string>
     <string name="permissions_steps_uses">你今天的步数，来自计步器 · 步数小组件 · 智能体用 omalauncher steps</string>
+    <string name="tasks_state_skipped">已跳过</string>
+    <string name="jobs_mode_read_only">只读</string>
+    <string name="jobs_mode_ask">每次操作前询问</string>
+    <string name="jobs_mode_full">不询问直接执行</string>
+    <string name="jobs_exact_on">精确闹钟：开，计划任务准时开始</string>
+    <string name="jobs_exact_off">精确闹钟：关，Android 可能会晚几分钟开始计划任务</string>
 </resources>

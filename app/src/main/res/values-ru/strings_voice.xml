@@ -136,4 +136,5 @@
     <string name="voice_proposal_add">добавить и скачать · %1$s</string>
     <string name="voice_proposal_dismiss">отклонить</string>
     <string name="voice_proposal_refused">пропущено: %1$s</string>
+    <string name="voice_find_models_job">Модели речи для языка «%1$s»</string>
 </resources>

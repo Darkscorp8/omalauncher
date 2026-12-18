@@ -247,7 +247,6 @@
     <string name="jobs_field_workdir">پوشه کاری (اختیاری)</string>
     <string name="jobs_field_mode">حالت مجوزها</string>
     <string name="jobs_full_confirm">حالت کامل به این کار اجازه می‌دهد بدون پرسش ابزارها را اجرا و فایل‌ها را ویرایش کند. ادامه؟</string>
-    <string name="jobs_exact_toggle">استفاده از زنگ دقیق در صورت مجاز بودن</string>
     <string name="jobs_exact_unavailable">زمان‌بندی استاندارد (زنگ دقیق مجاز نیست)</string>
     <string name="jobs_ask_title">پرسش عامل</string>
     <string name="projects_section_title">پروژه‌ها</string>
@@ -314,4 +313,10 @@
     <string name="diagnostics_linux_priority">اولویت: %1$s · کارها %2$d/%3$d · شل‌ها %4$d · سیستم %5$s (%6$d)</string>
     <string name="permissions_steps">فعالیت بدنی</string>
     <string name="permissions_steps_uses">قدم‌های امروز شما از گام‌شمار · ابزارک‌های قدم · عامل‌ها با ⁨omalauncher steps⁩</string>
+    <string name="tasks_state_skipped">رد شد</string>
+    <string name="jobs_mode_read_only">فقط خواندن</string>
+    <string name="jobs_mode_ask">پیش از هر کار می‌پرسد</string>
+    <string name="jobs_mode_full">بدون پرسیدن انجام می‌دهد</string>
+    <string name="jobs_exact_on">هشدارهای دقیق: روشن، کارهای زمان‌بندی‌شده به‌موقع شروع می‌شوند</string>
+    <string name="jobs_exact_off">هشدارهای دقیق: خاموش، ممکن است Android کارهای زمان‌بندی‌شده را چند دقیقه دیرتر شروع کند</string>
 </resources>

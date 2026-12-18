@@ -32,6 +32,7 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.JobEntry
 import dev.omalauncher.jobs.JobMode
+import dev.omalauncher.jobs.JobRunner
 import dev.omalauncher.jobs.JobSpec
 import dev.omalauncher.jobs.Schedule
 import dev.omalauncher.linux.AGENTS
@@ -50,6 +51,7 @@ import java.time.format.DateTimeFormatter
 fun AgentJobsSection(runtime: Runtime) {
     val context = LocalContext.current
     val entries by runtime.jobStore.entries.collectAsState()
+    val tasks by runtime.taskCenter.tasks.collectAsState()
     val settings = remember(entries) { runtime.jobStore.settings() }
     var showCreate by remember { mutableStateOf(false) }
     var logsJob by remember { mutableStateOf<JobEntry?>(null) }
@@ -73,7 +75,7 @@ fun AgentJobsSection(runtime: Runtime) {
         if (context.declares(Manifest.permission.SCHEDULE_EXACT_ALARM)) {
             val exactOn = settings.exactMode
             BracketAction(
-                label = stringResource(R.string.jobs_exact_toggle) + ": " + if (exactOn) "on" else "off",
+                label = stringResource(if (exactOn) R.string.jobs_exact_on else R.string.jobs_exact_off),
                 color = if (exactOn) Palette.green else Palette.muted,
             ) {
                 runtime.jobStore.updateSettings { it.copy(exactMode = !exactOn) }
@@ -86,8 +88,10 @@ fun AgentJobsSection(runtime: Runtime) {
             BasicText(stringResource(R.string.jobs_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
         } else {
             for (entry in entries) {
+                val live = entry.lastRun?.takeIf { it.status.isActive }?.let { run -> tasks.firstOrNull { it.id == JobRunner.taskId(run.runId) } }
                 JobRow(
                     entry = entry,
+                    live = live?.let { task -> { TaskCard(runtime, task) } },
                     onApprove = {
                         val agentBin = runtime.jobRunner.resolveAgent(entry.spec.agent)?.bin ?: entry.spec.agent
                         if (runtime.jobStore.approve(entry.spec.id, agentBin, entry.spec.mode, expectedDigest = dev.omalauncher.jobs.JobToml.digest(entry.spec))) {
@@ -220,6 +224,7 @@ private fun NewProjectDialog(
 @Composable
 private fun JobRow(
     entry: JobEntry,
+    live: (@Composable () -> Unit)?,
     onApprove: () -> Unit,
     onRunNow: () -> Unit,
     onTogglePause: () -> Unit,
@@ -251,22 +256,24 @@ private fun JobRow(
                         entry.paused -> " · " + stringResource(R.string.jobs_paused_badge)
                         else -> ""
                     }
-                BasicText("${entry.spec.title} (${entry.spec.agent}, ${entry.spec.mode.wire})$badge", style = Mono.copy(fontSize = TextSize.Item))
+                BasicText("${entry.spec.title}$badge", style = Mono.copy(fontSize = TextSize.Item))
+                BasicText("${entry.spec.agent} · ${stringResource(entry.spec.mode.label())}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                 if (entry.nextRunAtMs != null) {
                     BasicText(
                         stringResource(R.string.jobs_next_run, formatter.format(Instant.ofEpochMilli(entry.nextRunAtMs))),
                         style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                     )
                 }
-                entry.lastRun?.let { last ->
+                entry.lastRun?.takeIf { live == null }?.let { last ->
                     val summary = last.summary?.take(80)?.let { " · $it" }.orEmpty()
                     BasicText(
-                        stringResource(R.string.jobs_last_run, last.status.wire + summary),
+                        stringResource(R.string.jobs_last_run, stringResource(last.status.label()) + summary),
                         style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                     )
                 }
             }
         }
+        live?.invoke()
     }
 }
 
@@ -307,7 +314,7 @@ private fun NewJobDialog(
                 for (m in JobMode.entries) {
                     val selected = mode == m
                     BracketAction(
-                        label = m.wire,
+                        label = stringResource(m.label()),
                         color = if (selected) Palette.accent else Palette.muted,
                     ) {
                         if (m == JobMode.FULL && !selected) {

@@ -133,4 +133,5 @@
     <string name="voice_proposal_add">hozzáadás és letöltés · %1$s</string>
     <string name="voice_proposal_dismiss">elvetés</string>
     <string name="voice_proposal_refused">kihagyva: %1$s</string>
+    <string name="voice_find_models_job">Beszédmodellek: %1$s</string>
 </resources>

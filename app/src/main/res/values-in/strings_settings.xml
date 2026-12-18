@@ -231,7 +231,6 @@
     <string name="jobs_field_workdir">Direktori kerja (opsional)</string>
     <string name="jobs_field_mode">Mode izin</string>
     <string name="jobs_full_confirm">Mode penuh mengizinkan tugas ini menjalankan alat dan mengedit file tanpa bertanya. Lanjutkan?</string>
-    <string name="jobs_exact_toggle">Gunakan alarm tepat jika diizinkan</string>
     <string name="jobs_exact_unavailable">Penjadwalan standar (alarm tepat tidak diizinkan)</string>
     <string name="jobs_ask_title">Pertanyaan agen</string>
     <string name="projects_section_title">Proyek</string>
@@ -298,4 +297,10 @@
     <string name="diagnostics_linux_priority">prioritas: %1$s · tugas %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
     <string name="permissions_steps">aktivitas fisik</string>
     <string name="permissions_steps_uses">langkahmu hari ini, dari penghitung langkah · widget langkah · agen dengan omalauncher steps</string>
+    <string name="tasks_state_skipped">Dilewati</string>
+    <string name="jobs_mode_read_only">Hanya baca</string>
+    <string name="jobs_mode_ask">Bertanya sebelum setiap tindakan</string>
+    <string name="jobs_mode_full">Bertindak tanpa bertanya</string>
+    <string name="jobs_exact_on">Alarm tepat: aktif, tugas terjadwal dimulai tepat waktu</string>
+    <string name="jobs_exact_off">Alarm tepat: nonaktif, Android mungkin memulai tugas terjadwal beberapa menit terlambat</string>
 </resources>

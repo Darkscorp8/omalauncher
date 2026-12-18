@@ -231,7 +231,6 @@
     <string name="jobs_field_workdir">作業ディレクトリ (任意)</string>
     <string name="jobs_field_mode">権限モード</string>
     <string name="jobs_full_confirm">フルモードでは確認なしでツール実行やファイル編集を行います。続行しますか？</string>
-    <string name="jobs_exact_toggle">許可されている場合は正確なアラームを使用</string>
     <string name="jobs_exact_unavailable">標準スケジュール（正確なアラームは未許可）</string>
     <string name="jobs_ask_title">エージェントからの質問</string>
     <string name="projects_section_title">プロジェクト</string>
@@ -298,4 +297,10 @@
     <string name="diagnostics_linux_priority">優先度: %1$s · ジョブ %2$d/%3$d · シェル %4$d · OS %5$s (%6$d)</string>
     <string name="permissions_steps">身体活動</string>
     <string name="permissions_steps_uses">今日の歩数（歩数計から） · 歩数ウィジェット · omalauncher steps を使うエージェント</string>
+    <string name="tasks_state_skipped">スキップ</string>
+    <string name="jobs_mode_read_only">読み取りのみ</string>
+    <string name="jobs_mode_ask">操作のたびに確認</string>
+    <string name="jobs_mode_full">確認せずに実行</string>
+    <string name="jobs_exact_on">正確なアラーム：オン、予定したジョブは時間どおりに始まります</string>
+    <string name="jobs_exact_off">正確なアラーム：オフ、予定したジョブの開始が数分遅れることがあります</string>
 </resources>

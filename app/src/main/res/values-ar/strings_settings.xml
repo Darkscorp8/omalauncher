@@ -251,7 +251,6 @@
     <string name="jobs_field_workdir">مجلد العمل (اختياري)</string>
     <string name="jobs_field_mode">وضع الأذونات</string>
     <string name="jobs_full_confirm">يتيح الوضع الكامل لهذه المهمة تشغيل الأدوات وتعديل الملفات دون سؤال. هل تريد المتابعة؟</string>
-    <string name="jobs_exact_toggle">استخدام المنبهات الدقيقة عند السماح</string>
     <string name="jobs_exact_unavailable">جدولة قياسية (المنبهات الدقيقة غير مسموح بها)</string>
     <string name="jobs_ask_title">سؤال الوكيل</string>
     <string name="projects_section_title">المشاريع</string>
@@ -318,4 +317,10 @@
     <string name="diagnostics_linux_priority">الأولوية: %1$s · المهام %2$d/%3$d · الأصداف %4$d · النظام %5$s (%6$d)</string>
     <string name="permissions_steps">النشاط البدني</string>
     <string name="permissions_steps_uses">خطواتك اليوم من عدّاد الخطوات · أدوات الخطوات · الوكلاء عبر omalauncher steps</string>
+    <string name="tasks_state_skipped">تم التخطي</string>
+    <string name="jobs_mode_read_only">قراءة فقط</string>
+    <string name="jobs_mode_ask">يسأل قبل كل إجراء</string>
+    <string name="jobs_mode_full">يتصرف دون أن يسأل</string>
+    <string name="jobs_exact_on">المنبهات الدقيقة: مفعّلة، تبدأ المهام المجدولة في وقتها</string>
+    <string name="jobs_exact_off">المنبهات الدقيقة: معطّلة، قد يبدأ Android المهام المجدولة متأخرًا ببضع دقائق</string>
 </resources>

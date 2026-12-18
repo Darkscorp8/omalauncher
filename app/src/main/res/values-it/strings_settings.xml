@@ -233,7 +233,6 @@
     <string name="jobs_field_workdir">Cartella di lavoro (opzionale)</string>
     <string name="jobs_field_mode">Modalità permessi</string>
     <string name="jobs_full_confirm">La modalità completa consente a questa attività di eseguire strumenti e modificare file senza chiedere. Continuare?</string>
-    <string name="jobs_exact_toggle">Usa sveglie esatte quando consentito</string>
     <string name="jobs_exact_unavailable">Pianificazione standard (sveglie esatte non consentite)</string>
     <string name="jobs_ask_title">Domanda dell\'agente</string>
     <string name="projects_section_title">Progetti</string>
@@ -300,4 +299,10 @@
     <string name="diagnostics_linux_priority">priorità: %1$s · job %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
     <string name="permissions_steps">attività fisica</string>
     <string name="permissions_steps_uses">i tuoi passi di oggi, dal contapassi · widget dei passi · agenti con omalauncher steps</string>
+    <string name="tasks_state_skipped">Saltato</string>
+    <string name="jobs_mode_read_only">Sola lettura</string>
+    <string name="jobs_mode_ask">Chiede prima di ogni azione</string>
+    <string name="jobs_mode_full">Agisce senza chiedere</string>
+    <string name="jobs_exact_on">Sveglie esatte: attive, i lavori pianificati partono in orario</string>
+    <string name="jobs_exact_off">Sveglie esatte: disattivate, Android può avviare i lavori pianificati con qualche minuto di ritardo</string>
 </resources>

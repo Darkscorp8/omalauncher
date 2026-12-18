@@ -233,7 +233,6 @@
     <string name="jobs_field_workdir">Diretório de trabalho (opcional)</string>
     <string name="jobs_field_mode">Modo de permissão</string>
     <string name="jobs_full_confirm">O modo completo permite que esta tarefa execute ferramentas e edite arquivos sem perguntar. Continuar?</string>
-    <string name="jobs_exact_toggle">Usar alarmes exatos quando permitido</string>
     <string name="jobs_exact_unavailable">Agendamento padrão (alarmes exatos não permitidos)</string>
     <string name="jobs_ask_title">Pergunta do agente</string>
     <string name="projects_section_title">Projetos</string>
@@ -300,4 +299,10 @@
     <string name="diagnostics_linux_priority">prioridade: %1$s · tarefas %2$d/%3$d · shells %4$d · so %5$s (%6$d)</string>
     <string name="permissions_steps">atividade física</string>
     <string name="permissions_steps_uses">seus passos de hoje, do contador de passos · widgets de passos · agentes com omalauncher steps</string>
+    <string name="tasks_state_skipped">Ignorado</string>
+    <string name="jobs_mode_read_only">Somente leitura</string>
+    <string name="jobs_mode_ask">Pergunta antes de cada ação</string>
+    <string name="jobs_mode_full">Age sem perguntar</string>
+    <string name="jobs_exact_on">Alarmes exatos: ativados, as tarefas agendadas começam na hora</string>
+    <string name="jobs_exact_off">Alarmes exatos: desativados, o Android pode iniciar as tarefas agendadas alguns minutos depois</string>
 </resources>

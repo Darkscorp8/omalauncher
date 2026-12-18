@@ -102,4 +102,10 @@
     <string name="settings_days_ago">%1$d napja</string>
     <string name="permissions_steps">testmozgás</string>
     <string name="permissions_steps_uses">a mai lépéseid a lépésszámlálóból · lépésszámláló-widgetek · ügynököknek az omalauncher steps paranccsal</string>
+    <string name="tasks_state_skipped">Kihagyva</string>
+    <string name="jobs_mode_read_only">Csak olvasás</string>
+    <string name="jobs_mode_ask">Minden művelet előtt kérdez</string>
+    <string name="jobs_mode_full">Kérdés nélkül cselekszik</string>
+    <string name="jobs_exact_on">Pontos ébresztők: be, az ütemezett feladatok időben indulnak</string>
+    <string name="jobs_exact_off">Pontos ébresztők: ki, az Android néhány perc késéssel indíthatja az ütemezett feladatokat</string>
 </resources>

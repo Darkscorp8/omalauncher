@@ -135,4 +135,5 @@
     <string name="voice_proposal_add">añadir y descargar · %1$s</string>
     <string name="voice_proposal_dismiss">descartar</string>
     <string name="voice_proposal_refused">omitido: %1$s</string>
+    <string name="voice_find_models_job">Modelos de voz para %1$s</string>
 </resources>

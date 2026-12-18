@@ -133,4 +133,5 @@
     <string name="voice_proposal_add">添加并下载 · %1$s</string>
     <string name="voice_proposal_dismiss">忽略</string>
     <string name="voice_proposal_refused">已跳过：%1$s</string>
+    <string name="voice_find_models_job">%1$s 的语音模型</string>
 </resources>

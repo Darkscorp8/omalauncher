@@ -234,7 +234,6 @@
     <string name="jobs_field_workdir">Робоча тека (необов\'язково)</string>
     <string name="jobs_field_mode">Режим прав</string>
     <string name="jobs_full_confirm">Повний режим дозволяє завданню запускати команди та змінювати файли без запиту. Продовжити?</string>
-    <string name="jobs_exact_toggle">Точні будильники, якщо дозволено</string>
     <string name="jobs_exact_unavailable">Звичайне планування (точні будильники не дозволені)</string>
     <string name="jobs_ask_title">Запитання агента</string>
     <string name="projects_section_title">Проєкти</string>
@@ -301,4 +300,10 @@
     <string name="diagnostics_linux_priority">пріоритет: %1$s · завдання %2$d/%3$d · оболонки %4$d · ОС %5$s (%6$d)</string>
     <string name="permissions_steps">фізична активність</string>
     <string name="permissions_steps_uses">ваші кроки за сьогодні, з лічильника кроків · віджети кроків · агенти через omalauncher steps</string>
+    <string name="tasks_state_skipped">Пропущено</string>
+    <string name="jobs_mode_read_only">Лише читання</string>
+    <string name="jobs_mode_ask">Питає перед кожною дією</string>
+    <string name="jobs_mode_full">Діє без запитань</string>
+    <string name="jobs_exact_on">Точні будильники: увімк., завдання за розкладом починаються вчасно</string>
+    <string name="jobs_exact_off">Точні будильники: вимк., Android може запускати завдання за розкладом на кілька хвилин пізніше</string>
 </resources>

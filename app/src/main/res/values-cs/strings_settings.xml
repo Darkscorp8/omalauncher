@@ -104,4 +104,10 @@
     <string name="settings_days_ago">před %1$d d</string>
     <string name="permissions_steps">fyzická aktivita</string>
     <string name="permissions_steps_uses">vaše dnešní kroky z krokoměru · widgety kroků · agenti přes omalauncher steps</string>
+    <string name="tasks_state_skipped">Přeskočeno</string>
+    <string name="jobs_mode_read_only">Jen čtení</string>
+    <string name="jobs_mode_ask">Ptá se před každou akcí</string>
+    <string name="jobs_mode_full">Jedná bez ptaní</string>
+    <string name="jobs_exact_on">Přesné budíky: zapnuto, naplánované úlohy začínají včas</string>
+    <string name="jobs_exact_off">Přesné budíky: vypnuto, Android může spouštět naplánované úlohy o pár minut později</string>
 </resources>

@@ -1108,9 +1108,11 @@ class JobRunner(
         return synchronized(buf) { buf.toList() }
     }
 
-    private fun taskIdFor(runId: String) = "agent-job:$runId"
+    private fun taskIdFor(runId: String) = taskId(runId)
 
     companion object {
+        fun taskId(runId: String) = "agent-job:$runId"
+
         const val ACTION_ALLOW = "job-allow"
         const val ACTION_ALWAYS = "job-always"
         const val ACTION_DENY = "job-deny"

@@ -250,7 +250,6 @@
     <string name="jobs_field_workdir">Katalog roboczy (opcjonalnie)</string>
     <string name="jobs_field_mode">Tryb uprawnień</string>
     <string name="jobs_full_confirm">Pełny tryb pozwala temu zadaniu uruchamiać narzędzia i edytować pliki bez pytania. Kontynuować?</string>
-    <string name="jobs_exact_toggle">Używaj dokładnych alarmów, gdy dozwolone</string>
     <string name="jobs_exact_unavailable">Standardowy harmonogram (dokładne alarmy niedozwolone)</string>
     <string name="jobs_ask_title">Pytanie agenta</string>
     <string name="projects_section_title">Projekty</string>
@@ -317,4 +316,10 @@
     <string name="diagnostics_linux_priority">priorytet: %1$s · zadania %2$d/%3$d · powłoki %4$d · os %5$s (%6$d)</string>
     <string name="permissions_steps">aktywność fizyczna</string>
     <string name="permissions_steps_uses">twoje dzisiejsze kroki z krokomierza · widżety kroków · agenci przez omalauncher steps</string>
+    <string name="tasks_state_skipped">Pominięto</string>
+    <string name="jobs_mode_read_only">Tylko odczyt</string>
+    <string name="jobs_mode_ask">Pyta przed każdą czynnością</string>
+    <string name="jobs_mode_full">Działa bez pytania</string>
+    <string name="jobs_exact_on">Dokładne alarmy: włączone, zaplanowane zadania startują na czas</string>
+    <string name="jobs_exact_off">Dokładne alarmy: wyłączone, Android może uruchamiać zaplanowane zadania kilka minut później</string>
 </resources>

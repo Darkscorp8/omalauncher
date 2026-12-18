@@ -24,7 +24,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -442,6 +445,7 @@ fun BracketAction(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActionsRow(
     modifier: Modifier = Modifier,
@@ -449,7 +453,7 @@ fun ActionsRow(
     content: @Composable () -> Unit,
 ) {
     Layout(
-        contents = listOf(content, { Row(verticalAlignment = Alignment.CenterVertically, content = actions) }),
+        contents = listOf(content, { FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically, content = actions) }),
         modifier = modifier,
     ) { (contentPart, actionsPart), constraints ->
         val width = constraints.maxWidth
