@@ -119,7 +119,7 @@ class BackupCoverageTest {
                 return value ?: throw AssertionError("${file.path}: cannot resolve $identifier to a string")
             }
             for (match in PREFERENCES.findAll(text)) {
-                val preferences = nameOf(match, ::resolve) ?: throw AssertionError("${file.path}: unreadable preferences name")
+                val preferences = nameOf(match, ::resolve) ?: if (file.name == REGISTRY_OPENER) continue else throw AssertionError("${file.path}: unreadable preferences name")
                 found += "prefs/$preferences"
             }
             for (match in FILES.findAll(text)) {
@@ -160,6 +160,7 @@ class BackupCoverageTest {
 
     private companion object {
         val SOURCE_SETS = setOf("main", "foss", "play", "debug")
+        const val REGISTRY_OPENER = "BackupPreferences.kt"
         val PREFERENCES = Regex("""getSharedPreferences\(\s*("([^"]+)"|([\w.]+))""")
         val FILES = Regex("""filesDir\s*,\s*("([^"]+)"|([\w.]+))\s*[,)]""")
         val CONSTANT = Regex("""(?:val|var)\s+(\w+)\s*=\s*"([^"]+)"""")

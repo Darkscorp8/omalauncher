@@ -83,6 +83,7 @@ internal object RestoreGuest {
                 Files.deleteIfExists(dest.toPath())
                 Files.createDirectories(dest.toPath().parent)
                 Files.createSymbolicLink(dest.toPath(), target)
+                return
             }
             Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS) -> {
                 if (Files.exists(dest.toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(dest.toPath(), LinkOption.NOFOLLOW_LINKS)) {

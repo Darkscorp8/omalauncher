@@ -40,7 +40,9 @@ class FakeRestoreEnv(
     override fun chmod(
         file: File,
         mode: Int,
-    ) = Unit
+    ) {
+        if (!file.exists()) throw NoSuchFileException(file)
+    }
 
     override fun freeBytes() = space
 
