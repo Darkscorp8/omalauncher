@@ -114,6 +114,7 @@ import dev.omalauncher.search.PromptSubmitController
 import dev.omalauncher.search.SubmitOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.detectTapGestures
 import dev.omalauncher.system.hasPermission
@@ -388,11 +389,13 @@ internal fun PromptBar(
         state.promptRequest = null
     }
     LaunchedEffect(panelShown) {
-        // Focusing the field can raise the soft keyboard.
-        if (panelShown && !speech.listening) {
+        // Wait for the drawer to settle before focus can raise the keyboard.
+        if (panelShown) {
+            snapshotFlow { state.drawer.value >= 1f && !state.drawer.isRunning }.first { it }
+            if (speech.listening) return@LaunchedEffect
             focus.requestFocus()
             if (runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false) keyboard?.show() else keyboard?.hide()
-        } else if (!panelShown && focused) {
+        } else if (focused) {
             focusManager.clearFocus()
             keyboard?.hide()
         }
