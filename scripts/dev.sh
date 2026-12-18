@@ -9,7 +9,10 @@ usage() {
 scripts/dev.sh: the debug build on a device, in one call each.
 
   serial                    the device the other commands use, and why
-  install                   build and install the foss debug build (never uninstalls)
+  install [gradle args]     build and install the foss debug build (never uninstalls); it carries the
+                            version of the fork's latest release tag, so it installs over that release,
+                            and a stamp of the code it was built from (1.22.0-mix.3+1a2b3c4.9f3e)
+  version                   the installed version and whether its stamp matches this working tree
   open                      bring the launcher to the front
   exec '<cmd>' [seconds]    run a guest command (debug build, Linux installed), print its
                             output, exit with its exit code; waits 60 s by default
@@ -61,8 +64,37 @@ cmd_serial() {
   fi
 }
 
+release_suffix() {
+  local name tag
+  name="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$HERE/../app/build.gradle.kts" | head -1)"
+  tag="$(git -C "$HERE/.." tag --list "v$name-*" --sort=-v:refname | head -1)"
+  echo "${tag#"v$name-"}"
+}
+
+tree_stamp() {
+  local commit change
+  commit="$(git -C "$HERE/.." rev-parse --short=7 HEAD)"
+  change="$({ git -C "$HERE/.." diff HEAD; git -C "$HERE/.." ls-files --others --exclude-standard -z | xargs -0 -r git -C "$HERE/.." hash-object --; } | sha1sum | cut -c1-4)"
+  if [ -z "$(git -C "$HERE/.." status --porcelain)" ]; then echo "$commit"; else echo "$commit.$change"; fi
+}
+
 cmd_install() {
-  ANDROID_SERIAL="$(pick_serial)" "$HERE/../gradlew" -q -p "$HERE/.." :app:installFossDebug
+  local suffix
+  suffix="$(release_suffix)"
+  ANDROID_SERIAL="$(pick_serial)" "$HERE/../gradlew" -q -p "$HERE/.." ${suffix:+-PversionSuffix=$suffix} "-PbuildStamp=$(tree_stamp)" :app:installFossDebug "$@"
+}
+
+cmd_version() {
+  local installed stamp
+  installed="$(adb -s "$(pick_serial)" shell dumpsys package $PKG | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -1)"
+  stamp="$(tree_stamp)"
+  echo "installed: $installed"
+  echo "tree:      $stamp"
+  case "$installed" in
+    *"+$stamp") echo "fresh: the installed build is this working tree" ;;
+    *+*) echo "stale: the installed build is from other code" ;;
+    *) echo "release: the installed build is not a dev build" ;;
+  esac
 }
 
 cmd_open() {
@@ -221,7 +253,8 @@ sub="$1"
 shift
 case "$sub" in
   serial) cmd_serial ;;
-  install) cmd_install ;;
+  install) cmd_install "$@" ;;
+  version) cmd_version ;;
   open) cmd_open ;;
   exec) cmd_exec "$@" ;;
   shot) cmd_shot "$@" ;;

@@ -41,6 +41,7 @@ These are what CI runs (`.github/workflows/ci.yml`), apart from
   `patches/proot` or the script changed after the libraries were built.
 - Tests: `owl/src/test` (the language) and `app/src/test` (plain JVM tests of
   the app). New behavior gets a test where the code allows one.
+- A device with a release installed refuses a debug build signed with the debug key. Put `signDebug=true` in `keystore.properties` (the file that holds the release key) and the debug build is signed with that key too. `scripts/dev.sh install` then gives the build the version of the fork's latest release tag, so it installs over that release without a new version, and appends a stamp of the code (`1.22.0-mix.3+1a2b3c4.9f3e`); `scripts/dev.sh version` says whether what is installed is this working tree. Only a tag makes a new version.
 - With more than one device connected, set `ANDROID_SERIAL` before
   `installFossDebug`. Don't uninstall the app from a device you didn't set up: it
   holds the user's Linux install and widgets.

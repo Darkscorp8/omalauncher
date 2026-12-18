@@ -190,13 +190,19 @@ val versionSuffix = providers.gradleProperty("versionSuffix").map { suffix ->
     suffix
 }
 
+val buildStamp = providers.gradleProperty("buildStamp").map { stamp ->
+    require(Regex("""[0-9a-f]{7}(\.[0-9a-f]{4})?""").matches(stamp)) { "buildStamp is a commit and, for a changed tree, a hash of the change, like 1a2b3c4.9f3e" }
+    stamp
+}
+
 androidComponents {
     onVariants { variant ->
-        val suffix = versionSuffix.orNull ?: return@onVariants
-        val revision = suffix.substringAfter('.').toInt()
         variant.outputs.forEach { output ->
-            output.versionName.set("${output.versionName.get()}-$suffix")
-            output.versionCode.set(output.versionCode.get()!! * 100 + revision)
+            versionSuffix.orNull?.let { suffix ->
+                output.versionName.set("${output.versionName.get()}-$suffix")
+                output.versionCode.set(output.versionCode.get()!! * 100 + suffix.substringAfter('.').toInt())
+            }
+            buildStamp.orNull?.let { stamp -> output.versionName.set("${output.versionName.get()}+$stamp") }
         }
     }
     onVariants(selector().withFlavor("store" to "play")) { variant ->
