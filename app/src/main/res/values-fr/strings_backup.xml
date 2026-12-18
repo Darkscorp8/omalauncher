@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Retour à la configuration</string>
     <string name="backup_restore_refused_line">%1$d éléments : %2$s</string>
     <string name="backup_omit_not_archived">Les fichiers système de Linux ne sont pas dans cette copie</string>
+    <string name="backup_restore_incomplete">La restauration est incomplète. Vérifiez vos données avant de réessayer.</string>
+    <string name="backup_restore_changed">Les données locales ont changé pendant la sauvegarde de secours. Suspendez les modifications et réessayez.</string>
 </resources>

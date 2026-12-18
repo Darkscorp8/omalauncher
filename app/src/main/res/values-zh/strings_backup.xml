@@ -83,4 +83,6 @@
     <string name="backup_restore_back">返回设置</string>
     <string name="backup_restore_refused_line">%1$d 项：%2$s</string>
     <string name="backup_omit_not_archived">此副本不包含 Linux 系统文件</string>
+    <string name="backup_restore_incomplete">恢复未完成。请检查数据后再重试。</string>
+    <string name="backup_restore_changed">保存回退副本时本地数据发生变化。请暂停编辑后重试。</string>
 </resources>

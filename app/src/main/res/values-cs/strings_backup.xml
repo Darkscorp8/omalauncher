@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_incomplete">Obnova se nedokončila. Před dalším pokusem zkontrolujte data.</string>
+    <string name="backup_restore_changed">Při ukládání záložní kopie se změnila místní data. Přerušte úpravy a zkuste to znovu.</string>
+</resources>

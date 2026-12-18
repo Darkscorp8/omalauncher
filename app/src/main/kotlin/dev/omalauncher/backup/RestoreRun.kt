@@ -47,10 +47,7 @@ sealed interface RestoreState {
         val report: RestoreReport,
     ) : RestoreState
 
-    data class Failed(
-        val reason: BackupException.Reason?,
-        val detail: String?,
-    ) : RestoreState
+    data class Failed(val failure: RestoreFailure) : RestoreState
 }
 
 class RestoreRun(
@@ -132,7 +129,7 @@ class RestoreRun(
         _state.value = when ((e as? BackupException)?.reason) {
             BackupException.Reason.PASSPHRASE_NEEDED -> RestoreState.NeedsPassphrase(wrong = false)
             BackupException.Reason.PASSPHRASE_WRONG -> RestoreState.NeedsPassphrase(wrong = true)
-            else -> RestoreState.Failed((e as? BackupException)?.reason, e.message)
+            else -> RestoreState.Failed(RestoreFailure(RestorePhase.READ, e))
         }
     }
 
@@ -142,11 +139,13 @@ class RestoreRun(
         val preview = (_state.value as? RestoreState.Ready)?.preview ?: return
         _state.value = RestoreState.Working
         scope.launch(Dispatchers.IO) {
+            var phase = RestorePhase.RECOVER
             try {
                 lock.withLock {
                     onRestoreBlocked(true)
                     try {
-                        val report = restore.restore(preview)
+                        val report = restore.restore(preview) { phase = it }
+                        phase = RestorePhase.STATUS
                         _status.value = restore.status()
                         _state.value = RestoreState.Done(report)
                     } finally {
@@ -154,8 +153,8 @@ class RestoreRun(
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "restore failed", e)
-                _state.value = RestoreState.Failed((e as? BackupException)?.reason, e.message)
+                Log.w(TAG, "restore failed at $phase", e)
+                _state.value = RestoreState.Failed(RestoreFailure(phase, e))
             } finally {
                 discard()
             }

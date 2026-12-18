@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Wróć do konfiguracji</string>
     <string name="backup_restore_refused_line">%1$d elementów: %2$s</string>
     <string name="backup_omit_not_archived">Pliki systemowe Linuksa nie są w tej kopii</string>
+    <string name="backup_restore_incomplete">Przywracanie nie zostało ukończone. Przed kolejną próbą sprawdź dane.</string>
+    <string name="backup_restore_changed">Dane lokalne zmieniły się podczas zapisu kopii ratunkowej. Wstrzymaj edycję i spróbuj ponownie.</string>
 </resources>

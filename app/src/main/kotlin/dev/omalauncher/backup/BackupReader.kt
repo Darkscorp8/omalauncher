@@ -155,7 +155,7 @@ private fun <T> walk(
     } catch (e: BackupException) {
         throw e
     } catch (e: IOException) {
-        throw BackupException(Reason.DAMAGED, "the backup is damaged: ${e.message}")
+        throw BackupException(Reason.DAMAGED, "the backup is damaged: ${e.message}").apply { initCause(e) }
     }
 
 private fun InputStream.drainAll() {

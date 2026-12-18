@@ -83,4 +83,6 @@
     <string name="backup_restore_back">セットアップに戻る</string>
     <string name="backup_restore_refused_line">%1$d 件: %2$s</string>
     <string name="backup_omit_not_archived">Linuxのシステムファイルはこのコピーに含まれていません</string>
+    <string name="backup_restore_incomplete">復元が完了しませんでした。再試行する前にデータを確認してください。</string>
+    <string name="backup_restore_changed">復旧用コピーの保存中にローカルデータが変更されました。編集を中断して再試行してください。</string>
 </resources>

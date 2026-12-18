@@ -120,8 +120,15 @@ class BackupRestore(
         )
     }
 
-    fun restore(preview: RestorePreview): RestoreReport {
+    fun restore(preview: RestorePreview): RestoreReport = restore(preview) {}
+
+    internal fun restore(
+        preview: RestorePreview,
+        phase: (RestorePhase) -> Unit,
+    ): RestoreReport {
+        phase(RestorePhase.RECOVER)
         recover()
+        phase(RestorePhase.STAGE)
         val backup = preview.backup
         val importId = sha256Hex(backup.manifest.toJson())
         val previous = journal()
@@ -144,7 +151,9 @@ class BackupRestore(
                 throw e
             }
         try {
+            phase(RestorePhase.COPY)
             env.keepRecoveryCopy("before restore")
+            phase(RestorePhase.SNAPSHOT)
             snapshot(importId, attempt, sections)
         } catch (e: Exception) {
             dir.deleteRecursively()
@@ -165,7 +174,9 @@ class BackupRestore(
                 resetWidgetPermissions = needsPermReset,
                 disableWidgetConnections = needsConnDisable,
             )
+        phase(RestorePhase.JOURNAL)
         Journal.write(journalFile, journal)
+        phase(RestorePhase.APPLY)
         if (needsPermReset) dev.omalauncher.widgets.WidgetPermissions.resetOnRestore(env.filesDir)
         if (needsConnDisable) dev.omalauncher.widgets.WidgetConnections.disableOnRestore(env.filesDir)
         val applied = ArrayList<String>()

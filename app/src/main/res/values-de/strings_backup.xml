@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Zurück zur Einrichtung</string>
     <string name="backup_restore_refused_line">%1$d einträge: %2$s</string>
     <string name="backup_omit_not_archived">Linux-Systemdateien sind nicht in dieser Kopie</string>
+    <string name="backup_restore_incomplete">Die Wiederherstellung ist unvollständig. Prüfe deine Daten vor dem nächsten Versuch.</string>
+    <string name="backup_restore_changed">Beim Sichern der lokalen Daten wurden diese geändert. Pausiere die Änderungen und versuche es erneut.</string>
 </resources>

@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Kembali ke pengaturan awal</string>
     <string name="backup_restore_refused_line">%1$d item: %2$s</string>
     <string name="backup_omit_not_archived">File sistem Linux tidak ada dalam salinan ini</string>
+    <string name="backup_restore_incomplete">Pemulihan belum selesai. Periksa data sebelum mencoba lagi.</string>
+    <string name="backup_restore_changed">Data lokal berubah saat salinan pemulihan disimpan. Hentikan pengeditan dan coba lagi.</string>
 </resources>

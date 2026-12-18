@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Quay lại thiết lập</string>
     <string name="backup_restore_refused_line">%1$d mục: %2$s</string>
     <string name="backup_omit_not_archived">Các tệp hệ thống Linux không có trong bản sao này</string>
+    <string name="backup_restore_incomplete">Khôi phục chưa hoàn tất. Hãy kiểm tra dữ liệu trước khi thử lại.</string>
+    <string name="backup_restore_changed">Dữ liệu cục bộ đã thay đổi khi lưu bản sao khôi phục. Hãy tạm dừng chỉnh sửa rồi thử lại.</string>
 </resources>

@@ -83,4 +83,6 @@
     <string name="backup_restore_back">العودة إلى الإعداد</string>
     <string name="backup_restore_refused_line">%1$d عنصراً: %2$s</string>
     <string name="backup_omit_not_archived">ملفات نظام لينكس غير موجودة في هذه النسخة</string>
+    <string name="backup_restore_incomplete">لم تكتمل الاستعادة. تحقّق من بياناتك قبل المحاولة مجددًا.</string>
+    <string name="backup_restore_changed">تغيّرت البيانات المحلية أثناء حفظ نسخة للتراجع. أوقف التعديلات وحاول مجددًا.</string>
 </resources>

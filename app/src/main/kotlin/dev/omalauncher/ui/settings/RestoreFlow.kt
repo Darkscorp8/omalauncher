@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.backup.BackupException
 import dev.omalauncher.backup.BackupSections
+import dev.omalauncher.backup.RestoreFailure
+import dev.omalauncher.backup.RestorePhase
 import dev.omalauncher.backup.RestorePreview
 import dev.omalauncher.backup.RestoreReport
 import dev.omalauncher.backup.RestoreRun
@@ -93,7 +95,8 @@ fun RestoreFlow(
                 BracketAction(stringResource(R.string.backup_restore_close), Palette.accent) { run.dismiss() }
             }
             is RestoreState.Failed -> {
-                BasicText(stringResource(failure(s.reason)), style = body.copy(color = Palette.red))
+                BasicText(stringResource(failure(s.failure)), style = body.copy(color = Palette.red))
+                BasicText(s.failure.code, style = small)
                 Spacer(Modifier.height(8.dp))
                 BracketAction(stringResource(R.string.backup_restore_close), Palette.accent) { run.dismiss() }
             }
@@ -179,21 +182,23 @@ private fun Report(report: RestoreReport) {
     if (report.waiting.isNotEmpty()) BasicText(stringResource(R.string.backup_restore_waiting, parts(report.waiting)), style = small)
     for (line in report.failed) {
         val id = line.substringBefore(':')
-        val detail = line.substringAfter(": ", "")
-        BasicText(stringResource(R.string.backup_restore_failed_line, label(id), detail), style = red)
+        BasicText(stringResource(R.string.backup_restore_failed_line, label(id), id), style = red)
     }
     for (line in report.skipped) BasicText(stringResource(R.string.backup_restore_skipped_line, line), style = small)
 }
 
-private fun failure(reason: BackupException.Reason?): Int =
-    when (reason) {
+private fun failure(state: RestoreFailure): Int {
+    if (state.reason == BackupException.Reason.CHANGED) return R.string.backup_restore_changed
+    if (state.reason == BackupException.Reason.LIMIT) return R.string.backup_restore_failed_limit
+    if (state.phase != RestorePhase.READ && state.phase != RestorePhase.STAGE) return R.string.backup_restore_incomplete
+    return when (state.reason) {
         BackupException.Reason.NEWER_FORMAT -> R.string.backup_restore_failed_newer
         BackupException.Reason.NOT_A_BACKUP -> R.string.backup_restore_failed_not_backup
         BackupException.Reason.DAMAGED, BackupException.Reason.CHECKSUM -> R.string.backup_restore_failed_damaged
         BackupException.Reason.UNSAFE_ENTRY -> R.string.backup_restore_failed_unsafe
-        BackupException.Reason.LIMIT -> R.string.backup_restore_failed_limit
-        else -> R.string.backup_restore_failed
+        else -> if (state.phase == RestorePhase.READ) R.string.backup_restore_failed else R.string.backup_restore_incomplete
     }
+}
 
 @Composable
 private fun parts(ids: List<String>): String = ids.map { stringResource(partLabel(it)) }.joinToString()

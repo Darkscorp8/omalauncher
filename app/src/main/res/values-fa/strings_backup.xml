@@ -83,4 +83,6 @@
     <string name="backup_restore_back">بازگشت به راه‌اندازی</string>
     <string name="backup_restore_refused_line">%1$d مورد: %2$s</string>
     <string name="backup_omit_not_archived">فایل‌های سیستمی لینوکس در این نسخه نیستند</string>
+    <string name="backup_restore_incomplete">بازیابی کامل نشد. پیش از تلاش دوباره داده‌ها را بررسی کنید.</string>
+    <string name="backup_restore_changed">هنگام ذخیره نسخه بازیابی، داده‌های محلی تغییر کردند. ویرایش را متوقف کنید و دوباره تلاش کنید.</string>
 </resources>

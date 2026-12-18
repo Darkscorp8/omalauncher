@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Volver a la configuración</string>
     <string name="backup_restore_refused_line">%1$d elementos: %2$s</string>
     <string name="backup_omit_not_archived">Los archivos del sistema de Linux no están en esta copia</string>
+    <string name="backup_restore_incomplete">La restauración no finalizó. Comprueba tus datos antes de volver a intentarlo.</string>
+    <string name="backup_restore_changed">Los datos locales cambiaron al guardar la copia de recuperación. Pausa los cambios y vuelve a intentarlo.</string>
 </resources>

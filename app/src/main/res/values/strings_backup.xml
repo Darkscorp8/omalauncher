@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Back to setup</string>
     <string name="backup_restore_refused_line" tools:ignore="PluralsCandidate">%1$d items: %2$s</string>
     <string name="backup_omit_not_archived">Linux system files are not in this copy</string>
+    <string name="backup_restore_incomplete">Restore did not finish. Check your data before trying again.</string>
+    <string name="backup_restore_changed">Local data changed while saving a recovery copy. Pause any edits and try again.</string>
 </resources>

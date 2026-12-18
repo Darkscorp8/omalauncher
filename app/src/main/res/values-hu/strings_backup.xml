@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_incomplete">A visszaállítás nem fejeződött be. Újrapróbálkozás előtt ellenőrizze az adatokat.</string>
+    <string name="backup_restore_changed">A helyi adatok módosultak a biztonsági mentés közben. Szüneteltesse a módosításokat, és próbálja újra.</string>
+</resources>

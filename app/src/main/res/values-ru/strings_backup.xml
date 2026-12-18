@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Назад к настройке</string>
     <string name="backup_restore_refused_line">%1$d элементов: %2$s</string>
     <string name="backup_omit_not_archived">Системные файлы Linux не входят в эту копию</string>
+    <string name="backup_restore_incomplete">Не удалось завершить восстановление. Перед повторной попыткой проверьте данные.</string>
+    <string name="backup_restore_changed">Во время создания копии для отката локальные данные изменились. Приостановите изменения и повторите попытку.</string>
 </resources>

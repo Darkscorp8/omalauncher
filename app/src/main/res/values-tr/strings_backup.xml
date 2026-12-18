@@ -83,4 +83,6 @@
     <string name="backup_restore_back">Kuruluma dön</string>
     <string name="backup_restore_refused_line">%1$d öğe: %2$s</string>
     <string name="backup_omit_not_archived">Linux sistem dosyaları bu kopyada yok</string>
+    <string name="backup_restore_incomplete">Geri yükleme tamamlanmadı. Tekrar denemeden önce verilerinizi kontrol edin.</string>
+    <string name="backup_restore_changed">Kurtarma kopyası kaydedilirken yerel veriler değişti. Düzenlemeyi duraklatıp tekrar deneyin.</string>
 </resources>
