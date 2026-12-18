@@ -88,6 +88,16 @@ class HomeStore(
 
     suspend fun settle() = synced.settle()
 
+    suspend fun followRestore(reload: suspend () -> Unit) {
+        held = true
+        try {
+            reload()
+        } finally {
+            held = false
+        }
+        if (ready) synced.onDiskText()?.let { read(it, atStart = false) }
+    }
+
     fun loaded() {
         if (ready) return
         val text = synced.open()

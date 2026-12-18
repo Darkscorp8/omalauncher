@@ -103,6 +103,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import dev.omalauncher.widgets.render.Previews
 
 class WidgetSpec(
@@ -238,8 +239,11 @@ class WidgetEngine(
 
     private val restoreBlocked = MutableStateFlow(false)
 
+    private val restoreToFollow = AtomicBoolean(false)
+
     fun setRestoreBlocked(blocked: Boolean) {
         val prev = restoreBlocked.value
+        if (blocked) restoreToFollow.set(true)
         restoreBlocked.value = blocked
         if (prev && !blocked) changes.trySend(false)
     }
@@ -1460,6 +1464,7 @@ class WidgetEngine(
                 if (written) delay(200)
                 changes.tryReceive()
                 restoreBlocked.first { !it }
+                val restored = restoreToFollow.getAndSet(false)
                 val hadIdentities = identity.records().isNotEmpty()
                 val existingBeforeMigration = if (!loaded && hadIdentities) identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id } else emptySet()
                 val files = withContext(Dispatchers.IO) { widgetFiles() }
@@ -1473,8 +1478,11 @@ class WidgetEngine(
                     }
                 home.holdingSaves { applyIdentity(outcome, listing) }
                 val sources = SourceReads()
-                if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false, existingBeforeMigration = resolvedExisting)
-                reload(files, sources, existingBeforeMigration = resolvedExisting)
+                suspend fun reloadAll() {
+                    if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false, existingBeforeMigration = resolvedExisting)
+                    reload(files, sources, existingBeforeMigration = resolvedExisting)
+                }
+                if (restored) home.followRestore(::reloadAll) else reloadAll()
                 if (outcome.renames.isNotEmpty() || outcome.orphaned.isNotEmpty()) home.changed()
             }
         }
