@@ -6,6 +6,7 @@ import dev.omalauncher.widgets.lang.Obj
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -103,12 +104,12 @@ class SharedSourceRegistryTest {
                         }
                     }
                 }
+            started.await()
             val j2 =
-                scope.launch {
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     registry.run(key, { true }) { ShellResult("unexpected", "", 200) }
                 }
-            started.await()
-            delay(30)
+            assertEquals(1L, stats.snapshot().duplicatesAvoided)
             j1.cancel()
             j1.join()
             assertEquals(1, registry.activeCount())
