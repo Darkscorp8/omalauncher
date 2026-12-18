@@ -42,6 +42,7 @@ import dev.omalauncher.system.ScreenLock
 import dev.omalauncher.system.SystemAction
 import dev.omalauncher.ui.RestrictedSettings
 import dev.omalauncher.R
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
@@ -227,6 +228,13 @@ internal fun Modifier.finishDrawerGestureAtRoot(state: LauncherState): Modifier 
         }
     }
 
+internal fun swipeCompletes(travel: Float, velocity: Float): Boolean =
+    when {
+        travel == 0f -> false
+        velocity != 0f && (velocity < 0f) == (travel < 0f) && kotlin.math.abs(velocity) > 800f -> true
+        else -> kotlin.math.abs(travel) > 0.1f
+    }
+
 internal fun shouldOpenDrawer(progress: Float, velocity: Float, lastDragUp: Boolean): Boolean =
     when {
         velocity < -800f -> true
@@ -249,16 +257,19 @@ internal fun Modifier.drawerSwipe(
     )
 }
 
-private enum class HomeDrag { Undecided, Drawer, Pull, Ignored }
+private enum class HomeDrag { Undecided, Drawer, Pull, Action, Ignored }
 
 private class DragTrack {
     var kind = HomeDrag.Undecided
+    var travel = 0f
+    var action: (() -> Unit)? = null
 }
 
 @Composable
 internal fun Modifier.homeSwipe(
     runtime: Runtime,
     state: LauncherState,
+    actions: LauncherActions,
     enabled: Boolean = true,
 ): Modifier {
     val gestures = runtime.gestures
@@ -274,28 +285,39 @@ internal fun Modifier.homeSwipe(
         state =
             rememberDraggableState { dy ->
                 if (drag.kind == HomeDrag.Undecided && dy != 0f) {
+                    val choice = GestureAction.of(if (dy < 0f) gestures.swipeUp else gestures.swipeDown)
                     drag.kind =
                         when {
                             state.drawer.value > 0f -> HomeDrag.Drawer
-                            dy < 0f && gestures.swipeUp != Gestures.NONE -> HomeDrag.Drawer
-                            dy > 0f -> runtime.panelOf(gestures.swipeDown)?.let { name -> state.pulled = name; HomeDrag.Pull } ?: HomeDrag.Ignored
-                            else -> HomeDrag.Ignored
+                            dy < 0f && choice.opensDrawer -> HomeDrag.Drawer
+                            dy > 0f && runtime.panelOf(gestures.swipeDown) != null -> {
+                                state.pulled = gestures.swipeDown
+                                HomeDrag.Pull
+                            }
+                            else -> {
+                                drag.action = actions.gesture(choice) { state.show(SettingsPage.Gestures) }
+                                if (drag.action != null) HomeDrag.Action else HomeDrag.Ignored
+                            }
                         }
                 }
                 when (drag.kind) {
                     HomeDrag.Drawer -> state.dragBy(-dy / screenHeight)
                     HomeDrag.Pull -> state.pullBy(dy / screenHeight)
+                    HomeDrag.Action -> drag.travel += dy / screenHeight
                     else -> {}
                 }
             },
         onDragStarted = {
             drag.kind = HomeDrag.Undecided
+            drag.travel = 0f
+            drag.action = null
             state.startPull()
         },
         onDragStopped = { velocity ->
             when (drag.kind) {
                 HomeDrag.Drawer -> state.settle(velocity)
                 HomeDrag.Pull -> state.settlePull(velocity)
+                HomeDrag.Action -> if (swipeCompletes(drag.travel, velocity)) drag.action?.invoke()
                 else -> {}
             }
             drag.kind = HomeDrag.Undecided

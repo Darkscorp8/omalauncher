@@ -181,16 +181,10 @@ abstract class InstantActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (application is App) {
-            val decor = window.decorView
-            val displayId = decor.display?.displayId ?: 0
-            if (InputRouter.trackMotion(runtime.inputRouter, decor, displayId, event) == RoutingDecision.CANCELLED &&
-                (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_POINTER_UP)
-            ) {
-                return true
-            }
-        }
-        return super.dispatchTouchEvent(event)
+        if (application !is App) return super.dispatchTouchEvent(event)
+        val decor = window.decorView
+        val displayId = decor.display?.displayId ?: 0
+        return InputRouter.dispatchMotion(runtime.inputRouter, decor, displayId, event) { super.dispatchTouchEvent(it) }
     }
 
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.

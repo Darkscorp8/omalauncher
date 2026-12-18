@@ -40,4 +40,22 @@ class DrawerGestureTest {
         assertFalse(shouldOpenDrawer(0.13f, 0f, false))
         assertFalse(shouldOpenDrawer(0.03f, 0f, true))
     }
+
+    @Test
+    fun aSwipeRunsItsActionWhenItGoesFarEnoughOrIsFlung() {
+        assertTrue(swipeCompletes(-0.15f, 0f))
+        assertFalse(swipeCompletes(-0.05f, 0f))
+        assertTrue(swipeCompletes(-0.05f, -1200f))
+        assertFalse(swipeCompletes(-0.05f, 1200f))
+        assertTrue(swipeCompletes(0.2f, 300f))
+        assertFalse(swipeCompletes(0f, -2000f))
+    }
+
+    @Test
+    fun onlyAPanelOrTheDrawerWordIsDraggedOpen() {
+        assertTrue(GestureAction.of("drawer.owl").opensDrawer)
+        assertTrue(GestureAction.of("launcher:drawer").opensDrawer)
+        assertFalse(GestureAction.of("lock").opensDrawer)
+        assertFalse(GestureAction.of("none").opensDrawer)
+    }
 }

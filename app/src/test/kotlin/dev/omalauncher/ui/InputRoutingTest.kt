@@ -71,7 +71,21 @@ class InputRoutingTest {
 
         router.cancelAll("home")
         assertFalse(router.hasActivePointer("home"))
-        assertEquals(RoutingDecision.CANCELLED, router.endPointer(deviceId = 3, pointerId = 0, cancelled = false, displayId = 0))
+        assertEquals(RoutingDecision.CANCELLED, router.endPointer(deviceId = 3, pointerId = 0, cancelled = false))
+    }
+
+    @Test
+    fun aPanelThatOpensDuringADragKeepsTheDragAlive() {
+        val focus = FocusRegistry()
+        val router = InputRouter(focus)
+        val home = focus.claimWindowFocus("home", displayId = 0, kind = SurfaceKind.HOME, targetId = "grid")
+
+        router.beginPointer(deviceId = 3, pointerId = 0, toolType = MotionEvent.TOOL_TYPE_FINGER, scopeId = "home", displayId = 0, x = 100f, y = 900f)
+        home.pushOverlay(SurfaceKind.OVERLAY, traps = true, enters = true) { true }
+        home.recordTarget("search", SurfaceKind.HOME)
+
+        assertEquals(RoutingDecision.HANDLED, router.updatePointer(deviceId = 3, pointerId = 0, x = 100f, y = 400f))
+        assertEquals(RoutingDecision.HANDLED, router.endPointer(deviceId = 3, pointerId = 0))
     }
 
     @Test

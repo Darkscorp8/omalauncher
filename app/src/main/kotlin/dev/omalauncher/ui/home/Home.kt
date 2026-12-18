@@ -364,7 +364,7 @@ internal fun HomeScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .homeSwipe(runtime, state, enabled = !terminals.typing && state.editing == null && arrange.folder == null && !terminals.locked)
+            .homeSwipe(runtime, state, actions, enabled = !terminals.typing && state.editing == null && arrange.folder == null && !terminals.locked)
             .homeTwoFingers(runtime, actions, enabled = !terminals.typing && state.editing == null && arrange.folder == null && !terminals.locked && terminals.browser == null, onServiceOff = gesturesPage)
             .graphicsLayer {
                 val keys = if (extraKeys) terminals.extraKeysHeight.takeIf { it > 0f } ?: ExtraKeysHeight.toPx() else 0f

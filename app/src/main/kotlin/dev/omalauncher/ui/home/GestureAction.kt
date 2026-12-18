@@ -30,6 +30,9 @@ internal sealed interface GestureAction {
     val needsService: Boolean
         get() = this is Device || this is Launcher && word == LauncherWord.Lock
 
+    val opensDrawer: Boolean
+        get() = this is Panel || this is Launcher && word == LauncherWord.Drawer
+
     fun text(): String =
         when (this) {
             None -> NONE

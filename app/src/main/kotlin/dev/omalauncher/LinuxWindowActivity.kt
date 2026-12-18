@@ -352,12 +352,7 @@ class LinuxWindowActivity : InstantActivity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val decor = getWindow().decorView
         val displayId = decor.display?.displayId ?: 0
-        if (InputRouter.trackMotion(runtime.inputRouter, decor, displayId, event) == RoutingDecision.CANCELLED &&
-            (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_POINTER_UP)
-        ) {
-            return true
-        }
-        return super.dispatchTouchEvent(event)
+        return InputRouter.dispatchMotion(runtime.inputRouter, decor, displayId, event) { super.dispatchTouchEvent(it) }
     }
 
     // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.

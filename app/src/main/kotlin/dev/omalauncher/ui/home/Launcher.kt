@@ -362,14 +362,14 @@ private fun DesktopScreen(
                             runtime,
                             Modifier
                                 .leavesWith(state)
-                                .homeSwipe(runtime, state, enabled = !locked)
+                                .homeSwipe(runtime, state, actions, enabled = !locked)
                                 .lockedTaps(locked)
                                 .focusRequester(state.stripEntry)
                                 .focusGroup(),
                             home = state.homeEntry,
                         )
                     }
-                    PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                    PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, actions, enabled = !locked).lockedTaps(locked))
                 }
             }
         }

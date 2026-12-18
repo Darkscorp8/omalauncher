@@ -129,11 +129,6 @@ class InputRouter(
         return focus.activeSurface(displayId) ?: FocusSnapshot(scopeId, displayId, SurfaceKind.HOME, null, 0L)
     }
 
-    private fun currentGeneration(
-        scopeId: Any,
-        displayId: Int,
-    ): Long = focus.existingScope(scopeId)?.generation ?: focus.activeSurface(displayId)?.generation ?: 0L
-
     fun routeKey(
         request: KeyRouteRequest,
         isGuestActive: () -> Boolean = { false },
@@ -279,11 +274,10 @@ class InputRouter(
         y: Float,
         pressure: Float = 1f,
         metaState: Int = 0,
-        displayId: Int = 0,
     ): RoutingDecision {
         val key = PointerIdKey(deviceId, pointerId)
         val seq = activePointers[key] ?: return RoutingDecision.PASS_THROUGH
-        if (seq.cancelled || !seq.active || seq.generation != currentGeneration(seq.scopeId, displayId)) {
+        if (seq.cancelled || !seq.active) {
             seq.cancelled = true
             seq.active = false
             return record(InputSequenceKind.POINTER, "MOVE", seq.surfaceKind, deviceId, seq.toolType, RoutingDecision.CANCELLED, "pointer_invalidated")
@@ -299,10 +293,9 @@ class InputRouter(
         deviceId: Int,
         pointerId: Int,
         cancelled: Boolean = false,
-        displayId: Int = 0,
     ): RoutingDecision {
         val seq = activePointers.remove(PointerIdKey(deviceId, pointerId)) ?: return RoutingDecision.PASS_THROUGH
-        val wasCancelled = cancelled || seq.cancelled || seq.generation != currentGeneration(seq.scopeId, displayId)
+        val wasCancelled = cancelled || seq.cancelled
         seq.active = false
         seq.cancelled = wasCancelled
         val decision = if (wasCancelled) RoutingDecision.CANCELLED else RoutingDecision.HANDLED
@@ -440,22 +433,40 @@ class InputRouter(
                                 y = event.getY(i),
                                 pressure = event.getPressure(i),
                                 metaState = event.metaState,
-                                displayId = displayId,
                             )
                         if (d == RoutingDecision.CANCELLED) result = RoutingDecision.CANCELLED
                     }
                     result
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP ->
-                    router.endPointer(event.deviceId, event.getPointerId(idx), cancelled = false, displayId = displayId)
+                    router.endPointer(event.deviceId, event.getPointerId(idx), cancelled = false)
                 MotionEvent.ACTION_CANCEL -> {
                     for (i in 0 until event.pointerCount) {
-                        router.endPointer(event.deviceId, event.getPointerId(i), cancelled = true, displayId = displayId)
+                        router.endPointer(event.deviceId, event.getPointerId(i), cancelled = true)
                     }
                     RoutingDecision.CANCELLED
                 }
                 else -> RoutingDecision.PASS_THROUGH
             }
+        }
+
+        fun dispatchMotion(
+            router: InputRouter,
+            scopeId: Any,
+            displayId: Int,
+            event: MotionEvent,
+            dispatch: (MotionEvent) -> Boolean,
+        ): Boolean {
+            val lifted = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_POINTER_UP
+            if (trackMotion(router, scopeId, displayId, event) != RoutingDecision.CANCELLED || !lifted) return dispatch(event)
+            val cancel = MotionEvent.obtain(event)
+            cancel.action = MotionEvent.ACTION_CANCEL
+            try {
+                dispatch(cancel)
+            } finally {
+                cancel.recycle()
+            }
+            return true
         }
 
         fun registerDeviceListener(
