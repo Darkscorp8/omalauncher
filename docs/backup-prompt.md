@@ -20,7 +20,8 @@ You are in the old app's Linux (Arch, proot). Work in the terminal you have.
 1. Check you are in the guest: `echo $HOME` and `ls ~/.config/omalauncher`
    should show the launcher's folder. If `~/.config/omalauncher` does not exist,
    stop and tell me.
-2. Get the script. Try in this order and stop at the first that works:
+2. If running from this checkout, use `scripts/legacy-backup.sh` for the commands
+   below. Otherwise get the script in this order and stop at the first that works:
    - `curl -fLo legacy-backup.sh https://github.com/Darkscorp8/omalauncher/releases/latest/download/legacy-backup.sh`
    - `curl -fLo legacy-backup.sh https://raw.githubusercontent.com/Darkscorp8/omalauncher/main/scripts/legacy-backup.sh`
    - `/sdcard/Download/legacy-backup.sh`, if I put it there
@@ -28,7 +29,10 @@ You are in the old app's Linux (Arch, proot). Work in the terminal you have.
 3. Read the script's usage with `sh legacy-backup.sh --help`.
 4. Ask me whether the backup should be encrypted. Explain: without encryption it
    leaves out the Linux home and the agents' logins, with it they are included.
-   I recommend encrypting. If I say yes:
+   I recommend encrypting. With encryption the script snapshots agent data
+   while Codex is running. It skips runtime logs, previous backups, Gradle
+   caches, build outputs and downloaded SDKs. Add `--include-build` only if
+   I need the build tools or outputs too. If I say yes:
    - install what it needs if it is missing: `pacman -S --needed python python-cryptography`
    - ask me for the passphrase and write it to a file readable only by me,
      `umask 077; printf '%s' '<passphrase>' > ~/.omabackup-pass`

@@ -4,12 +4,15 @@ umask 077
 
 usage() {
   cat <<'USAGE'
-usage: sh legacy-backup.sh [--encrypt | --passphrase-file FILE] [--name NAME]
+usage: sh legacy-backup.sh [--encrypt | --passphrase-file FILE] [--include-build] [--name NAME]
   Writes a .omabackup of the launcher and its Linux home, run in the old
   app's terminal. Without --encrypt the Linux home and the agents' logins are
   left out: they only go into an encrypted backup.
   --encrypt             ask for a passphrase twice, then include the Linux home
+                        except caches, build tools and outputs, old backups and
+                        agent runtime files. Agent settings and logins are kept.
   --passphrase-file F   read the passphrase from file F (implies --encrypt)
+  --include-build       also keep Gradle caches, build outputs and SDKs (encrypted only)
   --name NAME           the file name without .omabackup (default omalauncher-<time>)
 USAGE
 }
@@ -20,11 +23,13 @@ die() {
 }
 
 encrypt=
+include_build=
 passfile=
 name=
 while [ $# -gt 0 ]; do
   case $1 in
     --encrypt) encrypt=1 ;;
+    --include-build) include_build=1 ;;
     --passphrase-file)
       [ $# -ge 2 ] || die "--passphrase-file needs a file name"
       encrypt=1
@@ -47,6 +52,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+[ -z "$include_build" ] || [ -n "$encrypt" ] || die "--include-build requires encryption"
 
 [ -n "$name" ] || name=omalauncher-$(date +%Y%m%d-%H%M%S)
 case $name in
@@ -319,16 +326,137 @@ else
 fi
 
 if [ -n "$encrypt" ]; then
-  take "$home" guest/home guest-home
-  for path in .config/omalauncher/widgets .config/omalauncher/style .config/omalauncher/home .config/omarchy/themes .config/omarchy/backgrounds .local/share/omarchy omalauncher-backup; do
-    prune "guest/home/$path" ""
-  done
-  prune guest/home/.cache guest-caches
-  prune guest/home/.npm guest-caches
-  prune guest/home/.local/share/mise guest-caches
-  prune guest/home/.local/bin/mise guest-caches
-  prune guest/home/.local/state/omarchy guest-state
-  prune guest/home/.local/state/omalauncher/sync guest-state
+  python3 - "$home" "$stage/guest/home" "$work" "$passfile" "$include_build" >"$work/skipped" <<'PY' || die "could not snapshot the Linux home"
+import json
+import os
+import re
+import shutil
+import sqlite3
+import stat
+import sys
+import time
+from contextlib import closing
+from pathlib import Path
+
+home, target, work, password = (Path(p).resolve() for p in sys.argv[1:5])
+include_build = bool(sys.argv[5])
+secret = password.stat()
+separate = {
+    ".config/omalauncher/widgets", ".config/omalauncher/style", ".config/omalauncher/home",
+    ".config/omarchy/themes", ".config/omarchy/backgrounds", ".local/share/omarchy",
+}
+caches = {".cache", ".npm", ".local/share/mise", ".local/bin/mise"}
+build_tools = {
+    ".android/cache",
+    ".gradle/caches", ".gradle/wrapper/dists", ".gradle/daemon", ".gradle/native",
+    ".gradle/.tmp", ".gradle/workers", ".gradle/kotlin-profile",
+    ".local/share/apk-maker/sdk", ".local/share/omalauncher-build/sdk",
+}
+runtime = {
+    ".local/state/omarchy", ".local/state/omalauncher/sync",
+    ".codex/.tmp", ".codex/tmp", ".codex/cache", ".codex/log", ".codex/logs", ".codex/models_cache.json",
+    ".codex/plugins/cache", ".codex/plugins/.remote-plugin-install-staging",
+    ".codex/shell_snapshots", ".codex/thread-writer-locks", ".codex/tui-thread-reference-capabilities",
+    ".local/share/opencode/log", ".local/state/opencode/locks", ".local/state/opencode/pty",
+    ".claude/debug", ".claude/shell-snapshots", ".claude/telemetry",
+}
+agents = {".codex", ".local/share/opencode"}
+skipped = set()
+
+
+def omission(path, rel, gradle):
+    if path == work or rel in separate:
+        return ""
+    if path == password or rel == ".omabackup-pass":
+        return "guest-state: backup passphrase file"
+    if rel == "omalauncher-backup" or path.name.endswith(".omabackup"):
+        return "guest-state: previous backups"
+    if rel in caches:
+        return "guest-caches: rebuilt by Linux setup (" + rel + ")"
+    if not include_build:
+        if rel in build_tools or re.fullmatch(r"\.local/share/omalauncher-build/(jdk-\d.*|zig-aarch64-linux-\d.*)", rel):
+            return "guest-caches: build tools or cache (" + rel + ")"
+        if gradle and path.name in {"build", ".gradle", ".kotlin", ".cxx"} and path.is_dir():
+            return "guest-caches: generated Gradle and Android build directories"
+    if path.parent.parts[-3:] == (".git", "objects", "pack") and path.name.startswith("tmp_pack_"):
+        return "guest-caches: unfinished Git downloads"
+    if rel in runtime or re.fullmatch(r"\.codex/(logs(_\d+)?\.sqlite(-wal|-shm|-journal)?|[^/]+\.lock)", rel):
+        return "guest-state: temporary agent and launcher files, caches and logs"
+    if path.parent.relative_to(home).as_posix() in agents and re.search(r"\.(sqlite|db)-(wal|shm|journal)$", path.name):
+        return ""
+    return None
+
+
+def database_copy(src, dst):
+    deadline = time.monotonic() + 30
+
+    def progress(status, remaining, total):
+        if status != sqlite3.SQLITE_DONE and time.monotonic() > deadline:
+            raise TimeoutError(f"database stayed busy: {src}")
+
+    with closing(sqlite3.connect(src.as_uri() + "?mode=ro", uri=True)) as db, closing(sqlite3.connect(dst)) as out:
+        db.backup(out, pages=256, progress=progress)
+        out.execute("PRAGMA journal_mode=DELETE")
+    shutil.copymode(src, dst)
+
+
+def history_copy(src, dst):
+    with src.open("rb") as source, dst.open("xb") as out:
+        remaining = os.fstat(source.fileno()).st_size
+        while remaining:
+            line = source.readline(remaining)
+            if not line:
+                raise OSError(f"{src} shrank while it was copied")
+            if not line.endswith(b"\n"):
+                try:
+                    json.loads(line)
+                except ValueError:
+                    skipped.add("guest-state: unfinished last agent history record")
+                    break
+            out.write(line)
+            remaining -= len(line)
+    shutil.copystat(src, dst)
+
+
+def snapshot(folder, dest):
+    dest.mkdir()
+    names = os.listdir(folder)
+    gradle = any(n in names for n in ("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"))
+    for name in names:
+        src, dst = folder / name, dest / name
+        rel = src.relative_to(home).as_posix()
+        reason = omission(src, rel, gradle)
+        if reason is not None:
+            if reason:
+                skipped.add(reason)
+            continue
+        before = src.lstat()
+        if os.path.samestat(before, secret):
+            skipped.add("guest-state: backup passphrase file")
+        elif stat.S_ISLNK(before.st_mode):
+            dst.symlink_to(os.readlink(src))
+        elif stat.S_ISDIR(before.st_mode):
+            snapshot(src, dst)
+        elif not stat.S_ISREG(before.st_mode):
+            skipped.add("guest-state: sockets, pipes and device files")
+        elif folder.relative_to(home).as_posix() in agents and src.suffix in (".sqlite", ".db"):
+            database_copy(src, dst)
+        elif rel.startswith((".codex/", ".claude/", ".local/state/opencode/")) and src.suffix == ".jsonl":
+            history_copy(src, dst)
+        else:
+            shutil.copy2(src, dst)
+            after = src.stat()
+            if not os.path.samestat(before, after) or (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+                raise OSError(f"{src} changed while it was copied")
+    shutil.copystat(folder, dest)
+
+
+snapshot(home, target)
+for item in sorted(skipped):
+    print(item)
+PY
+  while IFS= read -r reason; do lose "$reason"; done <"$work/skipped"
+  mark guest-home
 elif [ -d "$home" ]; then
   lose "guest-home: the Linux home and the agents' logins need a passphrase to be included (run with --encrypt)"
 fi
@@ -410,8 +538,8 @@ envelope() {
   fi
 }
 
-(cd "$stage" && tar --format=posix --no-recursion -cf - -T "$work/list"; printf '%s\n' "$?" >"$work/status.tar") |
-  (gzip -n; printf '%s\n' "$?" >"$work/status.gzip") |
+(cd "$stage" && tar --format=posix --hard-dereference --no-recursion --verbatim-files-from -cf - -T "$work/list"; printf '%s\n' "$?" >"$work/status.tar") |
+  (gzip -1 -n; printf '%s\n' "$?" >"$work/status.gzip") |
   envelope >"$archive"
 envelope_status=$?
 snapshot >"$work/stat.after"
@@ -436,7 +564,7 @@ verify() {
     python3 "$work/crypt.py" dec "$passfile" <"$1" >"$work/readback.tgz" || { echo "legacy-backup: cannot decrypt $1 (a wrong passphrase, or a damaged copy)" >&2; return 1; }
   fi
   gzip -t <"$work/readback.tgz" || { echo "legacy-backup: the compressed data in $1 is damaged" >&2; return 1; }
-  gzip -dc "$work/readback.tgz" | tar -t -f - >"$work/readback.list" || { echo "legacy-backup: cannot list $1 back" >&2; return 1; }
+  gzip -dc "$work/readback.tgz" | tar --quoting-style=literal -t -f - >"$work/readback.list" || { echo "legacy-backup: cannot list $1 back" >&2; return 1; }
   sed 's:/$::' "$work/readback.list" | cmp -s - "$work/list" || { echo "legacy-backup: the entries of $1 are not the ones written, in the same order" >&2; return 1; }
   gzip -dc "$work/readback.tgz" | tar -x --no-same-owner --no-same-permissions -f - -C "$rb" || { echo "legacy-backup: cannot extract $1 back" >&2; return 1; }
   rm -f "$work/readback.tgz"

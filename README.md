@@ -166,7 +166,17 @@ writes it to `/sdcard/Download`. It names what it could not carry over. Options:
   agents' logins, which only go into an encrypted backup. It needs Python with
   the cryptography module: `pacman -S python python-cryptography`.
 - `--passphrase-file FILE` does the same without the prompt.
+- `--include-build` with encryption keeps the Gradle caches, Gradle project
+  outputs and local APK Maker and Omalauncher SDKs and toolchains. By default
+  the script skips these before copying. Use this flag for customized SDKs.
 - `--name NAME` chooses the file name (default `omalauncher-<time>`).
+
+An encrypted backup keeps project sources, agent settings and logins. It takes
+separate copies of the Linux files, snapshots Codex and OpenCode databases
+through SQLite and saves complete agent history records up to the point of
+copying. You can keep Codex running. Runtime logs, locks, caches, previous
+`.omabackup` files and the passphrase file are left out. Avoid editing launcher
+files and running builds while the script works.
 
 Then copy the file to a computer (`adb pull /sdcard/Download/<name>.omabackup .`)
 or to cloud storage, and check that the copy has the size in bytes the script
