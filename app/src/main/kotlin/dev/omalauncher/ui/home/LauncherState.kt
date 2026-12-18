@@ -7,10 +7,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -149,16 +152,28 @@ class LauncherState {
     private fun animate(
         target: Float,
         stiffness: Float,
-    ) = composeScope?.launch { drawer.animateTo(target, spring(stiffness = stiffness)) }
-        ?: scope.launch { drawer.snapTo(target) }
+    ): Job {
+        drawerNeedsSettle = false
+        val drag = drawerDrag
+        val compose = composeScope
+        drawerSettle?.cancel()
+        return scope.launch {
+            drag?.join()
+            if (compose != null) drawer.animateTo(target, spring(stiffness = stiffness)) else drawer.snapTo(target)
+        }.also { drawerSettle = it }
+    }
 
     fun open() = animate(1f, Spring.StiffnessMediumLow)
 
     fun close() = animate(0f, Spring.StiffnessMedium)
 
     /** Compose animations pause while the launcher is in the background, and could leave an invisible drawer catching touches. */
-    fun closeNow() =
-        scope.launch {
+    fun closeNow(): Job {
+        drawerNeedsSettle = false
+        drawerSettle?.cancel()
+        val drag = drawerDrag
+        return scope.launch {
+            drag?.join()
             drawer.snapTo(0f)
             if (pulled != null && pull.targetValue > 0.5f) {
                 pull.snapTo(1f)
@@ -167,14 +182,34 @@ class LauncherState {
                 pulled = null
             }
         }
+    }
 
     fun toggle() = if (drawer.targetValue > 0.5f) close() else open()
 
     private var lastDragUp = false
+    private var drawerDrag: Job? = null
+    private var drawerSettle: Job? = null
+    private var drawerNeedsSettle = false
 
-    fun dragBy(fraction: Float) = scope.launch {
-        if (fraction != 0f) lastDragUp = fraction > 0
-        drawer.snapTo((drawer.value + fraction).coerceIn(0f, 1f)) }
+    fun dragBy(fraction: Float) {
+        if (fraction == 0f) return
+        val previousDrag = drawerDrag
+        drawerSettle?.cancel()
+        drawerNeedsSettle = true
+        lastDragUp = fraction > 0f
+        drawerDrag = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            previousDrag?.join()
+            drawer.snapTo((drawer.value + fraction).coerceIn(0f, 1f))
+        }
+    }
+
+    fun finishDrawerGestureAtRoot(pointerIsUp: () -> Boolean) {
+        val compose = composeScope ?: return
+        compose.launch {
+            withFrameNanos {}
+            if (pointerIsUp() && drawerNeedsSettle) settle(0f)
+        }
+    }
 
     val pull = Animatable(0f)
 
@@ -217,13 +252,16 @@ class LauncherState {
     }
 
     fun settle(velocity: Float) {
-        when {
-            velocity < -800f -> open()
-            velocity > 800f -> close()
-            // Compose sometimes reports 0 velocity for the first gesture after resuming.
-            velocity == 0f && drawer.value > 0.05f -> if (lastDragUp) open() else close()
-            drawer.value > 0.2f -> open()
-            else -> close()
+        if (!drawerNeedsSettle) return
+        drawerNeedsSettle = false
+        val drag = drawerDrag
+        val compose = composeScope
+        drawerSettle = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            drag?.join()
+            val open = shouldOpenDrawer(drawer.value, velocity, lastDragUp)
+            val end = if (open) 1f else 0f
+            val stiffness = if (open) Spring.StiffnessMediumLow else Spring.StiffnessMedium
+            if (compose != null) drawer.animateTo(end, spring(stiffness = stiffness)) else drawer.snapTo(end)
         }
     }
 

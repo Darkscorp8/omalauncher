@@ -126,7 +126,8 @@ fun LauncherRoot(
         Modifier
             .fillMaxSize()
             .then(if (backdrop == HomeBackdrop.OWN_COLOR) Modifier.background(Palette.background) else Modifier)
-            .keysRoot(),
+            .keysRoot()
+            .then(if (ready) Modifier.finishDrawerGestureAtRoot(state) else Modifier),
     ) {
         if (backdrop == HomeBackdrop.ANDROID && LauncherStyle.homeBackgroundDim > 0.0) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LauncherStyle.homeBackgroundDim.toFloat())))

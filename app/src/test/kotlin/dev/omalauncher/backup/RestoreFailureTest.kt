@@ -1,11 +1,14 @@
 package dev.omalauncher.backup
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 
 class RestoreFailureTest {
@@ -49,6 +52,22 @@ class RestoreFailureTest {
                 }
             }
         assertEquals("COPY-CHANGED", failure(env).code)
+    }
+
+    @Test
+    fun copiedDiagnosticIncludesTypesAndFramesButNotSensitiveMessages() {
+        val original = IllegalStateException(
+            "password=test-password",
+            FileNotFoundException("/private/archive.omabackup"),
+        )
+        original.stackTrace = arrayOf(StackTraceElement("dev.omalauncher.backup.RecoverySnapshot", "take", "/private/source", 55))
+        val value = RestoreFailure(RestorePhase.COPY, original).diagnostic
+        assertTrue(value.contains("COPY-FILE"))
+        assertTrue(value.contains("IllegalStateException"))
+        assertTrue(value.contains("FileNotFoundException"))
+        assertTrue(value.contains("RecoverySnapshot.take:55"))
+        assertFalse(value.contains("test-password"))
+        assertFalse(value.contains("/private"))
     }
 
     @Test

@@ -301,9 +301,8 @@ panel "app drawer" {
         align: center
         radius: 26 * corners
         background: a.hasIcon && !d.monochrome ? transparent : surface
-        if a.hasIcon {
-          Image { src: a.icon; size: d.monochrome ? 36 : 52; tint: d.monochrome ? accent : null; label: a.label }
-        } else {
+        Image { src: a.icon; size: d.monochrome ? 36 : 52; tint: d.monochrome ? accent : null; label: a.label }
+        if !a.hasIcon {
           Text { text: a.initials; fontSize: 18; color: accent }
         }
       }

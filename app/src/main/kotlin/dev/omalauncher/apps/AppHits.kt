@@ -180,10 +180,13 @@ internal fun appIconOf(
     runtime: Runtime,
     key: String,
     mono: Boolean,
+    requestIfMissing: Boolean = false,
 ): ImageBitmap? {
     val id = key.substringAfter(':')
     return when (key.substringBefore(':')) {
-        "a", "s" -> (if (mono) runtime.androidApps.masks else runtime.androidApps.icons)[id]
+        "a", "s" ->
+            if (requestIfMissing) runtime.androidApps.icon(id, mono)
+            else (if (mono) runtime.androidApps.masks else runtime.androidApps.icons)[id]
         "l" -> (if (mono) runtime.linuxApps.masks else runtime.linuxApps.icons)[id]
         "o" -> runtime.widgets.apps().firstOrNull { it.file.name == id }?.let { runtime.owlIcon(it, mono) }
         else -> null

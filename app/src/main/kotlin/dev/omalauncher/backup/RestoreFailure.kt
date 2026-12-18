@@ -13,9 +13,11 @@ class RestoreFailure(
 ) {
     val reason: BackupException.Reason?
     val code: String
+    val diagnostic: String
 
     init {
-        val io = generateSequence<Throwable>(error) { it.cause }.take(8).filterIsInstance<IOException>().lastOrNull()
+        val chain = generateSequence<Throwable>(error) { it.cause }.take(8).toList()
+        val io = chain.filterIsInstance<IOException>().lastOrNull()
         val noSpace = io?.message?.contains("ENOSPC") == true
         val access = error is SecurityException || io is AccessDeniedException
         val missing = io is FileNotFoundException || io is NoSuchFileException
@@ -35,5 +37,16 @@ class RestoreFailure(
                 else -> "OTHER"
             }
         code = "${phase.name}-$cause"
+        diagnostic = buildString {
+            appendLine(code)
+            chain.forEach { problem ->
+                appendLine(problem.javaClass.name)
+                if (problem is android.system.ErrnoException) appendLine("errno=${problem.errno}")
+                problem.stackTrace.asSequence()
+                    .filter { it.className.startsWith("dev.omalauncher.") || it.className.startsWith("android.system.") }
+                    .take(5)
+                    .forEach { appendLine("  at ${it.className}.${it.methodName}:${it.lineNumber}") }
+            }
+        }.trimEnd()
     }
 }

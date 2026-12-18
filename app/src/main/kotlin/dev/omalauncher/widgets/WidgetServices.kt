@@ -529,9 +529,9 @@ class WidgetServices(
         return apps.icon(key, LauncherStyle.monochromeDrawer)
     }
 
-    override fun launcherIcon(key: String) = offered[key]?.let { (_, s) -> s.icon } ?: appIconOf(runtime, key, mono = false)
+    override fun launcherIcon(key: String) = offered[key]?.let { (_, s) -> s.icon } ?: appIconOf(runtime, key, mono = false, requestIfMissing = true)
 
-    override fun launcherMask(key: String) = offered[key]?.let { (_, s) -> s.mask } ?: appIconOf(runtime, key, mono = true)
+    override fun launcherMask(key: String) = offered[key]?.let { (_, s) -> s.mask } ?: appIconOf(runtime, key, mono = true, requestIfMissing = true)
 
     private val offered = ConcurrentHashMap<String, Pair<ShortcutMenu, OfferedShortcut>>()
     private var offeredCount = 0

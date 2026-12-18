@@ -16,8 +16,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.BuildConfig
 import dev.omalauncher.R
 import dev.omalauncher.backup.BackupException
 import dev.omalauncher.backup.BackupSections
@@ -29,6 +31,7 @@ import dev.omalauncher.backup.RestoreRun
 import dev.omalauncher.backup.RestoreState
 import dev.omalauncher.backup.BackupRestore
 import dev.omalauncher.linux.JobState
+import dev.omalauncher.system.copyText
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
@@ -43,6 +46,7 @@ fun RestoreFlow(
     @StringRes closeLabel: Int,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
     val state by run.state.collectAsState()
     val pick =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(run::pick) }
@@ -97,6 +101,9 @@ fun RestoreFlow(
             is RestoreState.Failed -> {
                 BasicText(stringResource(failure(s.failure)), style = body.copy(color = Palette.red))
                 BasicText(s.failure.code, style = small)
+                BracketAction(stringResource(R.string.files_copy), Palette.accent) {
+                    context.copyText(s.failure.code, "Omalauncher ${BuildConfig.VERSION_NAME}\n${s.failure.diagnostic}")
+                }
                 Spacer(Modifier.height(8.dp))
                 BracketAction(stringResource(R.string.backup_restore_close), Palette.accent) { run.dismiss() }
             }

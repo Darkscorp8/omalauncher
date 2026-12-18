@@ -1,8 +1,10 @@
 package dev.omalauncher.search
 
 import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.WNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -29,4 +31,33 @@ class SearchEngineTest {
         val program = Compiler.compile(file.readText(), file.name)
         assertEquals(1, program.mix)
     }
+
+    @Test fun drawerRequestsTheImageEvenWhenItShowsInitials() {
+        val file = File("src/main/assets/widgets/drawer.owl").let { if (it.isFile) it else File("app/src/main/assets/widgets/drawer.owl") }
+        val program = Compiler.compile(file.readText(), "ru")
+        val component = findIcon(program.root + program.screen.orEmpty()) ?: error("AppIcon is not used")
+        val outer = component.body.filterIsInstance<WNode.Element>().first { it.kind == "Box" }
+        val tile = outer.children.filterIsInstance<WNode.Element>().first { it.kind == "Box" }
+        assertTrue(tile.children.filterIsInstance<WNode.Element>().any { it.kind == "Image" })
+        assertTrue(tile.children.filterIsInstance<WNode.If>().any { branch ->
+            branch.then.filterIsInstance<WNode.Element>().any { it.kind == "Text" }
+        })
+    }
+
+    private fun findIcon(nodes: List<WNode>): WNode.Use? {
+        for (node in nodes) {
+            if (node is WNode.Use && node.component == "AppIcon") return node
+            val children = when (node) {
+                is WNode.Element -> node.children
+                is WNode.Use -> node.body
+                is WNode.If -> node.then + node.orElse
+                is WNode.For -> node.body
+                is WNode.Lets -> node.children
+                is WNode.Draw -> node.children.orEmpty()
+            }
+            findIcon(children)?.let { return it }
+        }
+        return null
+    }
+
 }

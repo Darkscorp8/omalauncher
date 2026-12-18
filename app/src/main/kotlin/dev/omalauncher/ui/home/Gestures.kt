@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.content.Context
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import android.os.Build
@@ -50,6 +52,8 @@ import dev.omalauncher.widgets.editWidgetCommand
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
 import dev.omalauncher.ui.BelowAnchorEnd
@@ -209,6 +213,27 @@ internal fun Runtime.gestureProblems(): List<Pair<String, List<String>>> {
             ?.let { it.file.name to listOf(context.getString(R.string.gestures_strip_until_fixed, it.error!!.lineSequence().first())) }
     return panels + listOfNotNull(keys, strip)
 }
+
+internal fun Modifier.finishDrawerGestureAtRoot(state: LauncherState): Modifier =
+    pointerInput(state) {
+        var contact = 0L
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val finishedContact = ++contact
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+            } while (event.changes.any { it.pressed })
+            state.finishDrawerGestureAtRoot { contact == finishedContact }
+        }
+    }
+
+internal fun shouldOpenDrawer(progress: Float, velocity: Float, lastDragUp: Boolean): Boolean =
+    when {
+        velocity < -800f -> true
+        velocity > 800f -> false
+        velocity == 0f && progress > 0.05f -> lastDragUp
+        else -> progress > 0.2f
+    }
 
 @Composable
 internal fun Modifier.drawerSwipe(

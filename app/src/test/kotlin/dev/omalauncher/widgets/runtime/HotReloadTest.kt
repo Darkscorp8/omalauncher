@@ -281,7 +281,11 @@ class HotReloadTest {
             val old = testInstance(p1, services, ledger, "w-urls")
             old.start(scope, timer, active = { true }, refreshing = { true })
             try {
-                withTimeout(5_000) { oldStarted.await() }
+                val oldASlot = p1.globals.indexOfFirst { it.name == "a" }
+                withTimeout(5_000) {
+                    oldStarted.await()
+                    while (old.read(oldASlot) != Str("a-val")) delay(5)
+                }
                 val plan = planHotReload(old, p2, "w-urls") as HotReloadPlan.Hot
                 val next = testInstance(p2, services, ledger, "w-urls")
                 next.commitHotReload(old, plan)
