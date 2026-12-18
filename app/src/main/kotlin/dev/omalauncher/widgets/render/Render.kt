@@ -84,6 +84,7 @@ import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -236,40 +237,43 @@ fun WidgetContent(
     if (program.animated) FrameClock(inst, covered)
     val bg = program.background
     OwnDirection(program.rtl) {
-        Column(
-            modifier
-                .onSizeChanged { inst.setTile(null, null, (it.width / density).toDouble(), (it.height / density).toDouble()) }
-                .then(
-                    if (bg != null) {
-                        Modifier.drawBehind {
-                            when (val v = inst.eval(bg, inst.root, "background")) {
-                                is Gradient -> if (program.level >= 10) drawRect(backgroundBrush(v, size, inst))
-                                else -> Builtins.argb(v, inst)?.let { drawRect(Color(it)) }
+        Box(modifier, propagateMinConstraints = true) {
+            Column(
+                Modifier
+                    .onSizeChanged { inst.setTile(null, null, (it.width / density).toDouble(), (it.height / density).toDouble()) }
+                    .then(
+                        if (bg != null) {
+                            Modifier.drawBehind {
+                                when (val v = inst.eval(bg, inst.root, "background")) {
+                                    is Gradient -> if (program.level >= 10) drawRect(backgroundBrush(v, size, inst))
+                                    else -> Builtins.argb(v, inst)?.let { drawRect(Color(it)) }
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .then(if (insets != null) Modifier.windowInsetsPadding(insets) else Modifier)
+                    .padding(inset(program.padding))
+                    .layout { measurable, constraints ->
+                        if (!OwlProfiler.enabled) {
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        } else {
+                            val started = System.nanoTime()
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                placeable.place(0, 0)
+                                OwlProfiler.recordDuration(program.name, program.sourceDigest, SampleKind.LAYOUT, null, null, System.nanoTime() - started)
                             }
                         }
-                    } else {
-                        Modifier
                     },
-                )
-                .then(if (insets != null) Modifier.windowInsetsPadding(insets) else Modifier)
-                .padding(inset(program.padding))
-                .layout { measurable, constraints ->
-                    if (!OwlProfiler.enabled) {
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                    } else {
-                        val started = System.nanoTime()
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, placeable.height) {
-                            placeable.place(0, 0)
-                            OwlProfiler.recordDuration(program.name, program.sourceDigest, SampleKind.LAYOUT, null, null, System.nanoTime() - started)
-                        }
-                    }
-                },
-        ) {
-            CompositionLocalProvider(LocalLongPress provides program.isFace, LocalRipple provides program.isFace) {
-                Nodes(program.root, inst.root, inst, this)
+            ) {
+                CompositionLocalProvider(LocalLongPress provides program.isFace, LocalRipple provides program.isFace) {
+                    Nodes(program.root, inst.root, inst, this)
+                }
             }
+            AccessRequest(inst, Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom))
         }
     }
 }
@@ -278,7 +282,7 @@ fun WidgetContent(
 fun WallpaperContent(inst: WidgetInstance) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble())
-        WidgetContent(inst, Modifier.fillMaxSize())
+        CompositionLocalProvider(LocalAccessRequests provides null) { WidgetContent(inst, Modifier.fillMaxSize()) }
     }
 }
 
@@ -368,6 +372,7 @@ private fun ScreenNodes(
                     Nodes(nodes, inst.root, inst, this)
                 }
             }
+            AccessRequest(inst, Modifier.align(Alignment.TopCenter))
         }
     }
 }

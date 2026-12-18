@@ -44,4 +44,5 @@
     <string name="widgets_connections_reauthorize">riautorizza</string>
     <string name="widgets_connections_restored">disattivato dopo il ripristino — riautorizza per riprendere</string>
     <string name="widgets_perm_storage">Archiviazione privata del widget</string>
+    <string name="widgets_access_needed">attende che tu consenta il suo accesso</string>
 </resources>

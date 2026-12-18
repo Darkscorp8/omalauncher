@@ -44,4 +44,5 @@
     <string name="widgets_connections_reauthorize">повторно авторизувати</string>
     <string name="widgets_connections_restored">вимкнено після відновлення — повторно авторизуйте, щоб продовжити</string>
     <string name="widgets_perm_storage">Приватне сховище віджета</string>
+    <string name="widgets_access_needed">чекає вашого дозволу на доступ</string>
 </resources>

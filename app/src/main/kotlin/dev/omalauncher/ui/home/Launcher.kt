@@ -74,6 +74,8 @@ import dev.omalauncher.theme.HomeBackdrop
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.HomeStore
+import dev.omalauncher.widgets.render.AccessRequests
+import dev.omalauncher.widgets.render.LocalAccessRequests
 import dev.omalauncher.widgets.checkSecretsCommand
 import dev.omalauncher.widgets.editWidgetCommand
 import dev.omalauncher.widgets.publishWidgetCommand
@@ -132,7 +134,12 @@ fun LauncherRoot(
         if (backdrop == HomeBackdrop.ANDROID && LauncherStyle.homeBackgroundDim > 0.0) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LauncherStyle.homeBackgroundDim.toFloat())))
         }
-        if (ready) DesktopScreen(runtime, state, actions) else SetupScreen(runtime)
+        if (ready) {
+            val access = remember(runtime, state) { AccessRequests(runtime.widgets.permissions) { id -> state.permissionsFor = runtime.widgets.specs.firstOrNull { it.id == id } } }
+            CompositionLocalProvider(LocalAccessRequests provides access) { DesktopScreen(runtime, state, actions) }
+        } else {
+            SetupScreen(runtime)
+        }
     }
 }
 

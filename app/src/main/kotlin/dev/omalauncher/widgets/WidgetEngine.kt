@@ -847,13 +847,15 @@ class WidgetEngine(
 
     private val bundledAssets by lazy {
         val out = LinkedHashMap<String, ByteArray>()
-        for (dirPath in listOf("widgets", "widgets/examples")) {
-            for (name in context.assets.list(dirPath).orEmpty()) {
-                if (!name.endsWith(".owl")) continue
-                runCatching {
-                    context.assets.open("$dirPath/$name").use { it.readBytes() }
-                }.getOrNull()?.let { out[name] = it }
-            }
+        for (m in managed()) {
+            if (m.file.parentFile != dir || m.file.extension != "owl") continue
+            runCatching(m.content).getOrNull()?.let { out[m.file.name] = it }
+        }
+        for (name in context.assets.list("widgets/examples").orEmpty()) {
+            if (!name.endsWith(".owl")) continue
+            runCatching {
+                context.assets.open("widgets/examples/$name").use { it.readBytes() }
+            }.getOrNull()?.let { out[name] = it }
         }
         out
     }

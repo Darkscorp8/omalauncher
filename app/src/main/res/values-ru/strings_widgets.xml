@@ -44,4 +44,5 @@
     <string name="widgets_connections_reauthorize">подтвердить снова</string>
     <string name="widgets_connections_restored">отключено после восстановления — подтвердите снова для возобновления</string>
     <string name="widgets_perm_storage">Приватное хранилище виджета</string>
+    <string name="widgets_access_needed">ждёт вашего разрешения на доступ</string>
 </resources>

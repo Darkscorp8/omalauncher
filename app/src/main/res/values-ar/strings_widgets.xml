@@ -47,4 +47,5 @@
     <string name="widgets_connections_reauthorize">إعادة التفويض</string>
     <string name="widgets_connections_restored">معطّل بعد الاستعادة — أعد التفويض للمتابعة</string>
     <string name="widgets_perm_storage">تخزين خاص للأداة</string>
+    <string name="widgets_access_needed">ينتظر أن تسمح بوصوله</string>
 </resources>

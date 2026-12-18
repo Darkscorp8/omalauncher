@@ -47,4 +47,5 @@
     <string name="widgets_connections_reauthorize">autoryzuj ponownie</string>
     <string name="widgets_connections_restored">wyłączone po przywróceniu — autoryzuj ponownie, aby wznowić</string>
     <string name="widgets_perm_storage">Prywatna pamięć widżetu</string>
+    <string name="widgets_access_needed">czeka, aż zezwolisz na dostęp</string>
 </resources>

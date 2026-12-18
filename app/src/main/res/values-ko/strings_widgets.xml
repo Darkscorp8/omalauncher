@@ -47,4 +47,5 @@
     <string name="widgets_connections_reauthorize">다시 승인</string>
     <string name="widgets_connections_restored">복원 후 비활성화됨 — 계속하려면 다시 승인하세요</string>
     <string name="widgets_perm_storage">위젯 전용 저장소</string>
+    <string name="widgets_access_needed">접근 허용을 기다리는 중</string>
 </resources>

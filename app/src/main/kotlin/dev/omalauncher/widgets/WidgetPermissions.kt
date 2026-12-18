@@ -290,8 +290,9 @@ class WidgetPermissions(
             for ((id, pair) in widgets) {
                 val (file, req) = pair
                 val current = decisions[id]
-                if (current == null) {
-                    val isBundled = if (restored) file in verifiedBundled else file in bundled
+                val shipped = current != null && current.origin == WidgetOrigin.LOCAL && !current.reviewed && file in verifiedBundled
+                if (current == null || shipped) {
+                    val isBundled = shipped || if (restored) file in verifiedBundled else file in bundled
                     decisions[id] = Decision(
                         widgetId = id,
                         origin = if (isBundled) WidgetOrigin.BUNDLED else WidgetOrigin.LOCAL,

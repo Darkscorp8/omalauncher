@@ -47,4 +47,5 @@
     <string name="widgets_connections_reauthorize">تأیید مجدد</string>
     <string name="widgets_connections_restored">پس از بازیابی غیرفعال شد — برای ادامه دوباره تأیید کنید</string>
     <string name="widgets_perm_storage">فضای ذخیره‌سازی خصوصی ویجت</string>
+    <string name="widgets_access_needed">منتظر است اجازهٔ دسترسی‌اش را بدهید</string>
 </resources>

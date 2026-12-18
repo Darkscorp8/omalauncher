@@ -3,4 +3,5 @@
     <string name="widgets_no_app_opens">沒有應用程式能開啟 %1$s</string>
     <string name="widgets_copied">已複製</string>
     <string name="widgets_notify_channel">小工具</string>
+    <string name="widgets_access_needed">等待你允許其存取</string>
 </resources>

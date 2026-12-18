@@ -3,4 +3,5 @@
     <string name="widgets_no_app_opens">%1$s neumí otevřít žádná aplikace</string>
     <string name="widgets_copied">zkopírováno</string>
     <string name="widgets_notify_channel">Widgety</string>
+    <string name="widgets_access_needed">čeká, až povolíte jeho přístup</string>
 </resources>

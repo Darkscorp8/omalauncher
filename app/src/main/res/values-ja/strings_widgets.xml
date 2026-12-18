@@ -44,4 +44,5 @@
     <string name="widgets_connections_reauthorize">再承認</string>
     <string name="widgets_connections_restored">復元後に無効化 — 再開するには再承認してください</string>
     <string name="widgets_perm_storage">ウィジェットの専用ストレージ</string>
+    <string name="widgets_access_needed">アクセスの許可を待っています</string>
 </resources>

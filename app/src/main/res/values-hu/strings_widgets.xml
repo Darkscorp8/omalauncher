@@ -3,4 +3,5 @@
     <string name="widgets_no_app_opens">nincs alkalmazás, amely megnyitná: %1$s</string>
     <string name="widgets_copied">másolva</string>
     <string name="widgets_notify_channel">Widgetek</string>
+    <string name="widgets_access_needed">arra vár, hogy engedélyezd a hozzáférését</string>
 </resources>

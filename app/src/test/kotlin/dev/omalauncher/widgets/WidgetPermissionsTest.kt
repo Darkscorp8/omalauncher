@@ -196,6 +196,28 @@ class WidgetPermissionsTest {
     }
 
     @Test
+    fun aShippedFileLeftAwaitingReviewIsTrustedOnceItIsVerified() {
+        val file = tmp.newFile("widget-permissions.json").apply { delete() }
+        val program = Compiler.compile(
+            """
+            widget "sh" {
+                source out = cmd("echo hi")
+                Text { text: out }
+            }
+            """.trimIndent(),
+        )
+        val req = RequestedAccess.from(program)
+        WidgetPermissions.resetOnRestore(file.parentFile)
+        val perms = WidgetPermissions(file)
+        perms.sync(mapOf("stock" to (".stock-drawer.owl" to req)), bundled = emptySet())
+        assertFalse(perms.allows("stock", WidgetPermission.GUEST))
+
+        perms.sync(mapOf("stock" to (".stock-drawer.owl" to req)), bundled = setOf(".stock-drawer.owl"), verifiedBundled = setOf(".stock-drawer.owl"))
+        assertTrue(perms.allows("stock", WidgetPermission.GUEST))
+        assertEquals(WidgetOrigin.BUNDLED, perms.decision("stock")!!.origin)
+    }
+
+    @Test
     fun remoteFilesAreIsolatedPerWidgetAndInvalidatedOnRevoke() = runTest {
         val cacheDir = tmp.newFolder("owl-files")
         var fetches = 0
