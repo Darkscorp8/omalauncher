@@ -46,13 +46,14 @@ import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.settings.ThemeStrip
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EditBar(content: @Composable () -> Unit) {
-    Row(
+    FlowRow(
         Modifier
             .frame(2.dp, Palette.accent, Palette.background)
             .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
 
@@ -63,7 +64,7 @@ internal fun EditAction(
     onClick: () -> Unit,
 ) {
     Box(Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Body))
+        BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Body), softWrap = false)
     }
 }
 
