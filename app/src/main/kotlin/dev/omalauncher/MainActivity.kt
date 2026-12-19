@@ -64,6 +64,8 @@ import dev.omalauncher.system.Coalesced
 
 class MainActivity : ComponentActivity() {
     private lateinit var runtime: Runtime
+
+    private val isHome get() = ::runtime.isInitialized
     private val state = LauncherState()
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
@@ -177,7 +179,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (application is App) persistUiState()
+        if (isHome) persistUiState()
     }
 
     private fun persistUiState() {
@@ -279,6 +281,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (!isHome) return
         state.cancelPendingRestore()
         val nothingOpen =
             state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
@@ -422,7 +425,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (::runtime.isInitialized) runtime.focus.detachScope(window.decorView)
+        if (isHome) runtime.focus.detachScope(window.decorView)
     }
 
     override fun onStop() {
