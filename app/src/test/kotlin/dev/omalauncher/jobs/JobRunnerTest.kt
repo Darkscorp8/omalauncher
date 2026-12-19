@@ -40,6 +40,7 @@ class JobRunnerTest {
         val answers = mutableListOf<Triple<String, Boolean, Boolean>>()
         val stoppable = HashSet<String>()
         val stops = mutableListOf<String>()
+        var exitsOnCancel = true
 
         override fun start(
             runId: String,
@@ -70,7 +71,7 @@ class JobRunnerTest {
                 ) = Unit
 
                 override fun cancel() {
-                    onEvent(ExecutorEvent.Finished(130, null, cancelled = true))
+                    if (exitsOnCancel) onEvent(ExecutorEvent.Finished(130, null, cancelled = true))
                 }
 
                 override fun canStopSubagent(nodeId: String) = nodeId in stoppable
@@ -91,6 +92,7 @@ class JobRunnerTest {
         termExec: AgentExecutor,
         linuxStopped: () -> Boolean = { false },
         openResumedTerminal: (TerminalResume) -> Unit = {},
+        whenLinuxReady: (() -> Unit) -> Unit = { it() },
     ): JobRunner =
         JobRunner(
             store = store,
@@ -115,6 +117,7 @@ class JobRunnerTest {
             linuxStopped = linuxStopped,
             clock = { now },
             openResumedTerminal = openResumedTerminal,
+            whenLinuxReady = whenLinuxReady,
         )
 
     @Test
@@ -1095,6 +1098,37 @@ class JobRunnerTest {
     }
 
     @Test
+    fun aContinuedTerminalConversationIsRecordedOnlyOnceItsWindowOpens() {
+        val store = newStore()
+        val opened = mutableListOf<TerminalResume>()
+        val waiting = mutableListOf<() -> Unit>()
+        val r =
+            runner(
+                store,
+                TaskCenter(clock = { now }),
+                FakeExecutor(),
+                FakeExecutor(),
+                openResumedTerminal = { opened += it },
+                whenLinuxReady = { waiting += it },
+            )
+        val first = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix the build", JobMode.ASK, sessionId = "sess-6")
+        first.attachTerminal("win-6")
+        first.terminalEnded(0)
+
+        assertEquals(ResumeResult.Opening, r.resumeRun(null, first.runId))
+        assertEquals(listOf(first.runId), store.listAllRuns().map { it.runId })
+        assertNull(store.readRun(null, first.runId)?.resumedByRunId)
+        assertTrue(opened.isEmpty())
+
+        waiting.single().invoke()
+
+        val resumed = store.listAllRuns().first { it.runId != first.runId }
+        assertEquals(resumed.runId, opened.single().conversation.runId)
+        assertEquals(RunStatus.RUNNING, resumed.status)
+        assertEquals(resumed.runId, store.readRun(null, first.runId)?.resumedByRunId)
+    }
+
+    @Test
     fun aTerminalConversationRefusesAnInstructionAnActiveRunAndAMissingSession() {
         val store = newStore()
         val opened = mutableListOf<TerminalResume>()
@@ -1231,6 +1265,40 @@ class JobRunnerTest {
     }
 
     @Test
+    fun stopAfterAnInstructionEndsTheRunAndDoesNotSendIt() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        linkExec.exitsOnCancel = false
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val first = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK, sessionId = "sess-5")
+        assertEquals(PauseResult.Paused, r.sendInstruction(first.runId, "use the other API"))
+
+        r.cancelRun(first.runId)
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 130, summary = null, cancelled = true))
+
+        assertEquals(RunStatus.CANCELLED, store.readRun(null, first.runId)?.status)
+        assertEquals(1, store.listAllRuns().size)
+    }
+
+    @Test
+    fun instructionsSentBeforeTheProcessStopsAreAllDeliveredInOrder() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        linkExec.exitsOnCancel = false
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val first = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK, sessionId = "sess-6")
+        assertEquals(PauseResult.Paused, r.sendInstruction(first.runId, "use the other API"))
+        assertEquals(PauseResult.Paused, r.sendInstruction(first.runId, "and add tests"))
+
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 130, summary = null, cancelled = true))
+
+        assertEquals(RunStatus.PAUSED, store.readRun(null, first.runId)?.status)
+        assertEquals("sess-6", linkExec.lastResume)
+        assertEquals("use the other API\n\nand add tests", linkExec.lastSpec?.prompt)
+        assertEquals(2, store.listAllRuns().size)
+    }
+
+    @Test
     fun pauseIsRefusedWithoutASessionAndForAgentsThatCannotResume() {
         val store = newStore()
         val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
@@ -1241,6 +1309,24 @@ class JobRunnerTest {
         assertEquals(PauseResult.Refused(RunUnavailable.AGENT_CANNOT_RESUME), r.pauseRun(kiro.runId))
         assertEquals(RunStatus.RUNNING, store.readRun(null, noSession.runId)?.status)
         assertEquals(RunStatus.RUNNING, store.readRun(null, kiro.runId)?.status)
+    }
+
+    @Test
+    fun deletingTheContinuationOfATerminalConversationLetsItBeContinuedAgain() {
+        val store = newStore()
+        val opened = mutableListOf<TerminalResume>()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor(), openResumedTerminal = { opened += it })
+        val first = r.openConversation(RunSource.PROMPT, "claude", null, null, "fix", JobMode.ASK, sessionId = "sess-7")
+        first.attachTerminal("win-7")
+        first.terminalEnded(0)
+        val resumed = (r.resumeRun(null, first.runId) as ResumeResult.Started).record
+        opened.single().conversation.terminalEnded(0)
+
+        assertEquals(DeleteResult.Deleted, r.deleteRun(null, resumed.runId))
+
+        assertNull(store.readRun(null, first.runId)?.resumedByRunId)
+        assertTrue(r.resumeRun(null, first.runId) is ResumeResult.Started)
+        assertEquals(2, opened.size)
     }
 
     @Test

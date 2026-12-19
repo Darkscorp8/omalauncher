@@ -529,6 +529,39 @@ class JobStoreTest {
         assertFalse(store.runDir(null, "rd").exists())
         assertEquals("", store.readRunLog(null, "rd"))
     }
+
+    @Test
+    fun deletingAContinuationClearsTheLinkOnTheRunItContinuedForTaskLessAndJobRuns() {
+        val store = store()
+        for (jobId in listOf(null, "j1")) {
+            val prefix = jobId ?: "free"
+            store.saveRun(
+                RunRecord("$prefix-old", jobId, "rev", "claude", JobMode.ASK, RunStatus.DONE, now, sessionId = "s-1", source = RunSource.PROMPT, resumedByRunId = "$prefix-new"),
+            )
+            store.saveRun(
+                RunRecord(
+                    "$prefix-new",
+                    jobId,
+                    "rev",
+                    "claude",
+                    JobMode.ASK,
+                    RunStatus.DONE,
+                    now + 1000,
+                    sessionId = "s-1",
+                    source = RunSource.PROMPT,
+                    resumedFromRunId = "$prefix-old",
+                ),
+            )
+
+            store.deleteRun(jobId, "$prefix-new")
+
+            assertNull(store.readRun(jobId, "$prefix-new"))
+            val old = store.readRun(jobId, "$prefix-old")
+            assertNotNull(old)
+            assertNull(old?.resumedByRunId)
+            assertEquals("s-1", old?.sessionId)
+        }
+    }
 }
 
 internal fun conversationRun(

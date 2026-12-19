@@ -510,9 +510,13 @@ class JobStore(
         runId: String,
     ): File = File(File(runsDir, groupOf(jobId)), runId)
 
-    fun saveRun(record: RunRecord) {
+    private fun writeRun(record: RunRecord) {
         val dir = runDir(record.jobId, record.runId).apply { mkdirs() }
         Versioned.writeFile(File(dir, RUN_FILE), RUN_VERSION, encodeRun(record))
+    }
+
+    fun saveRun(record: RunRecord) {
+        writeRun(record)
         pruneRuns(groupOf(record.jobId))
         val snapshot = synchronized(lock) { buildEntriesLocked() }
         _entries.value = snapshot
@@ -619,7 +623,7 @@ class JobStore(
         for (rec in targets) {
             if (!rec.status.isTerminal) continue
             if (rec.pinned && !includePinned) continue
-            LauncherData.deleteTree(runDir(rec.jobId, rec.runId))
+            removeRun(rec.jobId, rec.runId)
             deleted++
         }
         val snapshot = synchronized(lock) { buildEntriesLocked() }
@@ -632,10 +636,28 @@ class JobStore(
         jobId: String?,
         runId: String,
     ) {
-        LauncherData.deleteTree(runDir(jobId, runId))
+        removeRun(jobId, runId)
         val snapshot = synchronized(lock) { buildEntriesLocked() }
         _entries.value = snapshot
         onChanged?.invoke()
+    }
+
+    private fun removeRun(
+        jobId: String?,
+        runId: String,
+    ) {
+        readRun(jobId, runId)?.resumedFromRunId?.let { parentId -> clearResumedBy(jobId, parentId, runId) }
+        LauncherData.deleteTree(runDir(jobId, runId))
+    }
+
+    private fun clearResumedBy(
+        jobId: String?,
+        parentId: String,
+        continuationId: String,
+    ) {
+        val parent = readRun(jobId, parentId) ?: return
+        if (parent.resumedByRunId != continuationId) return
+        writeRun(parent.copy(resumedByRunId = null))
     }
 
     fun totalRunBytes(): Long {
@@ -678,7 +700,7 @@ class JobStore(
         val runs = listGroup(group).filter { it.status.isTerminal && !it.pinned && it.runId !in anchors }
         if (runs.size > keep) {
             for (old in runs.drop(keep)) {
-                LauncherData.deleteTree(File(File(runsDir, group), old.runId))
+                removeRun(old.jobId, old.runId)
             }
         }
         var total = totalRunBytes()
@@ -689,9 +711,8 @@ class JobStore(
                     .sortedBy { it.startedAtMs }
             for (old in allPrunable) {
                 if (total <= maxBytes) break
-                val dir = runDir(old.jobId, old.runId)
-                val sz = dirSize(dir)
-                LauncherData.deleteTree(dir)
+                val sz = dirSize(runDir(old.jobId, old.runId))
+                removeRun(old.jobId, old.runId)
                 total -= sz
             }
         }

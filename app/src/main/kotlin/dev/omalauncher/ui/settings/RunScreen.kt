@@ -203,6 +203,7 @@ private fun ColumnScope.RunBody(
         when (val result = runtime.jobRunner.resumeRun(rec.jobId, rec.runId, text)) {
             is ResumeResult.Started -> runtime.openRun(result.record.jobId, result.record.runId)
             is ResumeResult.Refused -> message = result.reason.label()
+            ResumeResult.Opening -> Unit
         }
     }
 

@@ -425,6 +425,7 @@ class Runtime(
                 }
             },
             openResumedTerminal = { resume -> showConversation(resume.conversation, resume.command, resume.name, resume.agent) },
+            whenLinuxReady = { run -> whenLinux(run) },
             projectStore = projectStore,
             resolveGuestFile = { path -> proot.guestFile(path) },
             onAuditDecision = { op, decision, reason ->
@@ -1602,9 +1603,17 @@ class Runtime(
         name: String,
         agent: Agent?,
         builtIn: Boolean,
+        onExit: () -> Unit = {},
     ): TerminalWindows.Window? {
         if (!linux) {
-            whenLinux({ openTerminal(command, name, agent, builtIn) })
+            whenLinux(
+                run = { openTerminal(command, name, agent, builtIn, onExit) },
+                unavailable = {
+                    openSettings(SettingsPage.Linux)
+                    onExit()
+                },
+                dropped = onExit,
+            )
             return null
         }
         if (builtIn) {
@@ -1618,7 +1627,7 @@ class Runtime(
         launchedNames[appId] = name
         if (agent != null) launchedAgents[appId] = agent
         val args = command?.let { " -e bash -c " + shellQuote(it) }.orEmpty()
-        launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args", GuestOwner.AppWindow("foot"))
+        launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args", GuestOwner.AppWindow("foot"), onExit)
         return null
     }
 
@@ -1651,7 +1660,7 @@ class Runtime(
         name: String,
         agent: Agent,
     ) {
-        openTerminal(command, name, agent, builtInTerminal)?.let { window ->
+        openTerminal(command, name, agent, builtInTerminal, onExit = { conversation.terminalEnded(null) })?.let { window ->
             conversation.attachTerminal(window.id)
             window.runId = conversation.runId
             window.onGone = { exitCode -> conversation.terminalEnded(exitCode) }
