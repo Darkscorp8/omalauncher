@@ -13,7 +13,7 @@ class SpeechModelManifestTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val hf = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v2-russian-2025-04-19/resolve/main"
+    private val hf = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-giga-am-v2-russian-2025-04-19/resolve/4b2e5c1f0b8a3d9e7c6f5a4b3c2d1e0f9a8b7c6d"
 
     private fun manifest(
         head: String = "",
@@ -72,6 +72,7 @@ class SpeechModelManifestTest {
         assertTrue(refusal(manifest().replace("id = \"giga-ru\"", "id = \"parakeet\"")).contains("taken"))
         assertTrue(refusal(manifest().replace("id = \"giga-ru\"", "id = \"Giga Ru\"")).contains("id must be"))
         assertTrue(refusal(manifest().replace("kind = \"nemo_transducer\"", "kind = \"whisper\"")).contains("kind whisper"))
+        assertTrue(refusal(manifest().replace("/resolve/4b2e5c1f0b8a3d9e7c6f5a4b3c2d1e0f9a8b7c6d/", "/resolve/main/")).contains("commit"))
         assertTrue(refusal(manifest().replace("licence = \"non-commercial\"", "")).contains("licence"))
         assertTrue(refusal(manifest(head = "shell = \"rm\"")).contains("shell"))
         assertTrue(refusal(manifest().replace("https://huggingface.co", "http://huggingface.co")).contains("https"))

@@ -595,4 +595,7 @@
     <string name="processes_stop_group_message">tất cả tiến trình liệt kê bên dưới sẽ dừng ngay.</string>
     <string name="run_section_processes">tiến trình</string>
     <string name="run_processes_ended">các tiến trình của nó đã kết thúc cùng lần chạy</string>
+    <string name="permissions_screen_agent">khóa màn hình và agent</string>
+    <string name="permissions_screen_agent_uses">một dịch vụ hỗ trợ tiếp cận · chạm hai lần để khóa màn hình · agent trong linux đọc màn hình, chụp màn hình, chạm và gõ trong các ứng dụng bạn cho phép · bong bóng giọng nói hiện trên các ứng dụng khác</string>
+    <string name="screen_agent_description">Cho phép Omalauncher khóa màn hình khi bạn chạm hai lần vào màn hình chính hoặc một widget yêu cầu. Cho các agent lập trình trong Linux của Omalauncher đọc màn hình, chụp màn hình, chạm và gõ trong một ứng dụng khi bạn cho phép, và hiện bong bóng giọng nói của Omalauncher trên các ứng dụng khác trong khi trò chuyện. Tắt nó sẽ quên các ứng dụng đã cho phép.</string>
 </resources>

@@ -211,4 +211,5 @@
     <string name="workspaces_rule_missing">فضای کاری پیدا نشد</string>
     <string name="home_terminal_show_run">نمایش اجرا</string>
     <string name="home_terminal_finished">%1$s تمام شد</string>
+    <string name="home_back_to_voice">بازگشت به صدا</string>
 </resources>

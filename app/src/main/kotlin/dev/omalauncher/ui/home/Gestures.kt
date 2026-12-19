@@ -11,9 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import android.os.Build
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -39,9 +37,8 @@ import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
 import dev.omalauncher.system.CapabilityFact
 import dev.omalauncher.system.CapabilityState
-import dev.omalauncher.system.ScreenLock
 import dev.omalauncher.system.SystemAction
-import dev.omalauncher.ui.RestrictedSettings
+import dev.omalauncher.ui.ScreenAccessRow
 import dev.omalauncher.R
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.Runtime
@@ -411,7 +408,14 @@ fun GesturesScreen(
             }
             EditPanel(runtime, current, onAgent, onShare)
         }
-        if (service) ServiceRow(gestures.context)
+        if (service) {
+            ScreenAccessRow(
+                stringResource(R.string.gestures_lock_on),
+                stringResource(R.string.gestures_lock_off),
+                stringResource(R.string.gestures_lock_why),
+                Modifier.padding(start = 6.dp, top = 2.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)
         BasicText(
@@ -510,41 +514,6 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
             }
         }
         add(GestureChoice(PICK_ACTION_VALUE, stringResource(R.string.gestures_pick_action)))
-    }
-}
-
-@Composable
-private fun ServiceRow(context: Context) {
-    val on = ScreenLock.on
-    val restricted = !on && RestrictedSettings.blocksAccessibility(Build.VERSION.SDK_INT, RestrictedSettings.source(context))
-    Column(Modifier.padding(start = 6.dp, top = 2.dp).fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { runCatching { context.startActivity(ScreenLock.settings()) } }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                "[ ${stringResource(if (on) R.string.gestures_lock_settings else R.string.gestures_lock_allow)} ]",
-                Modifier.padding(end = 8.dp),
-                style = Mono.copy(color = if (on) Palette.muted else Palette.accent),
-            )
-            BasicText(
-                stringResource(if (on) R.string.gestures_lock_on else R.string.gestures_lock_off),
-                style = Mono.copy(color = if (on) Palette.green else Palette.muted, fontSize = TextSize.Small),
-            )
-        }
-        if (!on) {
-            val notes = listOf(R.string.gestures_lock_why) + if (restricted) listOf(R.string.gestures_lock_restricted) else emptyList()
-            for (note in notes) {
-                BasicText(
-                    stringResource(note),
-                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-            }
-        }
     }
 }
 

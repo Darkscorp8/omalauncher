@@ -147,7 +147,7 @@
     <string name="gestures_lock_settings">ayarlar</string>
     <string name="gestures_lock_on">erişilebilirlik hizmeti açık</string>
     <string name="gestures_lock_off">erişilebilirlik hizmeti kapalı</string>
-    <string name="gestures_lock_why">android, bir başlatıcının ekranı kilitlemesine, bildirim panelini, hızlı ayarları, son uygulamaları ya da güç menüsünü açmasına yalnızca bir erişilebilirlik hizmeti üzerinden izin verir. omalauncher\'ın hizmeti olay almaz, ekranda hiçbir şeyi okumaz; yalnızca bu işlemleri yapar. açılan listeden açın</string>
+    <string name="gestures_lock_why">android, bir başlatıcının ekranı kilitlemesine, bildirim panelini, hızlı ayarları, son uygulamaları ya da güç menüsünü açmasına yalnızca bir erişilebilirlik hizmeti üzerinden izin verir. omalauncher\'ınki linux\'taki ajanların da ekranı kullanmasını sağlar. açılan listede onu aç</string>
     <string name="gestures_lock_restricted">android bunun kısıtlanmış bir ayar olduğunu söylerse: uygulama bilgisi › ⋮ › kısıtlanmış ayarlara izin ver, sonra aç</string>
     <string name="gestures_hint">paneller owl dosyalarıdır, çekmece de bunlardan biri: onları widget’lar gibi düzenle ya da ana ekranın menüsünden ajanınla yeni bir tane oluştur. yukarı kaydırmaya hiçbir şey atanmadıysa çubuğa dokunmak yine de çekmeceyi açar</string>
     <string name="gestures_stock_drawer">varsayılan çekmece</string>
@@ -295,4 +295,7 @@
     <string name="always_key_tool">%1$s aracını sormadan kullanır</string>
     <string name="always_key_action">%1$s türündeki ajan eylemlerini sormadan çalıştırır</string>
     <string name="always_key_file_changes">Dosyaları sormadan değiştirir</string>
+    <string name="style_launcher_icons">launcher simgeleri</string>
+    <string name="style_icons_smooth">pürüzsüz</string>
+    <string name="style_icons_pixel">piksel</string>
 </resources>

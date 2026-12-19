@@ -73,4 +73,5 @@
     <string name="workspaces_rule_missing">ไม่พบเวิร์กสเปซ</string>
     <string name="home_terminal_show_run">แสดงการรัน</string>
     <string name="home_terminal_finished">%1$s เสร็จแล้ว</string>
+    <string name="home_back_to_voice">กลับไปที่เสียง</string>
 </resources>

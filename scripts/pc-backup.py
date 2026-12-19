@@ -110,6 +110,7 @@ SECTIONS = [
     section("prefs-calls", "DEVICE_BOUND", ["prefs/calls"]),
     section("prefs-steps", "DEVICE_BOUND", ["prefs/steps"]),
     section("prefs-permissions", "DEVICE_BOUND", ["prefs/permissions_refused"]),
+    section("prefs-screen-agent", "DEVICE_BOUND", ["prefs/screen_agent"]),
     section("startup", "INCLUDE", ["startup.json"]),
     section("widget-identity", "INCLUDE", ["widget-identity.json"]),
     section("widget-permissions", "DEVICE_BOUND", ["widget-permissions.json"]),

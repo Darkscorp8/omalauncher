@@ -183,7 +183,7 @@
     <string name="gestures_lock_settings">ustawienia</string>
     <string name="gestures_lock_on">usługa ułatwień dostępu jest włączona</string>
     <string name="gestures_lock_off">usługa ułatwień dostępu jest wyłączona</string>
-    <string name="gestures_lock_why">android pozwala launcherowi zablokować ekran, otworzyć panel powiadomień, szybkie ustawienia, ostatnie aplikacje lub menu zasilania tylko przez usługę ułatwień dostępu. usługa omalauncher nie widzi zdarzeń i nie czyta ekranu: wykonuje tylko te działania. włącz ją na otwierającej się liście</string>
+    <string name="gestures_lock_why">android pozwala launcherowi zablokować ekran, otworzyć panel powiadomień, szybkie ustawienia, ostatnie aplikacje lub menu zasilania tylko przez usługę ułatwień dostępu. usługa omalaunchera pozwala też agentom w linuksie używać ekranu. włącz ją na liście, która się otworzy</string>
     <string name="gestures_lock_restricted">jeśli android mówi, że to ustawienie z ograniczeniami: informacje o aplikacji › ⋮ › zezwól na ustawienia z ograniczeniami, a potem ją włącz</string>
     <string name="gestures_hint">panele to pliki owl, w tym szuflada: edytuj je jak widżety albo utwórz nowy z agentem z menu ekranu głównego. gdy przesunięcie w górę nic nie robi, dotknięcie paska i tak otwiera szufladę</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -336,4 +336,7 @@
     <string name="always_key_tool">Używa narzędzia %1$s bez pytania</string>
     <string name="always_key_action">Uruchamia działania agenta typu %1$s bez pytania</string>
     <string name="always_key_file_changes">Zmienia pliki bez pytania</string>
+    <string name="style_launcher_icons">ikony launchera</string>
+    <string name="style_icons_smooth">gładkie</string>
+    <string name="style_icons_pixel">pikselowe</string>
 </resources>

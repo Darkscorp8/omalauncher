@@ -183,4 +183,5 @@
     <string name="workspaces_rule_missing">çalışma alanı yok</string>
     <string name="home_terminal_show_run">çalıştırmayı göster</string>
     <string name="home_terminal_finished">%1$s bitti</string>
+    <string name="home_back_to_voice">sese dön</string>
 </resources>

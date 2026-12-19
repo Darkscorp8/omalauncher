@@ -2,7 +2,7 @@ package dev.omalauncher.ui.home
 
 import dev.omalauncher.Runtime
 import dev.omalauncher.actions.LauncherWord
-import dev.omalauncher.system.ScreenLock
+import dev.omalauncher.ScreenAgent
 import dev.omalauncher.SettingsPage
 
 internal class LauncherActions(
@@ -22,7 +22,7 @@ internal class LauncherActions(
             LauncherWord.Drawer -> state.open()
             LauncherWord.Settings -> state.show()
             LauncherWord.Activity -> state.show(SettingsPage.Activity)
-            LauncherWord.Lock -> if (runtime.gestures.systemActionsOffered && !ScreenLock.lock()) onServiceOff()
+            LauncherWord.Lock -> if (runtime.gestures.systemActionsOffered && !ScreenAgent.lock()) onServiceOff()
             LauncherWord.Workspaces -> state.show(SettingsPage.Workspaces)
             is LauncherWord.Workspace -> runtime.switchWorkspaceFromOwl(word.id)
             is LauncherWord.Page -> {
@@ -43,7 +43,7 @@ internal class LauncherActions(
             action == GestureAction.None -> null
             action.needsService && !runtime.gestures.systemActionsOffered -> null
             action is GestureAction.Launcher -> ({ run(action.word, onServiceOff) })
-            action is GestureAction.Device -> ({ if (!ScreenLock.perform(action.action.globalAction)) onServiceOff() })
+            action is GestureAction.Device -> ({ if (!ScreenAgent.perform(action.action.globalAction)) onServiceOff() })
             action is GestureAction.Panel -> runtime.panelOf(action.file)?.let { file -> ({ state.openPull(file) }) }
             action is GestureAction.QuickView -> ({ runtime.widgets.previewFromGesture(action.file) })
             action is GestureAction.AppAction -> ({ runtime.runBoundAppAction(action.opaqueId) })

@@ -185,4 +185,5 @@
     <string name="workspaces_rule_missing">workspace mancante</string>
     <string name="home_terminal_show_run">mostra esecuzione</string>
     <string name="home_terminal_finished">%1$s ha finito</string>
+    <string name="home_back_to_voice">torna alla voce</string>
 </resources>

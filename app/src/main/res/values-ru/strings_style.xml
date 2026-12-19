@@ -151,7 +151,7 @@
     <string name="gestures_lock_settings">настройки</string>
     <string name="gestures_lock_on">служба спец. возможностей включена</string>
     <string name="gestures_lock_off">служба спец. возможностей выключена</string>
-    <string name="gestures_lock_why">android разрешает лаунчеру блокировать экран, открывать шторку уведомлений, быстрые настройки, недавние приложения или меню питания только через службу спец. возможностей. служба omalauncher не получает событий и ничего не читает на экране: она только выполняет эти действия. включите её в списке, который откроется</string>
+    <string name="gestures_lock_why">android разрешает лаунчеру блокировать экран, открывать шторку уведомлений, быстрые настройки, недавние приложения или меню питания только через службу спец. возможностей. служба omalauncher также позволяет агентам в linux пользоваться экраном. включите её в открывшемся списке</string>
     <string name="gestures_lock_restricted">если android пишет, что это ограниченная настройка: о приложении › ⋮ › разрешить ограниченные настройки, затем включите</string>
     <string name="gestures_hint">панели — это owl-файлы, и список приложений тоже: меняйте их как виджеты или создайте новую через агента в меню главного экрана. если на свайп вверх ничего не назначено, нажатие на строку ввода всё равно открывает список приложений</string>
     <string name="gestures_stock_drawer">стандартный список приложений</string>
@@ -299,4 +299,7 @@
     <string name="always_key_tool">Использует инструмент %1$s без вопроса</string>
     <string name="always_key_action">Выполняет действия агента типа %1$s без вопроса</string>
     <string name="always_key_file_changes">Меняет файлы без вопроса</string>
+    <string name="style_launcher_icons">значки лаунчера</string>
+    <string name="style_icons_smooth">гладкие</string>
+    <string name="style_icons_pixel">пиксельные</string>
 </resources>

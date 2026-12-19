@@ -85,6 +85,7 @@ class PhoneBridge(
     private val capabilities: Capabilities,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
+    private val screen: () -> ScreenCommands,
     private val scope: CoroutineScope,
     private val tasks: dev.omalauncher.system.TaskCenter,
     private val consent: BridgeConsent,
@@ -154,6 +155,7 @@ class PhoneBridge(
                     "job" -> jobCommand(args.drop(1))
                     "ask" -> askCommand(id, args.drop(1))
                     "mcp" -> mcpCommand(id, args.drop(1))
+                    "screen" -> withContext(Dispatchers.Default) { screen().run(args.drop(1)) }
                     else -> Answer.Usage("unknown command '$cmd'")
                 }
             } catch (e: Exception) {
@@ -756,6 +758,10 @@ class PhoneBridge(
             value: Value?,
         ) : Answer("ok" + (value?.let { "\n" + (Json.write(it) ?: "null") } ?: ""))
 
+        class OkJson(
+            json: String,
+        ) : Answer("ok\n$json")
+
         /** Nothing to say: exit code 1. */
         class Error(
             message: String,
@@ -779,8 +785,8 @@ class PhoneBridge(
         const val PUT_USAGE = "put: [--replace] [--was=<mtime>] <linux path>... <folder>[/path]"
         const val SCRIPT = "$COMMAND.sh"
         const val CAPABILITIES_VERSION = 1
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "environment", "steps", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "job", "ask", "mcp", "version")
-        val LEGACY_COMMANDS = setOf("location", "calendar", "battery", "environment", "steps", "share", "version", "notify", "airpods", "capabilities", "folders", "ls", "get", "put", "pick", "link", "devices", "job", "ask")
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "environment", "steps", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "job", "ask", "mcp", "screen", "version")
+        val LEGACY_COMMANDS = setOf("location", "calendar", "battery", "environment", "steps", "share", "version", "notify", "airpods", "capabilities", "folders", "ls", "get", "put", "pick", "link", "devices", "job", "ask", "screen")
         val MCP_TOOLS =
             linkedMapOf(
                 "task_status" to "Read active and recent launcher tasks",

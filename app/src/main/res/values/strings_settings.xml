@@ -597,4 +597,7 @@
     <string name="processes_stop_group_message">Every process listed under it stops now.</string>
     <string name="run_section_processes">processes</string>
     <string name="run_processes_ended">its processes ended with the run</string>
+    <string name="permissions_screen_agent">screen lock and agents</string>
+    <string name="permissions_screen_agent_uses">an accessibility service · double tap locks the screen · agents in linux read the screen and take screenshots, and tap and type in apps you allow · the voice bubble shows over other apps</string>
+    <string name="screen_agent_description">Lets Omalauncher lock the screen when you double tap home or a widget asks. Lets the coding agents in Omalauncher\'s Linux read what\'s on the screen and take screenshots, and tap and type in an app once you allow it, and shows Omalauncher\'s voice bubble over other apps during a conversation. Turning it off forgets the apps you allowed.</string>
 </resources>

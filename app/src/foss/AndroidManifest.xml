@@ -21,10 +21,10 @@
 
     <application>
         <!-- Gestures on home and launcher("lock") lock the screen with it, and open the notification shade, quick settings,
-             recent apps or the power menu. It asks for no events and no window content. Play allows an accessibility service
-             only with a declaration, so the Play build doesn't have it. -->
+             recent apps or the power menu; agents in Linux see and use the screen through it. Play allows an accessibility
+             service only with a declaration, so only this build has it. -->
         <service
-            android:name="dev.omalauncher.system.ScreenLock"
+            android:name="dev.omalauncher.ScreenAgent"
             android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -33,7 +33,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.accessibilityservice"
-                android:resource="@xml/screen_lock" />
+                android:resource="@xml/screen_agent" />
         </service>
     </application>
 </manifest>

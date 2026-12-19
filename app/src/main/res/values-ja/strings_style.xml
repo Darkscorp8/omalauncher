@@ -145,7 +145,7 @@
     <string name="gestures_lock_settings">設定</string>
     <string name="gestures_lock_on">ユーザー補助サービスはオンです</string>
     <string name="gestures_lock_off">ユーザー補助サービスはオフです</string>
-    <string name="gestures_lock_why">android では、ランチャーが画面をロックしたり、通知パネル、クイック設定、最近使ったアプリ、電源メニューを開いたりするには、ユーザー補助サービスが必要です。omalauncher のサービスはイベントを受け取らず、画面の内容も読み取らず、これらの操作だけを行います。開いたリストでオンにしてください</string>
+    <string name="gestures_lock_why">android では、ランチャーが画面をロックしたり、通知パネル、クイック設定、最近使ったアプリ、電源メニューを開いたりするには、ユーザー補助サービスが必要です。omalauncher のサービスは Linux のエージェントによる画面操作にも使われます。開いた一覧でオンにしてください</string>
     <string name="gestures_lock_restricted">android が制限付き設定と表示した場合：アプリ情報 › ⋮ › 制限付き設定を許可、その後オンにしてください</string>
     <string name="gestures_hint">パネルは owl ファイルで、ドロワーもそのひとつです。ウィジェットと同じように編集でき、ホームのメニューからエージェントで新しく作ることもできます。上スワイプが「なし」でも、バーをタップすればドロワーが開きます</string>
     <string name="gestures_stock_drawer">標準のドロワー</string>
@@ -293,4 +293,7 @@
     <string name="always_key_tool">%1$s ツールを確認なしで使う</string>
     <string name="always_key_action">%1$s 種類のエージェント操作を確認なしで実行</string>
     <string name="always_key_file_changes">確認なしでファイルを変更</string>
+    <string name="style_launcher_icons">ランチャーのアイコン</string>
+    <string name="style_icons_smooth">なめらか</string>
+    <string name="style_icons_pixel">ピクセル</string>
 </resources>

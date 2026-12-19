@@ -184,4 +184,5 @@
     <string name="workspaces_rule_missing">arbeitsbereich fehlt</string>
     <string name="home_terminal_show_run">lauf zeigen</string>
     <string name="home_terminal_finished">%1$s ist fertig</string>
+    <string name="home_back_to_voice">zurück zur sprache</string>
 </resources>

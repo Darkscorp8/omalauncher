@@ -79,6 +79,7 @@ omalauncher job list          # scheduled and background agent jobs; also add, r
 omalauncher task list         # what the launcher is running: setups, updates, transfers, agent runs; also show, watch, stop
 omalauncher mcp               # a stdio MCP server for agents, added to Claude Code, Codex and opencode when they're installed
 omalauncher ask "Continue?"   # ask the user on the phone and print their answer
+omalauncher screen            # what's on the screen; shot, open, tap, scroll, type, notifications, wait… (GitHub/F-Droid build)
 omalauncher version           # the launcher's version and the commands it has
 ```
 
@@ -92,6 +93,13 @@ yet, no AirPods connected, no such file), 2 wrong arguments, 3 the launcher
 isn't allowed it, 4 the launcher isn't running or didn't answer.
 `omalauncher --help` has the details. The coding agents are told about it, so
 you can ask one to tell you when a long task is done. `phone`, its name before 0.20, still works.
+
+`omalauncher screen` needs the build from GitHub or F-Droid and "screen lock
+and agents" on in settings › permissions, an accessibility service Google Play
+doesn't allow. With it an agent reads the screen and takes screenshots, and taps
+and types in an app after you allow that app on a card that comes up. While a
+voice conversation is going, its bubble then also floats over other apps: tap
+to talk, hold to go back to the conversation, drag it onto the × to end it.
 
 ### Phone files
 

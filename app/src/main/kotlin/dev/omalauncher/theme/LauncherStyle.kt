@@ -102,6 +102,7 @@ object LauncherStyle {
     val homeLabels get() = style[Style.HOME_LABELS]
 
     val drawerLabels get() = style[Style.DRAWER_LABELS] != Style.OFF
+    val pixelIcons get() = style[Style.ICON_STYLE] == Style.PIXEL_ICONS
 
     val bareAppIcons get() = !style[Style.APP_TILES]
 

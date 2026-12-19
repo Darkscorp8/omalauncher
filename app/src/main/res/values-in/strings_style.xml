@@ -145,7 +145,7 @@
     <string name="gestures_lock_settings">setelan</string>
     <string name="gestures_lock_on">layanan aksesibilitas aktif</string>
     <string name="gestures_lock_off">layanan aksesibilitas nonaktif</string>
-    <string name="gestures_lock_why">android hanya membolehkan launcher mengunci layar, membuka panel notifikasi, setelan cepat, aplikasi terbaru, atau menu daya lewat layanan aksesibilitas. layanan omalauncher tidak menerima kejadian dan tidak membaca apa pun di layar: ia hanya menjalankan tindakan itu. aktifkan di daftar yang terbuka</string>
+    <string name="gestures_lock_why">android hanya membolehkan launcher mengunci layar, membuka panel notifikasi, setelan cepat, aplikasi terbaru, atau menu daya lewat layanan aksesibilitas. milik omalauncher juga membuat agen di linux bisa memakai layar. aktifkan di daftar yang terbuka</string>
     <string name="gestures_lock_restricted">jika android bilang ini setelan terbatas: info aplikasi › ⋮ › izinkan setelan terbatas, lalu aktifkan</string>
     <string name="gestures_hint">panel adalah file owl, termasuk laci aplikasi: edit seperti widget, atau buat baru dengan agenmu dari menu layar utama. jika geser ke atas diatur ke tidak ada, mengetuk bilah tetap membuka laci aplikasi</string>
     <string name="gestures_stock_drawer">laci aplikasi bawaan</string>
@@ -293,4 +293,7 @@
     <string name="always_key_tool">Memakai alat %1$s tanpa bertanya</string>
     <string name="always_key_action">Menjalankan aksi agen jenis %1$s tanpa bertanya</string>
     <string name="always_key_file_changes">Mengubah berkas tanpa bertanya</string>
+    <string name="style_launcher_icons">ikon launcher</string>
+    <string name="style_icons_smooth">halus</string>
+    <string name="style_icons_pixel">piksel</string>
 </resources>

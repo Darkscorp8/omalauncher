@@ -181,4 +181,5 @@
     <string name="workspaces_rule_missing">ワークスペースがありません</string>
     <string name="home_terminal_show_run">実行を表示</string>
     <string name="home_terminal_finished">%1$s が終了しました</string>
+    <string name="home_back_to_voice">音声に戻る</string>
 </resources>

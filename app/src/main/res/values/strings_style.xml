@@ -182,7 +182,7 @@
     <string name="gestures_lock_settings">settings</string>
     <string name="gestures_lock_on">the accessibility service is on</string>
     <string name="gestures_lock_off">the accessibility service is off</string>
-    <string name="gestures_lock_why">android lets a launcher lock the screen, open the notification shade, quick settings, recent apps or the power menu only through an accessibility service. omalauncher\'s sees no events and reads nothing on screen: it only performs those actions. turn it on in the list that opens</string>
+    <string name="gestures_lock_why">android lets a launcher lock the screen, open the notification shade, quick settings, recent apps or the power menu only through an accessibility service. omalauncher\'s also lets agents in linux use the screen. turn it on in the list that opens</string>
     <string name="gestures_lock_restricted">if android says it\'s a restricted setting: app info › ⋮ › allow restricted settings, then turn it on</string>
     <string name="gestures_hint">panels are owl files, the drawer among them: edit them like widgets, or create one with your agent from home\'s menu. with nothing on swipe up, tapping the bar still opens the drawer</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -338,4 +338,8 @@
     <string name="always_key_tool">Uses the %1$s tool without asking</string>
     <string name="always_key_action">Runs agent actions of kind %1$s without asking</string>
     <string name="always_key_file_changes">Changes files without asking</string>
+    <!-- The look of the launcher\'s own icons, beside its choices smooth and pixel. -->
+    <string name="style_launcher_icons">launcher icons</string>
+    <string name="style_icons_smooth">smooth</string>
+    <string name="style_icons_pixel">pixel</string>
 </resources>

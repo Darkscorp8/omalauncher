@@ -209,4 +209,5 @@
     <string name="workspaces_rule_missing">không còn không gian làm việc</string>
     <string name="home_terminal_show_run">hiện lần chạy</string>
     <string name="home_terminal_finished">%1$s đã xong</string>
+    <string name="home_back_to_voice">quay lại giọng nói</string>
 </resources>

@@ -147,7 +147,7 @@
     <string name="gestures_lock_settings">einstellungen</string>
     <string name="gestures_lock_on">die bedienungshilfe ist an</string>
     <string name="gestures_lock_off">die bedienungshilfe ist aus</string>
-    <string name="gestures_lock_why">android lässt einen launcher den bildschirm sperren, die benachrichtigungsleiste, die schnelleinstellungen, die letzten apps oder das ausschaltmenü nur über eine bedienungshilfe öffnen. die von omalauncher bekommt keine ereignisse und liest nichts auf dem bildschirm: sie führt nur diese aktionen aus. schalte sie in der liste ein, die sich öffnet</string>
+    <string name="gestures_lock_why">android lässt einen launcher den bildschirm sperren, die benachrichtigungsleiste, die schnelleinstellungen, die letzten apps oder das ausschaltmenü nur über eine bedienungshilfe öffnen. die von omalauncher lässt auch agenten in linux den bildschirm nutzen. schalte sie in der liste ein, die sich öffnet</string>
     <string name="gestures_lock_restricted">wenn android sagt, es sei eine eingeschränkte einstellung: app-info › ⋮ › eingeschränkte einstellungen zulassen, dann einschalten</string>
     <string name="gestures_hint">panels sind owl-dateien, die app-übersicht auch: bearbeite sie wie widgets oder lass deinen agenten eins bauen, übers menü des startbildschirms. ist nach oben wischen frei, öffnet ein tipp auf die leiste trotzdem die app-übersicht</string>
     <string name="gestures_stock_drawer">die standard-app-übersicht</string>
@@ -295,4 +295,7 @@
     <string name="always_key_tool">Verwendet das Werkzeug %1$s ohne Nachfragen</string>
     <string name="always_key_action">Führt Agent-Aktionen der Art %1$s ohne Nachfragen aus</string>
     <string name="always_key_file_changes">Ändert Dateien ohne Nachfragen</string>
+    <string name="style_launcher_icons">launcher-symbole</string>
+    <string name="style_icons_smooth">glatt</string>
+    <string name="style_icons_pixel">pixel</string>
 </resources>

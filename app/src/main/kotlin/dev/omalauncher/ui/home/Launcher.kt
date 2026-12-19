@@ -382,6 +382,7 @@ private fun DesktopScreen(
         }
     }
 
+    if (!panelShown) VoiceBubble(runtime, Modifier.safePadding())
     HomeMenu(runtime, state)
     AndroidWidgetPicker(runtime, state)
     PulledPanel(runtime, state)

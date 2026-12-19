@@ -35,7 +35,11 @@ internal class ModelFiles(
         val size: Long,
         val sha256: String,
         val shared: Boolean = false,
-    )
+    ) {
+        init {
+            require("/resolve/main/" !in url) { "$url changes when its repository does: put a commit's id in place of main" }
+        }
+    }
 
     class Archive(
         val part: Part,
@@ -60,6 +64,11 @@ internal class ModelFiles(
         val f = File(dir(context), it)
         f.isFile && f.length() > 0L
     }
+
+    private fun partial(
+        context: Context,
+        part: Part,
+    ) = File("${file(context, part).path}.${part.sha256.take(8)}$PARTIAL")
 
     fun downloaded(context: Context) = parts.all { file(context, it).length() == it.size } && archives.all { archiveDone(context, it) }
 
@@ -163,6 +172,7 @@ internal class ModelFiles(
                         val f = File(dir, part.name)
                         f.delete()
                         File(f.path + PARTIAL).delete()
+                        partial(context, part).delete()
                         pruneEmptyParents(f.parentFile, dir)
                     }
                 }
@@ -170,6 +180,7 @@ internal class ModelFiles(
                     val archFile = File(dir, archive.part.name)
                     archFile.delete()
                     File(archFile.path + PARTIAL).delete()
+                    partial(context, archive.part).delete()
                     for (rel in archive.expectedFiles) {
                         val f = File(dir, rel)
                         f.delete()
@@ -197,7 +208,7 @@ internal class ModelFiles(
         part: Part,
     ): Long {
         val f = file(context, part)
-        return if (f.length() == part.size) part.size else File(f.path + PARTIAL).length().coerceAtMost(part.size)
+        return if (f.length() == part.size) part.size else partial(context, part).length().coerceAtMost(part.size)
     }
 
     private fun fetchAll(context: Context) {
@@ -241,7 +252,8 @@ internal class ModelFiles(
         val target = file(context, part)
         if (target.length() == part.size) return progress(part.size)
         target.parentFile?.mkdirs()
-        val partial = File(target.path + PARTIAL)
+        File(target.path + PARTIAL).delete()
+        val partial = partial(context, part)
         var have = partial.length()
         if (have > part.size) {
             partial.delete()

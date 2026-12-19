@@ -149,7 +149,7 @@
     <string name="gestures_lock_settings">impostazioni</string>
     <string name="gestures_lock_on">il servizio di accessibilità è attivo</string>
     <string name="gestures_lock_off">il servizio di accessibilità è disattivato</string>
-    <string name="gestures_lock_why">android consente a un launcher di bloccare lo schermo, aprire la tendina delle notifiche, le impostazioni rapide, le app recenti o il menu di spegnimento solo tramite un servizio di accessibilità. quello di omalauncher non riceve eventi e non legge nulla sullo schermo: esegue solo queste azioni. attivalo nell\'elenco che si apre</string>
+    <string name="gestures_lock_why">android consente a un launcher di bloccare lo schermo, aprire la tendina delle notifiche, le impostazioni rapide, le app recenti o il menu di spegnimento solo tramite un servizio di accessibilità. quello di omalauncher permette anche agli agenti in linux di usare lo schermo. attivalo nell\'elenco che si apre</string>
     <string name="gestures_lock_restricted">se android dice che è un\'impostazione con limitazioni: info app › ⋮ › consenti impostazioni con limitazioni, poi attivalo</string>
     <string name="gestures_hint">i pannelli sono file owl, elenco app compreso: modificali come i widget, o creane uno con il tuo agente dal menu della home. se lo scorrimento verso l’alto non apre niente, un tocco sulla barra apre comunque l’elenco app</string>
     <string name="gestures_stock_drawer">l’elenco app originale</string>
@@ -297,4 +297,7 @@
     <string name="always_key_tool">Usa lo strumento %1$s senza chiedere</string>
     <string name="always_key_action">Esegue azioni dell\'agente di tipo %1$s senza chiedere</string>
     <string name="always_key_file_changes">Modifica file senza chiedere</string>
+    <string name="style_launcher_icons">icone del launcher</string>
+    <string name="style_icons_smooth">lisce</string>
+    <string name="style_icons_pixel">pixel</string>
 </resources>

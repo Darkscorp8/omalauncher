@@ -211,4 +211,5 @@
     <string name="workspaces_rule_missing">missing workspace</string>
     <string name="home_terminal_show_run">show run</string>
     <string name="home_terminal_finished">%1$s finished</string>
+    <string name="home_back_to_voice">back to voice</string>
 </resources>

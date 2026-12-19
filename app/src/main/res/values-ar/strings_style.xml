@@ -187,7 +187,7 @@
     <string name="gestures_lock_settings">الإعدادات</string>
     <string name="gestures_lock_on">خدمة إمكانية الوصول قيد التشغيل</string>
     <string name="gestures_lock_off">خدمة إمكانية الوصول متوقفة</string>
-    <string name="gestures_lock_why">يسمح أندرويد للمشغّل بقفل الشاشة أو فتح شريط الإشعارات أو الإعدادات السريعة أو التطبيقات الأخيرة أو قائمة الطاقة فقط عبر خدمة إمكانية الوصول. خدمة omalauncher لا تستقبل أي أحداث ولا تقرأ شيئًا على الشاشة، وتنفذ هذه الإجراءات فقط. فعّلها في القائمة التي ستفتح</string>
+    <string name="gestures_lock_why">يسمح أندرويد للمشغّل بقفل الشاشة أو فتح شريط الإشعارات أو الإعدادات السريعة أو التطبيقات الأخيرة أو قائمة الطاقة فقط عبر خدمة إمكانية الوصول. خدمة omalauncher تتيح أيضًا للوكلاء في لينكس استخدام الشاشة. فعّلها في القائمة التي تُفتح</string>
     <string name="gestures_lock_restricted">إذا قال android إنه إعداد مقيّد: معلومات التطبيق › ⋮ › السماح بالإعدادات المقيّدة، ثم فعّلها</string>
     <string name="gestures_hint">اللوحات ملفات owl، ومنها الدرج: عدّلها كما تعدّل الأدوات، أو أنشئ لوحة عبر وكيلك من قائمة الشاشة الرئيسية. إذا لم يُعيَّن شيء للسحب للأعلى، يبقى النقر على شريط الإدخال يفتح الدرج</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
@@ -340,4 +340,7 @@
     <string name="always_key_tool">يستخدم أداة %1$s دون سؤال</string>
     <string name="always_key_action">يشغّل إجراءات الوكيل من نوع %1$s دون سؤال</string>
     <string name="always_key_file_changes">يعدّل الملفات دون سؤال</string>
+    <string name="style_launcher_icons">أيقونات المشغّل</string>
+    <string name="style_icons_smooth">ناعمة</string>
+    <string name="style_icons_pixel">بكسل</string>
 </resources>

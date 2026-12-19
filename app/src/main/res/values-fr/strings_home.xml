@@ -185,4 +185,5 @@
     <string name="workspaces_rule_missing">espace de travail introuvable</string>
     <string name="home_terminal_show_run">afficher l\'exécution</string>
     <string name="home_terminal_finished">%1$s a terminé</string>
+    <string name="home_back_to_voice">retour à la voix</string>
 </resources>

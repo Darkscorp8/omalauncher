@@ -596,4 +596,7 @@
     <string name="processes_stop_group_message">아래 나열된 모든 프로세스가 지금 중지됩니다.</string>
     <string name="run_section_processes">프로세스</string>
     <string name="run_processes_ended">프로세스는 실행과 함께 끝났습니다</string>
+    <string name="permissions_screen_agent">화면 잠금과 에이전트</string>
+    <string name="permissions_screen_agent_uses">접근성 서비스 · 두 번 탭하면 화면이 잠깁니다 · linux의 에이전트가 화면을 읽고 스크린샷을 찍으며, 허용한 앱에서 탭하고 입력합니다 · 음성 버블이 다른 앱 위에 표시됩니다</string>
+    <string name="screen_agent_description">홈을 두 번 탭하거나 위젯이 요청하면 Omalauncher가 화면을 잠글 수 있게 합니다. Omalauncher Linux의 코딩 에이전트가 화면을 읽고 스크린샷을 찍으며, 허용한 앱에서 탭하고 입력할 수 있게 하고, 대화 중에는 Omalauncher 음성 버블을 다른 앱 위에 표시합니다. 끄면 허용한 앱 목록이 지워집니다.</string>
 </resources>

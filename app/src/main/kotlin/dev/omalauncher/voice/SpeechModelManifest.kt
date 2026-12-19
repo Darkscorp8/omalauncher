@@ -111,7 +111,7 @@ internal class SpeechModelManifest private constructor(
 
             [[file]]                           # one block per file, at most $MAX_FILES
             name = "encoder.int8.onnx"         # a plain file name
-            url = "https://huggingface.co/owner/repo/resolve/main/encoder.int8.onnx"   # https on ${HOSTS.joinToString(" or ")}
+            url = "https://huggingface.co/owner/repo/resolve/<commit id>/encoder.int8.onnx"   # https on ${HOSTS.joinToString(" or ")}, at a commit, not main
             size = 236314144                   # bytes
             sha256 = "64 lowercase hex characters"
             """.trimIndent()
@@ -197,6 +197,7 @@ internal class SpeechModelManifest private constructor(
             if (!isHttps(url)) throw Refused("$name's url must be an https:// address")
             val host = URI(url).host.lowercase()
             if (host !in HOSTS) throw Refused("$name's url is on $host; the launcher downloads from ${HOSTS.joinToString(" and ")} only")
+            if ("/resolve/main/" in url) throw Refused("$name's url changes when its repository does: put a commit's id in place of main")
             val size = (block["size"] as? Double)?.takeIf { it == Math.rint(it) && it > 0 && it <= MAX_TOTAL_BYTES }?.toLong() ?: throw Refused("$name needs size = bytes, a whole number")
             val sha = (block["sha256"] as? String)?.lowercase()?.takeIf { SHA256.matches(it) } ?: throw Refused("$name needs sha256 = 64 hex characters")
             return Download(name, url, size, sha)

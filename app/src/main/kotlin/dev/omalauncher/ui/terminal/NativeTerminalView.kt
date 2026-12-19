@@ -22,6 +22,8 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.EditText
 import android.widget.OverScroller
 import androidx.annotation.MainThread
 import androidx.core.graphics.withScale
@@ -980,6 +982,13 @@ class NativeTerminalView(
         }
     }
 
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = EditText::class.java.name
+        info.isEditable = true
+        info.text = cells.text()
+    }
+
     override fun performClick(): Boolean {
         super.performClick()
         onTap()
@@ -1077,6 +1086,7 @@ class NativeTerminalView(
     // Last, once every field above has its value: measuring fills the paints glyphs are drawn with.
     init {
         isFocusable = false
+        isClickable = true
         measureCells()
     }
 

@@ -215,4 +215,5 @@
     <string name="workspaces_rule_missing">brak obszaru roboczego</string>
     <string name="home_terminal_show_run">pokaż przebieg</string>
     <string name="home_terminal_finished">%1$s zakończył pracę</string>
+    <string name="home_back_to_voice">wróć do głosu</string>
 </resources>

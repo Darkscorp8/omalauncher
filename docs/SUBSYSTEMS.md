@@ -274,9 +274,9 @@ User docs: `docs/screens.md` (quick view, lines 42-43), `examples/85-quick.owl`.
 
 ### Gestures and system actions
 
-Home's swipes, double tap, two-finger slides and pinches each take an action string from `gestures.*` in style.toml. `GestureAction.of` parses it: `none`, `lock`, a panel file name, `launcher:<word>`, `quick:<file>`, `action:<id>`, or a system action (`shade`, `quick-settings`, `recents`, `power`). `LauncherActions` runs the `launcher(...)` words for widgets and gestures alike. System actions go through the `ScreenLock` accessibility service, which the play build does not declare, so there they show as unavailable. Resolve the string at use, not at parse. Enable a system action only when `ScreenLock.declared` says so, never by flavor.
+Home's swipes, double tap, two-finger slides and pinches each take an action string from `gestures.*` in style.toml. `GestureAction.of` parses it: `none`, `lock`, a panel file name, `launcher:<word>`, `quick:<file>`, `action:<id>`, or a system action (`shade`, `quick-settings`, `recents`, `power`). `LauncherActions` runs the `launcher(...)` words for widgets and gestures alike. System actions go through the `ScreenAgent` accessibility service (the one agents use the screen with), which the play build does not declare, so there they show as unavailable. Resolve the string at use, not at parse. Enable a system action only when `ScreenAgent.declared` says so, never by flavor.
 
-Files: `ui/home/Gestures.kt`, `ui/home/GestureAction.kt`, `ui/home/LauncherActions.kt`, `ui/home/DoubleTaps.kt`, `ui/home/TwoFingers.kt`, `system/ScreenLock.kt`, `theme/Style.kt`
+Files: `ui/home/Gestures.kt`, `ui/home/GestureAction.kt`, `ui/home/LauncherActions.kt`, `ui/home/DoubleTaps.kt`, `ui/home/TwoFingers.kt`, `ScreenAgent.kt`, `system/SystemActions.kt`, `theme/Style.kt`
 User docs: `assets/widgets/docs/panels.md` (gesture settings, two-finger keys), `handlers.md` (`launcher(...)` words), `defaults.toml` (setting text from `theme/Style.kt`)
 
 ### Keyboard, pointer, clipboard and displays

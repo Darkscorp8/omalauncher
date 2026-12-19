@@ -198,6 +198,7 @@ fun StyleScreen(
             item { Flag(R.string.style_backplate, R.string.style_on, R.string.style_off, style, Style.ICON_BACKPLATE) }
             item { ChoiceOption(R.string.style_home_labels, Style.HOME_LABELS, labelNames, style) }
             item { ChoiceOption(R.string.style_drawer_labels, Style.DRAWER_LABELS, labelNames, style) }
+            item { ChoiceOption(R.string.style_launcher_icons, listOf(R.string.style_icons_smooth to Style.SMOOTH_ICONS, R.string.style_icons_pixel to Style.PIXEL_ICONS), Style.ICON_STYLE, style) }
             item { Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES) }
             item { Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS) }
             if (style.style[Style.RECENT_APPS]) item { BarFileOption(runtime, onAgent, STRIP_TEXTS) }

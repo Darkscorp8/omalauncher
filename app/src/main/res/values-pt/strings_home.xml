@@ -186,4 +186,5 @@
     <string name="workspaces_rule_missing">espaço de trabalho não encontrado</string>
     <string name="home_terminal_show_run">mostrar execução</string>
     <string name="home_terminal_finished">%1$s terminou</string>
+    <string name="home_back_to_voice">voltar à voz</string>
 </resources>

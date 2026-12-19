@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.IntSize
 import com.caverock.androidsvg.SVG
+import dev.omalauncher.graphics.PixelArt
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.ceil
@@ -34,6 +35,8 @@ sealed interface WidgetImage {
         val bitmap: ImageBitmap,
         val intrinsic: Size = Size(bitmap.width.toFloat(), bitmap.height.toFloat()),
     ) : WidgetImage
+
+    data class Pixels(val art: PixelArt) : WidgetImage
 
     class Vector(val picture: Picture) : WidgetImage {
         private val recorded by lazy { RenderNode("svg").apply { setPosition(0, 0, picture.width, picture.height) } }
