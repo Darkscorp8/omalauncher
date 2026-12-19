@@ -13,19 +13,23 @@ import java.io.File
 fun killTree(process: Process) {
     val root = pidOf(process)
     if (root != null && process.isAlive) {
-        // A few rounds: a shell may fork a new child between reading /proc and the kill.
-        repeat(3) {
-            val tree = descendants(root)
-            if (tree.isEmpty()) return@repeat
-            for (pid in tree) runCatching { Os.kill(pid, OsConstants.SIGKILL) }
-        }
-        runCatching { Os.kill(root, OsConstants.SIGKILL) }
+        killTree(root)
     } else {
         // The proot died on its own (killed by Android, say) while its guest ran a command: that command's
         // processes went to init, out of the tree, and spin untraced until the phone restarts (#317).
         killUntracedGuests()
     }
     process.destroy()
+}
+
+fun killTree(root: Int) {
+    // A few rounds: a shell may fork a new child between reading /proc and the kill.
+    repeat(3) {
+        val tree = descendants(root)
+        if (tree.isEmpty()) return@repeat
+        for (pid in tree) runCatching { Os.kill(pid, OsConstants.SIGKILL) }
+    }
+    runCatching { Os.kill(root, OsConstants.SIGKILL) }
 }
 
 /**

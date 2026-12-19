@@ -309,4 +309,5 @@
     <string name="style_wallpaper_like_home">jak na ekranie głównym</string>
     <string name="style_wallpaper_image">obraz</string>
     <string name="style_wallpaper_lock_use">pokaż na ekranie blokady</string>
+    <string name="gestures_page_number">strona %1$d</string>
 </resources>

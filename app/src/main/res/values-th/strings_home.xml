@@ -61,4 +61,14 @@
     <string name="home_news_seconds">วินาที</string>
     <string name="home_clear_text">ล้าง</string>
     <string name="home_create_wallpaper">วอลเปเปอร์</string>
+    <string name="home_terminal_close">ปิด</string>
+    <string name="home_terminal_close_title">ปิด %1$s?</string>
+    <string name="home_terminal_close_message">โปรแกรมและทุกอย่างที่เริ่มไว้จะหยุดทำงาน</string>
+    <string name="workspaces_kind_project">โปรเจกต์</string>
+    <string name="workspaces_kind_app">แอป</string>
+    <string name="workspaces_kind_directory">โฟลเดอร์</string>
+    <string name="workspaces_kind_editor_file">ไฟล์ในโปรแกรมแก้ไข</string>
+    <string name="workspaces_rule_kind_display">จอแสดงผล</string>
+    <string name="workspaces_rule_kind_device">อุปกรณ์เสียง</string>
+    <string name="workspaces_rule_missing">ไม่พบเวิร์กสเปซ</string>
 </resources>

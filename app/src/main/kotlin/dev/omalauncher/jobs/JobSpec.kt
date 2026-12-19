@@ -58,15 +58,36 @@ data class JobSpec(
     val exact: Boolean = false,
     val paused: Boolean = false,
 ) {
+    fun normalized(): JobSpec =
+        copy(
+            title = title.trim().ifEmpty { id },
+            agent = agent.trim().ifEmpty { DEFAULT_AGENT },
+            prompt = prompt.trim(),
+            workdir = workdir?.trim()?.ifEmpty { null },
+            projectId = projectId?.trim()?.ifEmpty { null },
+            schedule = schedule.trim(),
+            timeoutMinutes = timeoutMinutes.coerceIn(1, MAX_TIMEOUT_MINUTES),
+        )
+
     companion object {
         const val CURRENT_VERSION = 1
         const val DEFAULT_AGENT = "default"
         const val DEFAULT_TIMEOUT_MINUTES = 30
+        const val MAX_TIMEOUT_MINUTES = 24 * 60
         const val MAX_ID_LENGTH = 64
+        const val TITLE_MAX_LENGTH = 32
 
         private val VALID_ID = Regex("^[a-z0-9][a-z0-9_-]{0,63}$")
 
         fun isValidId(id: String): Boolean = VALID_ID.matches(id)
+
+        fun titleFromPrompt(prompt: String): String =
+            prompt
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() }
+                .orEmpty()
+                .take(TITLE_MAX_LENGTH)
 
         fun sanitizeId(raw: String): String {
             val cleaned =
@@ -90,17 +111,6 @@ object JobToml {
             val table = Toml.parse(text)
             val version = (table["version"] as? Number)?.toInt() ?: JobSpec.CURRENT_VERSION
             require(version in 1..JobSpec.CURRENT_VERSION) { "unsupported job version: $version" }
-            val prompt = (table["prompt"] as? String)?.trim().orEmpty()
-            require(prompt.isNotEmpty()) { "prompt is required" }
-            val title = (table["title"] as? String)?.trim()?.ifEmpty { null } ?: id
-            val agent = (table["agent"] as? String)?.trim()?.ifEmpty { null } ?: JobSpec.DEFAULT_AGENT
-            val workdir = (table["workdir"] as? String)?.trim()?.ifEmpty { null }
-            val projectId =
-                (table["project"] as? String)?.trim()?.ifEmpty { null }?.also {
-                    require(JobSpec.isValidId(it)) { "invalid project id: $it" }
-                }
-            val schedule = (table["schedule"] as? String)?.trim().orEmpty()
-            Schedule.parse(schedule).getOrThrow()
             val modeRaw = table["mode"] as? String
             val mode =
                 if (modeRaw == null) {
@@ -122,27 +132,28 @@ object JobToml {
                 } else {
                     NotifyPolicy.parse(notifyRaw) ?: throw IllegalArgumentException("invalid notify: $notifyRaw")
                 }
-            val timeoutMinutes = ((table["timeout_minutes"] as? Number)?.toInt() ?: JobSpec.DEFAULT_TIMEOUT_MINUTES).coerceIn(1, 24 * 60)
-            val resume = (table["resume"] as? Boolean) ?: false
-            val exact = (table["exact"] as? Boolean) ?: false
-            val paused = (table["paused"] as? Boolean) ?: false
-            JobSpec(
-                version = version,
-                id = id,
-                title = title,
-                agent = agent,
-                prompt = prompt,
-                workdir = workdir,
-                projectId = projectId,
-                schedule = schedule,
-                mode = mode,
-                onMissed = onMissed,
-                notify = notify,
-                timeoutMinutes = timeoutMinutes,
-                resume = resume,
-                exact = exact,
-                paused = paused,
-            )
+            val spec =
+                JobSpec(
+                    version = version,
+                    id = id,
+                    title = (table["title"] as? String).orEmpty(),
+                    agent = (table["agent"] as? String).orEmpty(),
+                    prompt = (table["prompt"] as? String).orEmpty(),
+                    workdir = table["workdir"] as? String,
+                    projectId = table["project"] as? String,
+                    schedule = (table["schedule"] as? String).orEmpty(),
+                    mode = mode,
+                    onMissed = onMissed,
+                    notify = notify,
+                    timeoutMinutes = (table["timeout_minutes"] as? Number)?.toInt() ?: JobSpec.DEFAULT_TIMEOUT_MINUTES,
+                    resume = (table["resume"] as? Boolean) ?: false,
+                    exact = (table["exact"] as? Boolean) ?: false,
+                    paused = (table["paused"] as? Boolean) ?: false,
+                ).normalized()
+            require(spec.prompt.isNotEmpty()) { "prompt is required" }
+            spec.projectId?.let { require(JobSpec.isValidId(it)) { "invalid project id: $it" } }
+            Schedule.parse(spec.schedule).getOrThrow()
+            spec
         }
 
     fun encode(spec: JobSpec): String =
@@ -165,9 +176,30 @@ object JobToml {
             },
         )
 
-    fun digest(spec: JobSpec): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        val canonical =
+    fun digest(raw: JobSpec): String {
+        val spec = raw.normalized()
+        return sha256(
+            listOf(
+                spec.version.toString(),
+                spec.id,
+                spec.title,
+                spec.agent,
+                spec.prompt,
+                spec.workdir.orEmpty(),
+                spec.projectId.orEmpty(),
+                spec.schedule,
+                spec.mode.wire,
+                spec.onMissed.wire,
+                spec.notify.wire,
+                spec.timeoutMinutes.toString(),
+                spec.resume.toString(),
+                spec.exact.toString(),
+            ),
+        )
+    }
+
+    fun legacyDigest(spec: JobSpec): String =
+        sha256(
             listOf(
                 spec.version.toString(),
                 spec.id,
@@ -181,7 +213,12 @@ object JobToml {
                 spec.timeoutMinutes.toString(),
                 spec.resume.toString(),
                 spec.exact.toString(),
-            ).joinToString("\u0000")
-        return md.digest(canonical.toByteArray()).joinToString("") { "%02x".format(it) }
-    }
+            ),
+        )
+
+    private fun sha256(fields: List<String>): String =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(fields.joinToString("\u0000").toByteArray())
+            .joinToString("") { "%02x".format(it) }
 }

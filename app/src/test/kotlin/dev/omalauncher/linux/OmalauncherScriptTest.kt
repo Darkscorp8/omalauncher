@@ -19,6 +19,10 @@ class OmalauncherScriptTest {
 
     @Volatile private var answerAfterMs = 0L
 
+    @Volatile private var waitMs = 0L
+
+    @Volatile private var waitStampAgeMs = 0L
+
     @Volatile private var received: List<String>? = null
 
     @Volatile private var running = true
@@ -43,9 +47,12 @@ class OmalauncherScriptTest {
                         received = args
                         File(inbox, "$id.ack").createNewFile()
                         Thread {
+                            if (waitMs > 0) reportWaiting(id, waitMs)
                             Thread.sleep(answerAfterMs)
-                            File(inbox, ".$id.tmp").writeText(reply(args) + "\n")
-                            File(inbox, ".$id.tmp").renameTo(File(inbox, "$id.done"))
+                            runCatching {
+                                File(inbox, ".$id.tmp").writeText(reply(args) + "\n")
+                                File(inbox, ".$id.tmp").renameTo(File(inbox, "$id.done"))
+                            }
                         }.apply { isDaemon = true }.start()
                     }
                     Thread.sleep(20)
@@ -61,17 +68,36 @@ class OmalauncherScriptTest {
         if (::dir.isInitialized) dir.deleteRecursively()
     }
 
+    private fun reportWaiting(
+        id: String,
+        forMs: Long,
+    ) {
+        val marker = File(inbox, "$id.wait")
+        val end = System.currentTimeMillis() + forMs
+        while (running && System.currentTimeMillis() < end) {
+            marker.writeText("${System.currentTimeMillis() - waitStampAgeMs}\n")
+            Thread.sleep(50)
+        }
+        marker.delete()
+    }
+
     private class Run(
         val code: Int,
         val out: String,
         val err: String,
     )
 
-    private fun run(vararg args: String): Run {
+    private fun run(
+        vararg args: String,
+        env: Map<String, String> = emptyMap(),
+    ): Run {
         val p =
             ProcessBuilder(listOf(BASH!!, script.absolutePath) + args)
                 .directory(dir)
-                .apply { environment()["OMALAUNCHER_INBOX"] = inbox.path }
+                .apply {
+                    environment()["OMALAUNCHER_INBOX"] = inbox.path
+                    environment().putAll(env)
+                }
                 .start()
         assertTrue("omalauncher ${args.joinToString(" ")} hung", p.waitFor(30, TimeUnit.SECONDS))
         return Run(p.exitValue(), p.inputStream.bufferedReader().readText(), p.errorStream.bufferedReader().readText())
@@ -211,6 +237,35 @@ class OmalauncherScriptTest {
         val r = run("battery")
         assertEquals(r.err, 0, r.code)
         assertEquals(0, inbox.listFiles().orEmpty().size)
+    }
+
+    @Test fun aWaitForTheUserOutlivesTheQuietLimitWhileTheLauncherStamps() {
+        waitMs = 1_500
+        answer = { "ok\n{\"allowed\":true}" }
+        val r = run("ask", "Continue?", env = mapOf("OMALAUNCHER_QUIET_MS" to "300"))
+        assertEquals(r.err, 0, r.code)
+        assertEquals("{\"allowed\":true}\n", r.out)
+        assertEquals(listOf("ask", "--", "Continue?"), received)
+    }
+
+    @Test fun aRequestNobodyAnswersIsGivenUpAfterTheQuietLimit() {
+        answerAfterMs = 60_000
+        val start = System.nanoTime()
+        val r = run("battery", env = mapOf("OMALAUNCHER_QUIET_MS" to "300"))
+        assertEquals(4, r.code)
+        assertTrue(r.err, "didn't answer" in r.err)
+        assertTrue(System.nanoTime() - start < 15_000_000_000)
+    }
+
+    @Test fun aWaitWhoseStampStoppedMovingIsGivenUp() {
+        waitMs = 10_000
+        waitStampAgeMs = 3_600_000
+        answerAfterMs = 60_000
+        val start = System.nanoTime()
+        val r = run("ask", "Continue?", env = mapOf("OMALAUNCHER_STALE_MS" to "300"))
+        assertEquals(4, r.code)
+        assertTrue(r.err, "stopped while it waited" in r.err)
+        assertTrue(System.nanoTime() - start < 15_000_000_000)
     }
 
     @Test fun usageSaysThatGetAndPutDoNotOverwriteByDefault() {

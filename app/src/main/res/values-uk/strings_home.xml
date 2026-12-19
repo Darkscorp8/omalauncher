@@ -175,4 +175,14 @@
     <string name="drop_failed">не вдалося завершити перетягування</string>
     <string name="home_terminal_expand">розгорнути</string>
     <string name="home_create_wallpaper">шпалери</string>
+    <string name="home_terminal_close">закрити</string>
+    <string name="home_terminal_close_title">закрити %1$s?</string>
+    <string name="home_terminal_close_message">програма і все, що вона запустила, зупиниться</string>
+    <string name="workspaces_kind_project">проєкт</string>
+    <string name="workspaces_kind_app">застосунок</string>
+    <string name="workspaces_kind_directory">папка</string>
+    <string name="workspaces_kind_editor_file">файл у редакторі</string>
+    <string name="workspaces_rule_kind_display">екран</string>
+    <string name="workspaces_rule_kind_device">аудіопристрій</string>
+    <string name="workspaces_rule_missing">робочий простір не знайдено</string>
 </resources>

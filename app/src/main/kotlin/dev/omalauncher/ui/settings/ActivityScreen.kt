@@ -19,15 +19,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.ApplyStagingResult
 import dev.omalauncher.jobs.ChangeStaging
+import dev.omalauncher.jobs.JobRunner
+import dev.omalauncher.jobs.RerunResult
 import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.RunStagingStatus
 import dev.omalauncher.jobs.RunStatus
+import dev.omalauncher.linux.ConsentDecision
 import dev.omalauncher.system.TaskProgress
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
@@ -38,6 +42,8 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+
+private const val REQUEST_COLLAPSED_LINES = 3
 
 @Composable
 fun ActivityScreen(
@@ -103,16 +109,18 @@ fun ActivityScreen(
                 Column(Modifier.fillMaxWidth().card().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     grants.forEach { g ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            BasicText("${g.operation} (${g.scope})", style = Mono.copy(fontSize = TextSize.Small))
+                            val scope = if (g.scope == "*") "" else " (${g.scope})"
+                            BasicText(consentOperation(g.operation) + scope, style = Mono.copy(fontSize = TextSize.Small))
                             BracketAction(stringResource(R.string.tasks_stop), Palette.muted) {
                                 runtime.bridgeConsent.revoke(g.id)
                             }
                         }
                     }
                     audit.take(15).forEach { entry ->
-                        val color = if (entry.decision.wire == "allow") Palette.muted else Palette.red
+                        val color = if (entry.decision == ConsentDecision.ALLOW) Palette.muted else Palette.red
+                        val reason = if (entry.reason.isEmpty()) "" else " (${consentReason(entry.reason)})"
                         BasicText(
-                            "${entry.operation} · ${entry.decision.wire} (${entry.reason})",
+                            "${consentOperation(entry.operation)} · ${stringResource(entry.decision.label())}$reason",
                             style = Mono.copy(color = color, fontSize = TextSize.Small),
                         )
                     }
@@ -163,6 +171,12 @@ fun ActivityScreen(
 }
 
 @Composable
+private fun consentOperation(operation: String): String = consentOperationLabel(operation)?.let { stringResource(it) } ?: operation
+
+@Composable
+private fun consentReason(reason: String): String = consentReasonLabel(reason)?.let { stringResource(it) } ?: reason
+
+@Composable
 private fun SectionHeader(title: String) {
     BasicText(title, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 }
@@ -173,6 +187,8 @@ internal fun TaskCard(
     task: TaskRecord,
 ) {
     var expanded by remember(task.id) { mutableStateOf(false) }
+    var requestExpanded by remember(task.id) { mutableStateOf(false) }
+    val waiting = task.state == TaskState.WAITING_FOR_USER
     val stateColor =
         when (task.state) {
             TaskState.WAITING_FOR_USER -> Palette.accent
@@ -184,17 +200,40 @@ internal fun TaskCard(
             BasicText(task.title, style = Mono)
             BasicText(stringResource(task.state.label()), style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
         }
-        val subtitle =
-            buildString {
-                val p = task.progress
-                if (p is TaskProgress.Fraction && p.total > 0) {
-                    append("${(p.current * 100) / p.total}% · ")
+        if (waiting) {
+            listOfNotNull(task.agentLine, task.prompt).filter { it.isNotBlank() }.forEach { line ->
+                BasicText(line, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
+        }
+        val request = task.request?.takeIf { waiting }
+        if (request != null) {
+            val long = request.length > JobRunner.MAX_INLINE_APPROVAL_CHARS
+            BasicText(
+                request,
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                maxLines = if (long && !requestExpanded) REQUEST_COLLAPSED_LINES else Int.MAX_VALUE,
+            )
+            if (long) {
+                BracketAction(
+                    stringResource(if (requestExpanded) R.string.tasks_show_less else R.string.tasks_show_all),
+                    Palette.muted,
+                ) {
+                    requestExpanded = !requestExpanded
                 }
-                append(task.result ?: task.detail ?: "")
-                if (task.runLate) append(" (${stringResource(R.string.tasks_ran_late)})")
-            }.trim().trimEnd('·').trim()
-        if (subtitle.isNotEmpty()) {
-            BasicText(subtitle, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
+        } else {
+            val subtitle =
+                buildString {
+                    val p = task.progress
+                    if (p is TaskProgress.Fraction && p.total > 0) {
+                        append("${(p.current * 100) / p.total}% · ")
+                    }
+                    append(task.result ?: task.detail ?: "")
+                    if (task.runLate) append(" (${stringResource(R.string.tasks_ran_late)})")
+                }.trim().trimEnd('·').trim()
+            if (subtitle.isNotEmpty()) {
+                BasicText(subtitle, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             task.actions.filter { !it.reply }.forEach { act ->
@@ -290,6 +329,8 @@ private fun RunHistoryCard(
 ) {
     var expanded by remember(rec.runId) { mutableStateOf(false) }
     var stagingMsg by remember(rec.runId) { mutableStateOf<String?>(null) }
+    var rerunMsg by remember(rec.runId) { mutableStateOf<String?>(null) }
+    val resources = LocalContext.current.resources
     val project = rec.projectId?.let { runtime.projectStore.find(it) }
     val stateColor =
         when (rec.status) {
@@ -310,7 +351,8 @@ private fun RunHistoryCard(
         val elapsedSec = rec.metrics?.elapsedMs?.let { "${it / 1000}s" } ?: "-"
         val waitSec = rec.metrics?.queueWaitMs?.let { "${it / 1000}s" } ?: "0s"
         BasicText(
-            "${rec.agent} · ${stringResource(rec.mode.label())} · ${rec.source.wire} · wait $waitSec · run $elapsedSec",
+            "${rec.agent} · ${stringResource(rec.mode.label())} · ${stringResource(rec.source.label())} · " +
+                stringResource(R.string.activity_run_timing, waitSec, elapsedSec),
             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
         )
         val hasUsage = rec.metrics?.inputTokens != null || rec.metrics?.outputTokens != null || rec.metrics?.costUsd != null
@@ -320,7 +362,7 @@ private fun RunHistoryCard(
                 style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
             )
         }
-        (rec.error ?: rec.summary)?.let { text ->
+        rec.statusLine(resources)?.let { text ->
             BasicText(text.take(240), style = Mono.copy(color = Mono.color, fontSize = TextSize.Small))
         }
         if (rec.stagingStatus == RunStagingStatus.DIRECT_WRITE) {
@@ -349,9 +391,10 @@ private fun RunHistoryCard(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BracketAction(stringResource(R.string.activity_apply_changes), Palette.green) {
                         when (val res = runtime.jobRunner.applyStagedRun(rec.jobId, rec.runId)) {
-                            is ApplyStagingResult.Applied -> stagingMsg = "applied ${res.fileCount}"
-                            is ApplyStagingResult.Conflict -> stagingMsg = "conflict: ${res.paths.joinToString()}"
-                            is ApplyStagingResult.Failed -> stagingMsg = res.reason
+                            is ApplyStagingResult.Applied -> stagingMsg = resources.getString(R.string.activity_staging_applied, res.fileCount)
+                            is ApplyStagingResult.Conflict ->
+                                stagingMsg = resources.getString(R.string.activity_staged_conflict, res.paths.joinToString())
+                            is ApplyStagingResult.Failed -> stagingMsg = resources.getString(R.string.activity_staging_failed)
                         }
                         onChanged()
                     }
@@ -363,6 +406,9 @@ private fun RunHistoryCard(
             }
         }
         stagingMsg?.let { msg ->
+            BasicText(msg, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        }
+        rerunMsg?.let { msg ->
             BasicText(msg, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
         }
 
@@ -390,7 +436,11 @@ private fun RunHistoryCard(
                     }
                 }
                 BracketAction(stringResource(R.string.activity_rerun), Palette.accent) {
-                    runtime.jobRunner.rerunWith(rec.jobId, rec.runId)
+                    rerunMsg =
+                        when (val result = runtime.jobRunner.rerunWith(rec.jobId, rec.runId)) {
+                            is RerunResult.Started -> null
+                            is RerunResult.Refused -> resources.getString(result.reason.label())
+                        }
                     onChanged()
                 }
             }
@@ -400,7 +450,8 @@ private fun RunHistoryCard(
         }
         if (expanded && rec.timeline.isNotEmpty()) {
             rec.timeline.forEach { ev ->
-                BasicText("${ev.kind}: ${ev.message}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                val text = ev.text(resources)
+                BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             }
         }
     }

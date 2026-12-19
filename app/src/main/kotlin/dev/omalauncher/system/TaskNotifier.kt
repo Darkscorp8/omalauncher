@@ -1,6 +1,9 @@
 package dev.omalauncher.system
 
 import android.app.Notification
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 data class TaskNotifierStrings(
     val channelOngoing: String,
@@ -17,18 +20,42 @@ data class TaskNotifierStrings(
     val stateCancelled: String,
     val stateInterrupted: String,
     val ranLateSuffix: String,
+    val reminderText: (String) -> String,
 )
+
+fun interface DelayedActions {
+    fun after(
+        delayMs: Long,
+        action: () -> Unit,
+    ): () -> Unit
+}
+
+private object ExecutorDelayedActions : DelayedActions {
+    private val timers: ScheduledExecutorService by lazy {
+        Executors.newSingleThreadScheduledExecutor { Thread(it, "task-reminders").apply { isDaemon = true } }
+    }
+
+    override fun after(
+        delayMs: Long,
+        action: () -> Unit,
+    ): () -> Unit {
+        val future = timers.schedule(Runnable { action() }, delayMs, TimeUnit.MILLISECONDS)
+        return { future.cancel(false) }
+    }
+}
 
 class TaskNotifier(
     private val center: TaskCenter,
     private val hub: NotifyHub,
     private val backend: NotifyBackend,
     private val strings: TaskNotifierStrings,
+    private val delayed: DelayedActions = ExecutorDelayedActions,
     private val onOpenActivity: (() -> Unit)? = null,
 ) {
     private val lock = Any()
     private val postedSignatures = HashMap<String, String>()
     private val mutedKinds = HashSet<TaskKind>()
+    private val reminders = HashMap<String, Reminder>()
     private var summaryPosted = false
 
     private val producer = NotifyProducer(NotifyProducerKind.TASK, id = "center")
@@ -63,6 +90,44 @@ class TaskNotifier(
             }
         }
         syncSummary(activeCount)
+        syncReminders(tasks)
+    }
+
+    private fun syncReminders(tasks: List<TaskRecord>) {
+        val waiting = tasks.filter { it.state == TaskState.WAITING_FOR_USER && !isKindMuted(it.kind) }.mapTo(HashSet()) { it.id }
+        synchronized(lock) {
+            reminders.keys.filter { it !in waiting }.forEach { reminders.remove(it)?.cancel() }
+            waiting.filter { it !in reminders }.forEach { id ->
+                reminders[id] = Reminder(id).also { it.arm(REMINDER_FIRST_MS) }
+            }
+        }
+    }
+
+    private inner class Reminder(
+        val taskId: String,
+    ) {
+        private var cancelPending: () -> Unit = {}
+
+        fun arm(delayMs: Long) {
+            cancelPending = delayed.after(delayMs) { due(this) }
+        }
+
+        fun cancel() {
+            cancelPending()
+        }
+    }
+
+    private fun due(reminder: Reminder) {
+        if (synchronized(lock) { reminders[reminder.taskId] !== reminder }) return
+        val task = center.find(reminder.taskId)?.takeIf { it.state == TaskState.WAITING_FOR_USER && !isKindMuted(it.kind) }
+        if (task == null) {
+            synchronized(lock) { if (reminders[reminder.taskId] === reminder) reminders.remove(reminder.taskId) }
+            return
+        }
+        hub.postWithResult(backend, buildRequest(task, reminder = true))
+        synchronized(lock) {
+            if (reminders[reminder.taskId] === reminder) reminder.arm(REMINDER_EVERY_MS)
+        }
     }
 
     private fun cancelTaskNotification(taskId: String) {
@@ -108,7 +173,10 @@ class TaskNotifier(
         }
     }
 
-    fun buildRequest(task: TaskRecord): NotifyRequest {
+    fun buildRequest(
+        task: TaskRecord,
+        reminder: Boolean = false,
+    ): NotifyRequest {
         val (channel, channelName, urgency) =
             when (task.state) {
                 TaskState.QUEUED, TaskState.RUNNING -> Triple(CHANNEL_ONGOING, strings.channelOngoing, NotifyUrgency.LOW)
@@ -128,6 +196,7 @@ class TaskNotifier(
             }
         val bodyBase = task.result?.takeIf { task.state.isTerminal } ?: task.detail ?: stateLabel
         val bodyText = if (task.runLate && task.state.isTerminal) "$bodyBase (${strings.ranLateSuffix})" else bodyBase
+        val shownText = if (reminder) strings.reminderText(bodyText) else bodyText
         val style =
             when {
                 task.messages.isNotEmpty() ->
@@ -139,7 +208,7 @@ class TaskNotifier(
                     NotifyStyle.Progress(task.progress.current, task.progress.total, indeterminate = false)
                 task.state.isActive && task.progress is TaskProgress.Indeterminate ->
                     NotifyStyle.Progress(0, 100, indeterminate = true)
-                bodyText.length > 64 -> NotifyStyle.BigText(bodyText)
+                shownText.length > 64 -> NotifyStyle.BigText(shownText)
                 else -> NotifyStyle.Standard
             }
         val actions = buildList {
@@ -166,7 +235,7 @@ class TaskNotifier(
             channel = channel,
             channelName = channelName,
             title = task.title,
-            text = bodyText,
+            text = shownText,
             importance = urgency.importance,
             group = GROUP_TASKS,
             logicalId = task.id,
@@ -217,5 +286,7 @@ class TaskNotifier(
         const val SUMMARY_LOGICAL_ID = "__summary__"
         const val ACTION_STOP = "__stop__"
         const val ACTION_OPEN = "__open__"
+        const val REMINDER_FIRST_MS = 5 * 60 * 1000L
+        const val REMINDER_EVERY_MS = 60 * 60 * 1000L
     }
 }

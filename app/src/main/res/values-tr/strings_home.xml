@@ -171,4 +171,14 @@
     <string name="drop_failed">bırakma tamamlanamadı</string>
     <string name="home_terminal_expand">genişlet</string>
     <string name="home_create_wallpaper">duvar kağıdı</string>
+    <string name="home_terminal_close">kapat</string>
+    <string name="home_terminal_close_title">%1$s kapatılsın mı?</string>
+    <string name="home_terminal_close_message">program ve onun başlattığı her şey durur</string>
+    <string name="workspaces_kind_project">proje</string>
+    <string name="workspaces_kind_app">uygulama</string>
+    <string name="workspaces_kind_directory">klasör</string>
+    <string name="workspaces_kind_editor_file">editör dosyası</string>
+    <string name="workspaces_rule_kind_display">ekran</string>
+    <string name="workspaces_rule_kind_device">ses aygıtı</string>
+    <string name="workspaces_rule_missing">çalışma alanı yok</string>
 </resources>

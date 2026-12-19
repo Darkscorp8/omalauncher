@@ -203,4 +203,14 @@
     <string name="drop_failed">nie udało się ukończyć upuszczenia</string>
     <string name="home_terminal_expand">rozwiń</string>
     <string name="home_create_wallpaper">tapeta</string>
+    <string name="home_terminal_close">zamknij</string>
+    <string name="home_terminal_close_title">zamknąć %1$s?</string>
+    <string name="home_terminal_close_message">program i wszystko, co uruchomił, zostanie zatrzymane</string>
+    <string name="workspaces_kind_project">projekt</string>
+    <string name="workspaces_kind_app">aplikacja</string>
+    <string name="workspaces_kind_directory">folder</string>
+    <string name="workspaces_kind_editor_file">plik w edytorze</string>
+    <string name="workspaces_rule_kind_display">ekran</string>
+    <string name="workspaces_rule_kind_device">urządzenie audio</string>
+    <string name="workspaces_rule_missing">brak obszaru roboczego</string>
 </resources>

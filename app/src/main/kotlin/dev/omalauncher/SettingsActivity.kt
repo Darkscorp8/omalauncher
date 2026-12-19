@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.settings.SettingsPages
 
@@ -13,6 +14,8 @@ class SettingsActivity : InstantActivity() {
     private val stack = mutableStateListOf<SettingsPage>()
 
     private var homePage by mutableIntStateOf(1)
+
+    private var pageArgs by mutableStateOf<Map<String, String>>(emptyMap())
 
     override fun create(savedInstanceState: Bundle?) {
         // Android brings this back on its own after it ended the process.
@@ -23,10 +26,11 @@ class SettingsActivity : InstantActivity() {
             open(intent)
         } else {
             homePage = savedInstanceState.getInt(EXTRA_HOME_PAGE, homePage)
+            pageArgs = savedInstanceState.getBundle(STATE_ARGS).toArgs()
             stack += saved
         }
         setInstantContent {
-            SettingsPages(runtime, stack, homePage, onClose = ::closeInstantly)
+            SettingsPages(runtime, stack, homePage, pageArgs, onClose = ::closeInstantly)
         }
     }
 
@@ -34,6 +38,7 @@ class SettingsActivity : InstantActivity() {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(STATE_STACK, ArrayList(stack.map { it.name }))
         outState.putInt(EXTRA_HOME_PAGE, homePage)
+        outState.putBundle(STATE_ARGS, pageArgs.toBundle())
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -47,22 +52,39 @@ class SettingsActivity : InstantActivity() {
         if (page == SettingsPage.Settings && stack.firstOrNull() == SettingsPage.Settings) return
         stack.clear()
         stack += page
+        pageArgs = intent.getBundleExtra(EXTRA_ARGS).toArgs()
     }
 
     companion object {
         private const val EXTRA_PAGE = "page"
         private const val EXTRA_HOME_PAGE = "home_page"
+        private const val EXTRA_ARGS = "args"
         private const val STATE_STACK = "stack"
+        private const val STATE_ARGS = "page_args"
 
         fun intent(
             context: Context,
             page: SettingsPage,
             homePage: Int?,
+            args: Map<String, String> = emptyMap(),
         ): Intent =
             Intent(context, SettingsActivity::class.java)
                 .putExtra(EXTRA_PAGE, page.name)
+                .putExtra(EXTRA_ARGS, args.toBundle())
                 .apply { if (homePage != null) putExtra(EXTRA_HOME_PAGE, homePage) }
+
+        private fun Map<String, String>.toBundle(): Bundle = Bundle().also { bundle -> forEach { (key, value) -> bundle.putString(key, value) } }
+
+        private fun Bundle?.toArgs(): Map<String, String> {
+            val bundle = this ?: return emptyMap()
+            return bundle.keySet().associateWith { bundle.getString(it).orEmpty() }
+        }
     }
+}
+
+object SettingsArg {
+    const val JOB = "job"
+    const val RUN = "run"
 }
 
 enum class SettingsPage {

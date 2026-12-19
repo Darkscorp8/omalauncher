@@ -172,4 +172,14 @@
     <string name="drop_failed">ablegen konnte nicht abgeschlossen werden</string>
     <string name="home_terminal_expand">erweitern</string>
     <string name="home_create_wallpaper">hintergrund</string>
+    <string name="home_terminal_close">schließen</string>
+    <string name="home_terminal_close_title">%1$s schließen?</string>
+    <string name="home_terminal_close_message">das programm und alles, was es gestartet hat, stoppt</string>
+    <string name="workspaces_kind_project">projekt</string>
+    <string name="workspaces_kind_app">app</string>
+    <string name="workspaces_kind_directory">ordner</string>
+    <string name="workspaces_kind_editor_file">editor-datei</string>
+    <string name="workspaces_rule_kind_display">display</string>
+    <string name="workspaces_rule_kind_device">audiogerät</string>
+    <string name="workspaces_rule_missing">arbeitsbereich fehlt</string>
 </resources>

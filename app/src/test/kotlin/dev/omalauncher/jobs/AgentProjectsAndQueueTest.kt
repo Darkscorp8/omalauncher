@@ -88,13 +88,15 @@ class AgentProjectsAndQueueTest {
         JobRunnerStrings(
             allowLabel = "Allow",
             alwaysAllowLabel = "Always",
+            modeLabel = { mode -> mode.name },
             denyLabel = "Deny",
             resumeLabel = "Resume",
-            skippedLinuxStopped = "Linux stopped",
-            skippedDailyLimit = "Daily limit reached",
-            skippedUnsupportedMode = { name, mode -> "$name does not support $mode" },
+            eventText = { it.kind },
             approvalNeededDetail = { summary -> "Review: $summary" },
             interruptedSummary = "Interrupted",
+            queuedDetail = "Queued",
+            cancelledDetail = "Cancelled",
+            resultText = { agent, status, _ -> "$agent: $status" },
         )
 
     @Test
@@ -216,6 +218,25 @@ class AgentProjectsAndQueueTest {
     }
 
     @Test
+    fun backgroundTitleIsTheFirstNonBlankLine() {
+        assertEquals("Fix the build", JobSpec.titleFromPrompt("\n  Fix the build  \nand the tests"))
+        assertEquals("x".repeat(JobSpec.TITLE_MAX_LENGTH), JobSpec.titleFromPrompt("x".repeat(80)))
+        assertEquals("", JobSpec.titleFromPrompt(" \n  "))
+    }
+
+    @Test
+    fun projectErrorsNameTheirProblem() {
+        val guestRoot = tmp.newFolder("guest-problems")
+        val store = ProjectStore(File(tmp.root, "problem-projects.json"), guestResolver(guestRoot)) { now }
+        fun problemOf(result: Result<AgentProject>) = (result.exceptionOrNull() as ProjectException).problem
+        assertEquals(ProjectProblem.NAME_REQUIRED, problemOf(store.create(" ", "/root")))
+        assertEquals(ProjectProblem.FOLDER_INVALID, problemOf(store.create("Bad", "/root/../etc")))
+        assertEquals(ProjectProblem.FOLDER_MISSING, problemOf(store.create("Missing", "/root/missing")))
+        assertEquals(ProjectProblem.NOT_FOUND, problemOf(store.update("nope", name = "x")))
+        assertEquals(ProjectProblem.NOT_FOUND, problemOf(store.validateForLaunch("nope")))
+    }
+
+    @Test
     fun interruptedRunResumesOnlyOnceAndRerunStartsFresh() {
         val store = newStore()
         val center = TaskCenter(clock = { now })
@@ -239,14 +260,12 @@ class AgentProjectsAndQueueTest {
         assertEquals(1, interrupted.size)
         assertEquals(RunStatus.INTERRUPTED, interrupted[0].status)
 
-        val resumed = runner2.resumeRun("j-int", r1.runId)
-        assertNotNull(resumed)
+        val resumed = (runner2.resumeRun("j-int", r1.runId) as ResumeResult.Started).record
         assertEquals("sess-xyz", exec.started[1].resumeSessionId)
-        assertNull(runner2.resumeRun("j-int", r1.runId))
+        assertEquals(ResumeResult.Refused(ResumeRefusal.ALREADY_RESUMED), runner2.resumeRun("j-int", r1.runId))
 
-        val rerun = runner2.rerunWith("j-int", r1.runId, promptOverride = "fresh prompt")
-        assertNotNull(rerun)
-        assertNotEquals(r1.runId, rerun?.runId)
+        val rerun = (runner2.rerunWith("j-int", r1.runId, promptOverride = "fresh prompt") as RerunResult.Started).record
+        assertNotEquals(r1.runId, rerun.runId)
         assertNull(exec.started[2].resumeSessionId)
     }
 

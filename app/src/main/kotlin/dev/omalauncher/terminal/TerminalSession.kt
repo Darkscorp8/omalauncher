@@ -1,6 +1,7 @@
 package dev.omalauncher.terminal
 
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.killTree
 import dev.omalauncher.linux.shellQuote
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
@@ -18,6 +19,7 @@ class TerminalSession(
     @Volatile var onOutput: () -> Unit = {},
     private val onExit: (Int) -> Unit = {},
     @Volatile var onInput: () -> Unit = {},
+    private val killProcessTree: (Int) -> Unit = ::killTree,
 ) : AutoCloseable {
     @Volatile var onEvent: (VtEvent) -> Unit = {}
 
@@ -129,6 +131,10 @@ class TerminalSession(
     /** The shell gets SIGHUP and passes it on to its jobs; what ignores it (nohup) runs on, as after closing foot. */
     fun hangUp() {
         synchronized(lock) { if (!closed) PtyNative.wake(wakeWrite) }
+    }
+
+    fun kill() {
+        synchronized(lock) { if (!closed) killProcessTree(pid) }
     }
 
     override fun close() {

@@ -30,11 +30,17 @@ import dev.omalauncher.ui.card
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 
+data class JobFocus(
+    val jobId: String,
+    val runId: String?,
+)
+
 @Composable
 fun AgentsScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
     onOpen: (Agent) -> Unit,
+    focus: JobFocus? = null,
 ) {
     val store = runtime.agents
     val scope = rememberCoroutineScope()
@@ -46,7 +52,7 @@ fun AgentsScreen(
         )
         LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(key = "agent-jobs") {
-                AgentJobsSection(runtime)
+                AgentJobsSection(runtime, focus)
             }
             items(AGENTS, key = { it.bin }) { agent ->
                 AgentRow(

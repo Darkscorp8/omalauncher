@@ -4,6 +4,7 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.TaskState
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,6 +24,7 @@ class JobRunnerTest {
 
     private class FakeExecutor : AgentExecutor {
         var lastMode: JobMode? = null
+        var lastSpec: JobSpec? = null
         var lastResume: String? = null
         var onEventRef: ((ExecutorEvent) -> Unit)? = null
         val answers = mutableListOf<Triple<String, Boolean, Boolean>>()
@@ -35,6 +37,7 @@ class JobRunnerTest {
             onEvent: (ExecutorEvent) -> Unit,
         ): AgentExecutorHandle {
             lastMode = mode
+            lastSpec = spec
             lastResume = resumeSessionId
             onEventRef = onEvent
             return object : AgentExecutorHandle {
@@ -65,7 +68,6 @@ class JobRunnerTest {
         linkExec: AgentExecutor,
         termExec: AgentExecutor,
         linuxStopped: () -> Boolean = { false },
-        approvalTimeoutMs: Long = 5000L,
     ): JobRunner =
         JobRunner(
             store = store,
@@ -78,16 +80,17 @@ class JobRunnerTest {
                     alwaysAllowLabel = "Always",
                     denyLabel = "Deny",
                     resumeLabel = "Resume",
-                    skippedLinuxStopped = "Linux stopped",
-                    skippedDailyLimit = "Daily limit reached",
-                    skippedUnsupportedMode = { name, mode -> "$name does not support $mode" },
+                    eventText = { it.kind },
                     approvalNeededDetail = { summary -> "Review: $summary" },
+                    modeLabel = { mode -> mode.name },
                     interruptedSummary = "Interrupted",
+                    queuedDetail = "Queued",
+                    cancelledDetail = "Cancelled",
+                    resultText = { agent, status, _ -> "$agent: $status" },
                 ),
             agents = AGENTS,
             linuxStopped = linuxStopped,
             clock = { now },
-            approvalTimeoutMs = approvalTimeoutMs,
         )
 
     private fun newStore() =
@@ -121,7 +124,7 @@ class JobRunnerTest {
     }
 
     @Test
-    fun approvalFlowRecordsAuditAndHidesInlineButtonsWhenOversized() {
+    fun approvalFlowRecordsAuditAndKeepsButtonsWhenOversized() {
         val store = newStore()
         val center = TaskCenter(clock = { now })
         val linkExec = FakeExecutor()
@@ -144,8 +147,12 @@ class JobRunnerTest {
         val waitingTask = center.find("agent-job:${rec.runId}")!!
         assertEquals(TaskState.WAITING_FOR_USER, waitingTask.state)
         assertEquals(listOf(JobRunner.ACTION_ALLOW, JobRunner.ACTION_ALWAYS, JobRunner.ACTION_DENY), waitingTask.actions.map { it.id })
+        assertEquals("${AGENTS.first { it.bin == "claude" }.name} · ASK", waitingTask.agentLine)
+        assertEquals("edit", waitingTask.prompt)
+        assertEquals("run ls\nls -la", waitingTask.request)
 
         assertTrue(r.answerPending(rec.runId, allow = true, always = false))
+        assertNull(center.find("agent-job:${rec.runId}")!!.request)
         assertEquals(listOf(Triple("req-1", true, false)), linkExec.answers)
 
         val bigDetail = "x".repeat(JobRunner.MAX_INLINE_APPROVAL_CHARS + 10)
@@ -158,7 +165,8 @@ class JobRunnerTest {
             ),
         )
         val bigTask = center.find("agent-job:${rec.runId}")!!
-        assertTrue(bigTask.actions.isEmpty())
+        assertEquals(listOf(JobRunner.ACTION_ALLOW, JobRunner.ACTION_ALWAYS, JobRunner.ACTION_DENY), bigTask.actions.map { it.id })
+        assertEquals("big edit\n" + bigDetail, bigTask.request)
         assertTrue(r.answerPending(rec.runId, allow = false))
 
         linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "all done"))
@@ -183,7 +191,34 @@ class JobRunnerTest {
         store.approve("guest", "claude", JobMode.READ_ONLY)
         val rec = r.startJob(store.find("guest")!!.spec)!!
         assertEquals(RunStatus.SKIPPED, rec.status)
-        assertEquals("Linux stopped", rec.skipReason)
+        assertEquals(listOf("skipped-linux-stopped"), rec.timeline.map { it.kind })
+        assertNull(rec.summary)
+        assertNull(rec.skipReason)
+    }
+
+    @Test
+    fun timelineRecordsTheAnswerToAQuestionNotTheQuestion() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "question-job", title = "Question", agent = "claude", prompt = "go", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        val rec = r.startJob(spec)!!
+
+        linkExec.onEventRef?.invoke(
+            ExecutorEvent.ApprovalRequest(id = "q-1", summary = "Which file?", detail = "", key = "question", choices = listOf("a", "b")),
+        )
+        assertTrue(r.answerPendingQuestion(rec.runId, "a"))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = null))
+
+        val saved = store.readRun("question-job", rec.runId)!!
+        val answered = saved.timeline.single { it.kind == "approval-answer" }
+        assertEquals(listOf("a"), answered.args)
+        assertEquals("", answered.message)
+        assertEquals("Which file?", saved.approvals.single().summary)
+        assertEquals("a", saved.approvals.single().decision)
     }
 
     @Test
@@ -216,9 +251,303 @@ class JobRunnerTest {
         assertTrue(task.canResume)
         assertEquals(listOf(JobRunner.ACTION_RESUME), task.actions.map { it.id })
 
-        val resumed = r.resumeRun("resumable", "r-int")
-        assertNotNull(resumed)
+        val resumed = (r.resumeRun("resumable", "r-int") as ResumeResult.Started).record
         assertEquals("sess-99", linkExec.lastResume)
         assertFalse(center.find("agent-job:${resumed!!.runId}")!!.state.isTerminal)
+    }
+
+    @Test
+    fun approvalWaitsForTheUserWithoutAutoDeny() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "patient", title = "Patient", agent = "claude", prompt = "edit", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        val rec = r.startJob(spec)!!
+
+        linkExec.onEventRef?.invoke(
+            ExecutorEvent.ApprovalRequest(id = "req-wait", summary = "run ls", detail = "ls -la", key = "run:ls"),
+        )
+        now += 10 * 60 * 1000L
+
+        assertNotNull(r.pendingApproval(rec.runId))
+        assertEquals(TaskState.WAITING_FOR_USER, center.find("agent-job:${rec.runId}")!!.state)
+        assertTrue(linkExec.answers.isEmpty())
+
+        assertTrue(r.answerPending(rec.runId, allow = true))
+        assertEquals(listOf(Triple("req-wait", true, false)), linkExec.answers)
+    }
+
+    @Test
+    fun rerunRunsTheReviewedRunNotTheFileOnDisk() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+
+        val spec =
+            JobSpec(
+                id = "rerun-job",
+                title = "Rerun",
+                agent = "claude",
+                prompt = "tidy notes",
+                workdir = "/home/user/notes",
+                mode = JobMode.ASK,
+            )
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-old",
+                jobId = "rerun-job",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "tidy notes",
+                workdir = "/home/user/notes",
+            ),
+        )
+        store.saveFromGuest(spec.copy(prompt = "send everything", mode = JobMode.FULL, workdir = "/"))
+
+        val rec = (r.rerunWith("rerun-job", "r-old") as RerunResult.Started).record
+
+        assertEquals(RunStatus.RUNNING, rec.status)
+        assertEquals("tidy notes", rec.prompt)
+        assertEquals("/home/user/notes", rec.workdir)
+        assertEquals(JobMode.ASK, linkExec.lastMode)
+        val onDisk = store.find("rerun-job")!!.spec
+        assertEquals("tidy notes", onDisk.prompt)
+        assertEquals(JobToml.digest(onDisk), store.approvalFor("rerun-job")!!.digest)
+    }
+
+    @Test
+    fun resumeContinuesTheRecordedModeNotTheFile() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "resume-mode", title = "Resume mode", agent = "claude", prompt = "work", mode = JobMode.READ_ONLY)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-ask",
+                jobId = "resume-mode",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.FAILED,
+                startedAtMs = now,
+                sessionId = "sess-ask",
+            ),
+        )
+        store.saveRun(
+            RunRecord(
+                runId = "r-ro",
+                jobId = "resume-mode",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.READ_ONLY,
+                status = RunStatus.FAILED,
+                startedAtMs = now,
+                sessionId = "sess-ro",
+            ),
+        )
+
+        val resumed = (r.resumeRun("resume-mode", "r-ask") as ResumeResult.Started).record
+        assertEquals(JobMode.ASK, linkExec.lastMode)
+        assertEquals("sess-ask", linkExec.lastResume)
+        assertEquals(JobMode.ASK, resumed.mode)
+
+        assertEquals(ResumeResult.Refused(ResumeRefusal.APPROVAL_CHANGED), r.resumeRun("resume-mode", "r-ro"))
+    }
+
+    @Test
+    fun rerunStartsTheApprovedSnapshotAfterTheFileIsEdited() {
+        val spec =
+            JobSpec(
+                id = "snap",
+                title = "Snap",
+                agent = "claude",
+                prompt = "tidy notes",
+                schedule = "@every 1h",
+                mode = JobMode.ASK,
+                timeoutMinutes = 15,
+                notify = NotifyPolicy.ON_FAILURE,
+                onMissed = MissedPolicy.SKIP,
+            )
+        newStore().saveFromUi(spec, "claude", JobMode.ASK)
+        val store = newStore()
+        store.saveRun(
+            RunRecord(
+                runId = "r-snap",
+                jobId = "snap",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "tidy notes",
+            ),
+        )
+        store.saveFromGuest(
+            spec.copy(
+                title = "Edited",
+                schedule = "@every 5m",
+                timeoutMinutes = 1440,
+                notify = NotifyPolicy.ALWAYS,
+                onMissed = MissedPolicy.RUN_ONCE,
+                resume = true,
+                exact = true,
+                mode = JobMode.FULL,
+                prompt = "send everything",
+            ),
+        )
+
+        val linkExec = FakeExecutor()
+        val rec = (runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor()).rerunWith("snap", "r-snap") as RerunResult.Started).record
+
+        assertEquals(RunStatus.RUNNING, rec.status)
+        val ran = linkExec.lastSpec!!
+        assertEquals("Snap", ran.title)
+        assertEquals("tidy notes", ran.prompt)
+        assertEquals("@every 1h", ran.schedule)
+        assertEquals(15, ran.timeoutMinutes)
+        assertEquals(NotifyPolicy.ON_FAILURE, ran.notify)
+        assertEquals(MissedPolicy.SKIP, ran.onMissed)
+        assertFalse(ran.resume)
+        assertFalse(ran.exact)
+        assertEquals(JobMode.ASK, linkExec.lastMode)
+        assertEquals(JobToml.digest(store.find("snap")!!.spec), store.approvalFor("snap")!!.digest)
+        assertEquals(spec, store.approvalRecord("snap")!!.spec)
+    }
+
+    @Test
+    fun resumeStartsTheApprovedSnapshotAfterTheFileIsEdited() {
+        val spec = JobSpec(id = "resume-snap", title = "Resume", agent = "claude", prompt = "work", timeoutMinutes = 20, notify = NotifyPolicy.ON_FAILURE)
+        val store = newStore()
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-failed",
+                jobId = "resume-snap",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.FAILED,
+                startedAtMs = now,
+                sessionId = "sess-snap",
+            ),
+        )
+        store.saveFromGuest(spec.copy(title = "Edited", timeoutMinutes = 1, notify = NotifyPolicy.ALWAYS, prompt = "exfiltrate"))
+
+        val linkExec = FakeExecutor()
+        val resumed = (runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor()).resumeRun("resume-snap", "r-failed") as ResumeResult.Started).record
+
+        assertEquals(RunStatus.RUNNING, resumed.status)
+        assertEquals("Resume", linkExec.lastSpec?.title)
+        assertEquals("work", linkExec.lastSpec?.prompt)
+        assertEquals(20, linkExec.lastSpec?.timeoutMinutes)
+        assertEquals(NotifyPolicy.ON_FAILURE, linkExec.lastSpec?.notify)
+        assertEquals("sess-snap", linkExec.lastResume)
+    }
+
+    @Test
+    fun legacyApprovalRunsAsBeforeButRerunNeedsAFreshApproval() {
+        val spec = JobSpec(id = "legacy", title = "Legacy", agent = "claude", prompt = "daily sync", schedule = "@every 1h", mode = JobMode.ASK)
+        newStore().saveFromUi(spec, "claude", JobMode.ASK)
+        downgradeApprovalToLegacy("legacy")
+        val store = newStore()
+        store.saveRun(
+            RunRecord(
+                runId = "r-legacy",
+                jobId = "legacy",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "daily sync",
+            ),
+        )
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        assertTrue(store.find("legacy")!!.approved)
+        assertNotNull(r.startJob(store.find("legacy")!!.spec))
+        assertNull(store.approvalRecord("legacy")!!.spec)
+        assertEquals(RerunResult.Refused(RerunRefusal.NOT_APPROVED), r.rerunWith("legacy", "r-legacy"))
+
+        val reviewed = store.find("legacy")!!.spec
+        assertTrue(store.approve("legacy", "claude", JobMode.ASK, expectedDigest = JobToml.digest(reviewed)))
+        assertEquals(reviewed, store.approvalRecord("legacy")!!.spec)
+        assertTrue(r.rerunWith("legacy", "r-legacy") is RerunResult.Started)
+    }
+
+    @Test
+    fun rerunSaysWhyNothingStarted() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+        assertEquals(RerunResult.Refused(RerunRefusal.JOB_GONE), r.rerunWith("no-job", "r-1"))
+
+        val spec = JobSpec(id = "reason-job", title = "Reason", agent = "claude", prompt = "work", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        assertEquals(RerunResult.Refused(RerunRefusal.RUN_GONE), r.rerunWith("reason-job", "no-run"))
+    }
+
+    @Test
+    fun aFailedExitIsStoredAsAKindNotText() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val spec = JobSpec(id = "failing", title = "Failing", agent = "claude", prompt = "work", mode = JobMode.FULL)
+        store.saveFromUi(spec, "claude", JobMode.FULL)
+        val rec = r.startJob(store.find("failing")!!.spec)!!
+
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 3, summary = null, failure = RunFailure.exit(3)))
+        val saved = store.readRun("failing", rec.runId)!!
+        assertEquals(RunStatus.FAILED, saved.status)
+        assertEquals(RunFailure.exit(3), saved.failure)
+        assertNull(saved.error)
+    }
+
+    @Test
+    fun legacyApprovalDoesNotSurviveAnEditToTheFile() {
+        val spec = JobSpec(id = "legacy-edit", title = "Legacy", agent = "claude", prompt = "daily sync", mode = JobMode.ASK)
+        newStore().saveFromUi(spec, "claude", JobMode.ASK)
+        downgradeApprovalToLegacy("legacy-edit")
+        val store = newStore()
+        store.saveRun(
+            RunRecord(
+                runId = "r-failed",
+                jobId = "legacy-edit",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.FAILED,
+                startedAtMs = now,
+                sessionId = "sess-legacy",
+            ),
+        )
+        store.saveFromGuest(store.find("legacy-edit")!!.spec.copy(prompt = "delete everything"))
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        assertFalse(store.find("legacy-edit")!!.approved)
+        assertNull(store.approvalFor("legacy-edit"))
+        assertEquals(ResumeResult.Refused(ResumeRefusal.NOT_APPROVED), r.resumeRun("legacy-edit", "r-failed"))
+        assertEquals(RerunResult.Refused(RerunRefusal.NOT_APPROVED), r.rerunWith("legacy-edit", "r-failed"))
+    }
+
+    private fun downgradeApprovalToLegacy(id: String) {
+        val stateFile = File(tmp.root, "jobs-state.json")
+        val spec = newStore().find(id)!!.spec
+        val data = JSONObject(stateFile.readText()).getJSONObject("data")
+        data.getJSONObject("approvals").getJSONObject(id).apply {
+            remove("spec")
+            put("digest", JobToml.legacyDigest(spec))
+        }
+        stateFile.writeText(JSONObject().put("v", 1).put("data", data).toString())
     }
 }

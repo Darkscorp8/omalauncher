@@ -170,4 +170,14 @@
     <string name="drop_failed">pelepasan tidak dapat diselesaikan</string>
     <string name="home_terminal_expand">perluas</string>
     <string name="home_create_wallpaper">wallpaper</string>
+    <string name="home_terminal_close">tutup</string>
+    <string name="home_terminal_close_title">tutup %1$s?</string>
+    <string name="home_terminal_close_message">program dan semua yang dijalankannya ikut berhenti</string>
+    <string name="workspaces_kind_project">proyek</string>
+    <string name="workspaces_kind_app">aplikasi</string>
+    <string name="workspaces_kind_directory">folder</string>
+    <string name="workspaces_kind_editor_file">file editor</string>
+    <string name="workspaces_rule_kind_display">layar</string>
+    <string name="workspaces_rule_kind_device">perangkat audio</string>
+    <string name="workspaces_rule_missing">workspace tidak ditemukan</string>
 </resources>

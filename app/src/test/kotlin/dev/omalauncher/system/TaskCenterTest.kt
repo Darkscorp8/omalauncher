@@ -51,6 +51,7 @@ class TaskCenterTest {
             stateCancelled = "Cancelled",
             stateInterrupted = "Interrupted",
             ranLateSuffix = "ran late",
+            reminderText = { "reminder: $it" },
         )
 
     @Test

@@ -15,6 +15,7 @@ import dev.omalauncher.voice.LinkEvent
 import dev.omalauncher.voice.VOICE_LINKS
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 sealed interface ExecutorEvent {
@@ -45,7 +46,7 @@ sealed interface ExecutorEvent {
     data class Finished(
         val exitCode: Int,
         val summary: String?,
-        val error: String? = null,
+        val failure: RunFailure? = null,
         val cancelled: Boolean = false,
     ) : ExecutorEvent
 }
@@ -120,15 +121,32 @@ class LinkExecutor(
 
         fun finish(
             exitCode: Int,
-            error: String?,
+            failure: RunFailure?,
         ) {
             if (finished) return
             finished = true
             guestPriority?.unregisterProcess(processKey)
             run.stop()
             val text = output.toString().trim().ifEmpty { null }
-            onEvent(ExecutorEvent.Finished(exitCode = exitCode, summary = text, error = error, cancelled = cancelled))
+            onEvent(ExecutorEvent.Finished(exitCode = exitCode, summary = text, failure = failure, cancelled = cancelled))
         }
+
+        val timeout =
+            RunTimeout(
+                timers = timers,
+                totalMs = TimeUnit.MINUTES.toMillis(spec.timeoutMinutes.toLong()),
+                onExpired = {
+                    eventDispatch {
+                        if (!finished) {
+                            cancelled = true
+                            onEvent(ExecutorEvent.Log("timed out after ${spec.timeoutMinutes}m"))
+                            run.cancel()
+                            finish(124, RunFailure.timedOut(spec.timeoutMinutes))
+                        }
+                    }
+                },
+            )
+        timeout.start()
 
         run =
             AgentRun.start(
@@ -171,6 +189,7 @@ class LinkExecutor(
                                             run.answer(e.id, allow = true, always = false, instead = null)
                                         } else {
                                             approvals.asked(e.id, e.key)
+                                            timeout.waitForUser(e.id)
                                             onEvent(
                                                 ExecutorEvent.ApprovalRequest(
                                                     id = e.id,
@@ -185,6 +204,7 @@ class LinkExecutor(
                             }
                             is LinkEvent.Question -> {
                                 if (mode == JobMode.ASK) {
+                                    timeout.waitForUser(e.id)
                                     onEvent(
                                         ExecutorEvent.ApprovalRequest(
                                             id = e.id,
@@ -200,9 +220,9 @@ class LinkExecutor(
                             }
                             is LinkEvent.Done -> {
                                 if (e.cancelled) cancelled = true
-                                finish(if (e.error == null && !e.cancelled) 0 else 1, e.error)
+                                finish(if (e.error == null && !e.cancelled) 0 else 1, e.error?.let { RunFailure.agentError(it) })
                             }
-                            is LinkEvent.Failed -> finish(1, e.message)
+                            is LinkEvent.Failed -> finish(1, RunFailure.agentError(e.message))
                             LinkEvent.ResumeFailed -> onEvent(ExecutorEvent.Log("resume failed, starting fresh"))
                             is LinkEvent.Retrying -> onEvent(ExecutorEvent.Log("retrying: ${e.error}"))
                             LinkEvent.Thinking, LinkEvent.Working -> Unit
@@ -210,25 +230,13 @@ class LinkExecutor(
                     }
                 },
                 onErrorLine = { line -> onEvent(ExecutorEvent.Log("stderr: $line")) },
-                onExit = { code -> finish(code, if (code == 0 || cancelled) null else "exit $code") },
+                onExit = { code -> finish(code, if (code == 0 || cancelled) null else RunFailure.exit(code)) },
             )
 
         if (!promptSent) {
             promptSent = true
             run.prompt(spec.prompt)
         }
-
-        val timeoutFuture =
-            timers.schedule({
-                eventDispatch {
-                    if (!finished) {
-                        cancelled = true
-                        onEvent(ExecutorEvent.Log("timed out after ${spec.timeoutMinutes}m"))
-                        run.cancel()
-                        finish(124, "timed out after ${spec.timeoutMinutes}m")
-                    }
-                }
-            }, spec.timeoutMinutes.toLong(), TimeUnit.MINUTES)
 
         return object : AgentExecutorHandle {
             override fun answerApproval(
@@ -238,6 +246,7 @@ class LinkExecutor(
                 instead: String?,
             ) {
                 approvals.answered(id, allow, always)
+                timeout.userAnswered(id)
                 val took = run.answer(id, allow, always, instead)
                 if (!took && instead != null) {
                     run.prompt(instead)
@@ -248,11 +257,12 @@ class LinkExecutor(
                 id: String,
                 answer: String?,
             ) {
+                timeout.userAnswered(id)
                 run.answerQuestion(id, answer)
             }
 
             override fun cancel() {
-                timeoutFuture.cancel(false)
+                timeout.cancel()
                 cancelled = true
                 run.cancel()
                 finish(130, null)
@@ -305,7 +315,7 @@ class TerminalExecutor(
                             ExecutorEvent.Finished(
                                 exitCode = code,
                                 summary = text?.lines()?.takeLast(5)?.joinToString("\n"),
-                                error = if (code == 0 || cancelled) null else "exit $code",
+                                failure = if (code == 0 || cancelled) null else RunFailure.exit(code),
                                 cancelled = cancelled,
                             ),
                         )
@@ -314,14 +324,19 @@ class TerminalExecutor(
             )
         guestPriority?.registerProcess(processKey, session.pid, BackgroundWorkloadKind.AGENT_JOB)
 
-        val timeoutFuture =
-            timers.schedule({
-                if (!finished) {
-                    cancelled = true
-                    onEvent(ExecutorEvent.Log("timed out after ${spec.timeoutMinutes}m"))
-                    session.close()
-                }
-            }, spec.timeoutMinutes.toLong(), TimeUnit.MINUTES)
+        val timeout =
+            RunTimeout(
+                timers = timers,
+                totalMs = TimeUnit.MINUTES.toMillis(spec.timeoutMinutes.toLong()),
+                onExpired = {
+                    if (!finished) {
+                        cancelled = true
+                        onEvent(ExecutorEvent.Log("timed out after ${spec.timeoutMinutes}m"))
+                        session.close()
+                    }
+                },
+            )
+        timeout.start()
 
         return object : AgentExecutorHandle {
             override fun answerApproval(
@@ -337,10 +352,85 @@ class TerminalExecutor(
             ) = Unit
 
             override fun cancel() {
-                timeoutFuture.cancel(false)
+                timeout.cancel()
                 cancelled = true
                 session.close()
             }
         }
+    }
+}
+
+internal class RunTimeout(
+    private val timers: ScheduledExecutorService,
+    private val totalMs: Long,
+    private val onExpired: () -> Unit,
+    private val clockMs: () -> Long = { System.nanoTime() / NANOS_PER_MILLI },
+) {
+    private val lock = Any()
+    private val waitingFor = HashSet<String>()
+    private var leftMs = totalMs
+    private var runningSinceMs: Long? = null
+    private var generation = 0
+    private var future: ScheduledFuture<*>? = null
+    private var finished = false
+
+    fun start() {
+        synchronized(lock) { resumeLocked() }
+    }
+
+    fun waitForUser(requestId: String) {
+        synchronized(lock) {
+            waitingFor.add(requestId)
+            pauseLocked()
+        }
+    }
+
+    fun userAnswered(requestId: String) {
+        synchronized(lock) {
+            waitingFor.remove(requestId)
+            resumeLocked()
+        }
+    }
+
+    fun cancel() {
+        synchronized(lock) {
+            finished = true
+            runningSinceMs = null
+            future?.cancel(false)
+            future = null
+        }
+    }
+
+    fun remainingMs(): Long =
+        synchronized(lock) {
+            leftMs - (runningSinceMs?.let { clockMs() - it } ?: 0L)
+        }
+
+    private fun pauseLocked() {
+        val since = runningSinceMs ?: return
+        leftMs -= clockMs() - since
+        runningSinceMs = null
+        generation++
+        future?.cancel(false)
+        future = null
+    }
+
+    private fun resumeLocked() {
+        if (finished || runningSinceMs != null || waitingFor.isNotEmpty()) return
+        runningSinceMs = clockMs()
+        val gen = ++generation
+        future = timers.schedule({ expire(gen) }, leftMs.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+    }
+
+    private fun expire(gen: Int) {
+        synchronized(lock) {
+            if (finished || gen != generation || runningSinceMs == null) return
+            finished = true
+        }
+        onExpired()
+    }
+
+    private companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

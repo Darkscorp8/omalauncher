@@ -174,4 +174,14 @@
     <string name="drop_failed">no se pudo completar el soltado</string>
     <string name="home_terminal_expand">expandir</string>
     <string name="home_create_wallpaper">fondo de pantalla</string>
+    <string name="home_terminal_close">cerrar</string>
+    <string name="home_terminal_close_title">¿cerrar %1$s?</string>
+    <string name="home_terminal_close_message">el programa y todo lo que inició se detiene</string>
+    <string name="workspaces_kind_project">proyecto</string>
+    <string name="workspaces_kind_app">app</string>
+    <string name="workspaces_kind_directory">carpeta</string>
+    <string name="workspaces_kind_editor_file">archivo del editor</string>
+    <string name="workspaces_rule_kind_display">pantalla</string>
+    <string name="workspaces_rule_kind_device">dispositivo de audio</string>
+    <string name="workspaces_rule_missing">espacio de trabajo no encontrado</string>
 </resources>

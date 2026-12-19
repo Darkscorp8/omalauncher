@@ -197,4 +197,14 @@
     <string name="drop_failed">không thể hoàn tất thao tác thả</string>
     <string name="home_terminal_expand">mở rộng</string>
     <string name="home_create_wallpaper">hình nền</string>
+    <string name="home_terminal_close">đóng</string>
+    <string name="home_terminal_close_title">đóng %1$s?</string>
+    <string name="home_terminal_close_message">chương trình và mọi thứ nó khởi chạy sẽ dừng</string>
+    <string name="workspaces_kind_project">dự án</string>
+    <string name="workspaces_kind_app">ứng dụng</string>
+    <string name="workspaces_kind_directory">thư mục</string>
+    <string name="workspaces_kind_editor_file">tệp trong trình soạn thảo</string>
+    <string name="workspaces_rule_kind_display">màn hình</string>
+    <string name="workspaces_rule_kind_device">thiết bị âm thanh</string>
+    <string name="workspaces_rule_missing">không còn không gian làm việc</string>
 </resources>

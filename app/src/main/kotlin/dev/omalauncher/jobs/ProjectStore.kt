@@ -20,6 +20,18 @@ data class AgentProject(
     val updatedAtMs: Long = 0L,
 )
 
+enum class ProjectProblem {
+    NAME_REQUIRED,
+    FOLDER_INVALID,
+    FOLDER_MISSING,
+    NOT_FOUND,
+}
+
+class ProjectException(
+    val problem: ProjectProblem,
+    message: String,
+) : IllegalArgumentException(message)
+
 object ProjectPathValidator {
     fun normalizeGuestPath(raw: String): String? {
         val trimmed = raw.trim()
@@ -40,10 +52,12 @@ object ProjectPathValidator {
         raw: String,
         resolveGuestFile: (String) -> File?,
     ): Result<String> {
-        val normalized = normalizeGuestPath(raw) ?: return Result.failure(IllegalArgumentException("invalid project directory"))
+        val normalized =
+            normalizeGuestPath(raw)
+                ?: return Result.failure(ProjectException(ProjectProblem.FOLDER_INVALID, "invalid project directory"))
         val host = resolveGuestFile(normalized)
         if (host == null || !host.isDirectory) {
-            return Result.failure(IllegalArgumentException("project directory does not exist: $normalized"))
+            return Result.failure(ProjectException(ProjectProblem.FOLDER_MISSING, "project directory does not exist: $normalized"))
         }
         return Result.success(normalized)
     }
@@ -90,7 +104,7 @@ class ProjectStore(
         id: String? = null,
     ): Result<AgentProject> {
         val cleanName = name.trim()
-        if (cleanName.isEmpty()) return Result.failure(IllegalArgumentException("project name is required"))
+        if (cleanName.isEmpty()) return Result.failure(ProjectException(ProjectProblem.NAME_REQUIRED, "project name is required"))
         val validDir = ProjectPathValidator.validateGuestDir(workdir, resolveGuestFile).getOrElse { return Result.failure(it) }
         val now = clock()
         synchronized(lock) {
@@ -131,7 +145,7 @@ class ProjectStore(
                 null
             }
         synchronized(lock) {
-            val current = items[id] ?: return Result.failure(IllegalArgumentException("project not found: $id"))
+            val current = items[id] ?: return Result.failure(ProjectException(ProjectProblem.NOT_FOUND, "project not found: $id"))
             val nextName = name?.trim()?.ifEmpty { null } ?: current.name
             val nextAgent =
                 when {
@@ -165,7 +179,7 @@ class ProjectStore(
         }
 
     fun validateForLaunch(id: String): Result<AgentProject> {
-        val project = find(id) ?: return Result.failure(IllegalArgumentException("project not found: $id"))
+        val project = find(id) ?: return Result.failure(ProjectException(ProjectProblem.NOT_FOUND, "project not found: $id"))
         val validDir =
             ProjectPathValidator.validateGuestDir(project.workdir, resolveGuestFile)
                 .getOrElse { return Result.failure(it) }

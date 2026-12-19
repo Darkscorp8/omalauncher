@@ -279,9 +279,12 @@ id="${EPOCHREALTIME/./}-$$"
 # moved there: the launcher reads it once it's closed.
 printf '%s\0' "$@" >"$inbox/$id.req"
 
-# The launcher says it has the request (.ack) at once; then it is only slow (AirPods
-# can take a while to link up).
+# The launcher acks each request at once, and keeps <id>.wait stamped while it waits for the user: that wait has no
+# limit, but a launcher that stops stamping is gone. Any other answer is due within two minutes of the ack.
+quiet_ms=${OMALAUNCHER_QUIET_MS:-120000}
+stale_ms=${OMALAUNCHER_STALE_MS:-60000}
 acked=
+quiet=0
 ms=0
 while :; do
   if [ -f "$inbox/$id.done" ]; then
@@ -301,15 +304,25 @@ while :; do
     echo "omalauncher: ${reply#*: }" >&2
     exit $code
   fi
-  [ -n "$acked" ] || [ ! -f "$inbox/$id.ack" ] || acked=$ms
+  if [ -z "$acked" ] && [ -f "$inbox/$id.ack" ]; then
+    acked=$ms
+    quiet=$ms
+  fi
   if [ -z "$acked" ] && ((ms >= 5000)); then
     rm -f "$inbox/$id.req"
     echo "omalauncher: the launcher didn't take the request; is it running?" >&2
     exit 4
   fi
-  if [ -n "$acked" ] && ((ms - acked >= 120000)); then
+  if { read -r beat <"$inbox/$id.wait"; } 2>/dev/null; then
+    if ((${EPOCHREALTIME/./} / 1000 - beat > stale_ms)); then
+      rm -f "$inbox/$id.ack"
+      echo "omalauncher: the launcher stopped while it waited for you" >&2
+      exit 4
+    fi
+    quiet=$ms
+  elif [ -n "$acked" ] && ((ms - quiet >= quiet_ms)); then
     rm -f "$inbox/$id.ack"
-    echo "omalauncher: the launcher took the request but didn't answer in 2 minutes" >&2
+    echo "omalauncher: the launcher took the request but didn't answer" >&2
     exit 4
   fi
   if [ -n "$fast" ] && ((ms < 500)); then

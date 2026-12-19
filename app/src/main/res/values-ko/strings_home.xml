@@ -197,4 +197,14 @@
     <string name="drop_failed">드롭을 완료할 수 없습니다</string>
     <string name="home_terminal_expand">확장</string>
     <string name="home_create_wallpaper">배경화면</string>
+    <string name="home_terminal_close">닫기</string>
+    <string name="home_terminal_close_title">%1$s 닫을까요?</string>
+    <string name="home_terminal_close_message">프로그램과 프로그램이 시작한 모든 것이 멈춥니다</string>
+    <string name="workspaces_kind_project">프로젝트</string>
+    <string name="workspaces_kind_app">앱</string>
+    <string name="workspaces_kind_directory">폴더</string>
+    <string name="workspaces_kind_editor_file">편집기 파일</string>
+    <string name="workspaces_rule_kind_display">디스플레이</string>
+    <string name="workspaces_rule_kind_device">오디오 기기</string>
+    <string name="workspaces_rule_missing">워크스페이스 없음</string>
 </resources>

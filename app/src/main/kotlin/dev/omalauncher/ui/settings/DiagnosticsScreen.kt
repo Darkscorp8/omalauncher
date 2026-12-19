@@ -31,6 +31,8 @@ import dev.omalauncher.BuildConfig
 import dev.omalauncher.EditorActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.linux.GuestPriorityPolicy
+import dev.omalauncher.linux.OsPrioritySupport
 import dev.omalauncher.system.DeepProbeResult
 import dev.omalauncher.system.DiagnosticDismissals
 import dev.omalauncher.system.DiagnosticStatus
@@ -345,8 +347,9 @@ fun DiagnosticsScreen(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (section in ShareableDiagnosticsReport.ExportSection.entries) {
                                 val included = section in exportSections
+                                val name = stringResource(section.labelRes())
                                 BracketAction(
-                                    if (included) "+ ${section.wire}" else "- ${section.wire}",
+                                    if (included) "+ $name" else "- $name",
                                     if (included) Palette.accent else Palette.muted,
                                 ) {
                                     exportSections =
@@ -635,14 +638,18 @@ fun DiagnosticsScreen(
                             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                         )
                         val gp = delta.linux.guestPriority
+                        val requested = stringResource(gp.requestedPolicy.labelRes())
+                        val support =
+                            gp.fallbackReason?.let { reason -> priorityFallbackLabelRes(reason)?.let { stringResource(it) } ?: reason }
+                                ?: stringResource(gp.osPrioritySupport.labelRes())
                         BasicText(
                             stringResource(
                                 R.string.diagnostics_linux_priority,
-                                gp.requestedPolicy.wire,
+                                requested,
                                 gp.appliedJobCap,
                                 gp.configuredJobMax,
                                 gp.appliedShellDeferrableCap,
-                                gp.fallbackReason ?: gp.osPrioritySupport.name.lowercase(),
+                                support,
                                 gp.adjustedProcessCount,
                             ),
                             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
@@ -714,3 +721,35 @@ private const val NANOS_PER_MS = 1_000_000L
 private const val MS_PER_SEC = 1_000L
 private const val BYTES_PER_KB = 1_024L
 private const val MAX_PROFILER_ROWS = 10
+
+private fun ShareableDiagnosticsReport.ExportSection.labelRes(): Int =
+    when (this) {
+        ShareableDiagnosticsReport.ExportSection.VERSIONS -> R.string.diagnostics_export_versions
+        ShareableDiagnosticsReport.ExportSection.STATUS_SUMMARY -> R.string.diagnostics_export_status
+        ShareableDiagnosticsReport.ExportSection.COUNTS -> R.string.diagnostics_export_counts
+        ShareableDiagnosticsReport.ExportSection.TIMINGS -> R.string.diagnostics_export_timings
+    }
+
+private fun GuestPriorityPolicy.labelRes(): Int =
+    when (this) {
+        GuestPriorityPolicy.ADAPTIVE -> R.string.diagnostics_policy_adaptive
+        GuestPriorityPolicy.SCHEDULING_ONLY -> R.string.diagnostics_policy_scheduling
+        GuestPriorityPolicy.OFF -> R.string.diagnostics_policy_off
+    }
+
+private fun OsPrioritySupport.labelRes(): Int =
+    when (this) {
+        OsPrioritySupport.UNTESTED -> R.string.diagnostics_support_untested
+        OsPrioritySupport.VERIFIED -> R.string.diagnostics_support_verified
+        OsPrioritySupport.UNSUPPORTED -> R.string.diagnostics_support_unsupported
+        OsPrioritySupport.IRREVERSIBLE -> R.string.diagnostics_support_irreversible
+        OsPrioritySupport.DISABLED -> R.string.diagnostics_support_disabled
+    }
+
+private fun priorityFallbackLabelRes(reason: String): Int? =
+    when (reason) {
+        "priority_read_unavailable" -> R.string.diagnostics_priority_read_unavailable
+        "priority_write_denied" -> R.string.diagnostics_priority_write_denied
+        "priority_restore_failed" -> R.string.diagnostics_priority_restore_failed
+        else -> null
+    }

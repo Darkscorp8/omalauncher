@@ -159,12 +159,19 @@ internal fun gestureText(
         when (action) {
             GestureAction.None -> context.getString(R.string.gestures_nothing)
             is GestureAction.Launcher ->
-                when (action.word) {
-                    LauncherWord.Lock -> context.getString(R.string.gestures_lock)
+                when (val word = action.word) {
+                    LauncherWord.Style -> context.getString(R.string.settings_style)
+                    LauncherWord.Agents -> context.getString(R.string.settings_agents)
+                    LauncherWord.Store -> context.getString(R.string.store_widgets_title)
+                    LauncherWord.AppStore -> context.getString(R.string.store_apps_title)
+                    LauncherWord.Linux -> context.getString(R.string.settings_linux)
                     LauncherWord.Drawer -> context.getString(R.string.gestures_app_drawer)
+                    LauncherWord.Settings -> context.getString(R.string.settings_title)
+                    LauncherWord.Activity -> context.getString(R.string.activity_title)
+                    LauncherWord.Lock -> context.getString(R.string.gestures_lock)
                     LauncherWord.Workspaces -> context.getString(R.string.home_workspaces)
-                    is LauncherWord.Workspace -> action.word.id
-                    else -> action.text()
+                    is LauncherWord.Workspace -> word.id
+                    is LauncherWord.Page -> context.getString(R.string.gestures_page_number, word.number)
                 }
             is GestureAction.Device -> context.getString(systemActionLabel(action.action))
             is GestureAction.Panel -> nameOf(action.file) ?: action.file.removeSuffix(".owl")

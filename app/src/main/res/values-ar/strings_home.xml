@@ -207,4 +207,14 @@
     <string name="drop_failed">تعذر إكمال الإفلات</string>
     <string name="home_terminal_expand">توسيع</string>
     <string name="home_create_wallpaper">خلفية</string>
+    <string name="home_terminal_close">إغلاق</string>
+    <string name="home_terminal_close_title">إغلاق %1$s؟</string>
+    <string name="home_terminal_close_message">يتوقف البرنامج وكل ما بدأه</string>
+    <string name="workspaces_kind_project">مشروع</string>
+    <string name="workspaces_kind_app">تطبيق</string>
+    <string name="workspaces_kind_directory">مجلد</string>
+    <string name="workspaces_kind_editor_file">ملف المحرر</string>
+    <string name="workspaces_rule_kind_display">شاشة</string>
+    <string name="workspaces_rule_kind_device">جهاز صوتي</string>
+    <string name="workspaces_rule_missing">مساحة عمل مفقودة</string>
 </resources>

@@ -173,4 +173,14 @@
     <string name="drop_failed">impossibile completare il rilascio</string>
     <string name="home_terminal_expand">espandi</string>
     <string name="home_create_wallpaper">sfondo</string>
+    <string name="home_terminal_close">chiudi</string>
+    <string name="home_terminal_close_title">chiudere %1$s?</string>
+    <string name="home_terminal_close_message">il programma e tutto ciò che ha avviato si ferma</string>
+    <string name="workspaces_kind_project">progetto</string>
+    <string name="workspaces_kind_app">app</string>
+    <string name="workspaces_kind_directory">cartella</string>
+    <string name="workspaces_kind_editor_file">file dell\'editor</string>
+    <string name="workspaces_rule_kind_display">schermo</string>
+    <string name="workspaces_rule_kind_device">dispositivo audio</string>
+    <string name="workspaces_rule_missing">workspace mancante</string>
 </resources>

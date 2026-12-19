@@ -255,13 +255,15 @@ class GuestPriorityTest {
                     JobRunnerStrings(
                         allowLabel = "allow",
                         alwaysAllowLabel = "always",
+                        modeLabel = { mode -> mode.name },
                         denyLabel = "deny",
                         resumeLabel = "resume",
-                        skippedLinuxStopped = "stopped",
-                        skippedDailyLimit = "limit",
-                        skippedUnsupportedMode = { a, m -> "$a $m" },
+                        eventText = { it.kind },
                         approvalNeededDetail = { it },
                         interruptedSummary = "interrupted",
+                        queuedDetail = "Queued",
+                        cancelledDetail = "Cancelled",
+                        resultText = { agent, status, _ -> "$agent: $status" },
                     ),
                 guestPriority = controller,
             )

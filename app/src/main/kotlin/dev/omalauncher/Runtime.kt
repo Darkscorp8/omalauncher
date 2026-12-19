@@ -78,6 +78,9 @@ import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.WallpaperFile
 import dev.omalauncher.theme.wallpaperProblems
 import dev.omalauncher.ui.home.Gestures
+import dev.omalauncher.ui.settings.label
+import dev.omalauncher.ui.settings.runResultText
+import dev.omalauncher.ui.settings.text
 import dev.omalauncher.ui.InputRouter
 import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.voice.Speaker
@@ -379,15 +382,19 @@ class Runtime(
                     alwaysAllowLabel = context.getString(R.string.voice_always),
                     denyLabel = context.getString(R.string.voice_deny),
                     resumeLabel = context.getString(R.string.jobs_resume),
-                    skippedLinuxStopped = context.getString(R.string.jobs_skipped_linux_stopped),
-                    skippedDailyLimit = context.getString(R.string.jobs_skipped_daily_limit),
-                    skippedUnsupportedMode = { name, mode -> context.getString(R.string.jobs_skipped_unsupported_mode, name, mode) },
+                    eventText = { event -> event.text(context.resources) },
                     approvalNeededDetail = { summary -> context.getString(R.string.jobs_review_detail, summary) },
+                    modeLabel = { mode -> context.getString(mode.label()) },
                     interruptedSummary = context.getString(R.string.jobs_interrupted),
+                    queuedDetail = context.getString(R.string.tasks_state_queued),
+                    cancelledDetail = context.getString(R.string.tasks_state_cancelled),
+                    resultText = { agent, status, failure -> runResultText(agent, status, failure, context.resources) },
                 ),
             defaultAgent = { agents.default?.bin ?: "claude" },
             linuxStopped = { proot.stopped },
-            onOpenJob = { _, _ -> openSettings(SettingsPage.Agents) },
+            onOpenJob = { jobId, runId ->
+                openSettings(SettingsPage.Agents, args = buildMap { put(SettingsArg.JOB, jobId); runId?.let { put(SettingsArg.RUN, it) } })
+            },
             projectStore = projectStore,
             resolveGuestFile = { path -> proot.guestFile(path) },
             onAuditDecision = { op, decision, reason ->
@@ -439,6 +446,7 @@ class Runtime(
                     stateCancelled = context.getString(R.string.tasks_state_cancelled),
                     stateInterrupted = context.getString(R.string.tasks_state_interrupted),
                     ranLateSuffix = context.getString(R.string.tasks_ran_late),
+                    reminderText = { text -> context.getString(R.string.tasks_reminder, text) },
                 ),
             onOpenActivity = { openSettings(SettingsPage.Activity) },
         )
@@ -1793,8 +1801,9 @@ class Runtime(
     fun openSettings(
         page: SettingsPage = SettingsPage.Settings,
         homePage: Int? = null,
+        args: Map<String, String> = emptyMap(),
     ) {
-        InstantActivity.startInstantly(context, SettingsActivity.intent(context, page, homePage))
+        InstantActivity.startInstantly(context, SettingsActivity.intent(context, page, homePage, args))
     }
 
     fun openAppStore() = openSettings(SettingsPage.AppStore, widgets.activePage)

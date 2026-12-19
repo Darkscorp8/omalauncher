@@ -36,6 +36,7 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.widgets.ResolvedRestoreItem
+import dev.omalauncher.widgets.RestoreItemKind
 import dev.omalauncher.widgets.Workspace
 import dev.omalauncher.widgets.WorkspacePreview
 import dev.omalauncher.widgets.WorkspaceRuleKind
@@ -249,10 +250,10 @@ internal fun WorkspacesScreen(
                 }
             }
             for (rule in rules) {
-                val targetName = workspaces.firstOrNull { it.id == rule.workspaceId }?.name ?: rule.workspaceId
+                val targetName = workspaces.firstOrNull { it.id == rule.workspaceId }?.name ?: stringResource(R.string.workspaces_rule_missing)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
-                        "${rule.kind.wire}:${rule.target.ifEmpty { "*" }} -> $targetName",
+                        "${stringResource(rule.kind.labelRes())}:${rule.target.ifEmpty { "*" }} -> $targetName",
                         style = Mono.copy(color = if (rule.enabled) Palette.foreground else Palette.muted, fontSize = TextSize.Small),
                         modifier = Modifier.weight(1f).clickable { store.setRuleEnabled(rule.id, !rule.enabled) },
                     )
@@ -290,7 +291,7 @@ internal fun SessionRestoreDialog(
                     when {
                         !item.available -> item.unavailableReason ?: stringResource(R.string.workspaces_restore_unavailable)
                         item.alreadyOpen -> stringResource(R.string.workspaces_restore_open)
-                        else -> c.kind.wire
+                        else -> stringResource(c.kind.labelRes())
                     }
                 Row(
                     Modifier
@@ -321,3 +322,17 @@ internal fun SessionRestoreDialog(
         }
     }
 }
+
+private fun WorkspaceRuleKind.labelRes(): Int =
+    when (this) {
+        WorkspaceRuleKind.EXTERNAL_DISPLAY -> R.string.workspaces_rule_kind_display
+        WorkspaceRuleKind.AUDIO_DEVICE -> R.string.workspaces_rule_kind_device
+    }
+
+private fun RestoreItemKind.labelRes(): Int =
+    when (this) {
+        RestoreItemKind.PROJECT -> R.string.workspaces_kind_project
+        RestoreItemKind.APP -> R.string.workspaces_kind_app
+        RestoreItemKind.DIRECTORY -> R.string.workspaces_kind_directory
+        RestoreItemKind.EDITOR_FILE -> R.string.workspaces_kind_editor_file
+    }

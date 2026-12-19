@@ -270,4 +270,5 @@
     <string name="style_wallpaper_like_home">come la home</string>
     <string name="style_wallpaper_image">immagine</string>
     <string name="style_wallpaper_lock_use">mostra nella schermata di blocco</string>
+    <string name="gestures_page_number">pagina %1$d</string>
 </resources>

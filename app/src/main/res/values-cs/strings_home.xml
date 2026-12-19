@@ -67,4 +67,14 @@
     <string name="home_news_seconds">s</string>
     <string name="home_clear_text">vymazat</string>
     <string name="home_create_wallpaper">tapeta</string>
+    <string name="home_terminal_close">zavřít</string>
+    <string name="home_terminal_close_title">zavřít %1$s?</string>
+    <string name="home_terminal_close_message">program a všechno, co spustil, se zastaví</string>
+    <string name="workspaces_kind_project">projekt</string>
+    <string name="workspaces_kind_app">aplikace</string>
+    <string name="workspaces_kind_directory">složka</string>
+    <string name="workspaces_kind_editor_file">soubor v editoru</string>
+    <string name="workspaces_rule_kind_display">displej</string>
+    <string name="workspaces_rule_kind_device">zvukové zařízení</string>
+    <string name="workspaces_rule_missing">chybějící pracovní plocha</string>
 </resources>

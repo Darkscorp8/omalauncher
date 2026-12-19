@@ -199,4 +199,14 @@
     <string name="drop_failed">رها کردن کامل نشد</string>
     <string name="home_terminal_expand">گسترش</string>
     <string name="home_create_wallpaper">کاغذدیواری</string>
+    <string name="home_terminal_close">بستن</string>
+    <string name="home_terminal_close_title">بستن %1$s؟</string>
+    <string name="home_terminal_close_message">برنامه و هر چیزی که راه انداخته متوقف می‌شود</string>
+    <string name="workspaces_kind_project">پروژه</string>
+    <string name="workspaces_kind_app">برنامه</string>
+    <string name="workspaces_kind_directory">پوشه</string>
+    <string name="workspaces_kind_editor_file">فایل ویرایشگر</string>
+    <string name="workspaces_rule_kind_display">نمایشگر</string>
+    <string name="workspaces_rule_kind_device">دستگاه صوتی</string>
+    <string name="workspaces_rule_missing">فضای کاری پیدا نشد</string>
 </resources>

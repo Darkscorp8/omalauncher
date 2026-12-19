@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.net.BudgetResetPeriod
+import dev.omalauncher.net.NextOpportunity
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficMode
 import dev.omalauncher.net.TrafficUnits
@@ -28,6 +29,7 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.widgets.runtime.ConnectivityState
 
 @Composable
 fun TrafficScreen(
@@ -46,15 +48,17 @@ fun TrafficScreen(
         ) {
             Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicText(stringResource(R.string.traffic_network_section), style = Mono.copy(fontSize = TextSize.Item))
-                val transport = connectivity.transport ?: "unknown"
+                val transport =
+                    connectivity.transport?.let { name -> transportLabelRes(name)?.let { stringResource(it) } ?: name }
+                        ?: stringResource(R.string.traffic_unknown)
                 val metered =
                     when (connectivity.metered) {
-                        true -> "metered"
-                        false -> "unmetered"
-                        null -> "unknown"
+                        true -> stringResource(R.string.traffic_metered)
+                        false -> stringResource(R.string.traffic_unmetered)
+                        null -> stringResource(R.string.traffic_unknown)
                     }
                 BasicText(
-                    "${connectivity.state.wire} · $transport · $metered",
+                    "${stringResource(connectivity.state.labelRes())} · $transport · $metered",
                     style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                 )
                 if (connectivity.vpn) {
@@ -79,14 +83,8 @@ fun TrafficScreen(
             for (category in TrafficCategory.entries) {
                 val policy = config.policyFor(category)
                 val usage = usageMap[category] ?: runtime.trafficUsageStore.snapshot(category, policy.resetPeriod)
-                val titleRes =
-                    when (category) {
-                        TrafficCategory.WIDGETS -> R.string.traffic_cat_widgets
-                        TrafficCategory.AGENTS -> R.string.traffic_cat_agents
-                        TrafficCategory.UPDATES -> R.string.traffic_cat_updates
-                    }
                 Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(titleRes), style = Mono.copy(fontSize = TextSize.Item))
+                    BasicText(stringResource(category.labelRes()), style = Mono.copy(fontSize = TextSize.Item))
                     BasicText(
                         stringResource(R.string.traffic_usage_line, TrafficUnits.formatBytes(usage.usedBytes), usage.requests.toInt()),
                         style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
@@ -157,7 +155,7 @@ fun TrafficScreen(
                     Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         BasicText(item.label, style = Mono.copy(fontSize = TextSize.Item))
                         BasicText(
-                            "${item.category.wire} · ${item.reason.wire} -> ${item.nextOpportunity.wire}",
+                            "${stringResource(item.category.labelRes())} · ${stringResource(item.reason.label())} -> ${stringResource(item.nextOpportunity.labelRes())}",
                             style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 2.dp)) {
@@ -190,6 +188,39 @@ fun TrafficScreen(
         }
     }
 }
+
+private fun TrafficCategory.labelRes(): Int =
+    when (this) {
+        TrafficCategory.WIDGETS -> R.string.traffic_cat_widgets
+        TrafficCategory.AGENTS -> R.string.traffic_cat_agents
+        TrafficCategory.UPDATES -> R.string.traffic_cat_updates
+    }
+
+private fun ConnectivityState.labelRes(): Int =
+    when (this) {
+        ConnectivityState.NONE -> R.string.traffic_state_none
+        ConnectivityState.UNKNOWN -> R.string.traffic_unknown
+        ConnectivityState.REACHABLE -> R.string.traffic_state_reachable
+        ConnectivityState.VALIDATED -> R.string.traffic_state_validated
+    }
+
+private fun NextOpportunity.labelRes(): Int =
+    when (this) {
+        NextOpportunity.WHEN_ONLINE -> R.string.traffic_next_online
+        NextOpportunity.WHEN_UNMETERED -> R.string.traffic_next_unmetered
+        NextOpportunity.WHEN_WIFI -> R.string.traffic_next_wifi
+        NextOpportunity.NEXT_BUDGET_RESET -> R.string.traffic_next_budget_reset
+        NextOpportunity.MANUAL_OVERRIDE -> R.string.traffic_next_manual
+    }
+
+private fun transportLabelRes(transport: String): Int? =
+    when (transport) {
+        "wifi" -> R.string.traffic_transport_wifi
+        "cellular" -> R.string.traffic_transport_cellular
+        "ethernet" -> R.string.traffic_transport_ethernet
+        "vpn" -> R.string.traffic_transport_vpn
+        else -> null
+    }
 
 private fun TrafficMode.labelRes(): Int =
     when (this) {

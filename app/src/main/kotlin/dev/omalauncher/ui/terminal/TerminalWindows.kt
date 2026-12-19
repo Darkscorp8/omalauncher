@@ -111,6 +111,10 @@ class TerminalWindows(
         window.session?.close()
     }
 
+    fun kill(window: Window) {
+        window.session?.kill()
+    }
+
     fun closeIfHostMatches(
         window: Window,
         displayId: Int,

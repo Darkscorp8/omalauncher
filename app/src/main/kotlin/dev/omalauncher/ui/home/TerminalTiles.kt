@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.shellQuote
@@ -21,6 +22,8 @@ import dev.omalauncher.terminal.TerminalBackend
 import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.ActionsRow
+import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
@@ -28,7 +31,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,7 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -191,6 +192,14 @@ class TerminalTiles(
             if (activeBuiltIn?.first == tileId && activeBuiltIn?.second === window) deactivateBuiltIn()
             builtInTiles.remove(tileId)
         }
+    }
+
+    fun closeBuiltIn(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+    ) {
+        detachBuiltIn(tileId, window)
+        runtime.terminalWindows.kill(window)
     }
 
     fun activateBuiltIn(
@@ -585,6 +594,7 @@ fun BuiltInTerminalTiles(
     val theme = runtime.themes.current
     val opacity = LauncherStyle.style[dev.omalauncher.theme.Style.TERMINAL_OPACITY].toFloat()
     var faces by remember(font.family) { mutableStateOf<dev.omalauncher.ui.terminal.TerminalFaces?>(null) }
+    var closing by remember { mutableStateOf<Pair<String, dev.omalauncher.ui.terminal.TerminalWindows.Window>?>(null) }
     LaunchedEffect(font.family) { faces = runtime.terminalWindows.faces(font.family) }
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -610,28 +620,21 @@ fun BuiltInTerminalTiles(
                         .height(220.dp)
                         .tile(active),
                 ) {
-                    Row(
+                    ActionsRow(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        actions = {
+                            TileAction(stringResource(R.string.home_terminal_expand), Palette.accent) { runtime.expandBuiltInTile(window) }
+                            TileAction(stringResource(R.string.home_terminal_close), Palette.red, Modifier.padding(start = 6.dp)) {
+                                closing = tileId to window
+                            }
+                        },
                     ) {
                         BasicText(
                             window.name,
                             style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
                         )
-                        Box(
-                            Modifier
-                                .background(Palette.overlay, CircleShape)
-                                .clickable { runtime.expandBuiltInTile(window) }
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        ) {
-                            BasicText(
-                                stringResource(R.string.home_terminal_expand),
-                                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-                            )
-                        }
                     }
                     AndroidView(
                         factory = { context ->
@@ -671,5 +674,33 @@ fun BuiltInTerminalTiles(
                 }
             }
         }
+    }
+    closing?.let { (tileId, window) ->
+        ConfirmDialog(
+            stringResource(R.string.home_terminal_close_title, window.name),
+            stringResource(R.string.home_terminal_close_message),
+            stringResource(R.string.home_terminal_close),
+            onDismiss = { closing = null },
+        ) {
+            closing = null
+            tiles.closeBuiltIn(tileId, window)
+        }
+    }
+}
+
+@Composable
+private fun TileAction(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .background(Palette.overlay, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Small))
     }
 }

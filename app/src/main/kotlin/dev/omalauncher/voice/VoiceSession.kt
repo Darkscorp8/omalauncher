@@ -913,7 +913,7 @@ class VoiceSession(
                 }
                 // Nothing at all since the prompt: OpenCode out of its free quota leaves a prompt hanging without a word.
                 if (turns > 0 && !heardBack && now - asked > SILENT_MS && notice == null) silent(R.string.voice_no_answer)
-                if (turns > 0 && now - lastEvent > QUIET_MS && notice == null) silent(R.string.voice_quiet)
+                if (turns > 0 && approvals.isEmpty() && now - lastEvent > QUIET_MS && notice == null) silent(R.string.voice_quiet)
                 if (run != null) main.postDelayed(this, 1000)
             }
 

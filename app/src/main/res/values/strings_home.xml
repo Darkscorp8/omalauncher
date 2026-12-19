@@ -199,4 +199,14 @@
     <string name="drop_failed">drop could not be completed</string>
     <string name="home_terminal_expand">expand</string>
     <string name="home_create_wallpaper">wallpaper</string>
+    <string name="home_terminal_close">close</string>
+    <string name="home_terminal_close_title">close %1$s?</string>
+    <string name="home_terminal_close_message">the program and everything it started stops</string>
+    <string name="workspaces_kind_project">project</string>
+    <string name="workspaces_kind_app">app</string>
+    <string name="workspaces_kind_directory">folder</string>
+    <string name="workspaces_kind_editor_file">editor file</string>
+    <string name="workspaces_rule_kind_display">display</string>
+    <string name="workspaces_rule_kind_device">audio device</string>
+    <string name="workspaces_rule_missing">missing workspace</string>
 </resources>

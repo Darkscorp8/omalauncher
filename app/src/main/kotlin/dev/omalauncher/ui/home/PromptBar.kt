@@ -276,7 +276,7 @@ internal fun PromptBar(
         val spec =
             dev.omalauncher.jobs.JobSpec(
                 id = dev.omalauncher.jobs.JobSpec.sanitizeId("bg-${System.currentTimeMillis()}"),
-                title = validatedProject?.name?.let { "$it prompt" } ?: "Background prompt",
+                title = dev.omalauncher.jobs.JobSpec.titleFromPrompt(p),
                 agent = target.bin,
                 prompt = p,
                 workdir = validatedProject?.workdir,

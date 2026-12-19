@@ -13,6 +13,51 @@ class HardcodedTextTest {
                 """\b(say|speak)\("[A-Za-z]|\bEntry\("note",\s*"[A-Za-z]|\bnotice\s*=\s*"[A-Za-z]""",
         )
 
+    private val uiErrorText =
+        Regex(
+            """\b(error|errorMessage)\s*=\s*"[A-Za-z]|\b(error|errorMessage)\s*=[^=]*\?:\s*"[A-Za-z]""",
+        )
+
+    private val wireWordTemplate = Regex("""\$\{[^}]*\.(wire|kind)\}""")
+
+    private val englishRunText = Regex("""RunTimelineEvent\("[^"]*",\s*"|\b(summary|skipReason)\s*=\s*"""")
+
+    private val pendingWireWords =
+        setOf(
+            "ui/home/GestureAction.kt",
+        )
+
+    @Test
+    fun noErrorTextOrWireWordsInUi() {
+        val hits =
+            File("src/main/kotlin").walkTopDown()
+                .filter { it.extension == "kt" && it.invariantSeparatorsPath.contains("/dev/omalauncher/ui/") }
+                .flatMap { file ->
+                    val name = file.invariantSeparatorsPath.substringAfter("/dev/omalauncher/")
+                    file.readLines().withIndex().filter { (_, line) ->
+                        uiErrorText.containsMatchIn(line) || (name !in pendingWireWords && wireWordTemplate.containsMatchIn(line))
+                    }.map { (i, line) -> "${file.path}:${i + 1}: ${line.trim()}" }
+                }.toList()
+        assertTrue(
+            "show these as text from res/values/strings_*.xml, not raw errors or wire words (or list the file in pendingWireWords):\n" +
+                hits.joinToString("\n"),
+            hits.isEmpty(),
+        )
+    }
+
+    @Test
+    fun runRecordsStoreKindsNotText() {
+        val file = File("src/main/kotlin/dev/omalauncher/jobs/JobRunner.kt")
+        val hits =
+            file.readLines().withIndex().filter { (_, line) -> englishRunText.containsMatchIn(line) }
+                .map { (i, line) -> "${file.path}:${i + 1}: ${line.trim()}" }
+        assertTrue(
+            "store a kind and args in the run record and render the sentence in ui/settings/TaskLabels.kt, not text:\n" +
+                hits.joinToString("\n"),
+            hits.isEmpty(),
+        )
+    }
+
     @Test
     fun noHardcodedText() {
         val hits =

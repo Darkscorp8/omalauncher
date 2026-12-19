@@ -1,9 +1,13 @@
 package dev.omalauncher.linux
 
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -18,16 +22,17 @@ class BridgeConsentTest {
     fun legacyCommandsAllowWhileUnattendedSensitiveCommandsRequireGrantAndAudit() = runBlocking {
         var now = 1_000L
         val dir = tmp.newFolder("consent")
-        val consent = BridgeConsent(dir, clock = { now }, promptTimeoutMs = 50L)
+        val consent = BridgeConsent(dir, clock = { now })
+        val refuse: (String) -> Unit = { consent.resolvePending(it, allowed = false) }
 
-        assertEquals(ConsentDecision.ALLOW, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "battery", "*", interactiveLegacy = true))
-        assertEquals(ConsentDecision.DENY, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", interactiveLegacy = false))
+        assertEquals(ConsentDecision.ALLOW, consent.allowLegacy(BridgeConsent.GUEST_PRINCIPAL, "battery"))
+        assertEquals(ConsentDecision.DENY, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", onPrompt = refuse))
 
         consent.grant(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", ttlMs = 5_000L)
-        assertEquals(ConsentDecision.ALLOW, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", interactiveLegacy = false))
+        assertEquals(ConsentDecision.ALLOW, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", onPrompt = refuse))
 
         now = 7_000L
-        assertEquals(ConsentDecision.DENY, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", interactiveLegacy = false))
+        assertEquals(ConsentDecision.DENY, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1", onPrompt = refuse))
 
         val reloaded = BridgeConsent(dir, clock = { now })
         reloaded.load()
@@ -36,15 +41,33 @@ class BridgeConsentTest {
     }
 
     @Test
-    fun revokeAllBumpsGenerationAndCancelsPendingPrompts() = runBlocking {
+    fun unansweredPromptWaitsForTheUserAndTheAnswerDecidesIt() = runBlocking {
+        val consent = BridgeConsent(tmp.newFolder("wait"))
+        var promptId: String? = null
+        val decision = async { consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "task.stop", "t1") { promptId = it } }
+
+        assertNull(withTimeoutOrNull(200L) { decision.await() })
+        consent.resolvePending(promptId!!, allowed = true)
+
+        assertEquals(ConsentDecision.ALLOW, decision.await())
+        assertEquals(1, consent.grants.value.size)
+        assertTrue(consent.audit.value.any { it.operation == "task.stop" && it.decision == ConsentDecision.ALLOW && it.reason == "approved" })
+    }
+
+    @Test
+    fun revokeAllBumpsGenerationAndDeniesPendingPrompts() = runBlocking {
         val dir = tmp.newFolder("revoke")
-        val consent = BridgeConsent(dir, promptTimeoutMs = 5_000L)
+        val consent = BridgeConsent(dir)
         consent.grant(BridgeConsent.GUEST_PRINCIPAL, "mcp.notify", "*")
         assertEquals(1, consent.grants.value.size)
 
         consent.revokeAll()
         assertEquals(0, consent.grants.value.size)
-        assertEquals(ConsentDecision.DENY, consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "mcp.notify", "*", interactiveLegacy = false))
+
+        val pending = async { consent.authorize(BridgeConsent.GUEST_PRINCIPAL, "mcp.notify", "*") { } }
+        yield()
+        consent.revokeAll()
+        assertEquals(ConsentDecision.DENY, pending.await())
     }
 
     @Test

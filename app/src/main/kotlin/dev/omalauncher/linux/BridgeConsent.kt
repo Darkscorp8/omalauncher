@@ -6,13 +6,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.UUID
 
 enum class ConsentDecision(
     val wire: String,
@@ -43,7 +43,6 @@ data class ConsentAuditEntry(
 class BridgeConsent(
     filesDir: File,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val promptTimeoutMs: Long = 30_000L,
     private val maxAudit: Int = 200,
 ) {
     private val grantsFile = File(filesDir, GRANTS_FILE)
@@ -153,12 +152,20 @@ class BridgeConsent(
         synchronized(lock) { pendingPrompts.remove(promptId) }?.complete(allowed)
     }
 
+    fun allowLegacy(
+        principal: String,
+        operation: String,
+        scope: String = "*",
+    ): ConsentDecision {
+        record(principal, operation, scope, ConsentDecision.ALLOW, "legacy")
+        return ConsentDecision.ALLOW
+    }
+
     suspend fun authorize(
         principal: String,
         operation: String,
         scope: String = "*",
-        interactiveLegacy: Boolean = false,
-        onPrompt: ((promptId: String) -> Unit)? = null,
+        onPrompt: (promptId: String) -> Unit,
     ): ConsentDecision {
         val now = clock()
         val existing =
@@ -175,34 +182,23 @@ class BridgeConsent(
             record(principal, operation, scope, ConsentDecision.ALLOW, "grant")
             return ConsentDecision.ALLOW
         }
-        if (interactiveLegacy) {
-            record(principal, operation, scope, ConsentDecision.ALLOW, "legacy")
-            return ConsentDecision.ALLOW
-        }
-        if (onPrompt == null) {
-            record(principal, operation, scope, ConsentDecision.DENY, "no-grant")
-            return ConsentDecision.DENY
-        }
-        val promptId = "${principal}:${operation}:$now:${pendingPrompts.size}"
+        val promptId = "$principal:$operation:${UUID.randomUUID()}"
         val deferred = CompletableDeferred<Boolean>()
-        synchronized(lock) { pendingPrompts[promptId] = deferred }
-        onPrompt(promptId)
-        val answered = withTimeoutOrNull(promptTimeoutMs) { deferred.await() }
-        synchronized(lock) { pendingPrompts.remove(promptId) }
-        return when (answered) {
-            true -> {
-                grant(principal, operation, scope)
-                record(principal, operation, scope, ConsentDecision.ALLOW, "approved")
-                ConsentDecision.ALLOW
+        val allowed =
+            try {
+                synchronized(lock) { pendingPrompts[promptId] = deferred }
+                onPrompt(promptId)
+                deferred.await()
+            } finally {
+                synchronized(lock) { pendingPrompts.remove(promptId) }
             }
-            false -> {
-                record(principal, operation, scope, ConsentDecision.DENY, "denied")
-                ConsentDecision.DENY
-            }
-            null -> {
-                record(principal, operation, scope, ConsentDecision.TIMEOUT, "timeout")
-                ConsentDecision.TIMEOUT
-            }
+        return if (allowed) {
+            grant(principal, operation, scope)
+            record(principal, operation, scope, ConsentDecision.ALLOW, "approved")
+            ConsentDecision.ALLOW
+        } else {
+            record(principal, operation, scope, ConsentDecision.DENY, "denied")
+            ConsentDecision.DENY
         }
     }
 

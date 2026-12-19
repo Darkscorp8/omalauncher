@@ -173,4 +173,14 @@
     <string name="drop_failed">le dépôt n\'a pas pu être terminé</string>
     <string name="home_terminal_expand">agrandir</string>
     <string name="home_create_wallpaper">fond d\'écran</string>
+    <string name="home_terminal_close">fermer</string>
+    <string name="home_terminal_close_title">fermer %1$s ?</string>
+    <string name="home_terminal_close_message">le programme et tout ce qu\'il a lancé s\'arrête</string>
+    <string name="workspaces_kind_project">projet</string>
+    <string name="workspaces_kind_app">appli</string>
+    <string name="workspaces_kind_directory">dossier</string>
+    <string name="workspaces_kind_editor_file">fichier de l\'éditeur</string>
+    <string name="workspaces_rule_kind_display">écran</string>
+    <string name="workspaces_rule_kind_device">appareil audio</string>
+    <string name="workspaces_rule_missing">espace de travail introuvable</string>
 </resources>

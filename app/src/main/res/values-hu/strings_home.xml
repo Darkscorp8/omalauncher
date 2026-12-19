@@ -63,4 +63,14 @@
     <string name="home_news_seconds">mp</string>
     <string name="home_clear_text">törlés</string>
     <string name="home_create_wallpaper">háttérkép</string>
+    <string name="home_terminal_close">bezárás</string>
+    <string name="home_terminal_close_title">%1$s bezárása?</string>
+    <string name="home_terminal_close_message">a program és mindaz, amit elindított, leáll</string>
+    <string name="workspaces_kind_project">projekt</string>
+    <string name="workspaces_kind_app">alkalmazás</string>
+    <string name="workspaces_kind_directory">mappa</string>
+    <string name="workspaces_kind_editor_file">szerkesztett fájl</string>
+    <string name="workspaces_rule_kind_display">kijelző</string>
+    <string name="workspaces_rule_kind_device">hangeszköz</string>
+    <string name="workspaces_rule_missing">hiányzó munkaterület</string>
 </resources>

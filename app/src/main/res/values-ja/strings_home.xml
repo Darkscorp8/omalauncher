@@ -169,4 +169,14 @@
     <string name="drop_failed">ドロップを完了できませんでした</string>
     <string name="home_terminal_expand">拡大</string>
     <string name="home_create_wallpaper">壁紙</string>
+    <string name="home_terminal_close">閉じる</string>
+    <string name="home_terminal_close_title">%1$sを閉じますか？</string>
+    <string name="home_terminal_close_message">プログラムと、そこから起動したすべてが停止します</string>
+    <string name="workspaces_kind_project">プロジェクト</string>
+    <string name="workspaces_kind_app">アプリ</string>
+    <string name="workspaces_kind_directory">フォルダ</string>
+    <string name="workspaces_kind_editor_file">エディタのファイル</string>
+    <string name="workspaces_rule_kind_display">ディスプレイ</string>
+    <string name="workspaces_rule_kind_device">オーディオ機器</string>
+    <string name="workspaces_rule_missing">ワークスペースがありません</string>
 </resources>

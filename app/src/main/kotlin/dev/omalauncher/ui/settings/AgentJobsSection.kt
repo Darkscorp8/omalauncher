@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +37,8 @@ import dev.omalauncher.jobs.JobEntry
 import dev.omalauncher.jobs.JobMode
 import dev.omalauncher.jobs.JobRunner
 import dev.omalauncher.jobs.JobSpec
+import dev.omalauncher.jobs.ProjectException
+import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.Schedule
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.system.declares
@@ -47,14 +52,30 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private data class LogsTarget(
+    val entry: JobEntry,
+    val runId: String?,
+)
+
 @Composable
-fun AgentJobsSection(runtime: Runtime) {
+fun AgentJobsSection(
+    runtime: Runtime,
+    focus: JobFocus? = null,
+) {
     val context = LocalContext.current
     val entries by runtime.jobStore.entries.collectAsState()
     val tasks by runtime.taskCenter.tasks.collectAsState()
     val settings = remember(entries) { runtime.jobStore.settings() }
     var showCreate by remember { mutableStateOf(false) }
-    var logsJob by remember { mutableStateOf<JobEntry?>(null) }
+    var logs by remember(focus) {
+        mutableStateOf(
+            if (focus?.runId == null) {
+                null
+            } else {
+                entries.firstOrNull { it.spec.id == focus.jobId }?.let { LogsTarget(it, focus.runId) }
+            },
+        )
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -91,6 +112,7 @@ fun AgentJobsSection(runtime: Runtime) {
                 val live = entry.lastRun?.takeIf { it.status.isActive }?.let { run -> tasks.firstOrNull { it.id == JobRunner.taskId(run.runId) } }
                 JobRow(
                     entry = entry,
+                    focus = focus?.takeIf { it.jobId == entry.spec.id },
                     live = live?.let { task -> { TaskCard(runtime, task) } },
                     onApprove = {
                         val agentBin = runtime.jobRunner.resolveAgent(entry.spec.agent)?.bin ?: entry.spec.agent
@@ -104,7 +126,7 @@ fun AgentJobsSection(runtime: Runtime) {
                         runtime.jobStore.setPaused(entry.spec.id, !entry.spec.paused)
                         runtime.jobCoordinator.reconcile()
                     },
-                    onLogs = { logsJob = entry },
+                    onLogs = { logs = LogsTarget(entry, runId = null) },
                     onDelete = {
                         runtime.jobStore.delete(entry.spec.id)
                         runtime.savedScenarios.remove("job-${entry.spec.id}")
@@ -122,11 +144,12 @@ fun AgentJobsSection(runtime: Runtime) {
         )
     }
 
-    logsJob?.let { entry ->
+    logs?.let { target ->
         JobLogsDialog(
             runtime = runtime,
-            entry = entry,
-            onDismiss = { logsJob = null },
+            entry = target.entry,
+            runId = target.runId,
+            onDismiss = { logs = null },
         )
     }
 }
@@ -193,7 +216,7 @@ private fun NewProjectDialog(
     var name by remember { mutableStateOf("") }
     var workdir by remember { mutableStateOf("~/") }
     var agentBin by remember { mutableStateOf(runtime.agents.default?.bin ?: "") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -204,7 +227,7 @@ private fun NewProjectDialog(
             DialogField(stringResource(R.string.projects_name_label), name) { name = it }
             DialogField(stringResource(R.string.projects_workdir_label), workdir) { workdir = it }
             DialogField(stringResource(R.string.jobs_field_agent), agentBin) { agentBin = it }
-            error?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+            error?.let { BasicText(stringResource(it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
                 BracketAction(stringResource(R.string.jobs_save), Palette.green) {
@@ -213,7 +236,7 @@ private fun NewProjectDialog(
                         runtime.projectStore.select(p.id)
                         onDismiss()
                     }.onFailure { err ->
-                        error = err.message ?: "invalid project"
+                        error = (err as? ProjectException)?.problem?.label() ?: R.string.projects_error_save
                     }
                 }
             }
@@ -224,6 +247,7 @@ private fun NewProjectDialog(
 @Composable
 private fun JobRow(
     entry: JobEntry,
+    focus: JobFocus?,
     live: (@Composable () -> Unit)?,
     onApprove: () -> Unit,
     onRunNow: () -> Unit,
@@ -232,12 +256,22 @@ private fun JobRow(
     onDelete: () -> Unit,
 ) {
     val formatter = remember { DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault()) }
-    Column(Modifier.card(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val resources = LocalContext.current.resources
+    val scrollHere = remember { BringIntoViewRequester() }
+    LaunchedEffect(focus) {
+        if (focus != null) scrollHere.bringIntoView()
+    }
+    Column(Modifier.card(10.dp).bringIntoViewRequester(scrollHere), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ActionsRow(
             actions = {
-                if (!entry.approved) {
-                    BracketAction(stringResource(R.string.jobs_approve), Palette.green, onClick = onApprove)
-                } else {
+                if (entry.needsApproval) {
+                    BracketAction(
+                        stringResource(if (entry.approved) R.string.jobs_approve_again else R.string.jobs_approve),
+                        Palette.green,
+                        onClick = onApprove,
+                    )
+                }
+                if (entry.approved) {
                     BracketAction(stringResource(R.string.jobs_run_now), Palette.accent, onClick = onRunNow)
                     BracketAction(
                         stringResource(if (entry.spec.paused) R.string.jobs_resume else R.string.jobs_pause),
@@ -265,7 +299,7 @@ private fun JobRow(
                     )
                 }
                 entry.lastRun?.takeIf { live == null }?.let { last ->
-                    val summary = last.summary?.take(80)?.let { " · $it" }.orEmpty()
+                    val summary = last.statusLine(resources)?.take(80)?.let { " · $it" }.orEmpty()
                     BasicText(
                         stringResource(R.string.jobs_last_run, stringResource(last.status.label()) + summary),
                         style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
@@ -289,7 +323,7 @@ private fun NewJobDialog(
     var workdir by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(JobMode.READ_ONLY) }
     var confirmFull by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -339,21 +373,21 @@ private fun NewJobDialog(
                 }
             }
 
-            error?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+            error?.let { BasicText(stringResource(it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BracketAction(stringResource(R.string.jobs_save), Palette.green) {
                     val p = prompt.trim()
                     if (p.isEmpty()) {
-                        error = "Prompt is required"
+                        error = R.string.jobs_error_prompt_required
                         return@BracketAction
                     }
                     val parsed = Schedule.parse(schedule.trim())
                     if (parsed.isFailure) {
-                        error = parsed.exceptionOrNull()?.message ?: "Invalid schedule"
+                        error = R.string.jobs_error_schedule
                         return@BracketAction
                     }
-                    val cleanTitle = title.trim().ifEmpty { p.take(32) }
+                    val cleanTitle = title.trim().ifEmpty { JobSpec.titleFromPrompt(p) }
                     val id = JobSpec.sanitizeId(cleanTitle + "-" + (System.currentTimeMillis() % 10_000))
                     val resolvedAgent = AGENTS.firstOrNull { it.bin == agentBin.trim() }?.bin ?: agentBin.trim()
                     val spec =
@@ -401,15 +435,22 @@ private fun DialogField(
     }
 }
 
+internal fun runToShow(
+    runs: List<RunRecord>,
+    runId: String?,
+): RunRecord? = runId?.let { id -> runs.firstOrNull { it.runId == id } } ?: runs.firstOrNull()
+
 @Composable
 private fun JobLogsDialog(
     runtime: Runtime,
     entry: JobEntry,
+    runId: String?,
     onDismiss: () -> Unit,
 ) {
     val runs = remember(entry.spec.id) { runtime.jobStore.listRuns(entry.spec.id) }
-    val latest = runs.firstOrNull()
-    val logText = remember(latest?.runId) { latest?.let { runtime.jobStore.readRunLog(entry.spec.id, it.runId) }.orEmpty() }
+    val shown = runToShow(runs, runId)
+    val logText = remember(shown?.runId) { shown?.let { runtime.jobStore.readRunLog(entry.spec.id, it.runId) }.orEmpty() }
+    val resources = LocalContext.current.resources
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -424,16 +465,17 @@ private fun JobLogsDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             BasicText("${entry.spec.title} · ${stringResource(R.string.jobs_logs)}", style = Mono.copy(fontSize = TextSize.Item))
-            if (latest == null) {
+            if (shown == null) {
                 BasicText(stringResource(R.string.jobs_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             } else {
-                BasicText("${latest.runId} · ${latest.status.wire}", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
-                if (latest.approvals.isNotEmpty()) {
-                    for (a in latest.approvals) {
-                        BasicText("• ${a.decision}: ${a.summary}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                BasicText("${shown.runId} · ${stringResource(shown.status.label())}", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                if (shown.approvals.isNotEmpty()) {
+                    for (a in shown.approvals) {
+                        val decision = approvalDecisionLabel(a.decision)?.let { stringResource(it) } ?: a.decision
+                        BasicText("• $decision: ${a.summary}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                     }
                 }
-                BasicText(logText.ifEmpty { latest.summary.orEmpty() }, style = Mono.copy(fontSize = TextSize.Small))
+                BasicText(logText.ifEmpty { shown.statusLine(resources).orEmpty() }, style = Mono.copy(fontSize = TextSize.Small))
             }
             BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
         }

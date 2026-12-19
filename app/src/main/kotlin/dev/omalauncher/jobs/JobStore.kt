@@ -21,6 +21,7 @@ data class ApprovedRevision(
     val agent: String,
     val mode: JobMode,
     val approvedAtMs: Long,
+    val spec: JobSpec? = null,
 )
 
 data class PlannedOccurrence(
@@ -87,10 +88,56 @@ enum class RunSource(
     }
 }
 
+enum class RunSkip(
+    val wire: String,
+) {
+    UNKNOWN_AGENT("unknown-agent"),
+    UNSUPPORTED_MODE("unsupported-mode"),
+    LINUX_STOPPED("linux-stopped"),
+    DAILY_LIMIT("daily-limit"),
+    PROJECT("project"),
+    STAGING_FAILED("staging-failed"),
+    ATTACHMENTS_FAILED("attachments-failed"),
+    APPROVAL("approval"),
+    DEFERRED("deferred"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): RunSkip? = entries.firstOrNull { it.wire == raw }
+    }
+}
+
+enum class RunFailureKind(
+    val wire: String,
+) {
+    EXIT("exit"),
+    TIMED_OUT("timed-out"),
+    AGENT_ERROR("agent-error"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): RunFailureKind? = entries.firstOrNull { it.wire == raw }
+    }
+}
+
+data class RunFailure(
+    val kind: RunFailureKind,
+    val args: List<String> = emptyList(),
+) {
+    companion object {
+        fun exit(code: Int) = RunFailure(RunFailureKind.EXIT, listOf(code.toString()))
+
+        fun timedOut(minutes: Int) = RunFailure(RunFailureKind.TIMED_OUT, listOf(minutes.toString()))
+
+        fun agentError(text: String) = RunFailure(RunFailureKind.AGENT_ERROR, listOf(text))
+    }
+}
+
 data class RunTimelineEvent(
     val kind: String,
-    val message: String,
     val atMs: Long,
+    val args: List<String> = emptyList(),
+    val message: String = "",
 )
 
 data class RunMetrics(
@@ -154,6 +201,7 @@ data class RunRecord(
     val source: RunSource = RunSource.MANUAL,
     val prompt: String? = null,
     val error: String? = null,
+    val failure: RunFailure? = null,
     val queuedAtMs: Long? = null,
     val resumedFromRunId: String? = null,
     val resumedByRunId: String? = null,
@@ -167,6 +215,7 @@ data class RunRecord(
 data class JobEntry(
     val spec: JobSpec,
     val approved: Boolean,
+    val needsApproval: Boolean,
     val paused: Boolean,
     val nextRunAtMs: Long?,
     val lastRun: RunRecord?,
@@ -239,6 +288,7 @@ class JobStore(
                     ?.sortedBy { it.name }
                     ?: emptyList()
             val seenErrors = HashSet<String>()
+            var stateChanged = false
             for (file in files) {
                 val id = file.nameWithoutExtension
                 val text = runCatching { file.readText() }.getOrNull() ?: continue
@@ -246,6 +296,7 @@ class JobStore(
                 parsed.onSuccess { spec ->
                     specs[id] = spec
                     clearErrorFile(id)
+                    if (adoptLegacyRevisionLocked(id, spec)) stateChanged = true
                     val digest = JobToml.digest(spec)
                     val approved = approvals[id]?.digest == digest
                     if (!approved && notifiedUnapproved.add("$id:$digest")) {
@@ -261,6 +312,7 @@ class JobStore(
             errorsDir.listFiles()?.forEach { f ->
                 if (f.name !in seenErrors) f.delete()
             }
+            if (stateChanged) saveStateLocked()
             snapshot = buildEntriesLocked()
         }
         _entries.value = snapshot
@@ -299,12 +351,12 @@ class JobStore(
         resolvedAgent: String,
         resolvedMode: JobMode,
     ) {
-        val clean = spec.copy(version = JobSpec.CURRENT_VERSION)
+        val clean = spec.normalized().copy(version = JobSpec.CURRENT_VERSION)
         val file = File(jobsDir, "${clean.id}.toml")
         AtomicFiles.write(file, JobToml.encode(clean).toByteArray())
         synchronized(lock) {
             val digest = JobToml.digest(clean)
-            approvals[clean.id] = ApprovedRevision(digest, resolvedAgent, resolvedMode, clock())
+            approvals[clean.id] = ApprovedRevision(digest, resolvedAgent, resolvedMode, clock(), spec = clean)
             notifiedUnapproved.add("${clean.id}:$digest")
             saveStateLocked()
         }
@@ -332,7 +384,7 @@ class JobStore(
         }
         synchronized(lock) {
             val digest = JobToml.digest(updated)
-            approvals[id] = ApprovedRevision(digest, resolvedAgent, resolvedMode, clock())
+            approvals[id] = ApprovedRevision(digest, resolvedAgent, resolvedMode, clock(), spec = updated)
             notifiedUnapproved.add("$id:$digest")
             saveStateLocked()
         }
@@ -345,20 +397,7 @@ class JobStore(
         paused: Boolean,
     ): Boolean {
         val spec = synchronized(lock) { specs[id] } ?: return false
-        val updated = spec.copy(paused = paused)
-        val file = File(jobsDir, "$id.toml")
-        val wasApproved = synchronized(lock) { isApprovedLocked(spec) }
-        AtomicFiles.write(file, JobToml.encode(updated).toByteArray())
-        synchronized(lock) {
-            if (wasApproved) {
-                val prev = approvals[id]
-                if (prev != null) {
-                    approvals[id] = prev.copy(digest = JobToml.digest(updated))
-                    notifiedUnapproved.add("$id:${JobToml.digest(updated)}")
-                    saveStateLocked()
-                }
-            }
-        }
+        AtomicFiles.write(File(jobsDir, "$id.toml"), JobToml.encode(spec.copy(paused = paused)).toByteArray())
         reload()
         return true
     }
@@ -383,6 +422,8 @@ class JobStore(
             val rev = approvals[id] ?: return null
             if (rev.digest == JobToml.digest(spec)) rev else null
         }
+
+    fun approvalRecord(id: String): ApprovedRevision? = synchronized(lock) { approvals[id] }
 
     fun planOccurrence(
         jobId: String,
@@ -534,7 +575,7 @@ class JobStore(
         saveRun(
             rec.copy(
                 resumedByRunId = newRunId,
-                timeline = rec.timeline + RunTimelineEvent("resumed", "Resumed as $newRunId", clock()),
+                timeline = rec.timeline + RunTimelineEvent("resumed", clock()),
             ),
         )
     }
@@ -582,8 +623,7 @@ class JobStore(
                         rec.copy(
                             status = RunStatus.INTERRUPTED,
                             finishedAtMs = now,
-                            summary = rec.summary ?: "Interrupted by app restart",
-                            timeline = rec.timeline + RunTimelineEvent("interrupted", "Interrupted by app restart", now),
+                            timeline = rec.timeline + RunTimelineEvent("interrupted", now),
                         )
                     Versioned.writeFile(file, RUN_VERSION, encodeRun(updated))
                     interrupted += updated
@@ -630,22 +670,52 @@ class JobStore(
     private fun readRunJson(file: File): JSONObject? {
         val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull() ?: return null
         return Versioned.read(raw, RUN_VERSION) { from, data ->
-            if (from == 1) data else error("no migration from v$from")
+            if (from in 1..3) data else error("no migration from v$from")
         } as? JSONObject
     }
 
     private fun isApprovedLocked(spec: JobSpec): Boolean = approvals[spec.id]?.digest == JobToml.digest(spec)
+
+    private fun adoptLegacyRevisionLocked(
+        id: String,
+        spec: JobSpec,
+    ): Boolean {
+        val current = JobToml.digest(spec)
+        val legacy = JobToml.legacyDigest(spec)
+        var changed = false
+        approvals[id]?.let { rev ->
+            if (rev.spec == null && rev.digest == legacy && rev.digest != current) {
+                approvals[id] = rev.copy(digest = current)
+                changed = true
+            }
+        }
+        occurrences[id]?.let { occ ->
+            if (occ.revision == legacy && occ.revision != current) {
+                occurrences[id] = occ.copy(revision = current)
+                changed = true
+            }
+        }
+        return changed
+    }
 
     private fun buildEntriesLocked(): List<JobEntry> {
         val now = clock()
         val z = zone()
         return specs.values.map { spec ->
             val approved = isApprovedLocked(spec)
+            val needsApproval = !approved || approvals[spec.id]?.spec == null
             val paused = spec.paused || !approved
             val parsedSchedule = Schedule.parse(spec.schedule).getOrNull()
             val next = if (!paused && parsedSchedule != null) Schedule.next(parsedSchedule, now, z) else null
             val last = listRuns(spec.id).firstOrNull()
-            JobEntry(spec = spec, approved = approved, paused = paused, nextRunAtMs = next, lastRun = last)
+            JobEntry(
+                spec = spec,
+                approved = approved,
+                needsApproval = needsApproval,
+                paused = paused,
+                nextRunAtMs = next,
+                lastRun = last,
+            )
         }
     }
 
@@ -671,14 +741,21 @@ class JobStore(
     }
 
     private fun loadStateLocked() {
-        val json = Versioned.readFile(stateFile, STATE_VERSION) ?: return
+        val json =
+            Versioned.read(stateFile.takeIf { it.exists() }?.readText(), STATE_VERSION) { from, data ->
+                if (from == 1) data else error("no migration from v$from")
+            } as? JSONObject ?: return
         approvals.clear()
-        json.optJSONObject("approvals")?.mapEntries { _, obj ->
+        json.optJSONObject("approvals")?.mapEntries { id, obj ->
             val digest = obj.optString("digest")
             val agent = obj.optString("agent")
             val mode = JobMode.parse(obj.optString("mode")) ?: return@mapEntries null
             val at = obj.optLong("approvedAtMs")
-            if (digest.isEmpty() || agent.isEmpty()) null else ApprovedRevision(digest, agent, mode, at)
+            val snapshot =
+                obj.optString("spec").takeIf { it.isNotEmpty() }?.let { text ->
+                    JobToml.parse(id, text).getOrNull()?.takeIf { JobToml.digest(it) == digest } ?: return@mapEntries null
+                }
+            if (digest.isEmpty() || agent.isEmpty()) null else ApprovedRevision(digest, agent, mode, at, snapshot)
         }?.let { approvals.putAll(it) }
 
         occurrences.clear()
@@ -711,14 +788,14 @@ class JobStore(
     private fun saveStateLocked() {
         val approvalsJson = JSONObject()
         for ((id, rev) in approvals) {
-            approvalsJson.put(
-                id,
+            val o =
                 JSONObject()
                     .put("digest", rev.digest)
                     .put("agent", rev.agent)
                     .put("mode", rev.mode.wire)
-                    .put("approvedAtMs", rev.approvedAtMs),
-            )
+                    .put("approvedAtMs", rev.approvedAtMs)
+            rev.spec?.let { o.put("spec", JobToml.encode(it)) }
+            approvalsJson.put(id, o)
         }
         val occJson = JSONObject()
         for ((id, occ) in occurrences) {
@@ -766,8 +843,11 @@ class JobStore(
             timelineArr.put(
                 JSONObject()
                     .put("kind", t.kind)
-                    .put("message", t.message)
-                    .put("atMs", t.atMs),
+                    .put("atMs", t.atMs)
+                    .apply {
+                        if (t.args.isNotEmpty()) put("args", JSONArray(t.args))
+                        if (t.message.isNotEmpty()) put("message", t.message)
+                    },
             )
         }
         val attachArr = JSONArray()
@@ -801,7 +881,9 @@ class JobStore(
                 r.projectId?.let { put("projectId", it) }
                 r.workdir?.let { put("workdir", it) }
                 r.prompt?.let { put("prompt", it) }
-                r.error?.let { put("error", it) }
+                r.failure?.let { f ->
+                    put("failure", JSONObject().put("kind", f.kind.wire).put("args", JSONArray(f.args)))
+                }
                 r.queuedAtMs?.let { put("queuedAtMs", it) }
                 r.resumedFromRunId?.let { put("resumedFromRunId", it) }
                 r.resumedByRunId?.let { put("resumedByRunId", it) }
@@ -823,6 +905,12 @@ class JobStore(
             }
     }
 
+    private fun decodeFailure(obj: JSONObject): RunFailure? {
+        val kind = RunFailureKind.parse(obj.optString("kind")) ?: return null
+        val args = obj.optJSONArray("args")?.let { arr -> List(arr.length()) { arr.optString(it) } } ?: emptyList()
+        return RunFailure(kind, args)
+    }
+
     private fun decodeRun(json: JSONObject): RunRecord? {
         val runId = json.optString("runId").ifEmpty { return null }
         val jobId = json.optString("jobId").ifEmpty { return null }
@@ -841,8 +929,9 @@ class JobStore(
             json.optJSONArray("timeline")?.mapObjects { obj ->
                 RunTimelineEvent(
                     kind = obj.optString("kind"),
-                    message = obj.optString("message"),
                     atMs = obj.optLong("atMs"),
+                    args = obj.optJSONArray("args")?.let { arr -> List(arr.length()) { arr.optString(it) } } ?: emptyList(),
+                    message = obj.optString("message"),
                 )
             } ?: emptyList()
         val attachments =
@@ -889,6 +978,7 @@ class JobStore(
             source = RunSource.parse(json.optString("source")) ?: RunSource.MANUAL,
             prompt = json.optString("prompt").ifEmpty { null },
             error = json.optString("error").ifEmpty { null },
+            failure = json.optJSONObject("failure")?.let { decodeFailure(it) },
             queuedAtMs = if (json.has("queuedAtMs") && !json.isNull("queuedAtMs")) json.optLong("queuedAtMs") else null,
             resumedFromRunId = json.optString("resumedFromRunId").ifEmpty { null },
             resumedByRunId = json.optString("resumedByRunId").ifEmpty { null },
@@ -904,7 +994,7 @@ class JobStore(
         const val STATE_FILE = "jobs-state.json"
         const val RUN_FILE = "run.json"
         const val LOG_FILE = "log.txt"
-        private const val STATE_VERSION = 1
-        private const val RUN_VERSION = 2
+        private const val STATE_VERSION = 2
+        private const val RUN_VERSION = 4
     }
 }

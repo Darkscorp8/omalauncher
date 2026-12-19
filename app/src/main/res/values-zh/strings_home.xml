@@ -170,4 +170,14 @@
     <string name="drop_failed">无法完成拖放</string>
     <string name="home_terminal_expand">展开</string>
     <string name="home_create_wallpaper">壁纸</string>
+    <string name="home_terminal_close">关闭</string>
+    <string name="home_terminal_close_title">关闭 %1$s？</string>
+    <string name="home_terminal_close_message">程序及其启动的所有内容都会停止</string>
+    <string name="workspaces_kind_project">项目</string>
+    <string name="workspaces_kind_app">应用</string>
+    <string name="workspaces_kind_directory">文件夹</string>
+    <string name="workspaces_kind_editor_file">编辑器文件</string>
+    <string name="workspaces_rule_kind_display">显示器</string>
+    <string name="workspaces_rule_kind_device">音频设备</string>
+    <string name="workspaces_rule_missing">工作区已不存在</string>
 </resources>

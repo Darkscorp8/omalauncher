@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.SettingsArg
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.checkSecretsCommand
@@ -43,6 +44,7 @@ fun SettingsPages(
     runtime: Runtime,
     stack: SnapshotStateList<SettingsPage>,
     homePage: Int,
+    args: Map<String, String>,
     onClose: () -> Unit,
 ) {
     val close = { page: SettingsPage -> if (stack.indexOf(page) == 0) onClose() else stack.pop(page) }
@@ -52,7 +54,7 @@ fun SettingsPages(
         stack.toList().forEachIndexed { i, page ->
             key(page) {
                 CompositionLocalProvider(LocalPanelBack provides if (i == 0) null else ({ close(page) })) {
-                    SettingsPage(runtime, page, stack, homePage, onDismiss = { close(page) })
+                    SettingsPage(runtime, page, stack, homePage, args = if (i == 0) args else emptyMap(), onDismiss = { close(page) })
                 }
             }
         }
@@ -65,6 +67,7 @@ private fun SettingsPage(
     page: SettingsPage,
     stack: SnapshotStateList<SettingsPage>,
     homePage: Int,
+    args: Map<String, String>,
     onDismiss: () -> Unit,
 ) {
     val close = onDismiss
@@ -135,6 +138,7 @@ private fun SettingsPage(
                         close()
                         runtime.terminal(agent.command, agent.name, agent)
                     },
+                    focus = args[SettingsArg.JOB]?.let { JobFocus(it, args[SettingsArg.RUN]) },
                 )
             }
         SettingsPage.Store -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)

@@ -88,6 +88,9 @@ data class TaskRecord(
     val canCancel: Boolean = false,
     val canResume: Boolean = false,
     val runLate: Boolean = false,
+    val agentLine: String? = null,
+    val prompt: String? = null,
+    val request: String? = null,
 )
 
 data class TaskCallbacks(

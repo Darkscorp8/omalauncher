@@ -20,9 +20,10 @@ class TerminalSessionTest {
         vararg argv: String,
         cols: Int = 80,
         rows: Int = 24,
+        killProcessTree: (Int) -> Unit = {},
     ): TerminalSession {
         val latch = CountDownLatch(1)
-        val session = TerminalSession(argv.toList(), ENV, "/", cols, rows, onExit = { latch.countDown() })
+        val session = TerminalSession(argv.toList(), ENV, "/", cols, rows, onExit = { latch.countDown() }, killProcessTree = killProcessTree)
         sessions += session
         ended[session] = latch
         return session
@@ -129,6 +130,24 @@ class TerminalSessionTest {
         assertEquals(0, s.awaitExit())
         assertFalse(s.press(VtKey.ENTER))
         s.hangUp()
+    }
+
+    @Test fun killTreeNamesTheSessionsOwnProcessWhileItRuns() {
+        val killed = mutableListOf<Int>()
+        val s = start("/bin/sh", "-c", "echo ready; sleep 30", killProcessTree = { killed.add(it) })
+        s.awaitText("ready")
+        s.kill()
+        assertEquals(listOf(s.pid), killed)
+        s.hangUp()
+        assertEquals(128 + 1, s.awaitExit())
+    }
+
+    @Test fun killTreeLeavesAnEndedSessionsPidAlone() {
+        val killed = mutableListOf<Int>()
+        val s = start("/bin/sh", "-c", "exit 0", killProcessTree = { killed.add(it) })
+        assertEquals(0, s.awaitExit())
+        s.kill()
+        assertTrue(killed.isEmpty())
     }
 
     @Test fun missingProgram() {
