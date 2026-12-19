@@ -43,6 +43,7 @@ import dev.omalauncher.jobs.StagingDiff
 import dev.omalauncher.jobs.StopSubagentResult
 import dev.omalauncher.jobs.isTerminalConversation
 import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
 import dev.omalauncher.theme.Palette
@@ -192,7 +193,7 @@ private fun ColumnScope.RunBody(
     var diffPath by remember(rec.runId) { mutableStateOf<String?>(null) }
     var dialog by remember(rec.runId) { mutableStateOf<RunDialog?>(null) }
     var stopNode by remember(rec.runId) { mutableStateOf<String?>(null) }
-    var stopProcess by remember(rec.runId) { mutableStateOf<Int?>(null) }
+    var stopProcess by remember(rec.runId) { mutableStateOf<GuestRef?>(null) }
     val scope = rememberCoroutineScope()
     val expanded = remember(rec.runId) { mutableStateMapOf<String, Boolean>() }
     val toggleSubagent: (String) -> Unit = { id -> expanded[id] = expanded[id] != true }
@@ -283,7 +284,7 @@ private fun ColumnScope.RunBody(
                         RunSection.PROCESSES ->
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (row in processes.rows) {
-                                    ProcessRowItem(row) { stopProcess = row.pid }
+                                    ProcessRowItem(row) { stopProcess = row.ref }
                                 }
                                 if (processes.rows.isEmpty()) {
                                     BasicText(stringResource(R.string.run_processes_ended), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -385,7 +386,7 @@ private fun ColumnScope.RunBody(
         null -> Unit
     }
 
-    stopProcess?.let { pid ->
+    stopProcess?.let { ref ->
         ConfirmDialog(
             title = stringResource(R.string.processes_stop_title),
             message = stringResource(R.string.processes_stop_message),
@@ -393,7 +394,7 @@ private fun ColumnScope.RunBody(
             onDismiss = { stopProcess = null },
         ) {
             stopProcess = null
-            scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(pid) }
+            scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(ref) }
         }
     }
 

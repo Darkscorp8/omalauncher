@@ -1198,6 +1198,21 @@ class JobRunnerTest {
     }
 
     @Test
+    fun aTerminalConversationWhoseWindowWasClosedCanStillBeStopped() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+        val run = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix it", JobMode.ASK, sessionId = "sess-9")
+        run.attachTerminal("win-9")
+
+        val rec = store.readRun(null, run.runId)!!
+        assertEquals(RunStatus.RUNNING, rec.status)
+        val control = AGENTS.first { it.bin == "claude" }.capability.control
+        val actions = runActions(rec.snapshot(runnerOwned = false, terminalWindowOpen = false), control)
+        assertTrue(RunAction.STOP in actions.available)
+        assertFalse(RunAction.OPEN_TERMINAL in actions.available)
+    }
+
+    @Test
     fun resumeRefusesARunThatIsStillRunning() {
         val store = newStore()
         val linkExec = FakeExecutor()

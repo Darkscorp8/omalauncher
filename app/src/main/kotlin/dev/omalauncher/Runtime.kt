@@ -1949,7 +1949,14 @@ class Runtime(
         if (jobRunner.isRunnerOwned(runId)) {
             jobRunner.cancelRun(runId)
         } else {
-            terminalWindows[terminalSessionId]?.let { terminalWindows.close(it) }
+            terminalSessionId?.let { stopTerminal(it) }
+        }
+    }
+
+    fun stopTerminal(windowId: String) {
+        terminalWindows[windowId]?.let { terminalWindows.close(it) }
+        scope.launch(Dispatchers.IO) {
+            proot.guestProcesses.groupRef(GuestOwner.Terminal(windowId))?.let { proot.guestProcesses.stop(it) }
         }
     }
 

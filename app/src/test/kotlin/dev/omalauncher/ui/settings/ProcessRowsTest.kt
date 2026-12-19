@@ -3,6 +3,7 @@ package dev.omalauncher.ui.settings
 import dev.omalauncher.linux.GuestNode
 import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestProcess
+import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.linux.GuestSnapshot
 import dev.omalauncher.linux.LeftOverGroup
 import dev.omalauncher.linux.OwnedGroup
@@ -38,7 +39,7 @@ class ProcessRowsTest {
         owner: GuestOwner,
         proot: Int,
         vararg roots: GuestNode,
-    ) = OwnedGroup(owner, proot, roots.toList())
+    ) = OwnedGroup(owner, GuestRef(proot, 0L), roots.toList())
 
     private val snapshot =
         GuestSnapshot(
@@ -47,23 +48,23 @@ class ProcessRowsTest {
                 owned(GuestOwner.Terminal("t1"), 11, node(111)),
                 owned(GuestOwner.Run("r2"), 12, node(121)),
                 owned(GuestOwner.System(Subsystem.SETUP), 13, node(131)),
-                UnknownOwnerGroup(14, listOf(node(141))),
+                UnknownOwnerGroup(GuestRef(14, 0L), listOf(node(141))),
                 LeftOverGroup(listOf(node(151), node(152))),
             ),
         )
 
     @Test
     fun forRunPicksTheRunsGroupAndItsTerminalWindowOnly() {
-        assertEquals(listOf(10, 11), forRun("r1", "t1", snapshot).map { (it as OwnedGroup).proot })
-        assertEquals(listOf(10), forRun("r1", null, snapshot).map { (it as OwnedGroup).proot })
-        assertEquals(listOf(12), forRun("r2", "other", snapshot).map { (it as OwnedGroup).proot })
+        assertEquals(listOf(10, 11), forRun("r1", "t1", snapshot).map { (it as OwnedGroup).proot.pid })
+        assertEquals(listOf(10), forRun("r1", null, snapshot).map { (it as OwnedGroup).proot.pid })
+        assertEquals(listOf(12), forRun("r2", "other", snapshot).map { (it as OwnedGroup).proot.pid })
     }
 
     @Test
     fun countIncludesChildrenLeftOverAndUnknownOwner() {
         assertEquals(8, countProcesses(snapshot))
         assertEquals(0, countProcesses(GuestSnapshot(emptyList())))
-        assertEquals(1, countProcesses(GuestSnapshot(listOf(UnknownOwnerGroup(7, listOf(node(71)))))))
+        assertEquals(1, countProcesses(GuestSnapshot(listOf(UnknownOwnerGroup(GuestRef(7, 0L), listOf(node(71)))))))
     }
 
     @Test
@@ -81,7 +82,7 @@ class ProcessRowsTest {
         assertEquals(GroupLabel.Widget(null), label(GuestOwner.WidgetAction(null)))
         assertEquals(GroupLabel.App("foot"), label(GuestOwner.AppWindow("foot")))
         assertEquals(GroupLabel.Launcher(Subsystem.FONTS), label(GuestOwner.System(Subsystem.FONTS)))
-        assertEquals(GroupLabel.UnknownOwner, groupLabel(UnknownOwnerGroup(1, listOf(node(2))), titles::get, widgets::get))
+        assertEquals(GroupLabel.UnknownOwner, groupLabel(UnknownOwnerGroup(GuestRef(1, 0L), listOf(node(2))), titles::get, widgets::get))
         assertEquals(GroupLabel.LeftOver, groupLabel(LeftOverGroup(listOf(node(2))), titles::get, widgets::get))
     }
 
@@ -97,7 +98,7 @@ class ProcessRowsTest {
     fun childrenAreIndentedAndADetachedRootIsMarked() {
         val group = owned(GuestOwner.Run("r1"), 10, GuestNode(process(1), detached = true, children = listOf(node(2, listOf(node(3))))))
         val rows = processRows(group, uptimeTicks = null, ticksPerSecond = 100L)
-        assertEquals(listOf(1, 2, 3), rows.map { it.pid })
+        assertEquals(listOf(1, 2, 3), rows.map { it.ref.pid })
         assertEquals(listOf(0, 1, 2), rows.map { it.depth })
         assertEquals(listOf(true, false, false), rows.map { it.detached })
     }

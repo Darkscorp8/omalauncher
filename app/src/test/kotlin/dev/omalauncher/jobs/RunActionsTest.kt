@@ -20,6 +20,7 @@ class RunActionsTest {
         resumedByRunId = resumedBy,
         runnerOwned = owned,
         terminalWindowOpen = terminal,
+        terminalRun = terminal,
     )
 
     private fun expectedActions(
@@ -97,6 +98,14 @@ class RunActionsTest {
             runActions(snapshot(RunStatus.DONE), notResumable).unavailable,
         )
         assertEquals(emptyMap<RunAction, RunUnavailable>(), runActions(snapshot(RunStatus.RUNNING), resumable).unavailable)
+    }
+
+    @Test
+    fun aTerminalRunStaysStoppableAfterItsWindowIsClosed() {
+        val closed = RunSnapshot(RunStatus.RUNNING, "s", null, runnerOwned = false, terminalWindowOpen = false, terminalRun = true)
+        val actions = runActions(closed, resumable)
+        assertTrue(RunAction.STOP in actions.available)
+        assertTrue(RunAction.OPEN_TERMINAL !in actions.available)
     }
 
     @Test

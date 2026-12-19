@@ -59,6 +59,9 @@ class TerminalWindows internal constructor(
         var runId: String? = null
             internal set
 
+        var closedByUser = false
+            internal set
+
         var onEnd: (() -> Unit)? = null
 
         var onGone: ((exitCode: Int?) -> Unit)? = null
@@ -127,13 +130,16 @@ class TerminalWindows internal constructor(
 
     /** Hangs its terminal up, as closing foot's window does. */
     fun close(window: Window) {
-        val wasOpen = open.remove(window.id) != null
-        if (wasOpen) publishOpen()
+        if (open.remove(window.id) != null) publishOpen()
         guestPriority?.clearTerminalInput("term-win:${window.id}")
         window.handoffId?.let { handoff?.close(it) }
-        if (!wasOpen) return
-        gone(window, null)
-        window.session?.close()
+        val session = window.session
+        if (session == null) {
+            gone(window, null)
+            return
+        }
+        if (!window.ended) window.closedByUser = true
+        session.close()
     }
 
     fun closeIfHostMatches(
@@ -205,8 +211,9 @@ class TerminalWindows internal constructor(
         open.remove(window.id)
         publishOpen()
         window.handoffId?.let { handoff?.markExited(it) }
-        gone(window, exitCode)
-        window.onEnd?.invoke() ?: window.session?.close()
+        gone(window, exitCode.takeUnless { window.closedByUser })
+        window.session?.close()
+        window.onEnd?.invoke()
     }
 
     private fun gone(

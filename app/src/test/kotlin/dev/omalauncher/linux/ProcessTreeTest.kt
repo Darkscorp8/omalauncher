@@ -36,13 +36,14 @@ class ProcessTreeTest {
     }
 
     @Test
-    fun theDescendantsAreTheTreeBelowTheRootByParentPid() {
+    fun theDescendantsAreTheTreeBelowTheRootByParentPidAndTheProcessesItTraces() {
         val fake = FakeProc(tmp.newFolder("proc"))
         fake.process(10, ppid = 1)
         fake.process(11, ppid = 10)
         fake.process(12, ppid = 11)
+        fake.process(13, ppid = 1, tracer = 10)
         fake.process(20, ppid = 1)
-        assertEquals(listOf(11, 12), descendants(10, fake.root))
+        assertEquals(listOf(11, 12, 13), descendants(10, fake.root).sorted())
     }
 
     @Test

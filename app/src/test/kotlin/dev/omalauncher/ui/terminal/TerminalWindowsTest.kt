@@ -47,15 +47,36 @@ class TerminalWindowsTest {
         assertTrue(window.ended)
     }
 
-    @Test fun closingReportsNullOnceAndTheHangUpEndsTheProgramWithoutAgain() {
+    @Test fun closingLeavesTheRunOpenUntilItsProgramIsGoneAndThenReportsNoCode() {
         val terminals = terminals()
-        val window = terminals.add("sleep 30", "job", null, null)
+        val window = terminals.add("trap '' HUP; sleep 1", "job", null, null)
         val codes = CopyOnWriteArrayList<Int?>()
         window.onGone = { codes += it }
         terminals.start(window, 80, 24, 0, 0)
         terminals.close(window)
-        assertEquals(listOf<Int?>(null), codes)
+        assertTrue(codes.isEmpty())
         window.awaitEnded()
+        assertEquals(listOf<Int?>(null), codes)
+        terminals.close(window)
+        assertEquals(listOf<Int?>(null), codes)
+    }
+
+    @Test fun aWindowClosedWhileItsProgramExitsOnTheHangUpReportsNoCode() {
+        val terminals = terminals()
+        val window = terminals.add("trap 'exit 3' HUP; read line", "job", null, null)
+        val codes = CopyOnWriteArrayList<Int?>()
+        window.onGone = { codes += it }
+        terminals.start(window, 80, 24, 0, 0)
+        terminals.close(window)
+        window.awaitEnded()
+        assertEquals(listOf<Int?>(null), codes)
+    }
+
+    @Test fun aWindowClosedBeforeItsSessionStartedEndsItsRunNow() {
+        val terminals = terminals()
+        val window = terminals.add("exit 0", "job", null, null)
+        val codes = CopyOnWriteArrayList<Int?>()
+        window.onGone = { codes += it }
         terminals.close(window)
         assertEquals(listOf<Int?>(null), codes)
     }
@@ -92,6 +113,27 @@ class TerminalWindowsTest {
         terminals.start(second, 80, 24, 0, 0)
         assertTrue(gone.await(10, TimeUnit.SECONDS))
         assertEquals(emptyList<TerminalWindows.Window>(), terminals.windows.value)
+    }
+
+    @Test fun aWindowsSessionIsFreedWhenItEndsEvenIfItHasAnOnEnd() {
+        val terminals = terminals()
+        val window = terminals.add("exit 0", "job", null, null)
+        val ended = CountDownLatch(1)
+        window.onEnd = { ended.countDown() }
+        terminals.start(window, 80, 24, 0, 0)
+        assertTrue(ended.await(10, TimeUnit.SECONDS))
+        assertNull(window.session!!.vt.scrollbar())
+    }
+
+    @Test fun aWindowsSessionIsFreedOnceWhenItsHostClosesAfterItEnded() {
+        val terminals = terminals()
+        val window = terminals.add("exit 0", "job", null, null)
+        val ended = CountDownLatch(1)
+        window.onEnd = { ended.countDown() }
+        terminals.start(window, 80, 24, 0, 0)
+        assertTrue(ended.await(10, TimeUnit.SECONDS))
+        terminals.close(window)
+        assertNull(window.session!!.vt.scrollbar())
     }
 
     companion object {

@@ -5,6 +5,7 @@ import dev.omalauncher.linux.GuestGroup
 import dev.omalauncher.linux.GuestNode
 import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestProcesses
+import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.linux.GuestSnapshot
 import dev.omalauncher.linux.LeftOverGroup
 import dev.omalauncher.linux.OwnedGroup
@@ -40,7 +41,7 @@ internal sealed interface GroupLabel {
 }
 
 internal data class ProcessRow(
-    val pid: Int,
+    val ref: GuestRef,
     val command: String,
     val runningSeconds: Long?,
     val detached: Boolean,
@@ -108,7 +109,7 @@ internal fun processRows(
     ) {
         val process = node.process
         val running = uptimeTicks?.let { (it - process.startTimeTicks).coerceAtLeast(0L) / ticksPerSecond }
-        rows += ProcessRow(process.pid, process.command, running, node.detached, depth)
+        rows += ProcessRow(process.ref, process.command, running, node.detached, depth)
         for (child in node.children) add(child, depth + 1)
     }
     for (root in group.roots) add(root, depth = 0)

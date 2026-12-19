@@ -203,7 +203,6 @@ class TerminalTiles(
     ) {
         if (builtInTiles[tileId] !== window) return
         deactivateIfActive(tileId, window)
-        window.session?.close()
     }
 
     fun closeBuiltIn(
@@ -211,7 +210,7 @@ class TerminalTiles(
         window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
     ) {
         detachBuiltIn(tileId, window)
-        runtime.terminalWindows.close(window)
+        runtime.stopTerminal(window.id)
     }
 
     private fun deactivateIfActive(

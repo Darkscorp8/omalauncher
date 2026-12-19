@@ -15,6 +15,7 @@ data class RunSnapshot(
     val resumedByRunId: String?,
     val runnerOwned: Boolean,
     val terminalWindowOpen: Boolean,
+    val terminalRun: Boolean,
 )
 
 fun RunRecord.snapshot(
@@ -27,6 +28,7 @@ fun RunRecord.snapshot(
         resumedByRunId = resumedByRunId,
         runnerOwned = runnerOwned,
         terminalWindowOpen = terminalWindowOpen,
+        terminalRun = isTerminalConversation,
     )
 
 enum class RunAction {
@@ -127,4 +129,4 @@ private fun continueUnavailable(
     }
 
 private fun stopUnavailable(run: RunSnapshot): RunUnavailable? =
-    if (run.runnerOwned || run.terminalWindowOpen) null else RunUnavailable.NOT_CONTROLLED_HERE
+    if (run.runnerOwned || run.terminalRun) null else RunUnavailable.NOT_CONTROLLED_HERE

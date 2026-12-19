@@ -22,14 +22,18 @@ fun killTree(process: Process) {
     process.destroy()
 }
 
-fun killTree(root: Int) {
+internal fun killTree(
+    root: Int,
+    proc: File = ProcFs.ROOT,
+    kill: (Int) -> Unit = ::sigkill,
+) {
     // A few rounds: a shell may fork a new child between reading /proc and the kill.
     repeat(3) {
-        val tree = descendants(root)
+        val tree = descendants(root, proc)
         if (tree.isEmpty()) return@repeat
-        for (pid in tree) sigkill(pid)
+        for (pid in tree) kill(pid)
     }
-    sigkill(root)
+    kill(root)
 }
 
 /**
@@ -68,16 +72,18 @@ internal fun descendants(
 ): List<Int> {
     val children = HashMap<Int, MutableList<Int>>()
     for (pid in ProcFs.pids(proc)) {
-        val ppid = ProcFs.stat(File(proc, pid.toString()))?.ppid ?: continue
+        val dir = File(proc, pid.toString())
+        val ppid = ProcFs.stat(dir)?.ppid ?: continue
         children.getOrPut(ppid) { ArrayList() }.add(pid)
+        val tracer = ProcFs.status(dir)?.tracerPid ?: 0
+        if (tracer > 0 && tracer != ppid) children.getOrPut(tracer) { ArrayList() }.add(pid)
     }
-    val out = ArrayList<Int>()
+    val out = LinkedHashSet<Int>()
     val queue = ArrayDeque(listOf(root))
     while (queue.isNotEmpty()) {
         for (c in children[queue.removeFirst()].orEmpty()) {
-            out.add(c)
-            queue.add(c)
+            if (out.add(c)) queue.add(c)
         }
     }
-    return out
+    return out.toList()
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.RunRecord
+import dev.omalauncher.jobs.isTerminalConversation
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.system.TaskState
 import dev.omalauncher.theme.Palette
@@ -120,29 +121,32 @@ internal fun RunListRow(
     val fallback = stringResource(R.string.run_title)
     val agentName = AGENTS.firstOrNull { it.bin == run.agent }?.name
     val projectName = run.projectId?.let { runtime.projectStore.find(it)?.name }
-    var closing by remember(run.runId) { mutableStateOf(false) }
+    var stopping by remember(run.runId) { mutableStateOf(false) }
+    val stoppable = run.isTerminalConversation && run.status.isActive
     Column(Modifier.fillMaxWidth().card(12.dp) { runtime.openRun(run.jobId, run.runId) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(runTitle(jobTitle, run.prompt, fallback), style = Mono)
         BasicText(
             joinStatusParts(listOf(agentName, projectName, stringResource(run.status.label()), runTimeText(run.timeMark(), nowMs))),
             style = Mono.copy(color = statusColor(run.status), fontSize = TextSize.Small),
         )
-        if (window != null) {
+        if (window != null || stoppable) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BracketAction(stringResource(R.string.run_action_open_terminal), Palette.accent) { runtime.openTerminalWindow(window) }
-                BracketAction(stringResource(R.string.home_terminal_close), Palette.red) { closing = true }
+                if (window != null) {
+                    BracketAction(stringResource(R.string.run_action_open_terminal), Palette.accent) { runtime.openTerminalWindow(window) }
+                }
+                if (stoppable) BracketAction(stringResource(R.string.tasks_stop), Palette.red) { stopping = true }
             }
         }
     }
-    if (closing && window != null) {
+    if (stopping) {
         ConfirmDialog(
-            stringResource(R.string.home_terminal_close_title, window.name),
-            stringResource(R.string.home_terminal_close_message),
-            stringResource(R.string.home_terminal_close),
-            onDismiss = { closing = false },
+            stringResource(R.string.run_stop_title),
+            stringResource(R.string.run_stop_message),
+            stringResource(R.string.tasks_stop),
+            onDismiss = { stopping = false },
         ) {
-            closing = false
-            runtime.terminalWindows.close(window)
+            stopping = false
+            runtime.stopRun(run.runId, run.terminalSessionId)
         }
     }
 }

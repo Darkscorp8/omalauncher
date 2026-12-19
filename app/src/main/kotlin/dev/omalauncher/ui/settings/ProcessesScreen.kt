@@ -18,12 +18,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.linux.GuestGroup
 import dev.omalauncher.linux.GuestOwner
+import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.linux.LeftOverGroup
 import dev.omalauncher.linux.OwnedGroup
 import dev.omalauncher.linux.UnknownOwnerGroup
@@ -59,7 +61,7 @@ internal fun rememberProcessReading(
 
 private sealed interface StopTarget {
     data class One(
-        val pid: Int,
+        val ref: GuestRef,
     ) : StopTarget
 
     data class Group(
@@ -106,7 +108,7 @@ fun ProcessesScreen(
                             group,
                             onOpenRun = { runId -> runtime.openRun(runsById[runId]?.jobId, runId) },
                             onStopGroup = { stopping = StopTarget.Group(group.source) },
-                            onStopProcess = { pid -> stopping = StopTarget.One(pid) },
+                            onStopProcess = { ref -> stopping = StopTarget.One(ref) },
                         )
                     }
             }
@@ -123,7 +125,7 @@ fun ProcessesScreen(
                 onDismiss = { stopping = null },
             ) {
                 stopping = null
-                scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(target.pid) }
+                scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(target.ref) }
             }
         is StopTarget.Group ->
             ConfirmDialog(
@@ -148,8 +150,8 @@ private fun stopGroup(
         is OwnedGroup ->
             when (val owner = source.owner) {
                 is GuestOwner.Run -> runtime.stopRun(owner.runId, runsById[owner.runId]?.terminalSessionId)
-                is GuestOwner.Terminal -> runtime.terminalWindows[owner.windowId]?.let { runtime.terminalWindows.close(it) }
-                else -> scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stopGroup(owner) }
+                is GuestOwner.Terminal -> runtime.stopTerminal(owner.windowId)
+                else -> scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(source.proot) }
             }
         is UnknownOwnerGroup -> scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(source.proot) }
         is LeftOverGroup -> scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stopLeftOver() }
@@ -161,7 +163,7 @@ private fun ProcessGroupCard(
     group: ProcessGroupRows,
     onOpenRun: (String) -> Unit,
     onStopGroup: () -> Unit,
-    onStopProcess: (Int) -> Unit,
+    onStopProcess: (GuestRef) -> Unit,
 ) {
     val label = group.label
     Column(Modifier.fillMaxWidth().card(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,7 +175,7 @@ private fun ProcessGroupCard(
             )
         }
         for (row in group.rows) {
-            ProcessRowItem(row) { onStopProcess(row.pid) }
+            ProcessRowItem(row) { onStopProcess(row.ref) }
         }
     }
 }
@@ -183,12 +185,19 @@ internal fun ProcessRowItem(
     row: ProcessRow,
     onStop: () -> Unit,
 ) {
+    var expanded by remember(row.ref) { mutableStateOf(false) }
     ActionsRow(
         modifier = Modifier.padding(start = (row.depth * 16).dp),
         actions = { BracketAction(stringResource(R.string.processes_stop), Palette.red, onClick = onStop) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            BasicText(row.command, style = Mono.copy(fontSize = TextSize.Small))
+            BasicText(
+                row.command,
+                modifier = Modifier.clickable { expanded = !expanded },
+                style = Mono.copy(fontSize = TextSize.Small),
+                maxLines = if (expanded) Int.MAX_VALUE else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             val detail =
                 joinStatusParts(
                     listOf(

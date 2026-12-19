@@ -38,6 +38,11 @@ enum class Subsystem {
     TERMINAL_LOOK,
 }
 
+data class GuestRef(
+    val pid: Int,
+    val startTimeTicks: Long,
+)
+
 data class GuestProcess(
     val pid: Int,
     val ppid: Int,
@@ -47,7 +52,9 @@ data class GuestProcess(
     val startTimeTicks: Long,
     val cpuTicks: Long,
     val rssKb: Long?,
-)
+) {
+    val ref: GuestRef get() = GuestRef(pid, startTimeTicks)
+}
 
 data class GuestNode(
     val process: GuestProcess,
@@ -61,12 +68,12 @@ sealed interface GuestGroup {
 
 data class OwnedGroup(
     val owner: GuestOwner,
-    val proot: Int,
+    val proot: GuestRef,
     override val roots: List<GuestNode>,
 ) : GuestGroup
 
 data class UnknownOwnerGroup(
-    val proot: Int,
+    val proot: GuestRef,
     override val roots: List<GuestNode>,
 ) : GuestGroup
 
@@ -145,12 +152,33 @@ class GuestProcesses {
         return scan(proc, exe, myUid, self, live)
     }
 
-    fun stop(pid: Int) = killTree(pid)
+    fun refOf(
+        pid: Int,
+        proc: File = ProcFs.ROOT,
+    ): GuestRef? = ProcFs.stat(processDir(proc, pid))?.startTimeTicks?.let { GuestRef(pid, it) }
 
-    fun stopGroup(owner: GuestOwner) {
-        val group = snapshot().groups.filterIsInstance<OwnedGroup>().firstOrNull { it.owner == owner } ?: return
-        for (node in group.roots) for (pid in node.pids()) sigkill(pid)
-        killTree(group.proot)
+    fun alive(
+        ref: GuestRef,
+        proc: File = ProcFs.ROOT,
+    ): Boolean = ProcFs.stat(processDir(proc, ref.pid))?.startTimeTicks == ref.startTimeTicks
+
+    fun groupRef(
+        owner: GuestOwner,
+        proc: File = ProcFs.ROOT,
+        exe: (File) -> String? = ProcFs::exe,
+        myUid: Int = AndroidProcess.myUid(),
+        self: Int = AndroidProcess.myPid(),
+    ): GuestRef? = snapshot(proc, exe, myUid, self).groups.filterIsInstance<OwnedGroup>().singleOrNull { it.owner == owner }?.proot
+
+    fun stop(
+        ref: GuestRef,
+        proc: File = ProcFs.ROOT,
+        self: Int = AndroidProcess.myPid(),
+        kill: (Int) -> Unit = ::sigkill,
+    ) {
+        if (ref.pid == self) return
+        if (!alive(ref, proc)) return
+        killTree(ref.pid, proc, kill)
     }
 
     fun stopLeftOver() = killUntracedGuests()
@@ -180,10 +208,11 @@ class GuestProcesses {
         }
         val groups = ArrayList<GuestGroup>()
         for ((pid, registration) in live.toSortedMap()) {
-            groups += OwnedGroup(registration.owner, pid, forest(byTracer[pid].orEmpty(), proot = pid))
+            groups += OwnedGroup(registration.owner, GuestRef(pid, registration.startTimeTicks), forest(byTracer[pid].orEmpty(), proot = pid))
         }
         for (tracer in byTracer.keys.filter { it !in live }.sorted()) {
-            groups += UnknownOwnerGroup(tracer, forest(byTracer.getValue(tracer), proot = tracer))
+            val startTimeTicks = ProcFs.stat(processDir(proc, tracer))?.startTimeTicks ?: continue
+            groups += UnknownOwnerGroup(GuestRef(tracer, startTimeTicks), forest(byTracer.getValue(tracer), proot = tracer))
         }
         if (leftOver.isNotEmpty()) groups += LeftOverGroup(forest(leftOver, proot = null))
         return GuestSnapshot(groups)
@@ -225,8 +254,6 @@ class GuestProcesses {
             .sortedBy { it.pid }
             .map { subtree(it, detached = proot != null && it.ppid != proot) }
     }
-
-    private fun GuestNode.pids(): List<Int> = listOf(process.pid) + children.flatMap { it.pids() }
 
     private companion object {
         const val TAG = "guest-processes"
