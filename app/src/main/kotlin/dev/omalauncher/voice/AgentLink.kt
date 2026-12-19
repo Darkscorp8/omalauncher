@@ -1172,8 +1172,9 @@ object Steps {
             val words = part.trim().split(WHITESPACE).filter { it.isNotEmpty() }.dropWhile { ASSIGNMENT.containsMatchIn(it) }
             val first = words.firstOrNull() ?: continue
             if (first in SHELL_WORDS || first.first() in GROUPING) return null
-            val program = first.trimEnd(')').filterNot { it in QUOTING }.substringAfterLast('/')
-            if (program.isEmpty() || program in RUNS_OTHERS) return null
+            if (QUOTES.any { quote -> first.count { it == quote } % 2 != 0 }) return null
+            val program = first.trimEnd(')').filterNot { it in QUOTING }
+            if (program.isEmpty() || program.any { it in EXPANDING } || program.substringAfterLast('/') in RUNS_OTHERS) return null
             programs += program
         }
         return programs
@@ -1187,6 +1188,8 @@ object Steps {
     private val ASSIGNMENT = Regex("^\\w+=")
     private const val GROUPING = "({)}!["
     private const val QUOTING = "\"'\\"
+    private const val QUOTES = "\"'"
+    private const val EXPANDING = "$*?~[{"
 
     private val SHELL_WORDS =
         setOf("if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function", "coproc", "time", "[[", "]]")

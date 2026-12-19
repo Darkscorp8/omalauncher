@@ -394,6 +394,17 @@ class AgentLinkTest {
         assertFalse(Steps.covered(Steps.alwaysKey("Bash", "find . -delete"), always))
     }
 
+    @Test fun aProgramAllowedByNameDoesntCoverAFileOfThatNameOrAnExpansion() {
+        val always = setOf(Steps.alwaysKey("Bash", "cat notes.txt"), Steps.alwaysKey("Bash", "./build.sh --fast"))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "./cat notes.txt"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "/tmp/x/cat notes.txt"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "other/build.sh"), always))
+        assertTrue(Steps.covered(Steps.alwaysKey("Bash", "./build.sh"), always))
+        for (command in listOf("\$X -rf ~", "\${CMD} -rf ~", "ca* notes.txt", "~/bin/cat x", "\"my tool\" x")) {
+            assertTrue(command, Steps.commandKey(command).startsWith(Steps.EXACT_COMMAND))
+        }
+    }
+
     @Test fun aLineThatIsntJsonIsDroppedBeforeTheLinkSeesIt() {
         assertEquals(null, AgentLink.parse("Loading model..."))
         assertTrue(ClaudeLink(write).read("Loading model...").isEmpty())
