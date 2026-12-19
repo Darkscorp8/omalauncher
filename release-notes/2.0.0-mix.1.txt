@@ -1,0 +1,14 @@
+- Agents screen: Now shows what waits for you and what is alive; History lists every past run; Tasks holds saved tasks you can open, edit, schedule and resume; Setup lists your agents and projects, with an editable list of what each agent may always do in a project, kept across restarts and revocable.
+- Every conversation with an agent is a run you can find again, whether it started from the prompt bar, a widget, sharing, voice or a background task. Each run has its own screen with its prompt, steps, answer, changed files with diff and apply or discard, and the log, and only the actions that fit its state.
+- A run shows its subagents as a tree with each one's task, status, steps and time, for Claude Code, Codex and agents that report subagents over ACP. A subagent that goes quiet no longer holds a finished run until its timeout.
+- Approval requests wait as long as you take, with a reminder after 5 minutes and then hourly, and say which task, agent and mode are asking. A request disappears when the program that asked has died.
+- "Always allow" is safer: a command that runs other programs or groups commands is allowed only as that exact command, and Setup shows it that way. Run again keeps the task's approved agent, mode and folder, and continued runs keep staging.
+- Stop after sending an instruction now ends the run, and two instructions sent together are both delivered. Deleting a continuation lets the original be continued again.
+- Every Linux process has a known owner and can be seen and stopped from one list grouped by what started it. Stop ends exactly the process you tapped and nothing else, and long command lines show on one line that expands on tap.
+- A terminal agent run ends with its agent, keeps its tile as finished, and closing it from the tile, the run or the Now list is one action that stops the program. Closing a terminal frees its native session.
+- Agent window titles are translated, and Czech, Hungarian, Thai and Traditional Chinese now have the fork's strings.
+- Agent runs are faster: the run store is kept in memory, old runs are cleaned up when a run finishes, and files are written in the background instead of on every step.
+- A failed migration of background jobs is retried on the next start instead of being skipped.
+- Restoring a backup keeps the restored pages and no longer stops at saved agent steps or at a symlink it had just created.
+- Swiping up opens the app drawer all the way on the first swipe, the gestures list shows the drawer once, and drawers show initials until an icon is ready.
+- Shipped widgets left awaiting review after a restore are trusted again once their files are verified, and a widget that needs access it lacks shows a bar that opens its permissions.
