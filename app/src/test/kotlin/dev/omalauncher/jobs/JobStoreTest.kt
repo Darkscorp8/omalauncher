@@ -452,6 +452,31 @@ class JobStoreTest {
     }
 
     @Test
+    fun aFailedBackgroundMigrationKeepsItsStateAndRunsAndRetriesOnTheNextStart() {
+        val runsDir = File(tmp.root, "private-runs")
+        val stateFile = File(tmp.root, "jobs-state.json")
+        val first = store()
+        first.saveFromUi(backgroundSpec("bg-1700000000006"), "claude", JobMode.ASK)
+        seedPromptRuns(first, "bg-1700000000006", listOf("r-c", "r-d"))
+        downgradeStateToV2()
+        File(runsDir, JobStore.FREE_RUNS_DIR).writeText("blocks the free runs folder")
+
+        val failed = store()
+        assertTrue(File(failed.jobsDir, "bg-1700000000006.toml").exists())
+        assertEquals(setOf("r-c", "r-d"), File(runsDir, "bg-1700000000006").list()!!.toSet())
+        assertEquals(2, JSONObject(stateFile.readText()).getInt("v"))
+        assertTrue(Versioned.readFile(stateFile, 2)!!.optJSONObject("approvals")!!.has("bg-1700000000006"))
+
+        File(runsDir, JobStore.FREE_RUNS_DIR).delete()
+        val migrated = store()
+        assertFalse(File(migrated.jobsDir, "bg-1700000000006.toml").exists())
+        assertFalse(File(runsDir, "bg-1700000000006").exists())
+        assertEquals(setOf("r-c", "r-d"), migrated.listFreeRuns().map { it.runId }.toSet())
+        assertEquals(2, migrated.listFreeRuns().size)
+        assertEquals(3, JSONObject(stateFile.readText()).getInt("v"))
+    }
+
+    @Test
     fun terminalSessionIdRoundTripsAndRunsWithoutItReadAsNull() {
         val store = store()
         store.saveRun(

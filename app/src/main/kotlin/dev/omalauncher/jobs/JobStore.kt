@@ -742,10 +742,17 @@ class JobStore(
 
     private fun migrateBackgroundJobs() {
         val ids = synchronized(lock) { backgroundJobCandidatesLocked() }
+        var failed = false
         for (id in ids) {
-            runCatching { migrateBackgroundJob(id) }.onFailure { Log.w("jobs", "background job $id was not moved", it) }
+            runCatching { migrateBackgroundJob(id) }.onFailure {
+                failed = true
+                Log.w("jobs", "background job $id was not moved", it)
+            }
         }
-        synchronized(lock) { saveStateLocked() }
+        synchronized(lock) {
+            backgroundRunsMigrationPending = failed
+            saveStateLocked()
+        }
     }
 
     private fun backgroundJobCandidatesLocked(): List<String> {
@@ -767,13 +774,13 @@ class JobStore(
             }
         if (spec != null && spec.schedule.isNotEmpty()) return
         val runDirs = File(runsDir, id).listFiles { f -> f.isDirectory }?.toList().orEmpty()
-        val hasPromptRuns =
-            runDirs.any { dir -> readRunJson(File(dir, RUN_FILE))?.let { decodeRun(it, id) }?.source == RunSource.PROMPT }
-        if (spec != null && !hasPromptRuns) return
-        if (hasPromptRuns) {
-            jobFile.delete()
-            for (dir in runDirs) moveRunToFree(id, dir)
+        val (promptRuns, otherRuns) =
+            runDirs.partition { dir -> readRunJson(File(dir, RUN_FILE))?.let { decodeRun(it, id) }?.source == RunSource.PROMPT }
+        if (spec != null && promptRuns.isEmpty()) return
+        if (promptRuns.isNotEmpty()) {
+            for (dir in otherRuns + promptRuns) moveRunToFree(id, dir)
             LauncherData.deleteTree(File(runsDir, id))
+            check(!jobFile.exists() || jobFile.delete()) { "${jobFile.name} was not removed" }
         }
         synchronized(lock) {
             approvals.remove(id)
@@ -785,10 +792,8 @@ class JobStore(
         jobId: String,
         source: File,
     ) {
-        val target = File(File(runsDir, FREE_RUNS_DIR), source.name)
-        LauncherData.deleteTree(target)
-        source.copyRecursively(target, overwrite = true)
-        check(dirSize(target) == dirSize(source)) { "copy of ${source.name} is incomplete" }
+        val freeDir = File(runsDir, FREE_RUNS_DIR).apply { mkdirs() }
+        val target = File(freeDir, source.name)
         val record = readRunJson(File(source, RUN_FILE))?.let { decodeRun(it, jobId) }
         if (record != null) {
             val moved =
@@ -800,10 +805,10 @@ class JobStore(
                             att.copy(stagedPath = att.stagedPath.replaceFirst(source.absolutePath, target.absolutePath))
                         },
                 )
-            Versioned.writeFile(File(target, RUN_FILE), RUN_VERSION, encodeRun(moved))
-            checkNotNull(readRun(null, source.name)) { "run ${source.name} did not move" }
+            Versioned.writeFile(File(source, RUN_FILE), RUN_VERSION, encodeRun(moved))
         }
-        LauncherData.deleteTree(source)
+        LauncherData.deleteTree(target)
+        check(source.renameTo(target)) { "run ${source.name} did not move" }
     }
 
     private fun JSONObject.optNullableInt(name: String): Int? = if (has(name) && !isNull(name)) optInt(name) else null
@@ -879,7 +884,7 @@ class JobStore(
             Versioned.read(stateFile.takeIf { it.exists() }?.readText(), STATE_VERSION) { from, data ->
                 when (from) {
                     1 -> data
-                    2 -> {
+                    STATE_VERSION_BEFORE_BACKGROUND_RUNS -> {
                         backgroundRunsMigrationPending = true
                         data
                     }
@@ -965,7 +970,8 @@ class JobStore(
                 .put("occurrences", occJson)
                 .put("daily", dailyJson)
                 .put("settings", settingsJson)
-        Versioned.writeFile(stateFile, STATE_VERSION, root)
+        val version = if (backgroundRunsMigrationPending) STATE_VERSION_BEFORE_BACKGROUND_RUNS else STATE_VERSION
+        Versioned.writeFile(stateFile, version, root)
     }
 
     private fun encodeRun(r: RunRecord): JSONObject {
@@ -1169,6 +1175,7 @@ class JobStore(
         const val LOG_FILE = "log.txt"
         const val FREE_RUNS_DIR = "_free"
         private const val STATE_VERSION = 3
+        private const val STATE_VERSION_BEFORE_BACKGROUND_RUNS = 2
         private const val RUN_VERSION = 8
         private val BACKGROUND_JOB_ID = Regex("bg-[0-9]+")
     }
