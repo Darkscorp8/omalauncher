@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.jobs.AgentControl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -224,5 +225,11 @@ class AgentsTest {
         val codex = AGENTS.first { it.bin == "codex" }
         assertEquals("codex 'hi'; exec bash", agentTerminalCommand(codex, AgentPrompt("hi"), newAgentSessionId("codex")))
         assertEquals("cd '/root/work' && codex 'hi'; exec bash", agentTerminalCommand(codex, AgentPrompt("hi", workdir = "/root/work"), null))
+    }
+
+    @Test fun agentControlFollowsItsCapability() {
+        assertEquals(AgentControl(stopCleanly = true, resumable = true), AGENTS.first { it.bin == "claude" }.capability.control)
+        assertEquals(AgentControl(stopCleanly = true, resumable = false), AGENTS.first { it.bin == "kiro-cli" }.capability.control)
+        assertEquals(AgentControl(stopCleanly = false, resumable = false), AGENTS.first { it.bin == "crush" }.capability.control)
     }
 }

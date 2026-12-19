@@ -508,6 +508,11 @@ they cover, in `owl/src/test` or `app/src/test`.
   turned into PNGs by `scripts/make-icons.sh`; an `activity-alias` in
   `AndroidManifest.xml` so its window gets its own icon and label; a case in
   `AgentsTest`. Voice talks to it only with an entry in `voice/AgentLink.kt`.
+- **A run action** (what a run's page offers): a `RunAction` value and its rule
+  in `runActions` (`jobs/RunActions.kt`); its handler in `JobRunner` when it
+  needs one; its label in `ui/settings/TaskLabels.kt` (`RunAction.label`) and a
+  case in `RunActionsTest` and `TaskLabelsTest`; and its branch in
+  `perform` in `ui/settings/RunScreen.kt`.
 - **OWL syntax, a node or a builtin**: the compiler in `lang/` (`Schema.kt`
   for what's allowed where, plus `SINCE` with the level, `Compiler.kt`,
   `Builtins.kt`); drawing in `widgets/render/`; state in

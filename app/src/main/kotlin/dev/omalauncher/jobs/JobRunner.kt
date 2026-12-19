@@ -4,6 +4,7 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.HeadlessKind
+import dev.omalauncher.linux.control
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficDecision
 import dev.omalauncher.net.TrafficPolicyEngine
@@ -51,12 +52,35 @@ sealed interface ResumeResult {
 
 enum class ResumeRefusal {
     RUN_GONE,
+    STILL_ACTIVE,
     ALREADY_RESUMED,
     NO_SESSION,
     AGENT_UNAVAILABLE,
     RESUME_UNSUPPORTED,
     NOT_APPROVED,
     APPROVAL_CHANGED,
+}
+
+sealed interface PauseResult {
+    data object Paused : PauseResult
+
+    data class Refused(
+        val reason: RunUnavailable,
+    ) : PauseResult
+}
+
+sealed interface DeleteResult {
+    data object Deleted : DeleteResult
+
+    data class Refused(
+        val reason: DeleteRefusal,
+    ) : DeleteResult
+}
+
+enum class DeleteRefusal {
+    RUN_GONE,
+    STILL_ACTIVE,
+    UNAPPLIED_CHANGES,
 }
 
 sealed interface RerunResult {
@@ -93,6 +117,7 @@ private data class QueuedRun(
     val attachments: List<RunAttachment>,
     val enqueuedAtMs: Long,
     val overrideTrafficOnce: Boolean = false,
+    val instruction: String? = null,
 )
 
 private data class ActiveSlot(
@@ -135,6 +160,8 @@ class JobRunner(
     private val activeLogs = ConcurrentHashMap<String, ArrayDeque<String>>()
     private val pendingApprovals = ConcurrentHashMap<String, PendingApproval>()
     private val hadApproval = ConcurrentHashMap<String, Boolean>()
+    private val pausing: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val pendingInstructions = ConcurrentHashMap<String, String>()
 
     init {
         guestPriority?.addListener { drainQueue() }
@@ -175,6 +202,7 @@ class JobRunner(
         attachments: List<AttachmentSource> = emptyList(),
         stageChanges: Boolean = false,
         resumedFromRunId: String? = null,
+        instruction: String? = null,
     ): RunRecord? {
         val approved = if (bypassApproval) null else store.approvalFor(spec.id)
         val revision = JobToml.digest(spec)
@@ -197,6 +225,7 @@ class JobRunner(
             attachments = attachments,
             stageChanges = stageChanges,
             resumedFromRunId = resumedFromRunId,
+            instruction = instruction,
         )
     }
 
@@ -211,6 +240,7 @@ class JobRunner(
         resumedFromRunId: String? = null,
         attachments: List<AttachmentSource> = emptyList(),
         title: String? = null,
+        instruction: String? = null,
     ): RunRecord {
         val runId = newRunId()
         val bin = resolveAgent(agent, projectId)?.bin ?: agent
@@ -229,6 +259,7 @@ class JobRunner(
             attachments = attachments,
             stageChanges = stageChanges,
             resumedFromRunId = resumedFromRunId,
+            instruction = instruction,
         )
     }
 
@@ -294,6 +325,7 @@ class JobRunner(
         attachments: List<AttachmentSource>,
         stageChanges: Boolean,
         resumedFromRunId: String?,
+        instruction: String?,
     ): RunRecord {
         val revision = JobToml.digest(spec)
         val effectiveProjectId = projectId ?: spec.projectId
@@ -390,6 +422,7 @@ class JobRunner(
                 stageChanges = stageChanges,
                 attachments = stagedAttachments,
                 enqueuedAtMs = now,
+                instruction = instruction,
             )
 
         val shouldQueue =
@@ -414,7 +447,7 @@ class JobRunner(
                     prompt = spec.prompt,
                     queuedAtMs = now,
                     resumedFromRunId = resumedFromRunId,
-                    timeline = listOf(RunTimelineEvent("queued", now)),
+                    timeline = instructionTimeline(instruction, now) + RunTimelineEvent("queued", now),
                     attachments = stagedAttachments,
                 )
             synchronized(queueLock) {
@@ -444,12 +477,15 @@ class JobRunner(
     fun resumeRun(
         jobId: String?,
         runId: String,
+        instruction: String? = null,
     ): ResumeResult {
         val prev = store.readRun(jobId, runId) ?: return ResumeResult.Refused(ResumeRefusal.RUN_GONE)
+        if (prev.status.isActive) return ResumeResult.Refused(ResumeRefusal.STILL_ACTIVE)
         if (prev.resumedByRunId != null) return ResumeResult.Refused(ResumeRefusal.ALREADY_RESUMED)
         val sessionId = prev.sessionId ?: return ResumeResult.Refused(ResumeRefusal.NO_SESSION)
         val agent = resolveAgent(prev.agent, prev.projectId) ?: return ResumeResult.Refused(ResumeRefusal.AGENT_UNAVAILABLE)
-        if (!agent.capability.supportsResume) return ResumeResult.Refused(ResumeRefusal.RESUME_UNSUPPORTED)
+        if (!agent.capability.control.resumable) return ResumeResult.Refused(ResumeRefusal.RESUME_UNSUPPORTED)
+        val next = instruction?.trim()?.ifEmpty { null }
         if (jobId == null) {
             val resumed =
                 startRun(
@@ -460,6 +496,7 @@ class JobRunner(
                     mode = prev.mode,
                     sessionId = sessionId,
                     resumedFromRunId = runId,
+                    instruction = next,
                 )
             if (resumed.status != RunStatus.SKIPPED) {
                 store.markResumedBy(null, runId, resumed.runId)
@@ -480,12 +517,66 @@ class JobRunner(
                 source = RunSource.MANUAL,
                 projectId = projectId,
                 resumedFromRunId = runId,
+                instruction = next,
             ) ?: return ResumeResult.Refused(ResumeRefusal.NOT_APPROVED)
         if (started.status != RunStatus.SKIPPED) {
             store.markResumedBy(jobId, runId, started.runId)
         }
         return ResumeResult.Started(started)
     }
+
+    fun pauseRun(runId: String): PauseResult = requestPause(runId, instruction = null)
+
+    fun sendInstruction(
+        runId: String,
+        instruction: String,
+    ): PauseResult {
+        val text = instruction.trim().ifEmpty { return PauseResult.Refused(RunUnavailable.NO_INSTRUCTION) }
+        return requestPause(runId, text)
+    }
+
+    private fun requestPause(
+        runId: String,
+        instruction: String?,
+    ): PauseResult {
+        val rec = activeRecords[runId] ?: return PauseResult.Refused(RunUnavailable.NOT_RUNNING)
+        pauseUnavailable(snapshotOf(rec, terminalWindowOpen = false), controlOf(rec))?.let {
+            return PauseResult.Refused(it)
+        }
+        instruction?.let { pendingInstructions[runId] = it }
+        pausing += runId
+        activeHandles[runId]?.cancel()
+        return PauseResult.Paused
+    }
+
+    fun deleteRun(
+        jobId: String?,
+        runId: String,
+    ): DeleteResult {
+        val rec = store.readRun(jobId, runId) ?: return DeleteResult.Refused(DeleteRefusal.RUN_GONE)
+        if (rec.status.isActive) return DeleteResult.Refused(DeleteRefusal.STILL_ACTIVE)
+        if (rec.stagingStatus == RunStagingStatus.STAGED || rec.stagingStatus == RunStagingStatus.CONFLICT) {
+            return DeleteResult.Refused(DeleteRefusal.UNAPPLIED_CHANGES)
+        }
+        store.deleteRun(jobId, runId)
+        taskCenter.remove(taskIdFor(runId))
+        return DeleteResult.Deleted
+    }
+
+    fun isRunnerOwned(runId: String): Boolean =
+        activeHandles.containsKey(runId) || synchronized(queueLock) { queuedRuns.any { it.runId == runId } }
+
+    fun actionsFor(
+        run: RunRecord,
+        terminalWindowOpen: Boolean,
+    ): RunActions = runActions(snapshotOf(run, terminalWindowOpen), controlOf(run))
+
+    private fun snapshotOf(
+        run: RunRecord,
+        terminalWindowOpen: Boolean,
+    ): RunSnapshot = run.snapshot(runnerOwned = isRunnerOwned(run.runId), terminalWindowOpen = terminalWindowOpen)
+
+    private fun controlOf(run: RunRecord): AgentControl = resolveAgent(run.agent, run.projectId)?.capability?.control ?: AgentControl.NONE
 
     fun rerunWith(
         jobId: String?,
@@ -674,7 +765,7 @@ class JobRunner(
             val agent = resolveAgent(rec.agent, rec.projectId)
             val canResume =
                 (rec.jobId == null || entry?.approved == true) &&
-                    agent?.capability?.supportsResume == true &&
+                    agent?.capability?.control?.resumable == true &&
                     rec.sessionId != null &&
                     rec.resumedByRunId == null
             val actions =
@@ -707,6 +798,23 @@ class JobRunner(
         }
         return interrupted
     }
+
+    private fun sendAfterStop(
+        stopped: RunRecord,
+        instruction: String,
+    ) {
+        val refused = resumeRun(stopped.jobId, stopped.runId, instruction) as? ResumeResult.Refused ?: return
+        store.saveRun(
+            stopped.copy(
+                timeline = stopped.timeline + RunTimelineEvent("instruction-not-sent", clock(), listOf(refused.reason.name)),
+            ),
+        )
+    }
+
+    private fun instructionTimeline(
+        instruction: String?,
+        atMs: Long,
+    ): List<RunTimelineEvent> = listOfNotNull(instruction?.let { RunTimelineEvent("instruction", atMs, listOf(it)) })
 
     private fun newRunId(): String = "run-${clock()}-${seq.incrementAndGet()}"
 
@@ -915,12 +1023,13 @@ class JobRunner(
                 item.attachments
             }
 
-        val effectivePrompt = RunAttachments.promptWithAttachments(spec.prompt, effectiveAttachments)
+        val effectivePrompt = RunAttachments.promptWithAttachments(item.instruction ?: spec.prompt, effectiveAttachments)
         val execSpec = spec.copy(workdir = execWorkdir, prompt = effectivePrompt)
 
         val prev = store.readRun(item.jobId, runId)
         val timeline =
             (prev?.timeline ?: emptyList()) +
+                instructionTimeline(item.instruction, now) +
                 RunTimelineEvent("dispatched", now)
         val transferBytes = item.attachments.sumOf { it.bytes }
         val initial =
@@ -1089,12 +1198,14 @@ class JobRunner(
                 slot?.guestAttachDir?.let { LauncherData.deleteTree(it) }
 
                 val now = clock()
-                val finalStatus =
+                val paused = pausing.remove(runId)
+                val ended =
                     when {
                         event.cancelled -> RunStatus.CANCELLED
                         event.failure == null && event.exitCode == 0 -> RunStatus.DONE
                         else -> RunStatus.FAILED
                     }
+                val finalStatus = if (paused && ended != RunStatus.DONE) RunStatus.PAUSED else ended
                 val elapsed = slot?.let { (now - it.startedAtMs).coerceAtLeast(0L) }
                 val currentRec = activeRecords.remove(runId) ?: rec
                 val changedFiles =
@@ -1125,6 +1236,7 @@ class JobRunner(
                 val logLines = recentLog(runId)
                 activeLogs.remove(runId)
                 val askedInput = hadApproval.remove(runId) == true
+                val pendingInstruction = pendingInstructions.remove(runId)
                 store.saveRun(finalRec)
 
                 val taskState =
@@ -1135,15 +1247,16 @@ class JobRunner(
                     }
                 val canResume =
                     finalStatus == RunStatus.FAILED &&
-                        agent.capability.supportsResume &&
+                        agent.capability.control.resumable &&
                         finalRec.sessionId != null &&
                         finalRec.resumedByRunId == null
                 val shouldNotify =
-                    when (spec.notify) {
-                        NotifyPolicy.ALWAYS -> true
-                        NotifyPolicy.ON_FAILURE -> finalStatus == RunStatus.FAILED
-                        NotifyPolicy.ON_NEEDS_INPUT -> askedInput || finalStatus == RunStatus.FAILED
-                    }
+                    finalStatus != RunStatus.PAUSED &&
+                        when (spec.notify) {
+                            NotifyPolicy.ALWAYS -> true
+                            NotifyPolicy.ON_FAILURE -> finalStatus == RunStatus.FAILED
+                            NotifyPolicy.ON_NEEDS_INPUT -> askedInput || finalStatus == RunStatus.FAILED
+                        }
                 if (shouldNotify) {
                     val redactedResult = strings.resultText(agent.name, finalStatus, event.failure)
                     taskCenter.update(taskId) {
@@ -1163,6 +1276,8 @@ class JobRunner(
                 } else {
                     taskCenter.remove(taskId)
                 }
+
+                pendingInstruction?.let { sendAfterStop(finalRec, it) }
 
                 drainQueue()
             }

@@ -3,9 +3,13 @@ package dev.omalauncher.ui.settings
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import dev.omalauncher.R
+import dev.omalauncher.jobs.DeleteRefusal
+import dev.omalauncher.jobs.DiffUnavailable
 import dev.omalauncher.jobs.JobMode
 import dev.omalauncher.jobs.ProjectProblem
 import dev.omalauncher.jobs.RerunRefusal
+import dev.omalauncher.jobs.ResumeRefusal
+import dev.omalauncher.jobs.RunAction
 import dev.omalauncher.jobs.RunFailure
 import dev.omalauncher.jobs.RunFailureKind
 import dev.omalauncher.jobs.RunRecord
@@ -13,6 +17,7 @@ import dev.omalauncher.jobs.RunSkip
 import dev.omalauncher.jobs.RunSource
 import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.jobs.RunTimelineEvent
+import dev.omalauncher.jobs.RunUnavailable
 import dev.omalauncher.linux.ConsentDecision
 import dev.omalauncher.net.DeferReason
 import dev.omalauncher.system.TaskState
@@ -39,6 +44,7 @@ internal fun RunStatus.label(): Int =
         RunStatus.FAILED -> R.string.tasks_state_failed
         RunStatus.CANCELLED -> R.string.tasks_state_cancelled
         RunStatus.INTERRUPTED -> R.string.tasks_state_interrupted
+        RunStatus.PAUSED -> R.string.tasks_state_paused
         RunStatus.SKIPPED -> R.string.tasks_state_skipped
     }
 
@@ -123,6 +129,8 @@ internal fun RunTimelineEvent.labelRes(): Int? =
                 "dispatched" -> R.string.run_event_dispatched
                 "waiting" -> R.string.run_event_waiting
                 "resumed" -> R.string.run_event_resumed
+                "instruction" -> R.string.run_event_instruction
+                "instruction-not-sent" -> R.string.run_event_instruction_not_sent
                 "staging-applied" -> if (args.isEmpty()) R.string.run_event_staging_applied else R.string.activity_staging_applied
                 "staging-conflict" -> if (args.isEmpty()) R.string.run_event_staging_conflict else R.string.activity_staged_conflict
                 "staging-discarded" -> R.string.run_event_staging_discarded
@@ -135,6 +143,7 @@ private fun RunTimelineEvent.formatArgs(resources: Resources): Array<Any> {
     val deferText = deferReasonOf(args.firstOrNull())?.let { resources.getString(it.label()) }.orEmpty()
     return when (kind) {
         "approval-answer" -> arrayOf<Any>(args.firstOrNull().orEmpty())
+        "instruction" -> arrayOf<Any>(args.firstOrNull().orEmpty())
         "staging-applied" -> arrayOf<Any>(args.firstOrNull()?.toIntOrNull() ?: 0)
         "staging-conflict" -> arrayOf<Any>(args.joinToString())
         "deferred", "skipped-deferred" -> arrayOf<Any>(deferText)
@@ -160,6 +169,65 @@ internal fun RerunRefusal.label(): Int =
         RerunRefusal.JOB_GONE -> R.string.activity_rerun_job_gone
         RerunRefusal.RUN_GONE -> R.string.activity_rerun_run_gone
         RerunRefusal.NOT_APPROVED -> R.string.activity_rerun_needs_approval
+    }
+
+@StringRes
+internal fun ResumeRefusal.label(): Int =
+    when (this) {
+        ResumeRefusal.RUN_GONE -> R.string.run_refusal_run_gone
+        ResumeRefusal.STILL_ACTIVE -> R.string.run_refusal_still_active
+        ResumeRefusal.ALREADY_RESUMED -> R.string.run_unavailable_already_continued
+        ResumeRefusal.NO_SESSION -> R.string.run_unavailable_no_session
+        ResumeRefusal.AGENT_UNAVAILABLE -> R.string.run_refusal_agent_unavailable
+        ResumeRefusal.RESUME_UNSUPPORTED -> R.string.run_unavailable_agent_cannot_resume
+        ResumeRefusal.NOT_APPROVED -> R.string.run_refusal_not_approved
+        ResumeRefusal.APPROVAL_CHANGED -> R.string.run_refusal_approval_changed
+    }
+
+@StringRes
+internal fun DeleteRefusal.label(): Int =
+    when (this) {
+        DeleteRefusal.RUN_GONE -> R.string.run_refusal_run_gone
+        DeleteRefusal.STILL_ACTIVE -> R.string.run_refusal_still_active
+        DeleteRefusal.UNAPPLIED_CHANGES -> R.string.run_refusal_unapplied_changes
+    }
+
+@StringRes
+internal fun RunUnavailable.label(): Int =
+    when (this) {
+        RunUnavailable.NOT_RUNNING -> R.string.run_unavailable_not_running
+        RunUnavailable.NO_INSTRUCTION -> R.string.run_unavailable_no_instruction
+        RunUnavailable.NO_SESSION -> R.string.run_unavailable_no_session
+        RunUnavailable.AGENT_CANNOT_RESUME -> R.string.run_unavailable_agent_cannot_resume
+        RunUnavailable.ALREADY_CONTINUED -> R.string.run_unavailable_already_continued
+        RunUnavailable.NOT_CONTROLLED_HERE -> R.string.run_unavailable_not_controlled_here
+    }
+
+@StringRes
+internal fun DiffUnavailable.label(): Int =
+    when (this) {
+        DiffUnavailable.NO_COPY -> R.string.run_diff_unavailable_no_copy
+        DiffUnavailable.APPLIED -> R.string.run_diff_unavailable_applied
+        DiffUnavailable.DISCARDED -> R.string.run_diff_unavailable_discarded
+        DiffUnavailable.CHANGED_SINCE_RUN -> R.string.run_diff_unavailable_changed
+        DiffUnavailable.NOT_IN_RUN -> R.string.run_diff_unavailable_not_in_run
+        DiffUnavailable.NOT_TEXT -> R.string.run_diff_unavailable_not_text
+        DiffUnavailable.TOO_LONG -> R.string.run_diff_unavailable_too_long
+    }
+
+@StringRes
+internal fun RunAction.label(pinned: Boolean): Int? =
+    when (this) {
+        RunAction.ANSWER -> null
+        RunAction.PAUSE -> R.string.run_action_pause
+        RunAction.CONTINUE -> R.string.run_action_continue
+        RunAction.STOP -> R.string.tasks_stop
+        RunAction.SEND_INSTRUCTION -> R.string.run_action_instruction
+        RunAction.RUN_AGAIN -> R.string.activity_rerun
+        RunAction.PIN -> if (pinned) R.string.activity_unpin else R.string.activity_pin
+        RunAction.DELETE -> R.string.run_action_delete
+        RunAction.OPEN_CONTINUATION -> R.string.run_action_open_continuation
+        RunAction.OPEN_TERMINAL -> R.string.run_action_open_terminal
     }
 
 internal fun RunFailure.text(resources: Resources): String {

@@ -1,0 +1,422 @@
+package dev.omalauncher.ui.settings
+
+import android.content.res.Resources
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.R
+import dev.omalauncher.Runtime
+import dev.omalauncher.jobs.ApplyStagingResult
+import dev.omalauncher.jobs.ChangeStaging
+import dev.omalauncher.jobs.DeleteResult
+import dev.omalauncher.jobs.JobRunner
+import dev.omalauncher.jobs.PauseResult
+import dev.omalauncher.jobs.RerunResult
+import dev.omalauncher.jobs.ResumeResult
+import dev.omalauncher.jobs.RunAction
+import dev.omalauncher.jobs.RunRecord
+import dev.omalauncher.jobs.RunStagingStatus
+import dev.omalauncher.jobs.RunStatus
+import dev.omalauncher.jobs.RunTimelineEvent
+import dev.omalauncher.jobs.StagingDiff
+import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.system.TaskRecord
+import dev.omalauncher.system.TaskState
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.DialogFrame
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.OverlayPanel
+import dev.omalauncher.ui.ReadingWidth
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.terminal.TerminalWindows
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private const val CLOCK_TICK_MS = 30_000L
+private val stampFormat = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault())
+
+private enum class RunDialog {
+    INSTRUCTION,
+    CONTINUE,
+    RUN_AGAIN,
+    STOP,
+    DELETE,
+    DISCARD,
+}
+
+@Composable
+fun RunScreen(
+    runtime: Runtime,
+    jobId: String?,
+    runId: String,
+    onDismiss: () -> Unit,
+) {
+    val entries by runtime.jobStore.entries.collectAsState()
+    val tasks by runtime.taskCenter.tasks.collectAsState()
+    val rec = remember(entries, jobId, runId) { runtime.jobStore.readRun(jobId, runId) }
+    OverlayPanel(stringResource(R.string.run_title), onDismiss, contentWidth = ReadingWidth) {
+        if (rec == null) {
+            BasicText(stringResource(R.string.run_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        } else {
+            RunBody(runtime, rec, entries.firstOrNull { it.spec.id == jobId }?.spec?.title, tasks, onDismiss)
+        }
+    }
+}
+
+@Composable
+internal fun runStatusLine(
+    rec: RunRecord,
+    agentName: String?,
+    projectName: String?,
+    nowMs: Long,
+): String {
+    val time =
+        when (val mark = rec.timeMark()) {
+            is RunTimeMark.Since ->
+                when (val age = runAge(nowMs - mark.sinceMs)) {
+                    RunAge.UnderMinute -> stringResource(R.string.run_age_under_minute)
+                    is RunAge.Minutes -> stringResource(R.string.run_age_minutes, age.minutes)
+                    is RunAge.Hours -> stringResource(R.string.run_age_hours, age.hours)
+                }
+            is RunTimeMark.At -> stampFormat.format(Instant.ofEpochMilli(mark.atMs))
+        }
+    return joinStatusParts(listOf(agentName, projectName, stringResource(rec.mode.label()), stringResource(rec.status.label()), time))
+}
+
+@Composable
+private fun ColumnScope.RunBody(
+    runtime: Runtime,
+    rec: RunRecord,
+    jobTitle: String?,
+    tasks: List<TaskRecord>,
+    onDismiss: () -> Unit,
+) {
+    val resources = LocalContext.current.resources
+    val fallbackTitle = stringResource(R.string.run_title)
+    val nowMs by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(CLOCK_TICK_MS)
+            value = System.currentTimeMillis()
+        }
+    }
+    val agentName = AGENTS.firstOrNull { it.bin == rec.agent }?.name
+    val projectName = rec.projectId?.let { runtime.projectStore.find(it) }?.name
+    val waiting =
+        tasks
+            .firstOrNull { it.id == JobRunner.taskId(rec.runId) }
+            ?.takeIf { it.state == TaskState.WAITING_FOR_USER && (it.request != null || it.actions.isNotEmpty()) }
+    val details by produceState(RunDetails(), rec) { value = withContext(Dispatchers.IO) { loadRunDetails(runtime, rec, resources) } }
+    val (prompt, instructions, steps, log, diff) = details
+    val answer = rec.summary?.let { storedText(it, resources) }?.takeIf { it.isNotBlank() }
+    val changes = changedFilesSection(rec.stagingStatus, rec.changedFiles, diff)
+    val sections =
+        visibleRunSections(
+            RunSectionContent(
+                waiting = waiting != null,
+                prompt = prompt != null || instructions.isNotEmpty(),
+                steps = steps.isNotEmpty(),
+                answer = answer != null,
+                changedFiles = changes.visible,
+                log = log.isNotEmpty(),
+            ),
+        )
+    val window = rec.terminalSessionId?.let { runtime.terminalWindows[it] }
+    val actions = runtime.jobRunner.actionsFor(rec, terminalWindowOpen = window != null)
+
+    var message by remember(rec.runId) { mutableStateOf<Int?>(null) }
+    var stagingMessage by remember(rec.runId) { mutableStateOf<String?>(null) }
+    var diffPath by remember(rec.runId) { mutableStateOf<String?>(null) }
+    var dialog by remember(rec.runId) { mutableStateOf<RunDialog?>(null) }
+    val openSections = remember(rec.runId) { mutableStateMapOf<RunSection, Boolean>() }
+
+    fun perform(action: RunAction) {
+        when (action) {
+            RunAction.PAUSE -> (runtime.jobRunner.pauseRun(rec.runId) as? PauseResult.Refused)?.let { message = it.reason.label() }
+            RunAction.SEND_INSTRUCTION -> dialog = RunDialog.INSTRUCTION
+            RunAction.CONTINUE -> dialog = RunDialog.CONTINUE
+            RunAction.RUN_AGAIN -> dialog = RunDialog.RUN_AGAIN
+            RunAction.STOP -> dialog = RunDialog.STOP
+            RunAction.DELETE -> dialog = RunDialog.DELETE
+            RunAction.PIN -> runtime.jobStore.setRunPinned(rec.jobId, rec.runId, !rec.pinned)
+            RunAction.OPEN_CONTINUATION -> rec.resumedByRunId?.let { runtime.openRun(rec.jobId, it) }
+            RunAction.OPEN_TERMINAL -> window?.let { runtime.openTerminalWindow(it) }
+            RunAction.ANSWER -> Unit
+        }
+    }
+
+    RunHeader(rec, runTitle(jobTitle, rec.prompt, fallbackTitle), runStatusLine(rec, agentName, projectName, nowMs))
+
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (section in sections) {
+            val open = openSections[section] ?: section.startsOpen
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    BasicText(sectionTitle(section), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    BracketAction(stringResource(if (open) R.string.run_section_hide else R.string.run_section_show), Palette.muted) {
+                        openSections[section] = !open
+                    }
+                }
+                if (open) {
+                    when (section) {
+                        RunSection.WAITING ->
+                            waiting?.let { task ->
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    task.request?.let { TaskRequestText(it, collapsible = false) }
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { TaskAnswerButtons(runtime, task) }
+                                }
+                            }
+                        RunSection.PROMPT ->
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                prompt?.let { BasicText(it, style = Mono.copy(fontSize = TextSize.Small)) }
+                                instructions.forEach { event ->
+                                    BasicText(event.text(resources), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                                }
+                            }
+                        RunSection.STEPS ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                steps.forEach { line -> BasicText(line, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+                            }
+                        RunSection.ANSWER -> answer?.let { BasicText(it, style = Mono.copy(fontSize = TextSize.Small)) }
+                        RunSection.CHANGED_FILES ->
+                            ChangedFilesContent(
+                                section = changes,
+                                stagingMessage = stagingMessage,
+                                onApply = {
+                                    stagingMessage =
+                                        when (val result = runtime.jobRunner.applyStagedRun(rec.jobId, rec.runId)) {
+                                            is ApplyStagingResult.Applied -> resources.getString(R.string.activity_staging_applied, result.fileCount)
+                                            is ApplyStagingResult.Conflict ->
+                                                resources.getString(R.string.activity_staged_conflict, result.paths.joinToString())
+                                            is ApplyStagingResult.Failed -> resources.getString(R.string.activity_staging_failed)
+                                        }
+                                },
+                                onDiscard = { dialog = RunDialog.DISCARD },
+                                onShowDiff = { diffPath = it },
+                            )
+                        RunSection.LOG -> BasicText(log, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    }
+                }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        message?.let { BasicText(stringResource(it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            actions.available.forEach { action ->
+                action.label(rec.pinned)?.let { label ->
+                    BracketAction(stringResource(label), action.color()) { perform(action) }
+                }
+            }
+        }
+        actions.unavailable.values.distinct().forEach { reason ->
+            BasicText(stringResource(reason.label()), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        }
+    }
+
+    when (dialog) {
+        RunDialog.INSTRUCTION ->
+            RunTextDialog(
+                title = stringResource(R.string.run_action_instruction),
+                fieldLabel = stringResource(R.string.run_instruction_field),
+                initial = "",
+                confirm = stringResource(R.string.run_action_instruction),
+                onDismiss = { dialog = null },
+            ) { text ->
+                dialog = null
+                (runtime.jobRunner.sendInstruction(rec.runId, text) as? PauseResult.Refused)?.let { message = it.reason.label() }
+            }
+        RunDialog.CONTINUE ->
+            RunTextDialog(
+                title = stringResource(R.string.run_action_continue),
+                fieldLabel = stringResource(R.string.run_continue_field),
+                initial = "",
+                confirm = stringResource(R.string.run_action_continue),
+                onDismiss = { dialog = null },
+            ) { text ->
+                dialog = null
+                when (val result = runtime.jobRunner.resumeRun(rec.jobId, rec.runId, text)) {
+                    is ResumeResult.Started -> runtime.openRun(result.record.jobId, result.record.runId)
+                    is ResumeResult.Refused -> message = result.reason.label()
+                }
+            }
+        RunDialog.RUN_AGAIN ->
+            RunTextDialog(
+                title = stringResource(R.string.activity_rerun),
+                fieldLabel = stringResource(R.string.jobs_field_prompt),
+                initial = rec.prompt.orEmpty(),
+                confirm = stringResource(R.string.activity_rerun),
+                onDismiss = { dialog = null },
+            ) { text ->
+                dialog = null
+                when (val result = runtime.jobRunner.rerunWith(rec.jobId, rec.runId, promptOverride = text)) {
+                    is RerunResult.Started -> runtime.openRun(result.record.jobId, result.record.runId)
+                    is RerunResult.Refused -> message = result.reason.label()
+                }
+            }
+        RunDialog.STOP ->
+            ConfirmDialog(
+                title = stringResource(R.string.run_stop_title),
+                message = stringResource(R.string.run_stop_message),
+                confirm = stringResource(R.string.tasks_stop),
+                onDismiss = { dialog = null },
+            ) {
+                dialog = null
+                stopRun(runtime, rec, window)
+            }
+        RunDialog.DELETE ->
+            ConfirmDialog(
+                title = stringResource(R.string.run_delete_title),
+                message = stringResource(R.string.run_delete_message),
+                confirm = stringResource(R.string.run_action_delete),
+                onDismiss = { dialog = null },
+            ) {
+                dialog = null
+                when (val result = runtime.jobRunner.deleteRun(rec.jobId, rec.runId)) {
+                    DeleteResult.Deleted -> onDismiss()
+                    is DeleteResult.Refused -> message = result.reason.label()
+                }
+            }
+        RunDialog.DISCARD ->
+            ConfirmDialog(
+                title = stringResource(R.string.run_discard_title),
+                message = stringResource(R.string.run_discard_message),
+                confirm = stringResource(R.string.activity_discard_changes),
+                onDismiss = { dialog = null },
+            ) {
+                dialog = null
+                runtime.jobRunner.discardStagedRun(rec.jobId, rec.runId)
+            }
+        null -> Unit
+    }
+
+    diffPath?.let { path -> RunDiffDialog(runtime, rec, path) { diffPath = null } }
+}
+
+@Composable
+private fun RunHeader(
+    rec: RunRecord,
+    title: String,
+    statusLine: String,
+) {
+    BasicText(title, style = Mono.copy(fontSize = TextSize.Item))
+    BasicText(statusLine, style = Mono.copy(color = statusColor(rec.status), fontSize = TextSize.Small))
+}
+
+@Composable
+private fun sectionTitle(section: RunSection): String =
+    stringResource(
+        when (section) {
+            RunSection.WAITING -> R.string.activity_section_waiting
+            RunSection.PROMPT -> R.string.run_section_prompt
+            RunSection.STEPS -> R.string.run_section_steps
+            RunSection.ANSWER -> R.string.run_section_answer
+            RunSection.CHANGED_FILES -> R.string.run_section_changed
+            RunSection.LOG -> R.string.jobs_logs
+        },
+    )
+
+@Composable
+private fun RunTextDialog(
+    title: String,
+    fieldLabel: String,
+    initial: String,
+    confirm: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf(initial) }
+    DialogFrame(onDismiss) {
+        BasicText(title, style = Mono.copy(fontSize = TextSize.Title))
+        DialogField(fieldLabel, text) { text = it }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+            BracketAction(confirm, Palette.accent) { onConfirm(text.trim()) }
+        }
+    }
+}
+
+private fun stopRun(
+    runtime: Runtime,
+    rec: RunRecord,
+    window: TerminalWindows.Window?,
+) {
+    if (runtime.jobRunner.isRunnerOwned(rec.runId)) {
+        runtime.jobRunner.cancelRun(rec.runId)
+    } else {
+        window?.let { runtime.terminalWindows.close(it) }
+    }
+}
+
+private data class RunDetails(
+    val prompt: String? = null,
+    val instructions: List<RunTimelineEvent> = emptyList(),
+    val steps: List<String> = emptyList(),
+    val log: String = "",
+    val diff: StagingDiff? = null,
+)
+
+private fun loadRunDetails(
+    runtime: Runtime,
+    rec: RunRecord,
+    resources: Resources,
+): RunDetails {
+    val chain = runChain(rec) { id -> runtime.jobStore.readRun(rec.jobId, id) }
+    return RunDetails(
+        prompt = chain.first().prompt?.trim()?.takeIf { it.isNotEmpty() },
+        instructions = instructionsOf(chain),
+        steps = stepsOf(rec).map { it.text(resources) }.filter { it.isNotBlank() },
+        log = runtime.jobStore.readRunLog(rec.jobId, rec.runId).trim(),
+        diff = stagedDiff(runtime, rec),
+    )
+}
+
+private fun stagedDiff(
+    runtime: Runtime,
+    rec: RunRecord,
+): StagingDiff? {
+    if (rec.stagingStatus != RunStagingStatus.STAGED && rec.stagingStatus != RunStagingStatus.CONFLICT) return null
+    val workdir = rec.workdir ?: return null
+    return ChangeStaging.computeDiff(runtime.jobStore.runDir(rec.jobId, rec.runId), hostWorkdirOf(runtime, workdir))
+}
+
+private fun statusColor(status: RunStatus): Color =
+    when (status) {
+        RunStatus.WAITING_FOR_USER -> Palette.accent
+        RunStatus.FAILED, RunStatus.INTERRUPTED, RunStatus.SKIPPED -> Palette.red
+        RunStatus.DONE -> Palette.green
+        else -> Palette.muted
+    }
+
+private fun RunAction.color(): Color =
+    when (this) {
+        RunAction.STOP, RunAction.DELETE -> Palette.red
+        RunAction.PIN -> Palette.muted
+        else -> Palette.accent
+    }

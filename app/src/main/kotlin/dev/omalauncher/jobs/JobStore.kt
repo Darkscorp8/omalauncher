@@ -62,6 +62,7 @@ enum class RunStatus(
     FAILED("failed"),
     CANCELLED("cancelled"),
     INTERRUPTED("interrupted"),
+    PAUSED("paused"),
     SKIPPED("skipped"),
     ;
 
@@ -624,6 +625,16 @@ class JobStore(
         return deleted
     }
 
+    fun deleteRun(
+        jobId: String?,
+        runId: String,
+    ) {
+        LauncherData.deleteTree(runDir(jobId, runId))
+        val snapshot = synchronized(lock) { buildEntriesLocked() }
+        _entries.value = snapshot
+        onChanged?.invoke()
+    }
+
     fun totalRunBytes(): Long {
         if (!runsDir.isDirectory) return 0L
         return dirSize(runsDir)
@@ -699,7 +710,7 @@ class JobStore(
     private fun readRunJson(file: File): JSONObject? {
         val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull() ?: return null
         return Versioned.read(raw, RUN_VERSION) { from, data ->
-            if (from in 1..5) data else error("no migration from v$from")
+            if (from in 1..6) data else error("no migration from v$from")
         } as? JSONObject
     }
 
@@ -1130,7 +1141,7 @@ class JobStore(
         const val LOG_FILE = "log.txt"
         const val FREE_RUNS_DIR = "_free"
         private const val STATE_VERSION = 3
-        private const val RUN_VERSION = 6
+        private const val RUN_VERSION = 7
         private val BACKGROUND_JOB_ID = Regex("bg-[0-9]+")
     }
 }

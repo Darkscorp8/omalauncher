@@ -787,4 +787,118 @@ class JobRunnerTest {
         assertEquals("voice-sess", projects.latestSession("alpha", "claude", store))
         assertEquals(setOf("prompt-sess", "voice-sess"), store.listAllRuns("alpha").mapNotNull { it.sessionId }.toSet())
     }
+
+    @Test
+    fun resumeRefusesARunThatIsStillRunning() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val running = r.startRun(RunSource.PROMPT, "claude", null, "fix it", JobMode.ASK, sessionId = "sess-1")
+
+        assertEquals(ResumeResult.Refused(ResumeRefusal.STILL_ACTIVE), r.resumeRun(null, running.runId))
+        assertEquals(listOf(running.runId), store.listAllRuns().map { it.runId })
+    }
+
+    @Test
+    fun resumeWithoutAnInstructionSendsTheOriginalPrompt() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val first = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK, sessionId = "sess-2")
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 1, summary = null, failure = RunFailure.exit(1)))
+
+        val resumed = (r.resumeRun(null, first.runId) as ResumeResult.Started).record
+
+        assertEquals("sess-2", linkExec.lastResume)
+        assertEquals("fix the build", linkExec.lastSpec?.prompt)
+        assertEquals(listOf("dispatched"), resumed.timeline.map { it.kind })
+    }
+
+    @Test
+    fun pauseKeepsTheSessionAndContinueSendsTheInstruction() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val first = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK)
+        linkExec.onEventRef?.invoke(ExecutorEvent.Session("sess-9"))
+
+        assertEquals(PauseResult.Paused, r.pauseRun(first.runId))
+        val paused = store.readRun(null, first.runId)!!
+        assertEquals(RunStatus.PAUSED, paused.status)
+        assertEquals("sess-9", paused.sessionId)
+
+        val resumed = (r.resumeRun(null, first.runId, "now add tests") as ResumeResult.Started).record
+
+        assertEquals("sess-9", linkExec.lastResume)
+        assertEquals("now add tests", linkExec.lastSpec?.prompt)
+        assertEquals("fix the build", resumed.prompt)
+        assertEquals(first.runId, resumed.resumedFromRunId)
+        assertEquals(resumed.runId, store.readRun(null, first.runId)?.resumedByRunId)
+        val instruction = store.readRun(null, resumed.runId)!!.timeline.single { it.kind == "instruction" }
+        assertEquals(listOf("now add tests"), instruction.args)
+    }
+
+    @Test
+    fun sendInstructionPausesTheRunAndSendsItOnceItHasStopped() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val first = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK, sessionId = "sess-4")
+
+        assertEquals(PauseResult.Paused, r.sendInstruction(first.runId, "  use the other API  "))
+
+        assertEquals(RunStatus.PAUSED, store.readRun(null, first.runId)?.status)
+        assertEquals("sess-4", linkExec.lastResume)
+        assertEquals("use the other API", linkExec.lastSpec?.prompt)
+        val continued = store.listAllRuns().single { it.runId != first.runId }
+        assertEquals(RunStatus.RUNNING, continued.status)
+        assertEquals(first.runId, continued.resumedFromRunId)
+    }
+
+    @Test
+    fun pauseIsRefusedWithoutASessionAndForAgentsThatCannotResume() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+        val noSession = r.startRun(RunSource.PROMPT, "claude", null, "a", JobMode.ASK)
+        val kiro = r.startRun(RunSource.PROMPT, "kiro-cli", null, "b", JobMode.ASK, sessionId = "k-1")
+
+        assertEquals(PauseResult.Refused(RunUnavailable.NO_SESSION), r.pauseRun(noSession.runId))
+        assertEquals(PauseResult.Refused(RunUnavailable.AGENT_CANNOT_RESUME), r.pauseRun(kiro.runId))
+        assertEquals(RunStatus.RUNNING, store.readRun(null, noSession.runId)?.status)
+        assertEquals(RunStatus.RUNNING, store.readRun(null, kiro.runId)?.status)
+    }
+
+    @Test
+    fun deleteRefusesARunningRunAndRemovesAFinishedOne() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val rec = r.startRun(RunSource.PROMPT, "claude", null, "fix", JobMode.ASK, sessionId = "sess-d")
+
+        assertEquals(DeleteResult.Refused(DeleteRefusal.STILL_ACTIVE), r.deleteRun(null, rec.runId))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+
+        assertEquals(DeleteResult.Deleted, r.deleteRun(null, rec.runId))
+        assertNull(store.readRun(null, rec.runId))
+        assertFalse(store.runDir(null, rec.runId).exists())
+        assertEquals(DeleteResult.Refused(DeleteRefusal.RUN_GONE), r.deleteRun(null, rec.runId))
+    }
+
+    @Test
+    fun deleteRefusesUnappliedChangesUntilTheyAreDiscarded() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val workdir = tmp.newFolder("staged-delete")
+        File(workdir, "a.txt").writeText("one\n")
+        val spec = JobSpec(id = "stage-del", title = "Stage", agent = "claude", prompt = "edit", workdir = workdir.absolutePath, mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        val rec = r.startJob(spec, stageChanges = true)!!
+        File(File(linkExec.lastSpec!!.workdir!!), "a.txt").writeText("two\n")
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+
+        assertEquals(DeleteResult.Refused(DeleteRefusal.UNAPPLIED_CHANGES), r.deleteRun("stage-del", rec.runId))
+        assertTrue(r.discardStagedRun("stage-del", rec.runId))
+        assertEquals(DeleteResult.Deleted, r.deleteRun("stage-del", rec.runId))
+    }
 }

@@ -411,7 +411,7 @@ private fun NewJobDialog(
 }
 
 @Composable
-private fun DialogField(
+internal fun DialogField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,

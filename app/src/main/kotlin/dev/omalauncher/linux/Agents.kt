@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.R
+import dev.omalauncher.jobs.AgentControl
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import java.util.UUID
@@ -29,6 +30,13 @@ data class AgentCapability(
     val supportsReadOnly: Boolean,
     val supportsResume: Boolean,
 )
+
+val AgentCapability.control: AgentControl
+    get() =
+        AgentControl(
+            stopCleanly = headless == HeadlessKind.LINK,
+            resumable = headless == HeadlessKind.LINK && supportsResume,
+        )
 
 internal const val AGENT_ENTRY = "agent-"
 

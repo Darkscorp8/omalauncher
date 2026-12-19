@@ -287,7 +287,7 @@ class JobStoreTest {
     @Test
     fun runFilesFromEveryOlderVersionStillParse() {
         val store = store()
-        for (v in 1..5) {
+        for (v in 1..6) {
             val file = File(store.runDir("j1", "rv$v"), JobStore.RUN_FILE)
             file.parentFile!!.mkdirs()
             Versioned.writeFile(
@@ -303,7 +303,7 @@ class JobStoreTest {
                     .put("startedAtMs", v.toLong()),
             )
         }
-        assertEquals(listOf("rv5", "rv4", "rv3", "rv2", "rv1"), store.listRuns("j1").map { it.runId })
+        assertEquals(listOf("rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store.listRuns("j1").map { it.runId })
         assertEquals("j1", store.readRun("j1", "rv2")?.jobId)
     }
 
@@ -472,6 +472,30 @@ class JobStoreTest {
 
         assertEquals(setOf("conv", "other3"), store.listAllRuns().map { it.runId }.toSet())
         assertEquals("s1", store.latestSessionId("alpha", "claude"))
+    }
+    @Test
+    fun aPausedRunIsFinishedResumableAndNotMarkedInterruptedOnStartup() {
+        val store = store()
+        store.saveRun(RunRecord("rp", null, "rev", "claude", JobMode.ASK, RunStatus.PAUSED, now, sessionId = "s-p", source = RunSource.PROMPT))
+
+        assertTrue(store().markInterruptedOnStartup().isEmpty())
+        val rec = store().readRun(null, "rp")!!
+        assertEquals(RunStatus.PAUSED, rec.status)
+        assertEquals("s-p", rec.sessionId)
+        assertTrue(RunStatus.PAUSED.isTerminal)
+    }
+
+    @Test
+    fun deleteRunRemovesTheRecordAndItsLog() {
+        val store = store()
+        store.saveRun(RunRecord("rd", null, "rev", "claude", JobMode.ASK, RunStatus.DONE, now, source = RunSource.PROMPT))
+        store.appendRunLog(null, "rd", "line")
+
+        store.deleteRun(null, "rd")
+
+        assertNull(store.readRun(null, "rd"))
+        assertFalse(store.runDir(null, "rd").exists())
+        assertEquals("", store.readRunLog(null, "rd"))
     }
 }
 

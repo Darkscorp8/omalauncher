@@ -400,13 +400,11 @@ class Runtime(
             defaultAgent = { agents.default?.bin ?: "claude" },
             linuxStopped = { proot.stopped },
             onOpenJob = { jobId, runId ->
-                openSettings(
-                    SettingsPage.Agents,
-                    args = buildMap {
-                        jobId?.let { put(SettingsArg.JOB, it) }
-                        runId?.let { put(SettingsArg.RUN, it) }
-                    },
-                )
+                if (runId == null) {
+                    openSettings(SettingsPage.Agents, args = buildMap { jobId?.let { put(SettingsArg.JOB, it) } })
+                } else {
+                    openRun(jobId, runId)
+                }
             },
             projectStore = projectStore,
             resolveGuestFile = { path -> proot.guestFile(path) },
@@ -1882,6 +1880,19 @@ class Runtime(
     ) {
         InstantActivity.startInstantly(context, SettingsActivity.intent(context, page, homePage, args))
     }
+
+    fun openRun(
+        jobId: String?,
+        runId: String,
+    ) = openSettings(
+        SettingsPage.Run,
+        args = buildMap {
+            jobId?.let { put(SettingsArg.JOB, it) }
+            put(SettingsArg.RUN, runId)
+        },
+    )
+
+    fun openTerminalWindow(window: TerminalWindows.Window) = openWindowTask(window.name, window.agent, "omarchy://${TerminalWindows.HOST}/${window.id}")
 
     fun openAppStore() = openSettings(SettingsPage.AppStore, widgets.activePage)
 

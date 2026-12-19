@@ -112,6 +112,7 @@ private fun SettingsPage(
                 onOpenActivity = { stack.push(SettingsPage.Activity) },
             )
         SettingsPage.Activity -> ActivityScreen(runtime, onDismiss = close)
+        SettingsPage.Run -> RunScreen(runtime, jobId = args[SettingsArg.JOB], runId = args[SettingsArg.RUN].orEmpty(), onDismiss = close)
         SettingsPage.Traffic -> TrafficScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(

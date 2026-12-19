@@ -1,10 +1,15 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.jobs.DeleteRefusal
+import dev.omalauncher.jobs.DiffUnavailable
 import dev.omalauncher.jobs.ProjectProblem
 import dev.omalauncher.jobs.RerunRefusal
+import dev.omalauncher.jobs.ResumeRefusal
+import dev.omalauncher.jobs.RunAction
 import dev.omalauncher.jobs.RunFailure
 import dev.omalauncher.jobs.RunSkip
 import dev.omalauncher.jobs.RunTimelineEvent
+import dev.omalauncher.jobs.RunUnavailable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -72,6 +77,38 @@ class TaskLabelsTest {
     fun everyRerunRefusalHasAString() {
         for (reason in RerunRefusal.entries) {
             assertTrue(reason.name, reason.label() != 0)
+        }
+    }
+
+    @Test
+    fun everyResumeAndDeleteRefusalHasAString() {
+        for (reason in ResumeRefusal.entries) {
+            assertTrue(reason.name, reason.label() != 0)
+        }
+        for (reason in DeleteRefusal.entries) {
+            assertTrue(reason.name, reason.label() != 0)
+        }
+    }
+
+    @Test
+    fun everyUnavailableReasonHasAString() {
+        for (reason in RunUnavailable.entries) {
+            assertTrue(reason.name, reason.label() != 0)
+        }
+    }
+
+    @Test
+    fun everyDiffUnavailableReasonHasAString() {
+        for (reason in DiffUnavailable.entries) {
+            assertTrue(reason.name, reason.label() != 0)
+        }
+    }
+
+    @Test
+    fun everyRunActionHasAWordExceptTheAnswer() {
+        for (action in RunAction.entries) {
+            assertEquals(action.name, action == RunAction.ANSWER, action.label(pinned = false) == null)
+            assertEquals(action.name, action == RunAction.ANSWER, action.label(pinned = true) == null)
         }
     }
 

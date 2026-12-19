@@ -28,6 +28,26 @@ data class StagingDiff(
     val conflicts: List<String>,
 )
 
+enum class DiffUnavailable {
+    NO_COPY,
+    APPLIED,
+    DISCARDED,
+    CHANGED_SINCE_RUN,
+    NOT_IN_RUN,
+    NOT_TEXT,
+    TOO_LONG,
+}
+
+sealed interface FileDiff {
+    data class Lines(
+        val edits: List<LineEdit>,
+    ) : FileDiff
+
+    data class Unavailable(
+        val reason: DiffUnavailable,
+    ) : FileDiff
+}
+
 sealed interface ApplyStagingResult {
     data class Applied(
         val fileCount: Int,
@@ -52,7 +72,6 @@ object ChangeStaging {
     private const val MAX_BYTES = 25L * 1024L * 1024L
     private const val MAX_PREVIEW_BYTES = 8192
     private const val MAX_COUNT_BYTES = 256 * 1024
-    private const val MAX_EDIT_DISTANCE = 2000
 
     fun stageWorkspace(
         runDir: File,
@@ -180,9 +199,30 @@ object ChangeStaging {
         return diff.changes.map { change ->
             val oldLines = if (change.kind == ChangeKind.ADDED) emptyList<String>() else linesOf(File(workdirHost, change.path))
             val newLines = if (change.kind == ChangeKind.DELETED) emptyList<String>() else linesOf(File(workCopy, change.path))
-            val counts: Pair<Int?, Int?> = if (oldLines == null || newLines == null) null to null else lineCounts(oldLines, newLines)
-            RunChangedFile(change.path, counts.first, counts.second)
+            val counts = if (oldLines == null || newLines == null) null else LineDiff.counts(oldLines, newLines)
+            RunChangedFile(change.path, counts?.first, counts?.second)
         }
+    }
+
+    fun fileDiff(
+        runDir: File,
+        workdirHost: File,
+        path: String,
+    ): FileDiff {
+        val diff = computeDiff(runDir, workdirHost) ?: return FileDiff.Unavailable(DiffUnavailable.DISCARDED)
+        val change = diff.changes.firstOrNull { it.path == path } ?: return FileDiff.Unavailable(DiffUnavailable.NOT_IN_RUN)
+        if (change.conflict) return FileDiff.Unavailable(DiffUnavailable.CHANGED_SINCE_RUN)
+        val live = File(workdirHost, path)
+        val workCopy = File(File(runDir, STAGING_DIR), WORK_DIR)
+        val old =
+            when (change.kind) {
+                ChangeKind.ADDED -> emptyList<String>()
+                else -> if (Files.isSymbolicLink(live.toPath())) null else linesOf(live)
+            }
+        val new = if (change.kind == ChangeKind.DELETED) emptyList<String>() else linesOf(File(workCopy, path))
+        if (old == null || new == null) return FileDiff.Unavailable(DiffUnavailable.NOT_TEXT)
+        val edits = LineDiff.script(old, new) ?: return FileDiff.Unavailable(DiffUnavailable.TOO_LONG)
+        return FileDiff.Lines(edits)
     }
 
     fun apply(
@@ -287,47 +327,11 @@ object ChangeStaging {
     }
 
     private fun linesOf(file: File): List<String>? {
+        if (!file.isFile || file.length() > MAX_COUNT_BYTES) return null
         val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-        if (bytes.size > MAX_COUNT_BYTES || bytes.any { it == 0.toByte() }) return null
+        if (bytes.any { it == 0.toByte() }) return null
         if (bytes.isEmpty()) return emptyList()
         return bytes.decodeToString().removeSuffix("\n").lines()
-    }
-
-    private fun lineCounts(
-        old: List<String>,
-        new: List<String>,
-    ): Pair<Int?, Int?> {
-        val distance = editDistance(old, new) ?: return null to null
-        return (new.size - old.size + distance) / 2 to (old.size - new.size + distance) / 2
-    }
-
-    private fun editDistance(
-        a: List<String>,
-        b: List<String>,
-    ): Int? {
-        val n = a.size
-        val m = b.size
-        val limit = minOf(n + m, MAX_EDIT_DISTANCE)
-        val offset = limit + 1
-        val v = IntArray(2 * limit + 3)
-        for (d in 0..limit) {
-            for (k in -d..d step 2) {
-                var x =
-                    if (k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1])) {
-                        v[offset + k + 1]
-                    } else {
-                        v[offset + k - 1] + 1
-                    }
-                var y = x - k
-                while (x < n && y < m && a[x] == b[y]) {
-                    x++
-                    y++
-                }
-                v[offset + k] = x
-                if (x >= n && y >= m) return d
-            }
-        }
-        return null
     }
 
     private fun previewText(file: File): String {

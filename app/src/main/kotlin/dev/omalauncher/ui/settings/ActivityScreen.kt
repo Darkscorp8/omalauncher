@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -19,19 +20,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.jobs.ApplyStagingResult
-import dev.omalauncher.jobs.ChangeStaging
-import dev.omalauncher.jobs.JobRunner
-import dev.omalauncher.jobs.RerunResult
 import dev.omalauncher.jobs.RunRecord
-import dev.omalauncher.jobs.RunStagingStatus
 import dev.omalauncher.jobs.RunStatus
+import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.ConsentDecision
+import dev.omalauncher.system.TaskKind
 import dev.omalauncher.system.TaskProgress
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
@@ -42,8 +39,6 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
-
-private const val REQUEST_COLLAPSED_LINES = 3
 
 @Composable
 fun ActivityScreen(
@@ -187,7 +182,6 @@ internal fun TaskCard(
     task: TaskRecord,
 ) {
     var expanded by remember(task.id) { mutableStateOf(false) }
-    var requestExpanded by remember(task.id) { mutableStateOf(false) }
     val waiting = task.state == TaskState.WAITING_FOR_USER
     val stateColor =
         when (task.state) {
@@ -197,7 +191,12 @@ internal fun TaskCard(
         }
     Column(Modifier.fillMaxWidth().card().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText(task.title, style = Mono)
+            val opensRun = task.kind == TaskKind.AGENT_RUN
+            BasicText(
+                task.title,
+                style = Mono,
+                modifier = if (opensRun) Modifier.clickable { runtime.taskCenter.open(task.id) } else Modifier,
+            )
             BasicText(stringResource(task.state.label()), style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
         }
         if (waiting) {
@@ -207,20 +206,7 @@ internal fun TaskCard(
         }
         val request = task.request?.takeIf { waiting }
         if (request != null) {
-            val long = request.length > JobRunner.MAX_INLINE_APPROVAL_CHARS
-            BasicText(
-                request,
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                maxLines = if (long && !requestExpanded) REQUEST_COLLAPSED_LINES else Int.MAX_VALUE,
-            )
-            if (long) {
-                BracketAction(
-                    stringResource(if (requestExpanded) R.string.tasks_show_less else R.string.tasks_show_all),
-                    Palette.muted,
-                ) {
-                    requestExpanded = !requestExpanded
-                }
-            }
+            TaskRequestText(request, collapsible = true)
         } else {
             val subtitle =
                 buildString {
@@ -236,18 +222,7 @@ internal fun TaskCard(
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            task.actions.filter { !it.reply }.forEach { act ->
-                BracketAction(act.label, Palette.accent) {
-                    runtime.taskCenter.performAction(task.id, act.id)
-                }
-            }
-            task.actions.filter { it.reply }.forEach { act ->
-                act.choices.forEach { choice ->
-                    BracketAction(choice, Palette.accent) {
-                        runtime.taskCenter.reply(task.id, act.id, choice)
-                    }
-                }
-            }
+            TaskAnswerButtons(runtime, task)
             if (task.state.isActive && task.canCancel) {
                 BracketAction(stringResource(R.string.tasks_stop), Palette.red) {
                     runtime.taskCenter.cancel(task.id)
@@ -313,25 +288,23 @@ private fun RunHistorySection(runtime: Runtime) {
     }
 
     runs.forEach { rec ->
-        RunHistoryCard(
+        RunRow(
             runtime = runtime,
             rec = rec,
-            onChanged = { refreshTick++ },
+            jobTitle = jobEntries.firstOrNull { it.spec.id == rec.jobId }?.spec?.title,
         )
     }
 }
 
 @Composable
-private fun RunHistoryCard(
+private fun RunRow(
     runtime: Runtime,
     rec: RunRecord,
-    onChanged: () -> Unit,
+    jobTitle: String?,
 ) {
-    var expanded by remember(rec.runId) { mutableStateOf(false) }
-    var stagingMsg by remember(rec.runId) { mutableStateOf<String?>(null) }
-    var rerunMsg by remember(rec.runId) { mutableStateOf<String?>(null) }
-    val resources = LocalContext.current.resources
+    val fallback = stringResource(R.string.run_title)
     val project = rec.projectId?.let { runtime.projectStore.find(it) }
+    val agentName = AGENTS.firstOrNull { it.bin == rec.agent }?.name
     val stateColor =
         when (rec.status) {
             RunStatus.WAITING_FOR_USER -> Palette.accent
@@ -339,120 +312,11 @@ private fun RunHistoryCard(
             RunStatus.DONE -> Palette.green
             else -> Palette.muted
         }
-
-    Column(Modifier.fillMaxWidth().card().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText(
-                listOfNotNull(project?.name, rec.jobId).joinToString(" · "),
-                style = Mono,
-            )
-            BasicText(stringResource(rec.status.label()), style = Mono.copy(color = stateColor, fontSize = TextSize.Small))
-        }
-        val elapsedSec = rec.metrics?.elapsedMs?.let { "${it / 1000}s" } ?: "-"
-        val waitSec = rec.metrics?.queueWaitMs?.let { "${it / 1000}s" } ?: "0s"
+    Column(Modifier.fillMaxWidth().card(12.dp) { runtime.openRun(rec.jobId, rec.runId) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(runTitle(jobTitle, rec.prompt, fallback), style = Mono)
         BasicText(
-            "${rec.agent} · ${stringResource(rec.mode.label())} · ${stringResource(rec.source.label())} · " +
-                stringResource(R.string.activity_run_timing, waitSec, elapsedSec),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            runStatusLine(rec, agentName, project?.name, System.currentTimeMillis()),
+            style = Mono.copy(color = stateColor, fontSize = TextSize.Small),
         )
-        val hasUsage = rec.metrics?.inputTokens != null || rec.metrics?.outputTokens != null || rec.metrics?.costUsd != null
-        if (!hasUsage && rec.status.isTerminal) {
-            BasicText(
-                stringResource(R.string.activity_metrics_unavailable),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
-        }
-        rec.statusLine(resources)?.let { text ->
-            BasicText(text.take(240), style = Mono.copy(color = Mono.color, fontSize = TextSize.Small))
-        }
-        if (rec.stagingStatus == RunStagingStatus.DIRECT_WRITE) {
-            BasicText(
-                stringResource(R.string.activity_direct_write),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
-        } else if (rec.status.isTerminal && (rec.stagingStatus == RunStagingStatus.STAGED || rec.stagingStatus == RunStagingStatus.CONFLICT)) {
-            val workdir = rec.workdir
-            val hostDir = workdir?.let { runtime.proot.guestFile(it) ?: java.io.File(it) }
-            val diff =
-                remember(rec.runId, rec.stagingStatus) {
-                    if (hostDir != null) ChangeStaging.computeDiff(runtime.jobStore.runDir(rec.jobId, rec.runId), hostDir) else null
-                }
-            if (diff != null) {
-                BasicText(
-                    stringResource(R.string.activity_staged_ready, diff.changes.size) + " (${diff.baseRevision})",
-                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-                )
-                if (diff.conflicts.isNotEmpty()) {
-                    BasicText(
-                        stringResource(R.string.activity_staged_conflict, diff.conflicts.joinToString()),
-                        style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
-                    )
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BracketAction(stringResource(R.string.activity_apply_changes), Palette.green) {
-                        when (val res = runtime.jobRunner.applyStagedRun(rec.jobId, rec.runId)) {
-                            is ApplyStagingResult.Applied -> stagingMsg = resources.getString(R.string.activity_staging_applied, res.fileCount)
-                            is ApplyStagingResult.Conflict ->
-                                stagingMsg = resources.getString(R.string.activity_staged_conflict, res.paths.joinToString())
-                            is ApplyStagingResult.Failed -> stagingMsg = resources.getString(R.string.activity_staging_failed)
-                        }
-                        onChanged()
-                    }
-                    BracketAction(stringResource(R.string.activity_discard_changes), Palette.red) {
-                        runtime.jobRunner.discardStagedRun(rec.jobId, rec.runId)
-                        onChanged()
-                    }
-                }
-            }
-        }
-        stagingMsg?.let { msg ->
-            BasicText(msg, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-        }
-        rerunMsg?.let { msg ->
-            BasicText(msg, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-        }
-
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (rec.status.isActive) {
-                BracketAction(stringResource(R.string.tasks_stop), Palette.red) {
-                    runtime.jobRunner.cancelRun(rec.runId)
-                    onChanged()
-                }
-            } else {
-                BracketAction(
-                    stringResource(if (rec.pinned) R.string.activity_unpin else R.string.activity_pin),
-                    if (rec.pinned) Palette.accent else Palette.muted,
-                ) {
-                    runtime.jobStore.setRunPinned(rec.jobId, rec.runId, !rec.pinned)
-                    onChanged()
-                }
-                if ((rec.status == RunStatus.INTERRUPTED || rec.status == RunStatus.FAILED) &&
-                    rec.sessionId != null &&
-                    rec.resumedByRunId == null
-                ) {
-                    BracketAction(stringResource(R.string.jobs_resume), Palette.accent) {
-                        runtime.jobRunner.resumeRun(rec.jobId, rec.runId)
-                        onChanged()
-                    }
-                }
-                BracketAction(stringResource(R.string.activity_rerun), Palette.accent) {
-                    rerunMsg =
-                        when (val result = runtime.jobRunner.rerunWith(rec.jobId, rec.runId)) {
-                            is RerunResult.Started -> null
-                            is RerunResult.Refused -> resources.getString(result.reason.label())
-                        }
-                    onChanged()
-                }
-            }
-            if (rec.timeline.isNotEmpty()) {
-                BracketAction(if (expanded) "-" else "+", Palette.muted) { expanded = !expanded }
-            }
-        }
-        if (expanded && rec.timeline.isNotEmpty()) {
-            rec.timeline.forEach { ev ->
-                val text = ev.text(resources)
-                BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-            }
-        }
     }
 }

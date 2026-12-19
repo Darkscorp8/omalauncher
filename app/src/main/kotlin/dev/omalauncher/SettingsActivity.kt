@@ -124,5 +124,7 @@ enum class SettingsPage {
 
     Activity,
 
+    Run,
+
     Traffic,
 }
