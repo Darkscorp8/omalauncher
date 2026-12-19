@@ -30,6 +30,7 @@ import dev.omalauncher.backup.RestoreRun
 import dev.omalauncher.dbus.DesktopPortalStore
 import dev.omalauncher.dbus.LinuxNotificationsStore
 import dev.omalauncher.jobs.AgentProject
+import dev.omalauncher.jobs.AlwaysAllowStore
 import dev.omalauncher.jobs.ConversationRun
 import dev.omalauncher.jobs.JobMode
 import dev.omalauncher.jobs.JobStore
@@ -85,6 +86,7 @@ import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.WallpaperFile
 import dev.omalauncher.theme.wallpaperProblems
 import dev.omalauncher.ui.home.Gestures
+import dev.omalauncher.ui.settings.AgentsSection
 import dev.omalauncher.ui.settings.label
 import dev.omalauncher.ui.settings.runResultText
 import dev.omalauncher.ui.settings.text
@@ -377,11 +379,20 @@ class Runtime(
         )
     }
 
+    val alwaysAllow by lazy {
+        AlwaysAllowStore(File(context.filesDir, AlwaysAllowStore.FILE_NAME))
+    }
+
+    fun deleteProject(id: String): Boolean {
+        alwaysAllow.revokeAll(project = id)
+        return projectStore.delete(id)
+    }
+
     val jobRunner by lazy {
         dev.omalauncher.jobs.JobRunner(
             store = jobStore,
             taskCenter = taskCenter,
-            linkExecutor = dev.omalauncher.jobs.LinkExecutor(proot, guestPriority = guestPriority),
+            linkExecutor = dev.omalauncher.jobs.LinkExecutor(proot, alwaysAllow, guestPriority = guestPriority),
             terminalExecutor = dev.omalauncher.jobs.TerminalExecutor(proot, guestPriority = guestPriority),
             strings =
                 dev.omalauncher.jobs.JobRunnerStrings(
@@ -400,10 +411,10 @@ class Runtime(
             defaultAgent = { agents.default?.bin ?: "claude" },
             linuxStopped = { proot.stopped },
             onOpenJob = { jobId, runId ->
-                if (runId == null) {
-                    openSettings(SettingsPage.Agents, args = buildMap { jobId?.let { put(SettingsArg.JOB, it) } })
-                } else {
-                    openRun(jobId, runId)
+                when {
+                    runId != null -> openRun(jobId, runId)
+                    jobId != null -> openTask(jobId)
+                    else -> openSettings(SettingsPage.Agents, args = mapOf(SettingsArg.AGENTS_SECTION to AgentsSection.TASKS.name))
                 }
             },
             projectStore = projectStore,
@@ -476,7 +487,7 @@ class Runtime(
 
     val speaker = Speaker(context)
 
-    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, jobRunner, jobStore, projectStore) }
+    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, jobRunner, jobStore, alwaysAllow, projectStore) }
     val voice by voiceSession
 
     init {
@@ -630,7 +641,7 @@ class Runtime(
                         ),
                 ),
                 dev.omalauncher.system.TaskCallbacks(
-                    onOpen = { openSettings(SettingsPage.Agents) },
+                    onOpen = { openTask(spec.id) },
                     onAction = { actionId ->
                         when (actionId) {
                             "approve" -> {
@@ -666,7 +677,7 @@ class Runtime(
             gpu = gpu,
             scope = scope,
             onOpenLinux = { openSettings(SettingsPage.Linux) },
-            onOpenAgents = { openSettings(SettingsPage.Agents) },
+            onOpenAgents = { openSettings(SettingsPage.Agents, args = mapOf(SettingsArg.AGENTS_SECTION to AgentsSection.SETUP.name)) },
             onOpenPackages = { openSettings(SettingsPage.Packages) },
         ).start()
         dev.omalauncher.system.LauncherShortcuts.publish(context)
@@ -1880,6 +1891,8 @@ class Runtime(
     ) {
         InstantActivity.startInstantly(context, SettingsActivity.intent(context, page, homePage, args))
     }
+
+    fun openTask(jobId: String?) = openSettings(SettingsPage.Task, args = buildMap { jobId?.let { put(SettingsArg.JOB, it) } })
 
     fun openRun(
         jobId: String?,

@@ -1,13 +1,15 @@
 package dev.omalauncher.jobs
 
-import dev.omalauncher.voice.Steps
 import java.util.concurrent.ConcurrentHashMap
 
-internal class StandingApprovals {
+internal class StandingApprovals(
+    private val store: AlwaysAllowStore,
+    private val agent: String,
+    private val project: String,
+) {
     private val asked = ConcurrentHashMap<String, String>()
-    private val always: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    fun covers(key: String): Boolean = Steps.covered(key, always)
+    fun covers(key: String): Boolean = store.covers(agent, project, key)
 
     fun asked(
         id: String,
@@ -22,6 +24,6 @@ internal class StandingApprovals {
         always: Boolean,
     ) {
         val key = asked.remove(id) ?: return
-        if (allow && always) this.always += key
+        if (allow && always) store.allow(agent, project, key)
     }
 }

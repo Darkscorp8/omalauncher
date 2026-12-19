@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -24,9 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.jobs.RunRecord
-import dev.omalauncher.jobs.RunStatus
-import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.ConsentDecision
 import dev.omalauncher.system.TaskKind
 import dev.omalauncher.system.TaskProgress
@@ -45,7 +41,8 @@ fun ActivityScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
 ) {
-    val tasks by runtime.taskCenter.tasks.collectAsState()
+    val allTasks by runtime.taskCenter.tasks.collectAsState()
+    val tasks = remember(allTasks) { allTasks.filter { it.kind != TaskKind.AGENT_RUN } }
     val grants by runtime.bridgeConsent.grants.collectAsState()
     val audit by runtime.bridgeConsent.audit.collectAsState()
     val automationEnabled by runtime.automationTokens.enabled.collectAsState()
@@ -82,9 +79,6 @@ fun ActivityScreen(
                     recent.forEach { task -> TaskCard(runtime, task) }
                 }
             }
-
-            Spacer(Modifier.height(4.dp))
-            RunHistorySection(runtime)
 
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -172,7 +166,7 @@ private fun consentOperation(operation: String): String = consentOperationLabel(
 private fun consentReason(reason: String): String = consentReasonLabel(reason)?.let { stringResource(it) } ?: reason
 
 @Composable
-private fun SectionHeader(title: String) {
+internal fun SectionHeader(title: String) {
     BasicText(title, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 }
 
@@ -244,79 +238,5 @@ internal fun TaskCard(
                 BasicText(line, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             }
         }
-    }
-}
-
-@Composable
-private fun RunHistorySection(runtime: Runtime) {
-    val projects by runtime.projectStore.projects.collectAsState()
-    val jobEntries by runtime.jobStore.entries.collectAsState()
-    var filterProjectId by remember { mutableStateOf<String?>(null) }
-    var refreshTick by remember { mutableIntStateOf(0) }
-    val runs =
-        remember(jobEntries, filterProjectId, refreshTick) {
-            runtime.jobStore.listAllRuns(filterProjectId).take(25)
-        }
-
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        SectionHeader(stringResource(R.string.activity_section_runs))
-        if (runs.isNotEmpty()) {
-            BracketAction(stringResource(R.string.activity_erase_history), Palette.red) {
-                runtime.jobStore.eraseHistory(includePinned = false)
-                refreshTick++
-            }
-        }
-    }
-
-    if (projects.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BracketAction(
-                stringResource(R.string.activity_filter_all),
-                if (filterProjectId == null) Palette.green else Palette.muted,
-            ) {
-                filterProjectId = null
-            }
-            for (p in projects) {
-                BracketAction(
-                    p.name,
-                    if (filterProjectId == p.id) Palette.green else Palette.muted,
-                ) {
-                    filterProjectId = p.id
-                }
-            }
-        }
-    }
-
-    runs.forEach { rec ->
-        RunRow(
-            runtime = runtime,
-            rec = rec,
-            jobTitle = jobEntries.firstOrNull { it.spec.id == rec.jobId }?.spec?.title,
-        )
-    }
-}
-
-@Composable
-private fun RunRow(
-    runtime: Runtime,
-    rec: RunRecord,
-    jobTitle: String?,
-) {
-    val fallback = stringResource(R.string.run_title)
-    val project = rec.projectId?.let { runtime.projectStore.find(it) }
-    val agentName = AGENTS.firstOrNull { it.bin == rec.agent }?.name
-    val stateColor =
-        when (rec.status) {
-            RunStatus.WAITING_FOR_USER -> Palette.accent
-            RunStatus.FAILED, RunStatus.INTERRUPTED, RunStatus.SKIPPED -> Palette.red
-            RunStatus.DONE -> Palette.green
-            else -> Palette.muted
-        }
-    Column(Modifier.fillMaxWidth().card(12.dp) { runtime.openRun(rec.jobId, rec.runId) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(runTitle(jobTitle, rec.prompt, fallback), style = Mono)
-        BasicText(
-            runStatusLine(rec, agentName, project?.name, System.currentTimeMillis()),
-            style = Mono.copy(color = stateColor, fontSize = TextSize.Small),
-        )
     }
 }

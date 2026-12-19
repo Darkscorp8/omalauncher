@@ -250,6 +250,7 @@ class RestoreTest {
                 item("launcher/voip-calls.json", "[]"),
                 item("launcher/arch/var/lib/omalauncher-link/host_key", "key"),
                 item("launcher/rootfs-steps.json", "{}"),
+                item("launcher/always-allow.json", "{\"v\":1,\"data\":{\"scopes\":[{\"agent\":\"claude\",\"project\":\"\",\"keys\":[\"Write\"]}]}}"),
                 item("launcher/widgets/clock.owl", clock),
                 prefsItem("calls", mapOf("log" to "y")),
                 prefsItem("launcher", mapOf("setup_done" to true, "layout" to "grid")),
@@ -259,9 +260,10 @@ class RestoreTest {
         val preview = preview(file)
         val report = BackupRestore(env).restore(preview)
 
-        assertEquals(5, preview.refused[Omission.DEVICE_BOUND] ?: 0)
+        assertEquals(6, preview.refused[Omission.DEVICE_BOUND] ?: 0)
         assertFalse(File(target, "widget-state/clock.secret").exists())
         assertFalse(File(target, "voip-calls.json").exists())
+        assertFalse(File(target, "always-allow.json").exists())
         assertFalse(File(target, "arch").exists())
         assertFalse(File(target, "rootfs-steps.json").exists())
         assertNull(env.stores["calls"])

@@ -167,6 +167,10 @@ internal fun RunTimelineEvent.labelRes(): Int? =
                 "resumed" -> R.string.run_event_resumed
                 "instruction" -> R.string.run_event_instruction
                 "instruction-not-sent" -> R.string.run_event_instruction_not_sent
+                "resume-no-project" -> R.string.run_event_resume_no_project
+                "resume-no-session" -> R.string.run_event_resume_no_session
+                "resume-agent-cannot-resume" -> R.string.run_event_resume_agent_cannot_resume
+                "resume-session-busy" -> R.string.run_event_resume_session_busy
                 "staging-applied" -> if (args.isEmpty()) R.string.run_event_staging_applied else R.string.activity_staging_applied
                 "staging-conflict" -> if (args.isEmpty()) R.string.run_event_staging_conflict else R.string.activity_staged_conflict
                 "staging-discarded" -> R.string.run_event_staging_discarded

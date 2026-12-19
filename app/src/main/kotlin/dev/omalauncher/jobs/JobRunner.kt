@@ -63,6 +63,20 @@ enum class ResumeRefusal {
     APPROVAL_CHANGED,
 }
 
+enum class ResumeSkip(
+    val kind: String,
+) {
+    NO_PROJECT("resume-no-project"),
+    NO_SESSION("resume-no-session"),
+    AGENT_CANNOT_RESUME("resume-agent-cannot-resume"),
+    SESSION_BUSY("resume-session-busy"),
+}
+
+private data class TaskResume(
+    val sessionId: String?,
+    val skip: ResumeSkip?,
+)
+
 sealed interface PauseResult {
     data object Paused : PauseResult
 
@@ -135,6 +149,7 @@ private data class QueuedRun(
     val source: RunSource,
     val runLate: Boolean,
     val resumeSessionId: String?,
+    val resumeSkip: ResumeSkip?,
     val resumedFromRunId: String?,
     val bypassApproval: Boolean,
     val stageChanges: Boolean,
@@ -427,6 +442,7 @@ class JobRunner(
                 )
             }
 
+        val resume = resumeSessionId?.let { TaskResume(it, null) } ?: taskResume(spec, effectiveProjectId, agent)
         val now = clock()
         val item =
             QueuedRun(
@@ -440,7 +456,8 @@ class JobRunner(
                 workdir = effectiveWorkdir,
                 source = source,
                 runLate = runLate,
-                resumeSessionId = resumeSessionId,
+                resumeSessionId = resume.sessionId,
+                resumeSkip = resume.skip,
                 resumedFromRunId = resumedFromRunId,
                 bypassApproval = bypassApproval,
                 stageChanges = stageChanges,
@@ -463,7 +480,7 @@ class JobRunner(
                     mode = effectiveMode,
                     status = RunStatus.QUEUED,
                     startedAtMs = now,
-                    sessionId = resumeSessionId,
+                    sessionId = resume.sessionId,
                     runLate = runLate,
                     projectId = effectiveProjectId,
                     workdir = effectiveWorkdir,
@@ -851,6 +868,20 @@ class JobRunner(
         )
     }
 
+    private fun taskResume(
+        spec: JobSpec,
+        projectId: String?,
+        agent: Agent,
+    ): TaskResume {
+        if (!spec.resume) return TaskResume(sessionId = null, skip = null)
+        if (projectId == null) return TaskResume(sessionId = null, skip = ResumeSkip.NO_PROJECT)
+        if (!agent.capability.control.resumable) return TaskResume(sessionId = null, skip = ResumeSkip.AGENT_CANNOT_RESUME)
+        val session = projectStore?.latestSession(projectId, agent.bin, store)
+        if (session == null) return TaskResume(sessionId = null, skip = ResumeSkip.NO_SESSION)
+        if (store.listAllRuns(projectId).any { it.sessionId == session && it.status.isActive }) return TaskResume(sessionId = null, skip = ResumeSkip.SESSION_BUSY)
+        return TaskResume(sessionId = session, skip = null)
+    }
+
     private fun instructionTimeline(
         instruction: String?,
         atMs: Long,
@@ -1070,6 +1101,7 @@ class JobRunner(
         val timeline =
             (prev?.timeline ?: emptyList()) +
                 instructionTimeline(item.instruction, now) +
+                listOfNotNull(item.resumeSkip?.let { RunTimelineEvent(it.kind, now) }) +
                 RunTimelineEvent("dispatched", now)
         val transferBytes = item.attachments.sumOf { it.bytes }
         val initial =

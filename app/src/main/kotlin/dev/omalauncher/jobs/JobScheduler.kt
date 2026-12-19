@@ -125,6 +125,8 @@ class JobCoordinator(
     private val backend: JobScheduleBackend,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    fun canUseExact(): Boolean = backend.canUseExact()
+
     fun reconcile(recoverMissed: Boolean = true) {
         val now = clock()
         val entries = store.currentEntries()

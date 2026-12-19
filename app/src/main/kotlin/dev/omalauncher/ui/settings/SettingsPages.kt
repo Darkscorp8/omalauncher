@@ -114,6 +114,7 @@ private fun SettingsPage(
         SettingsPage.Activity -> ActivityScreen(runtime, onDismiss = close)
         SettingsPage.Run ->
             RunScreen(runtime, jobId = args[SettingsArg.JOB], runId = args[SettingsArg.RUN].orEmpty(), nodeId = args[SettingsArg.NODE], onDismiss = close)
+        SettingsPage.Task -> TaskScreen(runtime, jobId = args[SettingsArg.JOB], onDismiss = close)
         SettingsPage.Traffic -> TrafficScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(
@@ -142,7 +143,11 @@ private fun SettingsPage(
                         close()
                         runtime.runAgentInTerminal(agent, request = null, name = agent.name, source = RunSource.MANUAL, projectId = null)
                     },
-                    focus = args[SettingsArg.JOB]?.let { JobFocus(it, args[SettingsArg.RUN]) },
+                    initial =
+                        initialAgentsSection(
+                            requested = args[SettingsArg.AGENTS_SECTION],
+                            hasAgents = runtime.agents.installed.isNotEmpty(),
+                        ),
                 )
             }
         SettingsPage.Store -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)

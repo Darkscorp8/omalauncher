@@ -130,11 +130,11 @@
     <string name="voice_model_remove">убрать из списка</string>
     <string name="voice_find_models">найти модели речи для языка «%1$s» с помощью агента</string>
     <string name="voice_find_started">Агент ищет модели; найденное появится здесь. Ход работы виден в «Активности».</string>
-    <string name="voice_find_activity">открыть активность</string>
     <string name="voice_proposals">модели, предложенные агентом (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · с %3$s</string>
     <string name="voice_proposal_add">добавить и скачать · %1$s</string>
     <string name="voice_proposal_dismiss">отклонить</string>
     <string name="voice_proposal_refused">пропущено: %1$s</string>
     <string name="voice_find_models_job">Модели речи для языка «%1$s»</string>
+    <string name="voice_find_agents">открыть агентов</string>
 </resources>

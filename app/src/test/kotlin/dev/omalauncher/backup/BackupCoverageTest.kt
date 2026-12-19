@@ -1,11 +1,23 @@
 package dev.omalauncher.backup
 
+import dev.omalauncher.jobs.AlwaysAllowStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 class BackupCoverageTest {
     private val src = File("src")
+
+    @Test
+    fun alwaysAllowGrantsAreDeviceBoundAndNeverRestored() {
+        val section = BackupSections.byId("agent-always-allow")
+        assertEquals(Kind.DEVICE_BOUND, section?.kind)
+        assertEquals(listOf(AlwaysAllowStore.FILE_NAME), section?.paths?.toList())
+        assertFalse(RestoreTargets.allowed(Kind.DEVICE_BOUND, encrypted = true))
+        assertFalse(RestoreTargets.allowed(Kind.DEVICE_BOUND, encrypted = false))
+    }
 
     private data class Claim(
         val section: Section,

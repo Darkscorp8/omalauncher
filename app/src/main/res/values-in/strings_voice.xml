@@ -127,11 +127,11 @@
     <string name="voice_model_remove">hapus dari daftar</string>
     <string name="voice_find_models">cari model suara untuk %1$s dengan agen</string>
     <string name="voice_find_started">Agen sedang mencari model; hasilnya muncul di sini. Kamu bisa mengikutinya di Aktivitas.</string>
-    <string name="voice_find_activity">buka aktivitas</string>
     <string name="voice_proposals">model yang diusulkan agen (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · dari %3$s</string>
     <string name="voice_proposal_add">tambah dan unduh · %1$s</string>
     <string name="voice_proposal_dismiss">abaikan</string>
     <string name="voice_proposal_refused">dilewati: %1$s</string>
     <string name="voice_find_models_job">Model ucapan untuk %1$s</string>
+    <string name="voice_find_agents">buka agen</string>
 </resources>

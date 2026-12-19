@@ -877,7 +877,7 @@ private fun ModelProposals(
     scan?.refused.orEmpty().forEach { Note(stringResource(R.string.voice_proposal_refused, it), Palette.muted) }
     if (started && proposals.isEmpty()) {
         Note(stringResource(R.string.voice_find_started), Palette.muted)
-        BracketAction(stringResource(R.string.voice_find_activity), Palette.muted) { runtime.openSettings(SettingsPage.Activity) }
+        BracketAction(stringResource(R.string.voice_find_agents), Palette.muted) { runtime.openSettings(SettingsPage.Agents) }
     }
     BracketAction(stringResource(R.string.voice_find_models, language), Palette.accent) {
         SpeechModelSearch.start(runtime, locale, language, context.getString(R.string.voice_find_models_job, language), models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }

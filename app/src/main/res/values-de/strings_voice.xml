@@ -128,11 +128,11 @@
     <string name="voice_model_remove">aus der liste entfernen</string>
     <string name="voice_find_models">mit einem agenten sprachmodelle für %1$s finden</string>
     <string name="voice_find_started">ein agent sucht modelle; was er findet, erscheint hier. du kannst ihn unter aktivität verfolgen.</string>
-    <string name="voice_find_activity">aktivität öffnen</string>
     <string name="voice_proposals">vom agenten vorgeschlagene modelle (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · von %3$s</string>
     <string name="voice_proposal_add">hinzufügen und laden · %1$s</string>
     <string name="voice_proposal_dismiss">verwerfen</string>
     <string name="voice_proposal_refused">ausgelassen: %1$s</string>
     <string name="voice_find_models_job">Sprachmodelle für %1$s</string>
+    <string name="voice_find_agents">agenten öffnen</string>
 </resources>

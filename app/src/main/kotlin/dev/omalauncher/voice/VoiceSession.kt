@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.R
+import dev.omalauncher.jobs.AlwaysAllowStore
 import dev.omalauncher.jobs.ConversationRun
 import dev.omalauncher.jobs.JobMode
 import dev.omalauncher.jobs.JobRunner
@@ -51,6 +52,7 @@ class VoiceSession(
     private val speaker: Speaker,
     private val jobRunner: JobRunner,
     private val jobStore: JobStore,
+    private val alwaysAllow: AlwaysAllowStore,
     private val projectStore: ProjectStore? = null,
 ) {
     enum class Phase { Off, Starting, Idle, Thinking, Working, Approval }
@@ -235,7 +237,6 @@ class VoiceSession(
     private var conversation: ConversationRun? = null
 
     private var session: String? = null
-    private val always = HashSet<String>()
     private var buffer = ""
     private var afterTool = false
 
@@ -329,6 +330,10 @@ class VoiceSession(
     }
 
     private var activeProjectId: String? = projectStore?.selectedProjectId?.value
+
+    private fun activeProjectScope(): String = activeProjectId ?: AlwaysAllowStore.NO_PROJECT
+
+    private fun alwaysCovers(key: String): Boolean = agent?.let { alwaysAllow.covers(it.bin, activeProjectScope(), key) } == true
 
     fun wake() {
         val currentProjectId = projectStore?.selectedProjectId?.value
@@ -475,7 +480,7 @@ class VoiceSession(
     ) {
         val a = approvals.firstOrNull { it.id == id } ?: return
         approvals.remove(a)
-        if (always) this.always += a.key
+        if (allow && always) agent?.let { alwaysAllow.allow(it.bin, activeProjectScope(), a.key) }
         val what = if (a.act.verb == Act.Verb.Run) a.act.what else a.label
         transcript += Entry("note", (if (allow) "✓ " else "✗ ") + what + if (always) " · " + str(R.string.voice_always) else "")
         saveTranscript()
@@ -486,7 +491,7 @@ class VoiceSession(
             lastEvent = System.currentTimeMillis()
             run?.prompt(withNote(instead))
         }
-        for (other in approvals.toList()) if (other.choices == null && (approveAll || Steps.covered(other.key, this.always))) answer(other.id, true)
+        for (other in approvals.toList()) if (other.choices == null && (approveAll || alwaysCovers(other.key))) answer(other.id, true)
         settle()
         approvals.firstOrNull()?.let(::announce)
     }
@@ -615,7 +620,6 @@ class VoiceSession(
     ) {
         agent = to
         aboutNoted = false
-        always.clear()
         notice = null
         transcript.clear()
         canResume = previousSessionFile(to.bin).isFile
@@ -808,7 +812,7 @@ class VoiceSession(
                 is LinkEvent.Ask -> {
                     heardBack = true
                     val a = Approval(e.id, e.act, shown(e.act), said(e.act), e.detail.take(400), e.key)
-                    if (approveAll || Steps.covered(e.key, always)) {
+                    if (approveAll || alwaysCovers(e.key)) {
                         run?.answer(e.id, true, false, null)
                     } else {
                         approvals += a

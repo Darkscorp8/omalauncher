@@ -171,11 +171,11 @@
     <string name="voice_model_remove">remove from the list</string>
     <string name="voice_find_models">find speech models for %1$s with an agent</string>
     <string name="voice_find_started">An agent is looking for models; what it finds shows up here. You can follow it in Activity.</string>
-    <string name="voice_find_activity">open activity</string>
     <string name="voice_proposals">models an agent proposes (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · from %3$s</string>
     <string name="voice_proposal_add">add and download · %1$s</string>
     <string name="voice_proposal_dismiss">dismiss</string>
     <string name="voice_proposal_refused">left out: %1$s</string>
     <string name="voice_find_models_job">Speech models for %1$s</string>
+    <string name="voice_find_agents">open agents</string>
 </resources>

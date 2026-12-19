@@ -93,6 +93,7 @@ interface AgentExecutor {
 
 class LinkExecutor(
     private val proot: Proot,
+    private val alwaysAllow: AlwaysAllowStore,
     private val links: Map<String, ((String) -> Unit) -> AgentLink> = VOICE_LINKS,
     private val startProcess: ((String) -> Process)? = null,
     private val dispatch: ((() -> Unit) -> Unit)? = null,
@@ -130,7 +131,7 @@ class LinkExecutor(
         var finished = false
         var cancelled = false
         val output = StringBuilder()
-        val approvals = StandingApprovals()
+        val approvals = StandingApprovals(alwaysAllow, agent.bin, spec.projectId ?: AlwaysAllowStore.NO_PROJECT)
         val subagents = SubagentHold()
         lateinit var run: AgentRun
 

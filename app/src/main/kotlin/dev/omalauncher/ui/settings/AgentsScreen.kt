@@ -1,102 +1,53 @@
 package dev.omalauncher.ui.settings
 
-import dev.omalauncher.ui.LocalPanelScrollEnd
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
-import dev.omalauncher.linux.JobState
-import kotlinx.coroutines.launch
-import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.JobLog
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
-import dev.omalauncher.ui.passesKeys
-import dev.omalauncher.ui.takesPassedKeys
 
-data class JobFocus(
-    val jobId: String,
-    val runId: String?,
-)
+enum class AgentsSection(
+    @StringRes val label: Int,
+) {
+    NOW(R.string.agents_section_now),
+    HISTORY(R.string.agents_section_history),
+    TASKS(R.string.agents_section_tasks),
+    SETUP(R.string.agents_section_setup),
+}
+
+internal fun initialAgentsSection(
+    requested: String?,
+    hasAgents: Boolean,
+): AgentsSection =
+    AgentsSection.entries.firstOrNull { it.name == requested }
+        ?: if (hasAgents) AgentsSection.NOW else AgentsSection.SETUP
 
 @Composable
 fun AgentsScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
     onOpen: (Agent) -> Unit,
-    focus: JobFocus? = null,
+    initial: AgentsSection = AgentsSection.NOW,
 ) {
-    val store = runtime.agents
-    val scope = rememberCoroutineScope()
+    var section by remember(initial) { mutableStateOf(initial) }
     OverlayPanel(stringResource(R.string.agents_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
-        BasicText(
-            stringResource(R.string.agents_intro),
-            Modifier.padding(vertical = 8.dp),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        Segments(
+            options = AgentsSection.entries.map { stringResource(it.label) },
+            selected = section.ordinal,
+            onSelect = { section = AgentsSection.entries[it] },
         )
-        LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(key = "agent-jobs") {
-                AgentJobsSection(runtime, focus)
-            }
-            items(AGENTS, key = { it.bin }) { agent ->
-                AgentRow(
-                    agent = agent,
-                    installed = agent in store.installed,
-                    state = store.states[agent.bin] ?: JobState.Idle,
-                    onInstall = { scope.launch { store.install(agent) } },
-                    onRemove = { scope.launch { store.remove(agent) } },
-                    onOpen = { onOpen(agent) },
-                )
-            }
+        when (section) {
+            AgentsSection.NOW -> AgentNowList(runtime)
+            AgentsSection.HISTORY -> AgentHistoryList(runtime)
+            AgentsSection.TASKS -> AgentTasksList(runtime)
+            AgentsSection.SETUP -> AgentSetupList(runtime, onOpen)
         }
-    }
-}
-
-@Composable
-private fun AgentRow(
-    agent: Agent,
-    installed: Boolean,
-    state: JobState,
-    onInstall: () -> Unit,
-    onRemove: () -> Unit,
-    onOpen: () -> Unit,
-) {
-    Column(
-        Modifier.card(10.dp),
-    ) {
-        ActionsRow(
-            actions = {
-                when {
-                    state is JobState.Working -> BasicText("${stringResource(state.action)}…", style = Mono.copy(color = Palette.accent))
-                    installed -> {
-                        BracketAction(stringResource(R.string.agents_open), Palette.green, Modifier.takesPassedKeys(), onOpen)
-                        BracketAction(stringResource(R.string.agents_remove), Palette.red, Modifier.passesKeys(), onRemove)
-                    }
-                    else -> BracketAction(stringResource(R.string.agents_install), Palette.accent, Modifier.takesPassedKeys().passesKeys(), onInstall)
-                }
-            },
-        ) {
-            Column {
-                BasicText(agent.name, style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(stringResource(agent.description), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-            }
-        }
-        JobLog(state)
     }
 }

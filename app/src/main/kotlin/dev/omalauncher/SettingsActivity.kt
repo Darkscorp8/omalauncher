@@ -86,6 +86,7 @@ object SettingsArg {
     const val JOB = "job"
     const val RUN = "run"
     const val NODE = "node"
+    const val AGENTS_SECTION = "agents-section"
 }
 
 enum class SettingsPage {
@@ -126,6 +127,8 @@ enum class SettingsPage {
     Activity,
 
     Run,
+
+    Task,
 
     Traffic,
 }

@@ -170,11 +170,11 @@
     <string name="voice_model_remove">حذف از فهرست</string>
     <string name="voice_find_models">یافتن مدل‌های گفتار برای %1$s با یک عامل</string>
     <string name="voice_find_started">یک عامل در حال جستجوی مدل است؛ آنچه پیدا کند اینجا نشان داده می‌شود. می‌توانید در فعالیت آن را دنبال کنید.</string>
-    <string name="voice_find_activity">باز کردن فعالیت</string>
     <string name="voice_proposals">مدل‌های پیشنهادی یک عامل (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · از %3$s</string>
     <string name="voice_proposal_add">افزودن و دانلود · %1$s</string>
     <string name="voice_proposal_dismiss">نادیده گرفتن</string>
     <string name="voice_proposal_refused">کنار گذاشته شد: %1$s</string>
     <string name="voice_find_models_job">مدل‌های گفتار برای %1$s</string>
+    <string name="voice_find_agents">باز کردن عامل‌ها</string>
 </resources>

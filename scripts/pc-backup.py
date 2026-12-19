@@ -141,6 +141,7 @@ SECTIONS = [
     section("agent-jobs-errors", "TRANSIENT", ["jobs/.errors"]),
     section("agent-jobs-runs", "SENSITIVE", ["private-runs"]),
     section("agent-jobs-state", "DEVICE_BOUND", ["jobs-state.json"]),
+    section("agent-always-allow", "DEVICE_BOUND", ["always-allow.json"]),
     section("agent-projects", "SENSITIVE", ["agent-projects.json"]),
     section("traffic-policy", "INCLUDE", ["traffic-policy.json"]),
     section("traffic-usage", "TRANSIENT", ["traffic-usage.json"]),

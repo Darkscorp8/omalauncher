@@ -185,6 +185,112 @@ class AgentProjectsAndQueueTest {
         assertFalse(loaded?.pinned ?: true)
     }
 
+    private class ResumeFixture(
+        val store: JobStore,
+        val exec: ControllableExecutor,
+        val runner: JobRunner,
+        val projectId: String,
+    )
+
+    private fun resumeFixture(): ResumeFixture {
+        val guestRoot = tmp.newFolder("guest-resume")
+        File(guestRoot, "root/proj").mkdirs()
+        val resolver = guestResolver(guestRoot)
+        val projects = ProjectStore(File(tmp.root, "projects-resume.json"), resolver) { now }
+        val proj = projects.create("Proj", "/root/proj", "claude").getOrThrow()
+        val store = newStore()
+        val exec = ControllableExecutor()
+        val runner =
+            JobRunner(
+                store = store,
+                taskCenter = TaskCenter(clock = { now }),
+                linkExecutor = exec,
+                terminalExecutor = exec,
+                strings = newStrings(),
+                agents = AGENTS,
+                clock = { now },
+                projectStore = projects,
+                resolveGuestFile = resolver,
+            )
+        return ResumeFixture(store, exec, runner, proj.id)
+    }
+
+    private fun runResumeTask(
+        f: ResumeFixture,
+        agent: String,
+        resume: Boolean,
+        projectId: String? = f.projectId,
+    ): RunRecord {
+        val spec = JobSpec(id = "task-resume", title = "Resume", agent = agent, prompt = "continue", projectId = projectId, mode = JobMode.ASK, resume = resume)
+        f.store.saveFromUi(spec, agent, JobMode.ASK)
+        return f.runner.startJob(spec)!!
+    }
+
+    @Test
+    fun aTaskWithResumeContinuesTheLatestSessionOfItsAgentInItsProject() {
+        val f = resumeFixture()
+        f.store.saveRun(conversationRun("older", f.projectId, "claude", "s1", now + 1000, RunStatus.DONE))
+        f.store.saveRun(conversationRun("newer", f.projectId, "claude", "s2", now + 2000, RunStatus.DONE))
+
+        val rec = runResumeTask(f, "claude", resume = true)
+
+        assertEquals("s2", f.exec.started.single().resumeSessionId)
+        assertEquals("s2", f.store.readRun("task-resume", rec.runId)?.sessionId)
+        assertEquals(listOf("dispatched"), f.store.readRun("task-resume", rec.runId)?.timeline?.map { it.kind })
+    }
+
+    @Test
+    fun aTaskWithoutResumeStartsFreshEvenWhenASessionExists() {
+        val f = resumeFixture()
+        f.store.saveRun(conversationRun("older", f.projectId, "claude", "s1", now + 1000, RunStatus.DONE))
+
+        runResumeTask(f, "claude", resume = false)
+
+        assertNull(f.exec.started.single().resumeSessionId)
+    }
+
+    @Test
+    fun aTaskWithResumeStartsFreshAndRecordsWhyWhenItsProjectHasNoSession() {
+        val f = resumeFixture()
+
+        val rec = runResumeTask(f, "claude", resume = true)
+
+        assertNull(f.exec.started.single().resumeSessionId)
+        assertEquals(listOf("resume-no-session", "dispatched"), f.store.readRun("task-resume", rec.runId)?.timeline?.map { it.kind })
+    }
+
+    @Test
+    fun aTaskWithResumeStartsFreshWhenItsAgentCannotResume() {
+        val f = resumeFixture()
+        f.store.saveRun(conversationRun("kiro-old", f.projectId, "kiro-cli", "k-1", now + 1000, RunStatus.DONE))
+
+        val rec = runResumeTask(f, "kiro-cli", resume = true)
+
+        assertNull(f.exec.started.single().resumeSessionId)
+        assertEquals(listOf("resume-agent-cannot-resume", "dispatched"), f.store.readRun("task-resume", rec.runId)?.timeline?.map { it.kind })
+    }
+
+    @Test
+    fun aTaskWithResumeStartsFreshAndRecordsWhyWhenAnActiveRunHoldsTheSession() {
+        val f = resumeFixture()
+        f.runner.openConversation(RunSource.PROMPT, "claude", f.projectId, "/root/proj", "work", JobMode.ASK, sessionId = "s1")
+
+        val rec = runResumeTask(f, "claude", resume = true)
+
+        assertNull(f.exec.started.single().resumeSessionId)
+        assertEquals(listOf("resume-session-busy", "dispatched"), f.store.readRun("task-resume", rec.runId)?.timeline?.map { it.kind })
+    }
+
+    @Test
+    fun aTaskWithResumeAndNoProjectStartsFreshAndRecordsWhy() {
+        val f = resumeFixture()
+
+        val rec = runResumeTask(f, "claude", resume = true, projectId = null)
+
+        assertNull(f.exec.started.single().resumeSessionId)
+        assertEquals(listOf("resume-no-project", "dispatched"), f.store.readRun("task-resume", rec.runId)?.timeline?.map { it.kind })
+    }
+
     @Test
     fun queueExcludesSimultaneousProjectWritersCoalescesScheduleAndRechecksAtDispatch() {
         val guestRoot = tmp.newFolder("guest-q")

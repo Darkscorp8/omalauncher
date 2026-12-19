@@ -127,11 +127,11 @@
     <string name="voice_model_remove">リストから外す</string>
     <string name="voice_find_models">エージェントで %1$s の音声モデルを探す</string>
     <string name="voice_find_started">エージェントがモデルを探しています。見つかったものはここに表示されます。進行状況は「アクティビティ」で確認できます。</string>
-    <string name="voice_find_activity">アクティビティを開く</string>
     <string name="voice_proposals">エージェントが提案したモデル (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · 取得元 %3$s</string>
     <string name="voice_proposal_add">追加してダウンロード · %1$s</string>
     <string name="voice_proposal_dismiss">却下</string>
     <string name="voice_proposal_refused">除外: %1$s</string>
     <string name="voice_find_models_job">%1$s の音声モデル</string>
+    <string name="voice_find_agents">エージェントを開く</string>
 </resources>

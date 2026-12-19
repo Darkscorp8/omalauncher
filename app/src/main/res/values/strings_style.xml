@@ -312,4 +312,30 @@
     <!-- Opens Android\'s wallpaper picker, where the user confirms it. -->
     <string name="style_wallpaper_lock_use">show on the lock screen</string>
     <string name="gestures_page_number">page %1$d</string>
+    <string name="agents_section_now">now</string>
+    <string name="agents_section_history">history</string>
+    <string name="agents_section_tasks">tasks</string>
+    <string name="agents_section_setup">setup</string>
+    <string name="agents_now_empty">Nothing is running. Start an agent from the prompt bar, or talk to one with the mic.</string>
+    <string name="agents_history_empty">No runs yet.</string>
+    <string name="agents_history_more">show more</string>
+    <string name="agents_answer">answer</string>
+    <string name="agents_erase_title">erase the run history?</string>
+    <string name="agents_erase_message">Finished runs are removed. Pinned runs stay. This can\'t be undone.</string>
+    <string name="agents_erase_confirm">erase</string>
+    <string name="setup_agents_title">Agents</string>
+    <string name="setup_always_title">Always allowed</string>
+    <string name="setup_agent_default">default</string>
+    <string name="setup_agent_installed">installed</string>
+    <string name="setup_agent_not_installed">not installed</string>
+    <string name="setup_agent_make_default">make default</string>
+    <string name="setup_agent_close">close</string>
+    <string name="always_empty">“Always” lets the agent repeat that command in this project without asking. It appears here after you answer “always”.</string>
+    <string name="always_remove_all">remove all</string>
+    <string name="always_remove_all_title">remove all always-allowed?</string>
+    <string name="always_remove_all_message">The agent asks again before each of these commands.</string>
+    <string name="always_key_commands">Runs these shell commands without asking: %1$s</string>
+    <string name="always_key_tool">Uses the %1$s tool without asking</string>
+    <string name="always_key_action">Runs agent actions of kind %1$s without asking</string>
+    <string name="always_key_file_changes">Changes files without asking</string>
 </resources>

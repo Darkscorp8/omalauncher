@@ -103,12 +103,11 @@ class ProjectStore(
         preferredAgent: String? = null,
         id: String? = null,
     ): Result<AgentProject> {
-        val cleanName = name.trim()
-        if (cleanName.isEmpty()) return Result.failure(ProjectException(ProjectProblem.NAME_REQUIRED, "project name is required"))
+        val clean = cleanName(name).getOrElse { return Result.failure(it) }
         val validDir = ProjectPathValidator.validateGuestDir(workdir, resolveGuestFile).getOrElse { return Result.failure(it) }
         val now = clock()
         synchronized(lock) {
-            val baseId = id?.let { JobSpec.sanitizeId(it) } ?: JobSpec.sanitizeId(cleanName)
+            val baseId = id?.let { JobSpec.sanitizeId(it) } ?: JobSpec.sanitizeId(clean)
             var candidate = baseId
             var suffix = 2
             while (items.containsKey(candidate)) {
@@ -118,7 +117,7 @@ class ProjectStore(
             val project =
                 AgentProject(
                     id = candidate,
-                    name = cleanName,
+                    name = clean,
                     workdir = validDir,
                     preferredAgent = preferredAgent?.trim()?.ifEmpty { null },
                     createdAtMs = now,
@@ -138,6 +137,7 @@ class ProjectStore(
         preferredAgent: String? = null,
         clearPreferredAgent: Boolean = false,
     ): Result<AgentProject> {
+        val validName = name?.let { cleanName(it).getOrElse { err -> return Result.failure(err) } }
         val validatedDir =
             if (workdir != null) {
                 ProjectPathValidator.validateGuestDir(workdir, resolveGuestFile).getOrElse { return Result.failure(it) }
@@ -146,7 +146,7 @@ class ProjectStore(
             }
         synchronized(lock) {
             val current = items[id] ?: return Result.failure(ProjectException(ProjectProblem.NOT_FOUND, "project not found: $id"))
-            val nextName = name?.trim()?.ifEmpty { null } ?: current.name
+            val nextName = validName ?: current.name
             val nextAgent =
                 when {
                     clearPreferredAgent -> null
@@ -270,5 +270,14 @@ class ProjectStore(
     companion object {
         const val FILE_NAME = "agent-projects.json"
         private const val VERSION = 1
+
+        fun cleanName(raw: String): Result<String> {
+            val clean = raw.trim()
+            return if (clean.isEmpty()) {
+                Result.failure(ProjectException(ProjectProblem.NAME_REQUIRED, "project name is required"))
+            } else {
+                Result.success(clean)
+            }
+        }
     }
 }

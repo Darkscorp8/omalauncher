@@ -5,6 +5,7 @@ import dev.omalauncher.jobs.DiffUnavailable
 import dev.omalauncher.jobs.ProjectProblem
 import dev.omalauncher.jobs.RerunRefusal
 import dev.omalauncher.jobs.ResumeRefusal
+import dev.omalauncher.jobs.ResumeSkip
 import dev.omalauncher.jobs.RunAction
 import dev.omalauncher.jobs.RunFailure
 import dev.omalauncher.jobs.RunSkip
@@ -47,10 +48,16 @@ class TaskLabelsTest {
                 event("skipped-unsupported-mode", listOf("Claude", "ask")), event("skipped-project", listOf("NOT_FOUND")),
                 event("skipped-staging-failed"), event("skipped-attachments-failed"), event("skipped-approval"),
                 event("skipped-deferred", listOf("offline")),
+                event("resume-no-project"), event("resume-no-session"), event("resume-agent-cannot-resume"), event("resume-session-busy"),
             )
         for (e in events) {
             assertNotNull(e.kind, e.labelRes())
         }
+    }
+
+    @Test
+    fun everyResumeSkipHasASentence() {
+        for (skip in ResumeSkip.entries) assertNotNull(skip.kind, event(skip.kind).labelRes())
     }
 
     @Test

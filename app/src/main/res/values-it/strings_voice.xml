@@ -129,11 +129,11 @@
     <string name="voice_model_remove">rimuovi dall\'elenco</string>
     <string name="voice_find_models">trova modelli vocali per %1$s con un agente</string>
     <string name="voice_find_started">Un agente sta cercando modelli; quello che trova compare qui. Puoi seguirlo in Attività.</string>
-    <string name="voice_find_activity">apri attività</string>
     <string name="voice_proposals">modelli proposti da un agente (%1$d)</string>
     <string name="voice_proposal_meta">%1$s · %2$s · da %3$s</string>
     <string name="voice_proposal_add">aggiungi e scarica · %1$s</string>
     <string name="voice_proposal_dismiss">scarta</string>
     <string name="voice_proposal_refused">escluso: %1$s</string>
     <string name="voice_find_models_job">Modelli vocali per %1$s</string>
+    <string name="voice_find_agents">apri agenti</string>
 </resources>

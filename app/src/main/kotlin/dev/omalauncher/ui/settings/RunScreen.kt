@@ -71,6 +71,10 @@ private enum class RunDialog {
     DISCARD,
 }
 
+private class LoadedRun(
+    val rec: RunRecord?,
+)
+
 @Composable
 fun RunScreen(
     runtime: Runtime,
@@ -81,11 +85,15 @@ fun RunScreen(
 ) {
     val entries by runtime.jobStore.entries.collectAsState()
     val tasks by runtime.taskCenter.tasks.collectAsState()
-    val rec = remember(entries, jobId, runId) { runtime.jobStore.readRun(jobId, runId) }
+    val loaded by produceState<LoadedRun?>(null, entries, jobId, runId) {
+        value = LoadedRun(withContext(Dispatchers.IO) { runtime.jobStore.readRun(jobId, runId) })
+    }
+    val rec = loaded?.rec
     val tree = remember(rec) { buildRunTree(rec?.timeline.orEmpty()) }
     OverlayPanel(stringResource(R.string.run_title), onDismiss, contentWidth = ReadingWidth) {
         key(runId, nodeId) {
             when {
+                loaded == null -> Unit
                 rec == null -> BasicText(stringResource(R.string.run_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                 nodeId != null && tree.node(nodeId) == null ->
                     BasicText(stringResource(R.string.run_subagent_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -96,19 +104,36 @@ fun RunScreen(
 }
 
 @Composable
+internal fun rememberClockMillis(): Long {
+    val nowMs by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(CLOCK_TICK_MS)
+            value = System.currentTimeMillis()
+        }
+    }
+    return nowMs
+}
+
+@Composable
+internal fun runTimeText(
+    mark: RunTimeMark,
+    nowMs: Long,
+): String =
+    when (mark) {
+        is RunTimeMark.Since -> durationText(nowMs - mark.sinceMs)
+        is RunTimeMark.At -> stampFormat.format(Instant.ofEpochMilli(mark.atMs))
+    }
+
+@Composable
 internal fun runStatusLine(
     rec: RunRecord,
     agentName: String?,
     projectName: String?,
     nowMs: Long,
-): String {
-    val time =
-        when (val mark = rec.timeMark()) {
-            is RunTimeMark.Since -> durationText(nowMs - mark.sinceMs)
-            is RunTimeMark.At -> stampFormat.format(Instant.ofEpochMilli(mark.atMs))
-        }
-    return joinStatusParts(listOf(agentName, projectName, stringResource(rec.mode.label()), stringResource(rec.status.label()), time))
-}
+): String =
+    joinStatusParts(
+        listOf(agentName, projectName, stringResource(rec.mode.label()), stringResource(rec.status.label()), runTimeText(rec.timeMark(), nowMs)),
+    )
 
 @Composable
 internal fun durationText(ms: Long): String =
@@ -130,12 +155,7 @@ private fun ColumnScope.RunBody(
 ) {
     val resources = LocalContext.current.resources
     val fallbackTitle = stringResource(R.string.run_title)
-    val nowMs by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(CLOCK_TICK_MS)
-            value = System.currentTimeMillis()
-        }
-    }
+    val nowMs = rememberClockMillis()
     val agentName = AGENTS.firstOrNull { it.bin == rec.agent }?.name
     val projectName = rec.projectId?.let { runtime.projectStore.find(it) }?.name
     val waiting =
@@ -441,7 +461,7 @@ private fun stagedDiff(
     return ChangeStaging.computeDiff(runtime.jobStore.runDir(rec.jobId, rec.runId), hostWorkdirOf(runtime, workdir))
 }
 
-private fun statusColor(status: RunStatus): Color =
+internal fun statusColor(status: RunStatus): Color =
     when (status) {
         RunStatus.WAITING_FOR_USER -> Palette.accent
         RunStatus.FAILED, RunStatus.INTERRUPTED, RunStatus.SKIPPED -> Palette.red
