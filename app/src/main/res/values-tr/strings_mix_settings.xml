@@ -482,4 +482,5 @@
     <string name="tasks_changed_elsewhere">bu görev başka bir yerde değiştirildi. kaydetmek senin sürümünü korur.</string>
     <string name="tasks_load_changed">değişen görevi yükle</string>
     <string name="starting_recovery_copy">Güncellemeden önce verilerinin bir kopyası saklanıyor. Bu birkaç dakika sürebilir; başlatıcı bitince kendiliğinden açılır.</string>
+    <string name="backup_omit_not_updated">bir güncelleme bunu değiştirmez, bu yüzden bu kopyada yok</string>
 </resources>

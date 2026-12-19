@@ -482,4 +482,5 @@
     <string name="tasks_changed_elsewhere">cette tâche a été modifiée ailleurs. enregistrer garde ta version.</string>
     <string name="tasks_load_changed">charger la tâche modifiée</string>
     <string name="starting_recovery_copy">Copie de tes données avant la mise à jour. Cela peut prendre quelques minutes ; le lanceur s\'ouvre tout seul une fois terminé.</string>
+    <string name="backup_omit_not_updated">une mise à jour ne le modifie pas, il n\'est donc pas dans cette copie</string>
 </resources>

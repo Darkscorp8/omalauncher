@@ -65,7 +65,7 @@ object BackupSections {
             Section("omarchy-download", Kind.TRANSIENT, Area.THEMES, ".omarchy.download"),
             Section("launcher-managed", Kind.INCLUDE, Area.WIDGETS, "launcher-managed.json"),
             Section("guest-managed", Kind.TRANSIENT, Area.LINUX_SETUP, "managed.json"),
-            Section("setup-records", Kind.DEVICE_BOUND, Area.LINUX_SETUP, "rootfs-steps.json", "setup-agents"),
+            Section("setup-records", Kind.DEVICE_BOUND, Area.LINUX_SETUP, dev.omalauncher.linux.HomeEditingSteps.JOURNAL, "setup-agents"),
             Section("voice", Kind.SENSITIVE, Area.VOICE, "voice", except = listOf("voice/settings.json", "voice/images")),
             Section("voice-settings", Kind.INCLUDE, Area.VOICE, "voice/settings.json"),
             Section("voice-images", Kind.TRANSIENT, Area.VOICE, "voice/images"),

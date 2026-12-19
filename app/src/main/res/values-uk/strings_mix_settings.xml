@@ -482,4 +482,5 @@
     <string name="tasks_changed_elsewhere">це завдання змінили деінде. після збереження залишиться ваша версія.</string>
     <string name="tasks_load_changed">завантажити змінене завдання</string>
     <string name="starting_recovery_copy">Зберігається копія ваших даних перед оновленням. Це може тривати кілька хвилин; лаунчер відкриється сам, коли все буде готово.</string>
+    <string name="backup_omit_not_updated">оновлення його не змінює, тому в цій копії його немає</string>
 </resources>

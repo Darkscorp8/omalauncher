@@ -14,10 +14,24 @@ fun interface Selection {
         kind: Kind,
     ): Boolean
 
+    fun only(section: Section): Set<String>? = null
+
     companion object {
         fun portable(encrypted: Boolean) = Selection { _, kind -> RestoreTargets.allowed(kind, encrypted) }
 
         val recovery = Selection { section, kind -> section.copied && kind != Kind.TRANSIENT }
+
+        fun beforeUpdate(homeFiles: Collection<String>): Selection {
+            val kept = homeFiles.mapTo(HashSet()) { "${BackupSections.GUEST_HOME}/$it" }
+            return object : Selection {
+                override fun keeps(
+                    section: Section,
+                    kind: Kind,
+                ) = recovery.keeps(section, kind)
+
+                override fun only(section: Section) = kept.takeIf { section.area == Area.LINUX_HOME }
+            }
+        }
     }
 }
 
@@ -38,6 +52,7 @@ enum class Omission(
     NOT_RUNNING("Linux was not running, so this is unknown"),
     UNREADABLE("Linux did not answer, so this is unknown"),
     NOT_ARCHIVED("Linux system files are not in this copy"),
+    NOT_UPDATED("an update doesn't change it, so it is not in this copy"),
 }
 
 data class Left(
@@ -144,7 +159,15 @@ class BackupSource(
                 left += Left(section.area, section.id, Omission.NOT_ARCHIVED)
                 return
             }
-            for (rel in present) walk(section, rel)
+            val only = selection.only(section)
+            if (only == null) {
+                for (rel in present) walk(section, rel)
+                return
+            }
+            left += Left(section.area, section.id, Omission.NOT_UPDATED)
+            only.sorted()
+                .filter { rel -> present.any { rel == it || rel.startsWith("$it/") } && Files.exists(File(filesDir, rel).toPath(), LinkOption.NOFOLLOW_LINKS) }
+                .forEach { walk(section, it) }
         }
 
         fun prefsFile(section: Section) {

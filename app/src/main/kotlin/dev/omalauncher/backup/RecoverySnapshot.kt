@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.annotation.WorkerThread
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.backup.BackupException.Reason
+import dev.omalauncher.linux.HomeEditingSteps
 import dev.omalauncher.upgrade.Versioned
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -17,6 +18,7 @@ class RecoverySnapshot(
     private val filesDir: File,
     private val dir: File,
     private val versionCode: Int,
+    private val pendingHomeEdits: () -> List<String> = { emptyList() },
     private val freeBytes: (File) -> Long = { it.usableSpace },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -41,7 +43,7 @@ class RecoverySnapshot(
             attempts.writeText("${interrupted + 1}")
             val outcome =
                 try {
-                    "taken: ${take("update from $from").name}"
+                    "taken: ${take("update from $from", Selection.beforeUpdate(pendingHomeEdits())).name}"
                 } catch (e: Exception) {
                     Log.e(TAG, "the recovery copy was not taken", e)
                     "not taken: ${e.message ?: e.javaClass.simpleName}"
@@ -53,9 +55,14 @@ class RecoverySnapshot(
         }
     }
 
-    fun take(reason: String): File {
+    fun take(reason: String): File = take(reason, Selection.recovery)
+
+    private fun take(
+        reason: String,
+        selection: Selection,
+    ): File {
         dir.mkdirs()
-        val plan = runBlocking { source.plan(Selection.recovery, BackupSource.Linux.NotRequested, clock()) }
+        val plan = runBlocking { source.plan(selection, BackupSource.Linux.NotRequested, clock()) }
         val need = plan.entries.sumOf { (it.item as? Item.Regular)?.size ?: 0L } + plan.entries.size * ENTRY_BYTES + MARGIN_BYTES
         val free = freeBytes(dir)
         if (free < need) {
@@ -129,6 +136,7 @@ class RecoverySnapshot(
                 filesDir = context.filesDir,
                 dir = File(context.noBackupFilesDir, "recovery"),
                 versionCode = BuildConfig.VERSION_CODE,
+                pendingHomeEdits = { HomeEditingSteps.pending(context.filesDir) },
             )
     }
 }

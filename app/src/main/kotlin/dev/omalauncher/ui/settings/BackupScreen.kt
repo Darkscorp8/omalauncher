@@ -190,4 +190,5 @@ internal fun Omission.label(): Int =
         Omission.NOT_RUNNING -> R.string.backup_omit_not_running
         Omission.UNREADABLE -> R.string.backup_omit_unreadable
         Omission.NOT_ARCHIVED -> R.string.backup_omit_not_archived
+        Omission.NOT_UPDATED -> R.string.backup_omit_not_updated
     }

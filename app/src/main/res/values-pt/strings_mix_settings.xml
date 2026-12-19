@@ -482,4 +482,5 @@
     <string name="tasks_changed_elsewhere">esta tarefa foi alterada em outro lugar. salvar mantém a sua versão.</string>
     <string name="tasks_load_changed">carregar a tarefa alterada</string>
     <string name="starting_recovery_copy">Guardando uma cópia dos seus dados antes da atualização. Pode levar alguns minutos; o launcher abre sozinho quando terminar.</string>
+    <string name="backup_omit_not_updated">uma atualização não o altera, por isso não está nesta cópia</string>
 </resources>

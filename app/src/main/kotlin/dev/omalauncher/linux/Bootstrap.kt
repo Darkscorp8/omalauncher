@@ -105,6 +105,18 @@ sealed interface LinuxState {
     data object Removing : LinuxState
 }
 
+object HomeEditingSteps {
+    const val JOURNAL = "rootfs-steps.json"
+    const val OPENCODE_NPM_OPTIONS = "opencode-npm-options-1"
+
+    private val edits = mapOf(OPENCODE_NPM_OPTIONS to listOf(MISE_GLOBAL_CONFIG))
+
+    fun pending(filesDir: File): List<String> {
+        val journal = StepJournal(File(filesDir, JOURNAL))
+        return edits.filterKeys { it !in journal }.values.flatten().distinct()
+    }
+}
+
 private class Step(
     val id: String,
     val stage: Stage,
@@ -135,7 +147,7 @@ class Bootstrap(
     val updates = _updates.asStateFlow()
 
     private val log = OutputTail(200)
-    private val journal = StepJournal(File(proot.filesDir, "rootfs-steps.json"))
+    private val journal = StepJournal(File(proot.filesDir, HomeEditingSteps.JOURNAL))
 
     private val choiceFile get() = File(proot.filesDir, "setup-agents")
 
@@ -176,7 +188,7 @@ class Bootstrap(
                     throw e
                 }
             },
-            Step("opencode-npm-options-1", Stage.Configure, R.string.linux_step_configure, network = false) { dropOpenCodeNpmOptions() },
+            Step(HomeEditingSteps.OPENCODE_NPM_OPTIONS, Stage.Configure, R.string.linux_step_configure, network = false) { dropOpenCodeNpmOptions() },
             Step("keymap-1", Stage.Packages, R.string.linux_step_keymap, network = false, isDone = { proot.keymap.exists() }) { compileKeymap() },
             Step(
                 "desktop-portal-1",

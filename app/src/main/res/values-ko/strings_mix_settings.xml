@@ -482,4 +482,5 @@
     <string name="tasks_changed_elsewhere">이 작업이 다른 곳에서 변경되었습니다. 저장하면 내 버전이 남습니다.</string>
     <string name="tasks_load_changed">변경된 작업 불러오기</string>
     <string name="starting_recovery_copy">업데이트 전에 데이터 사본을 보관하는 중입니다. 몇 분 걸릴 수 있으며, 끝나면 런처가 자동으로 열립니다.</string>
+    <string name="backup_omit_not_updated">업데이트로 바뀌지 않으므로 이 사본에 포함되지 않습니다</string>
 </resources>

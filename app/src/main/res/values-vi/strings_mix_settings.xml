@@ -482,4 +482,5 @@
     <string name="tasks_changed_elsewhere">tác vụ này đã được thay đổi ở nơi khác. lưu sẽ giữ phiên bản của bạn.</string>
     <string name="tasks_load_changed">tải tác vụ đã thay đổi</string>
     <string name="starting_recovery_copy">Đang lưu một bản sao dữ liệu của bạn trước khi cập nhật. Việc này có thể mất vài phút; trình khởi chạy sẽ tự mở khi xong.</string>
+    <string name="backup_omit_not_updated">bản cập nhật không thay đổi phần này nên nó không có trong bản sao này</string>
 </resources>

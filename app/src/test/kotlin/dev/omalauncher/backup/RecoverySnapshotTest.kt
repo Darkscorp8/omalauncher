@@ -58,11 +58,13 @@ class RecoverySnapshotTest {
     private fun recovery(
         version: Int,
         clock: () -> Long = { now++ },
+        homeEdits: List<String> = emptyList(),
     ) = RecoverySnapshot(
         source = BackupSource(filesDir, { name -> prefs[name].orEmpty() }, { 0x1A4 }, appVersionCode = 42),
         filesDir = filesDir,
         dir = dir,
         versionCode = version,
+        pendingHomeEdits = { homeEdits },
         freeBytes = { free },
         clock = clock,
     )
@@ -89,12 +91,30 @@ class RecoverySnapshotTest {
         assertTrue("launcher/style/defaults.toml" in paths)
         assertTrue("launcher/widget-state/clock.secret" in paths)
         assertTrue("launcher/voip-calls.json" in paths)
-        assertTrue("guest/home/.ssh/id_ed25519" in paths)
         assertTrue("prefs/launcher" in paths)
         assertTrue("prefs/app_usage" in paths)
         assertFalse(paths.any { it.contains(".cache") || it.contains("omarchy") || it.contains("etc/hosts") || it.contains(".errors") })
         assertTrue(BackupReader.open(copies().single()).manifest.lost.any { it.startsWith("guest-host-key: ") })
         assertTrue(BackupReader.open(copies().single()).manifest.notes.any { it == "recovery copy update from an earlier version" })
+    }
+
+    @Test
+    fun theCopyBeforeAnUpdateHoldsOnlyTheHomeFilesAStepNotYetRunWillRewrite() {
+        write("arch/root/.config/mise/config.toml", "[tools]")
+        recovery(1, homeEdits = listOf(".config/mise/config.toml", ".config/absent.toml")).atStart()
+        val copy = BackupReader.open(copies().single())
+        val home = copy.members.map { it.path }.filter { it.startsWith("guest/") }
+        assertEquals(listOf("guest/home/.config/mise/config.toml"), home)
+        assertTrue(copy.manifest.lost.contains("guest-home: ${Omission.NOT_UPDATED.english}"))
+    }
+
+    @Test
+    fun theCopyBeforeARestoreHoldsTheWholeLinuxHome() {
+        val copy = recovery(1).take("before restore")
+        val paths = members(copy)
+        assertTrue("guest/home/.ssh/id_ed25519" in paths)
+        assertTrue("guest/home/notes.txt" in paths)
+        assertFalse(paths.any { it.contains(".cache") })
     }
 
     @Test
