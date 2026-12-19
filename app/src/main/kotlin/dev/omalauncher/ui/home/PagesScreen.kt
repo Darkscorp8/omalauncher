@@ -270,7 +270,8 @@ private fun PageRow(
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
                 if (spec != null) {
-                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetPrompt(spec) } }
+                    val editTitle = stringResource(R.string.agent_title_edit, spec.name)
+                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent(editTitle) { editWidgetPrompt(spec) } }
                     BracketAction(stringResource(R.string.pages_share), Palette.accent) { onShare(spec) }
                 }
                 if (!locked) BracketAction(stringResource(R.string.pages_remove), Palette.red, onClick = onRemove)

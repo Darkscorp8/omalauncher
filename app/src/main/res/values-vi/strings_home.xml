@@ -210,4 +210,16 @@
     <string name="home_terminal_show_run">hiện lần chạy</string>
     <string name="home_terminal_finished">%1$s đã xong</string>
     <string name="home_back_to_voice">quay lại giọng nói</string>
+    <string name="agent_title_edit">Sửa %1$s</string>
+    <string name="agent_title_fix">Sửa lỗi %1$s</string>
+    <string name="agent_title_publish">Đăng %1$s</string>
+    <string name="agent_title_check">Kiểm tra %1$s</string>
+    <string name="agent_title_review_widget">Xem lại widget</string>
+    <string name="agent_title_new_widget">Widget mới</string>
+    <string name="agent_title_new_app">Ứng dụng mới</string>
+    <string name="agent_title_new_panel">Bảng mới</string>
+    <string name="agent_title_new_wallpaper">Hình nền mới</string>
+    <string name="agent_title_new_face">Toàn màn hình mới</string>
+    <string name="agent_title_share">Chia sẻ %1$s</string>
+    <string name="agent_title_shared">Đã chia sẻ cho tác nhân</string>
 </resources>

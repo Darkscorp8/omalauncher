@@ -210,4 +210,16 @@
     <string name="home_terminal_show_run">실행 보기</string>
     <string name="home_terminal_finished">%1$s 종료됨</string>
     <string name="home_back_to_voice">음성으로 돌아가기</string>
+    <string name="agent_title_edit">%1$s 편집</string>
+    <string name="agent_title_fix">%1$s 수정</string>
+    <string name="agent_title_publish">%1$s 게시</string>
+    <string name="agent_title_check">%1$s 확인</string>
+    <string name="agent_title_review_widget">위젯 검토</string>
+    <string name="agent_title_new_widget">새 위젯</string>
+    <string name="agent_title_new_app">새 앱</string>
+    <string name="agent_title_new_panel">새 패널</string>
+    <string name="agent_title_new_wallpaper">새 배경화면</string>
+    <string name="agent_title_new_face">새 전체 화면</string>
+    <string name="agent_title_share">%1$s 공유</string>
+    <string name="agent_title_shared">에이전트에 공유됨</string>
 </resources>

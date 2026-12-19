@@ -188,7 +188,7 @@ class ShareInActivity : ComponentActivity() {
                         prompt = prompt,
                         mode = dev.omalauncher.jobs.JobMode.ASK,
                         attachments = attachments,
-                        title = project?.name?.let { "$it share" } ?: "Shared to agent",
+                        title = project?.name?.let { getString(R.string.agent_title_share, it) } ?: getString(R.string.agent_title_shared),
                     )
                 }
                 finish()

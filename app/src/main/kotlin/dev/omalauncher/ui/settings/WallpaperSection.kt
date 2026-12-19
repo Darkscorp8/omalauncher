@@ -159,9 +159,11 @@ internal fun WallpaperSection(
     if (kind == WallpaperKind.Animated || animated.isEmpty()) {
         FlowRow {
             animated.firstOrNull { WallpaperPick.Animated(it.file.name) == pick }?.let { spec ->
-                BracketAction(stringResource(R.string.style_keybar_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetPrompt(spec) } }
+                val editTitle = stringResource(R.string.agent_title_edit, spec.name)
+                BracketAction(stringResource(R.string.style_keybar_edit), Palette.accent) { onAgent(editTitle) { editWidgetPrompt(spec) } }
             }
-            BracketAction(stringResource(R.string.home_create_with_an_agent), Palette.accent) { onAgent("New wallpaper") { newOwlPrompt(OwlKind.Wallpaper) } }
+            val newWallpaperTitle = stringResource(R.string.agent_title_new_wallpaper)
+            BracketAction(stringResource(R.string.home_create_with_an_agent), Palette.accent) { onAgent(newWallpaperTitle) { newOwlPrompt(OwlKind.Wallpaper) } }
         }
     }
 }

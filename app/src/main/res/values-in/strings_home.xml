@@ -183,4 +183,16 @@
     <string name="home_terminal_show_run">tampilkan proses</string>
     <string name="home_terminal_finished">%1$s selesai</string>
     <string name="home_back_to_voice">kembali ke suara</string>
+    <string name="agent_title_edit">Ubah %1$s</string>
+    <string name="agent_title_fix">Perbaiki %1$s</string>
+    <string name="agent_title_publish">Terbitkan %1$s</string>
+    <string name="agent_title_check">Periksa %1$s</string>
+    <string name="agent_title_review_widget">Tinjau widget</string>
+    <string name="agent_title_new_widget">Widget baru</string>
+    <string name="agent_title_new_app">App baru</string>
+    <string name="agent_title_new_panel">Panel baru</string>
+    <string name="agent_title_new_wallpaper">Wallpaper baru</string>
+    <string name="agent_title_new_face">Layar penuh baru</string>
+    <string name="agent_title_share">Bagikan %1$s</string>
+    <string name="agent_title_shared">Dibagikan ke agen</string>
 </resources>

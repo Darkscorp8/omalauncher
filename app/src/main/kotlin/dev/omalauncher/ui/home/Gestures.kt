@@ -529,7 +529,8 @@ private fun EditPanel(
         Modifier.padding(start = 6.dp, top = 2.dp).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PanelAction(stringResource(R.string.gestures_edit)) { onAgent("Edit ${spec.name}") { editWidgetPrompt(spec) } }
+        val editTitle = stringResource(R.string.agent_title_edit, spec.name)
+        PanelAction(stringResource(R.string.gestures_edit)) { onAgent(editTitle) { editWidgetPrompt(spec) } }
         PanelAction(stringResource(R.string.gestures_share)) { onShare(spec) }
         BasicText(spec.file.name, Modifier.padding(start = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
     }

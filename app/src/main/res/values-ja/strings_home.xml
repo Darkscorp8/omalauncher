@@ -182,4 +182,16 @@
     <string name="home_terminal_show_run">実行を表示</string>
     <string name="home_terminal_finished">%1$s が終了しました</string>
     <string name="home_back_to_voice">音声に戻る</string>
+    <string name="agent_title_edit">%1$s を編集</string>
+    <string name="agent_title_fix">%1$s を修正</string>
+    <string name="agent_title_publish">%1$s を公開</string>
+    <string name="agent_title_check">%1$s を確認</string>
+    <string name="agent_title_review_widget">ウィジェットをレビュー</string>
+    <string name="agent_title_new_widget">新しいウィジェット</string>
+    <string name="agent_title_new_app">新しいアプリ</string>
+    <string name="agent_title_new_panel">新しいパネル</string>
+    <string name="agent_title_new_wallpaper">新しい壁紙</string>
+    <string name="agent_title_new_face">新しい全画面</string>
+    <string name="agent_title_share">%1$s の共有</string>
+    <string name="agent_title_shared">エージェントに共有しました</string>
 </resources>

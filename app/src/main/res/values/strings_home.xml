@@ -212,4 +212,16 @@
     <string name="home_terminal_show_run">show run</string>
     <string name="home_terminal_finished">%1$s finished</string>
     <string name="home_back_to_voice">back to voice</string>
+    <string name="agent_title_edit">Edit %1$s</string>
+    <string name="agent_title_fix">Fix %1$s</string>
+    <string name="agent_title_publish">Publish %1$s</string>
+    <string name="agent_title_check">Check %1$s</string>
+    <string name="agent_title_review_widget">Review widget</string>
+    <string name="agent_title_new_widget">New widget</string>
+    <string name="agent_title_new_app">New app</string>
+    <string name="agent_title_new_panel">New panel</string>
+    <string name="agent_title_new_wallpaper">New wallpaper</string>
+    <string name="agent_title_new_face">New face</string>
+    <string name="agent_title_share">%1$s share</string>
+    <string name="agent_title_shared">Shared to agent</string>
 </resources>

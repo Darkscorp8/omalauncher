@@ -272,7 +272,7 @@ private fun DesktopScreen(
                 shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
                 edit = { spec ->
                     if (!runtime.builtInTerminal) state.closeNow()
-                    state.withAgent(runtime, "Edit ${spec.name}") { editWidgetPrompt(spec) }
+                    state.withAgent(runtime, context.getString(R.string.agent_title_edit, spec.name)) { editWidgetPrompt(spec) }
                 },
                 voice = { spec ->
                     state.closeNow()
@@ -440,6 +440,7 @@ private fun ThemesOverlay(
     runtime: Runtime,
     state: LauncherState,
 ) {
+    val context = LocalContext.current
     runtime.widgets.screenInstance()?.let { (spec, inst) ->
         CompositionLocalProvider(LocalInputFocus provides true) {
             WidgetScreenPanel(spec, inst, onDismiss = { runtime.widgets.openScreen = null })
@@ -470,7 +471,7 @@ private fun ThemesOverlay(
             runtime.widgets,
             link,
             state.currentPage,
-            onReview = { path -> state.withAgent(runtime, "Review widget") { reviewSharedWidgetPrompt(path) } },
+            onReview = { path -> state.withAgent(runtime, context.getString(R.string.agent_title_review_widget)) { reviewSharedWidgetPrompt(path) } },
             onDismiss = { state.shared = null },
         )
     }
@@ -490,12 +491,12 @@ private fun ThemesOverlay(
                 } else {
                     {
                         state.sharing = null
-                        state.withAgent(runtime, "Publish ${spec.name}") { publishWidgetPrompt(spec) }
+                        state.withAgent(runtime, context.getString(R.string.agent_title_publish, spec.name)) { publishWidgetPrompt(spec) }
                     }
                 },
             onCheck = {
                 state.sharing = null
-                state.withAgent(runtime, "Check ${spec.name}") { checkSecretsPrompt(spec) }
+                state.withAgent(runtime, context.getString(R.string.agent_title_check, spec.name)) { checkSecretsPrompt(spec) }
             },
             onDismiss = { state.sharing = null },
         )

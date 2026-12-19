@@ -334,6 +334,7 @@ private fun BarFileOption(
     onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     texts: BarTexts,
 ) {
+    val context = LocalContext.current
     val spec = runtime.widgets.specs.firstOrNull { it.file.name == texts.file }
     val file = File(runtime.widgets.dir, texts.file)
     val stockFile = File(runtime.widgets.dir, texts.stockFile)
@@ -364,7 +365,7 @@ private fun BarFileOption(
         val labels = mapOf(BarAction.Edit to stringResource(R.string.style_keybar_edit), BarAction.Stock to stringResource(texts.backToStock))
         ChoicePopup(actions, null, BelowAnchorStart, onDismiss = close, onPick = { action ->
             when (action) {
-                BarAction.Edit -> spec?.let { onAgent("Edit ${it.name}") { editWidgetPrompt(it) } }
+                BarAction.Edit -> spec?.let { onAgent(context.getString(R.string.agent_title_edit, it.name)) { editWidgetPrompt(it) } }
                 BarAction.Stock -> if (spec == null) restore() else restoring = true
             }
         }, label = { labels.getValue(it) })

@@ -185,4 +185,16 @@
     <string name="home_terminal_show_run">lauf zeigen</string>
     <string name="home_terminal_finished">%1$s ist fertig</string>
     <string name="home_back_to_voice">zurück zur sprache</string>
+    <string name="agent_title_edit">%1$s bearbeiten</string>
+    <string name="agent_title_fix">%1$s reparieren</string>
+    <string name="agent_title_publish">%1$s veröffentlichen</string>
+    <string name="agent_title_check">%1$s prüfen</string>
+    <string name="agent_title_review_widget">Widget prüfen</string>
+    <string name="agent_title_new_widget">Neues Widget</string>
+    <string name="agent_title_new_app">Neue App</string>
+    <string name="agent_title_new_panel">Neues Panel</string>
+    <string name="agent_title_new_wallpaper">Neuer Hintergrund</string>
+    <string name="agent_title_new_face">Neues Vollbild</string>
+    <string name="agent_title_share">%1$s teilen</string>
+    <string name="agent_title_shared">Mit einem agenten geteilt</string>
 </resources>

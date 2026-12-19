@@ -212,4 +212,16 @@
     <string name="home_terminal_show_run">نمایش اجرا</string>
     <string name="home_terminal_finished">%1$s تمام شد</string>
     <string name="home_back_to_voice">بازگشت به صدا</string>
+    <string name="agent_title_edit">ویرایش %1$s</string>
+    <string name="agent_title_fix">رفع مشکل %1$s</string>
+    <string name="agent_title_publish">انتشار %1$s</string>
+    <string name="agent_title_check">بررسی %1$s</string>
+    <string name="agent_title_review_widget">بررسی ویجت</string>
+    <string name="agent_title_new_widget">ویجت جدید</string>
+    <string name="agent_title_new_app">برنامه جدید</string>
+    <string name="agent_title_new_panel">پنل جدید</string>
+    <string name="agent_title_new_wallpaper">کاغذدیواری جدید</string>
+    <string name="agent_title_new_face">صفحه تمام‌صفحه جدید</string>
+    <string name="agent_title_share">اشتراک %1$s</string>
+    <string name="agent_title_shared">به عامل فرستاده شد</string>
 </resources>

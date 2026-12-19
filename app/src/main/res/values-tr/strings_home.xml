@@ -184,4 +184,16 @@
     <string name="home_terminal_show_run">çalıştırmayı göster</string>
     <string name="home_terminal_finished">%1$s bitti</string>
     <string name="home_back_to_voice">sese dön</string>
+    <string name="agent_title_edit">%1$s düzenle</string>
+    <string name="agent_title_fix">%1$s onar</string>
+    <string name="agent_title_publish">%1$s yayınla</string>
+    <string name="agent_title_check">%1$s denetle</string>
+    <string name="agent_title_review_widget">Widget\'ı incele</string>
+    <string name="agent_title_new_widget">Yeni widget</string>
+    <string name="agent_title_new_app">Yeni uygulama</string>
+    <string name="agent_title_new_panel">Yeni panel</string>
+    <string name="agent_title_new_wallpaper">Yeni duvar kağıdı</string>
+    <string name="agent_title_new_face">Yeni tam ekran</string>
+    <string name="agent_title_share">%1$s paylaşımı</string>
+    <string name="agent_title_shared">Ajana paylaşıldı</string>
 </resources>

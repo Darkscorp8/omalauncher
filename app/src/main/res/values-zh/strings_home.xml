@@ -183,4 +183,16 @@
     <string name="home_terminal_show_run">显示运行</string>
     <string name="home_terminal_finished">%1$s 已结束</string>
     <string name="home_back_to_voice">返回语音</string>
+    <string name="agent_title_edit">编辑 %1$s</string>
+    <string name="agent_title_fix">修复 %1$s</string>
+    <string name="agent_title_publish">发布 %1$s</string>
+    <string name="agent_title_check">检查 %1$s</string>
+    <string name="agent_title_review_widget">审阅小组件</string>
+    <string name="agent_title_new_widget">新建小组件</string>
+    <string name="agent_title_new_app">新建应用</string>
+    <string name="agent_title_new_panel">新建面板</string>
+    <string name="agent_title_new_wallpaper">新建壁纸</string>
+    <string name="agent_title_new_face">新建全屏</string>
+    <string name="agent_title_share">%1$s 分享</string>
+    <string name="agent_title_shared">已分享给智能体</string>
 </resources>

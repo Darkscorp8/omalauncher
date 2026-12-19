@@ -80,4 +80,16 @@
     <string name="home_terminal_show_run">zobrazit běh</string>
     <string name="home_terminal_finished">%1$s skončil</string>
     <string name="home_back_to_voice">zpět k hlasu</string>
+    <string name="agent_title_edit">Upravit %1$s</string>
+    <string name="agent_title_fix">Opravit %1$s</string>
+    <string name="agent_title_publish">Publikovat %1$s</string>
+    <string name="agent_title_check">Zkontrolovat %1$s</string>
+    <string name="agent_title_review_widget">Zkontrolovat widget</string>
+    <string name="agent_title_new_widget">Nový widget</string>
+    <string name="agent_title_new_app">Nová aplikace</string>
+    <string name="agent_title_new_panel">Nový panel</string>
+    <string name="agent_title_new_wallpaper">Nová tapeta</string>
+    <string name="agent_title_new_face">Nová celá obrazovka</string>
+    <string name="agent_title_share">%1$s sdílení</string>
+    <string name="agent_title_shared">Sdíleno agentovi</string>
 </resources>

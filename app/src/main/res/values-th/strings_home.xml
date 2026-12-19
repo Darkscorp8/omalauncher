@@ -74,4 +74,16 @@
     <string name="home_terminal_show_run">แสดงการรัน</string>
     <string name="home_terminal_finished">%1$s เสร็จแล้ว</string>
     <string name="home_back_to_voice">กลับไปที่เสียง</string>
+    <string name="agent_title_edit">แก้ไข %1$s</string>
+    <string name="agent_title_fix">แก้ปัญหา %1$s</string>
+    <string name="agent_title_publish">เผยแพร่ %1$s</string>
+    <string name="agent_title_check">ตรวจสอบ %1$s</string>
+    <string name="agent_title_review_widget">ตรวจสอบวิดเจ็ต</string>
+    <string name="agent_title_new_widget">วิดเจ็ตใหม่</string>
+    <string name="agent_title_new_app">แอปใหม่</string>
+    <string name="agent_title_new_panel">แผงใหม่</string>
+    <string name="agent_title_new_wallpaper">วอลเปเปอร์ใหม่</string>
+    <string name="agent_title_new_face">หน้าจอเต็มใหม่</string>
+    <string name="agent_title_share">แชร์ %1$s</string>
+    <string name="agent_title_shared">แชร์ให้เอเจนต์แล้ว</string>
 </resources>

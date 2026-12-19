@@ -220,4 +220,16 @@
     <string name="home_terminal_show_run">إظهار التشغيل</string>
     <string name="home_terminal_finished">انتهى %1$s</string>
     <string name="home_back_to_voice">العودة إلى الصوت</string>
+    <string name="agent_title_edit">تعديل %1$s</string>
+    <string name="agent_title_fix">إصلاح %1$s</string>
+    <string name="agent_title_publish">نشر %1$s</string>
+    <string name="agent_title_check">فحص %1$s</string>
+    <string name="agent_title_review_widget">مراجعة الويدجت</string>
+    <string name="agent_title_new_widget">ويدجت جديد</string>
+    <string name="agent_title_new_app">تطبيق جديد</string>
+    <string name="agent_title_new_panel">لوحة جديدة</string>
+    <string name="agent_title_new_wallpaper">خلفية جديدة</string>
+    <string name="agent_title_new_face">شاشة كاملة جديدة</string>
+    <string name="agent_title_share">مشاركة %1$s</string>
+    <string name="agent_title_shared">تمت المشاركة مع الوكيل</string>
 </resources>

@@ -118,17 +118,18 @@ fun HomeMenu(
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp, top = 10.dp)) {
                 BasicText(createWithLabel(agent?.name), style = Mono.copy(fontSize = TextSize.Item))
                 FlowRow(Modifier.offset(x = (-8).dp)) {
-                    val kinds: List<Triple<Int, String, () -> AgentPrompt>> =
+                    val kinds: List<Triple<Int, Int, () -> AgentPrompt>> =
                         listOf(
-                            Triple(R.string.home_create_widget, "widget") { newOwlPrompt(OwlKind.Widget) },
-                            Triple(R.string.home_create_app, "app") { newOwlPrompt(OwlKind.App) },
-                            Triple(R.string.home_create_panel, "panel") { newOwlPrompt(OwlKind.Panel) },
-                            Triple(R.string.home_create_wallpaper, "wallpaper") { newOwlPrompt(OwlKind.Wallpaper) },
+                            Triple(R.string.home_create_widget, R.string.agent_title_new_widget) { newOwlPrompt(OwlKind.Widget) },
+                            Triple(R.string.home_create_app, R.string.agent_title_new_app) { newOwlPrompt(OwlKind.App) },
+                            Triple(R.string.home_create_panel, R.string.agent_title_new_panel) { newOwlPrompt(OwlKind.Panel) },
+                            Triple(R.string.home_create_wallpaper, R.string.agent_title_new_wallpaper) { newOwlPrompt(OwlKind.Wallpaper) },
                         )
-                    for ((title, label, command) in kinds) {
+                    for ((title, agentTitle, command) in kinds) {
+                        val windowTitle = stringResource(agentTitle)
                         BracketAction(stringResource(title), Palette.accent) {
                             state.homeMenuOpen = false
-                            runtime.whenLinux({ state.withAgent(runtime, "New $label", command) }, unavailable = { state.show(SettingsPage.Linux) })
+                            runtime.whenLinux({ state.withAgent(runtime, windowTitle, command) }, unavailable = { state.show(SettingsPage.Linux) })
                         }
                     }
                 }

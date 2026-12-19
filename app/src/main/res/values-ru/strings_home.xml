@@ -188,4 +188,16 @@
     <string name="home_terminal_show_run">показать запуск</string>
     <string name="home_terminal_finished">%1$s завершил работу</string>
     <string name="home_back_to_voice">вернуться к голосу</string>
+    <string name="agent_title_edit">Изменить %1$s</string>
+    <string name="agent_title_fix">Исправить %1$s</string>
+    <string name="agent_title_publish">Опубликовать %1$s</string>
+    <string name="agent_title_check">Проверить %1$s</string>
+    <string name="agent_title_review_widget">Проверить виджет</string>
+    <string name="agent_title_new_widget">Новый виджет</string>
+    <string name="agent_title_new_app">Новое приложение</string>
+    <string name="agent_title_new_panel">Новая панель</string>
+    <string name="agent_title_new_wallpaper">Новые обои</string>
+    <string name="agent_title_new_face">Новый полноэкранный</string>
+    <string name="agent_title_share">Общий доступ: %1$s</string>
+    <string name="agent_title_shared">Передано агенту</string>
 </resources>

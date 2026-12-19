@@ -76,4 +76,16 @@
     <string name="home_terminal_show_run">futás mutatása</string>
     <string name="home_terminal_finished">%1$s befejeződött</string>
     <string name="home_back_to_voice">vissza a hanghoz</string>
+    <string name="agent_title_edit">%1$s szerkesztése</string>
+    <string name="agent_title_fix">%1$s javítása</string>
+    <string name="agent_title_publish">%1$s közzététele</string>
+    <string name="agent_title_check">%1$s ellenőrzése</string>
+    <string name="agent_title_review_widget">Widget átnézése</string>
+    <string name="agent_title_new_widget">Új widget</string>
+    <string name="agent_title_new_app">Új app</string>
+    <string name="agent_title_new_panel">Új panel</string>
+    <string name="agent_title_new_wallpaper">Új háttérkép</string>
+    <string name="agent_title_new_face">Új teljes képernyő</string>
+    <string name="agent_title_share">%1$s megosztása</string>
+    <string name="agent_title_shared">Megosztva az ügynöknek</string>
 </resources>

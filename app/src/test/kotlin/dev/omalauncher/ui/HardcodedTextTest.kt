@@ -18,6 +18,13 @@ class HardcodedTextTest {
             """\b(error|errorMessage)\s*=\s*"[A-Za-z]|\b(error|errorMessage)\s*=[^=]*\?:\s*"[A-Za-z]""",
         )
 
+    private val agentTitleLiteral =
+        Regex(
+            """\b(?:JobSpec|withAgent)\((?:[^()]|\([^()]*\))*?\btitle\s*=\s*(?:[^\n"]*?(?:\?:|\{)\s*)?"(?!")""" +
+                """|\bwithAgent\(\s*[^,()\n]+,\s*"(?!")""" +
+                """|\b(?:onAgent|agent)\(\s*"(?!")""",
+        )
+
     private val wireWordTemplate = Regex("""\$\{[^}]*\.(wire|kind)\}""")
 
     private val englishRunText = Regex("""RunTimelineEvent\("[^"]*",\s*"|\b(summary|skipReason)\s*=\s*"""")
@@ -53,6 +60,25 @@ class HardcodedTextTest {
                 .map { (i, line) -> "${file.path}:${i + 1}: ${line.trim()}" }
         assertTrue(
             "store a kind and args in the run record and render the sentence in ui/settings/TaskLabels.kt, not text:\n" +
+                hits.joinToString("\n"),
+            hits.isEmpty(),
+        )
+    }
+
+    @Test
+    fun noLiteralAgentOrTaskTitles() {
+        val hits =
+            File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+                val text = file.readText()
+                val lines = text.lines()
+                agentTitleLiteral.findAll(text).map { match ->
+                    val line = text.substring(0, match.range.first).count { it == '\n' } + 1
+                    "${file.path}:$line: ${lines[line - 1].trim()}"
+                }.toList()
+            }.toList()
+        assertTrue(
+            "agent window and task titles are shown to the user: take them from res/values/strings_*.xml " +
+                "(stringResource or getString, with the name as a format argument), not from a literal:\n" +
                 hits.joinToString("\n"),
             hits.isEmpty(),
         )

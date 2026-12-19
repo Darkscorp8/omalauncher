@@ -89,6 +89,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
@@ -132,6 +133,7 @@ internal fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val engine = runtime.widgets
+    val context = LocalContext.current
     val gesturesPage: () -> Unit = { state.show(SettingsPage.Gestures) }
     val linuxState = linuxPhase(runtime)
     val arrange = remember { Arrange() }
@@ -316,7 +318,7 @@ internal fun HomeScreen(
 
     fun edit(spec: WidgetSpec) {
         state.editing = null
-        state.withAgent(runtime, "Edit ${spec.name}") { editWidgetPrompt(spec) }
+        state.withAgent(runtime, context.getString(R.string.agent_title_edit, spec.name)) { editWidgetPrompt(spec) }
     }
 
     fun editByVoice(spec: WidgetSpec) {
@@ -586,7 +588,7 @@ internal fun HomeScreen(
                     agent,
                     onBrowse = { state.show(SettingsPage.FaceStore) },
                 ) {
-                    runtime.whenLinux({ state.withAgent(runtime, "New face") { newOwlPrompt(OwlKind.Face, page) } }, unavailable = { state.show(SettingsPage.Linux) })
+                    runtime.whenLinux({ state.withAgent(runtime, context.getString(R.string.agent_title_new_face)) { newOwlPrompt(OwlKind.Face, page) } }, unavailable = { state.show(SettingsPage.Linux) })
                 }
                 }
             },
@@ -599,7 +601,7 @@ internal fun HomeScreen(
                     agent,
                     onBrowse = { state.show(SettingsPage.Store) },
                 ) {
-                    runtime.whenLinux({ state.withAgent(runtime, "New widget") { newOwlPrompt(OwlKind.Widget) } }, unavailable = { state.show(SettingsPage.Linux) })
+                    runtime.whenLinux({ state.withAgent(runtime, context.getString(R.string.agent_title_new_widget)) { newOwlPrompt(OwlKind.Widget) } }, unavailable = { state.show(SettingsPage.Linux) })
                 }
                 }
             },
@@ -780,6 +782,7 @@ private fun HomeTile(
     val engine = runtime.widgets
     val terminals = runtime.terminals
     val density = LocalDensity.current
+    val context = LocalContext.current
     val open: () -> Unit =
         when (item) {
             is WidgetItem -> { -> if (!stackInert) engine.tap(item.spec) }
@@ -832,12 +835,12 @@ private fun HomeTile(
                 onInstall = { engine.installDependencies(item.spec) },
                 waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
                 onInstallLinux = { if (linuxState == LinuxPhase.Stopped && !runtime.linuxStopped) runtime.startOnDemand() else state.show(SettingsPage.Linux) },
-                onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesPrompt(item.spec, log) } },
+                onFix = { log -> state.withAgent(runtime, context.getString(R.string.agent_title_fix, item.spec.name)) { fixDependenciesPrompt(item.spec, log) } },
                 recovery =
                     WidgetRecovery(
                         health = engine.health(item.spec),
                         restorable = item.spec.restorable,
-                        edit = { state.withAgent(runtime, "Edit ${item.spec.name}") { editWidgetPrompt(item.spec) } },
+                        edit = { state.withAgent(runtime, context.getString(R.string.agent_title_edit, item.spec.name)) { editWidgetPrompt(item.spec) } },
                         retry = { engine.retry(item.spec) },
                         restore = { engine.restore(item.spec) },
                         disable = { engine.disable(item.spec) },
