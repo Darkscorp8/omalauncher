@@ -1,0 +1,6 @@
+- Fixes the launcher hanging at its first start after updating to 2.0.0-mix.1: the copy of your data that is taken before an update no longer blocks the start. A screen says while it runs, the home screen and what Android starts early wait for it, and a copy that was interrupted twice is given up instead of retried on every start.
+- The copy taken after an update holds the launcher's own data and only the Linux home files a setup step is about to rewrite, so it takes about a second instead of minutes and a few MB instead of gigabytes. The copy before restoring a backup still holds the whole Linux home.
+- Pressing Home while that copy is being taken no longer crashes the launcher.
+- A revoked "always allow" that can't be saved stays in force and says so.
+- A task's editor follows changes made elsewhere and offers to load them instead of overwriting them.
+- Line counts are left out for files changed during a run, a queued continuation records its instruction once, a run deferred by the traffic policy can be stopped, and continuing a terminal run twice while Linux starts opens one continuation.
