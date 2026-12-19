@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">圖示</string>
+    <string name="icons_intro">替換任何應用程式的圖示。圖示包未繪製的應用程式會優先列出。變更會顯示在主畫面、應用程式列表、快捷列和資料夾中。</string>
+    <string name="icons_search">搜尋應用程式</string>
+    <string name="icons_filter_missing">不在圖示包中（%1$d）</string>
+    <string name="icons_filter_all">所有應用程式（%1$d）</string>
+    <string name="icons_status_pack">來自圖示包</string>
+    <string name="icons_status_missing">不在圖示包中</string>
+    <string name="icons_status_failed">無法讀取圖示包中的圖示</string>
+    <string name="icons_status_image">你的圖片</string>
+    <string name="icons_status_other_pack">來自 %1$s</string>
+    <string name="icons_image">圖片</string>
+    <string name="icons_pack">圖示包</string>
+    <string name="icons_reset">重設</string>
+    <string name="icons_bad_image">這不是 2 MB 以下的 PNG、JPEG 或 WebP 圖片。</string>
+    <string name="icons_pick_pack">從圖示包中選擇</string>
+    <string name="icons_packs_none">未安裝任何圖示包</string>
+    <string name="icons_proposals">代理的建議（%1$d）</string>
+    <string name="icons_proposal_for">適用於 %1$s</string>
+    <string name="icons_proposal_apply">套用</string>
+    <string name="icons_proposal_dismiss">忽略</string>
+    <string name="icons_proposal_refused">未包含：%1$s</string>
+    <string name="icons_proposal_not_installed">此處未安裝</string>
+    <string name="icons_none_missing">每個已安裝的應用程式在圖示包中都有圖示</string>
+    <string name="icons_loading">載入中</string>
+    <string name="icons_row">應用程式圖示</string>
+    <string name="icons_problems">icons/overrides.toml 中有問題（%1$d）</string>
+    <string name="icons_unreadable">無法讀取 icons/overrides.toml，因此在修正之前不會儲存任何覆寫它的內容</string>
+</resources>

@@ -13,4 +13,5 @@
     <string name="voice_proposal_refused">已略過：%1$s</string>
     <string name="voice_find_models_job">%1$s 的語音模型</string>
     <string name="voice_find_agents">開啟代理</string>
+    <string name="voice_model_language">%1$s 不認得 %2$s：改由其他辨識器聆聽。</string>
 </resources>

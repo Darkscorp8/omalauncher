@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikony</string>
+    <string name="icons_intro">Nahraďte ikonu libovolné aplikace. Aplikace, které balíček ikon nekreslí, jsou uvedeny první. Změna se zobrazí na ploše, v zásuvce, v liště a ve složkách.</string>
+    <string name="icons_search">hledat aplikace</string>
+    <string name="icons_filter_missing">není v balíčku (%1$d)</string>
+    <string name="icons_filter_all">všechny aplikace (%1$d)</string>
+    <string name="icons_status_pack">z balíčku</string>
+    <string name="icons_status_missing">není v balíčku</string>
+    <string name="icons_status_failed">ikonu z balíčku nelze přečíst</string>
+    <string name="icons_status_image">váš obrázek</string>
+    <string name="icons_status_other_pack">z %1$s</string>
+    <string name="icons_image">obrázek</string>
+    <string name="icons_pack">balíček</string>
+    <string name="icons_reset">obnovit</string>
+    <string name="icons_bad_image">Toto není obrázek PNG, JPEG nebo WebP menší než 2 MB.</string>
+    <string name="icons_pick_pack">vybrat z balíčku ikon</string>
+    <string name="icons_packs_none">není nainstalovaný žádný balíček ikon</string>
+    <string name="icons_proposals">návrhy od agenta (%1$d)</string>
+    <string name="icons_proposal_for">pro %1$s</string>
+    <string name="icons_proposal_apply">použít</string>
+    <string name="icons_proposal_dismiss">zavřít</string>
+    <string name="icons_proposal_refused">vynecháno: %1$s</string>
+    <string name="icons_proposal_not_installed">tady není nainstalovaná</string>
+    <string name="icons_none_missing">každá nainstalovaná aplikace má ikonu v balíčku</string>
+    <string name="icons_loading">načítá se</string>
+    <string name="icons_row">ikony aplikací</string>
+    <string name="icons_problems">problémy v icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml nejde přečíst, takže se do něj nic neuloží, dokud se neopraví</string>
+</resources>

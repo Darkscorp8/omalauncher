@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link" tools:ignore="PluralsCandidate">%1$d helyben maradt: a telefon mappái nem tárolhatnak linkeket vagy speciális fájlokat</string>
+    <string name="files_transfer_kept_other">%1$s nem másolódott úgy, ahogy volt, ezért az eredeti megmarad</string>
+    <string name="prompt_hint_explicit">alkalmazások keresése, vagy @ a kérdezéshez…</string>
+    <string name="prompt_mode_agent">ügynök</string>
+    <string name="prompt_mode_terminal">terminál</string>
+    <string name="prompt_mode_action">művelet</string>
+    <string name="prompt_mode_files">fájlok</string>
+    <string name="prompt_mode_calc">számológép</string>
+    <string name="prompt_mode_settings">beállítások</string>
+    <string name="prompt_mode_scenario">forgatókönyv</string>
+    <string name="prompt_mode_run">futtatás</string>
+    <string name="prompt_mode_save">mentés</string>
+    <string name="prompt_mode_no_linux">telepítsen Linuxot a parancsok vagy ügynökök futtatásához</string>
+    <string name="prompt_mode_no_agent">telepítsen ügynököt a beállításokban</string>
+    <string name="prompt_mode_files_off">fájlkeresés bekapcsolása a stílusban</string>
+    <string name="prompt_mode_empty_scenarios">nincs mentett forgatókönyv</string>
+    <string name="editor_extract_component">komponens kiemelése</string>
+    <string name="editor_local_copy">helyi másolat készítése</string>
+</resources>

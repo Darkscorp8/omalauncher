@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link" tools:ignore="PluralsCandidate">%1$d รายการคงไว้ที่เดิม: โฟลเดอร์ของโทรศัพท์เก็บลิงก์หรือไฟล์พิเศษไม่ได้</string>
+    <string name="files_transfer_kept_other">%1$s ไม่ได้ถูกคัดลอกตามเดิม จึงคงต้นฉบับไว้</string>
+    <string name="prompt_hint_explicit">ค้นหาแอป หรือพิมพ์ @ เพื่อถาม…</string>
+    <string name="prompt_mode_agent">เอเจนต์</string>
+    <string name="prompt_mode_terminal">เทอร์มินัล</string>
+    <string name="prompt_mode_action">การกระทำ</string>
+    <string name="prompt_mode_files">ไฟล์</string>
+    <string name="prompt_mode_calc">คำนวณ</string>
+    <string name="prompt_mode_settings">การตั้งค่า</string>
+    <string name="prompt_mode_scenario">สถานการณ์</string>
+    <string name="prompt_mode_run">รัน</string>
+    <string name="prompt_mode_save">บันทึก</string>
+    <string name="prompt_mode_no_linux">ติดตั้ง linux เพื่อรันคำสั่งหรือเอเจนต์</string>
+    <string name="prompt_mode_no_agent">ติดตั้งเอเจนต์ในการตั้งค่า</string>
+    <string name="prompt_mode_files_off">เปิดการค้นหาไฟล์ในสไตล์</string>
+    <string name="prompt_mode_empty_scenarios">ยังไม่มีสถานการณ์ที่บันทึกไว้</string>
+    <string name="editor_extract_component">แยกเป็นคอมโพเนนต์</string>
+    <string name="editor_local_copy">สร้างสำเนาในเครื่อง</string>
+</resources>

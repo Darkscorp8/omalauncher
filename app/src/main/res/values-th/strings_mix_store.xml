@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">บันทึกผังของหน้าแรกไม่ได้ จึงยังไม่ได้ติดตั้งอะไร แก้ไขผังก่อน</string>
+    <string name="store_home_busy">หน้าแรกกำลังบันทึก ลองติดตั้งอีกครั้งในอีกสักครู่</string>
+</resources>

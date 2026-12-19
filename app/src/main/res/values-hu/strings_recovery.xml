@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">csökkentett mód</string>
+    <string name="recovery_intro">a widgetek csökkentett módban nem futnak. Állítsa vissza vagy kapcsolja ki a hibásakat, majd indítsa újra a launchert.</string>
+    <string name="recovery_crashes">összeomlások az utolsó sikeres indítás óta: %1$d</string>
+    <string name="recovery_start">launcher indítása</string>
+    <string name="recovery_widgets">widgetek</string>
+    <string name="recovery_widgets_none">nincsenek widgetek ezen a telefonon</string>
+    <string name="recovery_apps">alkalmazások</string>
+    <string name="recovery_restored">az utolsó működő verzió visszaállítva</string>
+    <string name="recovery_changed">a widget közben megváltozott, ezért semmi nem lett lecserélve</string>
+    <string name="recovery_nothing_to_restore">ehhez a widgethez nincs mentett működő verzió</string>
+    <string name="recovery_shortcut_short">csökkentett mód</string>
+    <string name="recovery_shortcut_long">indítás csökkentett módban</string>
+</resources>

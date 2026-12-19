@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="files_transfer_progress">%1$d/%2$d：%3$s</string>
+    <string name="files_transfer_kept_link" tools:ignore="PluralsCandidate">有 %1$d 個項目保留在原位：手機資料夾無法存放連結或特殊檔案</string>
+    <string name="files_transfer_kept_other">%1$s 未照原樣複製，因此保留原件</string>
+    <string name="prompt_hint_explicit">搜尋應用程式，或輸入 @ 來提問…</string>
+    <string name="prompt_mode_agent">代理</string>
+    <string name="prompt_mode_terminal">終端機</string>
+    <string name="prompt_mode_action">動作</string>
+    <string name="prompt_mode_files">檔案</string>
+    <string name="prompt_mode_calc">計算</string>
+    <string name="prompt_mode_settings">設定</string>
+    <string name="prompt_mode_scenario">情境</string>
+    <string name="prompt_mode_run">執行</string>
+    <string name="prompt_mode_save">儲存</string>
+    <string name="prompt_mode_no_linux">安裝 Linux 才能執行指令或代理</string>
+    <string name="prompt_mode_no_agent">請在設定中安裝代理</string>
+    <string name="prompt_mode_files_off">在樣式中啟用檔案搜尋</string>
+    <string name="prompt_mode_empty_scenarios">沒有已儲存的情境</string>
+    <string name="editor_extract_component">抽出元件</string>
+    <string name="editor_local_copy">建立本機副本</string>
+</resources>

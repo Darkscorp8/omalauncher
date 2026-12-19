@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">安全模式</string>
+    <string name="recovery_intro">安全模式下小工具不會執行。請還原或停用出問題的小工具，然後重新啟動啟動器。</string>
+    <string name="recovery_crashes">上次正常啟動後的閃退次數：%1$d</string>
+    <string name="recovery_start">啟動啟動器</string>
+    <string name="recovery_widgets">小工具</string>
+    <string name="recovery_widgets_none">這部手機上沒有小工具</string>
+    <string name="recovery_apps">應用程式</string>
+    <string name="recovery_restored">已還原上次正常運作的版本</string>
+    <string name="recovery_changed">小工具期間已有變動，因此沒有替換任何內容</string>
+    <string name="recovery_nothing_to_restore">此小工具沒有已儲存的正常運作版本</string>
+    <string name="recovery_shortcut_short">安全模式</string>
+    <string name="recovery_shortcut_long">以安全模式啟動</string>
+</resources>

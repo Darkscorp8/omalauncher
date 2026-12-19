@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link" tools:ignore="PluralsCandidate">%1$d ponecháno na místě: složky telefonu nemohou obsahovat odkazy ani speciální soubory</string>
+    <string name="files_transfer_kept_other">%1$s nebyl zkopírován tak, jak byl, proto se původní soubor ponechá</string>
+    <string name="prompt_hint_explicit">hledat aplikace nebo @ pro dotaz…</string>
+    <string name="prompt_mode_agent">agent</string>
+    <string name="prompt_mode_terminal">terminál</string>
+    <string name="prompt_mode_action">akce</string>
+    <string name="prompt_mode_files">soubory</string>
+    <string name="prompt_mode_calc">výpočet</string>
+    <string name="prompt_mode_settings">nastavení</string>
+    <string name="prompt_mode_scenario">scénář</string>
+    <string name="prompt_mode_run">spustit</string>
+    <string name="prompt_mode_save">uložit</string>
+    <string name="prompt_mode_no_linux">pro spouštění příkazů nebo agentů nainstalujte linux</string>
+    <string name="prompt_mode_no_agent">nainstalujte agenta v nastavení</string>
+    <string name="prompt_mode_files_off">zapnout hledání souborů ve stylu</string>
+    <string name="prompt_mode_empty_scenarios">žádné uložené scénáře</string>
+    <string name="editor_extract_component">vytáhnout komponentu</string>
+    <string name="editor_local_copy">vytvořit místní kopii</string>
+</resources>

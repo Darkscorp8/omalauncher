@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikonok</string>
+    <string name="icons_intro">Bármelyik alkalmazás ikonját lecserélheti. Az ikoncsomag által nem rajzolt alkalmazások vannak elöl. A változás a kezdőképernyőn, a fiókban, a sávban és a mappákban látszik.</string>
+    <string name="icons_search">alkalmazások keresése</string>
+    <string name="icons_filter_missing">nincs a csomagban (%1$d)</string>
+    <string name="icons_filter_all">minden alkalmazás (%1$d)</string>
+    <string name="icons_status_pack">a csomagból</string>
+    <string name="icons_status_missing">nincs a csomagban</string>
+    <string name="icons_status_failed">a csomag ikonja nem olvasható</string>
+    <string name="icons_status_image">saját kép</string>
+    <string name="icons_status_other_pack">innen: %1$s</string>
+    <string name="icons_image">kép</string>
+    <string name="icons_pack">csomag</string>
+    <string name="icons_reset">visszaállítás</string>
+    <string name="icons_bad_image">Ez nem 2 MB-nál kisebb PNG, JPEG vagy WebP kép.</string>
+    <string name="icons_pick_pack">választás ikoncsomagból</string>
+    <string name="icons_packs_none">nincs telepítve ikoncsomag</string>
+    <string name="icons_proposals">ügynök javaslatai (%1$d)</string>
+    <string name="icons_proposal_for">%1$s alkalmazáshoz</string>
+    <string name="icons_proposal_apply">alkalmaz</string>
+    <string name="icons_proposal_dismiss">elvetés</string>
+    <string name="icons_proposal_refused">kihagyva: %1$s</string>
+    <string name="icons_proposal_not_installed">itt nincs telepítve</string>
+    <string name="icons_none_missing">minden telepített alkalmazásnak van ikonja a csomagban</string>
+    <string name="icons_loading">betöltés</string>
+    <string name="icons_row">alkalmazásikonok</string>
+    <string name="icons_problems">hibák az icons/overrides.toml fájlban (%1$d)</string>
+    <string name="icons_unreadable">az icons/overrides.toml nem olvasható, ezért addig semmi nem mentődik felül, amíg ki nem javítják</string>
+</resources>

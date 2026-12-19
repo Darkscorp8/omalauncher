@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">nouzový režim</string>
+    <string name="recovery_intro">widgety v nouzovém režimu neběží. obnovte nebo vypněte ty, které se porouchaly, a pak launcher spusťte znovu.</string>
+    <string name="recovery_crashes">pády od posledního dobrého spuštění: %1$d</string>
+    <string name="recovery_start">spustit launcher</string>
+    <string name="recovery_widgets">widgety</string>
+    <string name="recovery_widgets_none">v tomto telefonu nejsou žádné widgety</string>
+    <string name="recovery_apps">aplikace</string>
+    <string name="recovery_restored">obnovena poslední funkční verze</string>
+    <string name="recovery_changed">widget se mezitím změnil, takže nic nebylo nahrazeno</string>
+    <string name="recovery_nothing_to_restore">pro tento widget není uložena žádná funkční verze</string>
+    <string name="recovery_shortcut_short">nouzový režim</string>
+    <string name="recovery_shortcut_long">spustit v nouzovém režimu</string>
+</resources>

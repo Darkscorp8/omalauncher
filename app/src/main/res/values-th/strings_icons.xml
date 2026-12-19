@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ไอคอน</string>
+    <string name="icons_intro">เปลี่ยนไอคอนของแอปใดก็ได้ แอปที่ชุดไอคอนไม่มีรูปจะแสดงขึ้นก่อน การเปลี่ยนแปลงจะปรากฏที่หน้าจอหลัก ลิ้นชักแอป แถบ และโฟลเดอร์</string>
+    <string name="icons_search">ค้นหาแอป</string>
+    <string name="icons_filter_missing">ไม่อยู่ในชุด (%1$d)</string>
+    <string name="icons_filter_all">แอปทั้งหมด (%1$d)</string>
+    <string name="icons_status_pack">จากชุดไอคอน</string>
+    <string name="icons_status_missing">ไม่อยู่ในชุด</string>
+    <string name="icons_status_failed">อ่านไอคอนจากชุดไม่ได้</string>
+    <string name="icons_status_image">รูปของคุณ</string>
+    <string name="icons_status_other_pack">จาก %1$s</string>
+    <string name="icons_image">รูปภาพ</string>
+    <string name="icons_pack">ชุดไอคอน</string>
+    <string name="icons_reset">รีเซ็ต</string>
+    <string name="icons_bad_image">ไม่ใช่รูปภาพ PNG, JPEG หรือ WebP ที่มีขนาดไม่เกิน 2 MB</string>
+    <string name="icons_pick_pack">เลือกจากชุดไอคอน</string>
+    <string name="icons_packs_none">ยังไม่ได้ติดตั้งชุดไอคอน</string>
+    <string name="icons_proposals">ข้อเสนอจากเอเจนต์ (%1$d)</string>
+    <string name="icons_proposal_for">สำหรับ %1$s</string>
+    <string name="icons_proposal_apply">ใช้</string>
+    <string name="icons_proposal_dismiss">ไม่ใช้</string>
+    <string name="icons_proposal_refused">ไม่ได้รวมไว้: %1$s</string>
+    <string name="icons_proposal_not_installed">ยังไม่ได้ติดตั้งที่นี่</string>
+    <string name="icons_none_missing">ทุกแอปที่ติดตั้งมีไอคอนในชุดแล้ว</string>
+    <string name="icons_loading">กำลังโหลด</string>
+    <string name="icons_row">ไอคอนแอป</string>
+    <string name="icons_problems">มีปัญหาใน icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">อ่าน icons/overrides.toml ไม่ได้ จึงยังไม่บันทึกทับไฟล์นี้จนกว่าจะแก้ไข</string>
+</resources>

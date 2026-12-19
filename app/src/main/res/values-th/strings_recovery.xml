@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">โหมดปลอดภัย</string>
+    <string name="recovery_intro">วิดเจ็ตจะไม่ทำงานในโหมดปลอดภัย กู้คืนหรือปิดตัวที่พัง แล้วเริ่มตัวเปิดแอปอีกครั้ง</string>
+    <string name="recovery_crashes">แอปหยุดทำงานตั้งแต่การเริ่มที่ปกติครั้งล่าสุด: %1$d</string>
+    <string name="recovery_start">เริ่มตัวเปิดแอป</string>
+    <string name="recovery_widgets">วิดเจ็ต</string>
+    <string name="recovery_widgets_none">ไม่มีวิดเจ็ตในโทรศัพท์เครื่องนี้</string>
+    <string name="recovery_apps">แอป</string>
+    <string name="recovery_restored">กู้คืนเวอร์ชันที่ทำงานได้ล่าสุดแล้ว</string>
+    <string name="recovery_changed">วิดเจ็ตเปลี่ยนไประหว่างนั้น จึงไม่ได้แทนที่อะไร</string>
+    <string name="recovery_nothing_to_restore">ไม่มีเวอร์ชันที่ทำงานได้ที่บันทึกไว้สำหรับวิดเจ็ตนี้</string>
+    <string name="recovery_shortcut_short">โหมดปลอดภัย</string>
+    <string name="recovery_shortcut_long">เริ่มในโหมดปลอดภัย</string>
+</resources>

@@ -13,4 +13,5 @@
     <string name="voice_proposal_refused">ข้ามไว้: %1$s</string>
     <string name="voice_find_models_job">โมเดลเสียงพูดสำหรับ %1$s</string>
     <string name="voice_find_agents">เปิดเอเจนต์</string>
+    <string name="voice_model_language">%1$s ไม่รองรับ %2$s: ตัวจดจำเสียงอีกตัวจะฟังแทน</string>
 </resources>
