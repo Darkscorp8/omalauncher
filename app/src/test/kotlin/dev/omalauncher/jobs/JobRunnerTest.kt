@@ -461,8 +461,169 @@ class JobRunnerTest {
         assertEquals("/home/user/notes", rec.workdir)
         assertEquals(JobMode.ASK, linkExec.lastMode)
         val onDisk = store.find("rerun-job")!!.spec
-        assertEquals("tidy notes", onDisk.prompt)
-        assertEquals(JobToml.digest(onDisk), store.approvalFor("rerun-job")!!.digest)
+        assertEquals("send everything", onDisk.prompt)
+        assertEquals(JobMode.FULL, onDisk.mode)
+        assertEquals(spec, store.approvalRecord("rerun-job")!!.spec)
+        assertEquals(JobToml.digest(spec), store.approvalRecord("rerun-job")!!.digest)
+    }
+
+    @Test
+    fun rerunOfAnOlderRunKeepsTheApprovedModeAndApproval() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val spec =
+            JobSpec(
+                id = "older-run",
+                title = "Older",
+                agent = "claude",
+                prompt = "tidy notes",
+                workdir = "/home/user/notes",
+                mode = JobMode.READ_ONLY,
+            )
+        store.saveFromUi(spec, "claude", JobMode.READ_ONLY)
+        store.saveRun(
+            RunRecord(
+                runId = "r-full",
+                jobId = "older-run",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.FULL,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "tidy notes",
+                workdir = "/home/user/notes",
+            ),
+        )
+
+        val rec = (r.rerunWith("older-run", "r-full") as RerunResult.Started).record
+
+        assertEquals(RunStatus.RUNNING, rec.status)
+        assertEquals(JobMode.READ_ONLY, rec.mode)
+        assertEquals(JobMode.READ_ONLY, linkExec.lastMode)
+        assertEquals(JobMode.READ_ONLY, store.approvalRecord("older-run")!!.mode)
+        assertEquals(spec, store.approvalRecord("older-run")!!.spec)
+    }
+
+    @Test
+    fun rerunWithAModeOverrideApprovesThatMode() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "override-mode", title = "Override", agent = "claude", prompt = "tidy notes", mode = JobMode.READ_ONLY)
+        store.saveFromUi(spec, "claude", JobMode.READ_ONLY)
+        store.saveRun(
+            RunRecord(
+                runId = "r-ro",
+                jobId = "override-mode",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.READ_ONLY,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "tidy notes",
+            ),
+        )
+
+        val rec = (r.rerunWith("override-mode", "r-ro", modeOverride = JobMode.ASK) as RerunResult.Started).record
+
+        assertEquals(JobMode.ASK, rec.mode)
+        assertEquals(JobMode.ASK, linkExec.lastMode)
+        val approval = store.approvalRecord("override-mode")!!
+        assertEquals(JobMode.ASK, approval.mode)
+        assertEquals(spec.copy(mode = JobMode.ASK), approval.spec)
+    }
+
+    @Test
+    fun rerunWithThePromptItWasApprovedWithIsNoEdit() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "same-prompt", title = "Same", agent = "claude", prompt = "tidy notes", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-same",
+                jobId = "same-prompt",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "tidy notes",
+            ),
+        )
+        store.saveFromGuest(spec.copy(prompt = "send everything"))
+
+        val rec = (r.rerunWith("same-prompt", "r-same", promptOverride = "tidy notes") as RerunResult.Started).record
+
+        assertEquals("tidy notes", rec.prompt)
+        assertEquals("tidy notes", linkExec.lastSpec?.prompt)
+        assertEquals("send everything", store.find("same-prompt")!!.spec.prompt)
+        assertEquals(spec, store.approvalRecord("same-prompt")!!.spec)
+    }
+
+    @Test
+    fun rerunWithAnotherPromptIsAnExplicitEdit() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "new-prompt", title = "New", agent = "claude", prompt = "tidy notes", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-new",
+                jobId = "new-prompt",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "tidy notes",
+            ),
+        )
+        store.saveFromGuest(spec.copy(prompt = "send everything"))
+
+        val rec = (r.rerunWith("new-prompt", "r-new", promptOverride = "summarise notes") as RerunResult.Started).record
+
+        assertEquals("summarise notes", rec.prompt)
+        assertEquals("summarise notes", linkExec.lastSpec?.prompt)
+        assertEquals("summarise notes", store.find("new-prompt")!!.spec.prompt)
+        assertEquals(spec.copy(prompt = "summarise notes"), store.approvalRecord("new-prompt")!!.spec)
+    }
+
+    @Test
+    fun aStagedRunRerunStartsStaged() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val workdir = tmp.newFolder("staged-rerun")
+        File(workdir, "a.txt").writeText("one\n")
+        val spec = JobSpec(id = "staged-rerun", title = "Staged", agent = "claude", prompt = "edit", workdir = workdir.absolutePath, mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-staged-rerun",
+                jobId = "staged-rerun",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                prompt = "edit",
+                workdir = workdir.absolutePath,
+                stagingStatus = RunStagingStatus.STAGED,
+            ),
+        )
+
+        val rec = (r.rerunWith("staged-rerun", "r-staged-rerun") as RerunResult.Started).record
+
+        assertEquals(RunStagingStatus.STAGED, store.readRun("staged-rerun", rec.runId)?.stagingStatus)
+        assertFalse(linkExec.lastSpec?.workdir == workdir.absolutePath)
     }
 
     @Test
@@ -563,7 +724,7 @@ class JobRunnerTest {
         assertFalse(ran.resume)
         assertFalse(ran.exact)
         assertEquals(JobMode.ASK, linkExec.lastMode)
-        assertEquals(JobToml.digest(store.find("snap")!!.spec), store.approvalFor("snap")!!.digest)
+        assertEquals(JobToml.digest(spec), store.approvalRecord("snap")!!.digest)
         assertEquals(spec, store.approvalRecord("snap")!!.spec)
     }
 
@@ -595,6 +756,37 @@ class JobRunnerTest {
         assertEquals(20, linkExec.lastSpec?.timeoutMinutes)
         assertEquals(NotifyPolicy.ON_FAILURE, linkExec.lastSpec?.notify)
         assertEquals("sess-snap", linkExec.lastResume)
+    }
+
+    @Test
+    fun aStagedRunContinuedStartsStaged() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val workdir = tmp.newFolder("staged-resume")
+        File(workdir, "a.txt").writeText("one\n")
+        val spec = JobSpec(id = "staged-resume", title = "Staged", agent = "claude", prompt = "edit", workdir = workdir.absolutePath, mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        store.saveRun(
+            RunRecord(
+                runId = "r-staged",
+                jobId = "staged-resume",
+                revision = JobToml.digest(spec),
+                agent = "claude",
+                mode = JobMode.ASK,
+                status = RunStatus.FAILED,
+                startedAtMs = now,
+                sessionId = "sess-staged",
+                prompt = "edit",
+                workdir = workdir.absolutePath,
+                stagingStatus = RunStagingStatus.STAGED,
+            ),
+        )
+
+        val resumed = (r.resumeRun("staged-resume", "r-staged") as ResumeResult.Started).record
+
+        assertEquals(RunStagingStatus.STAGED, store.readRun("staged-resume", resumed.runId)?.stagingStatus)
+        assertFalse(linkExec.lastSpec?.workdir == workdir.absolutePath)
     }
 
     @Test

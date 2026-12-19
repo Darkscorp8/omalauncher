@@ -298,4 +298,5 @@
     <string name="style_launcher_icons">launcher-symbole</string>
     <string name="style_icons_smooth">glatt</string>
     <string name="style_icons_pixel">pixel</string>
+    <string name="always_key_exact_command">Führt genau diesen Befehl ohne Nachfragen aus: %1$s</string>
 </resources>

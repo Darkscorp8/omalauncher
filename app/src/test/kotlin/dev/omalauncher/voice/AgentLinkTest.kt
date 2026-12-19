@@ -367,6 +367,33 @@ class AgentLinkTest {
         assertFalse(Steps.covered(Steps.alwaysKey("Bash", "FOO=1 cd x; echo $(whoami)"), always))
     }
 
+    @Test fun aProgramAllowedOnceDoesntCoverWhatItsArgumentsRun() {
+        val always = setOf(Steps.alwaysKey("Bash", "cat notes.txt"), Steps.alwaysKey("Bash", "ls -la"))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "cat <(rm -rf ~/x)"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "ls >(sh)"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "{ rm -rf ~; }"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "ls; ( rm -rf ~ )"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "if true; then rm -rf ~; fi"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "cat <<EOF\nrm\nEOF"), always))
+        assertTrue(Steps.covered(Steps.alwaysKey("Bash", "cat a.txt | ls"), always))
+    }
+
+    @Test fun aCommandThatRunsOthersIsAllowedOnlyExactly() {
+        for (command in listOf("env rm -rf ~", "/usr/bin/env rm -rf ~", "\"env\" rm -rf ~", "xargs rm", "find . -exec rm {} +", "python3 -c 'import os'", "sh -c 'rm -rf ~'")) {
+            assertTrue(command, Steps.commandKey(command).startsWith(Steps.EXACT_COMMAND))
+        }
+        val always = setOf(Steps.alwaysKey("Bash", "python3 build.py"))
+        assertTrue(Steps.covered(Steps.alwaysKey("Bash", " python3 build.py "), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "python3 build.py --clean"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "python3 -c 'import shutil'"), always))
+    }
+
+    @Test fun anOldGrantOfAWrapperCoversNothingNew() {
+        val always = setOf("Bash:env sh", "Bash:find")
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "env rm -rf ~"), always))
+        assertFalse(Steps.covered(Steps.alwaysKey("Bash", "find . -delete"), always))
+    }
+
     @Test fun aLineThatIsntJsonIsDroppedBeforeTheLinkSeesIt() {
         assertEquals(null, AgentLink.parse("Loading model..."))
         assertTrue(ClaudeLink(write).read("Loading model...").isEmpty())

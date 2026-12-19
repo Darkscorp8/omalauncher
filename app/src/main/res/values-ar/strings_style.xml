@@ -343,4 +343,5 @@
     <string name="style_launcher_icons">أيقونات المشغّل</string>
     <string name="style_icons_smooth">ناعمة</string>
     <string name="style_icons_pixel">بكسل</string>
+    <string name="always_key_exact_command">يشغّل هذا الأمر بعينه دون سؤال: %1$s</string>
 </resources>

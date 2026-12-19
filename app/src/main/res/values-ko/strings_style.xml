@@ -333,4 +333,5 @@
     <string name="style_launcher_icons">런처 아이콘</string>
     <string name="style_icons_smooth">부드럽게</string>
     <string name="style_icons_pixel">픽셀</string>
+    <string name="always_key_exact_command">정확히 이 명령을 묻지 않고 실행: %1$s</string>
 </resources>

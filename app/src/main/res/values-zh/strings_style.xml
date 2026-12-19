@@ -296,4 +296,5 @@
     <string name="style_launcher_icons">启动器图标</string>
     <string name="style_icons_smooth">平滑</string>
     <string name="style_icons_pixel">像素</string>
+    <string name="always_key_exact_command">无需询问即运行这条命令（仅此一条）：%1$s</string>
 </resources>

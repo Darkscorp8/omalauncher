@@ -157,13 +157,14 @@ data class RunMetrics(
 
 enum class RunStagingStatus(
     val wire: String,
+    val staged: Boolean,
 ) {
-    NONE("none"),
-    STAGED("staged"),
-    APPLIED("applied"),
-    DISCARDED("discarded"),
-    CONFLICT("conflict"),
-    DIRECT_WRITE("direct-write"),
+    NONE("none", staged = false),
+    STAGED("staged", staged = true),
+    APPLIED("applied", staged = true),
+    DISCARDED("discarded", staged = true),
+    CONFLICT("conflict", staged = true),
+    DIRECT_WRITE("direct-write", staged = false),
     ;
 
     companion object {

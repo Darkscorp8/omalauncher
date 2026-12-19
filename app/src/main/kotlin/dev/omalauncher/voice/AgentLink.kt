@@ -1137,15 +1137,12 @@ object Steps {
         }
     }
 
-    fun programs(command: String): Set<String> =
-        command
-            .split(Regex("&&|\\|\\||[;|&\\n]|\\$\\(|`"))
-            .mapNotNull { part -> part.trim().split(Regex("\\s+")).firstOrNull { it.isNotEmpty() && !Regex("^\\w+=").containsMatchIn(it) } }
-            .map { it.trimStart('(', '{').substringAfterLast('/') }
-            .filter { it.isNotEmpty() }
-            .toSet()
+    fun programs(command: String): Set<String> = simplePrograms(command) ?: emptySet()
 
-    fun commandKey(command: String) = "Bash:" + programs(command).sorted().joinToString(" ")
+    fun commandKey(command: String): String {
+        val programs = simplePrograms(command)
+        return if (programs.isNullOrEmpty()) EXACT_COMMAND + command.trim() else ANY_ARGUMENTS + programs.sorted().joinToString(" ")
+    }
 
     fun alwaysKey(
         name: String,
@@ -1156,11 +1153,50 @@ object Steps {
         key: String,
         always: Set<String>,
     ): Boolean {
-        if (!key.startsWith("Bash:")) return key in always
-        val allowed = always.filter { it.startsWith("Bash:") }.flatMap { it.removePrefix("Bash:").split(' ') }.toSet()
-        val progs = key.removePrefix("Bash:").split(' ').filter { it.isNotEmpty() }.toSet()
+        if (!key.startsWith(ANY_ARGUMENTS)) return key in always
+        val allowed =
+            always
+                .filter { it.startsWith(ANY_ARGUMENTS) }
+                .flatMap { it.removePrefix(ANY_ARGUMENTS).split(' ') }
+                .filterNot { it in RUNS_OTHERS || it in SHELL_WORDS }
+                .toSet()
+        val progs = key.removePrefix(ANY_ARGUMENTS).split(' ').filter { it.isNotEmpty() }.toSet()
         return progs.isNotEmpty() && allowed.containsAll(progs)
     }
+
+    private fun simplePrograms(command: String): Set<String>? {
+        if (command.contains("<<")) return null
+        val programs = LinkedHashSet<String>()
+        for (part in command.split(SEGMENT_BREAKS)) {
+            val words = part.trim().split(WHITESPACE).filter { it.isNotEmpty() }.dropWhile { ASSIGNMENT.containsMatchIn(it) }
+            val first = words.firstOrNull() ?: continue
+            if (first in SHELL_WORDS || first.first() in GROUPING) return null
+            val program = first.trimEnd(')').filterNot { it in QUOTING }.substringAfterLast('/')
+            if (program.isEmpty() || program in RUNS_OTHERS) return null
+            programs += program
+        }
+        return programs
+    }
+
+    const val ANY_ARGUMENTS = "Bash:"
+    const val EXACT_COMMAND = "Bash="
+
+    private val SEGMENT_BREAKS = Regex("&&|\\|\\||[;|&\\n]|\\$\\(|[<>]\\(|`")
+    private val WHITESPACE = Regex("\\s+")
+    private val ASSIGNMENT = Regex("^\\w+=")
+    private const val GROUPING = "({)}!["
+    private const val QUOTING = "\"'\\"
+
+    private val SHELL_WORDS =
+        setOf("if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function", "coproc", "time", "[[", "]]")
+
+    private val RUNS_OTHERS =
+        setOf(
+            "env", "xargs", "sudo", "doas", "su", "nice", "ionice", "nohup", "timeout", "command", "builtin", "exec", "eval",
+            "source", ".", "sh", "bash", "zsh", "dash", "ksh", "fish", "busybox", "setsid", "stdbuf", "chroot", "proot",
+            "flock", "watch", "parallel", "ssh", "find", "python", "python3", "perl", "ruby", "node", "awk", "gawk",
+            "script", "strace", "unbuffer", "trap",
+        )
 }
 
 fun isImage(path: String?) = path != null && Regex("\\.(png|jpe?g|webp|gif)$", RegexOption.IGNORE_CASE).containsMatchIn(path)

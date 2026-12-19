@@ -26,6 +26,11 @@ class AlwaysAllowedRowsTest {
     }
 
     @Test
+    fun aCommandAllowedExactlyIsShownWhole() {
+        assertEquals(AlwaysKeyMeaning.ExactCommand("env FOO=1 make"), alwaysKeyMeaning(Steps.commandKey("env FOO=1 make")))
+    }
+
+    @Test
     fun aCodexFileChangeKeyMeansFileChanges() {
         assertEquals(AlwaysKeyMeaning.FileChanges, alwaysKeyMeaning("codex:fileChange"))
     }

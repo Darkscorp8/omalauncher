@@ -300,4 +300,5 @@
     <string name="style_launcher_icons">iconos del launcher</string>
     <string name="style_icons_smooth">suaves</string>
     <string name="style_icons_pixel">píxel</string>
+    <string name="always_key_exact_command">Ejecuta exactamente este comando sin preguntar: %1$s</string>
 </resources>

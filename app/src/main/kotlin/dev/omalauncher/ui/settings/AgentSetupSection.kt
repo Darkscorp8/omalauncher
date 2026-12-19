@@ -333,6 +333,7 @@ private fun scopeLabel(
 private fun alwaysKeySentence(key: String): String =
     when (val meaning = alwaysKeyMeaning(key)) {
         is AlwaysKeyMeaning.Commands -> stringResource(R.string.always_key_commands, meaning.programs.joinToString(", "))
+        is AlwaysKeyMeaning.ExactCommand -> stringResource(R.string.always_key_exact_command, meaning.command)
         is AlwaysKeyMeaning.Tool -> stringResource(R.string.always_key_tool, meaning.name)
         is AlwaysKeyMeaning.ActionKind -> stringResource(R.string.always_key_action, meaning.kind)
         AlwaysKeyMeaning.FileChanges -> stringResource(R.string.always_key_file_changes)

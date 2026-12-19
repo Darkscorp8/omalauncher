@@ -585,6 +585,7 @@ class JobRunner(
                     sessionId = sessionId,
                     resumedFromRunId = runId,
                     instruction = next,
+                    stageChanges = prev.stagingStatus.staged,
                 )
             if (resumed.status != RunStatus.SKIPPED) {
                 store.markResumedBy(null, runId, resumed.runId)
@@ -606,6 +607,7 @@ class JobRunner(
                 projectId = projectId,
                 resumedFromRunId = runId,
                 instruction = next,
+                stageChanges = prev.stagingStatus.staged,
             ) ?: return ResumeResult.Refused(ResumeRefusal.NOT_APPROVED)
         if (started.status != RunStatus.SKIPPED) {
             store.markResumedBy(jobId, runId, started.runId)
@@ -706,32 +708,32 @@ class JobRunner(
                     projectId = projectIdOverride ?: prev.projectId,
                     prompt = promptOverride?.trim()?.ifEmpty { null } ?: prev.prompt.orEmpty(),
                     mode = modeOverride ?: prev.mode,
+                    stageChanges = prev.stagingStatus.staged,
                 )
             return RerunResult.Started(rerun)
         }
         store.find(jobId) ?: return RerunResult.Refused(RerunRefusal.JOB_GONE)
-        val approved = store.approvalRecord(jobId)?.spec ?: return RerunResult.Refused(RerunRefusal.NOT_APPROVED)
+        val approved = store.approvalRecord(jobId)?.spec?.normalized() ?: return RerunResult.Refused(RerunRefusal.NOT_APPROVED)
         val prev = store.readRun(jobId, runId) ?: return RerunResult.Refused(RerunRefusal.RUN_GONE)
-        val nextProjectId = projectIdOverride ?: prev.projectId ?: approved.projectId
-        val nextAgent = agentOverride ?: prev.agent
-        val nextMode = modeOverride ?: prev.mode
-        val nextPrompt = promptOverride?.trim()?.ifEmpty { null } ?: prev.prompt ?: approved.prompt
-        val reviewedSpec =
+        val edited =
             approved
                 .copy(
-                    agent = nextAgent,
-                    mode = nextMode,
-                    projectId = nextProjectId,
-                    prompt = nextPrompt,
-                    workdir = prev.workdir,
+                    agent = agentOverride ?: approved.agent,
+                    mode = modeOverride ?: approved.mode,
+                    projectId = projectIdOverride ?: approved.projectId,
+                    prompt = promptOverride?.trim()?.ifEmpty { null } ?: approved.prompt,
                 ).normalized()
-        val resolvedAgent = resolveAgent(nextAgent, nextProjectId)?.bin ?: nextAgent
-        store.saveFromUi(reviewedSpec, resolvedAgent, nextMode)
+        if (edited != approved) {
+            val resolvedAgent = resolveAgent(edited.agent, edited.projectId)?.bin ?: edited.agent
+            store.saveFromUi(edited, resolvedAgent, edited.mode)
+        }
         val started =
             startJob(
-                spec = reviewedSpec,
+                spec = edited,
                 source = RunSource.MANUAL,
-                projectId = nextProjectId,
+                projectId = edited.projectId,
+                bypassApproval = true,
+                stageChanges = prev.stagingStatus.staged,
             ) ?: return RerunResult.Refused(RerunRefusal.NOT_APPROVED)
         return RerunResult.Started(started)
     }
