@@ -89,6 +89,18 @@ class ChangeStagingTest {
     }
 
     @Test
+    fun aFileChangedInTheProjectDuringTheRunHasNoLineCounts() {
+        val (runDir, workdir) = stagedRun("a.txt" to "one\n", "b.txt" to "one\n")
+        stagedCopy(runDir, "a.txt").writeText("one\ntwo\n")
+        stagedCopy(runDir, "b.txt").writeText("one\ntwo\n")
+        File(workdir, "a.txt").writeText("x\ny\nz\n")
+        assertEquals(
+            listOf(RunChangedFile("a.txt", null, null), RunChangedFile("b.txt", 1, 0)),
+            ChangeStaging.changedFiles(runDir, workdir),
+        )
+    }
+
+    @Test
     fun aDiscardedRunShowsNoDiff() {
         val (runDir, workdir) = stagedRun("a.txt" to "one\n")
         stagedCopy(runDir, "a.txt").writeText("two\n")

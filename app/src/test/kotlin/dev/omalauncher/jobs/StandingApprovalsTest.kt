@@ -94,6 +94,20 @@ class StandingApprovalsTest {
     }
 
     @Test
+    fun aChangeThatCantBeSavedIsNotMadeAndSaysSo() {
+        val dir = tmp.newFolder("grants")
+        val store = AlwaysAllowStore(File(dir, AlwaysAllowStore.FILE_NAME))
+        assertTrue(store.allow("claude", "p1", "Write"))
+        dir.deleteRecursively()
+        dir.writeText("not a folder")
+        assertFalse(store.revoke("claude", "p1", "Write"))
+        assertTrue(store.covers("claude", "p1", "Write"))
+        assertEquals(listOf(AlwaysGrant("claude", "p1", "Write")), store.grants.value)
+        assertFalse(store.allow("claude", "p1", "Read"))
+        assertFalse(store.covers("claude", "p1", "Read"))
+    }
+
+    @Test
     fun revokeAllClearsOnlyTheMatchingScopes() {
         val store = reopened()
         store.allow("claude", "p1", "Write")

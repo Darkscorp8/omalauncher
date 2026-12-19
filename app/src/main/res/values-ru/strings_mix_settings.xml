@@ -479,5 +479,7 @@
     <string name="processes_stop_group_message">все процессы из этого списка остановятся сейчас.</string>
     <string name="run_section_processes">процессы</string>
     <string name="run_processes_ended">его процессы завершились вместе с запуском</string>
+    <string name="tasks_changed_elsewhere">эту задачу изменили в другом месте. при сохранении останется ваша версия.</string>
+    <string name="tasks_load_changed">загрузить изменённую задачу</string>
     <string name="starting_recovery_copy">Сохраняется копия ваших данных перед обновлением. Это может занять несколько минут; лаунчер откроется сам, когда всё будет готово.</string>
 </resources>

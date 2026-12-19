@@ -114,4 +114,5 @@
     <string name="always_key_action">不经询问执行 %1$s 类代理操作</string>
     <string name="always_key_file_changes">不经询问修改文件</string>
     <string name="always_key_exact_command">无需询问即运行这条命令（仅此一条）：%1$s</string>
+    <string name="always_not_saved">无法保存更改，因此此权限仍然有效。</string>
 </resources>

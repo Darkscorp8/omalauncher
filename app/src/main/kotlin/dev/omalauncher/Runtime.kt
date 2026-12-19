@@ -427,7 +427,16 @@ class Runtime(
                 }
             },
             openResumedTerminal = { resume -> showConversation(resume.conversation, resume.command, resume.name, resume.agent) },
-            whenLinuxReady = { run -> whenLinux(run) },
+            whenLinuxReady = { run, dropped ->
+                whenLinux(
+                    run = run,
+                    unavailable = {
+                        openSettings(SettingsPage.Linux)
+                        dropped()
+                    },
+                    dropped = dropped,
+                )
+            },
             projectStore = projectStore,
             resolveGuestFile = { path -> proot.guestFile(path) },
             onAuditDecision = { op, decision, reason ->

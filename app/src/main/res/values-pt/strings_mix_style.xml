@@ -114,4 +114,5 @@
     <string name="always_key_action">Executa ações do agente do tipo %1$s sem perguntar</string>
     <string name="always_key_file_changes">Altera arquivos sem perguntar</string>
     <string name="always_key_exact_command">Executa exatamente este comando sem perguntar: %1$s</string>
+    <string name="always_not_saved">Não foi possível salvar a alteração, então esta permissão continua valendo.</string>
 </resources>

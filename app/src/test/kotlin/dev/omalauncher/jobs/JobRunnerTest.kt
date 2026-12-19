@@ -6,6 +6,9 @@ import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentCapability
 import dev.omalauncher.linux.HeadlessKind
 import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.net.TrafficPolicyEngine
+import dev.omalauncher.net.TrafficPolicyStore
+import dev.omalauncher.net.TrafficUsageStore
 import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.TaskState
 import dev.omalauncher.voice.Act
@@ -13,6 +16,7 @@ import dev.omalauncher.voice.LinkEvent
 import dev.omalauncher.voice.SubagentStatus
 import dev.omalauncher.voice.SubagentStopRefusal
 import dev.omalauncher.voice.SubagentStopResult
+import dev.omalauncher.widgets.runtime.ConnectivitySnapshot
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,7 +96,8 @@ class JobRunnerTest {
         termExec: AgentExecutor,
         linuxStopped: () -> Boolean = { false },
         openResumedTerminal: (TerminalResume) -> Unit = {},
-        whenLinuxReady: (() -> Unit) -> Unit = { it() },
+        whenLinuxReady: (run: () -> Unit, dropped: () -> Unit) -> Unit = { run, _ -> run() },
+        trafficPolicy: TrafficPolicyEngine? = null,
     ): JobRunner =
         JobRunner(
             store = store,
@@ -118,6 +123,7 @@ class JobRunnerTest {
             clock = { now },
             openResumedTerminal = openResumedTerminal,
             whenLinuxReady = whenLinuxReady,
+            trafficPolicy = trafficPolicy,
         )
 
     @Test
@@ -1109,13 +1115,15 @@ class JobRunnerTest {
                 FakeExecutor(),
                 FakeExecutor(),
                 openResumedTerminal = { opened += it },
-                whenLinuxReady = { waiting += it },
+                whenLinuxReady = { run, _ -> waiting += run },
             )
         val first = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix the build", JobMode.ASK, sessionId = "sess-6")
         first.attachTerminal("win-6")
         first.terminalEnded(0)
 
         assertEquals(ResumeResult.Opening, r.resumeRun(null, first.runId))
+        assertEquals(ResumeResult.Opening, r.resumeRun(null, first.runId))
+        assertEquals(1, waiting.size)
         assertEquals(listOf(first.runId), store.listAllRuns().map { it.runId })
         assertNull(store.readRun(null, first.runId)?.resumedByRunId)
         assertTrue(opened.isEmpty())
@@ -1126,6 +1134,42 @@ class JobRunnerTest {
         assertEquals(resumed.runId, opened.single().conversation.runId)
         assertEquals(RunStatus.RUNNING, resumed.status)
         assertEquals(resumed.runId, store.readRun(null, first.runId)?.resumedByRunId)
+    }
+
+    @Test
+    fun aContinuationDroppedBecauseLinuxDidNotStartCanBeAskedForAgain() {
+        val store = newStore()
+        val dropped = mutableListOf<() -> Unit>()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor(), whenLinuxReady = { _, drop -> dropped += drop })
+        val first = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix the build", JobMode.ASK, sessionId = "sess-8")
+        first.attachTerminal("win-8")
+        first.terminalEnded(0)
+
+        assertEquals(ResumeResult.Opening, r.resumeRun(null, first.runId))
+        dropped.single().invoke()
+        assertEquals(ResumeResult.Opening, r.resumeRun(null, first.runId))
+        assertEquals(2, dropped.size)
+    }
+
+    @Test
+    fun aDeferredRunCanBeStoppedAndEndsCancelled() {
+        val store = newStore()
+        val traffic =
+            TrafficPolicyEngine(
+                TrafficPolicyStore(File(tmp.root, TrafficPolicyStore.FILE_NAME)),
+                TrafficUsageStore(File(tmp.root, TrafficUsageStore.FILE_NAME)),
+                snapshotProvider = { ConnectivitySnapshot.NONE },
+            )
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor(), trafficPolicy = traffic)
+        val deferred = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK)
+        assertEquals(RunStatus.QUEUED, deferred.status)
+        assertTrue(r.isRunnerOwned(deferred.runId))
+
+        r.cancelRun(deferred.runId)
+
+        assertEquals(RunStatus.CANCELLED, store.readRun(null, deferred.runId)?.status)
+        assertFalse(r.isRunnerOwned(deferred.runId))
+        assertTrue(traffic.deferredQueue.list().isEmpty())
     }
 
     @Test
@@ -1311,6 +1355,25 @@ class JobRunnerTest {
         assertEquals("sess-6", linkExec.lastResume)
         assertEquals("use the other API\n\nand add tests", linkExec.lastSpec?.prompt)
         assertEquals(2, store.listAllRuns().size)
+    }
+
+    @Test
+    fun aContinuationThatWaitedInTheQueueRecordsItsInstructionOnce() {
+        val store = newStore()
+        store.updateSettings { it.copy(maxConcurrentRuns = 1) }
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val first = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK, sessionId = "sess-7")
+        assertEquals(PauseResult.Paused, r.pauseRun(first.runId))
+        r.startRun(RunSource.PROMPT, "claude", null, "something else", JobMode.ASK)
+
+        val queued = (r.resumeRun(null, first.runId, "now add tests") as ResumeResult.Started).record
+        assertEquals(RunStatus.QUEUED, queued.status)
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = null))
+
+        val continued = store.readRun(null, queued.runId)!!
+        assertEquals(RunStatus.RUNNING, continued.status)
+        assertEquals(1, continued.timeline.count { it.kind == "instruction" })
     }
 
     @Test

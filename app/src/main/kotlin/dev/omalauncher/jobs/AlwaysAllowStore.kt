@@ -25,11 +25,7 @@ class AlwaysAllowStore(
         agent: String,
         project: String,
         key: String,
-    ) {
-        synchronized(lock) {
-            if (scopes.getOrPut(Scope(agent, project)) { LinkedHashSet() }.add(key)) changed()
-        }
-    }
+    ): Boolean = change { scopes -> scopes.getOrPut(Scope(agent, project)) { LinkedHashSet() }.add(key) }
 
     fun covers(
         agent: String,
@@ -55,31 +51,34 @@ class AlwaysAllowStore(
         agent: String,
         project: String,
         key: String,
-    ) {
-        synchronized(lock) {
+    ): Boolean =
+        change { scopes ->
             val scope = Scope(agent, project)
-            val keys = scopes[scope] ?: return
-            if (!keys.remove(key)) return
+            val keys = scopes[scope]
+            if (keys == null || !keys.remove(key)) return@change false
             if (keys.isEmpty()) scopes.remove(scope)
-            changed()
+            true
         }
-    }
 
     fun revokeAll(
         agent: String? = null,
         project: String? = null,
-    ) {
+    ): Boolean = change { scopes -> scopes.keys.removeAll { it.matches(agent, project) } }
+
+    private fun change(edit: (MutableMap<Scope, MutableSet<String>>) -> Boolean): Boolean =
         synchronized(lock) {
-            if (scopes.keys.removeAll { it.matches(agent, project) }) changed()
+            val next = scopes.mapValuesTo(HashMap<Scope, MutableSet<String>>()) { (_, keys) -> LinkedHashSet(keys) }
+            if (!edit(next)) return@synchronized true
+            val saved = runCatching { save(next) }.onFailure { Log.w(TAG, "always-allow grants not saved", it) }.isSuccess
+            if (saved) {
+                scopes.clear()
+                scopes.putAll(next)
+                _grants.value = grantsOf(null, null)
+            }
+            saved
         }
-    }
 
-    private fun changed() {
-        save()
-        _grants.value = grantsOf(null, null)
-    }
-
-    private fun save() {
+    private fun save(scopes: Map<Scope, Set<String>>) {
         val entries = JSONArray()
         for ((scope, keys) in scopes) {
             entries.put(
@@ -89,8 +88,7 @@ class AlwaysAllowStore(
                     .put("keys", JSONArray(keys.toList())),
             )
         }
-        runCatching { Versioned.writeFile(file, VERSION, JSONObject().put("scopes", entries)) }
-            .onFailure { Log.w(TAG, "always-allow grants not saved", it) }
+        Versioned.writeFile(file, VERSION, JSONObject().put("scopes", entries))
     }
 
     private data class Scope(

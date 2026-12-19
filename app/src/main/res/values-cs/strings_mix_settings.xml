@@ -478,5 +478,7 @@
     <string name="traffic_coverage_uncontrolled">neřízené: dlaždice prohlížeče, WebView, terminál &amp; aplikace z linuxu (pacman, mise, curl), Obchod Play.</string>
     <string name="traffic_cap_button">limit: %1$s</string>
     <string name="diagnostics_linux_priority">priorita: %1$s · úlohy %2$d/%3$d · shelly %4$d · os %5$s (%6$d)</string>
+    <string name="tasks_changed_elsewhere">tato úloha se změnila jinde. uložením zůstane tvoje verze.</string>
+    <string name="tasks_load_changed">načíst změněnou úlohu</string>
     <string name="starting_recovery_copy">Ukládá se kopie tvých dat před aktualizací. Může to trvat pár minut; spouštěč se po dokončení otevře sám.</string>
 </resources>

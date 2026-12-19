@@ -114,4 +114,5 @@
     <string name="style_external_display_off">vypnuto</string>
     <string name="style_external_display_auto">auto</string>
     <string name="style_external_display_hint">když externí displej přijímá aplikace, otevřou se na něm nová okna linuxu a samostatné terminály, zatímco plocha zůstane v telefonu. displeje jen pro zrcadlení zůstávají u telefonu.</string>
+    <string name="always_not_saved">Změnu nešlo uložit, takže toto povolení stále platí.</string>
 </resources>

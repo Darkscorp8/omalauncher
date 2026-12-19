@@ -114,4 +114,5 @@
     <string name="always_key_action">%1$s 종류의 에이전트 작업을 묻지 않고 실행</string>
     <string name="always_key_file_changes">묻지 않고 파일 변경</string>
     <string name="always_key_exact_command">정확히 이 명령을 묻지 않고 실행: %1$s</string>
+    <string name="always_not_saved">변경 사항을 저장하지 못해 이 허용은 계속 적용됩니다.</string>
 </resources>

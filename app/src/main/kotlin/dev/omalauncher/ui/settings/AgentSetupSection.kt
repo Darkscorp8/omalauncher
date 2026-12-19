@@ -261,6 +261,11 @@ private fun AlwaysAllowedBlock(
     val projects by projectStore.projects.collectAsState()
     var removingAll by remember { mutableStateOf<RevokeTarget?>(null) }
     val revokeScope = rememberCoroutineScope()
+    var notSaved by remember { mutableStateOf(false) }
+
+    fun revoke(change: () -> Boolean) {
+        revokeScope.launch { notSaved = !withContext(Dispatchers.IO) { change() } }
+    }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ActionsRow(
@@ -271,6 +276,9 @@ private fun AlwaysAllowedBlock(
             },
         ) {
             BasicText(stringResource(R.string.setup_always_title), style = Mono.copy(fontSize = TextSize.Item))
+        }
+        if (notSaved) {
+            BasicText(stringResource(R.string.always_not_saved), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
         }
         if (grants.isEmpty()) {
             BasicText(stringResource(R.string.always_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -293,7 +301,7 @@ private fun AlwaysAllowedBlock(
                     ActionsRow(
                         actions = {
                             BracketAction(stringResource(R.string.agents_remove), Palette.muted) {
-                                revokeScope.launch(Dispatchers.IO) { store.revoke(scope.agent, scope.project, key) }
+                                revoke { store.revoke(scope.agent, scope.project, key) }
                             }
                         },
                     ) {
@@ -311,7 +319,7 @@ private fun AlwaysAllowedBlock(
             confirm = stringResource(R.string.always_remove_all),
             onDismiss = { removingAll = null },
         ) {
-            revokeScope.launch(Dispatchers.IO) { store.revokeAll(target.agent, target.project) }
+            revoke { store.revokeAll(target.agent, target.project) }
             removingAll = null
         }
     }

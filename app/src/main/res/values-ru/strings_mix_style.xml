@@ -114,4 +114,5 @@
     <string name="always_key_action">Выполняет действия агента типа %1$s без вопроса</string>
     <string name="always_key_file_changes">Меняет файлы без вопроса</string>
     <string name="always_key_exact_command">Запускает именно эту команду без вопроса: %1$s</string>
+    <string name="always_not_saved">Не удалось сохранить изменение, поэтому это разрешение по-прежнему действует.</string>
 </resources>

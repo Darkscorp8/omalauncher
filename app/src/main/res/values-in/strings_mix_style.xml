@@ -114,4 +114,5 @@
     <string name="always_key_action">Menjalankan aksi agen jenis %1$s tanpa bertanya</string>
     <string name="always_key_file_changes">Mengubah berkas tanpa bertanya</string>
     <string name="always_key_exact_command">Menjalankan persis perintah ini tanpa bertanya: %1$s</string>
+    <string name="always_not_saved">Perubahan tidak dapat disimpan, jadi izin ini masih berlaku.</string>
 </resources>

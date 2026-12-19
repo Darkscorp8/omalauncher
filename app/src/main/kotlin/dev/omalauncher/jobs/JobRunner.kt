@@ -178,6 +178,11 @@ private fun SubagentStopRefusal.toRunnerRefusal(): StopSubagentRefusal =
         SubagentStopRefusal.NOT_SUPPORTED -> StopSubagentRefusal.NOT_SUPPORTED
     }
 
+private class DeferredRun(
+    val transferId: String,
+    val item: QueuedRun,
+)
+
 private data class QueuedRun(
     val runId: String,
     val jobId: String?,
@@ -229,12 +234,14 @@ class JobRunner(
     private val thermalSaving: () -> Boolean = { false },
     private val onProjectSession: ((AgentProject, String) -> Unit)? = null,
     private val openResumedTerminal: (TerminalResume) -> Unit = {},
-    private val whenLinuxReady: (() -> Unit) -> Unit = { it() },
+    private val whenLinuxReady: (run: () -> Unit, dropped: () -> Unit) -> Unit = { run, _ -> run() },
 ) {
     private val seq = AtomicInteger(0)
 
     private val queueLock = Any()
     private val queuedRuns = ArrayList<QueuedRun>()
+    private val deferredRuns = HashMap<String, DeferredRun>()
+    private val openingResumes = ConcurrentHashMap.newKeySet<String>()
     private val activeSlots = ConcurrentHashMap<String, ActiveSlot>()
     private val activeHandles = ConcurrentHashMap<String, AgentExecutorHandle>()
     private val activeRecords = ConcurrentHashMap<String, RunRecord>()
@@ -625,8 +632,10 @@ class JobRunner(
         command: String,
     ): ResumeResult {
         val name = prev.projectId?.let { projectStore?.find(it)?.name } ?: agent.name
+        if (!openingResumes.add(prev.runId)) return ResumeResult.Opening
         var started: RunRecord? = null
-        whenLinuxReady {
+        whenLinuxReady({
+            openingResumes.remove(prev.runId)
             val conversation =
                 openConversation(
                     source = prev.source,
@@ -641,7 +650,7 @@ class JobRunner(
             openResumedTerminal(TerminalResume(conversation, agent, command, name))
             store.markResumedBy(null, prev.runId, conversation.runId)
             started = conversation.snapshot()
-        }
+        }, { openingResumes.remove(prev.runId) })
         return started?.let { ResumeResult.Started(it) } ?: ResumeResult.Opening
     }
 
@@ -686,7 +695,7 @@ class JobRunner(
     }
 
     fun isRunnerOwned(runId: String): Boolean =
-        activeHandles.containsKey(runId) || synchronized(queueLock) { queuedRuns.any { it.runId == runId } }
+        activeHandles.containsKey(runId) || synchronized(queueLock) { queuedRuns.any { it.runId == runId } || runId in deferredRuns }
 
     fun actionsFor(
         run: RunRecord,
@@ -808,8 +817,10 @@ class JobRunner(
             pausing.remove(runId)
             pendingInstructions.remove(runId)
         }
+        val deferred = synchronized(queueLock) { deferredRuns.remove(runId) }
+        deferred?.let { trafficPolicy?.deferredQueue?.cancel(it.transferId) }
         val cancelledQueued =
-            synchronized(queueLock) {
+            deferred?.item ?: synchronized(queueLock) {
                 val idx = queuedRuns.indexOfFirst { it.runId == runId }
                 if (idx >= 0) queuedRuns.removeAt(idx) else null
             }
@@ -1079,21 +1090,25 @@ class JobRunner(
         if (trafficPolicy != null && !item.overrideTrafficOnce) {
             val decision = trafficPolicy.evaluate(TrafficCategory.AGENTS)
             if (decision is TrafficDecision.Deferred) {
+                val transferId = "agent:${spec.id}:$runId"
+                synchronized(queueLock) { deferredRuns[runId] = DeferredRun(transferId, item) }
                 val enqueued =
                     trafficPolicy.deferredQueue.enqueue(
-                        id = "agent:${spec.id}:$runId",
+                        id = transferId,
                         category = TrafficCategory.AGENTS,
                         label = spec.title.ifBlank { spec.id },
                         sourceKey = null,
                         decision = decision,
                         isWrite = false,
                         onRun = { overrideOnce ->
-                            synchronized(queueLock) {
-                                queuedRuns.add(item.copy(overrideTrafficOnce = overrideOnce))
-                            }
-                            drainQueue()
+                            val waiting =
+                                synchronized(queueLock) {
+                                    (deferredRuns.remove(runId) != null).also { if (it) queuedRuns.add(item.copy(overrideTrafficOnce = overrideOnce)) }
+                                }
+                            if (waiting) drainQueue()
                         },
                         onCancel = {
+                            if (synchronized(queueLock) { deferredRuns.remove(runId) } == null) return@enqueue
                             recordSkipped(
                                 item.jobId,
                                 spec,
@@ -1127,6 +1142,7 @@ class JobRunner(
                     store.saveRun(rec)
                     return rec
                 }
+                synchronized(queueLock) { deferredRuns.remove(runId) }
             }
         }
 
@@ -1182,8 +1198,7 @@ class JobRunner(
 
         val prev = store.readRun(item.jobId, runId)
         val timeline =
-            (prev?.timeline ?: emptyList()) +
-                instructionTimeline(item.instruction, now) +
+            (prev?.timeline ?: instructionTimeline(item.instruction, now)) +
                 listOfNotNull(item.resumeSkip?.let { RunTimelineEvent(it.kind, now) }) +
                 RunTimelineEvent("dispatched", now)
         val transferBytes = item.attachments.sumOf { it.bytes }

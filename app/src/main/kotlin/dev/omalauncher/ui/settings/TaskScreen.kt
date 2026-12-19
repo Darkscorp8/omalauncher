@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -75,9 +76,10 @@ private fun TaskEditor(
     val exactGranted = runtime.jobCoordinator.canUseExact()
     val resolvedAgent = remember(entry) { entry?.let { runtime.jobRunner.resolveAgent(it.spec.agent, it.spec.projectId)?.bin } }
     val nextFormat = remember { DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault()) }
-    var draft by remember(entry?.spec?.id) {
-        mutableStateOf(entry?.let { taskDraftOf(it.spec, resolvedAgent) } ?: newTaskDraft(runtime.agents.default?.bin))
-    }
+    val stored = entry?.let { taskDraftOf(it.spec, resolvedAgent) }
+    var edit by remember(entry?.spec?.id) { mutableStateOf(TaskEdit.of(stored ?: newTaskDraft(runtime.agents.default?.bin))) }
+    LaunchedEffect(stored) { stored?.let { edit = edit.follow(it) } }
+    val draft = edit.draft
     var error by remember { mutableStateOf<TaskDraftError?>(null) }
     var pickingFolder by remember { mutableStateOf(false) }
     var confirmFull by remember { mutableStateOf(false) }
@@ -106,7 +108,7 @@ private fun TaskEditor(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        DialogField(stringResource(R.string.jobs_field_title), draft.title) { draft = draft.copy(title = it) }
+        DialogField(stringResource(R.string.jobs_field_title), draft.title) { edit = edit.edit(edit.draft.copy(title = it)) }
 
         FieldLabel(stringResource(R.string.jobs_field_agent))
         if (installed.isEmpty()) {
@@ -115,22 +117,22 @@ private fun TaskEditor(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (agent in installed) {
                     BracketAction(agent.name, if (draft.agentBin == agent.bin) Palette.accent else Palette.muted) {
-                        draft = draft.copy(agentBin = agent.bin)
+                        edit = edit.edit(edit.draft.copy(agentBin = agent.bin))
                     }
                 }
             }
         }
 
-        DialogField(stringResource(R.string.jobs_field_prompt), draft.prompt) { draft = draft.copy(prompt = it) }
+        DialogField(stringResource(R.string.jobs_field_prompt), draft.prompt) { edit = edit.edit(edit.draft.copy(prompt = it)) }
 
         FieldLabel(stringResource(R.string.tasks_field_project))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BracketAction(stringResource(R.string.projects_none), if (draft.projectId == null) Palette.accent else Palette.muted) {
-                draft = draft.copy(projectId = null)
+                edit = edit.edit(edit.draft.copy(projectId = null))
             }
             for (project in projects) {
                 BracketAction(project.name, if (draft.projectId == project.id) Palette.accent else Palette.muted) {
-                    draft = draft.copy(projectId = project.id)
+                    edit = edit.edit(edit.draft.copy(projectId = project.id))
                 }
             }
         }
@@ -147,7 +149,7 @@ private fun TaskEditor(
         }
 
         FieldLabel(stringResource(R.string.tasks_field_schedule))
-        TaskScheduleEditor(draft.schedule) { draft = draft.copy(schedule = it) }
+        TaskScheduleEditor(draft.schedule) { edit = edit.edit(edit.draft.copy(schedule = it)) }
         if (needsExactAlarms(draft.exact, draft.schedule.timed, exactMode) && !exactGranted) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicText(stringResource(R.string.tasks_exact_needed), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -169,7 +171,7 @@ private fun TaskEditor(
                 if (mode == JobMode.FULL && draft.mode != JobMode.FULL) {
                     confirmFull = true
                 } else {
-                    draft = draft.copy(mode = mode)
+                    edit = edit.edit(edit.draft.copy(mode = mode))
                 }
             },
         )
@@ -178,7 +180,7 @@ private fun TaskEditor(
                 BasicText(stringResource(R.string.jobs_full_confirm), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BracketAction(stringResource(R.string.jobs_approve), Palette.red) {
-                        draft = draft.copy(mode = JobMode.FULL)
+                        edit = edit.edit(edit.draft.copy(mode = JobMode.FULL))
                         confirmFull = false
                     }
                     BracketAction(stringResource(R.string.jobs_cancel), Palette.muted) { confirmFull = false }
@@ -186,13 +188,13 @@ private fun TaskEditor(
             }
         }
 
-        DialogField(stringResource(R.string.tasks_field_timeout), draft.timeout) { draft = draft.copy(timeout = it) }
+        DialogField(stringResource(R.string.tasks_field_timeout), draft.timeout) { edit = edit.edit(edit.draft.copy(timeout = it)) }
 
         FieldLabel(stringResource(R.string.tasks_missed_label))
         ChoiceRow(
             options = listOf(MissedPolicy.RUN_ONCE to R.string.tasks_missed_run_once, MissedPolicy.SKIP to R.string.tasks_missed_skip),
             selected = draft.onMissed,
-            onPick = { draft = draft.copy(onMissed = it) },
+            onPick = { edit = edit.edit(edit.draft.copy(onMissed = it)) },
         )
 
         FieldLabel(stringResource(R.string.tasks_notify_label))
@@ -204,24 +206,30 @@ private fun TaskEditor(
                     NotifyPolicy.ON_NEEDS_INPUT to R.string.tasks_notify_input,
                 ),
             selected = draft.notify,
-            onPick = { draft = draft.copy(notify = it) },
+            onPick = { edit = edit.edit(edit.draft.copy(notify = it)) },
         )
 
         FieldLabel(stringResource(R.string.tasks_resume_label))
         ChoiceRow(
             options = listOf(true to R.string.tasks_toggle_on, false to R.string.tasks_toggle_off),
             selected = draft.resume,
-            onPick = { draft = draft.copy(resume = it) },
+            onPick = { edit = edit.edit(edit.draft.copy(resume = it)) },
         )
 
         FieldLabel(stringResource(R.string.tasks_exact_label))
         ChoiceRow(
             options = listOf(true to R.string.tasks_toggle_on, false to R.string.tasks_toggle_off),
             selected = draft.exact,
-            onPick = { draft = draft.copy(exact = it) },
+            onPick = { edit = edit.edit(edit.draft.copy(exact = it)) },
         )
 
         error?.let { BasicText(stringResource(it.label()), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+        if (stored != null && edit.changedElsewhere(stored)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BasicText(stringResource(R.string.tasks_changed_elsewhere), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                BracketAction(stringResource(R.string.tasks_load_changed), Palette.accent) { edit = TaskEdit.of(stored) }
+            }
+        }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BracketAction(stringResource(R.string.jobs_save), Palette.green) { save() }
@@ -237,7 +245,7 @@ private fun TaskEditor(
             runtime = runtime,
             start = draft.folder.ifEmpty { Proot.GUEST_HOME },
             onPick = {
-                draft = draft.copy(folder = it)
+                edit = edit.edit(edit.draft.copy(folder = it))
                 pickingFolder = false
             },
             onDismiss = { pickingFolder = false },

@@ -479,5 +479,7 @@
     <string name="processes_stop_group_message">その下に並んでいるすべてのプロセスが今すぐ停止します。</string>
     <string name="run_section_processes">プロセス</string>
     <string name="run_processes_ended">プロセスは実行と一緒に終了しました</string>
+    <string name="tasks_changed_elsewhere">このタスクは別の場所で変更されました。保存するとあなたの版が残ります。</string>
+    <string name="tasks_load_changed">変更されたタスクを読み込む</string>
     <string name="starting_recovery_copy">アップデート前にデータのコピーを保存しています。数分かかることがあります。終わるとランチャーが自動で開きます。</string>
 </resources>

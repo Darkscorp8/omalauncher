@@ -479,5 +479,7 @@
     <string name="processes_stop_group_message">Every process listed under it stops now.</string>
     <string name="run_section_processes">processes</string>
     <string name="run_processes_ended">its processes ended with the run</string>
+    <string name="tasks_changed_elsewhere">this task was changed somewhere else. saving keeps your version.</string>
+    <string name="tasks_load_changed">load the changed task</string>
     <string name="starting_recovery_copy">Keeping a copy of your data before the update. This can take a few minutes; the launcher opens by itself when it\'s done.</string>
 </resources>

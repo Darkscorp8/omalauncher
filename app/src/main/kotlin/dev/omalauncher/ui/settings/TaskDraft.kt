@@ -39,6 +39,21 @@ internal data class TaskDraft(
     val exact: Boolean,
 )
 
+internal data class TaskEdit(
+    val base: TaskDraft,
+    val draft: TaskDraft,
+) {
+    fun edit(change: TaskDraft): TaskEdit = copy(draft = change)
+
+    fun follow(stored: TaskDraft): TaskEdit = if (draft == base) of(stored) else this
+
+    fun changedElsewhere(stored: TaskDraft): Boolean = stored != base
+
+    companion object {
+        fun of(draft: TaskDraft) = TaskEdit(draft, draft)
+    }
+}
+
 internal enum class TaskDraftError {
     PROMPT_REQUIRED,
     AGENT_REQUIRED,

@@ -6,6 +6,7 @@ import dev.omalauncher.jobs.MissedPolicy
 import dev.omalauncher.jobs.NotifyPolicy
 import dev.omalauncher.jobs.TaskSchedule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
@@ -49,6 +50,21 @@ class TaskDraftTest {
     )
 
     private fun errorOf(check: DraftCheck<JobSpec>): TaskDraftError? = (check as? DraftCheck.Invalid)?.error
+
+    @Test
+    fun anUneditedDraftFollowsTheTaskChangedElsewhereAndAnEditedOneSaysItChanged() {
+        val stored = draft(prompt = "check the build")
+        val changed = draft(prompt = "check the tests")
+        val followed = TaskEdit.of(stored).follow(changed)
+        assertEquals(changed, followed.draft)
+        assertFalse(followed.changedElsewhere(changed))
+
+        val edited = TaskEdit.of(stored).edit(draft(prompt = "my words"))
+        val kept = edited.follow(changed)
+        assertEquals("my words", kept.draft.prompt)
+        assertTrue(kept.changedElsewhere(changed))
+        assertFalse(kept.changedElsewhere(stored))
+    }
 
     @Test
     fun everyScheduleFormTheEditorShowsComesBackUnchanged() {

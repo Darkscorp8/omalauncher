@@ -478,5 +478,7 @@
     <string name="traffic_coverage_uncontrolled">不受控管：瀏覽器磚塊、WebView、終端機&amp;Linux 應用程式（pacman、mise、curl）、Play Store。</string>
     <string name="traffic_cap_button">上限：%1$s</string>
     <string name="diagnostics_linux_priority">優先權：%1$s · 工作 %2$d/%3$d · shell %4$d · os %5$s（%6$d）</string>
+    <string name="tasks_changed_elsewhere">此任務已在別處被變更。儲存將保留你的版本。</string>
+    <string name="tasks_load_changed">載入已變更的任務</string>
     <string name="starting_recovery_copy">正在更新前保存你的資料副本。這可能需要幾分鐘；完成後啟動器會自動開啟。</string>
 </resources>

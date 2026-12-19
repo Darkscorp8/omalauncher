@@ -479,5 +479,7 @@
     <string name="processes_stop_group_message">tutti i processi elencati sotto si fermano subito.</string>
     <string name="run_section_processes">processi</string>
     <string name="run_processes_ended">i suoi processi sono terminati con l\'esecuzione</string>
+    <string name="tasks_changed_elsewhere">questa attività è stata modificata altrove. salvando resta la tua versione.</string>
+    <string name="tasks_load_changed">carica l\'attività modificata</string>
     <string name="starting_recovery_copy">Salvo una copia dei tuoi dati prima dell\'aggiornamento. Può richiedere qualche minuto; il launcher si apre da solo al termine.</string>
 </resources>

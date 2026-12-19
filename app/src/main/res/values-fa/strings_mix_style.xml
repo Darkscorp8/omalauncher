@@ -114,4 +114,5 @@
     <string name="always_key_action">کنش‌های عامل از نوع %1$s را بدون پرسش اجرا می‌کند</string>
     <string name="always_key_file_changes">فایل‌ها را بدون پرسش تغییر می‌دهد</string>
     <string name="always_key_exact_command">دقیقاً همین فرمان را بدون پرسش اجرا می‌کند: %1$s</string>
+    <string name="always_not_saved">ذخیرهٔ تغییر ممکن نشد، پس این اجازه هنوز برقرار است.</string>
 </resources>

@@ -197,7 +197,12 @@ object ChangeStaging {
         val diff = computeDiff(runDir, workdirHost) ?: return null
         val workCopy = File(File(runDir, STAGING_DIR), WORK_DIR)
         return diff.changes.map { change ->
-            val oldLines = if (change.kind == ChangeKind.ADDED) emptyList<String>() else linesOf(File(workdirHost, change.path))
+            val oldLines =
+                when {
+                    change.kind == ChangeKind.ADDED -> emptyList()
+                    change.conflict -> null
+                    else -> linesOf(File(workdirHost, change.path))
+                }
             val newLines = if (change.kind == ChangeKind.DELETED) emptyList<String>() else linesOf(File(workCopy, change.path))
             val counts = if (oldLines == null || newLines == null) null else LineDiff.counts(oldLines, newLines)
             RunChangedFile(change.path, counts?.first, counts?.second)

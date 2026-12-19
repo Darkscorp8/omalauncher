@@ -479,5 +479,7 @@
     <string name="processes_stop_group_message">همه فرایندهای زیر آن همین حالا متوقف می‌شوند.</string>
     <string name="run_section_processes">فرایندها</string>
     <string name="run_processes_ended">فرایندهایش همراه با اجرا پایان یافتند</string>
+    <string name="tasks_changed_elsewhere">این کار جای دیگری تغییر کرد. ذخیره، نسخهٔ تو را نگه می‌دارد.</string>
+    <string name="tasks_load_changed">بارگذاری کار تغییرکرده</string>
     <string name="starting_recovery_copy">در حال نگه‌داشتن یک نسخه از داده‌هایت پیش از به‌روزرسانی. ممکن است چند دقیقه طول بکشد؛ لانچر پس از پایان خودش باز می‌شود.</string>
 </resources>

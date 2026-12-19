@@ -114,4 +114,5 @@
     <string name="always_key_action">Runs agent actions of kind %1$s without asking</string>
     <string name="always_key_file_changes">Changes files without asking</string>
     <string name="always_key_exact_command">Runs exactly this command without asking: %1$s</string>
+    <string name="always_not_saved">Couldn\'t save the change, so this permission still applies.</string>
 </resources>

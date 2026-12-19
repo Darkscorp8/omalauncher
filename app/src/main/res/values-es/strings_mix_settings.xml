@@ -479,5 +479,7 @@
     <string name="processes_stop_group_message">todos los procesos listados debajo se detienen ahora.</string>
     <string name="run_section_processes">procesos</string>
     <string name="run_processes_ended">sus procesos terminaron con la ejecución</string>
+    <string name="tasks_changed_elsewhere">esta tarea se cambió en otro sitio. al guardar se queda tu versión.</string>
+    <string name="tasks_load_changed">cargar la tarea cambiada</string>
     <string name="starting_recovery_copy">Guardando una copia de tus datos antes de la actualización. Puede tardar unos minutos; el launcher se abrirá solo al terminar.</string>
 </resources>
