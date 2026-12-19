@@ -135,7 +135,7 @@ class LinkExecutor(
         var cancelled = false
         val output = StringBuilder()
         val approvals = StandingApprovals(alwaysAllow, agent.bin, spec.projectId ?: AlwaysAllowStore.NO_PROJECT)
-        val subagents = SubagentHold()
+        lateinit var subagents: SubagentHold
         lateinit var run: AgentRun
 
         fun finish(
@@ -145,6 +145,7 @@ class LinkExecutor(
             if (finished) return
             finished = true
             guestPriority?.unregisterProcess(processKey)
+            subagents.unfinished().forEach { onEvent(ExecutorEvent.Subagent(it)) }
             run.stop()
             val text = output.toString().trim().ifEmpty { null }
             onEvent(ExecutorEvent.Finished(exitCode = exitCode, summary = text, failure = failure, cancelled = cancelled))
@@ -154,6 +155,16 @@ class LinkExecutor(
             if (done.cancelled) cancelled = true
             finish(if (done.error == null && !done.cancelled) 0 else 1, done.error?.let { RunFailure.agentError(it) })
         }
+
+        subagents =
+            SubagentHold(
+                quietMs = SUBAGENT_QUIET_MS,
+                schedule = { delayMs, block -> timers.scheduleCancellable(delayMs) { eventDispatch(block) } },
+                onQuiet = { unknown, done ->
+                    unknown.forEach { onEvent(ExecutorEvent.Subagent(it)) }
+                    endTurn(done)
+                },
+            )
 
         val timeout =
             RunTimeout(

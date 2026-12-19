@@ -495,6 +495,20 @@ class AgentLinkTest {
         )
     }
 
+    @Test fun claudeTaskEventsThatNameNoTaskAreIgnored() {
+        val link = ClaudeLink(write)
+        val events =
+            link.feed(
+                """{"type":"system","subtype":"task_started","description":"Ghost","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_started","task_id":"","description":"Ghost","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_progress","description":"Ghost","summary":"3 files","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_updated","patch":{"status":"paused"},"session_id":"s1"}""",
+                """{"type":"system","subtype":"task_notification","status":"completed","summary":"Done","session_id":"s1"}""",
+            )
+        assertEquals(listOf(LinkEvent.Session("s1")), events)
+        assertFalse(link.canStopSubagent(""))
+    }
+
     private fun codexInTurn(): CodexLink {
         val link = CodexLink(write)
         link.open(null)

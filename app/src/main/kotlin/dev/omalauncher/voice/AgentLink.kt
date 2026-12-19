@@ -295,24 +295,8 @@ class ClaudeLink(
                 when (ev.optString("subtype")) {
                     "init" -> out += LinkEvent.Ready
                     "api_retry" -> out += LinkEvent.Retrying(ev.optString("error", "network"))
-                    "task_started" -> {
-                        ev.idOrNull("tool_use_id")?.let { taskByTool[it] = ev.optString("task_id") }
-                        out += subagent(ev.optString("task_id"), ev.idOrNull("parent_task_id"), ev.optString("description"), SubagentStatus.RUNNING, null)
-                    }
-                    "task_updated" -> {
-                        val patch = ev.optJSONObject("patch") ?: JSONObject()
-                        out += subagent(
-                            ev.optString("task_id"),
-                            null,
-                            patch.optString("description"),
-                            patch.idOrNull("status")?.let(::claudeStatus),
-                            patch.optString("error"),
-                        )
-                    }
-                    "task_progress" ->
-                        out += subagent(ev.optString("task_id"), null, ev.optString("description"), null, ev.optString("summary"))
-                    "task_notification" ->
-                        out += subagent(ev.optString("task_id"), null, "", claudeStatus(ev.optString("status")), ev.optString("summary"))
+                    "task_started", "task_updated", "task_progress", "task_notification" ->
+                        ev.idOrNull("task_id")?.let { out += taskEvent(ev, it) }
                 }
             "stream_event" -> {
                 if (ev.idOrNull("agent_id") != null || ev.idOrNull("parent_tool_use_id") != null) return out
@@ -365,6 +349,23 @@ class ClaudeLink(
         }
         return out
     }
+
+    private fun taskEvent(
+        ev: JSONObject,
+        id: String,
+    ): List<LinkEvent> =
+        when (ev.optString("subtype")) {
+            "task_started" -> {
+                ev.idOrNull("tool_use_id")?.let { taskByTool[it] = id }
+                subagent(id, ev.idOrNull("parent_task_id"), ev.optString("description"), SubagentStatus.RUNNING, null)
+            }
+            "task_updated" -> {
+                val patch = ev.optJSONObject("patch") ?: JSONObject()
+                subagent(id, null, patch.optString("description"), patch.idOrNull("status")?.let(::claudeStatus), patch.optString("error"))
+            }
+            "task_progress" -> subagent(id, null, ev.optString("description"), null, ev.optString("summary"))
+            else -> subagent(id, null, "", claudeStatus(ev.optString("status")), ev.optString("summary"))
+        }
 
     private fun nodeOf(ev: JSONObject): String? =
         ev.idOrNull("agent_id") ?: ev.idOrNull("parent_tool_use_id")?.let { taskByTool[it] ?: it }

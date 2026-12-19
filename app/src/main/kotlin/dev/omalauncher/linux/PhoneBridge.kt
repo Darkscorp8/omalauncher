@@ -49,6 +49,7 @@ import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.PhoneLocation
 import dev.omalauncher.widgets.runtime.StepCounter
 import dev.omalauncher.widgets.runtime.Surroundings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -164,7 +165,12 @@ class PhoneBridge(
             }
         val text = reply.text
         withContext(Dispatchers.IO) {
-            if (File(inbox, "$id.ack").exists()) runCatching { AtomicFiles.write(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
+            val ack = File(inbox, "$id.ack")
+            if (reply is Answer.Withdrawn) {
+                ack.delete()
+            } else if (ack.exists()) {
+                runCatching { AtomicFiles.write(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
+            }
         }
     }
 
@@ -537,9 +543,9 @@ class PhoneBridge(
                 },
             ),
         )
-        val result = awaitingUser(inbox, request) { deferred.await() }
+        val result = awaitingUser(inbox, request, withdrawn(request)) { deferred.await() }
         center.remove(taskId)
-        return result
+        return result ?: Answer.Withdrawn()
     }
 
     private suspend fun taskCommand(
@@ -589,7 +595,7 @@ class PhoneBridge(
             }
             "stop" -> {
                 val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("task stop <id>")
-                val dec = askConsent(request, "task.stop", id, R.string.consent_stop_title, tasks.find(id)?.title)
+                val dec = askConsent(request, "task.stop", id, R.string.consent_stop_title, tasks.find(id)?.title) ?: return Answer.Withdrawn()
                 if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for task.stop")
                 if (!center.cancel(id)) return Answer.Error("cannot stop task '$id'")
                 Answer.Ok(Obj(mapOf("stopped" to Str(id))))
@@ -616,7 +622,7 @@ class PhoneBridge(
                     if (readOnly) {
                         consent.allowLegacy(BridgeConsent.GUEST_PRINCIPAL, "mcp.$tool", tool)
                     } else {
-                        askConsent(request, "mcp.$tool", tool, mcpConsentTitle(tool), null)
+                        askConsent(request, "mcp.$tool", tool, mcpConsentTitle(tool), null) ?: return Answer.Withdrawn()
                     }
                 if (dec != ConsentDecision.ALLOW) return Answer.Denied("consent ${dec.wire} for mcp.$tool")
                 val payload = args.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { Json.parseOrText(it) as? Obj }
@@ -664,7 +670,11 @@ class PhoneBridge(
                                 onCancel = { deferred.complete(false) },
                             ),
                         )
-                        val allowed = awaitingUser(inbox, request) { deferred.await() }
+                        val allowed = awaitingUser(inbox, request, withdrawn(request)) { deferred.await() }
+                        if (allowed == null) {
+                            center.remove(id)
+                            return Answer.Withdrawn()
+                        }
                         Answer.Ok(Obj(mapOf("allowed" to bool(allowed))))
                     }
                     else -> Answer.Usage("unknown mcp tool '$tool'")
@@ -674,16 +684,21 @@ class PhoneBridge(
         }
     }
 
+    private fun withdrawn(request: String): () -> Boolean {
+        val requester = request.substringAfterLast('-').toIntOrNull()?.let { proot.guestProcesses.refOf(it) }
+        return { requester == null || !proot.guestProcesses.alive(requester) || !File(inbox, "$request.ack").exists() }
+    }
+
     private suspend fun askConsent(
         request: String,
         operation: String,
         scope: String,
         titleRes: Int,
         detail: String?,
-    ): ConsentDecision {
+    ): ConsentDecision? {
         var cardId: String? = null
         try {
-            return awaitingUser(inbox, request) {
+            return awaitingUser(inbox, request, withdrawn(request)) {
                 consent.authorize(BridgeConsent.GUEST_PRINCIPAL, operation, scope) { promptId ->
                     cardId = promptId
                     val kept = context.getString(R.string.consent_kept, context.getString(R.string.qs_tile_activity))
@@ -776,6 +791,8 @@ class PhoneBridge(
         class Denied(
             message: String,
         ) : Answer("denied: $message")
+
+        class Withdrawn : Answer("denied: the request was withdrawn")
     }
 
     private companion object {
@@ -835,14 +852,17 @@ class PhoneBridge(
 }
 
 internal const val WAIT_BEAT_MS = 10_000L
+internal const val WAIT_CHECK_MS = 1_000L
 
 internal suspend fun <T> awaitingUser(
     inbox: File,
     request: String,
+    gone: () -> Boolean,
     wait: suspend () -> T,
-): T {
+): T? {
     val marker = File(inbox, "$request.wait")
     return coroutineScope {
+        val answer = CompletableDeferred<T?>()
         val beat =
             launch(Dispatchers.IO) {
                 while (true) {
@@ -850,10 +870,18 @@ internal suspend fun <T> awaitingUser(
                     delay(WAIT_BEAT_MS)
                 }
             }
+        val answering = launch { answer.complete(wait()) }
+        val withdrawing =
+            launch(Dispatchers.IO) {
+                while (!gone()) delay(WAIT_CHECK_MS)
+                answer.complete(null)
+            }
         try {
-            wait()
+            answer.await()
         } finally {
             withContext(NonCancellable) {
+                answering.cancelAndJoin()
+                withdrawing.cancelAndJoin()
                 beat.cancelAndJoin()
                 marker.delete()
             }
