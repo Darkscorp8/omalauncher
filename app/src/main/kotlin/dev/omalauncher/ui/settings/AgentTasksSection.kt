@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,6 +39,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -48,6 +50,7 @@ fun AgentTasksList(runtime: Runtime) {
         value = withContext(Dispatchers.IO) { runtime.jobStore.listAllRuns() }
     }
     val exactMode = remember(entries) { runtime.jobStore.settings().exactMode }
+    val scope = rememberCoroutineScope()
     val lastRuns = remember(runs) { runs?.let(::latestRunByJob) } ?: return
     val exactNeeded = entries.any { needsExactAlarms(it.spec.exact, TaskSchedule.of(it.spec.schedule).isTimed, exactMode) }
     val exactGranted = runtime.jobCoordinator.canUseExact()
@@ -60,7 +63,7 @@ fun AgentTasksList(runtime: Runtime) {
                         label = stringResource(if (exactMode) R.string.jobs_exact_on else R.string.jobs_exact_off),
                         color = if (exactMode) Palette.green else Palette.muted,
                     ) {
-                        runtime.jobStore.updateSettings { it.copy(exactMode = !exactMode) }
+                        scope.launch(Dispatchers.IO) { runtime.jobStore.updateSettings { it.copy(exactMode = !exactMode) } }
                     }
                 } else {
                     BasicText(stringResource(R.string.jobs_exact_unavailable), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))

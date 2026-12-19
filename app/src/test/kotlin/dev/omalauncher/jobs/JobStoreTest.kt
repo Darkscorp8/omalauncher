@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.ZoneId
+import java.util.concurrent.Executor
 
 class JobStoreTest {
     @Rule
@@ -151,7 +152,7 @@ class JobStoreTest {
                     JSONArray().put(JSONObject().put("kind", "interrupted").put("message", "Interrupted by app restart").put("atMs", 4L)),
                 ),
         )
-        val old = store.readRun("j1", "rOld")!!
+        val old = store().readRun("j1", "rOld")!!
         assertEquals("Interrupted by app restart", old.summary)
         assertEquals(listOf("Interrupted by app restart"), old.timeline.map { it.message })
         assertEquals(listOf(emptyList<String>()), old.timeline.map { it.args })
@@ -188,7 +189,7 @@ class JobStoreTest {
                 .put("startedAtMs", 1L)
                 .put("error", "exit 3"),
         )
-        val old = store.readRun("j1", "rOld")!!
+        val old = store().readRun("j1", "rOld")!!
         assertNull(old.failure)
         assertEquals("exit 3", old.error)
     }
@@ -303,8 +304,8 @@ class JobStoreTest {
                     .put("startedAtMs", v.toLong()),
             )
         }
-        assertEquals(listOf("rv7", "rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store.listRuns("j1").map { it.runId })
-        assertEquals("j1", store.readRun("j1", "rv2")?.jobId)
+        assertEquals(listOf("rv7", "rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store().listRuns("j1").map { it.runId })
+        assertEquals("j1", store().readRun("j1", "rv2")?.jobId)
     }
 
     @Test
@@ -336,7 +337,7 @@ class JobStoreTest {
         val events = data.getJSONArray("timeline")
         for (i in 0 until events.length()) events.getJSONObject(i).apply { remove("node"); remove("parent") }
         Versioned.writeFile(file, root.getInt("v"), data)
-        assertEquals(listOf(null, null, null), store.readRun("j1", "rn")!!.timeline.map { it.node })
+        assertEquals(listOf(null, null, null), store().readRun("j1", "rn")!!.timeline.map { it.node })
     }
 
     @Test
@@ -368,6 +369,104 @@ class JobStoreTest {
         store.saveRun(RunRecord("rn", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 2L))
         assertEquals(files, store().readRun("j1", "rc")?.changedFiles)
         assertNull(store().readRun("j1", "rn")?.changedFiles)
+    }
+
+    @Test
+    fun aRestartedStoreListsWhatTheWritesLeftOnDisk() {
+        val store = store()
+        store.saveRun(
+            RunRecord(
+                "a",
+                "j1",
+                "rev",
+                "claude",
+                JobMode.ASK,
+                RunStatus.DONE,
+                1L,
+                sessionId = "s-a",
+                projectId = "alpha",
+                timeline = listOf(RunTimelineEvent("step", 2L, listOf("Read"))),
+            ),
+        )
+        store.saveRun(RunRecord("b", "j1", "rev", "claude", JobMode.ASK, RunStatus.RUNNING, 2L))
+        store.saveRun(RunRecord("c", null, "rev", "claude", JobMode.ASK, RunStatus.DONE, 3L, prompt = "p", source = RunSource.PROMPT))
+        store.saveRun(RunRecord("d", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 4L))
+        store.setRunPinned("j1", "a", true)
+        store.markResumedBy("j1", "a", "b")
+        store.deleteRun("j1", "d")
+
+        val restarted = store()
+        assertEquals(store.listAllRuns(), restarted.listAllRuns())
+        assertEquals(store.listRuns("j1"), restarted.listRuns("j1"))
+        assertEquals(store.listFreeRuns(), restarted.listFreeRuns())
+        assertEquals(listOf("b", "a"), restarted.listRuns("j1").map { it.runId })
+        assertTrue(restarted.readRun("j1", "a")!!.pinned)
+        assertEquals("b", restarted.readRun("j1", "a")!!.resumedByRunId)
+        assertNull(restarted.readRun("j1", "d"))
+    }
+
+    @Test
+    fun aRunWriteWaitsForItsWriterWhileTheIndexAlreadyHasTheRecord() {
+        val queued = ArrayDeque<Runnable>()
+        val store =
+            JobStore(
+                jobsDir = File(tmp.root, "jobs"),
+                runsDir = File(tmp.root, "private-runs"),
+                stateFile = File(tmp.root, "jobs-state.json"),
+                clock = { now },
+                zone = { ZoneId.of("UTC") },
+                runFileWriter = Executor { queued.addLast(it) },
+            )
+        store.saveRun(RunRecord("r", "j1", "rev", "claude", JobMode.ASK, RunStatus.RUNNING, 1L))
+        store.saveRun(
+            RunRecord(
+                "r",
+                "j1",
+                "rev",
+                "claude",
+                JobMode.ASK,
+                RunStatus.RUNNING,
+                1L,
+                timeline = listOf(RunTimelineEvent("step", 2L, listOf("Read"))),
+            ),
+        )
+        assertEquals(1, store.readRun("j1", "r")!!.timeline.size)
+        assertFalse(File(store.runDir("j1", "r"), "run.json").exists())
+        while (queued.isNotEmpty()) queued.removeFirst().run()
+        assertEquals(store.readRun("j1", "r"), store().readRun("j1", "r"))
+    }
+
+    @Test
+    fun pruneByBytesEvictsTheOldestFinishedRunWhenAFinishGoesOverTheBudget() {
+        val store = store()
+        store.updateSettings { it.copy(retentionBytes = 1024L * 1024L) }
+        val log = "x".repeat(600 * 1024)
+        store.saveRun(RunRecord("old", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 1L))
+        store.appendRunLog("j1", "old", log)
+        store.saveRun(RunRecord("new", "j1", "rev", "claude", JobMode.ASK, RunStatus.RUNNING, 2L))
+        store.appendRunLog("j1", "new", log)
+        assertEquals(listOf("new", "old"), store.listRuns("j1").map { it.runId })
+
+        store.saveRun(RunRecord("new", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 2L))
+        assertEquals(listOf("new"), store.listRuns("j1").map { it.runId })
+    }
+
+    @Test
+    fun savingARunningRunDoesNotPruneUntilARunFinishes() {
+        val store = store()
+        store.saveRun(RunRecord("r1", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, now + 1))
+        store.saveRun(RunRecord("r2", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, now + 2))
+        store.updateSettings { it.copy(retentionCount = 1) }
+
+        var live = RunRecord("live", "j1", "rev", "claude", JobMode.ASK, RunStatus.RUNNING, now + 3)
+        repeat(200) { i ->
+            live = live.copy(timeline = live.timeline + RunTimelineEvent("step", now + i))
+            store.saveRun(live)
+        }
+        assertEquals(listOf("live", "r2", "r1"), store.listRuns("j1").map { it.runId })
+
+        store.saveRun(live.copy(status = RunStatus.DONE, finishedAtMs = now + 300))
+        assertEquals(listOf("live"), store.listRuns("j1").map { it.runId })
     }
 
     private fun backgroundSpec(
@@ -499,8 +598,8 @@ class JobStoreTest {
                 .put("status", RunStatus.DONE.wire)
                 .put("startedAtMs", now),
         )
-        assertNotNull(store.readRun("j1", "old-run"))
-        assertNull(store.readRun("j1", "old-run")?.terminalSessionId)
+        assertNotNull(store().readRun("j1", "old-run"))
+        assertNull(store().readRun("j1", "old-run")?.terminalSessionId)
     }
 
     @Test

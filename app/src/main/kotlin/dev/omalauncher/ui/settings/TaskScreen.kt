@@ -12,6 +12,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,6 +37,7 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -79,6 +81,7 @@ private fun TaskEditor(
     var error by remember { mutableStateOf<TaskDraftError?>(null) }
     var pickingFolder by remember { mutableStateOf(false) }
     var confirmFull by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     fun save() {
         val spec = entry?.spec
@@ -93,9 +96,11 @@ private fun TaskEditor(
         when (check) {
             is DraftCheck.Invalid -> error = check.error
             is DraftCheck.Valid<JobSpec> -> {
-                runtime.jobStore.saveFromUi(check.value, check.value.agent, check.value.mode)
-                runtime.jobCoordinator.reconcile()
-                onDismiss()
+                scope.launch {
+                    withContext(Dispatchers.IO) { runtime.jobStore.saveFromUi(check.value, check.value.agent, check.value.mode) }
+                    runtime.jobCoordinator.reconcile()
+                    onDismiss()
+                }
             }
         }
     }
@@ -248,21 +253,28 @@ private fun TaskActions(
 ) {
     val spec = entry.spec
     var confirmDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (entry.needsApproval) {
             BracketAction(stringResource(if (entry.approved) R.string.jobs_approve_again else R.string.jobs_approve), Palette.green) {
-                val agentBin = runtime.jobRunner.resolveAgent(spec.agent)?.bin ?: spec.agent
-                if (runtime.jobStore.approve(spec.id, agentBin, spec.mode, expectedDigest = JobToml.digest(spec))) {
-                    runtime.savedScenarios.bindApprovedJob(spec, approved = true)
+                scope.launch {
+                    val agentBin = runtime.jobRunner.resolveAgent(spec.agent)?.bin ?: spec.agent
+                    val approved =
+                        withContext(Dispatchers.IO) { runtime.jobStore.approve(spec.id, agentBin, spec.mode, expectedDigest = JobToml.digest(spec)) }
+                    if (approved) {
+                        runtime.savedScenarios.bindApprovedJob(spec, approved = true)
+                    }
+                    runtime.jobCoordinator.reconcile()
                 }
-                runtime.jobCoordinator.reconcile()
             }
         }
         if (entry.approved) {
             BracketAction(stringResource(R.string.jobs_run_now), Palette.accent) { runtime.jobRunner.startJob(spec) }
             BracketAction(stringResource(if (spec.paused) R.string.jobs_resume else R.string.jobs_pause), Palette.muted) {
-                runtime.jobStore.setPaused(spec.id, !spec.paused)
-                runtime.jobCoordinator.reconcile()
+                scope.launch {
+                    withContext(Dispatchers.IO) { runtime.jobStore.setPaused(spec.id, !spec.paused) }
+                    runtime.jobCoordinator.reconcile()
+                }
             }
         }
         BracketAction(stringResource(R.string.jobs_delete), Palette.red) { confirmDelete = true }

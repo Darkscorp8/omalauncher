@@ -155,6 +155,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.apps.AppUsage
@@ -383,6 +384,7 @@ class Runtime(
             jobsDir = dev.omalauncher.storage.LauncherData.jobsDir(context),
             runsDir = dev.omalauncher.storage.LauncherData.privateRunsDir(context),
             stateFile = File(context.filesDir, JobStore.STATE_FILE),
+            runFileWriter = Executors.newSingleThreadExecutor { Thread(it, "job-store-write").apply { isDaemon = true } },
         )
     }
 

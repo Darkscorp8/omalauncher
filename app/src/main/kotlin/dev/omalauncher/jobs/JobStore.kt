@@ -16,6 +16,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.Executor
 
 data class ApprovedRevision(
     val digest: String,
@@ -240,6 +241,7 @@ class JobStore(
     private val stateFile: File,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val runFileWriter: Executor = Executor { it.run() },
 ) {
     private val lock = Any()
     private val errorsDir get() = File(jobsDir, ".errors")
@@ -252,6 +254,7 @@ class JobStore(
     private val parseErrors = LinkedHashMap<String, String>()
     private val notifiedUnapproved = HashSet<String>()
     private var backgroundRunsMigrationPending = false
+    private val runIndex: MutableMap<String, MutableMap<String, RunRecord>> by lazy { loadRunIndex() }
 
     private var observer: FileObserver? = null
     var onApprovalNeeded: ((JobSpec) -> Unit)? = null
@@ -508,17 +511,44 @@ class JobStore(
     fun runDir(
         jobId: String?,
         runId: String,
-    ): File = File(File(runsDir, groupOf(jobId)), runId)
+    ): File = runDirIn(groupOf(jobId), runId)
 
-    private fun writeRun(record: RunRecord) {
-        val dir = runDir(record.jobId, record.runId).apply { mkdirs() }
-        Versioned.writeFile(File(dir, RUN_FILE), RUN_VERSION, encodeRun(record))
+    private fun runDirIn(
+        group: String,
+        dirName: String,
+    ): File = File(File(runsDir, group), dirName)
+
+    private fun writeRunLocked(
+        group: String,
+        dirName: String,
+        record: RunRecord,
+    ) {
+        val json = encodeRun(record)
+        setIndexLocked(group, dirName, decodeRun(json, group))
+        val dir = runDirIn(group, dirName)
+        runFileWriter.execute { writeRunFile(dir, json) }
+    }
+
+    private fun writeRunFile(
+        dir: File,
+        json: JSONObject,
+    ) {
+        dir.mkdirs()
+        Versioned.writeFile(File(dir, RUN_FILE), RUN_VERSION, json)
+    }
+
+    private fun saveRunLocked(record: RunRecord) {
+        val group = groupOf(record.jobId)
+        writeRunLocked(group, record.runId, record)
+        if (record.status.isTerminal) runFileWriter.execute { pruneRuns(group) }
     }
 
     fun saveRun(record: RunRecord) {
-        writeRun(record)
-        pruneRuns(groupOf(record.jobId))
-        val snapshot = synchronized(lock) { buildEntriesLocked() }
+        val snapshot =
+            synchronized(lock) {
+                saveRunLocked(record)
+                buildEntriesLocked()
+            }
         _entries.value = snapshot
         onChanged?.invoke()
     }
@@ -526,11 +556,7 @@ class JobStore(
     fun readRun(
         jobId: String?,
         runId: String,
-    ): RunRecord? {
-        val file = File(runDir(jobId, runId), RUN_FILE)
-        val json = readRunJson(file) ?: return null
-        return decodeRun(json, groupOf(jobId))
-    }
+    ): RunRecord? = synchronized(lock) { runIndex[groupOf(jobId)]?.get(runId) }
 
     fun readRunLog(
         jobId: String?,
@@ -545,37 +571,27 @@ class JobStore(
         runId: String,
         line: String,
     ) {
-        val dir = runDir(jobId, runId).apply { mkdirs() }
-        File(dir, LOG_FILE).appendText(line + "\n")
-    }
-
-    fun listRuns(jobId: String): List<RunRecord> = listGroup(jobId)
-
-    fun listFreeRuns(): List<RunRecord> = listGroup(FREE_RUNS_DIR)
-
-    private fun listGroup(group: String): List<RunRecord> {
-        val groupDir = File(runsDir, group)
-        if (!groupDir.isDirectory) return emptyList()
-        return groupDir
-            .listFiles { f -> f.isDirectory }
-            ?.mapNotNull { dir ->
-                val json = readRunJson(File(dir, RUN_FILE)) ?: return@mapNotNull null
-                decodeRun(json, group)
-            }
-            ?.sortedByDescending { it.startedAtMs }
-            ?: emptyList()
-    }
-
-    fun listAllRuns(projectId: String? = null): List<RunRecord> {
-        val jobDirs = runsDir.listFiles { f -> f.isDirectory } ?: return emptyList()
-        val out = ArrayList<RunRecord>()
-        for (jobDir in jobDirs) {
-            out += listRuns(jobDir.name)
+        val dir = runDir(jobId, runId)
+        runFileWriter.execute {
+            dir.mkdirs()
+            File(dir, LOG_FILE).appendText(line + "\n")
         }
-        return out
+    }
+
+    fun listRuns(jobId: String): List<RunRecord> = synchronized(lock) { listGroupLocked(jobId) }
+
+    fun listFreeRuns(): List<RunRecord> = synchronized(lock) { listGroupLocked(FREE_RUNS_DIR) }
+
+    private fun listGroupLocked(group: String): List<RunRecord> =
+        runIndex[group]?.values?.sortedByDescending { it.startedAtMs } ?: emptyList()
+
+    fun listAllRuns(projectId: String? = null): List<RunRecord> = synchronized(lock) { allRunsLocked(projectId) }
+
+    private fun allRunsLocked(projectId: String? = null): List<RunRecord> =
+        runIndex.values
+            .flatMap { it.values }
             .filter { projectId == null || it.projectId == projectId }
             .sortedByDescending { it.startedAtMs }
-    }
 
     fun latestSessionId(
         projectId: String,
@@ -588,9 +604,12 @@ class JobStore(
         runId: String,
         pinned: Boolean,
     ): Boolean {
-        val rec = readRun(jobId, runId) ?: return false
-        if (rec.pinned == pinned) return true
-        saveRun(rec.copy(pinned = pinned))
+        synchronized(lock) {
+            val rec = runIndex[groupOf(jobId)]?.get(runId) ?: return false
+            if (rec.pinned == pinned) return true
+            saveRunLocked(rec.copy(pinned = pinned))
+        }
+        publishRuns()
         return true
     }
 
@@ -599,36 +618,36 @@ class JobStore(
         oldRunId: String,
         newRunId: String,
     ) {
-        val rec = readRun(jobId, oldRunId) ?: return
-        if (rec.resumedByRunId == newRunId) return
-        saveRun(
-            rec.copy(
-                resumedByRunId = newRunId,
-                timeline = rec.timeline + RunTimelineEvent("resumed", clock()),
-            ),
-        )
+        synchronized(lock) {
+            val rec = runIndex[groupOf(jobId)]?.get(oldRunId) ?: return
+            if (rec.resumedByRunId == newRunId) return
+            saveRunLocked(
+                rec.copy(
+                    resumedByRunId = newRunId,
+                    timeline = rec.timeline + RunTimelineEvent("resumed", clock()),
+                ),
+            )
+        }
+        publishRuns()
     }
 
     fun eraseHistory(
         jobId: String? = null,
         includePinned: Boolean = false,
     ): Int {
-        var deleted = 0
-        val targets =
-            if (jobId != null) {
-                listRuns(jobId)
-            } else {
-                listAllRuns()
+        val deleted =
+            synchronized(lock) {
+                val targets = if (jobId != null) listGroupLocked(jobId) else allRunsLocked()
+                var count = 0
+                for (rec in targets) {
+                    if (!rec.status.isTerminal) continue
+                    if (rec.pinned && !includePinned) continue
+                    removeRunLocked(rec.jobId, rec.runId)
+                    count++
+                }
+                count
             }
-        for (rec in targets) {
-            if (!rec.status.isTerminal) continue
-            if (rec.pinned && !includePinned) continue
-            removeRun(rec.jobId, rec.runId)
-            deleted++
-        }
-        val snapshot = synchronized(lock) { buildEntriesLocked() }
-        _entries.value = snapshot
-        onChanged?.invoke()
+        publishRuns()
         return deleted
     }
 
@@ -636,28 +655,36 @@ class JobStore(
         jobId: String?,
         runId: String,
     ) {
-        removeRun(jobId, runId)
+        synchronized(lock) { removeRunLocked(jobId, runId) }
+        publishRuns()
+    }
+
+    private fun publishRuns() {
         val snapshot = synchronized(lock) { buildEntriesLocked() }
         _entries.value = snapshot
         onChanged?.invoke()
     }
 
-    private fun removeRun(
+    private fun removeRunLocked(
         jobId: String?,
         runId: String,
     ) {
-        readRun(jobId, runId)?.resumedFromRunId?.let { parentId -> clearResumedBy(jobId, parentId, runId) }
-        LauncherData.deleteTree(runDir(jobId, runId))
+        val group = groupOf(jobId)
+        runIndex[group]?.get(runId)?.resumedFromRunId?.let { parentId -> clearResumedByLocked(jobId, parentId, runId) }
+        setIndexLocked(group, runId, null)
+        val dir = runDirIn(group, runId)
+        runFileWriter.execute { LauncherData.deleteTree(dir) }
     }
 
-    private fun clearResumedBy(
+    private fun clearResumedByLocked(
         jobId: String?,
         parentId: String,
         continuationId: String,
     ) {
-        val parent = readRun(jobId, parentId) ?: return
+        val group = groupOf(jobId)
+        val parent = runIndex[group]?.get(parentId) ?: return
         if (parent.resumedByRunId != continuationId) return
-        writeRun(parent.copy(resumedByRunId = null))
+        writeRunLocked(group, parentId, parent.copy(resumedByRunId = null))
     }
 
     fun totalRunBytes(): Long {
@@ -667,24 +694,21 @@ class JobStore(
 
     fun markInterruptedOnStartup(): List<RunRecord> {
         val interrupted = ArrayList<RunRecord>()
-        val jobDirs = runsDir.listFiles { f -> f.isDirectory } ?: return emptyList()
-        for (jobDir in jobDirs) {
-            val runDirs = jobDir.listFiles { f -> f.isDirectory } ?: continue
-            for (dir in runDirs) {
-                val file = File(dir, RUN_FILE)
-                val json = readRunJson(file) ?: continue
-                val rec = decodeRun(json, jobDir.name) ?: continue
-                if (rec.status.isActive) {
-                    val now = clock()
-                    val updated =
-                        rec.copy(
-                            status = RunStatus.INTERRUPTED,
-                            finishedAtMs = now,
-                            timeline = rec.timeline + RunTimelineEvent("interrupted", now),
-                        )
-                    Versioned.writeFile(file, RUN_VERSION, encodeRun(updated))
-                    interrupted += updated
+        synchronized(lock) {
+            val active =
+                runIndex.flatMap { (group, runs) ->
+                    runs.filterValues { it.status.isActive }.map { Triple(group, it.key, it.value) }
                 }
+            for ((group, dirName, rec) in active) {
+                val now = clock()
+                val updated =
+                    rec.copy(
+                        status = RunStatus.INTERRUPTED,
+                        finishedAtMs = now,
+                        timeline = rec.timeline + RunTimelineEvent("interrupted", now),
+                    )
+                writeRunLocked(group, dirName, updated)
+                interrupted += updated
             }
         }
         if (interrupted.isNotEmpty()) {
@@ -695,28 +719,65 @@ class JobStore(
     }
 
     private fun pruneRuns(group: String) {
-        val (keep, maxBytes) = synchronized(lock) { settings.retentionCount to settings.retentionBytes }
-        val anchors by lazy { sessionAnchors(listAllRuns()) }
-        val runs = listGroup(group).filter { it.status.isTerminal && !it.pinned && it.runId !in anchors }
+        val diskBytes = totalRunBytes()
+        synchronized(lock) { pruneRunsLocked(group, diskBytes) }
+        publishRuns()
+    }
+
+    private fun pruneRunsLocked(
+        group: String,
+        diskBytes: Long,
+    ) {
+        val keep = settings.retentionCount
+        val maxBytes = settings.retentionBytes
+        val anchors by lazy { sessionAnchors(allRunsLocked()) }
+        val runs = listGroupLocked(group).filter { it.status.isTerminal && !it.pinned && it.runId !in anchors }
+        var total = diskBytes
         if (runs.size > keep) {
             for (old in runs.drop(keep)) {
-                removeRun(old.jobId, old.runId)
+                total -= dirSize(runDir(old.jobId, old.runId))
+                removeRunLocked(old.jobId, old.runId)
             }
         }
-        var total = totalRunBytes()
         if (total > maxBytes) {
             val allPrunable =
-                listAllRuns()
+                allRunsLocked()
                     .filter { it.status.isTerminal && !it.pinned && it.runId !in anchors }
                     .sortedBy { it.startedAtMs }
             for (old in allPrunable) {
                 if (total <= maxBytes) break
                 val sz = dirSize(runDir(old.jobId, old.runId))
-                removeRun(old.jobId, old.runId)
+                removeRunLocked(old.jobId, old.runId)
                 total -= sz
             }
         }
     }
+
+    private fun setIndexLocked(
+        group: String,
+        dirName: String,
+        record: RunRecord?,
+    ) {
+        val runs = runIndex.getOrPut(group) { LinkedHashMap() }
+        if (record == null) runs.remove(dirName) else runs[dirName] = record
+    }
+
+    private fun loadRunIndex(): MutableMap<String, MutableMap<String, RunRecord>> {
+        val index = HashMap<String, MutableMap<String, RunRecord>>()
+        runsDir.listFiles { f -> f.isDirectory }?.forEach { groupDir ->
+            val runs = LinkedHashMap<String, RunRecord>()
+            groupDir.listFiles { f -> f.isDirectory }?.forEach { dir ->
+                readIndexEntry(groupDir.name, dir)?.let { runs[dir.name] = it }
+            }
+            index[groupDir.name] = runs
+        }
+        return index
+    }
+
+    private fun readIndexEntry(
+        group: String,
+        dir: File,
+    ): RunRecord? = readRunJson(File(dir, RUN_FILE))?.let { decodeRun(it, group) }
 
     private fun sessionAnchors(runs: List<RunRecord>): Set<String> =
         runs
@@ -775,11 +836,17 @@ class JobStore(
         if (spec != null && spec.schedule.isNotEmpty()) return
         val runDirs = File(runsDir, id).listFiles { f -> f.isDirectory }?.toList().orEmpty()
         val (promptRuns, otherRuns) =
-            runDirs.partition { dir -> readRunJson(File(dir, RUN_FILE))?.let { decodeRun(it, id) }?.source == RunSource.PROMPT }
+            synchronized(lock) {
+                val indexed = runIndex[id].orEmpty()
+                runDirs.partition { dir -> indexed[dir.name]?.source == RunSource.PROMPT }
+            }
         if (spec != null && promptRuns.isEmpty()) return
         if (promptRuns.isNotEmpty()) {
-            for (dir in otherRuns + promptRuns) moveRunToFree(id, dir)
-            LauncherData.deleteTree(File(runsDir, id))
+            synchronized(lock) {
+                for (dir in otherRuns + promptRuns) moveRunToFree(id, dir)
+                LauncherData.deleteTree(File(runsDir, id))
+                runIndex.remove(id)
+            }
             check(!jobFile.exists() || jobFile.delete()) { "${jobFile.name} was not removed" }
         }
         synchronized(lock) {
@@ -794,21 +861,24 @@ class JobStore(
     ) {
         val freeDir = File(runsDir, FREE_RUNS_DIR).apply { mkdirs() }
         val target = File(freeDir, source.name)
-        val record = readRunJson(File(source, RUN_FILE))?.let { decodeRun(it, jobId) }
-        if (record != null) {
-            val moved =
-                record.copy(
-                    jobId = null,
-                    source = RunSource.PROMPT,
-                    attachments =
-                        record.attachments.map { att ->
-                            att.copy(stagedPath = att.stagedPath.replaceFirst(source.absolutePath, target.absolutePath))
-                        },
-                )
-            Versioned.writeFile(File(source, RUN_FILE), RUN_VERSION, encodeRun(moved))
+        synchronized(lock) {
+            runIndex[jobId]?.get(source.name)?.let { record ->
+                val moved =
+                    record.copy(
+                        jobId = null,
+                        source = RunSource.PROMPT,
+                        attachments =
+                            record.attachments.map { att ->
+                                att.copy(stagedPath = att.stagedPath.replaceFirst(source.absolutePath, target.absolutePath))
+                            },
+                    )
+                writeRunFile(runDirIn(jobId, source.name), encodeRun(moved))
+            }
+            LauncherData.deleteTree(target)
+            check(source.renameTo(target)) { "run ${source.name} did not move" }
+            setIndexLocked(jobId, source.name, null)
+            setIndexLocked(FREE_RUNS_DIR, target.name, readIndexEntry(FREE_RUNS_DIR, target))
         }
-        LauncherData.deleteTree(target)
-        check(source.renameTo(target)) { "run ${source.name} did not move" }
     }
 
     private fun JSONObject.optNullableInt(name: String): Int? = if (has(name) && !isNull(name)) optInt(name) else null
@@ -846,7 +916,7 @@ class JobStore(
             val paused = spec.paused || !approved
             val parsedSchedule = Schedule.parse(spec.schedule).getOrNull()
             val next = if (!paused && parsedSchedule != null) Schedule.next(parsedSchedule, now, z) else null
-            val last = listRuns(spec.id).firstOrNull()
+            val last = listGroupLocked(spec.id).firstOrNull()
             JobEntry(
                 spec = spec,
                 approved = approved,

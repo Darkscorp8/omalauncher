@@ -221,7 +221,7 @@ private fun ColumnScope.RunBody(
             RunAction.RUN_AGAIN -> dialog = RunDialog.RUN_AGAIN
             RunAction.STOP -> dialog = RunDialog.STOP
             RunAction.DELETE -> dialog = RunDialog.DELETE
-            RunAction.PIN -> runtime.jobStore.setRunPinned(rec.jobId, rec.runId, !rec.pinned)
+            RunAction.PIN -> scope.launch(Dispatchers.IO) { runtime.jobStore.setRunPinned(rec.jobId, rec.runId, !rec.pinned) }
             RunAction.OPEN_CONTINUATION -> rec.resumedByRunId?.let { runtime.openRun(rec.jobId, it) }
             RunAction.OPEN_TERMINAL -> window?.let { runtime.openTerminalWindow(it) }
             RunAction.ANSWER -> Unit
@@ -270,13 +270,16 @@ private fun ColumnScope.RunBody(
                                 section = changes,
                                 stagingMessage = stagingMessage,
                                 onApply = {
-                                    stagingMessage =
-                                        when (val result = runtime.jobRunner.applyStagedRun(rec.jobId, rec.runId)) {
-                                            is ApplyStagingResult.Applied -> resources.getString(R.string.activity_staging_applied, result.fileCount)
-                                            is ApplyStagingResult.Conflict ->
-                                                resources.getString(R.string.activity_staged_conflict, result.paths.joinToString())
-                                            is ApplyStagingResult.Failed -> resources.getString(R.string.activity_staging_failed)
-                                        }
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { runtime.jobRunner.applyStagedRun(rec.jobId, rec.runId) }
+                                        stagingMessage =
+                                            when (result) {
+                                                is ApplyStagingResult.Applied -> resources.getString(R.string.activity_staging_applied, result.fileCount)
+                                                is ApplyStagingResult.Conflict ->
+                                                    resources.getString(R.string.activity_staged_conflict, result.paths.joinToString())
+                                                is ApplyStagingResult.Failed -> resources.getString(R.string.activity_staging_failed)
+                                            }
+                                    }
                                 },
                                 onDiscard = { dialog = RunDialog.DISCARD },
                                 onShowDiff = { diffPath = it },
@@ -368,9 +371,11 @@ private fun ColumnScope.RunBody(
                 onDismiss = { dialog = null },
             ) {
                 dialog = null
-                when (val result = runtime.jobRunner.deleteRun(rec.jobId, rec.runId)) {
-                    DeleteResult.Deleted -> onDismiss()
-                    is DeleteResult.Refused -> message = result.reason.label()
+                scope.launch {
+                    when (val result = withContext(Dispatchers.IO) { runtime.jobRunner.deleteRun(rec.jobId, rec.runId) }) {
+                        DeleteResult.Deleted -> onDismiss()
+                        is DeleteResult.Refused -> message = result.reason.label()
+                    }
                 }
             }
         RunDialog.DISCARD ->
@@ -381,7 +386,7 @@ private fun ColumnScope.RunBody(
                 onDismiss = { dialog = null },
             ) {
                 dialog = null
-                runtime.jobRunner.discardStagedRun(rec.jobId, rec.runId)
+                scope.launch(Dispatchers.IO) { runtime.jobRunner.discardStagedRun(rec.jobId, rec.runId) }
             }
         null -> Unit
     }

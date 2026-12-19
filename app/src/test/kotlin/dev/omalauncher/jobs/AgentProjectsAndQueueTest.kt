@@ -178,7 +178,7 @@ class AgentProjectsAndQueueTest {
                 .put("summary", "ok")
         Versioned.writeFile(File(dir, JobStore.RUN_FILE), 1, v1Json)
 
-        val loaded = store.readRun("job1", "run-v1")
+        val loaded = newStore().readRun("job1", "run-v1")
         assertNotNull(loaded)
         assertEquals(RunStatus.DONE, loaded?.status)
         assertEquals("ok", loaded?.summary)
