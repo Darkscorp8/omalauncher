@@ -180,4 +180,6 @@
     <string name="workspaces_rule_kind_display">layar</string>
     <string name="workspaces_rule_kind_device">perangkat audio</string>
     <string name="workspaces_rule_missing">workspace tidak ditemukan</string>
+    <string name="home_terminal_show_run">tampilkan proses</string>
+    <string name="home_terminal_finished">%1$s selesai</string>
 </resources>

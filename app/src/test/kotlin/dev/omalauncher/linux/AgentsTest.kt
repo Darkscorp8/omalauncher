@@ -208,7 +208,7 @@ class AgentsTest {
         val opencode = newAgentSessionId("opencode")!!
         assertTrue(opencode.startsWith("ses_"))
         assertEquals("opencode -s '$opencode' --prompt 'hi'", agentInvocation("opencode", "hi", sessionId = opencode))
-        assertEquals("cd '/root/work' && claude --session-id '$claude' 'hi'; exec bash", agentTerminalCommand(AGENTS.first { it.bin == "claude" }, AgentPrompt("hi", workdir = "/root/work"), claude))
+        assertEquals("cd '/root/work' && claude --session-id '$claude' 'hi'", agentTerminalCommand(AGENTS.first { it.bin == "claude" }, AgentPrompt("hi", workdir = "/root/work"), claude))
     }
 
     @Test fun anAgentOpenedWithoutAPromptRunsItsOwnCommandWithTheChosenSession() {
@@ -223,8 +223,8 @@ class AgentsTest {
     @Test fun anAgentWithoutSessionSupportGetsNoIdAndNoFlag() {
         assertNull(newAgentSessionId("codex"))
         val codex = AGENTS.first { it.bin == "codex" }
-        assertEquals("codex 'hi'; exec bash", agentTerminalCommand(codex, AgentPrompt("hi"), newAgentSessionId("codex")))
-        assertEquals("cd '/root/work' && codex 'hi'; exec bash", agentTerminalCommand(codex, AgentPrompt("hi", workdir = "/root/work"), null))
+        assertEquals("codex 'hi'", agentTerminalCommand(codex, AgentPrompt("hi"), newAgentSessionId("codex")))
+        assertEquals("cd '/root/work' && codex 'hi'", agentTerminalCommand(codex, AgentPrompt("hi", workdir = "/root/work"), null))
     }
 
     @Test fun agentControlFollowsItsCapability() {

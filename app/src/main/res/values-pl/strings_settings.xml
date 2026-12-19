@@ -561,4 +561,5 @@
     <string name="run_event_resume_no_session">Uruchomiono od nowa: w tym projekcie nie ma wcześniejszej sesji</string>
     <string name="run_event_resume_agent_cannot_resume">Uruchomiono od nowa: ten agent nie może kontynuować sesji</string>
     <string name="run_event_resume_session_busy">Uruchomiono od nowa: poprzednia sesja jest nadal używana</string>
+    <string name="run_refusal_terminal_instruction">Uruchomienie w terminalu nie przyjmuje instrukcji: wpisz ją bezpośrednio w terminalu.</string>
 </resources>

@@ -354,4 +354,5 @@
     <string name="run_event_resume_no_session">เริ่มใหม่: ไม่มีเซสชันก่อนหน้าในโปรเจกต์นี้</string>
     <string name="run_event_resume_agent_cannot_resume">เริ่มใหม่: เอเจนต์นี้ไม่สามารถทำงานต่อจากเซสชันเดิมได้</string>
     <string name="run_event_resume_session_busy">เริ่มใหม่: เซสชันก่อนหน้ายังถูกใช้งานอยู่</string>
+    <string name="run_refusal_terminal_instruction">การรันในเทอร์มินัลไม่รับคำสั่ง พิมพ์ลงในเทอร์มินัลโดยตรง</string>
 </resources>

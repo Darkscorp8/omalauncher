@@ -184,4 +184,6 @@
     <string name="workspaces_rule_kind_display">pantalla</string>
     <string name="workspaces_rule_kind_device">dispositivo de audio</string>
     <string name="workspaces_rule_missing">espacio de trabajo no encontrado</string>
+    <string name="home_terminal_show_run">mostrar ejecución</string>
+    <string name="home_terminal_finished">%1$s terminó</string>
 </resources>

@@ -217,4 +217,6 @@
     <string name="workspaces_rule_kind_display">شاشة</string>
     <string name="workspaces_rule_kind_device">جهاز صوتي</string>
     <string name="workspaces_rule_missing">مساحة عمل مفقودة</string>
+    <string name="home_terminal_show_run">إظهار التشغيل</string>
+    <string name="home_terminal_finished">انتهى %1$s</string>
 </resources>

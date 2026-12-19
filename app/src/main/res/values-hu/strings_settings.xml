@@ -355,4 +355,5 @@
     <string name="run_event_resume_no_session">Újraindítva: ebben a projektben nincs korábbi munkamenet</string>
     <string name="run_event_resume_agent_cannot_resume">Újraindítva: ez az ügynök nem tudja folytatni a munkamenetet</string>
     <string name="run_event_resume_session_busy">Újraindítva: az előző munkamenet még használatban van</string>
+    <string name="run_refusal_terminal_instruction">A terminálban futó munka nem fogad utasítást: írd be közvetlenül a terminálba.</string>
 </resources>

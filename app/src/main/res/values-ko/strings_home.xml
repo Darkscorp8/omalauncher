@@ -207,4 +207,6 @@
     <string name="workspaces_rule_kind_display">디스플레이</string>
     <string name="workspaces_rule_kind_device">오디오 기기</string>
     <string name="workspaces_rule_missing">워크스페이스 없음</string>
+    <string name="home_terminal_show_run">실행 보기</string>
+    <string name="home_terminal_finished">%1$s 종료됨</string>
 </resources>

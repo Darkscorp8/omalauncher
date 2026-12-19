@@ -558,4 +558,5 @@
     <string name="run_event_resume_no_session">از اول شروع شد: در این پروژه جلسه قبلی وجود ندارد</string>
     <string name="run_event_resume_agent_cannot_resume">از اول شروع شد: این عامل نمی‌تواند جلسه را ادامه دهد</string>
     <string name="run_event_resume_session_busy">از اول شروع شد: جلسه قبلی هنوز در حال استفاده است</string>
+    <string name="run_refusal_terminal_instruction">اجرای داخل ترمینال دستور نمی‌پذیرد؛ آن را مستقیماً در ترمینال بنویسید.</string>
 </resources>

@@ -11,8 +11,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,9 +26,11 @@ import dev.omalauncher.system.TaskState
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LocalPanelScrollEnd
+import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.terminal.TerminalWindows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -34,10 +38,12 @@ import kotlinx.coroutines.withContext
 fun AgentNowList(runtime: Runtime) {
     val entries by runtime.jobStore.entries.collectAsState()
     val tasks by runtime.taskCenter.tasks.collectAsState()
+    val openWindows by runtime.terminalWindows.windows.collectAsState()
+    val openWindowIds = remember(openWindows) { openWindows.mapTo(HashSet()) { it.id } }
     val runs by produceState<List<RunRecord>?>(null, entries) {
         value = withContext(Dispatchers.IO) { runtime.jobStore.listAllRuns() }
     }
-    val lists = remember(runs, tasks) { runs?.let { agentNowLists(tasks, it) { id -> runtime.terminalWindows[id] != null } } }
+    val lists = remember(runs, tasks, openWindowIds) { runs?.let { agentNowLists(tasks, it) { id -> id in openWindowIds } } }
     val jobTitles = remember(entries) { entries.associate { it.spec.id to it.spec.title } }
     val nowMs = rememberClockMillis()
     val fallback = stringResource(R.string.run_title)
@@ -57,7 +63,7 @@ fun AgentNowList(runtime: Runtime) {
         if (lists.alive.isNotEmpty()) {
             item(key = "running-header") { SectionHeader(stringResource(R.string.activity_section_running)) }
             items(lists.alive, key = { it.runId }) { run ->
-                RunListRow(runtime, run, run.jobId?.let(jobTitles::get), nowMs)
+                RunListRow(runtime, run, run.jobId?.let(jobTitles::get), nowMs, openWindows.firstOrNull { it.id == run.terminalSessionId })
             }
         }
     }
@@ -101,15 +107,34 @@ internal fun RunListRow(
     run: RunRecord,
     jobTitle: String?,
     nowMs: Long,
+    window: TerminalWindows.Window? = null,
 ) {
     val fallback = stringResource(R.string.run_title)
     val agentName = AGENTS.firstOrNull { it.bin == run.agent }?.name
     val projectName = run.projectId?.let { runtime.projectStore.find(it)?.name }
+    var closing by remember(run.runId) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().card(12.dp) { runtime.openRun(run.jobId, run.runId) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BasicText(runTitle(jobTitle, run.prompt, fallback), style = Mono)
         BasicText(
             joinStatusParts(listOf(agentName, projectName, stringResource(run.status.label()), runTimeText(run.timeMark(), nowMs))),
             style = Mono.copy(color = statusColor(run.status), fontSize = TextSize.Small),
         )
+        if (window != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BracketAction(stringResource(R.string.run_action_open_terminal), Palette.accent) { runtime.openTerminalWindow(window) }
+                BracketAction(stringResource(R.string.home_terminal_close), Palette.red) { closing = true }
+            }
+        }
+    }
+    if (closing && window != null) {
+        ConfirmDialog(
+            stringResource(R.string.home_terminal_close_title, window.name),
+            stringResource(R.string.home_terminal_close_message),
+            stringResource(R.string.home_terminal_close),
+            onDismiss = { closing = false },
+        ) {
+            closing = false
+            runtime.terminalWindows.close(window)
+        }
     }
 }

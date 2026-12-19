@@ -77,4 +77,6 @@
     <string name="workspaces_rule_kind_display">displej</string>
     <string name="workspaces_rule_kind_device">zvukové zařízení</string>
     <string name="workspaces_rule_missing">chybějící pracovní plocha</string>
+    <string name="home_terminal_show_run">zobrazit běh</string>
+    <string name="home_terminal_finished">%1$s skončil</string>
 </resources>

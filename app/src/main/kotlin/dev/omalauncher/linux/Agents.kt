@@ -311,7 +311,16 @@ fun agentTerminalCommand(
 ): String {
     if (request == null) return agent.command + interactiveSessionArg(agent.bin, sessionId)
     val cd = request.workdir?.let { "cd ${shellQuote(it)} && " }.orEmpty()
-    return "$cd${agentInvocation(agent.bin, request.prompt, request.readOnly, sessionId)}; exec bash"
+    return "$cd${agentInvocation(agent.bin, request.prompt, request.readOnly, sessionId)}"
+}
+
+fun agentResumeTerminalCommand(
+    agent: Agent,
+    sessionId: String,
+    workdir: String?,
+): String? {
+    val resume = agent.resumeCommand(sessionId) ?: return null
+    return workdir?.let { "cd ${shellQuote(it)} && $resume" } ?: resume
 }
 
 private fun interactiveSessionArg(

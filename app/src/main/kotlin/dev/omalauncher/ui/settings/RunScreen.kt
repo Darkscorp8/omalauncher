@@ -40,6 +40,7 @@ import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.jobs.RunTimelineEvent
 import dev.omalauncher.jobs.StagingDiff
 import dev.omalauncher.jobs.StopSubagentResult
+import dev.omalauncher.jobs.isTerminalConversation
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
@@ -192,11 +193,23 @@ private fun ColumnScope.RunBody(
     val openSubagent: (String) -> Unit = { id -> runtime.openRun(rec.jobId, rec.runId, id) }
     val askStopSubagent: (String) -> Unit = { id -> stopNode = id }
 
+    fun continueRun(text: String?) {
+        when (val result = runtime.jobRunner.resumeRun(rec.jobId, rec.runId, text)) {
+            is ResumeResult.Started -> runtime.openRun(result.record.jobId, result.record.runId)
+            is ResumeResult.Refused -> message = result.reason.label()
+        }
+    }
+
     fun perform(action: RunAction) {
         when (action) {
             RunAction.PAUSE -> (runtime.jobRunner.pauseRun(rec.runId) as? PauseResult.Refused)?.let { message = it.reason.label() }
             RunAction.SEND_INSTRUCTION -> dialog = RunDialog.INSTRUCTION
-            RunAction.CONTINUE -> dialog = RunDialog.CONTINUE
+            RunAction.CONTINUE ->
+                if (rec.isTerminalConversation) {
+                    continueRun(null)
+                } else {
+                    dialog = RunDialog.CONTINUE
+                }
             RunAction.RUN_AGAIN -> dialog = RunDialog.RUN_AGAIN
             RunAction.STOP -> dialog = RunDialog.STOP
             RunAction.DELETE -> dialog = RunDialog.DELETE
@@ -304,10 +317,7 @@ private fun ColumnScope.RunBody(
                 onDismiss = { dialog = null },
             ) { text ->
                 dialog = null
-                when (val result = runtime.jobRunner.resumeRun(rec.jobId, rec.runId, text)) {
-                    is ResumeResult.Started -> runtime.openRun(result.record.jobId, result.record.runId)
-                    is ResumeResult.Refused -> message = result.reason.label()
-                }
+                continueRun(text)
             }
         RunDialog.RUN_AGAIN ->
             RunTextDialog(

@@ -38,6 +38,7 @@ import dev.omalauncher.jobs.ProjectStore
 import dev.omalauncher.jobs.RunSource
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.AgentPrompt
+import dev.omalauncher.linux.agentResumeTerminalCommand
 import dev.omalauncher.linux.agentTerminalCommand
 import dev.omalauncher.linux.newAgentSessionId
 import dev.omalauncher.linux.GpuCapability
@@ -417,6 +418,7 @@ class Runtime(
                     else -> openSettings(SettingsPage.Agents, args = mapOf(SettingsArg.AGENTS_SECTION to AgentsSection.TASKS.name))
                 }
             },
+            openResumedTerminal = { resume -> showConversation(resume.conversation, resume.command, resume.name, resume.agent) },
             projectStore = projectStore,
             resolveGuestFile = { path -> proot.guestFile(path) },
             onAuditDecision = { op, decision, reason ->
@@ -555,7 +557,7 @@ class Runtime(
 
     val terminalHandoff = TerminalHandoff()
 
-    val terminalWindows = TerminalWindows(proot, scope, FontFilesCache { File(context.cacheDir, "terminal-fonts") }, guestPriority, terminalHandoff)
+    val terminalWindows = TerminalWindows.forProot(proot, scope, FontFilesCache { File(context.cacheDir, "terminal-fonts") }, guestPriority, terminalHandoff)
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -865,10 +867,7 @@ class Runtime(
             terminalWindows.rollbackDisplayMove(pending.ticket)
             return false
         }
-        window.onEnd = {
-            terminals.detachBuiltIn(tileId, window)
-            window.session?.close()
-        }
+        window.onEnd = { terminals.finishBuiltIn(tileId, window) }
         pending.oldEnd?.invoke()
         return true
     }
@@ -1371,9 +1370,10 @@ class Runtime(
                     val p = projectStore.validateForLaunch(pid).getOrNull() ?: continue
                     val agent = agents.installed.firstOrNull { it.bin == (c.agentBin ?: p.preferredAgent) } ?: agents.default
                     val sessionId = agent?.let { projectStore.latestSession(p.id, it.bin, jobStore) }
-                    val resumeCmd = sessionId?.let { agent?.resumeCommand(it) }
+                    val resumeCmd =
+                        if (agent != null && sessionId != null) agentResumeTerminalCommand(agent, sessionId, p.workdir) else null
                     if (agent != null && sessionId != null && resumeCmd != null) {
-                        resumeAgentConversation(agent, p, sessionId, "cd ${shellQuote(p.workdir)} && $resumeCmd", p.name)
+                        resumeAgentConversation(agent, p, sessionId, resumeCmd, p.name)
                     } else {
                         terminal("cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL", p.name, agent)
                     }
@@ -1630,6 +1630,7 @@ class Runtime(
     ) {
         openTerminal(command, name, agent, builtInTerminal)?.let { window ->
             conversation.attachTerminal(window.id)
+            window.runId = conversation.runId
             window.onGone = { exitCode -> conversation.terminalEnded(exitCode) }
         }
     }

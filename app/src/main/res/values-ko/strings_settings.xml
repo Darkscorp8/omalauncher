@@ -558,4 +558,5 @@
     <string name="run_event_resume_no_session">새로 시작: 이 프로젝트에 이전 세션이 없습니다</string>
     <string name="run_event_resume_agent_cannot_resume">새로 시작: 이 에이전트는 세션을 이어갈 수 없습니다</string>
     <string name="run_event_resume_session_busy">새로 시작: 이전 세션이 아직 사용 중입니다</string>
+    <string name="run_refusal_terminal_instruction">터미널 실행은 지시를 받지 않습니다. 터미널에 직접 입력하세요.</string>
 </resources>

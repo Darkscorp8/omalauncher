@@ -542,4 +542,5 @@
     <string name="run_event_resume_no_session">Dimulai dari awal: tidak ada sesi sebelumnya di proyek ini</string>
     <string name="run_event_resume_agent_cannot_resume">Dimulai dari awal: agen ini tidak bisa melanjutkan sesi</string>
     <string name="run_event_resume_session_busy">Dimulai dari awal: sesi sebelumnya masih digunakan</string>
+    <string name="run_refusal_terminal_instruction">Jalankan di terminal tidak menerima instruksi: ketik langsung di terminal.</string>
 </resources>

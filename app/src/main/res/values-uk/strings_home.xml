@@ -185,4 +185,6 @@
     <string name="workspaces_rule_kind_display">екран</string>
     <string name="workspaces_rule_kind_device">аудіопристрій</string>
     <string name="workspaces_rule_missing">робочий простір не знайдено</string>
+    <string name="home_terminal_show_run">показати запуск</string>
+    <string name="home_terminal_finished">%1$s завершив роботу</string>
 </resources>

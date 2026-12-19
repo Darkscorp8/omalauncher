@@ -209,4 +209,6 @@
     <string name="workspaces_rule_kind_display">نمایشگر</string>
     <string name="workspaces_rule_kind_device">دستگاه صوتی</string>
     <string name="workspaces_rule_missing">فضای کاری پیدا نشد</string>
+    <string name="home_terminal_show_run">نمایش اجرا</string>
+    <string name="home_terminal_finished">%1$s تمام شد</string>
 </resources>

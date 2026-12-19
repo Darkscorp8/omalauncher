@@ -545,4 +545,5 @@
     <string name="run_event_resume_no_session">Запущено заново: у цьому проєкті немає попередньої сесії</string>
     <string name="run_event_resume_agent_cannot_resume">Запущено заново: цей агент не може продовжити сесію</string>
     <string name="run_event_resume_session_busy">Запущено заново: попередня сесія ще використовується</string>
+    <string name="run_refusal_terminal_instruction">Запуск у терміналі не приймає вказівок: введіть їх безпосередньо в терміналі.</string>
 </resources>

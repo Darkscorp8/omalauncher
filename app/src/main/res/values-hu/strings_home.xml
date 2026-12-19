@@ -73,4 +73,6 @@
     <string name="workspaces_rule_kind_display">kijelző</string>
     <string name="workspaces_rule_kind_device">hangeszköz</string>
     <string name="workspaces_rule_missing">hiányzó munkaterület</string>
+    <string name="home_terminal_show_run">futás mutatása</string>
+    <string name="home_terminal_finished">%1$s befejeződött</string>
 </resources>

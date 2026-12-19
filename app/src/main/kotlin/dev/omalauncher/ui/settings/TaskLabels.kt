@@ -231,6 +231,7 @@ internal fun ResumeRefusal.label(): Int =
         ResumeRefusal.RESUME_UNSUPPORTED -> R.string.run_unavailable_agent_cannot_resume
         ResumeRefusal.NOT_APPROVED -> R.string.run_refusal_not_approved
         ResumeRefusal.APPROVAL_CHANGED -> R.string.run_refusal_approval_changed
+        ResumeRefusal.TERMINAL_INSTRUCTION -> R.string.run_refusal_terminal_instruction
     }
 
 @StringRes

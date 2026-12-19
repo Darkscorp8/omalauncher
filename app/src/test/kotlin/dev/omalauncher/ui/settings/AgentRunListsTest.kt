@@ -116,6 +116,21 @@ class AgentRunListsTest {
     }
 
     @Test
+    fun aRunLeavesTheAliveListWhenItsWindowCloses() {
+        val runs = listOf(run("t1", RunStatus.DONE, startedAtMs = 6, terminalSessionId = "term-1"))
+
+        assertEquals(listOf("t1"), agentNowLists(emptyList(), runs) { it == "term-1" }.alive.map { it.runId })
+        assertTrue(agentNowLists(emptyList(), runs) { false }.isEmpty)
+    }
+
+    @Test
+    fun aRunningRunStaysAliveWhenItsWindowCloses() {
+        val runs = listOf(run("r1", RunStatus.RUNNING, startedAtMs = 6, terminalSessionId = "term-1"))
+
+        assertEquals(listOf("r1"), agentNowLists(emptyList(), runs) { false }.alive.map { it.runId })
+    }
+
+    @Test
     fun emptyStatesHaveNoRows() {
         assertTrue(agentNowLists(emptyList(), emptyList()) { false }.isEmpty)
         val finished = listOf(run("d1", RunStatus.DONE), run("f1", RunStatus.FAILED))

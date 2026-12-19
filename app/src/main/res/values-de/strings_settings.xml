@@ -551,4 +551,5 @@
     <string name="run_event_resume_no_session">Frisch gestartet: keine frühere Sitzung in diesem Projekt</string>
     <string name="run_event_resume_agent_cannot_resume">Frisch gestartet: dieser Agent kann keine Sitzung fortsetzen</string>
     <string name="run_event_resume_session_busy">Frisch gestartet: die frühere Sitzung wird noch verwendet</string>
+    <string name="run_refusal_terminal_instruction">Ein Lauf im Terminal nimmt keine Anweisung an: schreib sie direkt ins Terminal.</string>
 </resources>

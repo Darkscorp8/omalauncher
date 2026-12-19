@@ -182,4 +182,6 @@
     <string name="workspaces_rule_kind_display">display</string>
     <string name="workspaces_rule_kind_device">audiogerät</string>
     <string name="workspaces_rule_missing">arbeitsbereich fehlt</string>
+    <string name="home_terminal_show_run">lauf zeigen</string>
+    <string name="home_terminal_finished">%1$s ist fertig</string>
 </resources>

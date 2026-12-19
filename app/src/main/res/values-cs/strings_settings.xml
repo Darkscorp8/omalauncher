@@ -357,4 +357,5 @@
     <string name="run_event_resume_no_session">Spuštěno znovu: v tomto projektu není žádná předchozí relace</string>
     <string name="run_event_resume_agent_cannot_resume">Spuštěno znovu: tento agent nemůže pokračovat v relaci</string>
     <string name="run_event_resume_session_busy">Spuštěno znovu: předchozí relace se stále používá</string>
+    <string name="run_refusal_terminal_instruction">Běh v terminálu nepřijme instrukci: napiš ji přímo do terminálu.</string>
 </resources>

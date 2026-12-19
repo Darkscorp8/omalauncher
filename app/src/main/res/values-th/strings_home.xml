@@ -71,4 +71,6 @@
     <string name="workspaces_rule_kind_display">จอแสดงผล</string>
     <string name="workspaces_rule_kind_device">อุปกรณ์เสียง</string>
     <string name="workspaces_rule_missing">ไม่พบเวิร์กสเปซ</string>
+    <string name="home_terminal_show_run">แสดงการรัน</string>
+    <string name="home_terminal_finished">%1$s เสร็จแล้ว</string>
 </resources>

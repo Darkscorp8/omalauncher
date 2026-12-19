@@ -557,4 +557,5 @@
     <string name="run_event_resume_no_session">Bắt đầu lại: không có phiên trước đó trong dự án này</string>
     <string name="run_event_resume_agent_cannot_resume">Bắt đầu lại: tác nhân này không thể tiếp tục phiên</string>
     <string name="run_event_resume_session_busy">Bắt đầu lại: phiên trước vẫn đang được dùng</string>
+    <string name="run_refusal_terminal_instruction">Lần chạy trong terminal không nhận hướng dẫn: hãy gõ trực tiếp vào terminal.</string>
 </resources>

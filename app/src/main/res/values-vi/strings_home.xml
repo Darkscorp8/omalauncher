@@ -207,4 +207,6 @@
     <string name="workspaces_rule_kind_display">màn hình</string>
     <string name="workspaces_rule_kind_device">thiết bị âm thanh</string>
     <string name="workspaces_rule_missing">không còn không gian làm việc</string>
+    <string name="home_terminal_show_run">hiện lần chạy</string>
+    <string name="home_terminal_finished">%1$s đã xong</string>
 </resources>

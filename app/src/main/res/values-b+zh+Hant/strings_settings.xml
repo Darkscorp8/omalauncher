@@ -358,4 +358,5 @@
     <string name="run_event_resume_no_session">從頭開始：此專案中沒有先前的工作階段</string>
     <string name="run_event_resume_agent_cannot_resume">從頭開始：此代理程式無法接續工作階段</string>
     <string name="run_event_resume_session_busy">從頭開始：先前的工作階段仍在使用中</string>
+    <string name="run_refusal_terminal_instruction">終端機中的執行不接受指令，請直接在終端機中輸入。</string>
 </resources>

@@ -1,7 +1,11 @@
 package dev.omalauncher.jobs
 
 import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.linux.control
 import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.AgentCapability
+import dev.omalauncher.linux.HeadlessKind
+import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.TaskState
 import dev.omalauncher.voice.Act
@@ -83,6 +87,7 @@ class JobRunnerTest {
         linkExec: AgentExecutor,
         termExec: AgentExecutor,
         linuxStopped: () -> Boolean = { false },
+        openResumedTerminal: (TerminalResume) -> Unit = {},
     ): JobRunner =
         JobRunner(
             store = store,
@@ -106,6 +111,7 @@ class JobRunnerTest {
             agents = AGENTS,
             linuxStopped = linuxStopped,
             clock = { now },
+            openResumedTerminal = openResumedTerminal,
         )
 
     @Test
@@ -849,6 +855,104 @@ class JobRunnerTest {
         voice.attachSession("voice-sess")
         assertEquals("voice-sess", projects.latestSession("alpha", "claude", store))
         assertEquals(setOf("prompt-sess", "voice-sess"), store.listAllRuns("alpha").mapNotNull { it.sessionId }.toSet())
+    }
+
+    @Test
+    fun continuingATerminalConversationOpensANewTerminalOnTheRecordedSession() {
+        val store = newStore()
+        val opened = mutableListOf<TerminalResume>()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor(), openResumedTerminal = { opened += it })
+        val first = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix the build", JobMode.ASK, sessionId = "sess-5")
+        first.attachTerminal("win-1")
+        first.terminalEnded(0)
+
+        val resumed = (r.resumeRun(null, first.runId) as ResumeResult.Started).record
+
+        val terminal = opened.single()
+        assertEquals(resumed.runId, terminal.conversation.runId)
+        assertEquals("cd ${shellQuote("/work/app")} && claude --resume ${shellQuote("sess-5")}", terminal.command)
+        assertEquals(AGENTS.first { it.bin == "claude" }.name, terminal.name)
+        assertNull(linkExec.lastResume)
+        assertEquals(RunStatus.RUNNING, resumed.status)
+        assertEquals("sess-5", resumed.sessionId)
+        assertNull(resumed.terminalSessionId)
+        assertEquals("fix the build", resumed.prompt)
+        assertEquals("/work/app", resumed.workdir)
+        assertEquals(first.runId, resumed.resumedFromRunId)
+        assertEquals(resumed.runId, store.readRun(null, first.runId)?.resumedByRunId)
+        assertEquals("win-1", store.readRun(null, first.runId)?.terminalSessionId)
+        assertEquals(ResumeResult.Refused(ResumeRefusal.ALREADY_RESUMED), r.resumeRun(null, first.runId))
+        assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun aTerminalConversationRefusesAnInstructionAnActiveRunAndAMissingSession() {
+        val store = newStore()
+        val opened = mutableListOf<TerminalResume>()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor(), openResumedTerminal = { opened += it })
+        val running = r.openConversation(RunSource.PROMPT, "claude", null, null, "a", JobMode.ASK, sessionId = "sess-a")
+        running.attachTerminal("win-a")
+        val noSession = r.openConversation(RunSource.PROMPT, "claude", null, null, "b", JobMode.ASK, sessionId = null)
+        noSession.attachTerminal("win-b")
+        noSession.terminalEnded(0)
+        val finished = r.openConversation(RunSource.PROMPT, "claude", null, null, "c", JobMode.ASK, sessionId = "sess-c")
+        finished.attachTerminal("win-c")
+        finished.terminalEnded(0)
+
+        assertEquals(ResumeResult.Refused(ResumeRefusal.STILL_ACTIVE), r.resumeRun(null, running.runId))
+        assertEquals(ResumeResult.Refused(ResumeRefusal.NO_SESSION), r.resumeRun(null, noSession.runId))
+        assertEquals(ResumeResult.Refused(ResumeRefusal.TERMINAL_INSTRUCTION), r.resumeRun(null, finished.runId, "more tests"))
+        assertTrue(opened.isEmpty())
+        assertEquals(3, store.listAllRuns().size)
+    }
+
+    @Test
+    fun aTerminalRunNeedsAnAgentCommandToResumeButAHeadlessRunDoesNot() {
+        val agent =
+            Agent(
+                bin = "fake",
+                name = "Fake",
+                description = 0,
+                pkg = "npm:fake",
+                capability = AgentCapability(HeadlessKind.LINK, supportsApprovals = true, supportsReadOnly = true, supportsResume = true),
+            )
+        val run =
+            RunRecord(
+                runId = "r-1",
+                jobId = null,
+                revision = "rev",
+                agent = "fake",
+                mode = JobMode.ASK,
+                status = RunStatus.DONE,
+                startedAtMs = now,
+                sessionId = "s-1",
+                terminalSessionId = "win-1",
+            )
+
+        assertEquals(ResumeCheck.Refused(ResumeRefusal.RESUME_UNSUPPORTED), checkResume(run, agent, null))
+        assertEquals(ResumeCheck.Ready(agent, "s-1", null), checkResume(run.copy(terminalSessionId = null), agent, null))
+    }
+
+    @Test
+    fun aTerminalConversationInterruptedByARestartOffersContinue() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val r = runner(store, center, FakeExecutor(), FakeExecutor())
+        val run = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix it", JobMode.ASK, sessionId = "sess-8")
+        run.attachTerminal("win-8")
+
+        assertEquals(listOf(run.runId), r.markInterruptedOnStartup().map { it.runId })
+
+        val rec = store.readRun(null, run.runId)!!
+        assertEquals(RunStatus.INTERRUPTED, rec.status)
+        assertEquals("win-8", rec.terminalSessionId)
+        val task = center.find(JobRunner.taskId(run.runId))!!
+        assertTrue(task.canResume)
+        assertEquals(listOf(JobRunner.ACTION_RESUME), task.actions.map { it.id })
+        val control = AGENTS.first { it.bin == "claude" }.capability.control
+        val actions = runActions(rec.snapshot(runnerOwned = false, terminalWindowOpen = false), control)
+        assertTrue(RunAction.CONTINUE in actions.available)
     }
 
     @Test

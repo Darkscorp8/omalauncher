@@ -8,6 +8,9 @@ class ConversationRun internal constructor(
     val runId: String get() = record.runId
 
     @Synchronized
+    fun snapshot(): RunRecord = record
+
+    @Synchronized
     fun attachTerminal(terminalSessionId: String) {
         update { it.copy(terminalSessionId = terminalSessionId) }
     }
@@ -56,3 +59,5 @@ class ConversationRun internal constructor(
         store.saveRun(record)
     }
 }
+
+val RunRecord.isTerminalConversation: Boolean get() = terminalSessionId != null

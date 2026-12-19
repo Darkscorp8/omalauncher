@@ -542,4 +542,5 @@
     <string name="run_event_resume_no_session">重新开始：此项目中没有之前的会话</string>
     <string name="run_event_resume_agent_cannot_resume">重新开始：此代理无法接续会话</string>
     <string name="run_event_resume_session_busy">重新开始：上一个会话仍在使用中</string>
+    <string name="run_refusal_terminal_instruction">终端中的运行不接受指令，请直接在终端中输入。</string>
 </resources>

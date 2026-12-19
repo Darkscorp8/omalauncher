@@ -542,4 +542,5 @@
     <string name="run_event_resume_no_session">新規に開始: このプロジェクトに以前のセッションがありません</string>
     <string name="run_event_resume_agent_cannot_resume">新規に開始: このエージェントはセッションを続けられません</string>
     <string name="run_event_resume_session_busy">新規に開始: 以前のセッションはまだ使用中です</string>
+    <string name="run_refusal_terminal_instruction">ターミナルでの実行は指示を受け付けません。ターミナルに直接入力してください。</string>
 </resources>

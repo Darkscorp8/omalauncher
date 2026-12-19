@@ -4,6 +4,9 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
@@ -15,16 +18,27 @@ import dev.omalauncher.terminal.TransferTicket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Android may make an activity again while it's in Recents: a window outlives that. */
 @MainThread
-class TerminalWindows(
-    private val proot: Proot,
-    private val scope: CoroutineScope,
-    private val fontFiles: FontFilesCache,
+class TerminalWindows internal constructor(
+    private val startSession: (
+        command: String?,
+        cols: Int,
+        rows: Int,
+        cellWidth: Int,
+        cellHeight: Int,
+        onExit: (Int) -> Unit,
+        onInput: () -> Unit,
+    ) -> TerminalSession,
+    private val faces: FacesByFamily<TerminalFaces>,
     private val guestPriority: GuestPriorityController? = null,
     private val handoff: TerminalHandoff? = null,
+    private val post: (() -> Unit) -> Unit = mainThreadPost(),
 ) {
     class Window internal constructor(
         val id: String,
@@ -37,7 +51,10 @@ class TerminalWindows(
         var session: TerminalSession? = null
             internal set
 
-        var ended = false
+        var ended by mutableStateOf(false)
+            internal set
+
+        var runId: String? = null
             internal set
 
         var onEnd: (() -> Unit)? = null
@@ -57,7 +74,10 @@ class TerminalWindows(
             internal set
     }
 
-    private val open = HashMap<String, Window>()
+    private val open = LinkedHashMap<String, Window>()
+    private val openWindows = MutableStateFlow<List<Window>>(emptyList())
+
+    val windows: StateFlow<List<Window>> = openWindows.asStateFlow()
 
     /** Ids are per process, as WindowManager's handles: a Recents card from before a restart finds no window. */
     private val process = System.currentTimeMillis().toString(36)
@@ -74,6 +94,7 @@ class TerminalWindows(
         return Window(id, command, name, agent, ownSize, record?.id).also {
             if (record != null) it.hostGeneration = record.generation
             open[it.id] = it
+            publishOpen()
         }
     }
 
@@ -88,34 +109,28 @@ class TerminalWindows(
         cellWidth: Int,
         cellHeight: Int,
     ): TerminalSession =
-        TerminalSession
-            .guest(
-                proot,
-                window.command,
-                cols,
-                rows,
-                cellWidth,
-                cellHeight,
-                onExit = { code ->
-                    guestPriority?.clearTerminalInput("term-win:${window.id}")
-                    main.post { end(window, code) }
-                },
-                onInput = { guestPriority?.noteTerminalInput("term-win:${window.id}") },
-            ).also { window.session = it }
-
-    private val main = Handler(Looper.getMainLooper())
+        startSession(
+            window.command,
+            cols,
+            rows,
+            cellWidth,
+            cellHeight,
+            { code ->
+                guestPriority?.clearTerminalInput("term-win:${window.id}")
+                post { end(window, code) }
+            },
+            { guestPriority?.noteTerminalInput("term-win:${window.id}") },
+        ).also { window.session = it }
 
     /** Hangs its terminal up, as closing foot's window does. */
     fun close(window: Window) {
-        open.remove(window.id)
+        val wasOpen = open.remove(window.id) != null
+        if (wasOpen) publishOpen()
         guestPriority?.clearTerminalInput("term-win:${window.id}")
         window.handoffId?.let { handoff?.close(it) }
+        if (!wasOpen) return
         gone(window, null)
         window.session?.close()
-    }
-
-    fun kill(window: Window) {
-        window.session?.kill()
     }
 
     fun closeIfHostMatches(
@@ -185,6 +200,7 @@ class TerminalWindows(
         if (window.ended) return
         window.ended = true
         open.remove(window.id)
+        publishOpen()
         window.handoffId?.let { handoff?.markExited(it) }
         gone(window, exitCode)
         window.onEnd?.invoke() ?: window.session?.close()
@@ -199,36 +215,64 @@ class TerminalWindows(
         notify(exitCode)
     }
 
-    private val faces = FacesByFamily(scope, Dispatchers.IO, ::loadFaces)
+    private fun publishOpen() {
+        openWindows.value = open.values.toList()
+    }
 
     suspend fun faces(family: String): TerminalFaces = faces.get(family)
-
-    @WorkerThread
-    private fun loadFaces(family: String): FacesByFamily.Loaded<TerminalFaces> {
-        val stamp = TerminalFaces.stamp(proot)
-        val cached = fontFiles.read(family, stamp)?.takeIf { files -> files.all { it.isEmpty() || proot.hostFile(it).isFile } }
-        if (cached != null) {
-            val faces = TerminalFaces.build(proot, family, cached)
-            if (faces !== TerminalFaces.Fallback) {
-                scope.launch(Dispatchers.IO) {
-                    delay(FONT_REFRESH_DELAY_MS)
-                    val files = TerminalFaces.ask(proot, family) ?: return@launch
-                    val after = TerminalFaces.stamp(proot)
-                    if (files != cached || after != stamp) fontFiles.write(family, after, files)
-                }
-                return FacesByFamily.Loaded(faces, answered = true)
-            }
-        }
-        val files = TerminalFaces.ask(proot, family) ?: return FacesByFamily.Loaded(TerminalFaces.Fallback, answered = false)
-        val faces = TerminalFaces.build(proot, family, files)
-        if (faces !== TerminalFaces.Fallback) fontFiles.write(family, TerminalFaces.stamp(proot), files)
-        return FacesByFamily.Loaded(faces, answered = true)
-    }
 
     companion object {
         /** `omarchy://terminal/<id>`; foot windows' is "window". */
         const val HOST = "terminal"
 
         private const val FONT_REFRESH_DELAY_MS = 5_000L
+
+        fun forProot(
+            proot: Proot,
+            scope: CoroutineScope,
+            fontFiles: FontFilesCache,
+            guestPriority: GuestPriorityController?,
+            handoff: TerminalHandoff?,
+        ): TerminalWindows =
+            TerminalWindows(
+                startSession = { command, cols, rows, cellWidth, cellHeight, onExit, onInput ->
+                    TerminalSession.guest(proot, command, cols, rows, cellWidth, cellHeight, onExit = onExit, onInput = onInput)
+                },
+                faces = FacesByFamily(scope, Dispatchers.IO) { family -> loadFaces(proot, fontFiles, scope, family) },
+                guestPriority = guestPriority,
+                handoff = handoff,
+            )
+
+        @WorkerThread
+        private fun loadFaces(
+            proot: Proot,
+            fontFiles: FontFilesCache,
+            scope: CoroutineScope,
+            family: String,
+        ): FacesByFamily.Loaded<TerminalFaces> {
+            val stamp = TerminalFaces.stamp(proot)
+            val cached = fontFiles.read(family, stamp)?.takeIf { files -> files.all { it.isEmpty() || proot.hostFile(it).isFile } }
+            if (cached != null) {
+                val faces = TerminalFaces.build(proot, family, cached)
+                if (faces !== TerminalFaces.Fallback) {
+                    scope.launch(Dispatchers.IO) {
+                        delay(FONT_REFRESH_DELAY_MS)
+                        val files = TerminalFaces.ask(proot, family) ?: return@launch
+                        val after = TerminalFaces.stamp(proot)
+                        if (files != cached || after != stamp) fontFiles.write(family, after, files)
+                    }
+                    return FacesByFamily.Loaded(faces, answered = true)
+                }
+            }
+            val files = TerminalFaces.ask(proot, family) ?: return FacesByFamily.Loaded(TerminalFaces.Fallback, answered = false)
+            val faces = TerminalFaces.build(proot, family, files)
+            if (faces !== TerminalFaces.Fallback) fontFiles.write(family, TerminalFaces.stamp(proot), files)
+            return FacesByFamily.Loaded(faces, answered = true)
+        }
     }
+}
+
+private fun mainThreadPost(): (() -> Unit) -> Unit {
+    val handler = Handler(Looper.getMainLooper())
+    return { action -> handler.post { action() } }
 }

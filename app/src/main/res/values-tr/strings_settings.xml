@@ -543,4 +543,5 @@
     <string name="run_event_resume_no_session">Baştan başlatıldı: bu projede önceki bir oturum yok</string>
     <string name="run_event_resume_agent_cannot_resume">Baştan başlatıldı: bu ajan bir oturumu sürdüremez</string>
     <string name="run_event_resume_session_busy">Baştan başlatıldı: önceki oturum hâlâ kullanımda</string>
+    <string name="run_refusal_terminal_instruction">Terminaldeki çalıştırma talimat kabul etmez: doğrudan terminale yaz.</string>
 </resources>

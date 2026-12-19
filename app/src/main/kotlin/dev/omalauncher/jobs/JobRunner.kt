@@ -4,6 +4,7 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.HeadlessKind
+import dev.omalauncher.linux.agentResumeTerminalCommand
 import dev.omalauncher.linux.control
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficDecision
@@ -61,7 +62,45 @@ enum class ResumeRefusal {
     RESUME_UNSUPPORTED,
     NOT_APPROVED,
     APPROVAL_CHANGED,
+    TERMINAL_INSTRUCTION,
 }
+
+internal sealed interface ResumeCheck {
+    data class Ready(
+        val agent: Agent,
+        val sessionId: String,
+        val terminalCommand: String?,
+    ) : ResumeCheck
+
+    data class Refused(
+        val reason: ResumeRefusal,
+    ) : ResumeCheck
+}
+
+internal fun checkResume(
+    run: RunRecord,
+    agent: Agent?,
+    instruction: String?,
+): ResumeCheck {
+    if (run.status.isActive) return ResumeCheck.Refused(ResumeRefusal.STILL_ACTIVE)
+    if (run.resumedByRunId != null) return ResumeCheck.Refused(ResumeRefusal.ALREADY_RESUMED)
+    val sessionId = run.sessionId ?: return ResumeCheck.Refused(ResumeRefusal.NO_SESSION)
+    if (agent == null) return ResumeCheck.Refused(ResumeRefusal.AGENT_UNAVAILABLE)
+    if (!agent.capability.control.resumable) return ResumeCheck.Refused(ResumeRefusal.RESUME_UNSUPPORTED)
+    if (!run.isTerminalConversation) return ResumeCheck.Ready(agent, sessionId, terminalCommand = null)
+    if (instruction != null) return ResumeCheck.Refused(ResumeRefusal.TERMINAL_INSTRUCTION)
+    val command =
+        agentResumeTerminalCommand(agent, sessionId, run.workdir)
+            ?: return ResumeCheck.Refused(ResumeRefusal.RESUME_UNSUPPORTED)
+    return ResumeCheck.Ready(agent, sessionId, terminalCommand = command)
+}
+
+class TerminalResume(
+    val conversation: ConversationRun,
+    val agent: Agent,
+    val command: String,
+    val name: String,
+)
 
 enum class ResumeSkip(
     val kind: String,
@@ -187,6 +226,7 @@ class JobRunner(
     private val guestPriority: GuestPriorityController? = null,
     private val thermalSaving: () -> Boolean = { false },
     private val onProjectSession: ((AgentProject, String) -> Unit)? = null,
+    private val openResumedTerminal: (TerminalResume) -> Unit = {},
 ) {
     private val seq = AtomicInteger(0)
 
@@ -310,6 +350,7 @@ class JobRunner(
         prompt: String,
         mode: JobMode,
         sessionId: String?,
+        resumedFromRunId: String? = null,
     ): ConversationRun {
         val runId = newRunId()
         val spec = taskLessSpec(runId, agentBin, prompt, projectId, mode, title = null)
@@ -328,6 +369,7 @@ class JobRunner(
                 workdir = workdir,
                 source = source,
                 prompt = prompt,
+                resumedFromRunId = resumedFromRunId,
                 timeline = listOf(RunTimelineEvent("dispatched", now)),
             )
         store.saveRun(record)
@@ -521,12 +563,17 @@ class JobRunner(
         instruction: String? = null,
     ): ResumeResult {
         val prev = store.readRun(jobId, runId) ?: return ResumeResult.Refused(ResumeRefusal.RUN_GONE)
-        if (prev.status.isActive) return ResumeResult.Refused(ResumeRefusal.STILL_ACTIVE)
-        if (prev.resumedByRunId != null) return ResumeResult.Refused(ResumeRefusal.ALREADY_RESUMED)
-        val sessionId = prev.sessionId ?: return ResumeResult.Refused(ResumeRefusal.NO_SESSION)
-        val agent = resolveAgent(prev.agent, prev.projectId) ?: return ResumeResult.Refused(ResumeRefusal.AGENT_UNAVAILABLE)
-        if (!agent.capability.control.resumable) return ResumeResult.Refused(ResumeRefusal.RESUME_UNSUPPORTED)
         val next = instruction?.trim()?.ifEmpty { null }
+        val ready =
+            when (val check = checkResume(prev, resolveAgent(prev.agent, prev.projectId), next)) {
+                is ResumeCheck.Refused -> return ResumeResult.Refused(check.reason)
+                is ResumeCheck.Ready -> check
+            }
+        ready.terminalCommand?.let { command ->
+            return ResumeResult.Started(resumeInTerminal(prev, ready.agent, ready.sessionId, command))
+        }
+        val agent = ready.agent
+        val sessionId = ready.sessionId
         if (jobId == null) {
             val resumed =
                 startRun(
@@ -564,6 +611,29 @@ class JobRunner(
             store.markResumedBy(jobId, runId, started.runId)
         }
         return ResumeResult.Started(started)
+    }
+
+    private fun resumeInTerminal(
+        prev: RunRecord,
+        agent: Agent,
+        sessionId: String,
+        command: String,
+    ): RunRecord {
+        val conversation =
+            openConversation(
+                source = prev.source,
+                agentBin = agent.bin,
+                projectId = prev.projectId,
+                workdir = prev.workdir,
+                prompt = prev.prompt.orEmpty(),
+                mode = prev.mode,
+                sessionId = sessionId,
+                resumedFromRunId = prev.runId,
+            )
+        val name = prev.projectId?.let { projectStore?.find(it)?.name } ?: agent.name
+        openResumedTerminal(TerminalResume(conversation, agent, command, name))
+        store.markResumedBy(null, prev.runId, conversation.runId)
+        return conversation.snapshot()
     }
 
     fun pauseRun(runId: String): PauseResult = requestPause(runId, instruction = null)
@@ -822,9 +892,7 @@ class JobRunner(
             val agent = resolveAgent(rec.agent, rec.projectId)
             val canResume =
                 (rec.jobId == null || entry?.approved == true) &&
-                    agent?.capability?.control?.resumable == true &&
-                    rec.sessionId != null &&
-                    rec.resumedByRunId == null
+                    checkResume(rec, agent, instruction = null) is ResumeCheck.Ready
             val actions =
                 if (canResume) {
                     listOf(TaskAction(id = ACTION_RESUME, label = strings.resumeLabel))

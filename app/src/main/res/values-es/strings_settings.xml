@@ -544,4 +544,5 @@
     <string name="run_event_resume_no_session">Iniciada desde cero: no hay una sesión anterior en este proyecto</string>
     <string name="run_event_resume_agent_cannot_resume">Iniciada desde cero: este agente no puede continuar una sesión</string>
     <string name="run_event_resume_session_busy">Iniciada desde cero: la sesión anterior sigue en uso</string>
+    <string name="run_refusal_terminal_instruction">Una ejecución en la terminal no admite instrucciones: escríbela directamente en la terminal.</string>
 </resources>

@@ -81,4 +81,6 @@
     <string name="workspaces_rule_kind_display">顯示器</string>
     <string name="workspaces_rule_kind_device">音訊裝置</string>
     <string name="workspaces_rule_missing">工作區已不存在</string>
+    <string name="home_terminal_show_run">顯示執行</string>
+    <string name="home_terminal_finished">%1$s 已結束</string>
 </resources>

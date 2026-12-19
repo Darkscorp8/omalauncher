@@ -562,4 +562,5 @@
     <string name="run_event_resume_no_session">بدأ من جديد: لا توجد جلسة سابقة في هذا المشروع</string>
     <string name="run_event_resume_agent_cannot_resume">بدأ من جديد: هذا الوكيل لا يستطيع متابعة الجلسة</string>
     <string name="run_event_resume_session_busy">بدأ من جديد: الجلسة السابقة ما زالت قيد الاستخدام</string>
+    <string name="run_refusal_terminal_instruction">لا يقبل التشغيل في الطرفية تعليمات، اكتبها في الطرفية مباشرة.</string>
 </resources>
