@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -14,7 +15,6 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 internal fun TaskScheduleEditor(
@@ -68,9 +68,10 @@ private fun WeeklyFields(
     DialogField(stringResource(R.string.tasks_time_field), draft.time) { onChange(draft.copy(time = it)) }
     FieldLabel(stringResource(R.string.tasks_days_field))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val locale = LocalConfiguration.current.locales[0]
         for (day in DayOfWeek.entries) {
             val on = day in draft.days
-            BracketAction(day.getDisplayName(TextStyle.SHORT, Locale.getDefault()), if (on) Palette.accent else Palette.muted) {
+            BracketAction(day.getDisplayName(TextStyle.SHORT, locale), if (on) Palette.accent else Palette.muted) {
                 onChange(draft.copy(days = if (on) draft.days - day else draft.days + day))
             }
         }

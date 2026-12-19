@@ -64,8 +64,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import dev.omalauncher.linux.ComputerLink
 import dev.omalauncher.ui.settings.LinkComputerScreen
@@ -149,7 +149,7 @@ private fun DesktopScreen(
     state: LauncherState,
     actions: LauncherActions,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     runtime.currentHomePage = { state.currentPage }
     runtime.onWorkspacePageRestored = { page -> state.requestedPage = page }
     var restoreItems by remember {
@@ -246,7 +246,7 @@ private fun DesktopScreen(
     }
 
     val handlers =
-        remember(runtime, state, context) {
+        remember(runtime, state, resources) {
             AppHandlers(
                 launch = ::launch,
                 pin = { hit ->
@@ -272,7 +272,7 @@ private fun DesktopScreen(
                 shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
                 edit = { spec ->
                     if (!runtime.builtInTerminal) state.closeNow()
-                    state.withAgent(runtime, context.getString(R.string.agent_title_edit, spec.name)) { editWidgetPrompt(spec) }
+                    state.withAgent(runtime, resources.getString(R.string.agent_title_edit, spec.name)) { editWidgetPrompt(spec) }
                 },
                 voice = { spec ->
                     state.closeNow()
@@ -440,7 +440,7 @@ private fun ThemesOverlay(
     runtime: Runtime,
     state: LauncherState,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     runtime.widgets.screenInstance()?.let { (spec, inst) ->
         CompositionLocalProvider(LocalInputFocus provides true) {
             WidgetScreenPanel(spec, inst, onDismiss = { runtime.widgets.openScreen = null })
@@ -471,7 +471,7 @@ private fun ThemesOverlay(
             runtime.widgets,
             link,
             state.currentPage,
-            onReview = { path -> state.withAgent(runtime, context.getString(R.string.agent_title_review_widget)) { reviewSharedWidgetPrompt(path) } },
+            onReview = { path -> state.withAgent(runtime, resources.getString(R.string.agent_title_review_widget)) { reviewSharedWidgetPrompt(path) } },
             onDismiss = { state.shared = null },
         )
     }
@@ -491,12 +491,12 @@ private fun ThemesOverlay(
                 } else {
                     {
                         state.sharing = null
-                        state.withAgent(runtime, context.getString(R.string.agent_title_publish, spec.name)) { publishWidgetPrompt(spec) }
+                        state.withAgent(runtime, resources.getString(R.string.agent_title_publish, spec.name)) { publishWidgetPrompt(spec) }
                     }
                 },
             onCheck = {
                 state.sharing = null
-                state.withAgent(runtime, context.getString(R.string.agent_title_check, spec.name)) { checkSecretsPrompt(spec) }
+                state.withAgent(runtime, resources.getString(R.string.agent_title_check, spec.name)) { checkSecretsPrompt(spec) }
             },
             onDismiss = { state.sharing = null },
         )

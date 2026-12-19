@@ -270,6 +270,7 @@ private fun ModelProposals(
     models: List<SpeechModel>,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val language = AppLanguage.name(locale.language)
     var round by remember { mutableIntStateOf(0) }
     var started by remember { mutableStateOf(false) }
@@ -306,7 +307,7 @@ private fun ModelProposals(
         BracketAction(stringResource(R.string.voice_find_agents), Palette.muted) { runtime.openSettings(SettingsPage.Agents) }
     }
     BracketAction(stringResource(R.string.voice_find_models, language), Palette.accent) {
-        SpeechModelSearch.start(runtime, locale, language, context.getString(R.string.voice_find_models_job, language), models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
+        SpeechModelSearch.start(runtime, locale, language, resources.getString(R.string.voice_find_models_job, language), models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
     }
 }
 
