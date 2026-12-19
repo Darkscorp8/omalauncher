@@ -104,7 +104,7 @@ class LauncherFont(
 
     private fun find(family: String): List<Face> {
         val faces = mutableListOf<Face>()
-        runCatching { proot.run("fc-list -f '%{weight}\\t%{slant}\\t%{file}\\n' " + shellQuote(":spacing=100:family=" + escape(family))) { line -> parse(line)?.let(faces::addAll) } }
+        runCatching { proot.run("fc-list -f '%{weight}\\t%{slant}\\t%{file}\\n' " + shellQuote(":spacing=100:family=" + escape(family)), GuestOwner.System(Subsystem.FONTS)) { line -> parse(line)?.let(faces::addAll) } }
             .onFailure { Log.w(TAG, "can't list $family's files", it) }
         return faces.distinctBy { it.weight to it.italic }
     }

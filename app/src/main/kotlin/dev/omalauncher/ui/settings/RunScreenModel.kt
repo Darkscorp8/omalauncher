@@ -21,6 +21,7 @@ internal enum class RunSection(
     STEPS(startsOpen = true),
     ANSWER(startsOpen = true),
     CHANGED_FILES(startsOpen = true),
+    PROCESSES(startsOpen = true),
     LOG(startsOpen = false),
 }
 
@@ -30,6 +31,7 @@ internal data class RunSectionContent(
     val steps: Boolean,
     val answer: Boolean,
     val changedFiles: Boolean,
+    val processes: Boolean,
     val log: Boolean,
 )
 
@@ -40,6 +42,7 @@ internal fun visibleRunSections(content: RunSectionContent): List<RunSection> =
         if (content.steps) add(RunSection.STEPS)
         if (content.answer) add(RunSection.ANSWER)
         if (content.changedFiles) add(RunSection.CHANGED_FILES)
+        if (content.processes) add(RunSection.PROCESSES)
         if (content.log) add(RunSection.LOG)
     }
 

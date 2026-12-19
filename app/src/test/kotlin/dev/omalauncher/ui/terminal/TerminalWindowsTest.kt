@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.terminal
 
 import dev.omalauncher.HostNative
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.terminal.TerminalSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,9 +15,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class TerminalWindowsTest {
-    private fun terminals() =
+    private fun terminals(onStart: (GuestOwner) -> Unit = {}) =
         TerminalWindows(
-            startSession = { command, cols, rows, _, _, onExit, _ ->
+            startSession = { owner, command, cols, rows, _, _, onExit, _ ->
+                onStart(owner)
                 TerminalSession(listOf("/bin/sh", "-c", command ?: "exit 0"), ENV, "/", cols, rows, onExit = onExit)
             },
             faces = FacesByFamily(CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined) {
@@ -56,6 +58,15 @@ class TerminalWindowsTest {
         window.awaitEnded()
         terminals.close(window)
         assertEquals(listOf<Int?>(null), codes)
+    }
+
+    @Test fun aWindowsSessionIsStartedWithThatWindowAsItsTerminalOwner() {
+        val owners = CopyOnWriteArrayList<GuestOwner>()
+        val terminals = terminals { owners += it }
+        val window = terminals.add("exit 0", "job", null, null)
+        terminals.start(window, 80, 24, 0, 0)
+        window.awaitEnded()
+        assertEquals(listOf<GuestOwner>(GuestOwner.Terminal(window.id)), owners.toList())
     }
 
     @Test fun theRunOfAWindowStaysWithItAfterItEnds() {

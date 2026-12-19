@@ -237,7 +237,7 @@ class WidgetStorageTest {
             override suspend fun remoteFile(url: String, scopeKey: String): File? = null
             override fun sound(owner: Any, file: File?, bytes: ByteArray?, failed: (String) -> Unit) {}
             override fun run(command: String, done: (dev.omalauncher.linux.ShellResult?) -> Unit) {}
-            override suspend fun stream(command: String, onLine: suspend (String) -> Unit) {}
+            override suspend fun stream(widgetId: String, command: String, onLine: suspend (String) -> Unit) {}
             override suspend fun android(name: String) = Null
             override fun androidUpdates(name: String) = null
             override fun act(name: String, args: List<dev.omalauncher.widgets.lang.Value>, done: () -> Unit) {}

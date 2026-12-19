@@ -318,7 +318,7 @@ class WidgetPermissionsTest {
 
             override fun run(command: String, done: (ShellResult?) -> Unit) = runCall(command, done)
 
-            override suspend fun stream(command: String, onLine: suspend (String) -> Unit) {}
+            override suspend fun stream(widgetId: String, command: String, onLine: suspend (String) -> Unit) {}
 
             override suspend fun android(name: String) = androidRead(name)
 

@@ -69,7 +69,7 @@ class TerminalFont(
         val found =
             withContext(Dispatchers.IO) {
                 sortedSetOf<String>().also { found ->
-                    runCatching { proot.run(LIST_FAMILIES) { it.trim().takeIf(::isTextFont)?.let(found::add) } }
+                    runCatching { proot.run(LIST_FAMILIES, GuestOwner.System(Subsystem.FONTS)) { it.trim().takeIf(::isTextFont)?.let(found::add) } }
                         .onFailure { Log.w(TAG, "can't list fonts", it) }
                 }
             }

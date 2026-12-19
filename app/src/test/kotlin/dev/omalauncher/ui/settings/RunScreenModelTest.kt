@@ -45,7 +45,7 @@ class RunScreenModelTest {
 
     @Test
     fun aSectionShowsOnlyWhenItHasContentAndKeepsTheOrder() {
-        val none = RunSectionContent(waiting = false, prompt = false, steps = false, answer = false, changedFiles = false, log = false)
+        val none = RunSectionContent(waiting = false, prompt = false, steps = false, answer = false, changedFiles = false, processes = false, log = false)
         assertEquals(emptyList<RunSection>(), visibleRunSections(none))
         assertEquals(
             listOf(RunSection.WAITING, RunSection.LOG),
@@ -53,7 +53,19 @@ class RunScreenModelTest {
         )
         assertEquals(
             RunSection.entries.toList(),
-            visibleRunSections(RunSectionContent(waiting = true, prompt = true, steps = true, answer = true, changedFiles = true, log = true)),
+            visibleRunSections(
+                RunSectionContent(waiting = true, prompt = true, steps = true, answer = true, changedFiles = true, processes = true, log = true),
+            ),
+        )
+    }
+
+    @Test
+    fun theProcessesSectionShowsOnlyWithProcessesAndSitsBeforeTheLog() {
+        val none = RunSectionContent(waiting = false, prompt = false, steps = false, answer = false, changedFiles = false, processes = false, log = false)
+        assertEquals(listOf(RunSection.PROCESSES), visibleRunSections(none.copy(processes = true)))
+        assertEquals(
+            listOf(RunSection.CHANGED_FILES, RunSection.PROCESSES, RunSection.LOG),
+            visibleRunSections(none.copy(changedFiles = true, processes = true, log = true)),
         )
     }
 

@@ -676,7 +676,7 @@ class ComputerLink(
                 runCatching {
                     guestDir.mkdirs()
                     AtomicFiles.write(File(guestDir, "sshd_config"), SSHD_CONFIG.toByteArray())
-                    val p = proot.process(START).start()
+                    val p = proot.process(START, GuestOwner.System(Subsystem.COMPUTER_LINK)).start()
                     process = p
                     p.inputStream.bufferedReader().forEachLine { line ->
                         Log.i(TAG, "[sshd] $line")

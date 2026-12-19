@@ -477,7 +477,7 @@ class AgentStore(
         publish(waiting)
         val (ok, _) =
             try {
-                lock.withLock { proot.trackedJob(action, withContext(Dispatchers.IO) { script() }, publish = publish) }
+                lock.withLock { proot.trackedJob(action, withContext(Dispatchers.IO) { script() }, GuestOwner.System(Subsystem.AGENT_INSTALL), publish = publish) }
             } catch (e: CancellationException) {
                 if (states[agent.bin] === waiting) states.remove(agent.bin)
                 throw e

@@ -242,7 +242,7 @@ class NotificationFeedTest {
                 override suspend fun cmd(command: String, timeoutSeconds: Int) = ShellResult("", "", 0)
                 override suspend fun http(url: String, headers: Map<String, String>, timeoutSeconds: Int, body: ByteArray?, method: String, pin: String?) = ShellResult("", "", 200)
                 override fun run(command: String, done: (ShellResult?) -> Unit) = done(null)
-                override suspend fun stream(command: String, onLine: suspend (String) -> Unit) {}
+                override suspend fun stream(widgetId: String, command: String, onLine: suspend (String) -> Unit) {}
                 override suspend fun android(name: String): Value = Null
                 override fun android(name: String, arg: Value?): Value = Obj(mapOf("available" to TRUE, "status" to Str("ok")))
                 override fun androidUpdates(name: String): Flow<Value>? = emptyFlow()

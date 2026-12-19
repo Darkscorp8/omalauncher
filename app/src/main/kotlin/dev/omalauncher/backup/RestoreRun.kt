@@ -7,20 +7,22 @@ import android.system.Os
 import android.util.Log
 import androidx.core.content.edit
 import dev.omalauncher.R
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Pacman
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.linux.pacmanInstall
 import dev.omalauncher.linux.trackedJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.io.IOException
 
@@ -188,7 +190,12 @@ class RestoreRun(
             val list = lock.withLock { restore.packageList() }
             if (list.isEmpty()) return@launch
             val (ok, _) =
-                proot.trackedJob(R.string.backup_packages_job, pacmanInstall(list, refresh = true), pacman.lock) { _packages.value = it }
+                proot.trackedJob(
+                    R.string.backup_packages_job,
+                    pacmanInstall(list, refresh = true),
+                    GuestOwner.System(Subsystem.BACKUP),
+                    pacman.lock,
+                ) { _packages.value = it }
             if (ok) {
                 lock.withLock {
                     restore.packagesInstalled()

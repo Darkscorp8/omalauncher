@@ -31,8 +31,10 @@ import dev.omalauncher.BuildConfig
 import dev.omalauncher.EditorActivity
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestPriorityPolicy
 import dev.omalauncher.linux.OsPrioritySupport
+import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.system.DeepProbeResult
 import dev.omalauncher.system.DiagnosticDismissals
 import dev.omalauncher.system.DiagnosticStatus
@@ -47,11 +49,11 @@ import dev.omalauncher.system.buildLocalReport
 import dev.omalauncher.system.captureDiagnosticInput
 import dev.omalauncher.system.captureDiagnostics
 import dev.omalauncher.system.runDeepProbe
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
@@ -256,7 +258,7 @@ fun DiagnosticsScreen(
                                                 stopped = diagnosticInput.linuxStopped,
                                             ) {
                                                 withContext(Dispatchers.IO) {
-                                                    val proc = runtime.proot.process("pacman -Qk --quiet 2>&1 | head -n 20").start()
+                                                    val proc = runtime.proot.process("pacman -Qk --quiet 2>&1 | head -n 20", GuestOwner.System(Subsystem.DIAGNOSTICS)).start()
                                                     val lines = proc.inputStream.bufferedReader().readLines()
                                                     val code = proc.waitFor()
                                                     if (code == 0) {

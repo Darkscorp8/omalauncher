@@ -47,6 +47,7 @@ fun AgentNowList(runtime: Runtime) {
     val jobTitles = remember(entries) { entries.associate { it.spec.id to it.spec.title } }
     val nowMs = rememberClockMillis()
     val fallback = stringResource(R.string.run_title)
+    val processCount = rememberProcessReading(runtime, PROCESS_COUNT_REFRESH_MS)?.let { countProcesses(it.snapshot) } ?: 0
     if (lists == null) return
     LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (lists.isEmpty) {
@@ -64,6 +65,13 @@ fun AgentNowList(runtime: Runtime) {
             item(key = "running-header") { SectionHeader(stringResource(R.string.activity_section_running)) }
             items(lists.alive, key = { it.runId }) { run ->
                 RunListRow(runtime, run, run.jobId?.let(jobTitles::get), nowMs, openWindows.firstOrNull { it.id == run.terminalSessionId })
+            }
+        }
+        if (processCount > 0) {
+            item(key = "processes") {
+                Column(Modifier.fillMaxWidth().card(12.dp) { runtime.openProcesses() }) {
+                    BasicText(stringResource(R.string.processes_now_count, processCount), style = Mono)
+                }
             }
         }
     }

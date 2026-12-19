@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.killTree
 import dev.omalauncher.linux.shellQuote
@@ -26,26 +27,34 @@ class Streams internal constructor(
     private val scope: CoroutineScope,
     private val resources: ResourceLedger,
     private val linger: Long,
-    private val startProcess: (String) -> Process,
+    private val startProcess: (command: String, owner: GuestOwner) -> Process,
     private val kill: (Process) -> Unit,
 ) {
     constructor(
         proot: Proot,
         scope: CoroutineScope,
         resources: ResourceLedger,
-    ) : this(scope, resources, LINGER, { command -> proot.process("exec bash -c " + shellQuote(command)).start() }, ::killTree)
+    ) : this(
+        scope,
+        resources,
+        LINGER,
+        { command, owner -> proot.process("exec bash -c " + shellQuote(command), owner).start() },
+        ::killTree,
+    )
 
     private inner class Entry(
         command: String,
+        owner: GuestOwner,
     ) {
         var listeners = 0
         var lease: Lease? = null
-        val flow: SharedFlow<String?> = open(command, this)
+        val flow: SharedFlow<String?> = open(command, owner, this)
     }
 
     private val entries = HashMap<String, Entry>()
 
     suspend fun collect(
+        widgetId: String,
         command: String,
         onLine: suspend (String) -> Unit,
     ) {
@@ -53,7 +62,7 @@ class Streams internal constructor(
             synchronized(entries) {
                 entries[command] ?: run {
                     if (entries.size >= MAX) throw WidgetError("at most $MAX different streams run at once")
-                    Entry(command).also { entries[command] = it }
+                    Entry(command, GuestOwner.WidgetStream(widgetId)).also { entries[command] = it }
                 }
             }
         synchronized(entries) {
@@ -85,10 +94,11 @@ class Streams internal constructor(
 
     private fun open(
         command: String,
+        owner: GuestOwner,
         entry: Entry,
     ): SharedFlow<String?> =
         callbackFlow<String?> {
-            val process = startProcess(command)
+            val process = startProcess(command, owner)
             val lease = resources.open(ResourceKind.STREAM_PROCESS, Owner.SHARED)
             synchronized(entries) {
                 entry.lease = lease

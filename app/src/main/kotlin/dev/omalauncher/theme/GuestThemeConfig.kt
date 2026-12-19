@@ -1,12 +1,14 @@
 package dev.omalauncher.theme
 
-import androidx.annotation.WorkerThread
-import dev.omalauncher.storage.AtomicFiles
-import dev.omalauncher.storage.LauncherData
 import android.system.Os
+import androidx.annotation.WorkerThread
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.run
+import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import java.io.File
@@ -134,7 +136,7 @@ class GuestThemeConfig(
                 "t=\$(readlink /proc/\$c/fd/1); case \$t in /dev/pts/*) cat /tmp/omarchy-osc > \$t;; esac; done; done; " +
                 // Like omarchy-restart-btop: btop reloads its theme on SIGUSR2.
                 "pkill -SIGUSR2 btop; true"
-        runCatching { proot.run(script) }
+        runCatching { proot.run(script, GuestOwner.System(Subsystem.THEME)) }
     }
 
     private companion object {

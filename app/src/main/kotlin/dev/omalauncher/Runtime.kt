@@ -42,6 +42,7 @@ import dev.omalauncher.linux.agentResumeTerminalCommand
 import dev.omalauncher.linux.agentTerminalCommand
 import dev.omalauncher.linux.newAgentSessionId
 import dev.omalauncher.linux.GpuCapability
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestPrioritySettings
 import dev.omalauncher.linux.LinuxCapability
 import dev.omalauncher.linux.Agent
@@ -1595,7 +1596,7 @@ class Runtime(
         launchedNames[appId] = name
         if (agent != null) launchedAgents[appId] = agent
         val args = command?.let { " -e bash -c " + shellQuote(it) }.orEmpty()
-        launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args")
+        launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args", GuestOwner.AppWindow("foot"))
         return null
     }
 
@@ -1719,7 +1720,7 @@ class Runtime(
         // Single-instance apps exit on a second launch, showing nothing. Quickshell apps (App Finder) all share the
         // app_id org.quickshell; their window title is their name.
         findMatchingWindow(app)?.let { if (bringToFront(it)) return }
-        launchApp(app.exec)
+        launchApp(app.exec, GuestOwner.AppWindow(app.name))
     }
 
     fun launch(
@@ -1740,7 +1741,7 @@ class Runtime(
             return
         }
         val existing = findMatchingWindow(app)
-        launchApp(argv)
+        launchApp(argv, GuestOwner.AppWindow(app.name))
         if (existing != null) bringToFront(existing)
     }
 
@@ -1908,6 +1909,19 @@ class Runtime(
         },
     )
 
+    fun openProcesses() = openSettings(SettingsPage.Processes)
+
+    fun stopRun(
+        runId: String,
+        terminalSessionId: String?,
+    ) {
+        if (jobRunner.isRunnerOwned(runId)) {
+            jobRunner.cancelRun(runId)
+        } else {
+            terminalWindows[terminalSessionId]?.let { terminalWindows.close(it) }
+        }
+    }
+
     fun openTerminalWindow(window: TerminalWindows.Window) = openWindowTask(window.name, window.agent, "omarchy://${TerminalWindows.HOST}/${window.id}")
 
     fun openAppStore() = openSettings(SettingsPage.AppStore, widgets.activePage)
@@ -1941,22 +1955,30 @@ class Runtime(
 
     fun launch(
         command: String,
+        owner: GuestOwner,
         onExit: () -> Unit = {},
-    ) = start(command, keepChildren = false, onExit)
+    ) = start(command, owner, keepChildren = false, onExit)
 
     /** Some apps' commands only start the app and exit. */
-    fun launchApp(command: String) = start(command, keepChildren = true) {}
+    fun launchApp(
+        command: String,
+        owner: GuestOwner,
+    ) = start(command, owner, keepChildren = true) {}
 
-    fun launchApp(argv: List<String>) = startGuest(argv.joinToString(" "), keepChildren = true, onExit = {}) { onLine ->
-        proot.runArgv(argv, keepChildren = true, onLine = onLine)
+    fun launchApp(
+        argv: List<String>,
+        owner: GuestOwner,
+    ) = startGuest(argv.joinToString(" "), keepChildren = true, onExit = {}) { onLine ->
+        proot.runArgv(argv, owner, keepChildren = true, onLine = onLine)
     }
 
     private fun start(
         command: String,
+        owner: GuestOwner,
         keepChildren: Boolean,
         onExit: () -> Unit,
     ) = startGuest(command, keepChildren, onExit) { onLine ->
-        proot.run("exec $command", keepChildren, onLine)
+        proot.run("exec $command", owner, keepChildren, onLine)
     }
 
     private fun startGuest(

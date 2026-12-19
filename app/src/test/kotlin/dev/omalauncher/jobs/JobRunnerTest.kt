@@ -35,12 +35,14 @@ class JobRunnerTest {
         var lastMode: JobMode? = null
         var lastSpec: JobSpec? = null
         var lastResume: String? = null
+        var lastRunId: String? = null
         var onEventRef: ((ExecutorEvent) -> Unit)? = null
         val answers = mutableListOf<Triple<String, Boolean, Boolean>>()
         val stoppable = HashSet<String>()
         val stops = mutableListOf<String>()
 
         override fun start(
+            runId: String,
             spec: JobSpec,
             agent: Agent,
             mode: JobMode,
@@ -50,6 +52,7 @@ class JobRunnerTest {
             lastMode = mode
             lastSpec = spec
             lastResume = resumeSessionId
+            lastRunId = runId
             onEventRef = onEvent
             return object : AgentExecutorHandle {
                 override fun answerApproval(
@@ -135,6 +138,19 @@ class JobRunnerTest {
     }
 
     @Test
+    fun theRunIdReachesTheExecutorThatStartsItsProcess() {
+        val linkExec = FakeExecutor()
+        val linkRec = runner(newStore(tmp.newFolder("link")), TaskCenter(clock = { now }), linkExec, FakeExecutor())
+            .startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK)
+        assertEquals(linkRec.runId, linkExec.lastRunId)
+
+        val termExec = FakeExecutor()
+        val termRec = runner(newStore(tmp.newFolder("term")), TaskCenter(clock = { now }), FakeExecutor(), termExec)
+            .startRun(RunSource.PROMPT, "crush", null, "hi", JobMode.FULL)
+        assertEquals(termRec.runId, termExec.lastRunId)
+    }
+
+    @Test
     fun taskLessRunKeepsTheSafetyRulesOfJobRuns() {
         val store = newStore()
         val termExec = FakeExecutor()
@@ -171,11 +187,11 @@ class JobRunnerTest {
         )
     }
 
-    private fun newStore() =
+    private fun newStore(root: File = tmp.root) =
         JobStore(
-            jobsDir = File(tmp.root, "jobs"),
-            runsDir = File(tmp.root, "private-runs"),
-            stateFile = File(tmp.root, "jobs-state.json"),
+            jobsDir = File(root, "jobs"),
+            runsDir = File(root, "private-runs"),
+            stateFile = File(root, "jobs-state.json"),
             clock = { now },
         )
 

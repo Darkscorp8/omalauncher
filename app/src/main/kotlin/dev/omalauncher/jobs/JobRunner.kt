@@ -1240,7 +1240,7 @@ class JobRunner(
                 HeadlessKind.TERMINAL -> terminalExecutor
             }
         val handle =
-            executor.start(execSpec, agent, effectiveMode, item.resumeSessionId) { event ->
+            executor.start(runId, execSpec, agent, effectiveMode, item.resumeSessionId) { event ->
                 handleEvent(runId, agent, event)
             }
         activeHandles[runId] = handle

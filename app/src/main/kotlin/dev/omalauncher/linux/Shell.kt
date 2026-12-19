@@ -111,21 +111,23 @@ class OutputTail(
 
 fun Proot.run(
     script: String,
+    owner: GuestOwner,
     keepChildren: Boolean = false,
     onLine: (String) -> Unit = {},
-): Int = runProcess(process(script, keepChildren), onLine)
+): Int = runProcess(process(script, owner, keepChildren), onLine)
 
 fun Proot.runArgv(
     argv: List<String>,
+    owner: GuestOwner,
     keepChildren: Boolean = false,
     onLine: (String) -> Unit = {},
-): Int = runProcess(processArgv(argv, keepChildren), onLine)
+): Int = runProcess(processArgv(argv, owner, keepChildren), onLine)
 
 private fun runProcess(
-    builder: ProcessBuilder,
+    command: GuestCommand,
     onLine: (String) -> Unit,
 ): Int {
-    val process = builder.start()
+    val process = command.start()
     process.inputStream.bufferedReader().use { forEachOutputLine(it, onLine) }
     return process.waitFor()
 }
@@ -153,11 +155,12 @@ internal fun forEachOutputLine(
 
 fun Proot.runJob(
     script: String,
+    owner: GuestOwner,
     tail: OutputTail = OutputTail(),
     report: (List<String>) -> Unit = {},
 ): Pair<Boolean, OutputTail> {
     val ok =
-        runCatching { run(script) { if (tail.add(it)) report(tail.toList()) } == 0 }
+        runCatching { run(script, owner) { if (tail.add(it)) report(tail.toList()) } == 0 }
             .getOrElse {
                 tail.add(it.message ?: it.toString())
                 false
@@ -168,6 +171,7 @@ fun Proot.runJob(
 suspend fun Proot.trackedJob(
     @StringRes action: Int,
     script: String,
+    owner: GuestOwner,
     lock: Mutex? = null,
     publish: (JobState) -> Unit,
 ): Pair<Boolean, OutputTail> {
@@ -175,10 +179,10 @@ suspend fun Proot.trackedJob(
     val job: suspend () -> Pair<Boolean, OutputTail> = {
         withContext(Dispatchers.IO) {
             publish(JobState.Working(action, emptyList()))
-            val first = runJob(script) { publish(JobState.Working(action, it)) }
+            val first = runJob(script, owner) { publish(JobState.Working(action, it)) }
             val result =
                 if (!first.first && Mirrors.downloadFailed(first.second.toList()) && Mirrors.rotate(rootfs, first.second.toList())) {
-                    runJob(script, first.second) { publish(JobState.Working(action, it)) }
+                    runJob(script, owner, first.second) { publish(JobState.Working(action, it)) }
                 } else {
                     first
                 }

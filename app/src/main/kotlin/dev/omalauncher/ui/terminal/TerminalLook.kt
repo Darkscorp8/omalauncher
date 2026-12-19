@@ -6,7 +6,9 @@ import android.graphics.fonts.FontFamily
 import android.graphics.fonts.FontStyle
 import android.util.Log
 import androidx.annotation.WorkerThread
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.linux.run
 import dev.omalauncher.linux.shellQuote
 import java.io.File
@@ -69,7 +71,7 @@ class TerminalFaces(
             family: String,
         ): List<String>? {
             val files = ArrayList<String>()
-            val exit = runCatching { proot.run(script(family)) { line -> files += line.trim() } }.onFailure { Log.w(TAG, "can't ask fontconfig", it) }
+            val exit = runCatching { proot.run(script(family), GuestOwner.System(Subsystem.TERMINAL_LOOK)) { line -> files += line.trim() } }.onFailure { Log.w(TAG, "can't ask fontconfig", it) }
             return files.takeIf { exit.getOrNull() == 0 }
         }
 

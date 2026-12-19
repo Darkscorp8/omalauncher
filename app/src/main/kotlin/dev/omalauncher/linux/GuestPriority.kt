@@ -87,25 +87,9 @@ object AndroidProcessPriorityBackend : ProcessPriorityBackend {
             true
         }.getOrDefault(false)
 
-    override fun isSameUid(pid: Int): Boolean {
-        val status = File("/proc/$pid/status")
-        val line =
-            runCatching {
-                status.useLines { lines -> lines.firstOrNull { it.startsWith("Uid:") } }
-            }.getOrNull() ?: return false
-        val uid = line.removePrefix("Uid:").trim().split(WHITESPACE).firstOrNull()?.toIntOrNull() ?: return false
-        return uid == AndroidProcess.myUid()
-    }
+    override fun isSameUid(pid: Int): Boolean = ProcFs.status(File(ProcFs.ROOT, "$pid"))?.uid == AndroidProcess.myUid()
 
-    override fun readStartTimeTicks(pid: Int): Long? {
-        val stat = runCatching { File("/proc/$pid/stat").readText() }.getOrNull() ?: return null
-        val rparen = stat.lastIndexOf(')')
-        if (rparen < 0 || rparen + 2 >= stat.length) return null
-        val rest = stat.substring(rparen + 2).trim().split(WHITESPACE)
-        return rest.getOrNull(19)?.toLongOrNull()
-    }
-
-    private val WHITESPACE = Regex("\\s+")
+    override fun readStartTimeTicks(pid: Int): Long? = ProcFs.stat(File(ProcFs.ROOT, "$pid"))?.startTimeTicks
 }
 
 fun extractProcessPid(process: Process): Int? {

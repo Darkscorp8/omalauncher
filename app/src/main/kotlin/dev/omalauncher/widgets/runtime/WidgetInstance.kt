@@ -173,6 +173,7 @@ interface Services {
     )
 
     suspend fun stream(
+        widgetId: String,
         command: String,
         onLine: suspend (String) -> Unit,
     )
@@ -1257,7 +1258,7 @@ class WidgetInstance internal constructor(
                                     }
                                     val current = if (g.arg!!.const == null) ({ active() && binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) == command }) else active
                                     inst.usage.guestRan()
-                                    val ended = inst.untilPaused(current, g) { inst.services.stream(command.toString()) { line -> binding.instance.set(binding.slot, binding.source, valueOf(binding.source, line)) } }
+                                    val ended = inst.untilPaused(current, g) { inst.services.stream(inst.widgetId, command.toString()) { line -> binding.instance.set(binding.slot, binding.source, valueOf(binding.source, line)) } }
                                     if (ended) delay(5000)
                                 }
                                 "ws" -> inst.untilPaused(active, g) { binding.instance.listen(binding) }

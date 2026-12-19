@@ -39,6 +39,8 @@ class Proot(
     /** Stand-ins for /proc files Android hides from apps. */
     val procShim = ProcShim(File(filesDir, "proc"))
 
+    val guestProcesses = GuestProcesses()
+
     @Volatile var graphicsEnv: List<String> = SOFTWARE_ENV
 
     private val prefs = LauncherData.prefs(context)
@@ -243,11 +245,9 @@ class Proot(
     fun killAll() {
         val proot = File(nativeDir, "libproot.so").path
         val loader = File(nativeDir, "libproot-loader.so").path
-        for (dir in File("/proc").listFiles().orEmpty()) {
-            val pid = dir.name.toIntOrNull() ?: continue
-            val argv0 = runCatching { File(dir, "cmdline").readBytes().takeWhile { it != 0.toByte() }.toByteArray().decodeToString() }.getOrNull()
-            val exe = runCatching { android.system.Os.readlink(File(dir, "exe").path) }.getOrNull()
-            if (argv0 == proot || exe == loader) runCatching { android.system.Os.kill(pid, android.system.OsConstants.SIGKILL) }
+        for (pid in ProcFs.pids()) {
+            val dir = File(ProcFs.ROOT, pid.toString())
+            if (ProcFs.argv(dir)?.firstOrNull() == proot || ProcFs.exe(dir) == loader) sigkill(pid)
         }
     }
 
@@ -261,12 +261,19 @@ class Proot(
      */
     fun process(
         script: String,
+        owner: GuestOwner,
         keepChildren: Boolean = false,
-    ): ProcessBuilder = processArgv(listOf("/bin/sh", "-c", script), keepChildren)
+    ): GuestCommand = processArgv(listOf("/bin/sh", "-c", script), owner, keepChildren)
 
     fun processArgv(
         argv: List<String>,
+        owner: GuestOwner,
         keepChildren: Boolean = false,
+    ): GuestCommand = GuestCommand(guestBuilder(argv, keepChildren), owner, guestProcesses)
+
+    private fun guestBuilder(
+        argv: List<String>,
+        keepChildren: Boolean,
     ): ProcessBuilder {
         if (stopped) throw java.io.IOException("Linux is stopped")
         require(argv.isNotEmpty()) { "empty argv" }
@@ -288,9 +295,14 @@ class Proot(
     }
 
     fun ptyCommand(script: String): Pair<List<String>, List<String>> {
-        val builder = process(script)
+        val builder = guestBuilder(listOf("/bin/sh", "-c", script), keepChildren = false)
         return builder.command() to builder.environment().map { (name, value) -> "$name=$value" }
     }
+
+    fun registerPty(
+        pid: Int,
+        owner: GuestOwner,
+    ) = guestProcesses.register(pid, owner)
 
     companion object {
         private const val CPU_PINNING = "proot_cpu_pinning"

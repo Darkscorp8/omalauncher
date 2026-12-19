@@ -1,5 +1,6 @@
 package dev.omalauncher.terminal
 
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.killTree
 import dev.omalauncher.linux.shellQuote
@@ -152,6 +153,7 @@ class TerminalSession(
          */
         fun guest(
             proot: Proot,
+            owner: GuestOwner,
             command: String?,
             cols: Int,
             rows: Int,
@@ -164,6 +166,7 @@ class TerminalSession(
             if (!TerminalLibrary.available) throw IOException("no built-in terminal in this build")
             val (argv, env) = proot.ptyCommand(guestScript(command))
             return TerminalSession(argv, env, proot.filesDir.path, cols, rows, cellWidth, cellHeight, false, onOutput, onExit, onInput)
+                .also { proot.registerPty(it.pid, owner) }
         }
 
         /** foot also sets COLORTERM. */

@@ -140,7 +140,7 @@ class Gpu(
         script: String,
         lock: Mutex? = null,
     ): Boolean {
-        val (ok, tail) = proot.trackedJob(action, script, lock) { state = it }
+        val (ok, tail) = proot.trackedJob(action, script, GuestOwner.System(Subsystem.GPU), lock) { state = it }
         val name = tail.toList().firstNotNullOfOrNull { DEVICE_NAME.find(it)?.groupValues?.get(1) }
         Log.i(TAG, "${context.getString(action)}: ${if (ok) "ok, $name" else "failed"}")
         if (ok) {

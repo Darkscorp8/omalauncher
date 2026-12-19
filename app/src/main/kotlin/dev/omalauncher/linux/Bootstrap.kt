@@ -583,7 +583,7 @@ class Bootstrap(
      * forever (#105), and the next step, pacman-key, would hang without a word. Such a phone gets an error naming the cause.
      */
     private fun checkForks() {
-        val process = proot.process("echo forks | cat").start()
+        val process = proot.process("echo forks | cat", GuestOwner.System(Subsystem.SETUP)).start()
         val output = StringBuffer()
         val reader = thread(isDaemon = true) { runCatching { process.inputStream.bufferedReader().forEachLine { output.appendLine(it) } } }
         if (process.waitFor(FORK_CHECK_SECONDS, TimeUnit.SECONDS)) {
@@ -606,7 +606,7 @@ class Bootstrap(
 
     private fun guest(script: String) {
         log.add("$ $script")
-        val code = proot.run(script) { line -> if (log.add(line)) report(stage, step) }
+        val code = proot.run(script, GuestOwner.System(Subsystem.SETUP)) { line -> if (log.add(line)) report(stage, step) }
         check(code == 0) { text(R.string.linux_error_command, script.take(60), code) }
     }
 }

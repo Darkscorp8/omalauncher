@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,9 +53,9 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.terminal.TerminalWindows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -167,6 +168,9 @@ private fun ColumnScope.RunBody(
     val (prompt, instructions, log, diff) = details
     val answer = rec.summary?.let { storedText(it, resources) }?.takeIf { it.isNotBlank() }
     val changes = changedFilesSection(rec.stagingStatus, rec.changedFiles, diff)
+    val openSections = remember(rec.runId) { mutableStateMapOf<RunSection, Boolean>() }
+    val processes =
+        rememberRunProcesses(runtime, rec, open = openSections[RunSection.PROCESSES] ?: RunSection.PROCESSES.startsOpen)
     val sections =
         visibleRunSections(
             RunSectionContent(
@@ -175,6 +179,7 @@ private fun ColumnScope.RunBody(
                 steps = tree.entries.isNotEmpty(),
                 answer = answer != null,
                 changedFiles = changes.visible,
+                processes = processes.rows.isNotEmpty() || processes.endedWithRun,
                 log = log.isNotEmpty(),
             ),
         )
@@ -187,7 +192,8 @@ private fun ColumnScope.RunBody(
     var diffPath by remember(rec.runId) { mutableStateOf<String?>(null) }
     var dialog by remember(rec.runId) { mutableStateOf<RunDialog?>(null) }
     var stopNode by remember(rec.runId) { mutableStateOf<String?>(null) }
-    val openSections = remember(rec.runId) { mutableStateMapOf<RunSection, Boolean>() }
+    var stopProcess by remember(rec.runId) { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
     val expanded = remember(rec.runId) { mutableStateMapOf<String, Boolean>() }
     val toggleSubagent: (String) -> Unit = { id -> expanded[id] = expanded[id] != true }
     val openSubagent: (String) -> Unit = { id -> runtime.openRun(rec.jobId, rec.runId, id) }
@@ -273,6 +279,15 @@ private fun ColumnScope.RunBody(
                                 onDiscard = { dialog = RunDialog.DISCARD },
                                 onShowDiff = { diffPath = it },
                             )
+                        RunSection.PROCESSES ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (row in processes.rows) {
+                                    ProcessRowItem(row) { stopProcess = row.pid }
+                                }
+                                if (processes.rows.isEmpty()) {
+                                    BasicText(stringResource(R.string.run_processes_ended), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                                }
+                            }
                         RunSection.LOG -> BasicText(log, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                     }
                 }
@@ -341,7 +356,7 @@ private fun ColumnScope.RunBody(
                 onDismiss = { dialog = null },
             ) {
                 dialog = null
-                stopRun(runtime, rec, window)
+                runtime.stopRun(rec.runId, rec.terminalSessionId)
             }
         RunDialog.DELETE ->
             ConfirmDialog(
@@ -367,6 +382,18 @@ private fun ColumnScope.RunBody(
                 runtime.jobRunner.discardStagedRun(rec.jobId, rec.runId)
             }
         null -> Unit
+    }
+
+    stopProcess?.let { pid ->
+        ConfirmDialog(
+            title = stringResource(R.string.processes_stop_title),
+            message = stringResource(R.string.processes_stop_message),
+            confirm = stringResource(R.string.tasks_stop),
+            onDismiss = { stopProcess = null },
+        ) {
+            stopProcess = null
+            scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(pid) }
+        }
     }
 
     stopNode?.let { id ->
@@ -406,6 +433,7 @@ private fun sectionTitle(section: RunSection): String =
             RunSection.STEPS -> R.string.run_section_steps
             RunSection.ANSWER -> R.string.run_section_answer
             RunSection.CHANGED_FILES -> R.string.run_section_changed
+            RunSection.PROCESSES -> R.string.run_section_processes
             RunSection.LOG -> R.string.jobs_logs
         },
     )
@@ -427,18 +455,6 @@ private fun RunTextDialog(
             BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
             BracketAction(confirm, Palette.accent) { onConfirm(text.trim()) }
         }
-    }
-}
-
-private fun stopRun(
-    runtime: Runtime,
-    rec: RunRecord,
-    window: TerminalWindows.Window?,
-) {
-    if (runtime.jobRunner.isRunnerOwned(rec.runId)) {
-        runtime.jobRunner.cancelRun(rec.runId)
-    } else {
-        window?.let { runtime.terminalWindows.close(it) }
     }
 }
 

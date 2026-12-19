@@ -40,6 +40,7 @@ class AgentProjectsAndQueueTest {
         val started = mutableListOf<ActiveCall>()
 
         override fun start(
+            runId: String,
             spec: JobSpec,
             agent: Agent,
             mode: JobMode,

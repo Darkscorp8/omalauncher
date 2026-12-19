@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.terminal.TerminalBackend
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 @MainThread
 class TerminalWindows internal constructor(
     private val startSession: (
+        owner: GuestOwner,
         command: String?,
         cols: Int,
         rows: Int,
@@ -110,6 +112,7 @@ class TerminalWindows internal constructor(
         cellHeight: Int,
     ): TerminalSession =
         startSession(
+            GuestOwner.Terminal(window.id),
             window.command,
             cols,
             rows,
@@ -235,8 +238,8 @@ class TerminalWindows internal constructor(
             handoff: TerminalHandoff?,
         ): TerminalWindows =
             TerminalWindows(
-                startSession = { command, cols, rows, cellWidth, cellHeight, onExit, onInput ->
-                    TerminalSession.guest(proot, command, cols, rows, cellWidth, cellHeight, onExit = onExit, onInput = onInput)
+                startSession = { owner, command, cols, rows, cellWidth, cellHeight, onExit, onInput ->
+                    TerminalSession.guest(proot, owner, command, cols, rows, cellWidth, cellHeight, onExit = onExit, onInput = onInput)
                 },
                 faces = FacesByFamily(scope, Dispatchers.IO) { family -> loadFaces(proot, fontFiles, scope, family) },
                 guestPriority = guestPriority,

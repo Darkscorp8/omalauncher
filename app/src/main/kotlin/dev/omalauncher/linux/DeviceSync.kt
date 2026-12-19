@@ -130,7 +130,7 @@ class DeviceSync(
             val result =
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        val p = proot.process(env("wait")).start()
+                        val p = proot.process(env("wait"), GuestOwner.System(Subsystem.DEVICE_SYNC)).start()
                         waiting = p
                         val text = p.inputStream.bufferedReader().readText()
                         if (p.waitFor() == 0) text.lineSequence().firstOrNull { it.startsWith("Connected ") }?.removePrefix("Connected ") else null
@@ -182,7 +182,7 @@ class DeviceSync(
             wantedGate.awaitOpen()
             val code =
                 runCatching {
-                    val p = proot.process(env("follow")).start()
+                    val p = proot.process(env("follow"), GuestOwner.System(Subsystem.DEVICE_SYNC)).start()
                     follower = p
                     p.inputStream.bufferedReader().forEachLine { Log.i(TAG, it) }
                     p.waitFor()
@@ -304,7 +304,7 @@ class DeviceSync(
             if (!linux || paused()) return@withContext null
             runCatching {
                 val out = StringBuilder()
-                val code = proot.run(env(args)) { out.append(it).append('\n') }
+                val code = proot.run(env(args), GuestOwner.System(Subsystem.DEVICE_SYNC)) { out.append(it).append('\n') }
                 if (code == 0) out.toString() else null.also { Log.w(TAG, "$args: exit $code: $out") }
             }.getOrNull()
         }

@@ -116,6 +116,7 @@ private fun SettingsPage(
             RunScreen(runtime, jobId = args[SettingsArg.JOB], runId = args[SettingsArg.RUN].orEmpty(), nodeId = args[SettingsArg.NODE], onDismiss = close)
         SettingsPage.Task -> TaskScreen(runtime, jobId = args[SettingsArg.JOB], onDismiss = close)
         SettingsPage.Traffic -> TrafficScreen(runtime, onDismiss = close)
+        SettingsPage.Processes -> ProcessesScreen(runtime, onDismiss = close)
         SettingsPage.Style ->
             StyleScreen(
                 runtime,

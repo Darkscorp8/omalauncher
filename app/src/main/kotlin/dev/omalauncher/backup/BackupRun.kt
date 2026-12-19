@@ -7,7 +7,9 @@ import android.provider.DocumentsContract
 import android.system.Os
 import android.util.Log
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.linux.run
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -123,7 +125,7 @@ class BackupRun(
     private suspend fun guest(command: String): GuestAnswer =
         withContext(Dispatchers.IO) {
             val out = StringBuilder()
-            val code = proot.run(command) { out.append(it).append('\n') }
+            val code = proot.run(command, GuestOwner.System(Subsystem.BACKUP)) { out.append(it).append('\n') }
             GuestAnswer(code, out.toString())
         }
 

@@ -44,6 +44,7 @@ class WidgetInstanceBrowserTest {
         ) = error("no run")
 
         override suspend fun stream(
+            widgetId: String,
             command: String,
             onLine: suspend (String) -> Unit,
         ) = error("no stream")

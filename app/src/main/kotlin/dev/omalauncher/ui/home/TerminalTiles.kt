@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import dev.omalauncher.Runtime
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.system.Owner
@@ -535,7 +536,7 @@ class TerminalTiles(
         val font = term.fontSize?.let { " -o " + shellQuote("main.font=${runtime.terminalFont.family}:size=${TerminalFont.format(it)}") }.orEmpty()
         val command = term.command?.let { " -e bash -c " + shellQuote(it) }.orEmpty()
         // foot's alpha applies to its default background, not to cells an app colors.
-        runtime.launch("foot --app-id=${term.appId} -o colors-dark.alpha=0$font$command", onExit)
+        runtime.launch("foot --app-id=${term.appId} -o colors-dark.alpha=0$font$command", GuestOwner.AppWindow("foot"), onExit)
     }
 
     internal fun close(window: XdgToplevel) = wm.close(window)

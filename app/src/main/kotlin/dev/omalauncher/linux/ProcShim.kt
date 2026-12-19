@@ -135,7 +135,7 @@ class ProcShim(
             var user = 0L
             var system = 0L
             proc.listFiles { f -> f.name.all(Char::isDigit) }.orEmpty().forEach { p ->
-                val fields = statFields(p) ?: return@forEach
+                val fields = ProcFs.statFields(p) ?: return@forEach
                 user += fields.getOrNull(11)?.toLongOrNull() ?: 0
                 system += fields.getOrNull(12)?.toLongOrNull() ?: 0
             }

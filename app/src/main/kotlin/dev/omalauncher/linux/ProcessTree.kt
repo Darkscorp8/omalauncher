@@ -27,49 +27,48 @@ fun killTree(root: Int) {
     repeat(3) {
         val tree = descendants(root)
         if (tree.isEmpty()) return@repeat
-        for (pid in tree) runCatching { Os.kill(pid, OsConstants.SIGKILL) }
+        for (pid in tree) sigkill(pid)
     }
-    runCatching { Os.kill(root, OsConstants.SIGKILL) }
+    sigkill(root)
 }
 
 /**
  * SIGKILLs every guest process no proot traces any more. Proot never lets go of a live tracee (a guest's own
  * PTRACE_DETACH is emulated), so one without a tracer is always left from a proot that died.
  */
-private fun killUntracedGuests() {
-    for (dir in File("/proc").listFiles().orEmpty()) {
-        val pid = dir.name.toIntOrNull() ?: continue
-        val exe = runCatching { Os.readlink(File(dir, "exe").path) }.getOrNull()
-        val status = runCatching { File(dir, "status").readText() }.getOrNull()
-        if (untracedGuest(exe, status)) runCatching { Os.kill(pid, OsConstants.SIGKILL) }
+internal fun killUntracedGuests(
+    proc: File = ProcFs.ROOT,
+    exe: (File) -> String? = ProcFs::exe,
+    kill: (Int) -> Unit = ::sigkill,
+) {
+    for (pid in ProcFs.pids(proc)) {
+        val dir = File(proc, pid.toString())
+        if (untracedGuest(exe(dir), ProcFs.status(dir))) kill(pid)
     }
 }
 
 internal fun untracedGuest(
     exe: String?,
-    status: String?,
+    status: ProcStatus?,
 ): Boolean {
     if (exe == null || status == null || !exe.endsWith("/libproot-loader.so")) return false
-    val tracer = status.lineSequence().firstOrNull { it.startsWith("TracerPid:") }?.substringAfter(':')?.trim()
-    return tracer == "0"
+    return status.tracerPid == 0
+}
+
+internal fun sigkill(pid: Int) {
+    runCatching { Os.kill(pid, OsConstants.SIGKILL) }
 }
 
 /** Android's Process says its pid only in its text, "Process[pid=1234, hasExited=false]". */
 private fun pidOf(process: Process): Int? = Regex("""pid=(\d+)""").find(process.toString())?.groupValues?.get(1)?.toIntOrNull()
 
-/**
- * The fields of a /proc/<pid>/stat after the process name, from its state on, so ppid is [1] and utime/stime are
- * [11]/[12]; null for a process we can't read. "pid (comm) state ppid …": the name may hold spaces and parentheses,
- * so this reads after its last ')'.
- */
-internal fun statFields(proc: File): List<String>? =
-    runCatching { File(proc, "stat").readText() }.getOrNull()?.substringAfterLast(')')?.trim()?.split(' ')
-
-private fun descendants(root: Int): List<Int> {
+internal fun descendants(
+    root: Int,
+    proc: File = ProcFs.ROOT,
+): List<Int> {
     val children = HashMap<Int, MutableList<Int>>()
-    for (dir in File("/proc").listFiles().orEmpty()) {
-        val pid = dir.name.toIntOrNull() ?: continue
-        val ppid = statFields(dir)?.getOrNull(1)?.toIntOrNull() ?: continue
+    for (pid in ProcFs.pids(proc)) {
+        val ppid = ProcFs.stat(File(proc, pid.toString()))?.ppid ?: continue
         children.getOrPut(ppid) { ArrayList() }.add(pid)
     }
     val out = ArrayList<Int>()

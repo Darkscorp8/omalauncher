@@ -147,11 +147,12 @@ class ScopedServices(
     }
 
     override suspend fun stream(
+        widgetId: String,
         command: String,
         onLine: suspend (String) -> Unit,
     ) {
         if (!permissions.allows(widgetId, WidgetPermission.GUEST)) return
-        delegate.stream(command) { line ->
+        delegate.stream(widgetId, command) { line ->
             if (!permissions.allows(widgetId, WidgetPermission.GUEST)) throw CancellationException("permission revoked")
             onLine(line)
         }

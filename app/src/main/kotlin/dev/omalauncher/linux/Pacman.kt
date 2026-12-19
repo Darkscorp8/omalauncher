@@ -119,7 +119,7 @@ class Pacman(
 
     suspend fun remove(name: String) = run(name, R.string.linux_job_removing, "pacman -Rns --noconfirm ${shellQuote(name)}")
 
-    private val shell = GuestShell(proot)
+    private val shell = GuestShell(proot, GuestOwner.System(Subsystem.PACKAGES))
 
     private suspend fun output(script: String): String =
         runCatching { shell.run(script, timeoutSeconds = 30).out }.getOrElse {
@@ -132,7 +132,7 @@ class Pacman(
         @StringRes action: Int,
         script: String,
     ): Boolean {
-        val (ok, _) = proot.trackedJob(action, script, lock) { if (it == JobState.Idle) states.remove(name) else states[name] = it }
+        val (ok, _) = proot.trackedJob(action, script, GuestOwner.System(Subsystem.PACKAGES), lock) { if (it == JobState.Idle) states.remove(name) else states[name] = it }
         Log.i(TAG, "${context.getString(action)} $name: ${if (ok) "ok" else "failed"}")
         revision.intValue++
         return ok

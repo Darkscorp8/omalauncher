@@ -90,7 +90,7 @@ class AudioBridge(
             val started = SystemClock.elapsedRealtime()
             val code =
                 runCatching {
-                    proot.run("exec pulseaudio -n -F /tmp/pulse.pa --daemonize=no --use-pid-file=no --exit-idle-time=-1 --disable-shm=yes") {
+                    proot.run("exec pulseaudio -n -F /tmp/pulse.pa --daemonize=no --use-pid-file=no --exit-idle-time=-1 --disable-shm=yes", GuestOwner.System(Subsystem.AUDIO)) {
                         Log.i(TAG, "[pulseaudio] $it")
                     }
                 }.getOrElse { -1 }

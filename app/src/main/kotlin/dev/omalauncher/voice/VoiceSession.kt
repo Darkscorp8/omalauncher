@@ -29,6 +29,7 @@ import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.shellQuote
@@ -42,6 +43,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.lang.ref.Reference
+import java.util.UUID
 import java.util.concurrent.Executors
 
 @MainThread
@@ -237,6 +239,7 @@ class VoiceSession(
     private var conversation: ConversationRun? = null
 
     private var session: String? = null
+    private val voiceId = UUID.randomUUID().toString()
     private var buffer = ""
     private var afterTool = false
 
@@ -663,7 +666,7 @@ class VoiceSession(
                 AgentRun.start(
                     linkFactory = VOICE_LINKS.getValue(a.bin),
                     resume = session,
-                    startProcess = { cmd -> proot.process(workdirPrefix + cmd).redirectErrorStream(false).start() },
+                    startProcess = { cmd -> proot.process(workdirPrefix + cmd, GuestOwner.Voice(voiceId)).redirectErrorStream(false).start() },
                     writer = writer,
                     dispatch = { block -> main.post(block) },
                     onEvents = { list -> if (run === started) events(list) },

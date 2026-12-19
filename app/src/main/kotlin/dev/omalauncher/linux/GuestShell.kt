@@ -27,7 +27,10 @@ class GuestShell internal constructor(
     private val start: () -> Process,
     private val kill: (Process) -> Unit,
 ) {
-    constructor(proot: Proot) : this({ proot.process("exec bash --noprofile --norc").start() }, ::killTree)
+    constructor(
+        proot: Proot,
+        owner: GuestOwner,
+    ) : this({ proot.process("exec bash --noprofile --norc", owner).start() }, ::killTree)
 
     private val mutex = Mutex()
     private val lock = Any()
@@ -136,10 +139,11 @@ class ShellPool internal constructor(
 ) {
     constructor(
         proot: Proot,
+        owner: GuestOwner,
         size: Int,
         reserved: Int,
         guestPriority: GuestPriorityController? = null,
-    ) : this(size, reserved, { GuestShell(proot) }, guestPriority)
+    ) : this(size, reserved, { GuestShell(proot, owner) }, guestPriority)
 
     private val admission =
         Admission(

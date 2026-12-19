@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.BackgroundWorkloadKind
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.headlessInvocation
@@ -83,6 +84,7 @@ interface AgentExecutorHandle {
 
 interface AgentExecutor {
     fun start(
+        runId: String,
         spec: JobSpec,
         agent: Agent,
         mode: JobMode,
@@ -105,6 +107,7 @@ class LinkExecutor(
     private val main by lazy { Handler(Looper.getMainLooper()) }
 
     override fun start(
+        runId: String,
         spec: JobSpec,
         agent: Agent,
         mode: JobMode,
@@ -120,7 +123,7 @@ class LinkExecutor(
                     if (startProcess != null) {
                         startProcess(cmd)
                     } else {
-                        proot.process(workdirPrefix + cmd, keepChildren = true).redirectErrorStream(false).start()
+                        proot.process(workdirPrefix + cmd, GuestOwner.Run(runId), keepChildren = true).redirectErrorStream(false).start()
                     }
                 guestPriority?.registerProcess(processKey, p, BackgroundWorkloadKind.AGENT_JOB)
                 p
@@ -303,6 +306,7 @@ class TerminalExecutor(
         Executors.newSingleThreadScheduledExecutor { Thread(it, "job-term-timeout").apply { isDaemon = true } }
 
     override fun start(
+        runId: String,
         spec: JobSpec,
         agent: Agent,
         mode: JobMode,
@@ -319,6 +323,7 @@ class TerminalExecutor(
         session =
             TerminalSession.guest(
                 proot = proot,
+                owner = GuestOwner.Run(runId),
                 command = cmd,
                 cols = 120,
                 rows = 40,

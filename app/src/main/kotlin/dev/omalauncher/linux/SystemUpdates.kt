@@ -92,7 +92,7 @@ class SystemUpdates(
 
     private fun runCheck(): PendingUpdates {
         val out = StringBuilder()
-        val code = runCatching { proot.run(CHECK_SCRIPT) { out.appendLine(it) } }.getOrElse { -1 }
+        val code = runCatching { proot.run(CHECK_SCRIPT, GuestOwner.System(Subsystem.UPDATES)) { out.appendLine(it) } }.getOrElse { -1 }
         val text = out.toString()
         val now = System.currentTimeMillis()
         if (code != 0 || "#pacman-error" in text) {
@@ -134,7 +134,7 @@ class SystemUpdates(
         if (job is JobState.Working) return false
         // mise's too, as agents install and remove with it: mise's first, as agent jobs never take pacman's.
         job = JobState.Working(R.string.linux_job_waiting, emptyList())
-        val (ok, _) = agents.lock.withLock { proot.trackedJob(R.string.linux_job_updating, UPDATE_SCRIPT, pacman.lock) { job = it } }
+        val (ok, _) = agents.lock.withLock { proot.trackedJob(R.string.linux_job_updating, UPDATE_SCRIPT, GuestOwner.System(Subsystem.UPDATES), pacman.lock) { job = it } }
         withContext(Dispatchers.IO) { agents.load() }
         check(force = true)
         return ok

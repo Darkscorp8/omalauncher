@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.TextRange
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.widgets.render.BrowserPages
 import dev.omalauncher.ui.ImagePicker
 import dev.omalauncher.ui.WidgetAsks
@@ -202,7 +203,7 @@ class MainActivity : ComponentActivity() {
     /** Debug builds: `--es exec foot`, or `--es theme kanagawa` (scripts/collage-captures.sh). */
     private fun handleDebugExec(intent: Intent) {
         if (!BuildConfig.DEBUG) return
-        intent.getStringExtra("exec")?.let(runtime::launchApp)
+        intent.getStringExtra("exec")?.let { runtime.launchApp(it, GuestOwner.AppWindow(it.substringBefore(' '))) }
         intent.getStringExtra("theme")?.let { name ->
             lifecycleScope.launch {
                 snapshotFlow { runtime.themes.loaded }.first { it }

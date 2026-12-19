@@ -49,6 +49,7 @@ import dev.omalauncher.system.postNotification
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.LinuxState
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestShell
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.ShellPool
@@ -195,9 +196,9 @@ class WidgetServices(
     private val runtime: Runtime,
     private val scope: CoroutineScope,
 ) : Services, SharedServices {
-    val shells = ShellPool(proot, size = 3, reserved = 1, guestPriority = runtime.guestPriority)
+    val shells = ShellPool(proot, GuestOwner.WidgetAction(null), size = 3, reserved = 1, guestPriority = runtime.guestPriority)
 
-    private val actionShell = GuestShell(proot)
+    private val actionShell = GuestShell(proot, GuestOwner.WidgetAction(null))
     private val streams = Streams(proot, scope, runtime.resources)
 
     val media = Media(context)
@@ -266,9 +267,10 @@ class WidgetServices(
     }
 
     override suspend fun stream(
+        widgetId: String,
         command: String,
         onLine: suspend (String) -> Unit,
-    ) = streams.collect(command, onLine)
+    ) = streams.collect(widgetId, command, onLine)
 
     override suspend fun android(name: String): Value =
         when (name) {
@@ -921,7 +923,7 @@ class WidgetServices(
         }
         when (name) {
             "terminal" -> runtime.terminal("$arg; exec bash", args.getOrNull(1)?.toString() ?: arg.substringBefore(' '))
-            "app" -> runtime.launchApp(arg)
+            "app" -> runtime.launchApp(arg, GuestOwner.AppWindow(arg.substringBefore(' ')))
             "url" -> if (!context.openUrl(arg)) Toast.makeText(context, context.getString(R.string.widgets_no_app_opens, arg), Toast.LENGTH_SHORT).show()
             "launcher" -> launcherAction?.invoke(arg)
             "media" -> media.control(arg, args.getOrNull(1))

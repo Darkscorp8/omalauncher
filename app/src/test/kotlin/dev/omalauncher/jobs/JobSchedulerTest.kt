@@ -56,6 +56,7 @@ class JobSchedulerTest {
         var starts = 0
 
         override fun start(
+            runId: String,
             spec: JobSpec,
             agent: Agent,
             mode: JobMode,

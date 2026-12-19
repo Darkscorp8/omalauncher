@@ -131,4 +131,6 @@ enum class SettingsPage {
     Task,
 
     Traffic,
+
+    Processes,
 }

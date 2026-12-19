@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
+import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.system.Owner
 import dev.omalauncher.system.Producer
 import dev.omalauncher.system.ResourceKind
@@ -31,6 +32,7 @@ class StreamsTest {
     private val pipe = PipedOutputStream()
     private val output = PipedInputStream(pipe)
     private val starts = AtomicInteger()
+    private val owners = Collections.synchronizedList(ArrayList<GuestOwner>())
     private val kills = AtomicInteger()
 
     @Before fun setUp() {
@@ -43,7 +45,17 @@ class StreamsTest {
     }
 
     private fun streams() =
-        Streams(scope, ledger, LINGER_MS, { starts.incrementAndGet(); FakeProcess(output) }, { kills.incrementAndGet() })
+        Streams(
+            scope,
+            ledger,
+            LINGER_MS,
+            { _, owner ->
+                owners += owner
+                starts.incrementAndGet()
+                FakeProcess(output)
+            },
+            { kills.incrementAndGet() },
+        )
 
     private fun open(kind: ResourceKind) = ledger.snapshot().open.getValue(kind)
 
@@ -57,8 +69,8 @@ class StreamsTest {
             val streams = streams()
             val first = Collections.synchronizedList(ArrayList<String>())
             val second = Collections.synchronizedList(ArrayList<String>())
-            val a = launch(Dispatchers.Default) { streams.collect("feed") { first += it } }
-            val b = launch(Dispatchers.Default) { streams.collect("feed") { second += it } }
+            val a = launch(Dispatchers.Default) { streams.collect("w1", "feed") { first += it } }
+            val b = launch(Dispatchers.Default) { streams.collect("w2", "feed") { second += it } }
             eventually { ledger.snapshot().shared == listOf(Producer(ResourceKind.STREAM_PROCESS, Owner.SHARED, 2)) }
             pipe.write("one\n".toByteArray())
             eventually { "one" in first && "one" in second }
@@ -81,10 +93,25 @@ class StreamsTest {
 
     @Test fun aFailedStartLeavesNothingOpen() =
         within {
-            val failing = Streams(scope, ledger, LINGER_MS, { error("no guest") }, { kills.incrementAndGet() })
-            failing.collect("feed") {}
+            val failing = Streams(scope, ledger, LINGER_MS, { _, _ -> error("no guest") }, { kills.incrementAndGet() })
+            failing.collect("w1", "feed") {}
             assertEquals(0, open(ResourceKind.STREAM_PROCESS))
             assertEquals(0, kills.get())
+        }
+
+    @Test fun aStreamIsOwnedByTheWidgetThatOpenedItAndAWidgetSharingItDoesNotChangeTheOwner() =
+        within {
+            val streams = streams()
+            val a = launch(Dispatchers.Default) { streams.collect("w1", "feed") {} }
+            eventually { starts.get() == 1 }
+            val b = launch(Dispatchers.Default) { streams.collect("w2", "feed") {} }
+            eventually { ledger.snapshot().shared == listOf(Producer(ResourceKind.STREAM_PROCESS, Owner.SHARED, 2)) }
+            val c = launch(Dispatchers.Default) { streams.collect("w2", "other") {} }
+            eventually { starts.get() == 2 }
+            assertEquals(listOf(GuestOwner.WidgetStream("w1"), GuestOwner.WidgetStream("w2")), owners.toList())
+            a.cancelAndJoin()
+            b.cancelAndJoin()
+            c.cancelAndJoin()
         }
 
     private class FakeProcess(
