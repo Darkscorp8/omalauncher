@@ -283,4 +283,19 @@
     <string name="run_diff_unavailable_not_in_run">Tento soubor není mezi připravenými změnami.</string>
     <string name="run_diff_unavailable_not_text">Binární soubor, odkaz nebo příliš velký na textový rozdíl.</string>
     <string name="run_diff_unavailable_too_long">Rozdíl je příliš dlouhý na zobrazení.</string>
+    <string name="run_event_subagent">Subagent %1$s: %2$s</string>
+    <string name="run_subagent_idle">Nečinný</string>
+    <string name="run_subagent_unknown">Stav není znám</string>
+    <string name="run_event_steps_omitted">Další kroky jsou jen v protokolu</string>
+    <string name="run_event_subagents_omitted">Další změny subagentů jsou jen v protokolu</string>
+    <string name="run_subagent_untitled">subagent</string>
+    <string name="run_subagent_steps">kroky: %1$d</string>
+    <string name="run_subagent_show_steps">zobrazit kroky</string>
+    <string name="run_subagent_hide_steps">skrýt kroky</string>
+    <string name="run_subagent_open">otevřít subagenta</string>
+    <string name="run_subagent_back">zpět</string>
+    <string name="run_subagent_stop_title">zastavit tohoto subagenta?</string>
+    <string name="run_subagent_stop_message">Subagent se zastaví. Jeho dosavadní kroky zůstanou v běhu.</string>
+    <string name="run_subagent_stop_refused">subagenta se nepodařilo zastavit.</string>
+    <string name="run_subagent_not_found">tento subagent není v běhu.</string>
 </resources>

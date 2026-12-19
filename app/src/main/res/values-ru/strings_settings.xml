@@ -478,4 +478,19 @@
     <string name="run_diff_unavailable_not_in_run">Этого файла нет среди подготовленных изменений.</string>
     <string name="run_diff_unavailable_not_text">Бинарный файл, ссылка или слишком большой для текстового сравнения.</string>
     <string name="run_diff_unavailable_too_long">Сравнение слишком большое, чтобы его показать.</string>
+    <string name="run_event_subagent">Субагент %1$s: %2$s</string>
+    <string name="run_subagent_idle">Простаивает</string>
+    <string name="run_subagent_unknown">Состояние неизвестно</string>
+    <string name="run_event_steps_omitted">Дальнейшие шаги есть только в журнале</string>
+    <string name="run_event_subagents_omitted">Дальнейшие обновления субагентов есть только в журнале</string>
+    <string name="run_subagent_untitled">субагент</string>
+    <string name="run_subagent_steps">шагов: %1$d</string>
+    <string name="run_subagent_show_steps">показать шаги</string>
+    <string name="run_subagent_hide_steps">скрыть шаги</string>
+    <string name="run_subagent_open">открыть субагента</string>
+    <string name="run_subagent_back">назад</string>
+    <string name="run_subagent_stop_title">остановить этот субагент?</string>
+    <string name="run_subagent_stop_message">Субагент остановится. Его шаги до этого останутся в запуске.</string>
+    <string name="run_subagent_stop_refused">не удалось остановить субагент.</string>
+    <string name="run_subagent_not_found">этого субагента нет в запуске.</string>
 </resources>

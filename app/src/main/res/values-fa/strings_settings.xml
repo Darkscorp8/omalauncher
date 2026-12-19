@@ -491,4 +491,19 @@
     <string name="run_diff_unavailable_not_in_run">این فایل جزو تغییرات آماده‌شده نیست.</string>
     <string name="run_diff_unavailable_not_text">دودویی، پیوند، یا بسیار بزرگ برای مقایسه متنی.</string>
     <string name="run_diff_unavailable_too_long">تفاوت برای نمایش خیلی طولانی است.</string>
+    <string name="run_event_subagent">زیرعامل %1$s: %2$s</string>
+    <string name="run_subagent_idle">بیکار</string>
+    <string name="run_subagent_unknown">وضعیت نامشخص</string>
+    <string name="run_event_steps_omitted">مراحل بعدی فقط در گزارش هستند</string>
+    <string name="run_event_subagents_omitted">به‌روزرسانی‌های بعدی زیرعامل‌ها فقط در گزارش هستند</string>
+    <string name="run_subagent_untitled">زیرعامل</string>
+    <string name="run_subagent_steps">گام‌ها: %1$d</string>
+    <string name="run_subagent_show_steps">نمایش گام‌ها</string>
+    <string name="run_subagent_hide_steps">پنهان کردن گام‌ها</string>
+    <string name="run_subagent_open">باز کردن زیرعامل</string>
+    <string name="run_subagent_back">بازگشت</string>
+    <string name="run_subagent_stop_title">این زیرعامل متوقف شود؟</string>
+    <string name="run_subagent_stop_message">زیرعامل متوقف می‌شود. گام‌های تاکنونی‌اش در اجرا می‌مانند.</string>
+    <string name="run_subagent_stop_refused">زیرعامل متوقف نشد.</string>
+    <string name="run_subagent_not_found">این زیرعامل در اجرا نیست.</string>
 </resources>

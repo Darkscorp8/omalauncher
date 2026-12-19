@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.settings
 
-import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,6 +39,7 @@ import dev.omalauncher.jobs.RunStagingStatus
 import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.jobs.RunTimelineEvent
 import dev.omalauncher.jobs.StagingDiff
+import dev.omalauncher.jobs.StopSubagentResult
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
@@ -75,16 +76,21 @@ fun RunScreen(
     runtime: Runtime,
     jobId: String?,
     runId: String,
+    nodeId: String?,
     onDismiss: () -> Unit,
 ) {
     val entries by runtime.jobStore.entries.collectAsState()
     val tasks by runtime.taskCenter.tasks.collectAsState()
     val rec = remember(entries, jobId, runId) { runtime.jobStore.readRun(jobId, runId) }
+    val tree = remember(rec) { buildRunTree(rec?.timeline.orEmpty()) }
     OverlayPanel(stringResource(R.string.run_title), onDismiss, contentWidth = ReadingWidth) {
-        if (rec == null) {
-            BasicText(stringResource(R.string.run_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-        } else {
-            RunBody(runtime, rec, entries.firstOrNull { it.spec.id == jobId }?.spec?.title, tasks, onDismiss)
+        key(runId, nodeId) {
+            when {
+                rec == null -> BasicText(stringResource(R.string.run_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                nodeId != null && tree.node(nodeId) == null ->
+                    BasicText(stringResource(R.string.run_subagent_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                else -> RunBody(runtime, rec, entries.firstOrNull { it.spec.id == jobId }?.spec?.title, tasks, tree, nodeId, onDismiss)
+            }
         }
     }
 }
@@ -98,16 +104,19 @@ internal fun runStatusLine(
 ): String {
     val time =
         when (val mark = rec.timeMark()) {
-            is RunTimeMark.Since ->
-                when (val age = runAge(nowMs - mark.sinceMs)) {
-                    RunAge.UnderMinute -> stringResource(R.string.run_age_under_minute)
-                    is RunAge.Minutes -> stringResource(R.string.run_age_minutes, age.minutes)
-                    is RunAge.Hours -> stringResource(R.string.run_age_hours, age.hours)
-                }
+            is RunTimeMark.Since -> durationText(nowMs - mark.sinceMs)
             is RunTimeMark.At -> stampFormat.format(Instant.ofEpochMilli(mark.atMs))
         }
     return joinStatusParts(listOf(agentName, projectName, stringResource(rec.mode.label()), stringResource(rec.status.label()), time))
 }
+
+@Composable
+internal fun durationText(ms: Long): String =
+    when (val age = runAge(ms)) {
+        RunAge.UnderMinute -> stringResource(R.string.run_age_under_minute)
+        is RunAge.Minutes -> stringResource(R.string.run_age_minutes, age.minutes)
+        is RunAge.Hours -> stringResource(R.string.run_age_hours, age.hours)
+    }
 
 @Composable
 private fun ColumnScope.RunBody(
@@ -115,6 +124,8 @@ private fun ColumnScope.RunBody(
     rec: RunRecord,
     jobTitle: String?,
     tasks: List<TaskRecord>,
+    tree: RunTree,
+    nodeId: String?,
     onDismiss: () -> Unit,
 ) {
     val resources = LocalContext.current.resources
@@ -131,8 +142,8 @@ private fun ColumnScope.RunBody(
         tasks
             .firstOrNull { it.id == JobRunner.taskId(rec.runId) }
             ?.takeIf { it.state == TaskState.WAITING_FOR_USER && (it.request != null || it.actions.isNotEmpty()) }
-    val details by produceState(RunDetails(), rec) { value = withContext(Dispatchers.IO) { loadRunDetails(runtime, rec, resources) } }
-    val (prompt, instructions, steps, log, diff) = details
+    val details by produceState(RunDetails(), rec) { value = withContext(Dispatchers.IO) { loadRunDetails(runtime, rec) } }
+    val (prompt, instructions, log, diff) = details
     val answer = rec.summary?.let { storedText(it, resources) }?.takeIf { it.isNotBlank() }
     val changes = changedFilesSection(rec.stagingStatus, rec.changedFiles, diff)
     val sections =
@@ -140,7 +151,7 @@ private fun ColumnScope.RunBody(
             RunSectionContent(
                 waiting = waiting != null,
                 prompt = prompt != null || instructions.isNotEmpty(),
-                steps = steps.isNotEmpty(),
+                steps = tree.entries.isNotEmpty(),
                 answer = answer != null,
                 changedFiles = changes.visible,
                 log = log.isNotEmpty(),
@@ -148,12 +159,18 @@ private fun ColumnScope.RunBody(
         )
     val window = rec.terminalSessionId?.let { runtime.terminalWindows[it] }
     val actions = runtime.jobRunner.actionsFor(rec, terminalWindowOpen = window != null)
+    val node = nodeId?.let { tree.node(it) }
 
     var message by remember(rec.runId) { mutableStateOf<Int?>(null) }
     var stagingMessage by remember(rec.runId) { mutableStateOf<String?>(null) }
     var diffPath by remember(rec.runId) { mutableStateOf<String?>(null) }
     var dialog by remember(rec.runId) { mutableStateOf<RunDialog?>(null) }
+    var stopNode by remember(rec.runId) { mutableStateOf<String?>(null) }
     val openSections = remember(rec.runId) { mutableStateMapOf<RunSection, Boolean>() }
+    val expanded = remember(rec.runId) { mutableStateMapOf<String, Boolean>() }
+    val toggleSubagent: (String) -> Unit = { id -> expanded[id] = expanded[id] != true }
+    val openSubagent: (String) -> Unit = { id -> runtime.openRun(rec.jobId, rec.runId, id) }
+    val askStopSubagent: (String) -> Unit = { id -> stopNode = id }
 
     fun perform(action: RunAction) {
         when (action) {
@@ -170,10 +187,17 @@ private fun ColumnScope.RunBody(
         }
     }
 
-    RunHeader(rec, runTitle(jobTitle, rec.prompt, fallbackTitle), runStatusLine(rec, agentName, projectName, nowMs))
+    if (node == null) {
+        RunHeader(rec, runTitle(jobTitle, rec.prompt, fallbackTitle), runStatusLine(rec, agentName, projectName, nowMs))
+    } else {
+        SubagentHeader(node, nowMs) { runtime.openRun(rec.jobId, rec.runId, node.parent) }
+    }
 
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (section in sections) {
+        if (node != null) {
+            RunTreeEntries(runtime, rec.runId, tree, node.entries, expanded, nowMs, toggleSubagent, openSubagent, askStopSubagent)
+        }
+        if (node == null) for (section in sections) {
             val open = openSections[section] ?: section.startsOpen
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -198,10 +222,7 @@ private fun ColumnScope.RunBody(
                                     BasicText(event.text(resources), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                                 }
                             }
-                        RunSection.STEPS ->
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                steps.forEach { line -> BasicText(line, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
-                            }
+                        RunSection.STEPS -> RunTreeEntries(runtime, rec.runId, tree, tree.entries, expanded, nowMs, toggleSubagent, openSubagent, askStopSubagent)
                         RunSection.ANSWER -> answer?.let { BasicText(it, style = Mono.copy(fontSize = TextSize.Small)) }
                         RunSection.CHANGED_FILES ->
                             ChangedFilesContent(
@@ -228,15 +249,17 @@ private fun ColumnScope.RunBody(
 
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         message?.let { BasicText(stringResource(it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            actions.available.forEach { action ->
-                action.label(rec.pinned)?.let { label ->
-                    BracketAction(stringResource(label), action.color()) { perform(action) }
+        if (node == null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                actions.available.forEach { action ->
+                    action.label(rec.pinned)?.let { label ->
+                        BracketAction(stringResource(label), action.color()) { perform(action) }
+                    }
                 }
             }
-        }
-        actions.unavailable.values.distinct().forEach { reason ->
-            BasicText(stringResource(reason.label()), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            actions.unavailable.values.distinct().forEach { reason ->
+                BasicText(stringResource(reason.label()), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
         }
     }
 
@@ -316,6 +339,21 @@ private fun ColumnScope.RunBody(
         null -> Unit
     }
 
+    stopNode?.let { id ->
+        ConfirmDialog(
+            title = stringResource(R.string.run_subagent_stop_title),
+            message = stringResource(R.string.run_subagent_stop_message),
+            confirm = stringResource(R.string.tasks_stop),
+            onDismiss = { stopNode = null },
+        ) {
+            stopNode = null
+            when (runtime.jobRunner.stopSubagent(rec.runId, id)) {
+                is StopSubagentResult.Stopped -> Unit
+                is StopSubagentResult.Refused -> message = R.string.run_subagent_stop_refused
+            }
+        }
+    }
+
     diffPath?.let { path -> RunDiffDialog(runtime, rec, path) { diffPath = null } }
 }
 
@@ -377,7 +415,6 @@ private fun stopRun(
 private data class RunDetails(
     val prompt: String? = null,
     val instructions: List<RunTimelineEvent> = emptyList(),
-    val steps: List<String> = emptyList(),
     val log: String = "",
     val diff: StagingDiff? = null,
 )
@@ -385,13 +422,11 @@ private data class RunDetails(
 private fun loadRunDetails(
     runtime: Runtime,
     rec: RunRecord,
-    resources: Resources,
 ): RunDetails {
     val chain = runChain(rec) { id -> runtime.jobStore.readRun(rec.jobId, id) }
     return RunDetails(
         prompt = chain.first().prompt?.trim()?.takeIf { it.isNotEmpty() },
         instructions = instructionsOf(chain),
-        steps = stepsOf(rec).map { it.text(resources) }.filter { it.isNotBlank() },
         log = runtime.jobStore.readRunLog(rec.jobId, rec.runId).trim(),
         diff = stagedDiff(runtime, rec),
     )

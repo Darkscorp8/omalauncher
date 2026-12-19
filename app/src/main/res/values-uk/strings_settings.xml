@@ -478,4 +478,19 @@
     <string name="run_diff_unavailable_not_in_run">Цього файлу немає серед підготовлених змін.</string>
     <string name="run_diff_unavailable_not_text">Двійковий файл, посилання або занадто великий для текстового порівняння.</string>
     <string name="run_diff_unavailable_too_long">Порівняння занадто велике, щоб його показати.</string>
+    <string name="run_event_subagent">Субагент %1$s: %2$s</string>
+    <string name="run_subagent_idle">Очікує</string>
+    <string name="run_subagent_unknown">Стан невідомий</string>
+    <string name="run_event_steps_omitted">Наступні кроки є лише в журналі</string>
+    <string name="run_event_subagents_omitted">Наступні оновлення субагентів є лише в журналі</string>
+    <string name="run_subagent_untitled">субагент</string>
+    <string name="run_subagent_steps">кроків: %1$d</string>
+    <string name="run_subagent_show_steps">показати кроки</string>
+    <string name="run_subagent_hide_steps">сховати кроки</string>
+    <string name="run_subagent_open">відкрити субагента</string>
+    <string name="run_subagent_back">назад</string>
+    <string name="run_subagent_stop_title">зупинити цей субагент?</string>
+    <string name="run_subagent_stop_message">Субагент зупиниться. Його кроки до цього залишаються в запуску.</string>
+    <string name="run_subagent_stop_refused">не вдалося зупинити субагент.</string>
+    <string name="run_subagent_not_found">цього субагента немає в запуску.</string>
 </resources>

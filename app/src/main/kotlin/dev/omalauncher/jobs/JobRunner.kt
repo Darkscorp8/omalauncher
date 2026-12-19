@@ -16,6 +16,8 @@ import dev.omalauncher.system.TaskKind
 import dev.omalauncher.system.TaskProgress
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
+import dev.omalauncher.voice.SubagentStopRefusal
+import dev.omalauncher.voice.SubagentStopResult
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -98,6 +100,28 @@ enum class RerunRefusal {
     RUN_GONE,
     NOT_APPROVED,
 }
+
+sealed interface StopSubagentResult {
+    data object Stopped : StopSubagentResult
+
+    data class Refused(
+        val reason: StopSubagentRefusal,
+    ) : StopSubagentResult
+}
+
+enum class StopSubagentRefusal {
+    NOT_HELD_BY_RUNNER,
+    UNKNOWN_SUBAGENT,
+    NOT_WORKING,
+    NOT_SUPPORTED,
+}
+
+private fun SubagentStopRefusal.toRunnerRefusal(): StopSubagentRefusal =
+    when (this) {
+        SubagentStopRefusal.UNKNOWN_SUBAGENT -> StopSubagentRefusal.UNKNOWN_SUBAGENT
+        SubagentStopRefusal.NOT_WORKING -> StopSubagentRefusal.NOT_WORKING
+        SubagentStopRefusal.NOT_SUPPORTED -> StopSubagentRefusal.NOT_SUPPORTED
+    }
 
 private data class QueuedRun(
     val runId: String,
@@ -720,6 +744,22 @@ class JobRunner(
         activeHandles[runId]?.cancel()
     }
 
+    fun canStopSubagent(
+        runId: String,
+        nodeId: String,
+    ): Boolean = activeHandles[runId]?.canStopSubagent(nodeId) == true
+
+    fun stopSubagent(
+        runId: String,
+        nodeId: String,
+    ): StopSubagentResult {
+        val handle = activeHandles[runId] ?: return StopSubagentResult.Refused(StopSubagentRefusal.NOT_HELD_BY_RUNNER)
+        return when (val result = handle.stopSubagent(nodeId)) {
+            SubagentStopResult.Stopped -> StopSubagentResult.Stopped
+            is SubagentStopResult.Refused -> StopSubagentResult.Refused(result.reason.toRunnerRefusal())
+        }
+    }
+
     fun answerPending(
         runId: String,
         allow: Boolean,
@@ -1129,7 +1169,26 @@ class JobRunner(
             is ExecutorEvent.OutputText -> appendLog(runId, rec.jobId, event.text)
             is ExecutorEvent.Step -> {
                 appendLog(runId, rec.jobId, event.summary)
+                recordTimeline(runId, RunTimelineEvent(RunTimeline.STEP, clock(), listOf(event.act.verb.name, event.act.what), node = event.node))
                 taskCenter.update(taskId) { it.copy(detail = event.summary, log = recentLog(runId)) }
+            }
+            is ExecutorEvent.Subagent -> {
+                val node = event.event
+                appendLog(runId, rec.jobId, "subagent ${node.label}: ${node.status.wire}")
+                node.summary?.let { appendLog(runId, rec.jobId, it) }
+                val last = rec.timeline.lastOrNull { it.kind == RunTimeline.SUBAGENT && it.node == node.id }
+                if (last?.args?.getOrNull(1) != node.status.wire) {
+                    recordTimeline(
+                        runId,
+                        RunTimelineEvent(
+                            RunTimeline.SUBAGENT,
+                            clock(),
+                            listOf(node.label, node.status.wire),
+                            node = node.id,
+                            parent = node.parent,
+                        ),
+                    )
+                }
             }
             is ExecutorEvent.ApprovalRequest -> {
                 hadApproval[runId] = true
@@ -1399,6 +1458,16 @@ class JobRunner(
             if (actionId == ACTION_REPLY) answerPendingQuestion(runId, text)
         },
     )
+
+    private fun recordTimeline(
+        runId: String,
+        event: RunTimelineEvent,
+    ) {
+        val current = activeRecords[runId] ?: return
+        val updated = current.copy(timeline = RunTimeline.add(current.timeline, event))
+        activeRecords[runId] = updated
+        store.saveRun(updated)
+    }
 
     private fun appendLog(
         runId: String,

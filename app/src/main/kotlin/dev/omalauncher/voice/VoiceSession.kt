@@ -799,10 +799,12 @@ class VoiceSession(
                     if (phase != Phase.Approval) phase = Phase.Working
                 }
                 is LinkEvent.Step -> {
-                    steps += (if (e.sub) "  " else "") + shown(e.act)
+                    steps += (if (e.node != null) "  " else "") + shown(e.act)
                     while (steps.size > 50) steps.removeAt(0)
                     for (path in e.images) keepImage(path)
                 }
+                is LinkEvent.Subagent -> Unit
+                is LinkEvent.SubagentStopRefused -> Unit
                 is LinkEvent.Ask -> {
                     heardBack = true
                     val a = Approval(e.id, e.act, shown(e.act), said(e.act), e.detail.take(400), e.key)

@@ -9,9 +9,12 @@ import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.headlessInvocation
 import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.terminal.TerminalSession
+import dev.omalauncher.voice.Act
 import dev.omalauncher.voice.AgentLink
 import dev.omalauncher.voice.AgentRun
 import dev.omalauncher.voice.LinkEvent
+import dev.omalauncher.voice.SubagentStopRefusal
+import dev.omalauncher.voice.SubagentStopResult
 import dev.omalauncher.voice.VOICE_LINKS
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -32,7 +35,14 @@ sealed interface ExecutorEvent {
     ) : ExecutorEvent
 
     data class Step(
-        val summary: String,
+        val act: Act,
+        val node: String? = null,
+    ) : ExecutorEvent {
+        val summary: String get() = "${act.verb.name.lowercase()}: ${act.what}".trim()
+    }
+
+    data class Subagent(
+        val event: LinkEvent.Subagent,
     ) : ExecutorEvent
 
     data class ApprovalRequest(
@@ -65,6 +75,10 @@ interface AgentExecutorHandle {
     )
 
     fun cancel()
+
+    fun canStopSubagent(nodeId: String): Boolean = false
+
+    fun stopSubagent(nodeId: String): SubagentStopResult = SubagentStopResult.Refused(SubagentStopRefusal.NOT_SUPPORTED)
 }
 
 interface AgentExecutor {
@@ -117,6 +131,7 @@ class LinkExecutor(
         var cancelled = false
         val output = StringBuilder()
         val approvals = StandingApprovals()
+        val subagents = SubagentHold()
         lateinit var run: AgentRun
 
         fun finish(
@@ -129,6 +144,11 @@ class LinkExecutor(
             run.stop()
             val text = output.toString().trim().ifEmpty { null }
             onEvent(ExecutorEvent.Finished(exitCode = exitCode, summary = text, failure = failure, cancelled = cancelled))
+        }
+
+        fun endTurn(done: LinkEvent.Done) {
+            if (done.cancelled) cancelled = true
+            finish(if (done.error == null && !done.cancelled) 0 else 1, done.error?.let { RunFailure.agentError(it) })
         }
 
         val timeout =
@@ -169,10 +189,12 @@ class LinkExecutor(
                                 output.append(e.text)
                                 onEvent(ExecutorEvent.OutputText(e.text))
                             }
-                            is LinkEvent.Step -> {
-                                val label = "${e.act.verb.name.lowercase()}: ${e.act.what}".trim()
-                                onEvent(ExecutorEvent.Step(label))
+                            is LinkEvent.Step -> onEvent(ExecutorEvent.Step(e.act, e.node))
+                            is LinkEvent.Subagent -> {
+                                onEvent(ExecutorEvent.Subagent(e))
+                                subagents.subagent(e)?.let(::endTurn)
                             }
+                            is LinkEvent.SubagentStopRefused -> onEvent(ExecutorEvent.Log("stop refused for ${e.label}: ${e.message}"))
                             is LinkEvent.Ask -> {
                                 when (mode) {
                                     JobMode.READ_ONLY -> {
@@ -218,10 +240,7 @@ class LinkExecutor(
                                     run.answerQuestion(e.id, null)
                                 }
                             }
-                            is LinkEvent.Done -> {
-                                if (e.cancelled) cancelled = true
-                                finish(if (e.error == null && !e.cancelled) 0 else 1, e.error?.let { RunFailure.agentError(it) })
-                            }
+                            is LinkEvent.Done -> subagents.turnEnded(e)?.let(::endTurn)
                             is LinkEvent.Failed -> finish(1, RunFailure.agentError(e.message))
                             LinkEvent.ResumeFailed -> onEvent(ExecutorEvent.Log("resume failed, starting fresh"))
                             is LinkEvent.Retrying -> onEvent(ExecutorEvent.Log("retrying: ${e.error}"))
@@ -267,6 +286,10 @@ class LinkExecutor(
                 run.cancel()
                 finish(130, null)
             }
+
+            override fun canStopSubagent(nodeId: String) = run.link.canStopSubagent(nodeId)
+
+            override fun stopSubagent(nodeId: String) = run.link.stopSubagent(nodeId)
         }
     }
 }

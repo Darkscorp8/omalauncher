@@ -16,11 +16,14 @@ import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.RunSkip
 import dev.omalauncher.jobs.RunSource
 import dev.omalauncher.jobs.RunStatus
+import dev.omalauncher.jobs.RunTimeline
 import dev.omalauncher.jobs.RunTimelineEvent
 import dev.omalauncher.jobs.RunUnavailable
 import dev.omalauncher.linux.ConsentDecision
 import dev.omalauncher.net.DeferReason
 import dev.omalauncher.system.TaskState
+import dev.omalauncher.voice.Act
+import dev.omalauncher.voice.SubagentStatus
 
 @StringRes
 internal fun TaskState.label(): Int =
@@ -117,11 +120,44 @@ internal fun skipLabelRes(
 private fun deferReasonOf(wire: String?): DeferReason? = DeferReason.entries.firstOrNull { it.wire == wire }
 
 @StringRes
+internal fun SubagentStatus.label(): Int =
+    when (this) {
+        SubagentStatus.RUNNING -> R.string.tasks_state_running
+        SubagentStatus.NEEDS_ACTION -> R.string.tasks_state_waiting
+        SubagentStatus.IDLE -> R.string.run_subagent_idle
+        SubagentStatus.DONE -> R.string.tasks_state_done
+        SubagentStatus.FAILED -> R.string.tasks_state_failed
+        SubagentStatus.CANCELLED -> R.string.tasks_state_cancelled
+        SubagentStatus.UNKNOWN -> R.string.run_subagent_unknown
+    }
+
+@StringRes
+internal fun stepLabelRes(verb: Act.Verb): Int =
+    when (verb) {
+        Act.Verb.Run -> R.string.voice_step_run
+        Act.Verb.Read -> R.string.voice_step_read
+        Act.Verb.Write -> R.string.voice_step_write
+        Act.Verb.Edit -> R.string.voice_step_edit
+        Act.Verb.Delete -> R.string.voice_step_delete
+        Act.Verb.Search -> R.string.voice_step_search
+        Act.Verb.SearchWeb -> R.string.voice_step_web
+        Act.Verb.Subtask -> R.string.voice_step_subtask
+        Act.Verb.Plan -> R.string.voice_step_plan
+        Act.Verb.Tool -> R.string.voice_step_tool
+    }
+
+private fun RunTimelineEvent.stepVerb(): Act.Verb? = Act.Verb.entries.firstOrNull { it.name == args.getOrNull(0) }
+
+@StringRes
 internal fun RunTimelineEvent.labelRes(): Int? =
     when {
         kind == "approval-answer" -> R.string.run_approval_answer
         kind.startsWith("approval-") -> approvalDecisionLabel(kind.removePrefix("approval-"))
         kind.startsWith("skipped-") -> RunSkip.parse(kind.removePrefix("skipped-"))?.let { skipLabelRes(it, args) }
+        kind == RunTimeline.STEP -> stepVerb()?.let(::stepLabelRes)
+        kind == RunTimeline.SUBAGENT -> R.string.run_event_subagent
+        kind == RunTimeline.STEPS_OMITTED -> R.string.run_event_steps_omitted
+        kind == RunTimeline.SUBAGENTS_OMITTED -> R.string.run_event_subagents_omitted
         else ->
             when (kind) {
                 "deferred" -> R.string.run_event_deferred
@@ -147,6 +183,12 @@ private fun RunTimelineEvent.formatArgs(resources: Resources): Array<Any> {
         "staging-applied" -> arrayOf<Any>(args.firstOrNull()?.toIntOrNull() ?: 0)
         "staging-conflict" -> arrayOf<Any>(args.joinToString())
         "deferred", "skipped-deferred" -> arrayOf<Any>(deferText)
+        RunTimeline.STEP -> arrayOf<Any>(args.getOrNull(1).orEmpty())
+        RunTimeline.SUBAGENT ->
+            arrayOf<Any>(
+                args.getOrNull(0).orEmpty(),
+                SubagentStatus.parse(args.getOrNull(1).orEmpty())?.let { resources.getString(it.label()) }.orEmpty(),
+            )
         "skipped-unknown-agent" -> arrayOf<Any>(args.firstOrNull().orEmpty())
         "skipped-unsupported-mode" ->
             arrayOf<Any>(
@@ -158,6 +200,9 @@ private fun RunTimelineEvent.formatArgs(resources: Resources): Array<Any> {
 }
 
 internal fun RunTimelineEvent.sentence(resources: Resources): String? {
+    if (kind == RunTimeline.STEP && stepVerb() == Act.Verb.Tool) {
+        return args.getOrNull(1)?.ifEmpty { null } ?: resources.getString(R.string.voice_step_tool)
+    }
     val id = labelRes() ?: return null
     val formatArgs = formatArgs(resources)
     return if (formatArgs.isEmpty()) resources.getString(id) else resources.getString(id, *formatArgs)

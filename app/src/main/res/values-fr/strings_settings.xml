@@ -477,4 +477,19 @@
     <string name="run_diff_unavailable_not_in_run">Ce fichier ne fait pas partie des modifications préparées.</string>
     <string name="run_diff_unavailable_not_text">Binaire, lien, ou trop volumineux pour une différence de texte.</string>
     <string name="run_diff_unavailable_too_long">La différence est trop longue pour être affichée.</string>
+    <string name="run_event_subagent">Sous-agent %1$s : %2$s</string>
+    <string name="run_subagent_idle">Inactif</string>
+    <string name="run_subagent_unknown">État inconnu</string>
+    <string name="run_event_steps_omitted">Les étapes suivantes ne figurent que dans le journal</string>
+    <string name="run_event_subagents_omitted">Les mises à jour suivantes des sous-agents ne figurent que dans le journal</string>
+    <string name="run_subagent_untitled">sous-agent</string>
+    <string name="run_subagent_steps">étapes : %1$d</string>
+    <string name="run_subagent_show_steps">afficher les étapes</string>
+    <string name="run_subagent_hide_steps">masquer les étapes</string>
+    <string name="run_subagent_open">ouvrir le sous-agent</string>
+    <string name="run_subagent_back">retour</string>
+    <string name="run_subagent_stop_title">arrêter ce sous-agent ?</string>
+    <string name="run_subagent_stop_message">Le sous-agent s\'arrête. Ses étapes jusqu\'ici restent dans l\'exécution.</string>
+    <string name="run_subagent_stop_refused">le sous-agent n\'a pas pu être arrêté.</string>
+    <string name="run_subagent_not_found">ce sous-agent n\'est pas dans l\'exécution.</string>
 </resources>

@@ -281,4 +281,19 @@
     <string name="run_diff_unavailable_not_in_run">Ez a fájl nincs az előkészített változtatások között.</string>
     <string name="run_diff_unavailable_not_text">Bináris, hivatkozás, vagy túl nagy szöveges különbséghez.</string>
     <string name="run_diff_unavailable_too_long">A különbség túl hosszú a megjelenítéshez.</string>
+    <string name="run_event_subagent">Al-ügynök %1$s: %2$s</string>
+    <string name="run_subagent_idle">Tétlen</string>
+    <string name="run_subagent_unknown">Ismeretlen állapot</string>
+    <string name="run_event_steps_omitted">A további lépések csak a naplóban vannak meg</string>
+    <string name="run_event_subagents_omitted">A további al-ügynök-frissítések csak a naplóban vannak meg</string>
+    <string name="run_subagent_untitled">al-ügynök</string>
+    <string name="run_subagent_steps">lépések: %1$d</string>
+    <string name="run_subagent_show_steps">lépések mutatása</string>
+    <string name="run_subagent_hide_steps">lépések elrejtése</string>
+    <string name="run_subagent_open">al-ügynök megnyitása</string>
+    <string name="run_subagent_back">vissza</string>
+    <string name="run_subagent_stop_title">leállítja ezt az al-ügynököt?</string>
+    <string name="run_subagent_stop_message">Az al-ügynök leáll. Eddigi lépései megmaradnak a futásban.</string>
+    <string name="run_subagent_stop_refused">az al-ügynököt nem sikerült leállítani.</string>
+    <string name="run_subagent_not_found">ez az al-ügynök nincs a futásban.</string>
 </resources>

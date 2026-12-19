@@ -284,4 +284,19 @@
     <string name="run_diff_unavailable_not_in_run">此檔案不在暫存的改動中。</string>
     <string name="run_diff_unavailable_not_text">二進位、連結,或檔案過大,無法做文字差異。</string>
     <string name="run_diff_unavailable_too_long">差異太長,無法顯示。</string>
+    <string name="run_event_subagent">子代理 %1$s：%2$s</string>
+    <string name="run_subagent_idle">閒置</string>
+    <string name="run_subagent_unknown">狀態未知</string>
+    <string name="run_event_steps_omitted">之後的步驟僅記錄在日誌中</string>
+    <string name="run_event_subagents_omitted">之後的子代理更新僅記錄在日誌中</string>
+    <string name="run_subagent_untitled">子代理</string>
+    <string name="run_subagent_steps">步驟：%1$d</string>
+    <string name="run_subagent_show_steps">顯示步驟</string>
+    <string name="run_subagent_hide_steps">隱藏步驟</string>
+    <string name="run_subagent_open">開啟子代理</string>
+    <string name="run_subagent_back">返回</string>
+    <string name="run_subagent_stop_title">停止此子代理？</string>
+    <string name="run_subagent_stop_message">子代理將停止。它到目前為止的步驟會保留在本次執行中。</string>
+    <string name="run_subagent_stop_refused">無法停止子代理。</string>
+    <string name="run_subagent_not_found">此子代理不在本次執行中。</string>
 </resources>

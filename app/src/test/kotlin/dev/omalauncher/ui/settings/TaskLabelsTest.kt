@@ -8,8 +8,10 @@ import dev.omalauncher.jobs.ResumeRefusal
 import dev.omalauncher.jobs.RunAction
 import dev.omalauncher.jobs.RunFailure
 import dev.omalauncher.jobs.RunSkip
+import dev.omalauncher.jobs.RunTimeline
 import dev.omalauncher.jobs.RunTimelineEvent
 import dev.omalauncher.jobs.RunUnavailable
+import dev.omalauncher.voice.Act
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -21,6 +23,14 @@ class TaskLabelsTest {
         kind: String,
         args: List<String> = emptyList(),
     ) = RunTimelineEvent(kind = kind, atMs = 0L, args = args, message = "raw message")
+
+    @Test
+    fun everyStepVerbAndSubagentEventHasASentence() {
+        for (verb in Act.Verb.entries) assertNotNull(event(RunTimeline.STEP, listOf(verb.name, "x.kt")).labelRes())
+        assertNotNull(event(RunTimeline.SUBAGENT, listOf("Map", "done")).labelRes())
+        assertNotNull(event(RunTimeline.STEPS_OMITTED).labelRes())
+        assertNotNull(event(RunTimeline.SUBAGENTS_OMITTED).labelRes())
+    }
 
     @Test
     fun everyKnownTimelineKindHasASentence() {

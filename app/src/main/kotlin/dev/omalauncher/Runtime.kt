@@ -1884,11 +1884,13 @@ class Runtime(
     fun openRun(
         jobId: String?,
         runId: String,
+        nodeId: String? = null,
     ) = openSettings(
         SettingsPage.Run,
         args = buildMap {
             jobId?.let { put(SettingsArg.JOB, it) }
             put(SettingsArg.RUN, runId)
+            nodeId?.let { put(SettingsArg.NODE, it) }
         },
     )
 

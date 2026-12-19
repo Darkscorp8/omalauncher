@@ -4,6 +4,11 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.TaskState
+import dev.omalauncher.voice.Act
+import dev.omalauncher.voice.LinkEvent
+import dev.omalauncher.voice.SubagentStatus
+import dev.omalauncher.voice.SubagentStopRefusal
+import dev.omalauncher.voice.SubagentStopResult
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +33,8 @@ class JobRunnerTest {
         var lastResume: String? = null
         var onEventRef: ((ExecutorEvent) -> Unit)? = null
         val answers = mutableListOf<Triple<String, Boolean, Boolean>>()
+        val stoppable = HashSet<String>()
+        val stops = mutableListOf<String>()
 
         override fun start(
             spec: JobSpec,
@@ -57,6 +64,14 @@ class JobRunnerTest {
 
                 override fun cancel() {
                     onEvent(ExecutorEvent.Finished(130, null, cancelled = true))
+                }
+
+                override fun canStopSubagent(nodeId: String) = nodeId in stoppable
+
+                override fun stopSubagent(nodeId: String): SubagentStopResult {
+                    if (nodeId !in stoppable) return SubagentStopResult.Refused(SubagentStopRefusal.NOT_SUPPORTED)
+                    stops += nodeId
+                    return SubagentStopResult.Stopped
                 }
             }
         }
@@ -276,6 +291,54 @@ class JobRunnerTest {
         assertEquals("", answered.message)
         assertEquals("Which file?", saved.approvals.single().summary)
         assertEquals("a", saved.approvals.single().decision)
+    }
+
+    @Test
+    fun stepsAndSubagentUpdatesAreRecordedInTheTimelineWithTheirNode() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+
+        val spec = JobSpec(id = "tree-job", title = "Tree", agent = "claude", prompt = "go", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        val rec = r.startJob(spec)!!
+
+        val running = LinkEvent.Subagent("a1", null, "Map the repo", SubagentStatus.RUNNING)
+        linkExec.onEventRef?.invoke(ExecutorEvent.Step(Act(Act.Verb.Subtask, "Map the repo")))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Subagent(running))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Step(Act(Act.Verb.Read, "w.kt"), "a1"))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Subagent(running.copy(summary = "3 files")))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Subagent(running.copy(status = SubagentStatus.DONE, summary = "Mapped")))
+
+        val tree = store.readRun("tree-job", rec.runId)!!.timeline.filter { it.kind == RunTimeline.STEP || it.kind == RunTimeline.SUBAGENT }
+        assertEquals(listOf("step", "subagent", "step", "subagent"), tree.map { it.kind })
+        assertEquals(listOf(null, "a1", "a1", "a1"), tree.map { it.node })
+        assertEquals(listOf("Subtask", "Map the repo"), tree[0].args)
+        assertEquals(listOf("Map the repo", "running"), tree[1].args)
+        assertEquals(listOf("Read", "w.kt"), tree[2].args)
+        assertEquals(listOf("Map the repo", "done"), tree[3].args)
+    }
+
+    @Test
+    fun aSubagentOfARunnerRunCanBeStoppedAndOnlyWhileTheRunIsHeld() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        linkExec.stoppable += "a1"
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val run = r.startRun(RunSource.PROMPT, "claude", null, "go", JobMode.ASK)
+
+        assertTrue(r.canStopSubagent(run.runId, "a1"))
+        assertFalse(r.canStopSubagent(run.runId, "a2"))
+        assertFalse(r.canStopSubagent("voice-only", "a1"))
+        assertEquals(StopSubagentResult.Stopped, r.stopSubagent(run.runId, "a1"))
+        assertEquals(listOf("a1"), linkExec.stops)
+        assertEquals(StopSubagentResult.Refused(StopSubagentRefusal.NOT_SUPPORTED), r.stopSubagent(run.runId, "a2"))
+        assertEquals(StopSubagentResult.Refused(StopSubagentRefusal.NOT_HELD_BY_RUNNER), r.stopSubagent("voice-only", "a1"))
+
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+        assertFalse(r.canStopSubagent(run.runId, "a1"))
+        assertEquals(StopSubagentResult.Refused(StopSubagentRefusal.NOT_HELD_BY_RUNNER), r.stopSubagent(run.runId, "a1"))
     }
 
     @Test

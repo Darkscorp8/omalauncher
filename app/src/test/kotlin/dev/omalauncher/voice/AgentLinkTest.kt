@@ -371,4 +371,339 @@ class AgentLinkTest {
         assertEquals(null, AgentLink.parse("Loading model..."))
         assertTrue(ClaudeLink(write).read("Loading model...").isEmpty())
     }
+
+    private fun ClaudeLink.feed(vararg lines: String): List<LinkEvent> = lines.flatMap { read(it) }
+
+    @Test fun nestedSubagentsBuildATwoLevelTree() {
+        val link = ClaudeLink(write)
+        val events =
+            link.feed(
+                """{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Agent","input":{"description":"Map the repo","prompt":"look"}}]},"parent_tool_use_id":null,"session_id":"s1"}""",
+                """{"type":"system","subtype":"task_started","task_id":"a1","tool_use_id":"toolu_A","description":"Map the repo","subagent_type":"Explore","spawn_depth":1,"session_id":"s1"}""",
+                """{"type":"system","subtype":"task_started","task_id":"b1","parent_task_id":"a1","tool_use_id":"toolu_B","description":"Read the parser","spawn_depth":2,"session_id":"s1"}""",
+                """{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"/w/w.kt"}}]},"agent_id":"a1","parent_tool_use_id":"toolu_A","session_id":"s1"}""",
+                """{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Grep","input":{"pattern":"fun parse"}}]},"agent_id":"b1","parent_tool_use_id":"toolu_B","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_notification","task_id":"b1","status":"completed","summary":"Parser read","output_file":"/o/b1","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_notification","task_id":"a1","status":"completed","summary":"Repo mapped","output_file":"/o/a1","session_id":"s1"}""",
+                """{"type":"result","subtype":"success","is_error":false,"session_id":"s1"}""",
+            )
+        assertEquals(
+            listOf(
+                LinkEvent.Session("s1"),
+                LinkEvent.Step(Act(Act.Verb.Subtask, "Map the repo")),
+                LinkEvent.Subagent("a1", null, "Map the repo", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("b1", "a1", "Read the parser", SubagentStatus.RUNNING),
+                LinkEvent.Step(Act(Act.Verb.Read, "w.kt"), emptyList(), "a1"),
+                LinkEvent.Step(Act(Act.Verb.Search, "fun parse"), emptyList(), "b1"),
+                LinkEvent.Subagent("b1", "a1", "Read the parser", SubagentStatus.DONE, "Parser read"),
+                LinkEvent.Subagent("a1", null, "Map the repo", SubagentStatus.DONE, "Repo mapped"),
+                LinkEvent.Done(),
+            ),
+            events,
+        )
+    }
+
+    @Test fun eventsWithoutAParentStayTopLevelAndTheAgentToolIsASubtask() {
+        val link = ClaudeLink(write)
+        val events =
+            link.feed(
+                """{"type":"system","subtype":"task_started","task_id":"x1","parent_task_id":null,"tool_use_id":"toolu_X","description":"One","session_id":"s1"}""",
+                """{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Task","input":{"description":"Two"}},{"type":"tool_use","name":"Agent","input":{"description":"Three"}}]},"parent_tool_use_id":null,"session_id":"s1"}""",
+            )
+        assertEquals(
+            listOf(
+                LinkEvent.Session("s1"),
+                LinkEvent.Subagent("x1", null, "One", SubagentStatus.RUNNING),
+                LinkEvent.Step(Act(Act.Verb.Subtask, "Two")),
+                LinkEvent.Step(Act(Act.Verb.Subtask, "Three")),
+            ),
+            events,
+        )
+    }
+
+    @Test fun aMessageWithoutAgentIdIsAttributedThroughTheCallThatStartedIt() {
+        val link = ClaudeLink(write)
+        val events =
+            link.feed(
+                """{"type":"system","subtype":"task_started","task_id":"c1","tool_use_id":"toolu_C","description":"Older","session_id":"s1"}""",
+                """{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls"}}]},"parent_tool_use_id":"toolu_C","session_id":"s1"}""",
+            )
+        assertEquals(LinkEvent.Step(Act(Act.Verb.Run, "ls"), emptyList(), "c1"), events.last())
+    }
+
+    @Test fun subagentTextIsStillNotForwarded() {
+        val link = ClaudeLink(write)
+        val events =
+            link.feed(
+                """{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"inner"}},"agent_id":"a1","session_id":"s1"}""",
+            )
+        assertEquals(listOf(LinkEvent.Session("s1")), events)
+    }
+
+    @Test fun progressAndNotificationsEmitOnlyWhatChanged() {
+        val link = ClaudeLink(write)
+        val events =
+            link.feed(
+                """{"type":"system","subtype":"task_started","task_id":"p1","tool_use_id":"toolu_P","description":"Scan","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_progress","task_id":"p1","description":"Scan","summary":"3 files","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_progress","task_id":"p1","description":"Scan","summary":"3 files","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_progress","task_id":"p1","description":"Scan","summary":"9 files","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_updated","task_id":"p1","patch":{"status":"paused"},"session_id":"s1"}""",
+                """{"type":"system","subtype":"task_notification","task_id":"p1","status":"stopped","summary":"Stopped","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_started","task_id":"q1","description":"Build","session_id":"s1"}""",
+                """{"type":"system","subtype":"task_notification","task_id":"q1","status":"failed","summary":"No","session_id":"s1"}""",
+            )
+        assertEquals(
+            listOf(
+                LinkEvent.Session("s1"),
+                LinkEvent.Subagent("p1", null, "Scan", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("p1", null, "Scan", SubagentStatus.RUNNING, "3 files"),
+                LinkEvent.Subagent("p1", null, "Scan", SubagentStatus.RUNNING, "9 files"),
+                LinkEvent.Subagent("p1", null, "Scan", SubagentStatus.IDLE, "9 files"),
+                LinkEvent.Subagent("p1", null, "Scan", SubagentStatus.CANCELLED, "Stopped"),
+                LinkEvent.Subagent("q1", null, "Build", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("q1", null, "Build", SubagentStatus.FAILED, "No"),
+            ),
+            events,
+        )
+    }
+
+    private fun codexInTurn(): CodexLink {
+        val link = CodexLink(write)
+        link.open(null)
+        link.read("""{"id":1,"result":{"userAgent":"codex"}}""")
+        link.read("""{"id":2,"result":{"thread":{"id":"t1"}}}""")
+        link.prompt("map it")
+        link.read("""{"id":3,"result":{"turn":{"id":"u1","status":"inProgress"}}}""")
+        return link
+    }
+
+    @Test fun codexSubagentsBuildATwoLevelTreeAndTheMainTurnEndsOnlyOnItsOwn() {
+        val link = codexInTurn()
+        val events =
+            listOf(
+                """{"method":"item/started","params":{"threadId":"t1","turnId":"u1","item":{"type":"collabAgentToolCall","id":"k1","tool":"spawnAgent","status":"inProgress","senderThreadId":"t1","receiverThreadIds":["t2"],"prompt":"Map the repo\nlist every file","model":"gpt-5","agentsStates":{}}}}""",
+                """{"method":"thread/started","params":{"thread":{"id":"t2","parentThreadId":"t1"}}}""",
+                """{"method":"item/started","params":{"threadId":"t2","turnId":"u2","item":{"type":"commandExecution","id":"c9","command":"/bin/bash -lc 'ls'","commandActions":[{"type":"listFiles","command":"ls","path":"/root/w"}]}}}""",
+                """{"method":"item/agentMessage/delta","params":{"threadId":"t2","turnId":"u2","itemId":"m9","delta":"Child text"}}""",
+                """{"method":"item/started","params":{"threadId":"t2","turnId":"u2","item":{"type":"collabAgentToolCall","id":"k2","tool":"spawnAgent","status":"inProgress","senderThreadId":"t2","receiverThreadIds":["t3"],"prompt":"Read the parser","agentsStates":{"t3":{"status":"running"}}}}}""",
+                """{"method":"item/started","params":{"threadId":"t3","turnId":"u3","item":{"type":"webSearch","id":"w1","query":"kotlin parser"}}}""",
+                """{"method":"turn/completed","params":{"threadId":"t2","turn":{"id":"u2","status":"completed","error":null}}}""",
+                """{"method":"item/completed","params":{"threadId":"t1","turnId":"u1","item":{"type":"collabAgentToolCall","id":"k1","tool":"spawnAgent","status":"completed","senderThreadId":"t1","receiverThreadIds":["t2"],"prompt":"Map the repo\nlist every file","agentsStates":{"t2":{"status":"completed","message":"Mapped 40 files"}}}}}""",
+                """{"method":"turn/completed","params":{"threadId":"t1","turn":{"id":"u1","status":"completed","error":null}}}""",
+            ).flatMap(link::read)
+        assertEquals(
+            listOf(
+                LinkEvent.Subagent("t2", null, "Map the repo", SubagentStatus.RUNNING),
+                LinkEvent.Working,
+                LinkEvent.Step(Act(Act.Verb.Read, "w"), emptyList(), "t2"),
+                LinkEvent.Subagent("t3", "t2", "Read the parser", SubagentStatus.RUNNING),
+                LinkEvent.Working,
+                LinkEvent.Step(Act(Act.Verb.SearchWeb, "kotlin parser"), emptyList(), "t3"),
+                LinkEvent.Subagent("t2", null, "Map the repo", SubagentStatus.DONE),
+                LinkEvent.Subagent("t2", null, "Map the repo", SubagentStatus.DONE, "Mapped 40 files"),
+                LinkEvent.Done(),
+            ),
+            events,
+        )
+    }
+
+    @Test fun codexChildOutputNeitherSpeaksNorEndsTheMainTurn() {
+        val link = codexInTurn()
+        val sent = written.size
+        assertTrue(
+            link.read("""{"method":"item/agentMessage/delta","params":{"threadId":"t2","turnId":"u2","itemId":"m9","delta":"Child text"}}""").isEmpty(),
+        )
+        assertTrue(
+            link.read("""{"method":"error","params":{"error":{"message":"stream disconnected"},"willRetry":true,"threadId":"t2","turnId":"u2"}}""").isEmpty(),
+        )
+        assertEquals(
+            listOf(LinkEvent.Subagent("t2", null, "", SubagentStatus.FAILED)),
+            link.read("""{"method":"turn/completed","params":{"threadId":"t2","turn":{"id":"u2","status":"failed","error":{"message":"boom"}}}}"""),
+        )
+        link.prompt("next")
+        assertEquals(sent, written.size)
+        assertEquals(listOf(LinkEvent.Done()), link.read("""{"method":"turn/completed","params":{"threadId":"t1","turn":{"id":"u1","status":"completed","error":null}}}"""))
+        assertEquals("turn/start", written.last().getString("method"))
+        assertEquals("next", written.last().getJSONObject("params").getJSONArray("input").getJSONObject(0).getString("text"))
+    }
+
+    @Test fun codexEventsWithoutAParentStayTopLevelAndUnknownFieldsAreIgnored() {
+        val link = codexInTurn()
+        val events =
+            listOf(
+                """{"method":"item/started","params":{"threadId":"t1","turnId":"u1","extra":true,"item":{"type":"collabAgentToolCall","id":"k4","tool":"spawnAgent","status":"inProgress","senderThreadId":"t1","receiverThreadIds":["t4"],"prompt":"Check\nthe build","futureField":{"x":1},"agentsStates":{}}}}""",
+                """{"method":"item/started","params":{"threadId":"t1","turnId":"u1","item":{"type":"subAgentActivity","id":"a1","kind":"started","agentThreadId":"t5","agentPath":"/root/reviewer","model":"gpt-5","futureField":1}}}""",
+                """{"method":"thread/started","params":{"thread":{"id":"t6"}}}""",
+                """{"method":"item/completed","params":{"threadId":"t1","turnId":"u1","item":{"type":"subAgentActivity","id":"a1","kind":"rewound","agentThreadId":"t5","agentPath":"/root/reviewer"}}}""",
+                """{"method":"thread/started","params":{"thread":{"id":"t6","parentThreadId":"t5"}}}""",
+            ).flatMap(link::read)
+        assertEquals(
+            listOf(
+                LinkEvent.Subagent("t4", null, "Check", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("t5", null, "/root/reviewer", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("t6", "t5", "", SubagentStatus.RUNNING),
+            ),
+            events,
+        )
+    }
+
+    @Test fun codexAgentStatesMapToTheSharedStatuses() {
+        val link = codexInTurn()
+        val events =
+            listOf(
+                """{"method":"item/started","params":{"threadId":"t1","turnId":"u1","item":{"type":"collabAgentToolCall","id":"k5","tool":"spawnAgent","status":"inProgress","senderThreadId":"t1","receiverThreadIds":["a","b","c","d","e","f"],"prompt":"Check","agentsStates":{"a":{"status":"running"},"b":{"status":"pendingInit"},"c":{"status":"completed","message":"ok"},"d":{"status":"errored","message":"boom"},"e":{"status":"interrupted"},"f":{"status":"shutdown"}}}}}""",
+                """{"method":"item/started","params":{"threadId":"t1","turnId":"u1","item":{"type":"subAgentActivity","id":"a2","kind":"completed","agentThreadId":"a","agentPath":"/root/a"}}}""",
+            ).flatMap(link::read)
+        assertEquals(
+            listOf(
+                LinkEvent.Subagent("a", null, "Check", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("b", null, "Check", SubagentStatus.RUNNING),
+                LinkEvent.Subagent("c", null, "Check", SubagentStatus.DONE, "ok"),
+                LinkEvent.Subagent("d", null, "Check", SubagentStatus.FAILED, "boom"),
+                LinkEvent.Subagent("e", null, "Check", SubagentStatus.CANCELLED),
+                LinkEvent.Subagent("f", null, "Check", SubagentStatus.UNKNOWN),
+                LinkEvent.Subagent("a", null, "Check", SubagentStatus.DONE),
+            ),
+            events,
+        )
+    }
+
+    @Test fun acpAdvertisesSubagentsAsItsOptIn() {
+        val link = AcpLink(write, "grok agent stdio")
+        link.open(null)
+        assertTrue(written.last().getJSONObject("params").getJSONObject("clientCapabilities").has("subagents"))
+    }
+
+    @Test fun acpSubagentUpdatesBuildATreeAndMapTheirState() {
+        val link = AcpLink(write, "grok agent stdio")
+        link.open(null)
+        link.read("""{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}""")
+        assertEquals(listOf(LinkEvent.Session("g1"), LinkEvent.Ready), link.read("""{"jsonrpc":"2.0","id":2,"result":{"sessionId":"g1"}}"""))
+
+        fun update(params: String) = link.read("""{"jsonrpc":"2.0","method":"session/update","params":$params}""")
+        val start = """{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","title":"Map the repo","description":"Lists files","capabilities":{"cancel":{}},"state":{"state":"running"}}}"""
+        assertEquals(listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.RUNNING)), update(start))
+        assertTrue(update(start).isEmpty())
+        assertEquals(
+            listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.NEEDS_ACTION)),
+            update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","state":{"state":"requires_action"}}}"""),
+        )
+        assertEquals(
+            listOf(LinkEvent.Subagent("c2", "c1", "Read the parser", SubagentStatus.RUNNING)),
+            update("""{"sessionId":"c1","update":{"sessionUpdate":"subagent_update","sessionId":"c2","title":"Read the parser","state":{"state":"running","futureField":1},"futureField":true}}"""),
+        )
+        assertTrue(update("""{"sessionId":"c1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Inner"}}}""").isEmpty())
+        assertEquals(
+            listOf(LinkEvent.Working, LinkEvent.Step(Act(Act.Verb.Read, "x.kt"), emptyList(), "c1")),
+            update("""{"sessionId":"c1","update":{"sessionUpdate":"tool_call","toolCallId":"t7","title":"Read x.kt","kind":"read","locations":[{"path":"/root/x.kt"}]}}"""),
+        )
+        assertEquals(listOf(LinkEvent.Text("Mapping.")), update("""{"sessionId":"g1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Mapping."}}}"""))
+        assertEquals(
+            listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.IDLE)),
+            update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","state":{"state":"idle","stopReason":"end_turn"}}}"""),
+        )
+        assertEquals(
+            listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.CANCELLED)),
+            update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","state":{"state":"idle","stopReason":"cancelled"}}}"""),
+        )
+        assertEquals(
+            listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.FAILED)),
+            update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","state":{"state":"idle","stopReason":"error"}}}"""),
+        )
+        assertEquals(
+            listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.UNKNOWN)),
+            update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","state":{"state":"unknown"}}}"""),
+        )
+        assertTrue(update("""{"sessionId":"g1","update":{"sessionUpdate":"plan","entries":[]}}""").isEmpty())
+    }
+
+    @Test fun claudeStopsOneWorkingSubagentByItsTaskId() {
+        val link = ClaudeLink(write)
+        link.feed(
+            """{"type":"system","subtype":"task_started","task_id":"s1","tool_use_id":"toolu_1","description":"Scan","session_id":"s1"}""",
+            """{"type":"system","subtype":"task_started","task_id":"s2","description":"Build","session_id":"s1"}""",
+        )
+        assertTrue(link.canStopSubagent("s1"))
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.UNKNOWN_SUBAGENT), link.stopSubagent("nope"))
+        val sent = written.size
+        assertEquals(SubagentStopResult.Stopped, link.stopSubagent("s1"))
+        assertEquals(sent + 1, written.size)
+        val request = written.last()
+        assertEquals("control_request", request.getString("type"))
+        assertEquals("stop_task", request.getJSONObject("request").getString("subtype"))
+        assertEquals("s1", request.getJSONObject("request").getString("task_id"))
+        val requestId = request.getString("request_id")
+        assertEquals(
+            listOf(LinkEvent.SubagentStopRefused("s1", "Scan", "task not found")),
+            link.read("""{"type":"control_response","response":{"subtype":"error","request_id":"$requestId","error":"task not found"}}"""),
+        )
+        assertTrue(link.canStopSubagent("s1"))
+        assertEquals(emptyList<LinkEvent>(), link.read("""{"type":"control_response","response":{"subtype":"success","request_id":"$requestId"}}"""))
+    }
+
+    @Test fun claudeStopEndsTheSubagentWhenItReportsItStopped() {
+        val link = ClaudeLink(write)
+        link.feed("""{"type":"system","subtype":"task_started","task_id":"s1","description":"Scan","session_id":"s1"}""")
+        assertEquals(SubagentStopResult.Stopped, link.stopSubagent("s1"))
+        assertEquals(
+            listOf(LinkEvent.Subagent("s1", null, "Scan", SubagentStatus.CANCELLED, "Stopped")),
+            link.feed("""{"type":"system","subtype":"task_notification","task_id":"s1","status":"stopped","summary":"Stopped","session_id":"s1"}"""),
+        )
+        assertFalse(link.canStopSubagent("s1"))
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.NOT_WORKING), link.stopSubagent("s1"))
+    }
+
+    @Test fun codexStopsOneChildByItsThreadAndItsTurn() {
+        val link = codexInTurn()
+        link.read("""{"method":"item/started","params":{"threadId":"t1","turnId":"u1","item":{"type":"collabAgentToolCall","id":"k1","tool":"spawnAgent","status":"inProgress","senderThreadId":"t1","receiverThreadIds":["t2"],"prompt":"Map the repo","agentsStates":{"t2":{"status":"running"}}}}}""")
+        assertFalse(link.canStopSubagent("t2"))
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.NOT_SUPPORTED), link.stopSubagent("t2"))
+        assertEquals(emptyList<LinkEvent>(), link.read("""{"method":"turn/started","params":{"threadId":"t2","turn":{"id":"u2","status":"inProgress"}}}"""))
+        assertTrue(link.canStopSubagent("t2"))
+        val sent = written.size
+        assertEquals(SubagentStopResult.Stopped, link.stopSubagent("t2"))
+        assertEquals(sent + 1, written.size)
+        val request = written.last()
+        assertEquals("turn/interrupt", request.getString("method"))
+        assertEquals("t2", request.getJSONObject("params").getString("threadId"))
+        assertEquals("u2", request.getJSONObject("params").getString("turnId"))
+        assertEquals(
+            listOf(LinkEvent.SubagentStopRefused("t2", "Map the repo", "no turn to interrupt")),
+            link.read("""{"id":${request.getInt("id")},"error":{"message":"no turn to interrupt"}}"""),
+        )
+        assertEquals(
+            listOf(LinkEvent.Subagent("t2", null, "Map the repo", SubagentStatus.CANCELLED)),
+            link.read("""{"method":"turn/completed","params":{"threadId":"t2","turn":{"id":"u2","status":"interrupted","error":null}}}"""),
+        )
+        assertFalse(link.canStopSubagent("t2"))
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.NOT_WORKING), link.stopSubagent("t2"))
+    }
+
+    @Test fun acpStopsOnlyAChildThatAdvertisesCancel() {
+        val link = AcpLink(write, "grok agent stdio")
+        link.open(null)
+        link.read("""{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}""")
+        link.read("""{"jsonrpc":"2.0","id":2,"result":{"sessionId":"g1"}}""")
+        fun update(params: String) = link.read("""{"jsonrpc":"2.0","method":"session/update","params":$params}""")
+        update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","title":"Map the repo","capabilities":{"cancel":{}},"state":{"state":"running"}}}""")
+        update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c2","title":"Read the parser","capabilities":{},"state":{"state":"running"}}}""")
+        assertTrue(link.canStopSubagent("c1"))
+        assertEquals(SubagentStopResult.Stopped, link.stopSubagent("c1"))
+        assertEquals("session/cancel", written.last().getString("method"))
+        assertEquals("c1", written.last().getJSONObject("params").getString("sessionId"))
+        assertFalse(link.canStopSubagent("c2"))
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.NOT_SUPPORTED), link.stopSubagent("c2"))
+        assertEquals(
+            listOf(LinkEvent.Subagent("c1", null, "Map the repo", SubagentStatus.CANCELLED)),
+            update("""{"sessionId":"g1","update":{"sessionUpdate":"subagent_update","sessionId":"c1","state":{"state":"idle","stopReason":"cancelled"}}}"""),
+        )
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.NOT_WORKING), link.stopSubagent("c1"))
+    }
+
+    @Test fun aLinkWithoutSubagentsRefusesAStop() {
+        assertFalse(PiLink(write).canStopSubagent("x"))
+        assertEquals(SubagentStopResult.Refused(SubagentStopRefusal.NOT_SUPPORTED), PiLink(write).stopSubagent("x"))
+        assertTrue(written.isEmpty())
+    }
 }

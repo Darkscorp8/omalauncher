@@ -476,4 +476,19 @@
     <string name="run_diff_unavailable_not_in_run">Bu dosya hazırlanan değişikliklerden biri değil.</string>
     <string name="run_diff_unavailable_not_text">İkili dosya, bağlantı ya da metin farkı için çok büyük.</string>
     <string name="run_diff_unavailable_too_long">Fark göstermek için çok uzun.</string>
+    <string name="run_event_subagent">Alt ajan %1$s: %2$s</string>
+    <string name="run_subagent_idle">Boşta</string>
+    <string name="run_subagent_unknown">Durum bilinmiyor</string>
+    <string name="run_event_steps_omitted">Sonraki adımlar yalnızca günlükte</string>
+    <string name="run_event_subagents_omitted">Sonraki alt ajan güncellemeleri yalnızca günlükte</string>
+    <string name="run_subagent_untitled">alt ajan</string>
+    <string name="run_subagent_steps">adım: %1$d</string>
+    <string name="run_subagent_show_steps">adımları göster</string>
+    <string name="run_subagent_hide_steps">adımları gizle</string>
+    <string name="run_subagent_open">alt ajanı aç</string>
+    <string name="run_subagent_back">geri</string>
+    <string name="run_subagent_stop_title">bu alt ajan durdurulsun mu?</string>
+    <string name="run_subagent_stop_message">Alt ajan durur. Şimdiye kadarki adımları çalışmada kalır.</string>
+    <string name="run_subagent_stop_refused">alt ajan durdurulamadı.</string>
+    <string name="run_subagent_not_found">bu alt ajan bu çalışmada yok.</string>
 </resources>

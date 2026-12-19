@@ -477,4 +477,19 @@
     <string name="run_diff_unavailable_not_in_run">Este ficheiro não faz parte das alterações preparadas.</string>
     <string name="run_diff_unavailable_not_text">Binário, um link ou grande demais para uma diferença de texto.</string>
     <string name="run_diff_unavailable_too_long">A diferença é longa demais para mostrar.</string>
+    <string name="run_event_subagent">Subagente %1$s: %2$s</string>
+    <string name="run_subagent_idle">Inativo</string>
+    <string name="run_subagent_unknown">Estado desconhecido</string>
+    <string name="run_event_steps_omitted">Os passos seguintes estão só no registo</string>
+    <string name="run_event_subagents_omitted">As atualizações seguintes dos subagentes estão só no registo</string>
+    <string name="run_subagent_untitled">subagente</string>
+    <string name="run_subagent_steps">passos: %1$d</string>
+    <string name="run_subagent_show_steps">mostrar passos</string>
+    <string name="run_subagent_hide_steps">ocultar passos</string>
+    <string name="run_subagent_open">abrir subagente</string>
+    <string name="run_subagent_back">voltar</string>
+    <string name="run_subagent_stop_title">parar este subagente?</string>
+    <string name="run_subagent_stop_message">O subagente para. Os passos até agora ficam na execução.</string>
+    <string name="run_subagent_stop_refused">não foi possível parar o subagente.</string>
+    <string name="run_subagent_not_found">este subagente não está na execução.</string>
 </resources>

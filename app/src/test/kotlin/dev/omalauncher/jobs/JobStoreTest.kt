@@ -287,7 +287,7 @@ class JobStoreTest {
     @Test
     fun runFilesFromEveryOlderVersionStillParse() {
         val store = store()
-        for (v in 1..6) {
+        for (v in 1..7) {
             val file = File(store.runDir("j1", "rv$v"), JobStore.RUN_FILE)
             file.parentFile!!.mkdirs()
             Versioned.writeFile(
@@ -303,8 +303,40 @@ class JobStoreTest {
                     .put("startedAtMs", v.toLong()),
             )
         }
-        assertEquals(listOf("rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store.listRuns("j1").map { it.runId })
+        assertEquals(listOf("rv7", "rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store.listRuns("j1").map { it.runId })
         assertEquals("j1", store.readRun("j1", "rv2")?.jobId)
+    }
+
+    @Test
+    fun timelineNodesRoundTripAndEventsWithoutThemReadAsTopLevel() {
+        val store = store()
+        store.saveRun(
+            RunRecord(
+                "rn",
+                "j1",
+                "rev",
+                "claude",
+                JobMode.ASK,
+                RunStatus.DONE,
+                1L,
+                timeline =
+                    listOf(
+                        RunTimelineEvent(RunTimeline.SUBAGENT, 2L, listOf("Map", "running"), node = "a1", parent = "p1"),
+                        RunTimelineEvent(RunTimeline.STEP, 3L, listOf("Read", "w.kt"), node = "a1"),
+                        RunTimelineEvent(RunTimeline.STEP, 4L, listOf("Read", "x.kt")),
+                    ),
+            ),
+        )
+        val saved = store.readRun("j1", "rn")!!.timeline
+        assertEquals(listOf("a1", "a1", null), saved.map { it.node })
+        assertEquals(listOf("p1", null, null), saved.map { it.parent })
+        val file = File(store.runDir("j1", "rn"), JobStore.RUN_FILE)
+        val root = JSONObject(file.readText())
+        val data = root.getJSONObject("data")
+        val events = data.getJSONArray("timeline")
+        for (i in 0 until events.length()) events.getJSONObject(i).apply { remove("node"); remove("parent") }
+        Versioned.writeFile(file, root.getInt("v"), data)
+        assertEquals(listOf(null, null, null), store.readRun("j1", "rn")!!.timeline.map { it.node })
     }
 
     @Test

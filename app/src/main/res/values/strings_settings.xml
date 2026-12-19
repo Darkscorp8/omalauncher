@@ -492,4 +492,19 @@
     <string name="run_diff_unavailable_not_in_run">This file is not one of the staged changes.</string>
     <string name="run_diff_unavailable_not_text">Binary, a link, or too large for a text diff.</string>
     <string name="run_diff_unavailable_too_long">The diff is too long to show.</string>
+    <string name="run_event_subagent">Subagent %1$s: %2$s</string>
+    <string name="run_subagent_idle">Idle</string>
+    <string name="run_subagent_unknown">Status unknown</string>
+    <string name="run_event_steps_omitted">Later steps are only in the log</string>
+    <string name="run_event_subagents_omitted">Later subagent updates are only in the log</string>
+    <string name="run_subagent_untitled">subagent</string>
+    <string name="run_subagent_steps">steps: %1$d</string>
+    <string name="run_subagent_show_steps">show steps</string>
+    <string name="run_subagent_hide_steps">hide steps</string>
+    <string name="run_subagent_open">open subagent</string>
+    <string name="run_subagent_back">back</string>
+    <string name="run_subagent_stop_title">stop this subagent?</string>
+    <string name="run_subagent_stop_message">The subagent stops. Its steps so far stay in the run.</string>
+    <string name="run_subagent_stop_refused">the subagent could not be stopped.</string>
+    <string name="run_subagent_not_found">this subagent is not in the run.</string>
 </resources>

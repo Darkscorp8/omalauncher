@@ -484,4 +484,19 @@
     <string name="run_diff_unavailable_not_in_run">Diese Datei gehört nicht zu den bereitgestellten Änderungen.</string>
     <string name="run_diff_unavailable_not_text">Binär, ein Link oder zu groß für einen Textvergleich.</string>
     <string name="run_diff_unavailable_too_long">Der Vergleich ist zu lang, um ihn anzuzeigen.</string>
+    <string name="run_event_subagent">Subagent %1$s: %2$s</string>
+    <string name="run_subagent_idle">Untätig</string>
+    <string name="run_subagent_unknown">Status unbekannt</string>
+    <string name="run_event_steps_omitted">Weitere Schritte stehen nur im Protokoll</string>
+    <string name="run_event_subagents_omitted">Weitere Subagent-Updates stehen nur im Protokoll</string>
+    <string name="run_subagent_untitled">subagent</string>
+    <string name="run_subagent_steps">schritte: %1$d</string>
+    <string name="run_subagent_show_steps">schritte zeigen</string>
+    <string name="run_subagent_hide_steps">schritte ausblenden</string>
+    <string name="run_subagent_open">subagent öffnen</string>
+    <string name="run_subagent_back">zurück</string>
+    <string name="run_subagent_stop_title">diesen subagenten stoppen?</string>
+    <string name="run_subagent_stop_message">Der Subagent stoppt. Seine bisherigen Schritte bleiben im Lauf.</string>
+    <string name="run_subagent_stop_refused">der subagent konnte nicht gestoppt werden.</string>
+    <string name="run_subagent_not_found">dieser subagent ist nicht im lauf.</string>
 </resources>

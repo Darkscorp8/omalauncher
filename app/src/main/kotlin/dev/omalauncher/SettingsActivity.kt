@@ -85,6 +85,7 @@ class SettingsActivity : InstantActivity() {
 object SettingsArg {
     const val JOB = "job"
     const val RUN = "run"
+    const val NODE = "node"
 }
 
 enum class SettingsPage {

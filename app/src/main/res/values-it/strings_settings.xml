@@ -477,4 +477,19 @@
     <string name="run_diff_unavailable_not_in_run">Questo file non è tra le modifiche preparate.</string>
     <string name="run_diff_unavailable_not_text">Binario, un collegamento o troppo grande per un confronto di testo.</string>
     <string name="run_diff_unavailable_too_long">Il confronto è troppo lungo da mostrare.</string>
+    <string name="run_event_subagent">Subagente %1$s: %2$s</string>
+    <string name="run_subagent_idle">Inattivo</string>
+    <string name="run_subagent_unknown">Stato sconosciuto</string>
+    <string name="run_event_steps_omitted">I passaggi successivi sono solo nel registro</string>
+    <string name="run_event_subagents_omitted">Gli aggiornamenti successivi dei subagenti sono solo nel registro</string>
+    <string name="run_subagent_untitled">sottoagente</string>
+    <string name="run_subagent_steps">passaggi: %1$d</string>
+    <string name="run_subagent_show_steps">mostra passaggi</string>
+    <string name="run_subagent_hide_steps">nascondi passaggi</string>
+    <string name="run_subagent_open">apri sottoagente</string>
+    <string name="run_subagent_back">indietro</string>
+    <string name="run_subagent_stop_title">fermare questo sottoagente?</string>
+    <string name="run_subagent_stop_message">Il sottoagente si ferma. I suoi passaggi finora restano nell\'esecuzione.</string>
+    <string name="run_subagent_stop_refused">il sottoagente non si è potuto fermare.</string>
+    <string name="run_subagent_not_found">questo sottoagente non è nell\'esecuzione.</string>
 </resources>

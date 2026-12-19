@@ -494,4 +494,19 @@
     <string name="run_diff_unavailable_not_in_run">Ten plik nie należy do przygotowanych zmian.</string>
     <string name="run_diff_unavailable_not_text">Plik binarny, dowiązanie lub za duży na różnice tekstowe.</string>
     <string name="run_diff_unavailable_too_long">Różnica jest za długa, by ją pokazać.</string>
+    <string name="run_event_subagent">Podagent %1$s: %2$s</string>
+    <string name="run_subagent_idle">Bezczynny</string>
+    <string name="run_subagent_unknown">Nieznany stan</string>
+    <string name="run_event_steps_omitted">Dalsze kroki są tylko w dzienniku</string>
+    <string name="run_event_subagents_omitted">Dalsze aktualizacje podagentów są tylko w dzienniku</string>
+    <string name="run_subagent_untitled">subagent</string>
+    <string name="run_subagent_steps">kroki: %1$d</string>
+    <string name="run_subagent_show_steps">pokaż kroki</string>
+    <string name="run_subagent_hide_steps">ukryj kroki</string>
+    <string name="run_subagent_open">otwórz subagenta</string>
+    <string name="run_subagent_back">wstecz</string>
+    <string name="run_subagent_stop_title">zatrzymać tego subagenta?</string>
+    <string name="run_subagent_stop_message">Subagent zostaje zatrzymany. Jego kroki do tej pory zostają w uruchomieniu.</string>
+    <string name="run_subagent_stop_refused">nie udało się zatrzymać subagenta.</string>
+    <string name="run_subagent_not_found">tego subagenta nie ma w uruchomieniu.</string>
 </resources>

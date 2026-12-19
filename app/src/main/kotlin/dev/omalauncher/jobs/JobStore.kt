@@ -140,6 +140,8 @@ data class RunTimelineEvent(
     val atMs: Long,
     val args: List<String> = emptyList(),
     val message: String = "",
+    val node: String? = null,
+    val parent: String? = null,
 )
 
 data class RunMetrics(
@@ -710,7 +712,7 @@ class JobStore(
     private fun readRunJson(file: File): JSONObject? {
         val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull() ?: return null
         return Versioned.read(raw, RUN_VERSION) { from, data ->
-            if (from in 1..6) data else error("no migration from v$from")
+            if (from in 1..7) data else error("no migration from v$from")
         } as? JSONObject
     }
 
@@ -964,6 +966,8 @@ class JobStore(
                     .apply {
                         if (t.args.isNotEmpty()) put("args", JSONArray(t.args))
                         if (t.message.isNotEmpty()) put("message", t.message)
+                        t.node?.let { put("node", it) }
+                        t.parent?.let { put("parent", it) }
                     },
             )
         }
@@ -1066,6 +1070,8 @@ class JobStore(
                     atMs = obj.optLong("atMs"),
                     args = obj.optJSONArray("args")?.let { arr -> List(arr.length()) { arr.optString(it) } } ?: emptyList(),
                     message = obj.optString("message"),
+                    node = obj.optString("node").ifEmpty { null },
+                    parent = obj.optString("parent").ifEmpty { null },
                 )
             } ?: emptyList()
         val attachments =
@@ -1141,7 +1147,7 @@ class JobStore(
         const val LOG_FILE = "log.txt"
         const val FREE_RUNS_DIR = "_free"
         private const val STATE_VERSION = 3
-        private const val RUN_VERSION = 7
+        private const val RUN_VERSION = 8
         private val BACKGROUND_JOB_ID = Regex("bg-[0-9]+")
     }
 }

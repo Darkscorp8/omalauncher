@@ -27,7 +27,21 @@ sealed interface LinkEvent {
     data class Step(
         val act: Act,
         val images: List<String> = emptyList(),
-        val sub: Boolean = false,
+        val node: String? = null,
+    ) : LinkEvent
+
+    data class Subagent(
+        val id: String,
+        val parent: String?,
+        val label: String,
+        val status: SubagentStatus,
+        val summary: String? = null,
+    ) : LinkEvent
+
+    data class SubagentStopRefused(
+        val id: String,
+        val label: String,
+        val message: String,
     ) : LinkEvent
 
     data class Ask(
@@ -55,6 +69,38 @@ sealed interface LinkEvent {
     data class Failed(
         val message: String,
     ) : LinkEvent
+}
+
+enum class SubagentStatus(
+    val wire: String,
+    val working: Boolean,
+) {
+    RUNNING("running", working = true),
+    NEEDS_ACTION("needs-action", working = true),
+    IDLE("idle", working = false),
+    DONE("done", working = false),
+    FAILED("failed", working = false),
+    CANCELLED("cancelled", working = false),
+    UNKNOWN("unknown", working = false),
+    ;
+
+    companion object {
+        fun parse(wire: String): SubagentStatus? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
+enum class SubagentStopRefusal {
+    UNKNOWN_SUBAGENT,
+    NOT_WORKING,
+    NOT_SUPPORTED,
+}
+
+sealed interface SubagentStopResult {
+    data object Stopped : SubagentStopResult
+
+    data class Refused(
+        val reason: SubagentStopRefusal,
+    ) : SubagentStopResult
 }
 
 abstract class AgentLink(
@@ -85,6 +131,46 @@ abstract class AgentLink(
 
     @MainThread
     abstract fun read(ev: JSONObject): List<LinkEvent>
+
+    protected val subagents = HashMap<String, LinkEvent.Subagent>()
+
+    protected fun subagent(
+        id: String,
+        parent: String?,
+        label: String,
+        status: SubagentStatus?,
+        summary: String?,
+    ): List<LinkEvent> {
+        val before = subagents[id]
+        val after =
+            LinkEvent.Subagent(
+                id = id,
+                parent = parent ?: before?.parent,
+                label = label.ifEmpty { before?.label.orEmpty() }.take(60),
+                status = status ?: before?.status ?: SubagentStatus.RUNNING,
+                summary = summary?.ifEmpty { null } ?: before?.summary,
+            )
+        if (after == before) return emptyList()
+        subagents[id] = after
+        return listOf(after)
+    }
+
+    open fun canStopSubagent(id: String): Boolean = false
+
+    @MainThread
+    open fun stopSubagent(id: String): SubagentStopResult = SubagentStopResult.Refused(SubagentStopRefusal.NOT_SUPPORTED)
+
+    protected fun stopRefusal(
+        id: String,
+        stoppable: Boolean,
+    ): SubagentStopRefusal? {
+        val node = subagents[id] ?: return SubagentStopRefusal.UNKNOWN_SUBAGENT
+        return when {
+            !node.status.working -> SubagentStopRefusal.NOT_WORKING
+            !stoppable -> SubagentStopRefusal.NOT_SUPPORTED
+            else -> null
+        }
+    }
 
     open val foldsPrompts = false
 
@@ -146,6 +232,8 @@ class ClaudeLink(
 
     private var session: String? = null
     private val asked = HashMap<String, JSONObject>()
+    private val taskByTool = HashMap<String, String>()
+    private val stopRequests = HashMap<String, String>()
 
     override fun command(resume: String?) =
         "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
@@ -163,6 +251,16 @@ class ClaudeLink(
     override fun prompt(text: String) = send(json("type" to "user", "message" to json("role" to "user", "content" to text)))
 
     override fun cancel() = send(json("type" to "control_request", "request_id" to "stop${System.nanoTime()}", "request" to json("subtype" to "interrupt")))
+
+    override fun canStopSubagent(id: String) = stopRefusal(id, stoppable = true) == null
+
+    override fun stopSubagent(id: String): SubagentStopResult {
+        stopRefusal(id, stoppable = true)?.let { return SubagentStopResult.Refused(it) }
+        val request = "stop-task-${System.nanoTime()}"
+        stopRequests[request] = id
+        send(json("type" to "control_request", "request_id" to request, "request" to json("subtype" to "stop_task", "task_id" to id)))
+        return SubagentStopResult.Stopped
+    }
 
     override fun answer(
         id: String,
@@ -196,9 +294,27 @@ class ClaudeLink(
                 when (ev.optString("subtype")) {
                     "init" -> out += LinkEvent.Ready
                     "api_retry" -> out += LinkEvent.Retrying(ev.optString("error", "network"))
+                    "task_started" -> {
+                        ev.idOrNull("tool_use_id")?.let { taskByTool[it] = ev.optString("task_id") }
+                        out += subagent(ev.optString("task_id"), ev.idOrNull("parent_task_id"), ev.optString("description"), SubagentStatus.RUNNING, null)
+                    }
+                    "task_updated" -> {
+                        val patch = ev.optJSONObject("patch") ?: JSONObject()
+                        out += subagent(
+                            ev.optString("task_id"),
+                            null,
+                            patch.optString("description"),
+                            patch.idOrNull("status")?.let(::claudeStatus),
+                            patch.optString("error"),
+                        )
+                    }
+                    "task_progress" ->
+                        out += subagent(ev.optString("task_id"), null, ev.optString("description"), null, ev.optString("summary"))
+                    "task_notification" ->
+                        out += subagent(ev.optString("task_id"), null, "", claudeStatus(ev.optString("status")), ev.optString("summary"))
                 }
             "stream_event" -> {
-                if (!ev.isNull("parent_tool_use_id")) return out
+                if (ev.idOrNull("agent_id") != null || ev.idOrNull("parent_tool_use_id") != null) return out
                 val e = ev.optJSONObject("event") ?: return out
                 when (e.optString("type")) {
                     "content_block_delta" ->
@@ -215,9 +331,8 @@ class ClaudeLink(
                 ev.optJSONObject("message")?.optJSONArray("content")?.objects()?.filter { it.optString("type") == "tool_use" }?.forEach {
                     val name = it.optString("name")
                     val input = it.optJSONObject("input") ?: JSONObject()
-                    val sub = !ev.isNull("parent_tool_use_id")
                     val images = if (name == "Read") listOfNotNull(input.optString("file_path").takeIf(::isImage)) else emptyList()
-                    out += LinkEvent.Step(Steps.label(name, input), images, sub)
+                    out += LinkEvent.Step(Steps.label(name, input), images, nodeOf(ev))
                 }
             "result" ->
                 out +=
@@ -226,6 +341,13 @@ class ClaudeLink(
                     } else {
                         LinkEvent.Done()
                     }
+            "control_response" -> {
+                val response = ev.optJSONObject("response") ?: JSONObject()
+                val node = stopRequests.remove(response.optString("request_id"))
+                if (node != null && response.optString("subtype") == "error") {
+                    out += LinkEvent.SubagentStopRefused(node, subagents[node]?.label.orEmpty(), response.optString("error"))
+                }
+            }
             "control_request" -> {
                 val id = ev.optString("request_id")
                 val req = ev.optJSONObject("request") ?: JSONObject()
@@ -242,6 +364,19 @@ class ClaudeLink(
         }
         return out
     }
+
+    private fun nodeOf(ev: JSONObject): String? =
+        ev.idOrNull("agent_id") ?: ev.idOrNull("parent_tool_use_id")?.let { taskByTool[it] ?: it }
+
+    private fun claudeStatus(wire: String): SubagentStatus =
+        when (wire) {
+            "pending", "running" -> SubagentStatus.RUNNING
+            "completed" -> SubagentStatus.DONE
+            "failed" -> SubagentStatus.FAILED
+            "killed", "stopped" -> SubagentStatus.CANCELLED
+            "paused" -> SubagentStatus.IDLE
+            else -> SubagentStatus.UNKNOWN
+        }
 }
 
 /** [jsonrpc]: whether messages carry the "jsonrpc" field (Codex leaves it out). */
@@ -337,6 +472,7 @@ class AcpLink(
     private var loading = false
     private var primed = false
     private val asked = HashMap<String, Pair<Any, JSONArray>>()
+    private val cancelable = HashSet<String>()
 
     /** Questions waiting for an answer: the request, the form's one field, and whether it takes a list. */
     private val questions = HashMap<String, Triple<Any, String, Boolean>>()
@@ -348,7 +484,7 @@ class AcpLink(
         primed = resume != null
         val fs = json("readTextFile" to false, "writeTextFile" to false)
         // Forms, for questions: without them Hermes asks as a permission request, its choices as "allow" options.
-        val capabilities = json("fs" to fs, "terminal" to false, "elicitation" to json("form" to JSONObject()))
+        val capabilities = json("fs" to fs, "terminal" to false, "elicitation" to json("form" to JSONObject()), "subagents" to JSONObject())
         call("initialize", json("protocolVersion" to 1, "clientCapabilities" to capabilities)) { _, error ->
             if (error != null) return@call listOf(LinkEvent.Failed(reason(error)))
             val id = session
@@ -394,6 +530,14 @@ class AcpLink(
         session?.let { notify("session/cancel", json("sessionId" to it)) }
     }
 
+    override fun canStopSubagent(id: String) = stopRefusal(id, stoppable = id in cancelable) == null
+
+    override fun stopSubagent(id: String): SubagentStopResult {
+        stopRefusal(id, stoppable = id in cancelable)?.let { return SubagentStopResult.Refused(it) }
+        notify("session/cancel", json("sessionId" to id))
+        return SubagentStopResult.Stopped
+    }
+
     override fun answer(
         id: String,
         allow: Boolean,
@@ -414,23 +558,57 @@ class AcpLink(
         params: JSONObject,
     ): List<LinkEvent>? =
         when (method) {
-            "session/update" -> if (loading) emptyList() else update(params.optJSONObject("update") ?: JSONObject())
+            "session/update" -> if (loading) emptyList() else update(params)
             "session/request_permission" -> if (id == null) emptyList() else listOf(permission(id, params))
             "elicitation/create" -> if (id == null) emptyList() else question(id, params)
             // fs/… or terminal/…, which we said we don't offer; notifications (_x.ai/…) need nothing.
             else -> null
         }
 
-    private fun update(u: JSONObject): List<LinkEvent> =
-        when (u.optString("sessionUpdate")) {
+    private fun update(params: JSONObject): List<LinkEvent> {
+        val u = params.optJSONObject("update") ?: JSONObject()
+        if (u.optString("sessionUpdate") == "subagent_update") return subagentUpdate(params.idOrNull("sessionId"), u)
+        val node = params.idOrNull("sessionId")?.takeIf { subagents.containsKey(it) }
+        return when (u.optString("sessionUpdate")) {
             "agent_message_chunk" ->
-                u.optJSONObject("content")?.takeIf { it.optString("type") == "text" }?.optString("text")
-                    // Copilot's note of the file a change it was allowed touched, sent as reply text: not to be read out.
-                    ?.takeUnless { NOTICE.matches(it) }
-                    ?.let { listOf(LinkEvent.Text(it)) } ?: emptyList()
-            "tool_call" -> listOf(LinkEvent.Working, LinkEvent.Step(Steps.acpLabel(u), Steps.acpPaths(u).filter(::isImage)))
+                if (node != null) {
+                    emptyList()
+                } else {
+                    u.optJSONObject("content")?.takeIf { it.optString("type") == "text" }?.optString("text")
+                        // Copilot's note of the file a change it was allowed touched, sent as reply text: not to be read out.
+                        ?.takeUnless { NOTICE.matches(it) }
+                        ?.let { listOf(LinkEvent.Text(it)) } ?: emptyList()
+                }
+            "tool_call" -> listOf(LinkEvent.Working, LinkEvent.Step(Steps.acpLabel(u), Steps.acpPaths(u).filter(::isImage), node))
             "agent_thought_chunk" -> listOf(LinkEvent.Thinking)
             else -> emptyList()
+        }
+    }
+
+    private fun subagentUpdate(
+        outer: String?,
+        u: JSONObject,
+    ): List<LinkEvent> {
+        val child = u.idOrNull("sessionId") ?: return emptyList()
+        val state = u.optJSONObject("state")
+        val capabilities = u.optJSONObject("capabilities")
+        if (capabilities != null && capabilities.has("cancel")) {
+            if (capabilities.optJSONObject("cancel") != null) cancelable.add(child) else cancelable.remove(child)
+        }
+        return subagent(child, outer?.takeIf { it != session }, u.optString("title"), state?.let(::acpState), null)
+    }
+
+    private fun acpState(state: JSONObject): SubagentStatus =
+        when (state.optString("state")) {
+            "running" -> SubagentStatus.RUNNING
+            "requires_action" -> SubagentStatus.NEEDS_ACTION
+            "idle" ->
+                when (state.optString("stopReason")) {
+                    "cancelled" -> SubagentStatus.CANCELLED
+                    "error" -> SubagentStatus.FAILED
+                    else -> SubagentStatus.IDLE
+                }
+            else -> SubagentStatus.UNKNOWN
         }
 
     private fun permission(
@@ -504,6 +682,7 @@ class CodexLink(
 
     private var thread: String? = null
     private var turn: String? = null
+    private val childTurns = HashMap<String, String>()
     private val asked = HashMap<String, Any>()
 
     /** Codex's approval of a file change only names the item. */
@@ -563,6 +742,17 @@ class CodexLink(
         call("turn/interrupt", json("threadId" to thread, "turnId" to t)) { _, _ -> emptyList() }
     }
 
+    override fun canStopSubagent(id: String) = stopRefusal(id, stoppable = childTurns.containsKey(id)) == null
+
+    override fun stopSubagent(id: String): SubagentStopResult {
+        val turnId = childTurns[id]
+        stopRefusal(id, stoppable = turnId != null)?.let { return SubagentStopResult.Refused(it) }
+        call("turn/interrupt", json("threadId" to id, "turnId" to turnId)) { _, error ->
+            error?.let { listOf(LinkEvent.SubagentStopRefused(id, subagents[id]?.label.orEmpty(), it.optString("message"))) }.orEmpty()
+        }
+        return SubagentStopResult.Stopped
+    }
+
     override fun answer(
         id: String,
         allow: Boolean,
@@ -578,33 +768,35 @@ class CodexLink(
         method: String,
         id: Any?,
         params: JSONObject,
-    ): List<LinkEvent>? =
-        when (method) {
-            "item/agentMessage/delta" -> {
-                val item = params.optString("itemId")
-                val gap = if (message != null && message != item) "\n\n" else ""
-                message = item
-                listOf(LinkEvent.Text(gap + params.optString("delta")))
-            }
-            "item/started" -> {
-                val item = params.optJSONObject("item")
-                val act = item?.let(::act)
-                if (item == null || act == null) {
+    ): List<LinkEvent>? {
+        val node = params.idOrNull("threadId")?.takeIf { it != thread }
+        if (node != null) (params.optJSONObject("turn")?.idOrNull("id") ?: params.idOrNull("turnId"))?.let { childTurns[node] = it }
+        return when (method) {
+            "item/agentMessage/delta" ->
+                if (node != null) {
                     emptyList()
                 } else {
-                    acts[item.optString("id")] = act
-                    val images = if (item.optString("type") == "imageView") listOf(item.optString("path")) else emptyList()
-                    listOf(LinkEvent.Working, LinkEvent.Step(act, images))
+                    val item = params.optString("itemId")
+                    val gap = if (message != null && message != item) "\n\n" else ""
+                    message = item
+                    listOf(LinkEvent.Text(gap + params.optString("delta")))
                 }
-            }
+            "item/started" -> itemStarted(params, node)
+            "item/completed" -> params.optJSONObject("item")?.let { subagentEvents(it, params) }.orEmpty()
+            "thread/started" -> threadStarted(params)
             "turn/completed" -> {
                 val t = params.optJSONObject("turn") ?: JSONObject()
-                val status = t.optString("status")
-                val error = t.optJSONObject("error")?.optString("message")?.ifEmpty { null }
-                ended(LinkEvent.Done(error = if (status == "failed") error ?: "" else null, cancelled = status == "interrupted"))
+                if (node != null) {
+                    childTurns.remove(node)
+                    subagent(node, null, "", codexTurn(t.optString("status")), null)
+                } else {
+                    val status = t.optString("status")
+                    val error = t.optJSONObject("error")?.optString("message")?.ifEmpty { null }
+                    ended(LinkEvent.Done(error = if (status == "failed") error ?: "" else null, cancelled = status == "interrupted"))
+                }
             }
             "error" ->
-                if (params.optBoolean("willRetry")) {
+                if (node == null && params.optBoolean("willRetry")) {
                     listOf(LinkEvent.Retrying(params.optJSONObject("error")?.optString("message").orEmpty().ifEmpty { "network" }))
                 } else {
                     emptyList()
@@ -618,6 +810,80 @@ class CodexLink(
             "item/fileChange/requestApproval" ->
                 ask("f", id) { LinkEvent.Ask(it, acts[params.optString("itemId")] ?: Act(Act.Verb.Edit), params.optString("reason"), "codex:fileChange") }
             // Its other questions (user input, MCP forms, more permissions): not something to answer by voice.
+            else -> null
+        }
+    }
+
+    private fun itemStarted(
+        params: JSONObject,
+        node: String?,
+    ): List<LinkEvent> {
+        val item = params.optJSONObject("item") ?: return emptyList()
+        val events = subagentEvents(item, params)
+        val step = act(item) ?: return events
+        acts[item.optString("id")] = step
+        val images = if (item.optString("type") == "imageView") listOf(item.optString("path")) else emptyList()
+        return events + listOf(LinkEvent.Working, LinkEvent.Step(step, images, node))
+    }
+
+    private fun subagentEvents(
+        item: JSONObject,
+        params: JSONObject,
+    ): List<LinkEvent> =
+        when (item.optString("type")) {
+            "collabAgentToolCall" -> spawnOrTalk(item)
+            "subAgentActivity" -> activity(item, params.idOrNull("threadId")?.takeIf { it != thread })
+            else -> emptyList()
+        }
+
+    private fun spawnOrTalk(item: JSONObject): List<LinkEvent> {
+        val parent = item.idOrNull("senderThreadId")?.takeIf { it != thread }
+        val label = if (item.optString("tool") == "spawnAgent") item.optString("prompt").lineSequence().firstOrNull().orEmpty().trim() else ""
+        val states = item.optJSONObject("agentsStates") ?: JSONObject()
+        return (item.optJSONArray("receiverThreadIds")?.strings() ?: emptyList()).flatMap { child ->
+            val state = states.optJSONObject(child)
+            subagent(child, parent, label, state?.idOrNull("status")?.let(::codexStatus), state?.optString("message"))
+        }
+    }
+
+    private fun activity(
+        item: JSONObject,
+        parent: String?,
+    ): List<LinkEvent> {
+        val child = item.idOrNull("agentThreadId") ?: return emptyList()
+        val label = if (subagents.containsKey(child)) "" else item.optString("agentPath")
+        return subagent(child, parent, label, codexActivity(item.optString("kind")), null)
+    }
+
+    private fun threadStarted(params: JSONObject): List<LinkEvent> {
+        val started = params.optJSONObject("thread") ?: return emptyList()
+        val child = started.idOrNull("id") ?: return emptyList()
+        val parent = started.idOrNull("parentThreadId") ?: return emptyList()
+        return subagent(child, parent.takeIf { it != thread }, "", null, null)
+    }
+
+    private fun codexStatus(wire: String): SubagentStatus =
+        when (wire) {
+            "pendingInit", "running" -> SubagentStatus.RUNNING
+            "completed" -> SubagentStatus.DONE
+            "errored" -> SubagentStatus.FAILED
+            "interrupted" -> SubagentStatus.CANCELLED
+            else -> SubagentStatus.UNKNOWN
+        }
+
+    private fun codexActivity(kind: String): SubagentStatus? =
+        when (kind) {
+            "started", "interacted" -> SubagentStatus.RUNNING
+            "interrupted" -> SubagentStatus.CANCELLED
+            "completed" -> SubagentStatus.DONE
+            else -> null
+        }
+
+    private fun codexTurn(status: String): SubagentStatus? =
+        when (status) {
+            "completed" -> SubagentStatus.DONE
+            "failed" -> SubagentStatus.FAILED
+            "interrupted" -> SubagentStatus.CANCELLED
             else -> null
         }
 
@@ -843,7 +1109,7 @@ object Steps {
             "Glob", "Grep" -> Act(Act.Verb.Search, input.optString("pattern").take(50))
             "WebSearch" -> Act(Act.Verb.SearchWeb, input.optString("query").take(50))
             "WebFetch" -> Act(Act.Verb.Read, input.optString("url").substringAfter("://").substringBefore('/'))
-            "Task" -> Act(Act.Verb.Subtask, input.optString("description").take(50))
+            "Agent", "Task" -> Act(Act.Verb.Subtask, input.optString("description").take(50))
             "TodoWrite" -> Act(Act.Verb.Plan)
             else -> Act(Act.Verb.Tool, name.lowercase())
         }
@@ -902,6 +1168,10 @@ internal fun fileName(path: String) = path.trimEnd('/').substringAfterLast('/').
 
 internal fun JSONObject.firstString(vararg keys: String) = keys.firstNotNullOfOrNull { k -> optString(k).takeIf { it.isNotEmpty() } } ?: ""
 
+internal fun JSONObject.idOrNull(key: String): String? = if (isNull(key)) null else optString(key).ifEmpty { null }
+
 internal fun json(vararg fields: Pair<String, Any?>) = JSONObject().apply { for ((k, v) in fields) put(k, v) }
 
 internal fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNull { optJSONObject(it) }
+
+internal fun JSONArray.strings(): List<String> = (0 until length()).mapNotNull { optString(it).takeIf(String::isNotEmpty) }

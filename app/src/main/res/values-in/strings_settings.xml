@@ -475,4 +475,19 @@
     <string name="run_diff_unavailable_not_in_run">Berkas ini bukan bagian dari perubahan yang disiapkan.</string>
     <string name="run_diff_unavailable_not_text">Biner, tautan, atau terlalu besar untuk perbedaan teks.</string>
     <string name="run_diff_unavailable_too_long">Perbedaannya terlalu panjang untuk ditampilkan.</string>
+    <string name="run_event_subagent">Subagen %1$s: %2$s</string>
+    <string name="run_subagent_idle">Diam</string>
+    <string name="run_subagent_unknown">Status tidak diketahui</string>
+    <string name="run_event_steps_omitted">Langkah berikutnya hanya ada di log</string>
+    <string name="run_event_subagents_omitted">Pembaruan subagen berikutnya hanya ada di log</string>
+    <string name="run_subagent_untitled">subagen</string>
+    <string name="run_subagent_steps">langkah: %1$d</string>
+    <string name="run_subagent_show_steps">tampilkan langkah</string>
+    <string name="run_subagent_hide_steps">sembunyikan langkah</string>
+    <string name="run_subagent_open">buka subagen</string>
+    <string name="run_subagent_back">kembali</string>
+    <string name="run_subagent_stop_title">hentikan subagen ini?</string>
+    <string name="run_subagent_stop_message">Subagen berhenti. Langkahnya sejauh ini tetap ada di proses.</string>
+    <string name="run_subagent_stop_refused">subagen tidak bisa dihentikan.</string>
+    <string name="run_subagent_not_found">subagen ini tidak ada di proses.</string>
 </resources>

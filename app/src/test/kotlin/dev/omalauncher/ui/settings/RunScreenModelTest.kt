@@ -76,12 +76,6 @@ class RunScreenModelTest {
     }
 
     @Test
-    fun stepsLeaveOutTheInstructionsThatThePromptShows() {
-        val steps = listOf(RunTimelineEvent("instruction", 1L, listOf("x")), RunTimelineEvent("dispatched", 2L))
-        assertEquals(listOf("dispatched"), stepsOf(run("a", timeline = steps)).map { it.kind })
-    }
-
-    @Test
     fun theTitleIsTheTaskTitleOrThePromptsFirstLine() {
         assertEquals("Nightly", runTitle("Nightly", "prompt line", "run"))
         assertEquals("first line", runTitle(null, "\n  first line  \nsecond", "run"))

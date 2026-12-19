@@ -495,4 +495,19 @@
     <string name="run_diff_unavailable_not_in_run">هذا الملف ليس من التغييرات المحضّرة.</string>
     <string name="run_diff_unavailable_not_text">ثنائي، أو رابط، أو أكبر من أن يُعرض فرق نصي.</string>
     <string name="run_diff_unavailable_too_long">الفرق أطول من أن يُعرض.</string>
+    <string name="run_event_subagent">الوكيل الفرعي %1$s: %2$s</string>
+    <string name="run_subagent_idle">خامل</string>
+    <string name="run_subagent_unknown">الحالة غير معروفة</string>
+    <string name="run_event_steps_omitted">الخطوات اللاحقة موجودة في السجل فقط</string>
+    <string name="run_event_subagents_omitted">تحديثات الوكلاء الفرعيين اللاحقة موجودة في السجل فقط</string>
+    <string name="run_subagent_untitled">وكيل فرعي</string>
+    <string name="run_subagent_steps">الخطوات: %1$d</string>
+    <string name="run_subagent_show_steps">إظهار الخطوات</string>
+    <string name="run_subagent_hide_steps">إخفاء الخطوات</string>
+    <string name="run_subagent_open">فتح الوكيل الفرعي</string>
+    <string name="run_subagent_back">رجوع</string>
+    <string name="run_subagent_stop_title">إيقاف هذا الوكيل الفرعي؟</string>
+    <string name="run_subagent_stop_message">يتوقف الوكيل الفرعي. تبقى خطواته حتى الآن في التشغيل.</string>
+    <string name="run_subagent_stop_refused">تعذّر إيقاف الوكيل الفرعي.</string>
+    <string name="run_subagent_not_found">هذا الوكيل الفرعي ليس في التشغيل.</string>
 </resources>

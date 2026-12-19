@@ -490,4 +490,19 @@
     <string name="run_diff_unavailable_not_in_run">Tệp này không nằm trong các thay đổi đã chuẩn bị.</string>
     <string name="run_diff_unavailable_not_text">Nhị phân, liên kết, hoặc quá lớn để so sánh văn bản.</string>
     <string name="run_diff_unavailable_too_long">Khác biệt quá dài để hiển thị.</string>
+    <string name="run_event_subagent">Tác tử con %1$s: %2$s</string>
+    <string name="run_subagent_idle">Nhàn rỗi</string>
+    <string name="run_subagent_unknown">Không rõ trạng thái</string>
+    <string name="run_event_steps_omitted">Các bước sau chỉ có trong nhật ký</string>
+    <string name="run_event_subagents_omitted">Các cập nhật tác tử con sau đó chỉ có trong nhật ký</string>
+    <string name="run_subagent_untitled">tác tử con</string>
+    <string name="run_subagent_steps">bước: %1$d</string>
+    <string name="run_subagent_show_steps">hiện bước</string>
+    <string name="run_subagent_hide_steps">ẩn bước</string>
+    <string name="run_subagent_open">mở tác tử con</string>
+    <string name="run_subagent_back">quay lại</string>
+    <string name="run_subagent_stop_title">dừng tác tử con này?</string>
+    <string name="run_subagent_stop_message">Tác tử con dừng lại. Các bước đã chạy vẫn còn trong lần chạy này.</string>
+    <string name="run_subagent_stop_refused">không thể dừng tác tử con.</string>
+    <string name="run_subagent_not_found">không có tác tử con này trong lần chạy.</string>
 </resources>

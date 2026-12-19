@@ -58,8 +58,6 @@ internal fun runChain(
 
 internal fun instructionsOf(chain: List<RunRecord>): List<RunTimelineEvent> = chain.flatMap { run -> run.timeline.filter { it.kind == INSTRUCTION_EVENT } }
 
-internal fun stepsOf(run: RunRecord): List<RunTimelineEvent> = run.timeline.filter { it.kind != INSTRUCTION_EVENT }
-
 internal fun runTitle(
     taskTitle: String?,
     prompt: String?,

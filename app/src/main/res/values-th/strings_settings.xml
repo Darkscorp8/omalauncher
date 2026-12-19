@@ -280,4 +280,19 @@
     <string name="run_diff_unavailable_not_in_run">ไฟล์นี้ไม่ใช่หนึ่งในการเปลี่ยนแปลงที่เตรียมไว้</string>
     <string name="run_diff_unavailable_not_text">ไฟล์ไบนารี ลิงก์ หรือใหญ่เกินกว่าจะเทียบเป็นข้อความ</string>
     <string name="run_diff_unavailable_too_long">ความต่างยาวเกินไปที่จะแสดง</string>
+    <string name="run_event_subagent">ซับเอเจนต์ %1$s: %2$s</string>
+    <string name="run_subagent_idle">ว่าง</string>
+    <string name="run_subagent_unknown">ไม่ทราบสถานะ</string>
+    <string name="run_event_steps_omitted">ขั้นตอนหลังจากนี้มีเฉพาะในบันทึก</string>
+    <string name="run_event_subagents_omitted">การอัปเดตซับเอเจนต์หลังจากนี้มีเฉพาะในบันทึก</string>
+    <string name="run_subagent_untitled">ซับเอเจนต์</string>
+    <string name="run_subagent_steps">ขั้นตอน: %1$d</string>
+    <string name="run_subagent_show_steps">แสดงขั้นตอน</string>
+    <string name="run_subagent_hide_steps">ซ่อนขั้นตอน</string>
+    <string name="run_subagent_open">เปิดซับเอเจนต์</string>
+    <string name="run_subagent_back">กลับ</string>
+    <string name="run_subagent_stop_title">หยุดซับเอเจนต์นี้หรือไม่?</string>
+    <string name="run_subagent_stop_message">ซับเอเจนต์จะหยุด ขั้นตอนที่ทำไปแล้วยังคงอยู่ในการทำงานนี้</string>
+    <string name="run_subagent_stop_refused">หยุดซับเอเจนต์ไม่ได้</string>
+    <string name="run_subagent_not_found">ไม่มีซับเอเจนต์นี้ในการทำงานนี้</string>
 </resources>

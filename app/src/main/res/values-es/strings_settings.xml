@@ -477,4 +477,19 @@
     <string name="run_diff_unavailable_not_in_run">Este archivo no es uno de los cambios preparados.</string>
     <string name="run_diff_unavailable_not_text">Binario, un enlace o demasiado grande para un diff de texto.</string>
     <string name="run_diff_unavailable_too_long">El diff es demasiado largo para mostrarlo.</string>
+    <string name="run_event_subagent">Subagente %1$s: %2$s</string>
+    <string name="run_subagent_idle">Inactivo</string>
+    <string name="run_subagent_unknown">Estado desconocido</string>
+    <string name="run_event_steps_omitted">Los pasos siguientes solo están en el registro</string>
+    <string name="run_event_subagents_omitted">Las actualizaciones posteriores de subagentes solo están en el registro</string>
+    <string name="run_subagent_untitled">subagente</string>
+    <string name="run_subagent_steps">pasos: %1$d</string>
+    <string name="run_subagent_show_steps">mostrar pasos</string>
+    <string name="run_subagent_hide_steps">ocultar pasos</string>
+    <string name="run_subagent_open">abrir subagente</string>
+    <string name="run_subagent_back">volver</string>
+    <string name="run_subagent_stop_title">¿detener este subagente?</string>
+    <string name="run_subagent_stop_message">El subagente se detiene. Sus pasos hasta ahora se quedan en la ejecución.</string>
+    <string name="run_subagent_stop_refused">no se pudo detener el subagente.</string>
+    <string name="run_subagent_not_found">este subagente no está en la ejecución.</string>
 </resources>

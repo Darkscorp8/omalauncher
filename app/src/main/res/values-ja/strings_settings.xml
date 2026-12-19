@@ -475,4 +475,19 @@
     <string name="run_diff_unavailable_not_in_run">このファイルは準備された変更に含まれていません。</string>
     <string name="run_diff_unavailable_not_text">バイナリ、リンク、またはテキスト差分には大きすぎます。</string>
     <string name="run_diff_unavailable_too_long">差分が長すぎて表示できません。</string>
+    <string name="run_event_subagent">サブエージェント %1$s: %2$s</string>
+    <string name="run_subagent_idle">待機中</string>
+    <string name="run_subagent_unknown">状態不明</string>
+    <string name="run_event_steps_omitted">それ以降の手順はログにのみ残ります</string>
+    <string name="run_event_subagents_omitted">それ以降のサブエージェントの更新はログにのみ残ります</string>
+    <string name="run_subagent_untitled">サブエージェント</string>
+    <string name="run_subagent_steps">ステップ: %1$d</string>
+    <string name="run_subagent_show_steps">ステップを表示</string>
+    <string name="run_subagent_hide_steps">ステップを隠す</string>
+    <string name="run_subagent_open">サブエージェントを開く</string>
+    <string name="run_subagent_back">戻る</string>
+    <string name="run_subagent_stop_title">このサブエージェントを停止しますか？</string>
+    <string name="run_subagent_stop_message">サブエージェントが停止します。それまでのステップは実行に残ります。</string>
+    <string name="run_subagent_stop_refused">サブエージェントを停止できませんでした。</string>
+    <string name="run_subagent_not_found">このサブエージェントはこの実行にありません。</string>
 </resources>
