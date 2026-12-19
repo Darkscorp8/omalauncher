@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d همان‌جا می‌ماند: پوشه‌های گوشی پیوند و فایل‌های ویژه نمی‌پذیرند</string>
+    <string name="files_transfer_kept_other">%1$s همان‌گونه که بود کپی نشد، پس اصلی نگه داشته می‌شود</string>
+    <string name="prompt_hint_explicit">جستجوی برنامه‌ها یا @ برای پرسش…</string>
+    <string name="prompt_mode_agent">عامل</string>
+    <string name="prompt_mode_terminal">ترمینال</string>
+    <string name="prompt_mode_action">عمل</string>
+    <string name="prompt_mode_files">فایل‌ها</string>
+    <string name="prompt_mode_calc">ماشین‌حساب</string>
+    <string name="prompt_mode_settings">تنظیمات</string>
+    <string name="prompt_mode_scenario">سناریو</string>
+    <string name="prompt_mode_run">اجرا</string>
+    <string name="prompt_mode_save">ذخیره</string>
+    <string name="prompt_mode_no_linux">برای اجرای دستورها یا عامل‌ها linux را نصب کنید</string>
+    <string name="prompt_mode_no_agent">یک عامل در تنظیمات نصب کنید</string>
+    <string name="prompt_mode_files_off">جستجوی فایل‌ها را در سبک روشن کنید</string>
+    <string name="prompt_mode_empty_scenarios">هیچ سناریویی ذخیره نشده است</string>
+    <string name="editor_extract_component">استخراج مؤلفه</string>
+    <string name="editor_local_copy">ساخت کپی محلی</string>
+</resources>

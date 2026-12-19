@@ -93,23 +93,4 @@
     <string name="prompt_speech_not_downloaded">il riconoscimento vocale per questa lingua non è scaricato su questo telefono</string>
     <string name="prompt_speech_mic_permission">serve l’autorizzazione al microfono</string>
     <string name="prompt_speech_network">il riconoscimento vocale ha bisogno di una connessione di rete</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link">%1$d resta dov’è: le cartelle del telefono non accettano collegamenti né file speciali</string>
-    <string name="files_transfer_kept_other">%1$s non è stato copiato com’era, quindi l’originale resta</string>
-    <string name="prompt_hint_explicit">cerca app o @ per chiedere…</string>
-    <string name="prompt_mode_agent">agente</string>
-    <string name="prompt_mode_terminal">terminale</string>
-    <string name="prompt_mode_action">azione</string>
-    <string name="prompt_mode_files">file</string>
-    <string name="prompt_mode_calc">calcolo</string>
-    <string name="prompt_mode_settings">impostazioni</string>
-    <string name="prompt_mode_scenario">scenario</string>
-    <string name="prompt_mode_run">esegui</string>
-    <string name="prompt_mode_save">salva</string>
-    <string name="prompt_mode_no_linux">installa linux per eseguire comandi o agenti</string>
-    <string name="prompt_mode_no_agent">installa un agente nelle impostazioni</string>
-    <string name="prompt_mode_files_off">attiva la ricerca file in stile</string>
-    <string name="prompt_mode_empty_scenarios">nessuno scenario salvato</string>
-    <string name="editor_extract_component">estrai componente</string>
-    <string name="editor_local_copy">crea copia locale</string>
 </resources>

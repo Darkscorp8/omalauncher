@@ -89,23 +89,4 @@
     <string name="prompt_speech_not_downloaded">这部手机还没有下载这种语言的语音输入</string>
     <string name="prompt_speech_mic_permission">需要麦克风权限</string>
     <string name="prompt_speech_network">语音识别需要网络连接</string>
-    <string name="files_transfer_progress">%1$d/%2$d：%3$s</string>
-    <string name="files_transfer_kept_link">%1$d 项保留原处：手机文件夹不能保存链接或特殊文件</string>
-    <string name="files_transfer_kept_other">%1$s 没有按原样复制，因此保留原件</string>
-    <string name="prompt_hint_explicit">搜索应用或输入 @ 提问…</string>
-    <string name="prompt_mode_agent">智能体</string>
-    <string name="prompt_mode_terminal">终端</string>
-    <string name="prompt_mode_action">操作</string>
-    <string name="prompt_mode_files">文件</string>
-    <string name="prompt_mode_calc">计算</string>
-    <string name="prompt_mode_settings">设置</string>
-    <string name="prompt_mode_scenario">场景</string>
-    <string name="prompt_mode_run">运行</string>
-    <string name="prompt_mode_save">保存</string>
-    <string name="prompt_mode_no_linux">安装 linux 以运行命令或智能体</string>
-    <string name="prompt_mode_no_agent">在设置中安装智能体</string>
-    <string name="prompt_mode_files_off">在样式中启用文件搜索</string>
-    <string name="prompt_mode_empty_scenarios">没有已保存的场景</string>
-    <string name="editor_extract_component">提取组件</string>
-    <string name="editor_local_copy">创建本地副本</string>
 </resources>

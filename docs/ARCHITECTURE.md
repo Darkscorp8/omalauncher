@@ -551,7 +551,7 @@ they cover, in `owl/src/test` or `app/src/test`.
   `perform` in `ui/settings/RunScreen.kt`.
 - **A section or row of the agents screen** (Now, History, Tasks, Setup): the
   value in `AgentsSection` and its `Segments` label (`ui/settings/AgentsScreen.kt`,
-  `agents_section_*` in `strings_style.xml`); the section's list in its own file
+  `agents_section_*` in `strings_mix_style.xml`); the section's list in its own file
   (`AgentNowSection.kt`, `AgentHistorySection.kt`, `AgentTasksSection.kt`,
   `AgentSetupSection.kt`); which runs a row shows as a pure function in
   `AgentRunLists.kt`, with a case in `AgentRunListsTest`; and a route through
@@ -561,13 +561,13 @@ they cover, in `owl/src/test` or `app/src/test`.
   actions are the pure `agentSetupRow` in `ui/settings/AgentSetupRows.kt`, tested by
   `AgentSetupRowsTest`. A new key format for an approval (`Steps.commandKey`,
   `Steps.alwaysKey`) gets a case in `alwaysKeyMeaning` (`ui/settings/AlwaysAllowedRows.kt`),
-  its sentence as an `always_key_*` string in `strings_style.xml`, and a case in
+  its sentence as an `always_key_*` string in `strings_mix_style.xml`, and a case in
   `AlwaysAllowedRowsTest`. A project field or check goes in `ProjectStore` (create and
   update share `cleanName` and `ProjectPathValidator`), and the editor in
   `ui/settings/ProjectEditDialog.kt` only shows it; tests are in `ProjectEditTest`.
 - **A task field, its schedule form or its row**: the field and its validation are
   in `ui/settings/TaskDraft.kt` (a `TaskDraftError` with its text in `TaskScreen.kt`
-  `label()`, and a `tasks_*` string in every `strings_settings.xml`), with a case in
+  `label()`, and a `tasks_*` string in every `strings_mix_settings.xml`), with a case in
   `TaskDraftTest`. A schedule form is a `TaskSchedule` case in `jobs/TaskSchedule.kt`
   (its text in `ScheduleWords.kt`, its editor in `TaskScheduleEditor.kt`), with cases
   in `TaskScheduleTest` and `TaskRowsTest`. A row's words or actions are in

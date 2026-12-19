@@ -91,23 +91,4 @@
     <string name="prompt_speech_not_downloaded">spracheingabe für diese sprache ist auf diesem telefon nicht geladen</string>
     <string name="prompt_speech_mic_permission">mikrofon-berechtigung fehlt</string>
     <string name="prompt_speech_network">spracherkennung braucht eine netzwerkverbindung</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link">%1$d bleibt, wo es ist: telefonordner nehmen keine links oder sonderdateien auf</string>
-    <string name="files_transfer_kept_other">%1$s wurde nicht so kopiert, wie es war, also bleibt das original</string>
-    <string name="prompt_hint_explicit">apps suchen oder @ zum fragen…</string>
-    <string name="prompt_mode_agent">agent</string>
-    <string name="prompt_mode_terminal">terminal</string>
-    <string name="prompt_mode_action">aktion</string>
-    <string name="prompt_mode_files">dateien</string>
-    <string name="prompt_mode_calc">rechner</string>
-    <string name="prompt_mode_settings">einstellungen</string>
-    <string name="prompt_mode_scenario">szenario</string>
-    <string name="prompt_mode_run">ausführen</string>
-    <string name="prompt_mode_save">speichern</string>
-    <string name="prompt_mode_no_linux">linux installieren, um befehle oder agenten zu nutzen</string>
-    <string name="prompt_mode_no_agent">einen agenten in den einstellungen installieren</string>
-    <string name="prompt_mode_files_off">dateisuche im stil aktivieren</string>
-    <string name="prompt_mode_empty_scenarios">keine gespeicherten szenarien</string>
-    <string name="editor_extract_component">komponente extrahieren</string>
-    <string name="editor_local_copy">lokale kopie erstellen</string>
 </resources>

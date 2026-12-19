@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">não é possível guardar o layout da home, por isso nada foi instalado; corrige o layout primeiro</string>
+    <string name="store_home_busy">a home está a guardar; tenta instalar de novo daqui a pouco</string>
+</resources>

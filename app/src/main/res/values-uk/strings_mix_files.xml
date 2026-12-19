@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d лишається на місці: теки телефона не приймають посилання та спеціальні файли</string>
+    <string name="files_transfer_kept_other">%1$s не вдалося скопіювати без змін, тож оригінал залишено</string>
+    <string name="prompt_hint_explicit">пошук додатків або @ для запиту…</string>
+    <string name="prompt_mode_agent">агент</string>
+    <string name="prompt_mode_terminal">термінал</string>
+    <string name="prompt_mode_action">дія</string>
+    <string name="prompt_mode_files">файли</string>
+    <string name="prompt_mode_calc">калькулятор</string>
+    <string name="prompt_mode_settings">налаштування</string>
+    <string name="prompt_mode_scenario">сценарій</string>
+    <string name="prompt_mode_run">запуск</string>
+    <string name="prompt_mode_save">зберегти</string>
+    <string name="prompt_mode_no_linux">встановіть linux для команд і агентів</string>
+    <string name="prompt_mode_no_agent">встановіть агента в налаштуваннях</string>
+    <string name="prompt_mode_files_off">увімкніть пошук файлів у стилі</string>
+    <string name="prompt_mode_empty_scenarios">немає збережених сценаріїв</string>
+    <string name="editor_extract_component">винести компонент</string>
+    <string name="editor_local_copy">зробити локальну копію</string>
+</resources>

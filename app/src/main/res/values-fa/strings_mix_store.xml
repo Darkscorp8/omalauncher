@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">چیدمان صفحه اصلی ذخیره نمی‌شود، پس چیزی نصب نشد؛ اول چیدمان را درست کن</string>
+    <string name="store_home_busy">صفحه اصلی در حال ذخیره است؛ کمی بعد دوباره نصب کن</string>
+</resources>

@@ -72,7 +72,7 @@ These are what CI runs (`.github/workflows/ci.yml`), apart from
   (`owl/.../widgets/lang/Schema.kt`) and in
   `app/src/main/assets/widgets/docs/versions.md`.
   A fork keeps its own additions off that numbering: they go in `SINCE_MIX` and `Compiler.MIX_LEVEL`, are declared with
-  `meta { mix: N }` and listed under "The mix axis" in `versions.md`, so merging upstream never touches them.
+  `meta { mix: N }` and listed under "The mix axis" in `versions.md`, so merging upstream never touches them. The fork's new UI strings go into `strings_mix_<area>.xml` (`scripts/add-string.py mix_<area> ...`), not into the upstream `strings_<area>.xml`, for the same reason.
 - **The widget docs are part of the feature.** A language change updates the
   matching page in `app/src/main/assets/widgets/docs/`. Agents on the phone
   only know what's written there.

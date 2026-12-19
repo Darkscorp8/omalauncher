@@ -118,23 +118,4 @@
     <string name="prompt_speech_not_downloaded">이 언어의 음성 인식이 휴대전화에 다운로드되지 않았습니다</string>
     <string name="prompt_speech_mic_permission">마이크 권한이 필요합니다</string>
     <string name="prompt_speech_network">음성 인식에는 네트워크 연결이 필요합니다</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link">%1$d개는 그대로 둡니다: 휴대폰 폴더에는 링크나 특수 파일을 둘 수 없습니다</string>
-    <string name="files_transfer_kept_other">%1$s 은(는) 원래 상태 그대로 복사되지 않아 원본을 남겨 두었습니다</string>
-    <string name="prompt_hint_explicit">앱 검색 또는 @로 질문…</string>
-    <string name="prompt_mode_agent">에이전트</string>
-    <string name="prompt_mode_terminal">터미널</string>
-    <string name="prompt_mode_action">동작</string>
-    <string name="prompt_mode_files">파일</string>
-    <string name="prompt_mode_calc">계산기</string>
-    <string name="prompt_mode_settings">설정</string>
-    <string name="prompt_mode_scenario">시나리오</string>
-    <string name="prompt_mode_run">실행</string>
-    <string name="prompt_mode_save">저장</string>
-    <string name="prompt_mode_no_linux">명령어나 에이전트를 실행하려면 linux를 설치하세요</string>
-    <string name="prompt_mode_no_agent">설정에서 에이전트를 설치하세요</string>
-    <string name="prompt_mode_files_off">스타일에서 파일 검색을 활성화하세요</string>
-    <string name="prompt_mode_empty_scenarios">저장된 시나리오가 없습니다</string>
-    <string name="editor_extract_component">구성 요소 추출</string>
-    <string name="editor_local_copy">로컬 복사본 만들기</string>
 </resources>

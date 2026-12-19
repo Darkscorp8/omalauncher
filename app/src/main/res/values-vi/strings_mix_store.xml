@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">không lưu được bố cục màn hình chính, nên chưa cài gì cả; hãy sửa bố cục trước</string>
+    <string name="store_home_busy">màn hình chính đang lưu; hãy thử cài lại sau một lát</string>
+</resources>

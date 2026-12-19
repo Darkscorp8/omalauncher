@@ -163,20 +163,6 @@
     <string name="voice_attach_failed">آن تصویر پیوست نشد</string>
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">برداشتن</string>
-    <string name="voice_model_language">%1$s این زبان را نمی‌شناسد (%2$s): تشخیص‌دهنده دیگری گوش می‌دهد.</string>
-    <string name="voice_model_about">%1$s (دانلود %2$s)</string>
-    <string name="voice_model_licence">مجوز: %1$s</string>
-    <string name="voice_model_delete">حذف %1$s · %2$s</string>
-    <string name="voice_model_remove">حذف از فهرست</string>
-    <string name="voice_find_models">یافتن مدل‌های گفتار برای %1$s با یک عامل</string>
-    <string name="voice_find_started">یک عامل در حال جستجوی مدل است؛ آنچه پیدا کند اینجا نشان داده می‌شود. می‌توانید در فعالیت آن را دنبال کنید.</string>
-    <string name="voice_proposals">مدل‌های پیشنهادی یک عامل (%1$d)</string>
-    <string name="voice_proposal_meta">%1$s · %2$s · از %3$s</string>
-    <string name="voice_proposal_add">افزودن و دانلود · %1$s</string>
-    <string name="voice_proposal_dismiss">نادیده گرفتن</string>
-    <string name="voice_proposal_refused">کنار گذاشته شد: %1$s</string>
-    <string name="voice_find_models_job">مدل‌های گفتار برای %1$s</string>
-    <string name="voice_find_agents">باز کردن عامل‌ها</string>
     <string name="screen_ask_title">اجازه می‌دهی یک عامل از %1$s استفاده کند؟</string>
     <string name="screen_ask_detail">می‌خواهد آنجا ضربه بزند و تایپ کند. اجازه ۱۰ دقیقه اعتبار دارد و همیشه تا وقتی در تنظیمات خاموشش کنی</string>
     <string name="screen_ask_no">نه</string>

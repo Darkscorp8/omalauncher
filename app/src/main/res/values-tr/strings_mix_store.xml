@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">ana ekranın düzeni kaydedilemiyor, bu yüzden hiçbir şey kurulmadı; önce düzeni düzelt</string>
+    <string name="store_home_busy">ana ekran kaydediliyor; birazdan kurulumu yeniden dene</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s no conoce %2$s: otro reconocedor escucha en su lugar.</string>
+    <string name="voice_model_about">%1$s (descarga de %2$s)</string>
+    <string name="voice_model_licence">licencia: %1$s</string>
+    <string name="voice_model_delete">borrar %1$s · %2$s</string>
+    <string name="voice_model_remove">quitar de la lista</string>
+    <string name="voice_find_models">buscar modelos de voz para %1$s con un agente</string>
+    <string name="voice_find_started">Un agente está buscando modelos; lo que encuentre aparecerá aquí. Puedes seguirlo en Actividad.</string>
+    <string name="voice_proposals">modelos que propone un agente (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · de %3$s</string>
+    <string name="voice_proposal_add">añadir y descargar · %1$s</string>
+    <string name="voice_proposal_dismiss">descartar</string>
+    <string name="voice_proposal_refused">omitido: %1$s</string>
+    <string name="voice_find_models_job">Modelos de voz para %1$s</string>
+    <string name="voice_find_agents">abrir agentes</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">لا يمكن حفظ تخطيط الشاشة الرئيسية، لذلك لم يُثبَّت شيء؛ أصلح التخطيط أولاً</string>
+    <string name="store_home_busy">الشاشة الرئيسية تُحفظ الآن؛ أعد التثبيت بعد لحظة</string>
+</resources>

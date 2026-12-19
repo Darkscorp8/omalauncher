@@ -95,23 +95,4 @@
     <string name="prompt_speech_not_downloaded">распознавание речи для этого языка не скачано на телефон</string>
     <string name="prompt_speech_mic_permission">нужно разрешение на доступ к микрофону</string>
     <string name="prompt_speech_network">для распознавания речи нужен интернет</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link">%1$d остаётся на месте: папки телефона не принимают ссылки и специальные файлы</string>
-    <string name="files_transfer_kept_other">%1$s скопировать без изменений не удалось, поэтому оригинал оставлен</string>
-    <string name="prompt_hint_explicit">поиск приложений или @ для вопроса…</string>
-    <string name="prompt_mode_agent">агент</string>
-    <string name="prompt_mode_terminal">терминал</string>
-    <string name="prompt_mode_action">действие</string>
-    <string name="prompt_mode_files">файлы</string>
-    <string name="prompt_mode_calc">калькулятор</string>
-    <string name="prompt_mode_settings">настройки</string>
-    <string name="prompt_mode_scenario">сценарий</string>
-    <string name="prompt_mode_run">запуск</string>
-    <string name="prompt_mode_save">сохранить</string>
-    <string name="prompt_mode_no_linux">установите linux для команд и агентов</string>
-    <string name="prompt_mode_no_agent">установите агента в настройках</string>
-    <string name="prompt_mode_files_off">включите поиск файлов в стиле</string>
-    <string name="prompt_mode_empty_scenarios">нет сохранённых сценариев</string>
-    <string name="editor_extract_component">вынести компонент</string>
-    <string name="editor_local_copy">сделать локальную копию</string>
 </resources>

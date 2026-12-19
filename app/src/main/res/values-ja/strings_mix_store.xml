@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">ホームのレイアウトを保存できないため、何もインストールされていません。先にレイアウトを直してください</string>
+    <string name="store_home_busy">ホームを保存中です。少ししてからもう一度インストールしてください</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s не знає мову %2$s: замість нього слухає інше розпізнавання.</string>
+    <string name="voice_model_about">%1$s (завантаження %2$s)</string>
+    <string name="voice_model_licence">ліцензія: %1$s</string>
+    <string name="voice_model_delete">видалити %1$s · %2$s</string>
+    <string name="voice_model_remove">прибрати зі списку</string>
+    <string name="voice_find_models">знайти моделі мовлення для мови «%1$s» за допомогою агента</string>
+    <string name="voice_find_started">Агент шукає моделі; знайдене з\'явиться тут. Хід роботи видно в «Активності».</string>
+    <string name="voice_proposals">моделі, запропоновані агентом (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · з %3$s</string>
+    <string name="voice_proposal_add">додати й завантажити · %1$s</string>
+    <string name="voice_proposal_dismiss">відхилити</string>
+    <string name="voice_proposal_refused">пропущено: %1$s</string>
+    <string name="voice_find_models_job">Моделі мовлення для мови «%1$s»</string>
+    <string name="voice_find_agents">відкрити агентів</string>
+</resources>

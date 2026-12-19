@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gestures_page_number">stránka %1$d</string>
+    <string name="agents_section_now">teď</string>
+    <string name="agents_section_history">historie</string>
+    <string name="agents_section_tasks">úkoly</string>
+    <string name="agents_section_setup">nastavení</string>
+    <string name="agents_now_empty">Nic neběží. Spusťte agenta z panelu příkazů nebo mu řekněte něco mikrofonem.</string>
+    <string name="agents_history_empty">Zatím žádné běhy.</string>
+    <string name="agents_history_more">zobrazit více</string>
+    <string name="agents_answer">odpovědět</string>
+    <string name="agents_erase_title">smazat historii běhů?</string>
+    <string name="agents_erase_message">Dokončené běhy se smažou. Připnuté zůstanou. Nelze to vrátit.</string>
+    <string name="agents_erase_confirm">smazat</string>
+    <string name="setup_agents_title">Agenti</string>
+    <string name="setup_always_title">Vždy povoleno</string>
+    <string name="setup_agent_default">výchozí</string>
+    <string name="setup_agent_installed">nainstalováno</string>
+    <string name="setup_agent_not_installed">nenainstalováno</string>
+    <string name="setup_agent_make_default">nastavit jako výchozí</string>
+    <string name="setup_agent_close">zavřít</string>
+    <string name="always_empty">„Vždy“ povolí agentovi tento příkaz v tomto projektu opakovat bez dotazu. Zobrazí se tady, až odpovíte „vždy“.</string>
+    <string name="always_remove_all">odebrat vše</string>
+    <string name="always_remove_all_title">odebrat všechna trvalá povolení?</string>
+    <string name="always_remove_all_message">Agent se před každým z těchto příkazů zeptá znovu.</string>
+    <string name="always_key_commands">Spouští tyto příkazy shellu bez dotazu: %1$s</string>
+    <string name="always_key_tool">Používá nástroj %1$s bez dotazu</string>
+    <string name="always_key_action">Spouští akce agenta typu %1$s bez dotazu</string>
+    <string name="always_key_file_changes">Mění soubory bez dotazu</string>
+    <string name="always_key_exact_command">Spouští přesně tento příkaz bez ptaní: %1$s</string>
+</resources>

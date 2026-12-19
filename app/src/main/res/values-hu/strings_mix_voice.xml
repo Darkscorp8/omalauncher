@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_about">%1$s (%2$s letöltés)</string>
+    <string name="voice_model_licence">licenc: %1$s</string>
+    <string name="voice_model_delete">%1$s törlése · %2$s</string>
+    <string name="voice_model_remove">eltávolítás a listából</string>
+    <string name="voice_find_models">beszédmodellek keresése ehhez: %1$s, ügynökkel</string>
+    <string name="voice_find_started">Egy ügynök modelleket keres; amit talál, itt jelenik meg. A Tevékenységben követheted.</string>
+    <string name="voice_proposals">az ügynök által javasolt modellek (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · innen: %3$s</string>
+    <string name="voice_proposal_add">hozzáadás és letöltés · %1$s</string>
+    <string name="voice_proposal_dismiss">elvetés</string>
+    <string name="voice_proposal_refused">kihagyva: %1$s</string>
+    <string name="voice_find_models_job">Beszédmodellek: %1$s</string>
+    <string name="voice_find_agents">ügynökök megnyitása</string>
+</resources>

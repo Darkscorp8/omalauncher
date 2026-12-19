@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_about">%1$s (stažení %2$s)</string>
+    <string name="voice_model_licence">licence: %1$s</string>
+    <string name="voice_model_delete">smazat %1$s · %2$s</string>
+    <string name="voice_model_remove">odebrat ze seznamu</string>
+    <string name="voice_find_models">najít modely řeči pro %1$s pomocí agenta</string>
+    <string name="voice_find_started">Agent hledá modely; co najde, se objeví tady. Průběh uvidíš v Aktivitě.</string>
+    <string name="voice_proposals">modely navržené agentem (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · z %3$s</string>
+    <string name="voice_proposal_add">přidat a stáhnout · %1$s</string>
+    <string name="voice_proposal_dismiss">zamítnout</string>
+    <string name="voice_proposal_refused">vynecháno: %1$s</string>
+    <string name="voice_find_models_job">Řečové modely pro %1$s</string>
+    <string name="voice_find_agents">otevřít agenty</string>
+</resources>

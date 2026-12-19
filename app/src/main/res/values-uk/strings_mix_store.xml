@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">макет головного екрана не можна зберегти, тож нічого не встановлено; спершу виправ макет</string>
+    <string name="store_home_busy">головний екран зберігається; спробуй встановити ще раз трохи пізніше</string>
+</resources>

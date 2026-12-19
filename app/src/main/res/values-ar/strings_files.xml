@@ -128,23 +128,4 @@
     <string name="prompt_speech_not_downloaded">بيانات الكلام لهذه اللغة غير منزّلة على هذا الهاتف</string>
     <string name="prompt_speech_mic_permission">مطلوب إذن الميكروفون</string>
     <string name="prompt_speech_network">التعرف على الكلام يتطلب اتصالا بالشبكة</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link">%1$d يبقى في مكانه: مجلدات الهاتف لا تحتمل الروابط أو الملفات الخاصة</string>
-    <string name="files_transfer_kept_other">لم يُنسخ ⁨%1$s⁩ كما هو، لذلك يبقى الأصل</string>
-    <string name="prompt_hint_explicit">ابحث في التطبيقات أو @ للسؤال…</string>
-    <string name="prompt_mode_agent">وكيل</string>
-    <string name="prompt_mode_terminal">طرفية</string>
-    <string name="prompt_mode_action">إجراء</string>
-    <string name="prompt_mode_files">ملفات</string>
-    <string name="prompt_mode_calc">حاسبة</string>
-    <string name="prompt_mode_settings">إعدادات</string>
-    <string name="prompt_mode_scenario">سيناريو</string>
-    <string name="prompt_mode_run">تشغيل</string>
-    <string name="prompt_mode_save">حفظ</string>
-    <string name="prompt_mode_no_linux">ثبّت linux لتشغيل الأوامر أو الوكلاء</string>
-    <string name="prompt_mode_no_agent">ثبّت وكيلا في الإعدادات</string>
-    <string name="prompt_mode_files_off">فعّل بحث الملفات في المظهر</string>
-    <string name="prompt_mode_empty_scenarios">لا توجد سيناريوهات محفوظة</string>
-    <string name="editor_extract_component">استخراج مكوّن</string>
-    <string name="editor_local_copy">إنشاء نسخة محلية</string>
 </resources>

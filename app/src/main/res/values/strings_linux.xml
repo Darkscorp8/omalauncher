@@ -54,8 +54,6 @@
     <string name="linux_error_kernel">this phone\'s kernel stops Linux programs from starting other programs, so setup can\'t go on. custom ROMs with a 4.14 kernel need kernel commit 05b289263772 from their maintainer; see github issue #105</string>
     <!-- %1$s: the start of a shell command, %2$d: its exit code. -->
     <string name="linux_error_command">`%1$s` failed (exit %2$d)</string>
-    <!-- %1$s: the version expected, like v2.3.0. -->
-    <string name="linux_error_cliamp_mismatch">cliamp download doesn\'t match %1$s</string>
     <!-- %1$s: a file path. -->
 
     <!-- What a job in the guest is doing, shown as "installing…" on its row. -->
@@ -285,71 +283,6 @@
     <string name="link_paused">paused. no device reaches this one and it follows none until you resume.</string>
     <string name="link_activity">activity</string>
     <string name="link_activity_none">nothing yet</string>
-    <string name="linux_restore_entry">Restore from a backup</string>
-    <string name="linux_restore_hint">Brings back a backup from this launcher before anything else is set up.</string>
-    <string name="linux_gpu_name_mali">Mali</string>
-    <string name="linux_gpu_name_adreno">Adreno</string>
-    <string name="linux_debug_frames">%1$d fps, %2$.1f ms a frame</string>
-    <string name="linux_on_demand_title">start when needed</string>
-    <string name="linux_on_demand_on">on · linux starts when a terminal, agent, prompt or widget needs it</string>
-    <string name="linux_on_demand_off">off · linux starts with the launcher</string>
-    <string name="linux_documents_root_title">Linux</string>
-    <string name="linux_documents_title">Android document picker</string>
-    <string name="linux_documents_about">Let Android apps open files from selected Linux folders. Removing a folder or Linux ends existing grants; files already open or copied stay with the other app.</string>
-    <string name="linux_documents_off">off</string>
-    <string name="linux_documents_read_only">read-only</string>
-    <string name="linux_documents_read_write">read and write</string>
-    <string name="linux_documents_enable">share</string>
-    <string name="linux_documents_disable">stop</string>
-    <string name="linux_documents_allow_write">allow write</string>
-    <string name="linux_documents_make_read_only">read-only</string>
-    <string name="linux_notify_channel_low">Linux (low)</string>
-    <string name="linux_notify_channel_high">Linux (urgent)</string>
-    <string name="linux_notify_title">Desktop notifications</string>
-    <string name="linux_notify_on">Linux app notifications show on Android</string>
-    <string name="linux_notify_off">D-Bus notifications paused (CLI notify still works)</string>
-    <string name="linux_notify_permission">Notification permission is off</string>
-    <string name="linux_notify_grant">grant</string>
-    <string name="linux_notify_turn_on">turn on</string>
-    <string name="linux_notify_turn_off">turn off</string>
-    <string name="linux_notify_unmute">unmute %1$s</string>
-    <string name="linux_notify_mute_app">mute %1$s</string>
-    <string name="linux_step_portal">Desktop integration</string>
-    <string name="linux_portal_title">Desktop integration</string>
-    <string name="linux_portal_subtitle">Android file picker, theme, and links for Linux apps</string>
-    <string name="linux_portal_on">on</string>
-    <string name="linux_portal_off">off</string>
-    <string name="linux_share_sheet_title">Share to Linux</string>
-    <string name="linux_share_sheet_on">listed in Android share sheet</string>
-    <string name="linux_share_sheet_off">hidden from Android share sheet</string>
-    <string name="portal_save_conflict">Saved copy of %1$s kept (destination changed)</string>
-    <string name="portal_save_kept">Couldn\'t write %1$s back; copy kept in Linux</string>
-    <string name="share_in_open_with">Open in Linux app</string>
-    <string name="share_in_all_apps">Show all apps</string>
-    <string name="share_in_done">Done</string>
-    <string name="open_in_linux_label">Open in Linux</string>
-    <string name="open_link_in_linux_label">Open link in Linux</string>
-    <string name="open_in_grant_failed">couldn\'t read the file; permission was missing or expired</string>
-    <string name="open_in_copy_note">editing a local copy in Downloads; the original is unchanged</string>
-    <string name="open_in_remember">always open this type with the chosen app</string>
-    <string name="open_in_save_back">save changes back to original</string>
-    <string name="open_in_save_back_confirm">overwrite the original file with this copy?</string>
-    <string name="open_in_save_back_ok">saved back to original</string>
-    <string name="open_in_save_back_failed">couldn\'t write back; kept both the original and the copy in Downloads</string>
-    <string name="linux_open_with_title">open files in linux</string>
-    <string name="linux_open_with_hint">show Omalauncher in Android\'s Open with menu for documents, images, and media</string>
-    <string name="linux_open_links_title">open links in linux</string>
-    <string name="linux_open_links_hint">offer Omalauncher for web, mailto, and magnet links</string>
-    <string name="linux_reset_associations">reset remembered apps</string>
-    <string name="linux_shortcuts_title">app shortcuts</string>
-    <string name="linux_shortcuts_hint">pin up to %1$d Linux apps to Omalauncher\'s launcher shortcuts</string>
-    <string name="linux_guest_priority_title">prioritize interactive windows</string>
-    <string name="linux_guest_priority_adaptive">adaptive: throttles background jobs and lowers verified process priority during active windows</string>
-    <string name="linux_guest_priority_scheduling">scheduling only: limits background concurrency during active windows without changing os priority</string>
-    <string name="linux_guest_priority_off">off: background jobs and commands use their configured limits</string>
-    <string name="linux_guest_priority_mode_adaptive">adaptive</string>
-    <string name="linux_guest_priority_mode_scheduling">schedule</string>
-    <string name="linux_guest_priority_mode_off">off</string>
     <!-- %1$s: a pacman package name, like btop. -->
     <string name="linux_app_removes_package">Removes the package %1$s and whatever only it needed.</string>
     <!-- %1$s: a path in Linux, like /usr/local/bin/cliamp. -->

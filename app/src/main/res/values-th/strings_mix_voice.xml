@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_about">%1$s (ดาวน์โหลด %2$s)</string>
+    <string name="voice_model_licence">สัญญาอนุญาต: %1$s</string>
+    <string name="voice_model_delete">ลบ %1$s · %2$s</string>
+    <string name="voice_model_remove">เอาออกจากรายการ</string>
+    <string name="voice_find_models">ให้เอเจนต์หาโมเดลเสียงสำหรับ %1$s</string>
+    <string name="voice_find_started">เอเจนต์กำลังหาโมเดล สิ่งที่พบจะแสดงที่นี่ ติดตามได้ที่กิจกรรม</string>
+    <string name="voice_proposals">โมเดลที่เอเจนต์เสนอ (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · จาก %3$s</string>
+    <string name="voice_proposal_add">เพิ่มและดาวน์โหลด · %1$s</string>
+    <string name="voice_proposal_dismiss">ปิด</string>
+    <string name="voice_proposal_refused">ข้ามไว้: %1$s</string>
+    <string name="voice_find_models_job">โมเดลเสียงพูดสำหรับ %1$s</string>
+    <string name="voice_find_agents">เปิดเอเจนต์</string>
+</resources>

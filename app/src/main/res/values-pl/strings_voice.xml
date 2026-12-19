@@ -165,20 +165,6 @@
     <string name="voice_attach_failed">nie udało się załączyć tego zdjęcia</string>
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">usuń</string>
-    <string name="voice_model_language">%1$s nie zna języka %2$s: zamiast niego słucha inny moduł rozpoznawania.</string>
-    <string name="voice_model_about">%1$s (pobieranie %2$s)</string>
-    <string name="voice_model_licence">licencja: %1$s</string>
-    <string name="voice_model_delete">usuń %1$s · %2$s</string>
-    <string name="voice_model_remove">usuń z listy</string>
-    <string name="voice_find_models">znajdź modele mowy dla %1$s za pomocą agenta</string>
-    <string name="voice_find_started">Agent szuka modeli; to, co znajdzie, pojawi się tutaj. Postęp zobaczysz w Aktywności.</string>
-    <string name="voice_proposals">modele zaproponowane przez agenta (%1$d)</string>
-    <string name="voice_proposal_meta">%1$s · %2$s · z %3$s</string>
-    <string name="voice_proposal_add">dodaj i pobierz · %1$s</string>
-    <string name="voice_proposal_dismiss">odrzuć</string>
-    <string name="voice_proposal_refused">pominięto: %1$s</string>
-    <string name="voice_find_models_job">Modele mowy dla: %1$s</string>
-    <string name="voice_find_agents">otwórz agentów</string>
     <string name="screen_ask_title">pozwolić agentowi używać %1$s?</string>
     <string name="screen_ask_detail">chce tam stukać i pisać. zezwól działa 10 minut, zawsze – dopóki nie wyłączysz tego w ustawieniach</string>
     <string name="screen_ask_no">nie</string>

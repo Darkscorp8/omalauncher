@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">nie można zapisać układu ekranu głównego, więc nic nie zainstalowano; najpierw napraw układ</string>
+    <string name="store_home_busy">ekran główny się zapisuje; spróbuj zainstalować ponownie za chwilę</string>
+</resources>

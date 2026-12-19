@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">home\'s layout can\'t be saved, so nothing was installed; fix the layout first</string>
+    <string name="store_home_busy">home is saving; try the install again in a moment</string>
+</resources>

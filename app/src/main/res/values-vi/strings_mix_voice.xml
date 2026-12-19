@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s không hỗ trợ %2$s: trình nhận dạng khác sẽ nghe thay.</string>
+    <string name="voice_model_about">%1$s (tải xuống %2$s)</string>
+    <string name="voice_model_licence">giấy phép: %1$s</string>
+    <string name="voice_model_delete">xóa %1$s · %2$s</string>
+    <string name="voice_model_remove">bỏ khỏi danh sách</string>
+    <string name="voice_find_models">nhờ tác tử tìm mô hình giọng nói cho %1$s</string>
+    <string name="voice_find_started">Một tác tử đang tìm mô hình; kết quả sẽ hiện ở đây. Bạn có thể theo dõi trong Hoạt động.</string>
+    <string name="voice_proposals">mô hình do tác tử đề xuất (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · từ %3$s</string>
+    <string name="voice_proposal_add">thêm và tải xuống · %1$s</string>
+    <string name="voice_proposal_dismiss">bỏ qua</string>
+    <string name="voice_proposal_refused">đã bỏ qua: %1$s</string>
+    <string name="voice_find_models_job">Mô hình giọng nói cho %1$s</string>
+    <string name="voice_find_agents">mở tác nhân</string>
+</resources>

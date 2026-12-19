@@ -122,23 +122,4 @@
     <string name="prompt_speech_not_downloaded">speech for this language isn\'t downloaded on this phone</string>
     <string name="prompt_speech_mic_permission">microphone permission needed</string>
     <string name="prompt_speech_network">speech recognition needs a network connection</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link" tools:ignore="PluralsCandidate">%1$d kept in place: phone folders can\'t hold links or special files</string>
-    <string name="files_transfer_kept_other">%1$s wasn\'t copied as it was, so the original is kept</string>
-    <string name="prompt_hint_explicit">search apps or @ to ask…</string>
-    <string name="prompt_mode_agent">agent</string>
-    <string name="prompt_mode_terminal">terminal</string>
-    <string name="prompt_mode_action">action</string>
-    <string name="prompt_mode_files">files</string>
-    <string name="prompt_mode_calc">calc</string>
-    <string name="prompt_mode_settings">settings</string>
-    <string name="prompt_mode_scenario">scenario</string>
-    <string name="prompt_mode_run">run</string>
-    <string name="prompt_mode_save">save</string>
-    <string name="prompt_mode_no_linux">install linux to run commands or agents</string>
-    <string name="prompt_mode_no_agent">install an agent in settings</string>
-    <string name="prompt_mode_files_off">enable files search in style</string>
-    <string name="prompt_mode_empty_scenarios">no saved scenarios</string>
-    <string name="editor_extract_component">extract component</string>
-    <string name="editor_local_copy">make local copy</string>
 </resources>

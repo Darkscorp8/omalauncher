@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">无法保存主屏幕布局，因此没有安装任何内容；请先修复布局</string>
+    <string name="store_home_busy">主屏幕正在保存；请稍后再试安装</string>
+</resources>

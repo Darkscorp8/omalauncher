@@ -89,23 +89,4 @@
     <string name="prompt_speech_not_downloaded">pengenalan suara untuk bahasa ini belum diunduh di ponsel ini</string>
     <string name="prompt_speech_mic_permission">perlu izin mikrofon</string>
     <string name="prompt_speech_network">pengenalan suara memerlukan koneksi jaringan</string>
-    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
-    <string name="files_transfer_kept_link">%1$d tetap di tempatnya: folder telepon tidak bisa menyimpan tautan atau berkas khusus</string>
-    <string name="files_transfer_kept_other">%1$s tidak tersalin seperti aslinya, jadi yang asli dibiarkan</string>
-    <string name="prompt_hint_explicit">cari aplikasi atau @ untuk bertanya…</string>
-    <string name="prompt_mode_agent">agen</string>
-    <string name="prompt_mode_terminal">terminal</string>
-    <string name="prompt_mode_action">aksi</string>
-    <string name="prompt_mode_files">file</string>
-    <string name="prompt_mode_calc">kalkulator</string>
-    <string name="prompt_mode_settings">setelan</string>
-    <string name="prompt_mode_scenario">skenario</string>
-    <string name="prompt_mode_run">jalankan</string>
-    <string name="prompt_mode_save">simpan</string>
-    <string name="prompt_mode_no_linux">instal linux untuk menjalankan perintah atau agen</string>
-    <string name="prompt_mode_no_agent">instal agen di setelan</string>
-    <string name="prompt_mode_files_off">aktifkan pencarian file di gaya</string>
-    <string name="prompt_mode_empty_scenarios">tidak ada skenario tersimpan</string>
-    <string name="editor_extract_component">ekstrak komponen</string>
-    <string name="editor_local_copy">buat salinan lokal</string>
 </resources>
