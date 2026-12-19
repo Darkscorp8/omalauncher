@@ -242,7 +242,9 @@ class OmarchyWallpaperService : WallpaperService() {
             old: Set<Picture>,
         ): Picture {
             if (source.animated != null) {
-                val widgets = (application as App).runtime.widgets
+                val app = application as App
+                app.awaitStarted()
+                val widgets = app.runtime.widgets
                 if (following == null) following = scope.launch { widgets.wallpaperEdits().collect { changes.trySend(Unit) } }
                 val current = old.firstNotNullOfOrNull { picture -> picture.animated?.takeIf { it.file == source.animated } }
                 val animated = widgets.newWallpaper(source.animated, current) { shown && pictures[place]?.animated?.file == source.animated } ?: current

@@ -115,9 +115,13 @@ class ScreenAgent : AccessibilityService() {
                 awake = !off && !access.locked()
                 if (off) cardFor?.reply?.complete(ScreenApps.Reply.None)
             }
-        val voice = runtime?.voice ?: return
-        scope.launch { snapshotFlow { bubbleWanted(voice) }.collect { if (it) bubble.show() else bubble.hide() } }
-        scope.launch { snapshotFlow { awake && overApp && VoiceActivity.front == null && voice.unseen != null }.collect { if (it) showAnswer(voice) else answer.hide() } }
+        val app = application as? App ?: return
+        scope.launch {
+            app.awaitStarted()
+            val voice = app.runtime.voice
+            launch { snapshotFlow { bubbleWanted(voice) }.collect { if (it) bubble.show() else bubble.hide() } }
+            launch { snapshotFlow { awake && overApp && VoiceActivity.front == null && voice.unseen != null }.collect { if (it) showAnswer(voice) else answer.hide() } }
+        }
     }
 
     private fun showAnswer(voice: VoiceSession) =

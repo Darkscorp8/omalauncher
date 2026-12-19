@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">tất cả tiến trình liệt kê bên dưới sẽ dừng ngay.</string>
     <string name="run_section_processes">tiến trình</string>
     <string name="run_processes_ended">các tiến trình của nó đã kết thúc cùng lần chạy</string>
+    <string name="starting_recovery_copy">Đang lưu một bản sao dữ liệu của bạn trước khi cập nhật. Việc này có thể mất vài phút; trình khởi chạy sẽ tự mở khi xong.</string>
 </resources>

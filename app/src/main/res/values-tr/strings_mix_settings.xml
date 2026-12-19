@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">altta listelenen tüm süreçler hemen durur.</string>
     <string name="run_section_processes">süreçler</string>
     <string name="run_processes_ended">süreçleri çalışmayla birlikte sona erdi</string>
+    <string name="starting_recovery_copy">Güncellemeden önce verilerinin bir kopyası saklanıyor. Bu birkaç dakika sürebilir; başlatıcı bitince kendiliğinden açılır.</string>
 </resources>

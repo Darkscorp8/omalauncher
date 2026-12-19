@@ -130,6 +130,23 @@ class RecoverySnapshotTest {
     }
 
     @Test
+    fun aCopyInterruptedTwiceIsGivenUpSoTheLauncherStarts() {
+        recovery(1).atStart()
+        repeat(2) {
+            var calls = 0
+            val dying = recovery(2, clock = { if (++calls > 1) throw Error("killed") else now++ })
+            assertTrue(dying.due())
+            assertThrows(Error::class.java) { dying.atStart() }
+        }
+        recovery(2).atStart()
+        assertEquals(1, copies().size)
+        assertFalse(recovery(2).due())
+        assertFalse(File(dir, "attempts").exists())
+        recovery(3).atStart()
+        assertEquals(2, copies().size)
+    }
+
+    @Test
     fun withoutSpaceNothingIsWrittenNothingIsDroppedAndTheStartIsNotRetried() {
         recovery(1).atStart()
         val kept = copies()

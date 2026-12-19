@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">semua proses yang tercantum di bawahnya berhenti sekarang.</string>
     <string name="run_section_processes">proses</string>
     <string name="run_processes_ended">prosesnya berakhir bersama jalannya</string>
+    <string name="starting_recovery_copy">Menyimpan salinan datamu sebelum pembaruan. Ini bisa memakan beberapa menit; peluncur akan terbuka sendiri setelah selesai.</string>
 </resources>

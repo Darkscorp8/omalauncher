@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">tous les processus listés dessous s\'arrêtent maintenant.</string>
     <string name="run_section_processes">processus</string>
     <string name="run_processes_ended">ses processus se sont terminés avec l\'exécution</string>
+    <string name="starting_recovery_copy">Copie de tes données avant la mise à jour. Cela peut prendre quelques minutes ; le lanceur s\'ouvre tout seul une fois terminé.</string>
 </resources>

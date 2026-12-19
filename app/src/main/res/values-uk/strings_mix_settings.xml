@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">усі процеси, перелічені нижче, зупиняться зараз.</string>
     <string name="run_section_processes">процеси</string>
     <string name="run_processes_ended">його процеси завершилися разом із запуском</string>
+    <string name="starting_recovery_copy">Зберігається копія ваших даних перед оновленням. Це може тривати кілька хвилин; лаунчер відкриється сам, коли все буде готово.</string>
 </resources>

@@ -2,6 +2,7 @@ package dev.omalauncher.backup
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.WorkerThread
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.backup.BackupException.Reason
 import dev.omalauncher.upgrade.Versioned
@@ -19,13 +20,25 @@ class RecoverySnapshot(
     private val freeBytes: (File) -> Long = { it.usableSpace },
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    fun due(): Boolean = read()?.versionCode != versionCode
+
+    @WorkerThread
     fun atStart() {
         try {
             removeLeftovers()
             val last = read()
             if (last?.versionCode == versionCode) return
+            val attempts = File(dir, ATTEMPTS)
+            val interrupted = attempts.takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: 0
+            if (interrupted >= MAX_ATTEMPTS) {
+                write("not taken: $interrupted attempts were interrupted")
+                attempts.delete()
+                return
+            }
             if (last == null && !hasUserData()) return write("no data before this version")
             val from = last?.versionCode?.let { "version $it" } ?: "an earlier version"
+            dir.mkdirs()
+            attempts.writeText("${interrupted + 1}")
             val outcome =
                 try {
                     "taken: ${take("update from $from").name}"
@@ -34,6 +47,7 @@ class RecoverySnapshot(
                     "not taken: ${e.message ?: e.javaClass.simpleName}"
                 }
             write(outcome)
+            attempts.delete()
         } catch (e: Exception) {
             Log.e(TAG, "the recovery copy could not be checked", e)
         }
@@ -101,6 +115,8 @@ class RecoverySnapshot(
         private const val TAG = "recovery"
         private const val VERSION = 1
         private const val STATE = "state.json"
+        private const val ATTEMPTS = "attempts"
+        private const val MAX_ATTEMPTS = 2
         private const val PENDING = "pending.omabackup"
         private const val SUFFIX = ".omabackup"
         private const val KEEP = 2

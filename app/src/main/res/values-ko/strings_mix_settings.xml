@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">아래 나열된 모든 프로세스가 지금 중지됩니다.</string>
     <string name="run_section_processes">프로세스</string>
     <string name="run_processes_ended">프로세스는 실행과 함께 끝났습니다</string>
+    <string name="starting_recovery_copy">업데이트 전에 데이터 사본을 보관하는 중입니다. 몇 분 걸릴 수 있으며, 끝나면 런처가 자동으로 열립니다.</string>
 </resources>

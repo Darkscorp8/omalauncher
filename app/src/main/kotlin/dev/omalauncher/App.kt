@@ -5,6 +5,11 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.StrictMode
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.AnyThread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.omalauncher.backup.RecoverySnapshot
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
@@ -14,6 +19,8 @@ import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 class App : Application() {
     val recovery by lazy {
@@ -25,9 +32,27 @@ class App : Application() {
         )
     }
 
-    val runtime by lazy { Runtime(this, recovery) }
+    private val started = CountDownLatch(1)
 
-    var safeMode = false
+    val starting: Boolean get() = started.count > 0
+
+    suspend fun awaitStarted() = withContext(Dispatchers.IO) { started.await() }
+
+    @AnyThread
+    fun whenStarted(block: (Runtime) -> Unit) {
+        if (!starting) return block(runtime)
+        thread(name = "await-start") {
+            started.await()
+            Handler(Looper.getMainLooper()).post { block(runtime) }
+        }
+    }
+
+    val runtime by lazy {
+        started.await()
+        Runtime(this, recovery)
+    }
+
+    @Volatile var safeMode = false
         private set
 
     fun leaveSafeMode() {
@@ -39,12 +64,29 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (!isMainProcess(this)) return
-        RecoverySnapshot.forApp(this).atStart()
+        if (!isMainProcess(this)) {
+            started.countDown()
+            return
+        }
+        MeshKernels.kernel = NativeMeshKernel
+        val snapshot = RecoverySnapshot.forApp(this)
+        if (snapshot.due()) {
+            thread(name = "recovery-copy") {
+                try {
+                    snapshot.atStart()
+                } finally {
+                    finishStart()
+                }
+            }
+        } else {
+            finishStart()
+        }
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectCustomSlowCalls().penaltyLog().build())
         }
-        MeshKernels.kernel = NativeMeshKernel
+    }
+
+    private fun finishStart() {
         val startup = recovery.startup
         safeMode = startup.begin() == StartupGuard.Mode.SAFE
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -52,6 +94,7 @@ class App : Application() {
             startup.crashed()
             previous?.uncaughtException(thread, error)
         }
+        started.countDown()
     }
 
     override fun attachBaseContext(base: Context) {

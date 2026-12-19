@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">todos os processos listados abaixo param agora.</string>
     <string name="run_section_processes">processos</string>
     <string name="run_processes_ended">os processos dele terminaram com a execução</string>
+    <string name="starting_recovery_copy">Guardando uma cópia dos seus dados antes da atualização. Pode levar alguns minutos; o launcher abre sozinho quando terminar.</string>
 </resources>

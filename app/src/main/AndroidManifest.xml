@@ -116,6 +116,10 @@
                 android:resource="@xml/shortcuts" />
         </activity>
         <activity
+            android:name=".StartingActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+        <activity
             android:name=".SafeModeActivity"
             android:exported="true"
             android:excludeFromRecents="true"

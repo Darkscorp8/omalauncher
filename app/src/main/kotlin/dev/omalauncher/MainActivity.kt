@@ -63,7 +63,7 @@ import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.Coalesced
 
 class MainActivity : ComponentActivity() {
-    private val runtime get() = (application as App).runtime
+    private lateinit var runtime: Runtime
     private val state = LauncherState()
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
@@ -99,11 +99,17 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        if ((application as App).starting) {
+            startActivity(Intent(this, StartingActivity::class.java))
+            finish()
+            return
+        }
         if ((application as App).safeMode) {
             startActivity(Intent(this, SafeModeActivity::class.java))
             finish()
             return
         }
+        runtime = (application as App).runtime
         applySystemBars(this, Palette.isLight)
         runtime.start()
         runtime.wm.windowLost = staleTasks::request
@@ -416,7 +422,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        runtime.focus.detachScope(window.decorView)
+        if (::runtime.isInitialized) runtime.focus.detachScope(window.decorView)
     }
 
     override fun onStop() {

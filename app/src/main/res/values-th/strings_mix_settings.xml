@@ -478,4 +478,5 @@
     <string name="traffic_coverage_uncontrolled">ควบคุมไม่ได้: ไทล์เบราว์เซอร์ WebView เทอร์มินัล &amp; แอป Linux (pacman, mise, curl), Play Store</string>
     <string name="traffic_cap_button">เพดาน: %1$s</string>
     <string name="diagnostics_linux_priority">ลำดับความสำคัญ: %1$s · งาน %2$d/%3$d · เชลล์ %4$d · os %5$s (%6$d)</string>
+    <string name="starting_recovery_copy">กำลังเก็บสำเนาข้อมูลของคุณก่อนอัปเดต อาจใช้เวลาสักครู่ ตัวเปิดแอปจะเปิดเองเมื่อเสร็จ</string>
 </resources>

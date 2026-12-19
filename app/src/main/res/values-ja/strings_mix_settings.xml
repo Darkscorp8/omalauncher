@@ -479,4 +479,5 @@
     <string name="processes_stop_group_message">その下に並んでいるすべてのプロセスが今すぐ停止します。</string>
     <string name="run_section_processes">プロセス</string>
     <string name="run_processes_ended">プロセスは実行と一緒に終了しました</string>
+    <string name="starting_recovery_copy">アップデート前にデータのコピーを保存しています。数分かかることがあります。終わるとランチャーが自動で開きます。</string>
 </resources>
