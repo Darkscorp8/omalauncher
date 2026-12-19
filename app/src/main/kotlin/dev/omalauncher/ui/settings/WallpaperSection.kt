@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.OmarchyWallpaperService
 import dev.omalauncher.theme.Style
@@ -64,9 +65,9 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.frame
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.editWidgetCommand
+import dev.omalauncher.widgets.editWidgetPrompt
 import dev.omalauncher.widgets.lang.OwlKind
-import dev.omalauncher.widgets.newOwlCommand
+import dev.omalauncher.widgets.newOwlPrompt
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -80,7 +81,7 @@ private enum class WallpaperKind {
 internal fun WallpaperSection(
     runtime: Runtime,
     theme: OmarchyTheme,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
 ) {
     val store = runtime.themes
     val style = runtime.style.style
@@ -158,9 +159,9 @@ internal fun WallpaperSection(
     if (kind == WallpaperKind.Animated || animated.isEmpty()) {
         FlowRow {
             animated.firstOrNull { WallpaperPick.Animated(it.file.name) == pick }?.let { spec ->
-                BracketAction(stringResource(R.string.style_keybar_edit), Palette.accent) { onAgent("Edit ${spec.name}") { bin -> editWidgetCommand(bin, spec) } }
+                BracketAction(stringResource(R.string.style_keybar_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetPrompt(spec) } }
             }
-            BracketAction(stringResource(R.string.home_create_with_an_agent), Palette.accent) { onAgent("New wallpaper") { bin -> newOwlCommand(bin, OwlKind.Wallpaper) } }
+            BracketAction(stringResource(R.string.home_create_with_an_agent), Palette.accent) { onAgent("New wallpaper") { newOwlPrompt(OwlKind.Wallpaper) } }
         }
     }
 }

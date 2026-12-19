@@ -28,7 +28,6 @@ data class RestoreCandidate(
     val projectId: String? = null,
     val workdir: String? = null,
     val agentBin: String? = null,
-    val sessionId: String? = null,
     val linuxDesktopId: String? = null,
     val androidPackage: String? = null,
     val androidComponent: String? = null,
@@ -96,7 +95,6 @@ class WorkspaceSessionStore(
         name: String,
         workdir: String,
         agentBin: String?,
-        sessionId: String?,
     ) {
         record(
             RestoreCandidate(
@@ -107,7 +105,6 @@ class WorkspaceSessionStore(
                 projectId = projectId,
                 workdir = workdir,
                 agentBin = agentBin,
-                sessionId = sessionId,
                 recordedAtMs = clock(),
             ),
         )
@@ -203,7 +200,7 @@ class WorkspaceSessionStore(
 
     fun resolveAll(
         workspaceId: String? = null,
-        validateProject: (projectId: String, sessionId: String?) -> Pair<Boolean, String?>,
+        validateProject: (projectId: String) -> Pair<Boolean, String?>,
         checkLinuxApp: (desktopId: String, guestPaths: List<String>) -> Triple<Boolean, Boolean, String?>,
         checkAndroidApp: (component: String, profile: Long?) -> Boolean,
         checkPathExists: (String) -> Boolean,
@@ -216,7 +213,7 @@ class WorkspaceSessionStore(
                     if (pid == null) {
                         ResolvedRestoreItem(c, available = false, unavailableReason = "missing project")
                     } else {
-                        val (ok, reason) = validateProject(pid, c.sessionId)
+                        val (ok, reason) = validateProject(pid)
                         ResolvedRestoreItem(c, available = ok, unavailableReason = reason)
                     }
                 }
@@ -243,7 +240,10 @@ class WorkspaceSessionStore(
     }
 
     private fun loadLocked() {
-        val json = Versioned.readFile(file, VERSION) ?: return
+        val json =
+            Versioned.read(file.takeIf { it.exists() }?.readText(), VERSION) { from, data ->
+                if (from == 1) data else error("no migration from v$from")
+            } as? JSONObject ?: return
         lastBootToken = json.optString(KEY_BOOT).trim().ifEmpty { null }
         items.clear()
         json.optJSONArray(KEY_ITEMS)?.mapObjects { obj ->
@@ -265,7 +265,6 @@ class WorkspaceSessionStore(
                 projectId = obj.optString("projectId").ifEmpty { null },
                 workdir = obj.optString("workdir").ifEmpty { null },
                 agentBin = obj.optString("agentBin").ifEmpty { null },
-                sessionId = obj.optString("sessionId").ifEmpty { null },
                 linuxDesktopId = obj.optString("linuxDesktopId").ifEmpty { null },
                 androidPackage = obj.optString("androidPackage").ifEmpty { null },
                 androidComponent = obj.optString("androidComponent").ifEmpty { null },
@@ -290,7 +289,6 @@ class WorkspaceSessionStore(
                         c.projectId?.let { put("projectId", it) }
                         c.workdir?.let { put("workdir", it) }
                         c.agentBin?.let { put("agentBin", it) }
-                        c.sessionId?.let { put("sessionId", it) }
                         c.linuxDesktopId?.let { put("linuxDesktopId", it) }
                         c.androidPackage?.let { put("androidPackage", it) }
                         c.androidComponent?.let { put("androidComponent", it) }
@@ -310,7 +308,7 @@ class WorkspaceSessionStore(
 
     companion object {
         const val FILE_NAME = "session-restore.json"
-        private const val VERSION = 1
+        private const val VERSION = 2
         private const val MAX_CANDIDATES = 24
         private const val KEY_BOOT = "bootToken"
         private const val KEY_ITEMS = "items"

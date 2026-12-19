@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets
 
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.system.capabilitiesValue
 import dev.omalauncher.system.clipboardText
@@ -48,7 +49,6 @@ import dev.omalauncher.system.postNotification
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.LinuxState
-import dev.omalauncher.linux.agentInvocation
 import dev.omalauncher.linux.GuestShell
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.ShellPool
@@ -1393,7 +1393,7 @@ class WidgetServices(
         val agents = runtime.agents
         val agent = bin?.let { b -> agents.installed.firstOrNull { it.bin == b } } ?: agents.default
         if (agent == null) return launcherAction?.invoke("agents") ?: runtime.openSettings(SettingsPage.Agents)
-        runtime.terminal("${agentInvocation(agent.bin, p)}; exec bash", agent.name, agent)
+        runtime.runAgentInTerminal(agent, AgentPrompt(p), agent.name, dev.omalauncher.jobs.RunSource.PROMPT, projectId = null)
     }
 
     override fun clipboardText(): String = context.clipboardText(MAX_TEXT)

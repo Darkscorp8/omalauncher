@@ -51,6 +51,8 @@ object ChangeStaging {
     private const val MAX_FILES = 2000
     private const val MAX_BYTES = 25L * 1024L * 1024L
     private const val MAX_PREVIEW_BYTES = 8192
+    private const val MAX_COUNT_BYTES = 256 * 1024
+    private const val MAX_EDIT_DISTANCE = 2000
 
     fun stageWorkspace(
         runDir: File,
@@ -169,6 +171,20 @@ object ChangeStaging {
         )
     }
 
+    fun changedFiles(
+        runDir: File,
+        workdirHost: File,
+    ): List<RunChangedFile>? {
+        val diff = computeDiff(runDir, workdirHost) ?: return null
+        val workCopy = File(File(runDir, STAGING_DIR), WORK_DIR)
+        return diff.changes.map { change ->
+            val oldLines = if (change.kind == ChangeKind.ADDED) emptyList<String>() else linesOf(File(workdirHost, change.path))
+            val newLines = if (change.kind == ChangeKind.DELETED) emptyList<String>() else linesOf(File(workCopy, change.path))
+            val counts: Pair<Int?, Int?> = if (oldLines == null || newLines == null) null to null else lineCounts(oldLines, newLines)
+            RunChangedFile(change.path, counts.first, counts.second)
+        }
+    }
+
     fun apply(
         runDir: File,
         workdirHost: File,
@@ -268,6 +284,50 @@ object ChangeStaging {
         }
         walk(root, "")
         return out
+    }
+
+    private fun linesOf(file: File): List<String>? {
+        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
+        if (bytes.size > MAX_COUNT_BYTES || bytes.any { it == 0.toByte() }) return null
+        if (bytes.isEmpty()) return emptyList()
+        return bytes.decodeToString().removeSuffix("\n").lines()
+    }
+
+    private fun lineCounts(
+        old: List<String>,
+        new: List<String>,
+    ): Pair<Int?, Int?> {
+        val distance = editDistance(old, new) ?: return null to null
+        return (new.size - old.size + distance) / 2 to (old.size - new.size + distance) / 2
+    }
+
+    private fun editDistance(
+        a: List<String>,
+        b: List<String>,
+    ): Int? {
+        val n = a.size
+        val m = b.size
+        val limit = minOf(n + m, MAX_EDIT_DISTANCE)
+        val offset = limit + 1
+        val v = IntArray(2 * limit + 3)
+        for (d in 0..limit) {
+            for (k in -d..d step 2) {
+                var x =
+                    if (k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1])) {
+                        v[offset + k + 1]
+                    } else {
+                        v[offset + k - 1] + 1
+                    }
+                var y = x - k
+                while (x < n && y < m && a[x] == b[y]) {
+                    x++
+                    y++
+                }
+                v[offset + k] = x
+                if (x >= n && y >= m) return d
+            }
+        }
+        return null
     }
 
     private fun previewText(file: File): String {

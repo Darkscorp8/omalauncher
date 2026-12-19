@@ -76,10 +76,10 @@ import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.HomeStore
 import dev.omalauncher.widgets.render.AccessRequests
 import dev.omalauncher.widgets.render.LocalAccessRequests
-import dev.omalauncher.widgets.checkSecretsCommand
-import dev.omalauncher.widgets.editWidgetCommand
-import dev.omalauncher.widgets.publishWidgetCommand
-import dev.omalauncher.widgets.reviewSharedWidgetCommand
+import dev.omalauncher.widgets.checkSecretsPrompt
+import dev.omalauncher.widgets.editWidgetPrompt
+import dev.omalauncher.widgets.publishWidgetPrompt
+import dev.omalauncher.widgets.reviewSharedWidgetPrompt
 import dev.omalauncher.widgets.render.Backdrop
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -272,7 +272,7 @@ private fun DesktopScreen(
                 shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
                 edit = { spec ->
                     if (!runtime.builtInTerminal) state.closeNow()
-                    state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }
+                    state.withAgent(runtime, "Edit ${spec.name}") { editWidgetPrompt(spec) }
                 },
                 voice = { spec ->
                     state.closeNow()
@@ -469,7 +469,7 @@ private fun ThemesOverlay(
             runtime.widgets,
             link,
             state.currentPage,
-            onReview = { path -> state.withAgent(runtime, "Review widget") { reviewSharedWidgetCommand(it, path) } },
+            onReview = { path -> state.withAgent(runtime, "Review widget") { reviewSharedWidgetPrompt(path) } },
             onDismiss = { state.shared = null },
         )
     }
@@ -489,12 +489,12 @@ private fun ThemesOverlay(
                 } else {
                     {
                         state.sharing = null
-                        state.withAgent(runtime, "Publish ${spec.name}") { publishWidgetCommand(it, spec) }
+                        state.withAgent(runtime, "Publish ${spec.name}") { publishWidgetPrompt(spec) }
                     }
                 },
             onCheck = {
                 state.sharing = null
-                state.withAgent(runtime, "Check ${spec.name}") { checkSecretsCommand(it, spec) }
+                state.withAgent(runtime, "Check ${spec.name}") { checkSecretsPrompt(spec) }
             },
             onDismiss = { state.sharing = null },
         )

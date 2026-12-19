@@ -181,22 +181,14 @@ class ShareInActivity : ComponentActivity() {
                             emptyList()
                         }
                     val prompt = text?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "Review shared files"
-                    val spec =
-                        dev.omalauncher.jobs.JobSpec(
-                            id = dev.omalauncher.jobs.JobSpec.sanitizeId("share-${System.currentTimeMillis()}"),
-                            title = project?.name?.let { "$it share" } ?: "Shared to agent",
-                            agent = agent.bin,
-                            prompt = prompt,
-                            workdir = project?.workdir,
-                            projectId = project?.id,
-                            mode = dev.omalauncher.jobs.JobMode.ASK,
-                        )
-                    runtime.jobStore.saveFromUi(spec, agent.bin, spec.mode)
-                    runtime.jobRunner.startJob(
-                        spec = spec,
+                    runtime.jobRunner.startRun(
                         source = dev.omalauncher.jobs.RunSource.SHARE,
+                        agent = agent.bin,
                         projectId = project?.id,
+                        prompt = prompt,
+                        mode = dev.omalauncher.jobs.JobMode.ASK,
                         attachments = attachments,
+                        title = project?.name?.let { "$it share" } ?: "Shared to agent",
                     )
                 }
                 finish()

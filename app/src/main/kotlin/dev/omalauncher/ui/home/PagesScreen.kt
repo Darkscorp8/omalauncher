@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,7 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.editWidgetCommand
+import dev.omalauncher.widgets.editWidgetPrompt
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
@@ -72,7 +73,7 @@ import dev.omalauncher.ui.keyStepped
 internal fun PagesScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     onShare: (WidgetSpec) -> Unit,
 ) {
     val engine = runtime.widgets
@@ -233,7 +234,7 @@ private fun PageRow(
     items: List<HomeItem>,
     owner: WidgetItem?,
     lifted: Boolean,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     onShare: (WidgetSpec) -> Unit,
     locked: Boolean,
     onRemove: () -> Unit,
@@ -267,7 +268,7 @@ private fun PageRow(
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
                 if (spec != null) {
-                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
+                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetPrompt(spec) } }
                     BracketAction(stringResource(R.string.pages_share), Palette.accent) { onShare(spec) }
                 }
                 if (!locked) BracketAction(stringResource(R.string.pages_remove), Palette.red, onClick = onRemove)

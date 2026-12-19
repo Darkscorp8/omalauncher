@@ -15,7 +15,7 @@ data class AgentProject(
     val name: String,
     val workdir: String,
     val preferredAgent: String? = null,
-    val sessionRefs: Map<String, String> = emptyMap(),
+    val legacySessionRefs: Map<String, String> = emptyMap(),
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L,
 )
@@ -186,30 +186,13 @@ class ProjectStore(
         return Result.success(project.copy(workdir = validDir))
     }
 
-    fun sessionFor(
+    fun latestSession(
         projectId: String,
         agentBin: String,
-    ): String? = synchronized(lock) { items[projectId]?.sessionRefs?.get(agentBin) }
-
-    fun setSession(
-        projectId: String,
-        agentBin: String,
-        sessionId: String?,
-    ) {
-        synchronized(lock) {
-            val current = items[projectId] ?: return
-            val nextRefs = LinkedHashMap(current.sessionRefs)
-            if (sessionId.isNullOrBlank()) {
-                nextRefs.remove(agentBin)
-            } else {
-                nextRefs[agentBin] = sessionId
-            }
-            if (nextRefs == current.sessionRefs) return
-            items[projectId] = current.copy(sessionRefs = nextRefs, updatedAtMs = clock())
-            saveLocked()
-            publishLocked()
-        }
-    }
+        runs: JobStore,
+    ): String? =
+        runs.latestSessionId(projectId, agentBin)
+            ?: synchronized(lock) { items[projectId]?.legacySessionRefs?.get(agentBin) }
 
     fun resolveAgentFor(
         projectId: String?,
@@ -253,7 +236,7 @@ class ProjectStore(
                 name = name,
                 workdir = workdir,
                 preferredAgent = preferred,
-                sessionRefs = refs,
+                legacySessionRefs = refs,
                 createdAtMs = obj.optLong("createdAtMs"),
                 updatedAtMs = obj.optLong("updatedAtMs"),
             )
@@ -265,7 +248,7 @@ class ProjectStore(
         val arr = JSONArray()
         for (p in items.values) {
             val refs = JSONObject()
-            for ((k, v) in p.sessionRefs) refs.put(k, v)
+            for ((k, v) in p.legacySessionRefs) refs.put(k, v)
             arr.put(
                 JSONObject()
                     .put("id", p.id)

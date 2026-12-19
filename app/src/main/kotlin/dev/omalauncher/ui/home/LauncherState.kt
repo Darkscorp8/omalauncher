@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import dev.omalauncher.jobs.RunSource
+import dev.omalauncher.linux.AgentPrompt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -374,8 +376,8 @@ class LauncherState {
 fun LauncherState.withAgent(
     runtime: Runtime,
     title: String,
-    command: (bin: String) -> String,
+    prompt: () -> AgentPrompt,
 ) {
     val agent = runtime.agents.default ?: return show(SettingsPage.Agents)
-    runtime.terminal(command(agent.bin), title, agent)
+    runtime.runAgentInTerminal(agent, prompt(), title, RunSource.PROMPT, projectId = null)
 }

@@ -93,6 +93,63 @@ class JobRunnerTest {
             clock = { now },
         )
 
+    @Test
+    fun startRunRecordsOneTaskLessRunWithItsSourceAndSession() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val rec = r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK, sessionId = "sess-7")
+
+        assertEquals(RunStatus.RUNNING, rec.status)
+        assertNull(rec.jobId)
+        assertEquals(RunSource.PROMPT, rec.source)
+        assertEquals("sess-7", linkExec.lastResume)
+        assertEquals("fix the build", linkExec.lastSpec?.prompt)
+        assertEquals(listOf(rec.runId), store.listAllRuns().map { it.runId })
+        assertEquals(listOf(rec.runId), store.listFreeRuns().map { it.runId })
+
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+        assertEquals(RunStatus.DONE, store.readRun(null, rec.runId)?.status)
+    }
+
+    @Test
+    fun taskLessRunKeepsTheSafetyRulesOfJobRuns() {
+        val store = newStore()
+        val termExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), termExec)
+
+        val rec = r.startRun(RunSource.PROMPT, "crush", null, "hi", JobMode.ASK)
+
+        assertEquals(RunStatus.SKIPPED, rec.status)
+        assertNull(termExec.lastMode)
+        assertEquals(listOf(rec.runId), store.listFreeRuns().map { it.runId })
+    }
+
+    @Test
+    fun finishedStagedRunRecordsItsChangedFiles() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+        val workdir = tmp.newFolder("workspace")
+        File(workdir, "a.txt").writeText("one\ntwo\n")
+        File(workdir, "c.txt").writeText("gone\nbye\n")
+        val spec = JobSpec(id = "stage-job", title = "Stage", agent = "claude", prompt = "edit", workdir = workdir.absolutePath, mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+
+        val rec = r.startJob(spec, stageChanges = true)!!
+        val staged = File(linkExec.lastSpec!!.workdir!!)
+        File(staged, "a.txt").writeText("one\nTHREE\nfour\n")
+        File(staged, "b.txt").writeText("x\n")
+        File(staged, "c.txt").delete()
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+
+        assertEquals(
+            listOf(RunChangedFile("a.txt", 2, 1), RunChangedFile("b.txt", 1, 0), RunChangedFile("c.txt", 0, 2)),
+            store.readRun("stage-job", rec.runId)?.changedFiles,
+        )
+    }
+
     private fun newStore() =
         JobStore(
             jobsDir = File(tmp.root, "jobs"),
@@ -549,5 +606,185 @@ class JobRunnerTest {
             put("digest", JobToml.legacyDigest(spec))
         }
         stateFile.writeText(JSONObject().put("v", 1).put("data", data).toString())
+    }
+
+    @Test
+    fun aConversationIsOneRunningRunThatFinishesOnce() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        val run = r.openConversation(RunSource.PROMPT, "claude", null, "/work/app", "fix the build", JobMode.ASK, sessionId = "sess-9")
+        run.attachTerminal("win-3")
+
+        assertEquals(listOf(run.runId), store.listAllRuns().map { it.runId })
+        val open = store.readRun(null, run.runId)!!
+        assertEquals(RunStatus.RUNNING, open.status)
+        assertNull(open.jobId)
+        assertEquals(RunSource.PROMPT, open.source)
+        assertEquals("sess-9", open.sessionId)
+        assertEquals("win-3", open.terminalSessionId)
+        assertEquals("/work/app", open.workdir)
+        assertEquals("fix the build", open.prompt)
+
+        run.finish(RunStatus.DONE, exitCode = 0, summary = "ok")
+        run.finish(RunStatus.FAILED, exitCode = 1)
+        val done = store.readRun(null, run.runId)!!
+        assertEquals(RunStatus.DONE, done.status)
+        assertEquals(0, done.exitCode)
+        assertEquals("win-3", done.terminalSessionId)
+        assertEquals(1, store.listAllRuns().size)
+    }
+
+    @Test
+    fun anUnfinishedConversationIsInterruptedOnStartup() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        val run = r.openConversation(RunSource.PROMPT, "claude", null, null, "hi", JobMode.ASK, sessionId = null)
+
+        assertEquals(listOf(run.runId), store.markInterruptedOnStartup().map { it.runId })
+        assertEquals(RunStatus.INTERRUPTED, store.readRun(null, run.runId)?.status)
+    }
+
+    @Test
+    fun aTaskLessStartLeavesNoJobBehind() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        r.startRun(RunSource.PROMPT, "claude", null, "fix the build", JobMode.ASK)
+
+        assertTrue(store.entries.value.isEmpty())
+        assertEquals(1, store.listFreeRuns().size)
+    }
+
+    @Test
+    fun aVoiceConversationIsOneRunRecordThatFinishesWhenItEnds() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        val run = r.openConversation(RunSource.VOICE, "claude", null, null, "what is on my calendar", JobMode.ASK, sessionId = null)
+        run.attachSession("voice-sess-7")
+
+        val open = store.listAllRuns()
+        assertEquals(listOf(run.runId), open.map { it.runId })
+        assertEquals(RunSource.VOICE, open.single().source)
+        assertEquals("voice-sess-7", open.single().sessionId)
+        assertEquals(RunStatus.RUNNING, open.single().status)
+        assertTrue(store.entries.value.isEmpty())
+
+        run.finish(RunStatus.DONE, exitCode = 0)
+        assertEquals(RunStatus.DONE, store.readRun(null, run.runId)?.status)
+        assertEquals(1, store.listAllRuns().size)
+    }
+
+    @Test
+    fun aTerminalEndingFinishesTheConversationByItsExitCode() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        val closed = r.openConversation(RunSource.PROMPT, "claude", null, null, "a", JobMode.ASK, sessionId = null)
+        val exited = r.openConversation(RunSource.PROMPT, "claude", null, null, "b", JobMode.ASK, sessionId = null)
+        val failed = r.openConversation(RunSource.PROMPT, "claude", null, null, "c", JobMode.ASK, sessionId = null)
+        closed.terminalEnded(null)
+        exited.terminalEnded(0)
+        failed.terminalEnded(3)
+
+        assertEquals(RunStatus.CANCELLED, store.readRun(null, closed.runId)?.status)
+        assertEquals(RunStatus.DONE, store.readRun(null, exited.runId)?.status)
+        val failedRun = store.readRun(null, failed.runId)
+        assertEquals(RunStatus.FAILED, failedRun?.status)
+        assertEquals(3, failedRun?.exitCode)
+        assertEquals(3, store.listAllRuns().size)
+    }
+
+    @Test
+    fun aShareIntoAgentIsOneTaskLessRunAndCreatesNoJob() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val rec =
+            r.startRun(
+                source = RunSource.SHARE,
+                agent = "claude",
+                projectId = null,
+                prompt = "Review shared files",
+                mode = JobMode.ASK,
+                attachments = listOf(AttachmentSource("note.txt") { "shared".byteInputStream() }),
+                title = "Shared to agent",
+            )
+
+        assertNull(rec.jobId)
+        assertEquals(RunSource.SHARE, rec.source)
+        assertEquals(listOf(rec.runId), store.listAllRuns().map { it.runId })
+        assertEquals(RunSource.SHARE, store.listAllRuns().single().source)
+        assertTrue(store.entries.value.isEmpty())
+        assertEquals("Shared to agent", linkExec.lastSpec?.title)
+    }
+
+    @Test
+    fun aSpeechModelSearchIsOneTaskLessRunAndCreatesNoJob() {
+        val store = newStore()
+        val linkExec = FakeExecutor()
+        val r = runner(store, TaskCenter(clock = { now }), linkExec, FakeExecutor())
+
+        val rec =
+            r.startRun(
+                source = RunSource.MANUAL,
+                agent = "claude",
+                projectId = null,
+                prompt = "List speech models",
+                mode = JobMode.ASK,
+                title = "Find speech models",
+            )
+
+        assertNull(rec.jobId)
+        assertEquals(RunSource.MANUAL, store.listAllRuns().single().source)
+        assertTrue(store.entries.value.isEmpty())
+        assertEquals("Find speech models", linkExec.lastSpec?.title)
+    }
+
+    @Test
+    fun aRestoredAgentConversationKeepsItsSessionInOneNewRecord() {
+        val store = newStore()
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        val run = r.openConversation(RunSource.MANUAL, "claude", "proj-1", "/work/app", "", JobMode.ASK, sessionId = "old-sess")
+
+        val rec = store.listAllRuns().single()
+        assertEquals(run.runId, rec.runId)
+        assertEquals("old-sess", rec.sessionId)
+        assertEquals("proj-1", rec.projectId)
+        assertEquals(RunSource.MANUAL, rec.source)
+        assertTrue(store.entries.value.isEmpty())
+    }
+
+    @Test
+    fun thePromptBarAndVoicePathsResolveTheSameSessionThroughOneQuery() {
+        val store = newStore()
+        val projects = ProjectStore(File(tmp.root, "agent-projects.json"), { _ -> null }) { now }
+        val r = runner(store, TaskCenter(clock = { now }), FakeExecutor(), FakeExecutor())
+
+        r.openConversation(RunSource.PROMPT, "claude", "alpha", "/root/alpha", "fix it", JobMode.ASK, sessionId = "prompt-sess")
+        assertEquals("prompt-sess", projects.latestSession("alpha", "claude", store))
+
+        now += 1000
+        val voice =
+            r.openConversation(
+                RunSource.VOICE,
+                "claude",
+                "alpha",
+                "/root/alpha",
+                "and the tests?",
+                JobMode.ASK,
+                sessionId = projects.latestSession("alpha", "claude", store),
+            )
+        assertEquals("prompt-sess", store.listAllRuns("alpha").first { it.source == RunSource.VOICE }.sessionId)
+
+        now += 1000
+        voice.attachSession("voice-sess")
+        assertEquals("voice-sess", projects.latestSession("alpha", "claude", store))
+        assertEquals(setOf("prompt-sess", "voice-sess"), store.listAllRuns("alpha").mapNotNull { it.sessionId }.toSet())
     }
 }

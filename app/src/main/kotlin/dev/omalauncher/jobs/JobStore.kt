@@ -1,6 +1,7 @@
 package dev.omalauncher.jobs
 
 import android.os.FileObserver
+import android.util.Log
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.Versioned
@@ -181,9 +182,15 @@ data class RunApprovalEvent(
     val atMs: Long,
 )
 
+data class RunChangedFile(
+    val path: String,
+    val added: Int?,
+    val removed: Int?,
+)
+
 data class RunRecord(
     val runId: String,
-    val jobId: String,
+    val jobId: String?,
     val revision: String,
     val agent: String,
     val mode: JobMode,
@@ -192,6 +199,7 @@ data class RunRecord(
     val finishedAtMs: Long? = null,
     val exitCode: Int? = null,
     val sessionId: String? = null,
+    val terminalSessionId: String? = null,
     val summary: String? = null,
     val skipReason: String? = null,
     val runLate: Boolean = false,
@@ -210,6 +218,7 @@ data class RunRecord(
     val metrics: RunMetrics? = null,
     val stagingStatus: RunStagingStatus = RunStagingStatus.NONE,
     val attachments: List<RunAttachment> = emptyList(),
+    val changedFiles: List<RunChangedFile>? = null,
 )
 
 data class JobEntry(
@@ -238,6 +247,7 @@ class JobStore(
     private val specs = LinkedHashMap<String, JobSpec>()
     private val parseErrors = LinkedHashMap<String, String>()
     private val notifiedUnapproved = HashSet<String>()
+    private var backgroundRunsMigrationPending = false
 
     private var observer: FileObserver? = null
     var onApprovalNeeded: ((JobSpec) -> Unit)? = null
@@ -250,6 +260,7 @@ class JobStore(
         jobsDir.mkdirs()
         runsDir.mkdirs()
         loadStateLocked()
+        if (backgroundRunsMigrationPending) migrateBackgroundJobs()
         reload()
     }
 
@@ -491,30 +502,30 @@ class JobStore(
         }
 
     fun runDir(
-        jobId: String,
+        jobId: String?,
         runId: String,
-    ): File = File(File(runsDir, jobId), runId)
+    ): File = File(File(runsDir, groupOf(jobId)), runId)
 
     fun saveRun(record: RunRecord) {
         val dir = runDir(record.jobId, record.runId).apply { mkdirs() }
         Versioned.writeFile(File(dir, RUN_FILE), RUN_VERSION, encodeRun(record))
-        pruneRuns(record.jobId)
+        pruneRuns(groupOf(record.jobId))
         val snapshot = synchronized(lock) { buildEntriesLocked() }
         _entries.value = snapshot
         onChanged?.invoke()
     }
 
     fun readRun(
-        jobId: String,
+        jobId: String?,
         runId: String,
     ): RunRecord? {
         val file = File(runDir(jobId, runId), RUN_FILE)
         val json = readRunJson(file) ?: return null
-        return decodeRun(json)
+        return decodeRun(json, groupOf(jobId))
     }
 
     fun readRunLog(
-        jobId: String,
+        jobId: String?,
         runId: String,
     ): String {
         val file = File(runDir(jobId, runId), LOG_FILE)
@@ -522,7 +533,7 @@ class JobStore(
     }
 
     fun appendRunLog(
-        jobId: String,
+        jobId: String?,
         runId: String,
         line: String,
     ) {
@@ -530,14 +541,18 @@ class JobStore(
         File(dir, LOG_FILE).appendText(line + "\n")
     }
 
-    fun listRuns(jobId: String): List<RunRecord> {
-        val jobRuns = File(runsDir, jobId)
-        if (!jobRuns.isDirectory) return emptyList()
-        return jobRuns
+    fun listRuns(jobId: String): List<RunRecord> = listGroup(jobId)
+
+    fun listFreeRuns(): List<RunRecord> = listGroup(FREE_RUNS_DIR)
+
+    private fun listGroup(group: String): List<RunRecord> {
+        val groupDir = File(runsDir, group)
+        if (!groupDir.isDirectory) return emptyList()
+        return groupDir
             .listFiles { f -> f.isDirectory }
             ?.mapNotNull { dir ->
                 val json = readRunJson(File(dir, RUN_FILE)) ?: return@mapNotNull null
-                decodeRun(json)
+                decodeRun(json, group)
             }
             ?.sortedByDescending { it.startedAtMs }
             ?: emptyList()
@@ -554,8 +569,14 @@ class JobStore(
             .sortedByDescending { it.startedAtMs }
     }
 
+    fun latestSessionId(
+        projectId: String,
+        agentBin: String,
+    ): String? =
+        listAllRuns(projectId).firstOrNull { it.agent == agentBin && !it.sessionId.isNullOrBlank() }?.sessionId
+
     fun setRunPinned(
-        jobId: String,
+        jobId: String?,
         runId: String,
         pinned: Boolean,
     ): Boolean {
@@ -566,7 +587,7 @@ class JobStore(
     }
 
     fun markResumedBy(
-        jobId: String,
+        jobId: String?,
         oldRunId: String,
         newRunId: String,
     ) {
@@ -616,7 +637,7 @@ class JobStore(
             for (dir in runDirs) {
                 val file = File(dir, RUN_FILE)
                 val json = readRunJson(file) ?: continue
-                val rec = decodeRun(json) ?: continue
+                val rec = decodeRun(json, jobDir.name) ?: continue
                 if (rec.status.isActive) {
                     val now = clock()
                     val updated =
@@ -637,19 +658,20 @@ class JobStore(
         return interrupted
     }
 
-    private fun pruneRuns(jobId: String) {
+    private fun pruneRuns(group: String) {
         val (keep, maxBytes) = synchronized(lock) { settings.retentionCount to settings.retentionBytes }
-        val runs = listRuns(jobId).filter { it.status.isTerminal && !it.pinned }
+        val anchors by lazy { sessionAnchors(listAllRuns()) }
+        val runs = listGroup(group).filter { it.status.isTerminal && !it.pinned && it.runId !in anchors }
         if (runs.size > keep) {
             for (old in runs.drop(keep)) {
-                LauncherData.deleteTree(runDir(jobId, old.runId))
+                LauncherData.deleteTree(File(File(runsDir, group), old.runId))
             }
         }
         var total = totalRunBytes()
         if (total > maxBytes) {
             val allPrunable =
                 listAllRuns()
-                    .filter { it.status.isTerminal && !it.pinned }
+                    .filter { it.status.isTerminal && !it.pinned && it.runId !in anchors }
                     .sortedBy { it.startedAtMs }
             for (old in allPrunable) {
                 if (total <= maxBytes) break
@@ -661,6 +683,13 @@ class JobStore(
         }
     }
 
+    private fun sessionAnchors(runs: List<RunRecord>): Set<String> =
+        runs
+            .filter { it.projectId != null && !it.sessionId.isNullOrBlank() }
+            .groupBy { it.projectId to it.agent }
+            .values
+            .mapNotNullTo(HashSet()) { sameAgent -> sameAgent.maxByOrNull { it.startedAtMs }?.runId }
+
     private fun dirSize(dir: File): Long {
         if (!dir.exists()) return 0L
         if (dir.isFile) return dir.length()
@@ -670,9 +699,79 @@ class JobStore(
     private fun readRunJson(file: File): JSONObject? {
         val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull() ?: return null
         return Versioned.read(raw, RUN_VERSION) { from, data ->
-            if (from in 1..3) data else error("no migration from v$from")
+            if (from in 1..5) data else error("no migration from v$from")
         } as? JSONObject
     }
+
+    private fun groupOf(jobId: String?): String = jobId ?: FREE_RUNS_DIR
+
+    private fun migrateBackgroundJobs() {
+        val ids = synchronized(lock) { backgroundJobCandidatesLocked() }
+        for (id in ids) {
+            runCatching { migrateBackgroundJob(id) }.onFailure { Log.w("jobs", "background job $id was not moved", it) }
+        }
+        synchronized(lock) { saveStateLocked() }
+    }
+
+    private fun backgroundJobCandidatesLocked(): List<String> {
+        val fromTomls = jobsDir.listFiles { f -> f.isFile && f.name.endsWith(".toml") }?.map { it.nameWithoutExtension }.orEmpty()
+        val fromRuns = runsDir.listFiles { f -> f.isDirectory }?.map { it.name }.orEmpty()
+        return (fromTomls + fromRuns + approvals.keys + occurrences.keys)
+            .filter { BACKGROUND_JOB_ID.matches(it) }
+            .distinct()
+            .sorted()
+    }
+
+    private fun migrateBackgroundJob(id: String) {
+        val jobFile = File(jobsDir, "$id.toml")
+        val spec: JobSpec? =
+            if (jobFile.isFile) {
+                JobToml.parse(id, jobFile.readText()).getOrNull() ?: return
+            } else {
+                null
+            }
+        if (spec != null && spec.schedule.isNotEmpty()) return
+        val runDirs = File(runsDir, id).listFiles { f -> f.isDirectory }?.toList().orEmpty()
+        val hasPromptRuns =
+            runDirs.any { dir -> readRunJson(File(dir, RUN_FILE))?.let { decodeRun(it, id) }?.source == RunSource.PROMPT }
+        if (spec != null && !hasPromptRuns) return
+        if (hasPromptRuns) {
+            jobFile.delete()
+            for (dir in runDirs) moveRunToFree(id, dir)
+            LauncherData.deleteTree(File(runsDir, id))
+        }
+        synchronized(lock) {
+            approvals.remove(id)
+            occurrences.remove(id)
+        }
+    }
+
+    private fun moveRunToFree(
+        jobId: String,
+        source: File,
+    ) {
+        val target = File(File(runsDir, FREE_RUNS_DIR), source.name)
+        LauncherData.deleteTree(target)
+        source.copyRecursively(target, overwrite = true)
+        check(dirSize(target) == dirSize(source)) { "copy of ${source.name} is incomplete" }
+        val record = readRunJson(File(source, RUN_FILE))?.let { decodeRun(it, jobId) }
+        if (record != null) {
+            val moved =
+                record.copy(
+                    jobId = null,
+                    source = RunSource.PROMPT,
+                    attachments =
+                        record.attachments.map { att ->
+                            att.copy(stagedPath = att.stagedPath.replaceFirst(source.absolutePath, target.absolutePath))
+                        },
+                )
+            Versioned.writeFile(File(target, RUN_FILE), RUN_VERSION, encodeRun(moved))
+            checkNotNull(readRun(null, source.name)) { "run ${source.name} did not move" }
+        }
+        LauncherData.deleteTree(source)
+    }
+
+    private fun JSONObject.optNullableInt(name: String): Int? = if (has(name) && !isNull(name)) optInt(name) else null
 
     private fun isApprovedLocked(spec: JobSpec): Boolean = approvals[spec.id]?.digest == JobToml.digest(spec)
 
@@ -743,7 +842,14 @@ class JobStore(
     private fun loadStateLocked() {
         val json =
             Versioned.read(stateFile.takeIf { it.exists() }?.readText(), STATE_VERSION) { from, data ->
-                if (from == 1) data else error("no migration from v$from")
+                when (from) {
+                    1 -> data
+                    2 -> {
+                        backgroundRunsMigrationPending = true
+                        data
+                    }
+                    else -> error("no migration from v$from")
+                }
             } as? JSONObject ?: return
         approvals.clear()
         json.optJSONObject("approvals")?.mapEntries { id, obj ->
@@ -862,7 +968,6 @@ class JobStore(
         }
         return JSONObject()
             .put("runId", r.runId)
-            .put("jobId", r.jobId)
             .put("revision", r.revision)
             .put("agent", r.agent)
             .put("mode", r.mode.wire)
@@ -871,9 +976,11 @@ class JobStore(
             .put("source", r.source.wire)
             .put("stagingStatus", r.stagingStatus.wire)
             .apply {
+                r.jobId?.let { put("jobId", it) }
                 r.finishedAtMs?.let { put("finishedAtMs", it) }
                 r.exitCode?.let { put("exitCode", it) }
                 r.sessionId?.let { put("sessionId", it) }
+                r.terminalSessionId?.let { put("terminalSessionId", it) }
                 r.summary?.let { put("summary", it) }
                 r.skipReason?.let { put("skipReason", it) }
                 if (r.runLate) put("runLate", true)
@@ -902,6 +1009,20 @@ class JobStore(
                     put("metrics", mj)
                 }
                 if (attachArr.length() > 0) put("attachments", attachArr)
+                r.changedFiles?.let { files ->
+                    val filesArr = JSONArray()
+                    for (f in files) {
+                        filesArr.put(
+                            JSONObject()
+                                .put("path", f.path)
+                                .apply {
+                                    f.added?.let { put("added", it) }
+                                    f.removed?.let { put("removed", it) }
+                                },
+                        )
+                    }
+                    put("changedFiles", filesArr)
+                }
             }
     }
 
@@ -911,9 +1032,11 @@ class JobStore(
         return RunFailure(kind, args)
     }
 
-    private fun decodeRun(json: JSONObject): RunRecord? {
+    private fun decodeRun(
+        json: JSONObject,
+        group: String,
+    ): RunRecord? {
         val runId = json.optString("runId").ifEmpty { return null }
-        val jobId = json.optString("jobId").ifEmpty { return null }
         val status = RunStatus.parse(json.optString("status")) ?: return null
         val mode = JobMode.parse(json.optString("mode")) ?: JobMode.READ_ONLY
         val approvals =
@@ -958,9 +1081,18 @@ class JobStore(
                     costUsd = if (m.has("costUsd") && !m.isNull("costUsd")) m.optDouble("costUsd") else null,
                 )
             }
+        val changedFiles =
+            json.optJSONArray("changedFiles")?.mapObjects { obj ->
+                val path = obj.optString("path").ifEmpty { return@mapObjects null }
+                RunChangedFile(
+                    path = path,
+                    added = obj.optNullableInt("added"),
+                    removed = obj.optNullableInt("removed"),
+                )
+            }
         return RunRecord(
             runId = runId,
-            jobId = jobId,
+            jobId = group.takeUnless { it == FREE_RUNS_DIR },
             revision = json.optString("revision"),
             agent = json.optString("agent"),
             mode = mode,
@@ -969,6 +1101,7 @@ class JobStore(
             finishedAtMs = if (json.has("finishedAtMs") && !json.isNull("finishedAtMs")) json.optLong("finishedAtMs") else null,
             exitCode = if (json.has("exitCode") && !json.isNull("exitCode")) json.optInt("exitCode") else null,
             sessionId = json.optString("sessionId").ifEmpty { null },
+            terminalSessionId = json.optString("terminalSessionId").ifEmpty { null },
             summary = json.optString("summary").ifEmpty { null },
             skipReason = json.optString("skipReason").ifEmpty { null },
             runLate = json.optBoolean("runLate", false),
@@ -987,6 +1120,7 @@ class JobStore(
             metrics = metrics,
             stagingStatus = RunStagingStatus.parse(json.optString("stagingStatus")) ?: RunStagingStatus.NONE,
             attachments = attachments,
+            changedFiles = changedFiles,
         )
     }
 
@@ -994,7 +1128,9 @@ class JobStore(
         const val STATE_FILE = "jobs-state.json"
         const val RUN_FILE = "run.json"
         const val LOG_FILE = "log.txt"
-        private const val STATE_VERSION = 2
-        private const val RUN_VERSION = 4
+        const val FREE_RUNS_DIR = "_free"
+        private const val STATE_VERSION = 3
+        private const val RUN_VERSION = 6
+        private val BACKGROUND_JOB_ID = Regex("bg-[0-9]+")
     }
 }

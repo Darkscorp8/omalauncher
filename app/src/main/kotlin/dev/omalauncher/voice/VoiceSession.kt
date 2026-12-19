@@ -18,7 +18,13 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.R
+import dev.omalauncher.jobs.ConversationRun
+import dev.omalauncher.jobs.JobMode
+import dev.omalauncher.jobs.JobRunner
+import dev.omalauncher.jobs.JobStore
 import dev.omalauncher.jobs.ProjectStore
+import dev.omalauncher.jobs.RunSource
+import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.AgentStore
@@ -43,6 +49,8 @@ class VoiceSession(
     private val proot: Proot,
     private val agents: AgentStore,
     private val speaker: Speaker,
+    private val jobRunner: JobRunner,
+    private val jobStore: JobStore,
     private val projectStore: ProjectStore? = null,
 ) {
     enum class Phase { Off, Starting, Idle, Thinking, Working, Approval }
@@ -223,6 +231,8 @@ class VoiceSession(
     private var sent = 0
 
     private var run: AgentRun? = null
+
+    private var conversation: ConversationRun? = null
 
     private var session: String? = null
     private val always = HashSet<String>()
@@ -411,6 +421,7 @@ class VoiceSession(
         val text = about?.let { "${it.prompt}\n\n$message" } ?: message
         about?.let { aboutSent = it }
         about = null
+        beginConversation(text)
         run?.prompt(withNote(text))
     }
 
@@ -610,7 +621,7 @@ class VoiceSession(
         canResume = previousSessionFile(to.bin).isFile
         val pid = activeProjectId
         if (pid != null && projectStore != null) {
-            session = projectStore.sessionFor(pid, to.bin)
+            session = projectStore.latestSession(pid, to.bin, jobStore)
             return
         }
         val last = readJson(sessionFile(to.bin))
@@ -667,9 +678,40 @@ class VoiceSession(
         startWatch()
     }
 
+    private fun beginConversation(prompt: String) {
+        val a = agent ?: return
+        if (conversation != null) return
+        val pid = activeProjectId
+        conversation =
+            jobRunner.openConversation(
+                source = RunSource.VOICE,
+                agentBin = a.bin,
+                projectId = pid,
+                workdir = pid?.let { projectStore?.validateForLaunch(it)?.getOrNull()?.workdir },
+                prompt = prompt,
+                mode = JobMode.ASK,
+                sessionId = session,
+            )
+    }
+
+    private fun endConversation(
+        exitCode: Int?,
+        failed: Boolean = false,
+    ) {
+        val status =
+            when {
+                failed || (exitCode ?: 0) != 0 -> RunStatus.FAILED
+                turns > 0 -> RunStatus.CANCELLED
+                else -> RunStatus.DONE
+            }
+        conversation?.finish(status, exitCode)
+        conversation = null
+    }
+
     private fun stopAgent() {
         val r = run ?: return
         run = null
+        endConversation(exitCode = null)
         if (turns > 0) saveSession(busy = true)
         speaker.stop()
         approvals.clear()
@@ -692,6 +734,7 @@ class VoiceSession(
     ) {
         if (run !== r) return
         run = null
+        endConversation(exitCode = code)
         val said = complaints.joinToString(" ").lowercase()
         // The agent's output can quote the conversation: release logs get only its length.
         Log.i(TAG, "${agent?.bin} exited $code" + if (BuildConfig.DEBUG) ": ${said.takeLast(300)}" else ", ${said.length} chars of output")
@@ -730,12 +773,8 @@ class VoiceSession(
             when (e) {
                 is LinkEvent.Session -> {
                     session = e.id
-                    val pid = activeProjectId
-                    if (pid != null && projectStore != null) {
-                        agent?.let { projectStore.setSession(pid, it.bin, e.id) }
-                    } else {
-                        saveSession()
-                    }
+                    conversation?.attachSession(e.id)
+                    if (activeProjectId == null || projectStore == null) saveSession()
                 }
                 LinkEvent.Ready -> if (phase == Phase.Starting) phase = Phase.Idle
                 LinkEvent.ResumeFailed -> {
@@ -813,6 +852,7 @@ class VoiceSession(
                 }
                 is LinkEvent.Retrying -> notice = str(R.string.voice_retrying, e.error)
                 is LinkEvent.Failed -> {
+                    endConversation(exitCode = null, failed = true)
                     stopAgent()
                     notice = "$name: " + e.message.ifEmpty { str(R.string.voice_failed) }
                     return

@@ -29,9 +29,16 @@ import dev.omalauncher.actions.SelectedTextStore
 import dev.omalauncher.backup.RestoreRun
 import dev.omalauncher.dbus.DesktopPortalStore
 import dev.omalauncher.dbus.LinuxNotificationsStore
+import dev.omalauncher.jobs.AgentProject
+import dev.omalauncher.jobs.ConversationRun
+import dev.omalauncher.jobs.JobMode
 import dev.omalauncher.jobs.JobStore
 import dev.omalauncher.jobs.ProjectStore
+import dev.omalauncher.jobs.RunSource
 import dev.omalauncher.linux.AGENTS
+import dev.omalauncher.linux.AgentPrompt
+import dev.omalauncher.linux.agentTerminalCommand
+import dev.omalauncher.linux.newAgentSessionId
 import dev.omalauncher.linux.GpuCapability
 import dev.omalauncher.linux.GuestPrioritySettings
 import dev.omalauncher.linux.LinuxCapability
@@ -393,7 +400,13 @@ class Runtime(
             defaultAgent = { agents.default?.bin ?: "claude" },
             linuxStopped = { proot.stopped },
             onOpenJob = { jobId, runId ->
-                openSettings(SettingsPage.Agents, args = buildMap { put(SettingsArg.JOB, jobId); runId?.let { put(SettingsArg.RUN, it) } })
+                openSettings(
+                    SettingsPage.Agents,
+                    args = buildMap {
+                        jobId?.let { put(SettingsArg.JOB, it) }
+                        runId?.let { put(SettingsArg.RUN, it) }
+                    },
+                )
             },
             projectStore = projectStore,
             resolveGuestFile = { path -> proot.guestFile(path) },
@@ -403,8 +416,8 @@ class Runtime(
             trafficPolicy = trafficPolicy,
             guestPriority = guestPriority,
             thermalSaving = { powerState.state.value.savingFrames },
-            onProjectSession = { project, agentBin, sessionId ->
-                workspaceSession.recordProject(workspaces.active().id, project.id, project.name, project.workdir, agentBin, sessionId)
+            onProjectSession = { project, agentBin ->
+                workspaceSession.recordProject(workspaces.active().id, project.id, project.name, project.workdir, agentBin)
             },
         )
     }
@@ -465,7 +478,7 @@ class Runtime(
 
     val speaker = Speaker(context)
 
-    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, projectStore) }
+    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, jobRunner, jobStore, projectStore) }
     val voice by voiceSession
 
     init {
@@ -1305,14 +1318,12 @@ class Runtime(
     fun resolveSessionRestoreCandidates(): List<dev.omalauncher.widgets.ResolvedRestoreItem> =
         workspaceSession.resolveAll(
             workspaceId = null,
-            validateProject = { pid, sessionId ->
+            validateProject = { pid ->
                 val res = projectStore.validateForLaunch(pid)
                 if (res.isFailure) {
                     false to (res.exceptionOrNull()?.message ?: "unavailable")
                 } else {
-                    val p = res.getOrThrow()
-                    val note = if (sessionId != null && p.sessionRefs.values.contains(sessionId)) null else null
-                    true to note
+                    true to null
                 }
             },
             checkLinuxApp = { desktopId, _ ->
@@ -1350,17 +1361,13 @@ class Runtime(
                     val pid = c.projectId ?: continue
                     val p = projectStore.validateForLaunch(pid).getOrNull() ?: continue
                     val agent = agents.installed.firstOrNull { it.bin == (c.agentBin ?: p.preferredAgent) } ?: agents.default
-                    val resumeCmd =
-                        c.sessionId
-                            ?.takeIf { agent != null && p.sessionRefs[agent.bin] == it }
-                            ?.let { agent?.resumeCommand(it) }
-                    val cmd =
-                        if (resumeCmd != null) {
-                            "cd ${shellQuote(p.workdir)} && $resumeCmd"
-                        } else {
-                            "cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL"
-                        }
-                    terminal(cmd, p.name, agent)
+                    val sessionId = agent?.let { projectStore.latestSession(p.id, it.bin, jobStore) }
+                    val resumeCmd = sessionId?.let { agent?.resumeCommand(it) }
+                    if (agent != null && sessionId != null && resumeCmd != null) {
+                        resumeAgentConversation(agent, p, sessionId, "cd ${shellQuote(p.workdir)} && $resumeCmd", p.name)
+                    } else {
+                        terminal("cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL", p.name, agent)
+                    }
                 }
                 dev.omalauncher.widgets.RestoreItemKind.APP -> {
                     when {
@@ -1555,12 +1562,24 @@ class Runtime(
         agent: Agent? = null,
         builtIn: Boolean = builtInTerminal,
     ) {
-        if (!linux) return whenLinux({ terminal(command, name, agent, builtIn) })
+        openTerminal(command, name, agent, builtIn)
+    }
+
+    private fun openTerminal(
+        command: String?,
+        name: String,
+        agent: Agent?,
+        builtIn: Boolean,
+    ): TerminalWindows.Window? {
+        if (!linux) {
+            whenLinux({ openTerminal(command, name, agent, builtIn) })
+            return null
+        }
         if (builtIn) {
             val runs = agent ?: AGENTS.firstOrNull { it.name == name }
             val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command))
             openWindowTask(name, runs, "omarchy://${TerminalWindows.HOST}/${window.id}")
-            return
+            return window
         }
         val slug = if (agent == null || agent.name == name) name else "${agent.bin} $name"
         val appId = "omarchy." + slug.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
@@ -1568,6 +1587,64 @@ class Runtime(
         if (agent != null) launchedAgents[appId] = agent
         val args = command?.let { " -e bash -c " + shellQuote(it) }.orEmpty()
         launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args")
+        return null
+    }
+
+    fun runAgentInTerminal(
+        agent: Agent,
+        request: AgentPrompt?,
+        name: String,
+        source: RunSource,
+        projectId: String?,
+    ) {
+        whenLinux({
+            val sessionId = newAgentSessionId(agent.bin)
+            val conversation =
+                jobRunner.openConversation(
+                    source = source,
+                    agentBin = agent.bin,
+                    projectId = projectId,
+                    workdir = request?.workdir,
+                    prompt = request?.prompt.orEmpty(),
+                    mode = if (request?.readOnly == true) JobMode.READ_ONLY else JobMode.ASK,
+                    sessionId = sessionId,
+                )
+            showConversation(conversation, agentTerminalCommand(agent, request, sessionId), name, agent)
+        })
+    }
+
+    private fun showConversation(
+        conversation: ConversationRun,
+        command: String,
+        name: String,
+        agent: Agent,
+    ) {
+        openTerminal(command, name, agent, builtInTerminal)?.let { window ->
+            conversation.attachTerminal(window.id)
+            window.onGone = { exitCode -> conversation.terminalEnded(exitCode) }
+        }
+    }
+
+    private fun resumeAgentConversation(
+        agent: Agent,
+        project: AgentProject,
+        sessionId: String,
+        command: String,
+        name: String,
+    ) {
+        whenLinux({
+            val conversation =
+                jobRunner.openConversation(
+                    source = RunSource.MANUAL,
+                    agentBin = agent.bin,
+                    projectId = project.id,
+                    workdir = project.workdir,
+                    prompt = "",
+                    mode = JobMode.ASK,
+                    sessionId = sessionId,
+                )
+            showConversation(conversation, command, name, agent)
+        })
     }
 
     val builtInTerminal get() = style.style[Style.TERMINAL_BUILT_IN] && TerminalLibrary.available

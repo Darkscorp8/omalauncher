@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
@@ -49,7 +50,7 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.editWidgetCommand
+import dev.omalauncher.widgets.editWidgetPrompt
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -377,7 +378,7 @@ internal fun Modifier.pullSwipe(state: LauncherState): Modifier {
 fun GesturesScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     onStore: () -> Unit,
     onShare: (WidgetSpec) -> Unit,
 ) {
@@ -551,7 +552,7 @@ private fun ServiceRow(context: Context) {
 private fun EditPanel(
     runtime: Runtime,
     choice: String,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     onShare: (WidgetSpec) -> Unit,
 ) {
     val spec = runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return
@@ -559,7 +560,7 @@ private fun EditPanel(
         Modifier.padding(start = 6.dp, top = 2.dp).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PanelAction(stringResource(R.string.gestures_edit)) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
+        PanelAction(stringResource(R.string.gestures_edit)) { onAgent("Edit ${spec.name}") { editWidgetPrompt(spec) } }
         PanelAction(stringResource(R.string.gestures_share)) { onShare(spec) }
         BasicText(spec.file.name, Modifier.padding(start = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
     }

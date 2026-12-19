@@ -8,6 +8,7 @@ import dev.omalauncher.search.ScenarioKind
 import dev.omalauncher.system.TaskCenter
 import dev.omalauncher.system.TaskState
 import dev.omalauncher.upgrade.Versioned
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,7 +101,42 @@ class AgentProjectsAndQueueTest {
         )
 
     @Test
-    fun projectStoreValidatesPathsIsolatesSessionsAndRevalidatesAtLaunch() {
+    fun latestSessionReadsRunsFirstAndTheOldProjectFieldOnlyWithoutOne() {
+        val file = File(tmp.root, "agent-projects.json")
+        val project =
+            JSONObject()
+                .put("id", "alpha")
+                .put("name", "Alpha")
+                .put("workdir", "/root/alpha")
+                .put("sessionRefs", JSONObject().put("claude", "legacy-sess"))
+        file.writeText(Versioned.write(1, JSONObject().put("projects", JSONArray().put(project))))
+        val resolver = guestResolver(tmp.newFolder("guest"))
+        val runs = newStore()
+
+        val projects = ProjectStore(file, resolver) { now }
+        assertEquals("legacy-sess", projects.latestSession("alpha", "claude", runs))
+
+        runs.saveRun(conversationRun("older", "alpha", "claude", "s1", now + 1000, RunStatus.DONE))
+        runs.saveRun(conversationRun("newer", "alpha", "claude", "s2", now + 2000, RunStatus.FAILED))
+        runs.saveRun(conversationRun("noId", "alpha", "claude", null, now + 3000, RunStatus.FAILED))
+        runs.saveRun(conversationRun("other", "alpha", "codex", "c1", now + 4000, RunStatus.DONE))
+        assertEquals("s2", projects.latestSession("alpha", "claude", runs))
+        assertNull(projects.latestSession("alpha", "opencode", runs))
+
+        projects.select("alpha")
+        val reloaded = ProjectStore(file, resolver) { now }
+        val emptyRuns =
+            JobStore(
+                jobsDir = File(tmp.root, "empty-jobs"),
+                runsDir = File(tmp.root, "empty-runs"),
+                stateFile = File(tmp.root, "empty-state.json"),
+                clock = { now },
+            )
+        assertEquals("legacy-sess", reloaded.latestSession("alpha", "claude", emptyRuns))
+    }
+
+    @Test
+    fun projectStoreValidatesPathsAndRevalidatesAtLaunch() {
         val guestRoot = tmp.newFolder("guest")
         val projADir = File(guestRoot, "root/alpha").apply { mkdirs() }
         val projBDir = File(guestRoot, "root/beta").apply { mkdirs() }
@@ -115,13 +151,7 @@ class AgentProjectsAndQueueTest {
         assertEquals("/root/alpha", a.workdir)
         assertEquals("/root/beta", b.workdir)
 
-        store.setSession(a.id, "claude", "sess-a")
-        store.setSession(b.id, "claude", "sess-b")
-        assertEquals("sess-a", store.sessionFor(a.id, "claude"))
-        assertEquals("sess-b", store.sessionFor(b.id, "claude"))
-
         val reloaded = ProjectStore(File(tmp.root, "agent-projects.json"), resolver) { now }
-        assertEquals("sess-a", reloaded.sessionFor(a.id, "claude"))
         assertTrue(reloaded.validateForLaunch(a.id).isSuccess)
 
         projADir.deleteRecursively()

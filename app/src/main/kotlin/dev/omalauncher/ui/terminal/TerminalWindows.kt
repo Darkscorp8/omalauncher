@@ -42,6 +42,8 @@ class TerminalWindows(
 
         var onEnd: (() -> Unit)? = null
 
+        var onGone: ((exitCode: Int?) -> Unit)? = null
+
         var displayId: Int = 0
             internal set
 
@@ -94,9 +96,9 @@ class TerminalWindows(
                 rows,
                 cellWidth,
                 cellHeight,
-                onExit = {
+                onExit = { code ->
                     guestPriority?.clearTerminalInput("term-win:${window.id}")
-                    main.post { end(window) }
+                    main.post { end(window, code) }
                 },
                 onInput = { guestPriority?.noteTerminalInput("term-win:${window.id}") },
             ).also { window.session = it }
@@ -108,6 +110,7 @@ class TerminalWindows(
         open.remove(window.id)
         guestPriority?.clearTerminalInput("term-win:${window.id}")
         window.handoffId?.let { handoff?.close(it) }
+        gone(window, null)
         window.session?.close()
     }
 
@@ -175,12 +178,25 @@ class TerminalWindows(
         handoff?.rollbackTransfer(ticket)
     }
 
-    private fun end(window: Window) {
+    private fun end(
+        window: Window,
+        exitCode: Int,
+    ) {
         if (window.ended) return
         window.ended = true
         open.remove(window.id)
         window.handoffId?.let { handoff?.markExited(it) }
+        gone(window, exitCode)
         window.onEnd?.invoke() ?: window.session?.close()
+    }
+
+    private fun gone(
+        window: Window,
+        exitCode: Int?,
+    ) {
+        val notify = window.onGone ?: return
+        window.onGone = null
+        notify(exitCode)
     }
 
     private val faces = FacesByFamily(scope, Dispatchers.IO, ::loadFaces)

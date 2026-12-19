@@ -421,7 +421,7 @@ class PhoneBridge(
                 val id = args.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: return Answer.Usage("job run <id>")
                 val entry = store.find(id) ?: return Answer.Error("no such job: $id")
                 if (!entry.approved) return Answer.Denied("job '$id' requires approval on the phone")
-                val rec = runner.startJob(entry.spec) ?: return Answer.Denied("job '$id' cannot start")
+                val rec = runner.startJob(entry.spec, source = dev.omalauncher.jobs.RunSource.CLI) ?: return Answer.Denied("job '$id' cannot start")
                 Answer.Ok(Obj(mapOf("runId" to Str(rec.runId), "status" to Str(rec.status.wire))))
             }
             "pause" -> {

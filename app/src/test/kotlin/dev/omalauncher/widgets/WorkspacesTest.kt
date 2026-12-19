@@ -159,13 +159,24 @@ class WorkspacesTest {
     }
 
     @Test
+    fun aVersionOneSessionFileWithAStoredSessionIdStillReads() {
+        val file = File(temp.newFolder(), WorkspaceSessionStore.FILE_NAME)
+        WorkspaceSessionStore(file, bootToken = "boot-1").recordProject("default", "proj-1", "Omalauncher", "/root/omalauncher", "claude")
+        val old = file.readText().replace("\"v\":2", "\"v\":1").replace("\"agentBin\":\"claude\"", "\"agentBin\":\"claude\",\"sessionId\":\"s-1\"")
+        assertTrue(old.contains("\"v\":1") && old.contains("sessionId"))
+        file.writeText(old)
+
+        assertTrue(WorkspaceSessionStore(file, bootToken = "boot-2").hasPendingAfterRestart())
+    }
+
+    @Test
     fun sessionRestoreTracksRestartAndResolvesAvailabilityWithoutShellHistory() {
         val root = temp.newFolder()
         val file = File(root, WorkspaceSessionStore.FILE_NAME)
         val firstSession = WorkspaceSessionStore(file, bootToken = "boot-1")
         assertFalse(firstSession.hasPendingAfterRestart())
 
-        firstSession.recordProject("default", "proj-1", "Omalauncher", "/root/omalauncher", "claude", "sess-42")
+        firstSession.recordProject("default", "proj-1", "Omalauncher", "/root/omalauncher", "claude")
         firstSession.recordLinuxApp("default", "firefox.desktop", "Firefox", listOf("/root/doc.pdf"))
         firstSession.recordDirectory("default", "/root/notes")
         firstSession.recordEditorFile("default", "/root/notes/todo.md")
@@ -175,7 +186,7 @@ class WorkspacesTest {
 
         val resolved =
             restarted.resolveAll(
-                validateProject = { pid, _ -> if (pid == "proj-1") true to null else false to "missing" },
+                validateProject = { pid -> if (pid == "proj-1") true to null else false to "missing" },
                 checkLinuxApp = { _, _ -> Triple(true, true, null) },
                 checkAndroidApp = { _, _ -> true },
                 checkPathExists = { it == "/root/notes" },

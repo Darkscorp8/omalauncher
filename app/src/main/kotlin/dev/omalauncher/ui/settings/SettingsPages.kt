@@ -2,9 +2,11 @@ package dev.omalauncher.ui.settings
 
 import dev.omalauncher.SettingsArg
 import dev.omalauncher.SettingsPage
+import dev.omalauncher.jobs.RunSource
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.widgets.lang.OwlKind
-import dev.omalauncher.widgets.checkSecretsCommand
-import dev.omalauncher.widgets.publishWidgetCommand
+import dev.omalauncher.widgets.checkSecretsPrompt
+import dev.omalauncher.widgets.publishWidgetPrompt
 import dev.omalauncher.widgets.WidgetSpec
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -75,10 +77,10 @@ private fun SettingsPage(
 
     fun agent(
         title: String,
-        command: (String) -> String,
+        prompt: () -> AgentPrompt,
     ) {
         val agent = runtime.agents.default ?: return stack.push(SettingsPage.Agents)
-        runtime.terminal(command(agent.bin), title, agent)
+        runtime.runAgentInTerminal(agent, prompt(), title, RunSource.PROMPT, projectId = null)
     }
 
     when (page) {
@@ -136,7 +138,7 @@ private fun SettingsPage(
                     onDismiss = close,
                     onOpen = { agent ->
                         close()
-                        runtime.terminal(agent.command, agent.name, agent)
+                        runtime.runAgentInTerminal(agent, request = null, name = agent.name, source = RunSource.MANUAL, projectId = null)
                     },
                     focus = args[SettingsArg.JOB]?.let { JobFocus(it, args[SettingsArg.RUN]) },
                 )
@@ -164,7 +166,7 @@ private fun SettingsPage(
 private fun ShareOwl(
     runtime: Runtime,
     spec: WidgetSpec,
-    agent: (title: String, command: (String) -> String) -> Unit,
+    agent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     onDone: () -> Unit,
 ) {
     ShareWidgetScreen(
@@ -173,14 +175,14 @@ private fun ShareOwl(
             if (runtime.widgets.isOwnWidget(spec)) {
                 {
                     onDone()
-                    agent("Publish ${spec.name}") { publishWidgetCommand(it, spec) }
+                    agent("Publish ${spec.name}") { publishWidgetPrompt(spec) }
                 }
             } else {
                 null
             },
         onCheck = {
             onDone()
-            agent("Check ${spec.name}") { checkSecretsCommand(it, spec) }
+            agent("Check ${spec.name}") { checkSecretsPrompt(spec) }
         },
         onDismiss = onDone,
     )

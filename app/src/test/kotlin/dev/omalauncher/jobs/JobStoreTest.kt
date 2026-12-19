@@ -267,4 +267,230 @@ class JobStoreTest {
         store.reload()
         assertTrue(store.find("edited")!!.needsApproval)
     }
+
+    @Test
+    fun runRoundTripsWithAndWithoutJobIdAndTaskLessRunsOmitIt() {
+        val store = store()
+        store.saveRun(RunRecord("rj", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 1L))
+        store.saveRun(RunRecord("rf", null, "rev", "claude", JobMode.ASK, RunStatus.DONE, 2L, prompt = "p", source = RunSource.PROMPT))
+
+        assertEquals("j1", store().readRun("j1", "rj")?.jobId)
+        val free = store().readRun(null, "rf")!!
+        assertNull(free.jobId)
+        assertEquals("p", free.prompt)
+        assertEquals(RunSource.PROMPT, free.source)
+        assertEquals(listOf("rf"), store().listFreeRuns().map { it.runId })
+        assertFalse(Versioned.readFile(File(store.runDir(null, "rf"), JobStore.RUN_FILE), 5)!!.has("jobId"))
+        assertTrue(Versioned.readFile(File(store.runDir("j1", "rj"), JobStore.RUN_FILE), 5)!!.has("jobId"))
+    }
+
+    @Test
+    fun runFilesFromEveryOlderVersionStillParse() {
+        val store = store()
+        for (v in 1..5) {
+            val file = File(store.runDir("j1", "rv$v"), JobStore.RUN_FILE)
+            file.parentFile!!.mkdirs()
+            Versioned.writeFile(
+                file,
+                v,
+                JSONObject()
+                    .put("runId", "rv$v")
+                    .put("jobId", "j1")
+                    .put("revision", "rev")
+                    .put("agent", "claude")
+                    .put("mode", "ask")
+                    .put("status", RunStatus.DONE.wire)
+                    .put("startedAtMs", v.toLong()),
+            )
+        }
+        assertEquals(listOf("rv5", "rv4", "rv3", "rv2", "rv1"), store.listRuns("j1").map { it.runId })
+        assertEquals("j1", store.readRun("j1", "rv2")?.jobId)
+    }
+
+    @Test
+    fun taskLessRunsArePrunedByCountAndRecoveredOnStartup() {
+        val store = store()
+        store.updateSettings { it.copy(retentionCount = 2) }
+        for (i in 1..3) {
+            now += 1000
+            store.saveRun(
+                RunRecord("free-$i", null, "rev", "claude", JobMode.ASK, RunStatus.DONE, now, source = RunSource.PROMPT),
+            )
+        }
+        assertEquals(listOf("free-3", "free-2"), store.listFreeRuns().map { it.runId })
+
+        now += 1000
+        store.saveRun(RunRecord("free-4", null, "rev", "claude", JobMode.ASK, RunStatus.RUNNING, now, sessionId = "s4"))
+        val restarted = store().markInterruptedOnStartup()
+        assertEquals(listOf("free-4"), restarted.map { it.runId })
+        assertEquals(listOf(null), restarted.map { it.jobId })
+        assertEquals(RunStatus.INTERRUPTED, restarted.single().status)
+        assertEquals(listOf("free-4", "free-3", "free-2"), store().listFreeRuns().map { it.runId })
+    }
+
+    @Test
+    fun changedFilesRoundTripWithUnknownCountsAndOldRunsHaveNone() {
+        val store = store()
+        val files = listOf(RunChangedFile("a.txt", 2, 1), RunChangedFile("img.png", null, null))
+        store.saveRun(RunRecord("rc", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 1L, changedFiles = files))
+        store.saveRun(RunRecord("rn", "j1", "rev", "claude", JobMode.ASK, RunStatus.DONE, 2L))
+        assertEquals(files, store().readRun("j1", "rc")?.changedFiles)
+        assertNull(store().readRun("j1", "rn")?.changedFiles)
+    }
+
+    private fun backgroundSpec(
+        id: String,
+        schedule: String = "",
+    ) = JobSpec(id = id, title = "hi", agent = "claude", prompt = "hi there", mode = JobMode.ASK, schedule = schedule)
+
+    private fun seedPromptRuns(
+        store: JobStore,
+        jobId: String,
+        runIds: List<String>,
+    ) {
+        for (runId in runIds) {
+            now += 1000
+            store.saveRun(
+                RunRecord(runId, jobId, "rev", "claude", JobMode.ASK, RunStatus.DONE, now, prompt = "hi there", source = RunSource.PROMPT),
+            )
+        }
+    }
+
+    private fun downgradeStateToV2() {
+        val stateFile = File(tmp.root, "jobs-state.json")
+        Versioned.writeFile(stateFile, 2, Versioned.readFile(stateFile, 3)!!)
+    }
+
+    @Test
+    fun backgroundJobsMigrateIntoTaskLessRunsAndTheirJobFilesGo() {
+        val first = store()
+        first.saveFromUi(backgroundSpec("bg-1700000000001"), "claude", JobMode.ASK)
+        seedPromptRuns(first, "bg-1700000000001", listOf("r-bg-1", "r-bg-2"))
+        downgradeStateToV2()
+
+        val migrated = store()
+        assertNull(migrated.find("bg-1700000000001"))
+        assertFalse(File(migrated.jobsDir, "bg-1700000000001.toml").exists())
+        assertFalse(File(File(tmp.root, "private-runs"), "bg-1700000000001").exists())
+        val free = migrated.listFreeRuns()
+        assertEquals(setOf("r-bg-1", "r-bg-2"), free.map { it.runId }.toSet())
+        assertTrue(free.all { it.jobId == null && it.source == RunSource.PROMPT && it.prompt == "hi there" })
+        assertFalse(Versioned.readFile(File(migrated.runDir(null, "r-bg-1"), JobStore.RUN_FILE), 5)!!.has("jobId"))
+        assertNotNull(Versioned.readFile(File(tmp.root, "jobs-state.json"), 3))
+        assertFalse(Versioned.readFile(File(tmp.root, "jobs-state.json"), 3)!!.optJSONObject("approvals")!!.has("bg-1700000000001"))
+    }
+
+    @Test
+    fun onlyPromptBackgroundJobsMoveSoScheduledRunlessAndOtherJobsStay() {
+        val first = store()
+        first.saveFromUi(backgroundSpec("bg-1700000000003", schedule = "0 8 * * *"), "claude", JobMode.ASK)
+        seedPromptRuns(first, "bg-1700000000003", listOf("r-sched"))
+        first.saveFromUi(backgroundSpec("bg-1700000000004"), "claude", JobMode.ASK)
+        first.saveFromUi(backgroundSpec("morning"), "claude", JobMode.ASK)
+        seedPromptRuns(first, "morning", listOf("r-morning"))
+        downgradeStateToV2()
+
+        val migrated = store()
+        assertNotNull(migrated.find("bg-1700000000003"))
+        assertNotNull(migrated.find("bg-1700000000004"))
+        assertNotNull(migrated.find("morning"))
+        assertEquals(listOf("r-sched"), migrated.listRuns("bg-1700000000003").map { it.runId })
+        assertEquals(listOf("r-morning"), migrated.listRuns("morning").map { it.runId })
+        assertTrue(migrated.listFreeRuns().isEmpty())
+    }
+
+    @Test
+    fun anInterruptedBackgroundMigrationResumesWithoutDuplicatingRuns() {
+        val runsDir = File(tmp.root, "private-runs")
+        val first = store()
+        first.saveFromUi(backgroundSpec("bg-1700000000005"), "claude", JobMode.ASK)
+        seedPromptRuns(first, "bg-1700000000005", listOf("r-a", "r-b"))
+        downgradeStateToV2()
+        File(runsDir, "bg-1700000000005/r-a").copyRecursively(File(runsDir, "_free/r-a"))
+        File(File(tmp.root, "jobs"), "bg-1700000000005.toml").delete()
+
+        val migrated = store()
+        assertEquals(setOf("r-a", "r-b"), migrated.listFreeRuns().map { it.runId }.toSet())
+        assertEquals(2, migrated.listFreeRuns().size)
+        assertTrue(migrated.listFreeRuns().all { it.jobId == null })
+        assertFalse(File(runsDir, "bg-1700000000005").exists())
+
+        downgradeStateToV2()
+        assertEquals(2, store().listFreeRuns().size)
+    }
+
+    @Test
+    fun terminalSessionIdRoundTripsAndRunsWithoutItReadAsNull() {
+        val store = store()
+        store.saveRun(
+            RunRecord("term-1", null, "rev", "claude", JobMode.ASK, RunStatus.RUNNING, now, sessionId = "s-1", terminalSessionId = "win-4", source = RunSource.PROMPT),
+        )
+        assertEquals("win-4", store.readRun(null, "term-1")?.terminalSessionId)
+        assertEquals("s-1", store.readRun(null, "term-1")?.sessionId)
+
+        val old = File(store.runDir("j1", "old-run"), JobStore.RUN_FILE)
+        old.parentFile!!.mkdirs()
+        Versioned.writeFile(
+            old,
+            5,
+            JSONObject()
+                .put("runId", "old-run")
+                .put("jobId", "j1")
+                .put("revision", "rev")
+                .put("agent", "claude")
+                .put("mode", "ask")
+                .put("status", RunStatus.DONE.wire)
+                .put("startedAtMs", now),
+        )
+        assertNotNull(store.readRun("j1", "old-run"))
+        assertNull(store.readRun("j1", "old-run")?.terminalSessionId)
+    }
+
+    @Test
+    fun latestSessionIsTheNewestRunWithAnIdPerProjectAndAgent() {
+        val store = store()
+        store.saveRun(conversationRun("r1", "alpha", "claude", "s1", now + 1000, RunStatus.DONE))
+        store.saveRun(conversationRun("r2", "alpha", "claude", "s2", now + 2000, RunStatus.DONE))
+        store.saveRun(conversationRun("r3", "alpha", "claude", null, now + 3000, RunStatus.FAILED))
+        store.saveRun(conversationRun("r4", "alpha", "codex", "c1", now + 4000, RunStatus.DONE))
+        store.saveRun(conversationRun("r5", "beta", "claude", "b1", now + 5000, RunStatus.DONE))
+
+        assertEquals("s2", store.latestSessionId("alpha", "claude"))
+        assertEquals("c1", store.latestSessionId("alpha", "codex"))
+        assertNull(store.latestSessionId("alpha", "opencode"))
+        assertEquals(setOf("s1", "s2"), store.listAllRuns("alpha").filter { it.agent == "claude" }.mapNotNull { it.sessionId }.toSet())
+    }
+
+    @Test
+    fun pruningKeepsTheLatestSessionOfEachProjectAndAgent() {
+        val store = store()
+        store.updateSettings { it.copy(retentionCount = 1) }
+        store.saveRun(conversationRun("conv", "alpha", "claude", "s1", now + 1000, RunStatus.DONE))
+        for (i in 1..3) {
+            store.saveRun(conversationRun("other$i", "beta", "claude", null, now + 1000 + i * 1000L, RunStatus.DONE))
+        }
+
+        assertEquals(setOf("conv", "other3"), store.listAllRuns().map { it.runId }.toSet())
+        assertEquals("s1", store.latestSessionId("alpha", "claude"))
+    }
 }
+
+internal fun conversationRun(
+    runId: String,
+    projectId: String,
+    agent: String,
+    sessionId: String?,
+    startedAtMs: Long,
+    status: RunStatus,
+): RunRecord =
+    RunRecord(
+        runId = runId,
+        jobId = null,
+        revision = "rev",
+        agent = agent,
+        mode = JobMode.ASK,
+        status = status,
+        startedAtMs = startedAtMs,
+        sessionId = sessionId,
+        projectId = projectId,
+    )

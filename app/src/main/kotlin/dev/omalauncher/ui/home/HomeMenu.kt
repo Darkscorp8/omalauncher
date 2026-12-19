@@ -32,8 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.widgets.lang.OwlKind
-import dev.omalauncher.widgets.newOwlCommand
+import dev.omalauncher.widgets.newOwlPrompt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -117,12 +118,12 @@ fun HomeMenu(
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp, top = 10.dp)) {
                 BasicText(createWithLabel(agent?.name), style = Mono.copy(fontSize = TextSize.Item))
                 FlowRow(Modifier.offset(x = (-8).dp)) {
-                    val kinds: List<Triple<Int, String, (String) -> String>> =
+                    val kinds: List<Triple<Int, String, () -> AgentPrompt>> =
                         listOf(
-                            Triple(R.string.home_create_widget, "widget") { newOwlCommand(it, OwlKind.Widget) },
-                            Triple(R.string.home_create_app, "app") { newOwlCommand(it, OwlKind.App) },
-                            Triple(R.string.home_create_panel, "panel") { newOwlCommand(it, OwlKind.Panel) },
-                            Triple(R.string.home_create_wallpaper, "wallpaper") { newOwlCommand(it, OwlKind.Wallpaper) },
+                            Triple(R.string.home_create_widget, "widget") { newOwlPrompt(OwlKind.Widget) },
+                            Triple(R.string.home_create_app, "app") { newOwlPrompt(OwlKind.App) },
+                            Triple(R.string.home_create_panel, "panel") { newOwlPrompt(OwlKind.Panel) },
+                            Triple(R.string.home_create_wallpaper, "wallpaper") { newOwlPrompt(OwlKind.Wallpaper) },
                         )
                     for ((title, label, command) in kinds) {
                         BracketAction(stringResource(title), Palette.accent) {

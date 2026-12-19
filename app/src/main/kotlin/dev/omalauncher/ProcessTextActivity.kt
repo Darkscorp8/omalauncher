@@ -37,6 +37,7 @@ import dev.omalauncher.actions.SelectedTextInput
 import dev.omalauncher.actions.SelectedTextOutcome
 import dev.omalauncher.actions.SelectedTextRouter
 import dev.omalauncher.actions.SelectedTextTargetKind
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.copyText
 import dev.omalauncher.ui.BracketAction
@@ -83,7 +84,7 @@ class ProcessTextActivity : ComponentActivity() {
                             ?.let { bin -> runtime.agents.installed.firstOrNull { it.bin == bin } }
                             ?: runtime.agents.default
                             ?: return@SelectedTextRouter false
-                    runtime.terminal("${dev.omalauncher.linux.agentInvocation(agent.bin, inertPrompt)}; exec bash", agent.name, agent)
+                    runtime.runAgentInTerminal(agent, AgentPrompt(inertPrompt), agent.name, dev.omalauncher.jobs.RunSource.SHARE, projectId = null)
                     true
                 },
                 runLinuxCommand = { command, inertInput ->

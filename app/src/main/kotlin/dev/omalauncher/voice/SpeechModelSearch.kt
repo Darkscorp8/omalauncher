@@ -3,7 +3,6 @@ package dev.omalauncher.voice
 import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.jobs.JobMode
-import dev.omalauncher.jobs.JobSpec
 import dev.omalauncher.jobs.RunSource
 import java.util.Locale
 
@@ -46,16 +45,14 @@ internal object SpeechModelSearch {
                 runtime.openSettings(SettingsPage.Agents)
                 return@whenLinux started(Outcome.NO_AGENT)
             }
-            val spec =
-                JobSpec(
-                    id = JobSpec.sanitizeId("speech-models-$language-${System.currentTimeMillis()}"),
-                    title = title,
-                    agent = agent.bin,
-                    prompt = prompt(language, languageName, inList),
-                    mode = JobMode.ASK,
-                )
-            runtime.jobStore.saveFromUi(spec, agent.bin, spec.mode)
-            runtime.jobRunner.startJob(spec = spec, source = RunSource.MANUAL)
+            runtime.jobRunner.startRun(
+                source = RunSource.MANUAL,
+                agent = agent.bin,
+                projectId = null,
+                prompt = prompt(language, languageName, inList),
+                mode = JobMode.ASK,
+                title = title,
+            )
             started(Outcome.STARTED)
         })
     }

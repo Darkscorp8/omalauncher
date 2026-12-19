@@ -101,9 +101,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import dev.omalauncher.widgets.render.LocalHomeTiles
-import dev.omalauncher.widgets.editWidgetCommand
-import dev.omalauncher.widgets.fixDependenciesCommand
-import dev.omalauncher.widgets.newOwlCommand
+import dev.omalauncher.widgets.editWidgetPrompt
+import dev.omalauncher.widgets.fixDependenciesPrompt
+import dev.omalauncher.widgets.newOwlPrompt
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.BracketAction
@@ -316,7 +316,7 @@ internal fun HomeScreen(
 
     fun edit(spec: WidgetSpec) {
         state.editing = null
-        state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }
+        state.withAgent(runtime, "Edit ${spec.name}") { editWidgetPrompt(spec) }
     }
 
     fun editByVoice(spec: WidgetSpec) {
@@ -586,7 +586,7 @@ internal fun HomeScreen(
                     agent,
                     onBrowse = { state.show(SettingsPage.FaceStore) },
                 ) {
-                    runtime.whenLinux({ state.withAgent(runtime, "New face") { newOwlCommand(it, OwlKind.Face, page) } }, unavailable = { state.show(SettingsPage.Linux) })
+                    runtime.whenLinux({ state.withAgent(runtime, "New face") { newOwlPrompt(OwlKind.Face, page) } }, unavailable = { state.show(SettingsPage.Linux) })
                 }
                 }
             },
@@ -599,7 +599,7 @@ internal fun HomeScreen(
                     agent,
                     onBrowse = { state.show(SettingsPage.Store) },
                 ) {
-                    runtime.whenLinux({ state.withAgent(runtime, "New widget") { newOwlCommand(it, OwlKind.Widget) } }, unavailable = { state.show(SettingsPage.Linux) })
+                    runtime.whenLinux({ state.withAgent(runtime, "New widget") { newOwlPrompt(OwlKind.Widget) } }, unavailable = { state.show(SettingsPage.Linux) })
                 }
                 }
             },
@@ -832,12 +832,12 @@ private fun HomeTile(
                 onInstall = { engine.installDependencies(item.spec) },
                 waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
                 onInstallLinux = { if (linuxState == LinuxPhase.Stopped && !runtime.linuxStopped) runtime.startOnDemand() else state.show(SettingsPage.Linux) },
-                onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
+                onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesPrompt(item.spec, log) } },
                 recovery =
                     WidgetRecovery(
                         health = engine.health(item.spec),
                         restorable = item.spec.restorable,
-                        edit = { state.withAgent(runtime, "Edit ${item.spec.name}") { editWidgetCommand(it, item.spec) } },
+                        edit = { state.withAgent(runtime, "Edit ${item.spec.name}") { editWidgetPrompt(item.spec) } },
                         retry = { engine.retry(item.spec) },
                         restore = { engine.restore(item.spec) },
                         disable = { engine.disable(item.spec) },

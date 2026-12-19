@@ -2,6 +2,7 @@ package dev.omalauncher.linux
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -197,5 +198,31 @@ class AgentsTest {
         assertEquals("opencode --session 's-3'", byBin.getValue("opencode").resumeCommand("s-3"))
         assertEquals("hermes --yolo --resume 's-4'", byBin.getValue("hermes").resumeCommand("s-4"))
         assertEquals(null, byBin.getValue("crush").resumeCommand("s-5"))
+    }
+
+    @Test fun aLaunchOfClaudeOrOpenCodeNamesTheChosenSession() {
+        val claude = newAgentSessionId("claude")!!
+        assertEquals("claude --session-id '$claude' 'Fix it'", agentInvocation("claude", "Fix it", sessionId = claude))
+        assertEquals("claude --session-id '$claude' --permission-mode plan 'Read it'", agentInvocation("claude", "Read it", readOnly = true, sessionId = claude))
+        val opencode = newAgentSessionId("opencode")!!
+        assertTrue(opencode.startsWith("ses_"))
+        assertEquals("opencode -s '$opencode' --prompt 'hi'", agentInvocation("opencode", "hi", sessionId = opencode))
+        assertEquals("cd '/root/work' && claude --session-id '$claude' 'hi'; exec bash", agentTerminalCommand(AGENTS.first { it.bin == "claude" }, AgentPrompt("hi", workdir = "/root/work"), claude))
+    }
+
+    @Test fun anAgentOpenedWithoutAPromptRunsItsOwnCommandWithTheChosenSession() {
+        val byBin = AGENTS.associateBy { it.bin }
+        val claude = newAgentSessionId("claude")!!
+        assertEquals("claude --session-id '$claude'", agentTerminalCommand(byBin.getValue("claude"), null, claude))
+        val opencode = newAgentSessionId("opencode")!!
+        assertEquals("opencode -s '$opencode'", agentTerminalCommand(byBin.getValue("opencode"), null, opencode))
+        assertEquals("hermes --yolo", agentTerminalCommand(byBin.getValue("hermes"), null, null))
+    }
+
+    @Test fun anAgentWithoutSessionSupportGetsNoIdAndNoFlag() {
+        assertNull(newAgentSessionId("codex"))
+        val codex = AGENTS.first { it.bin == "codex" }
+        assertEquals("codex 'hi'; exec bash", agentTerminalCommand(codex, AgentPrompt("hi"), newAgentSessionId("codex")))
+        assertEquals("cd '/root/work' && codex 'hi'; exec bash", agentTerminalCommand(codex, AgentPrompt("hi", workdir = "/root/work"), null))
     }
 }

@@ -3,6 +3,7 @@ package dev.omalauncher.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import dev.omalauncher.linux.AgentPrompt
 import kotlinx.coroutines.launch
 import dev.omalauncher.jobs.AttachmentSource
 import dev.omalauncher.system.DragDropStaging
@@ -105,7 +106,6 @@ import androidx.compose.ui.window.PopupPositionProvider
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.Agent
-import dev.omalauncher.linux.agentInvocation
 import dev.omalauncher.search.InputModeKind
 import dev.omalauncher.search.InputModeParser
 import dev.omalauncher.search.PendingConfirmedJob
@@ -224,8 +224,13 @@ internal fun PromptBar(
             state.show(SettingsPage.Agents)
             return false
         }
-        val cdPrefix = validatedProject?.let { "cd ${dev.omalauncher.linux.shellQuote(it.workdir)} && " }.orEmpty()
-        runtime.terminal("$cdPrefix${agentInvocation(target.bin, p)}; exec bash", validatedProject?.name ?: target.name, target)
+        runtime.runAgentInTerminal(
+            target,
+            AgentPrompt(p, workdir = validatedProject?.workdir),
+            validatedProject?.name ?: target.name,
+            dev.omalauncher.jobs.RunSource.PROMPT,
+            validatedProject?.id,
+        )
         return true
     }
 
@@ -273,24 +278,15 @@ internal fun PromptBar(
             state.show(SettingsPage.Agents)
             return
         }
-        val spec =
-            dev.omalauncher.jobs.JobSpec(
-                id = dev.omalauncher.jobs.JobSpec.sanitizeId("bg-${System.currentTimeMillis()}"),
-                title = dev.omalauncher.jobs.JobSpec.titleFromPrompt(p),
-                agent = target.bin,
-                prompt = p,
-                workdir = validatedProject?.workdir,
-                projectId = validatedProject?.id,
-                mode = dev.omalauncher.jobs.JobMode.ASK,
-            )
         val attachments = pendingAttachments.map { AttachmentSource(it.originalName, it.mime) { it.stagedFile.inputStream() } }
-        runtime.jobStore.saveFromUi(spec, target.bin, spec.mode)
-        runtime.jobRunner.startJob(
-            spec = spec,
+        runtime.jobRunner.startRun(
             source = dev.omalauncher.jobs.RunSource.PROMPT,
+            agent = target.bin,
             projectId = validatedProject?.id,
-            attachments = attachments,
+            prompt = p,
+            mode = dev.omalauncher.jobs.JobMode.ASK,
             stageChanges = validatedProject != null,
+            attachments = attachments,
         )
         clearAttachments(deleteFiles = true)
         clearBar()

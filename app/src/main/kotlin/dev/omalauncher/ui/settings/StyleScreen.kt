@@ -3,6 +3,7 @@ package dev.omalauncher.ui.settings
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -110,7 +111,7 @@ import dev.omalauncher.theme.ThemeDownload
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.widgets.WidgetEngine
-import dev.omalauncher.widgets.editWidgetCommand
+import dev.omalauncher.widgets.editWidgetPrompt
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -163,7 +164,7 @@ fun StyleScreen(
     onDismiss: () -> Unit,
     onBrowse: () -> Unit,
     onIcons: () -> Unit,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
 ) {
     val store = runtime.themes
     val scope = rememberCoroutineScope()
@@ -329,7 +330,7 @@ private val STRIP_TEXTS =
 @Composable
 private fun BarFileOption(
     runtime: Runtime,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
     texts: BarTexts,
 ) {
     val spec = runtime.widgets.specs.firstOrNull { it.file.name == texts.file }
@@ -362,7 +363,7 @@ private fun BarFileOption(
         val labels = mapOf(BarAction.Edit to stringResource(R.string.style_keybar_edit), BarAction.Stock to stringResource(texts.backToStock))
         ChoicePopup(actions, null, BelowAnchorStart, onDismiss = close, onPick = { action ->
             when (action) {
-                BarAction.Edit -> spec?.let { onAgent("Edit ${it.name}") { bin -> editWidgetCommand(bin, it) } }
+                BarAction.Edit -> spec?.let { onAgent("Edit ${it.name}") { editWidgetPrompt(it) } }
                 BarAction.Stock -> if (spec == null) restore() else restoring = true
             }
         }, label = { labels.getValue(it) })

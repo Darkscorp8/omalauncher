@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.R
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -254,15 +255,16 @@ fun agentInvocation(
     agentBin: String,
     prompt: String,
     readOnly: Boolean = false,
+    sessionId: String? = null,
 ): String {
     // A prompt starting with a dash would be read as an option (claude --settings=... runs hooks); a space in front isn't.
     val quoted = shellQuote(if (prompt.startsWith("-")) " $prompt" else prompt)
     return when {
-        agentBin == "opencode" -> "$agentBin --prompt $quoted"
+        agentBin == "opencode" -> "$agentBin${sessionArg("-s", sessionId)} --prompt $quoted"
         agentBin == "copilot" -> "$agentBin -i $quoted"
         agentBin == "hermes" && readOnly -> "hermes chat -t file --query=$quoted"
         agentBin == "hermes" -> "hermes chat --yolo --query=$quoted"
-        agentBin == "claude" && readOnly -> "$agentBin --permission-mode plan $quoted"
+        agentBin == "claude" -> "$agentBin${sessionArg("--session-id", sessionId)}${if (readOnly) " --permission-mode plan" else ""} $quoted"
         agentBin == "ori" -> "ori code --interactive --prompt $quoted"
         agentBin == "kimi" -> "kimi --prompt $quoted && kimi --continue"
         agentBin == "agy" && readOnly -> "$agentBin --mode plan -i $quoted"
@@ -275,6 +277,44 @@ fun agentInvocation(
         else -> "$agentBin $quoted"
     }
 }
+
+private fun sessionArg(
+    flag: String,
+    sessionId: String?,
+): String = sessionId?.let { " $flag ${shellQuote(it)}" }.orEmpty()
+
+fun newAgentSessionId(agentBin: String): String? =
+    when (agentBin) {
+        "claude" -> UUID.randomUUID().toString()
+        "opencode" -> "ses_" + UUID.randomUUID().toString().replace("-", "")
+        else -> null
+    }
+
+data class AgentPrompt(
+    val prompt: String,
+    val workdir: String? = null,
+    val readOnly: Boolean = false,
+)
+
+fun agentTerminalCommand(
+    agent: Agent,
+    request: AgentPrompt?,
+    sessionId: String?,
+): String {
+    if (request == null) return agent.command + interactiveSessionArg(agent.bin, sessionId)
+    val cd = request.workdir?.let { "cd ${shellQuote(it)} && " }.orEmpty()
+    return "$cd${agentInvocation(agent.bin, request.prompt, request.readOnly, sessionId)}; exec bash"
+}
+
+private fun interactiveSessionArg(
+    agentBin: String,
+    sessionId: String?,
+): String =
+    when (agentBin) {
+        "claude" -> sessionArg("--session-id", sessionId)
+        "opencode" -> sessionArg("-s", sessionId)
+        else -> ""
+    }
 
 fun headlessInvocation(
     agentBin: String,
