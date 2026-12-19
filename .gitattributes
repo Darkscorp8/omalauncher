@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.ttf binary
+*.xz binary
+*.webm binary
+*.mp4 binary
+*.jar binary
+*.so binary
+*.ogg binary
+*.onnx binary
+*.bat text eol=crlf

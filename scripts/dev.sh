@@ -64,11 +64,29 @@ cmd_serial() {
   fi
 }
 
+version_name() {
+  sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$HERE/../app/build.gradle.kts" | head -1
+}
+
+version_code() {
+  sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' "$HERE/../app/build.gradle.kts" | head -1
+}
+
 release_suffix() {
   local name tag
-  name="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$HERE/../app/build.gradle.kts" | head -1)"
+  name="$(version_name)"
   tag="$(git -C "$HERE/.." tag --list "v$name-*" --sort=-v:refname | head -1)"
   echo "${tag#"v$name-"}"
+}
+
+build_version_code() {
+  local suffix="$1" base
+  base="$(version_code)"
+  if [ -n "$suffix" ]; then
+    echo $((base * 100 + ${suffix#*.}))
+  else
+    echo "$base"
+  fi
 }
 
 tree_stamp() {
@@ -79,9 +97,23 @@ tree_stamp() {
 }
 
 cmd_install() {
-  local suffix
+  local serial suffix arg code installed
+  serial="$(pick_serial)"
   suffix="$(release_suffix)"
-  ANDROID_SERIAL="$(pick_serial)" "$HERE/../gradlew" -q -p "$HERE/.." ${suffix:+-PversionSuffix=$suffix} "-PbuildStamp=$(tree_stamp)" :app:installFossDebug "$@"
+  for arg in "$@"; do
+    case "$arg" in
+      -PversionSuffix=*) suffix="${arg#-PversionSuffix=}" ;;
+    esac
+  done
+  code="$(build_version_code "$suffix")"
+  installed="$(adb -s "$serial" shell dumpsys package $PKG | sed -n 's/^ *versionCode=\([0-9]*\).*/\1/p')"
+  installed="${installed%%$'\n'*}"
+  if [ -n "$installed" ] && [ "$code" -lt "$installed" ]; then
+    echo "refusing to build: versionCode $code is below the installed $installed on $serial, so the install would be a downgrade." >&2
+    echo "the build's suffix is ${suffix:-empty, because no tag v$(version_name)-* exists}. Tag the release first (v$(version_name)-<name>.<revision>, e.g. v$(version_name)-mix.1 gives versionCode $(build_version_code mix.1)), then run this again. Nothing was built." >&2
+    return 1
+  fi
+  ANDROID_SERIAL="$serial" "$HERE/../gradlew" -q -p "$HERE/.." ${suffix:+-PversionSuffix=$suffix} "-PbuildStamp=$(tree_stamp)" :app:installFossDebug "$@"
 }
 
 cmd_version() {
