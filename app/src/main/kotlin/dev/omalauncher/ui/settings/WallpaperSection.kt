@@ -51,12 +51,13 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.OmarchyWallpaperService
-import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.WallpaperPick
 import dev.omalauncher.theme.WallpaperPlace
 import dev.omalauncher.theme.lockFollowsHome
 import dev.omalauncher.theme.wallpaperOn
 import dev.omalauncher.ui.Segments
+import dev.omalauncher.ui.kit.FileImage
+import dev.omalauncher.ui.kit.Thumbnail
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
@@ -113,7 +114,6 @@ internal fun WallpaperSection(
         }
     }
 
-    Heading(R.string.style_wallpaper)
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
         for (p in WallpaperPlace.entries) {
             PlaceCard(runtime, p, animated, selected = p == place) { place = p }

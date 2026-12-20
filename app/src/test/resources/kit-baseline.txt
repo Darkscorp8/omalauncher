@@ -72,7 +72,6 @@
 1 app/src/main/kotlin/dev/omalauncher/ui/settings/SettingsPages.kt
 22 app/src/main/kotlin/dev/omalauncher/ui/settings/SettingsScreen.kt
 53 app/src/main/kotlin/dev/omalauncher/ui/settings/Setup.kt
-85 app/src/main/kotlin/dev/omalauncher/ui/settings/StyleScreen.kt
 7 app/src/main/kotlin/dev/omalauncher/ui/settings/TaskCardParts.kt
 10 app/src/main/kotlin/dev/omalauncher/ui/settings/TaskFolderPicker.kt
 4 app/src/main/kotlin/dev/omalauncher/ui/settings/TaskScheduleEditor.kt

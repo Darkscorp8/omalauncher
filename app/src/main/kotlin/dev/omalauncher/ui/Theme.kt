@@ -77,7 +77,7 @@ fun Modifier.tile(
 val Mono: TextStyle
     get() {
         val palette = Palette.current
-        val font = LauncherStyle.font
+        val font = LauncherStyle.uiFont ?: LauncherStyle.font
         val rtl = AppLanguage.rightToLeft
         monoCache?.let { if (it.palette === palette && it.font === font && it.rtl == rtl) return it.style }
         val style = if (rtl) palette.mono().copy(fontFamily = font, textDirection = TextDirection.Content, textAlign = TextAlign.Right) else palette.mono().copy(fontFamily = font)

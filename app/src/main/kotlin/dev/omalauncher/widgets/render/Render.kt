@@ -349,7 +349,7 @@ private class PlacedAt {
 
 private val ParentLongPress = modifierLocalOf<LongPressTarget?> { null }
 
-internal val WidgetMono get() = Mono.copy(fontSize = WIDGET_TEXT_SIZE, textAlign = TextAlign.Unspecified)
+internal val WidgetMono get() = Mono.copy(fontFamily = LauncherStyle.font, fontSize = WIDGET_TEXT_SIZE, textAlign = TextAlign.Unspecified)
 
 private val WIDGET_TEXT_SIZE = 13.sp
 

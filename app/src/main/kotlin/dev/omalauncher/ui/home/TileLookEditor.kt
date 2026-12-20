@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,18 +30,20 @@ import dev.omalauncher.theme.Corners
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.TileLook
+import dev.omalauncher.theme.Toml
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.LocalTileLook
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.settings.NumberSlider
-import dev.omalauncher.ui.settings.NumberStepper
-import dev.omalauncher.ui.settings.OptionLabel
+import dev.omalauncher.ui.kit.LabelRow
+import dev.omalauncher.ui.kit.RowLabel
+import dev.omalauncher.ui.kit.SegmentedRow
+import dev.omalauncher.ui.kit.SliderRow
+import dev.omalauncher.ui.kit.StepperRow
 import dev.omalauncher.ui.tile
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Folder
@@ -81,33 +82,36 @@ internal fun TileLookEditor(
             BasicText(stringResource(R.string.home_look_intro), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             LookFlag(stringResource(R.string.home_look_glass), look.glass) { set(look.copy(glass = it)) }
             LookColor(stringResource(R.string.home_look_background), look.background) { set(look.copy(background = it)) }
-            NumberSlider(
-                stringResource(R.string.style_opacity),
-                LauncherStyle.tileOpacity(look),
-                TileLook.OPACITY.range,
-                set = { set(look.copy(opacity = it)) },
-                reset = look.opacity?.let { { set(look.copy(opacity = null)) } },
+            SliderRow(
+                label = stringResource(R.string.style_opacity),
+                value = LauncherStyle.tileOpacity(look),
+                range = TileLook.OPACITY.range,
+                onChange = { set(look.copy(opacity = it)) },
+                onReset = look.opacity?.let { { set(look.copy(opacity = null)) } },
             )
             LookFlag(stringResource(R.string.style_frosted_glass), look.frost) { set(look.copy(frost = it)) }
             LookColor(stringResource(R.string.home_look_border), look.border) { set(look.copy(border = it)) }
-            NumberStepper(
-                stringResource(R.string.style_border_width),
-                LauncherStyle.tileLineWidth(look),
-                TileLook.BORDER_WIDTH.range,
-                set = { set(look.copy(borderWidth = it.coerceIn(TileLook.BORDER_WIDTH.range))) },
-                reset = look.borderWidth?.let { { set(look.copy(borderWidth = null)) } },
+            StepperRow(
+                label = stringResource(R.string.style_border_width),
+                value = LauncherStyle.tileLineWidth(look),
+                range = TileLook.BORDER_WIDTH.range,
+                onChange = { set(look.copy(borderWidth = it.coerceIn(TileLook.BORDER_WIDTH.range))) },
+                format = { Toml.format(it) + " dp" },
+                onReset = look.borderWidth?.let { { set(look.copy(borderWidth = null)) } },
             )
-            LookChoice(
-                stringResource(R.string.style_corners),
-                listOf(stringResource(R.string.home_look_as_style)) + Corners.entries.map { stringResource(it.label) },
-                look.corners?.let { c -> Corners.entries.indexOfFirst { it.scale.toDouble() == c }.let { if (it < 0) -1 else it + 1 } } ?: 0,
-            ) { i -> set(look.copy(corners = if (i == 0) null else Corners.entries[i - 1].scale.toDouble())) }
-            NumberStepper(
-                stringResource(R.string.home_look_padding),
-                look.padding ?: TileLook.PADDING.default,
-                TileLook.PADDING.range,
-                set = { set(look.copy(padding = it.coerceIn(TileLook.PADDING.range))) },
-                reset = look.padding?.let { { set(look.copy(padding = null)) } },
+            SegmentedRow(
+                label = stringResource(R.string.style_corners),
+                options = listOf(stringResource(R.string.home_look_as_style)) + Corners.entries.map { stringResource(it.label) },
+                selected = look.corners?.let { c -> Corners.entries.indexOfFirst { it.scale.toDouble() == c }.let { if (it < 0) -1 else it + 1 } } ?: 0,
+                onSelect = { i -> set(look.copy(corners = if (i == 0) null else Corners.entries[i - 1].scale.toDouble())) },
+            )
+            StepperRow(
+                label = stringResource(R.string.home_look_padding),
+                value = look.padding ?: TileLook.PADDING.default,
+                range = TileLook.PADDING.range,
+                onChange = { set(look.copy(padding = it.coerceIn(TileLook.PADDING.range))) },
+                format = { Toml.format(it) + " dp" },
+                onReset = look.padding?.let { { set(look.copy(padding = null)) } },
             )
         }
     }
@@ -123,32 +127,21 @@ private fun tileName(item: HomeItem): String =
     }
 
 @Composable
-private fun LookChoice(
-    label: String,
-    options: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OptionLabel(label)
-        Segments(options, selected, onSelect)
-    }
-}
-
-@Composable
 private fun LookFlag(
     label: String,
     value: Boolean?,
     onChange: (Boolean?) -> Unit,
-) = LookChoice(
-    label,
-    listOf(stringResource(R.string.home_look_as_style), stringResource(R.string.style_on), stringResource(R.string.style_off)),
-    when (value) {
-        null -> 0
-        true -> 1
-        false -> 2
-    },
-) { i -> onChange(if (i == 0) null else i == 1) }
+) = SegmentedRow(
+    label = label,
+    options = listOf(stringResource(R.string.home_look_as_style), stringResource(R.string.style_on), stringResource(R.string.style_off)),
+    selected =
+        when (value) {
+            null -> 0
+            true -> 1
+            false -> 2
+        },
+    onSelect = { i -> onChange(if (i == 0) null else i == 1) },
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,8 +150,7 @@ private fun LookColor(
     value: String?,
     onChange: (String?) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OptionLabel(label)
+    LabelRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), label = { RowLabel(label) }) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             BracketAction(stringResource(R.string.home_look_as_style), if (value == null) Palette.accent else Palette.muted) { onChange(null) }
             for (color in SWATCHES) {

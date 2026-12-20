@@ -1,6 +1,7 @@
 package dev.omalauncher.theme
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -145,5 +146,42 @@ class LookPresetsTest {
         assertTrue(LookPresets.isProblem("looks: no look named \"x\""))
         assertTrue(LookPresets.isProblem("looks/x.toml: panels.corners takes a number"))
         assertFalse(LookPresets.isProblem("panels.corners takes a number"))
+    }
+
+    @Test fun aSavedLookReadsBackWithEveryLookValue() {
+        val style =
+            Style()
+                .with(Style.PANELS_CORNERS, 8.0)
+                .with(Style.BUTTONS_STYLE, "tonal")
+                .with(Style.ROWS_DIVIDERS, true)
+                .with(Style.PANELS_BORDER, "#a1b2c3")
+                .with(Style.UI_FONT, "JetBrains Mono")
+                .with(Style.CORNER_SCALE, 0.5)
+        val text = LookPresets.encode("My look", "made in a test", style)
+        val problems = ArrayList<String>()
+        val back = LookPresets.decode(Toml.parse(text), "looks/my-look.toml", problems)
+        assertEquals(emptyList<String>(), problems)
+        for (setting in Style.LOOK) {
+            assertTrue(setting.key, back.has(setting))
+            assertEquals(setting.key, style[setting], back[setting])
+        }
+        assertFalse(text.contains("ui.look"))
+    }
+
+    @Test fun aTypedNameBecomesAFileNameOrNothing() {
+        assertEquals("my-look", LookPresets.fileName("  My look "))
+        assertEquals("soft.v2", LookPresets.fileName("Soft.v2"))
+        assertEquals("x", LookPresets.fileName("_x"))
+        assertNull(LookPresets.fileName("тема"))
+        assertNull(LookPresets.fileName("theme"))
+        assertNull(LookPresets.fileName("..."))
+    }
+
+    @Test fun resetToPresetKeepsTheChosenPreset() {
+        val chosen = Style().with(Style.UI_LOOK, "soft").with(Style.PANELS_CORNERS, 8.0).with(Style.TILE_OPACITY, 0.5)
+        val reset = chosen.without(Style.LOOK)
+        assertEquals("soft", reset[Style.UI_LOOK])
+        assertFalse(reset.has(Style.PANELS_CORNERS))
+        assertFalse(reset.has(Style.TILE_OPACITY))
     }
 }

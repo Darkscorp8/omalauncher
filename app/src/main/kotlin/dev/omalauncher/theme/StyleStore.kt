@@ -62,6 +62,18 @@ class StyleStore(
         synced.save()
     }
 
+    val presetStyle: Style get() = preset
+
+    fun savePreset(
+        file: String,
+        text: String,
+    ) {
+        val target = File(dir, "${LookPresets.DIR}/$file.toml")
+        target.parentFile?.mkdirs()
+        target.writeText(text)
+        update { it.with(Style.UI_LOOK, file) }
+    }
+
     fun report(problem: String) = synced.report(problem)
 
     fun solved(problems: List<String>) = synced.drop { it in problems }

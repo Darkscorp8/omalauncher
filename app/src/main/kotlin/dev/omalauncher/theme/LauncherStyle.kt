@@ -119,6 +119,8 @@ object LauncherStyle {
 
     var font by mutableStateOf<FontFamily>(FontFamily.Monospace)
 
+    var uiFont by mutableStateOf<FontFamily?>(null)
+
     val monochromeIcons get() = style[Style.MONOCHROME_ICONS]
 
     val monochromeDrawer get() = style[Style.MONOCHROME_DRAWER].let { if (it == Style.SAME) monochromeIcons else it == Style.ON }

@@ -390,7 +390,7 @@ private fun MenuPopup(
     }
 }
 
-private fun Modifier.menuFrame(look: UiLook): Modifier {
+internal fun Modifier.menuFrame(look: UiLook): Modifier {
     val border = look.menuBorder
     return frame(
         width = if (border == null) 0.dp else MENU_BORDER,

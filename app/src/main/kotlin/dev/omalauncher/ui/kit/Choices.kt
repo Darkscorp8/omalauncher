@@ -6,7 +6,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -89,6 +91,7 @@ fun Chip(
 ) {
     val look = UiLook.current
     val paint = chipPaint(look.chipStyle, selected)
+    val source = remember { MutableInteractionSource() }
     Row(
         modifier
             .then(if (highlighted && !selected) Modifier.runningLine(Palette.accent, look.chipCorners) else Modifier)
@@ -97,7 +100,8 @@ fun Chip(
                 color = paint.border ?: Color.Transparent,
                 fill = paint.fill,
                 radius = look.chipCorners,
-            ).chipTap(toggle, selected, onClick)
+            ).pressMotion(source)
+            .chipTap(toggle, selected, source, onClick)
             .padding(horizontal = look.space(12.dp), vertical = look.space(6.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -113,15 +117,17 @@ fun Chip(
     }
 }
 
+@Composable
 private fun Modifier.chipTap(
     toggle: Boolean,
     selected: Boolean,
+    source: MutableInteractionSource,
     onClick: () -> Unit,
 ): Modifier =
     if (toggle) {
-        toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+        toggleable(value = selected, interactionSource = source, indication = LocalIndication.current, role = Role.Checkbox, onValueChange = { onClick() })
     } else {
-        clickable(role = Role.Button, onClick = onClick)
+        clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
     }
 
 @Composable
@@ -355,6 +361,7 @@ fun Slider(
     range: ClosedFloatingPointRange<Double>,
     onChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
+    onDrag: (Double?) -> Unit = {},
 ) {
     val look = UiLook.current
     var dragged by remember { mutableStateOf<Double?>(null) }
@@ -372,6 +379,7 @@ fun Slider(
     fun drop() {
         dragged?.let(onChange)
         dragged = null
+        onDrag(null)
     }
     Box(
         modifier
@@ -388,6 +396,7 @@ fun Slider(
                 detectHorizontalDragGestures(onDragEnd = ::drop, onDragCancel = ::drop) { change, _ ->
                     change.consume()
                     dragged = at(change.position.x, size.width)
+                    onDrag(dragged)
                 }
             }.drawBehind {
                 val f = ((shown - range.start) / (range.endInclusive - range.start)).toFloat().coerceIn(0f, 1f)

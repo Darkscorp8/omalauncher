@@ -160,6 +160,12 @@ private fun KitPreview() {
                 NavRow("nav row without chevron", onClick = {}, chevron = false)
                 ValueRow("value row", value = "value", onClick = {})
                 StepperRow("stepper row", value = steps, range = 0.0..10.0, onChange = { steps = it })
+                SliderRow("slider row", value = level, range = 0.0..1.0, onChange = { level = it }, subtitle = "subtitle", onReset = {})
+                PickerRow(
+                    "picker row",
+                    value = "one",
+                    entries = listOf(MenuEntry.Item("one", onClick = {}, current = true), MenuEntry.Item("two", onClick = {})),
+                )
                 SegmentedRow("segmented row", options = listOf("one", "two"), selected = rowSegment, onSelect = { rowSegment = it })
                 DisclosureRow("disclosure row", expanded = disclosureOpen, onToggle = { disclosureOpen = !disclosureOpen }) {
                     Caption("expanded content")

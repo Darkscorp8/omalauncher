@@ -45,7 +45,7 @@ fun Modifier.panelFrame(): Modifier {
             color = border ?: Color.Transparent,
             fill = look.panelFill(),
             radius = look.panelCorners,
-        )
+        ).enterMotion(slides = true)
 }
 
 @Composable
@@ -60,7 +60,7 @@ fun Modifier.screenPanel(keepClearOf: WindowInsets): Modifier {
         frost(blur) { with(density) { screen.radius.toDp().value } }
             .background(look.panelFill(), screen)
     val bordered = if (border == null) filled else filled.screenBorder(look.panelBorderWidth, border, screen)
-    return bordered.windowInsetsPadding(keepClearOf)
+    return bordered.windowInsetsPadding(keepClearOf).enterMotion(slides = true)
 }
 
 @Composable
@@ -69,9 +69,10 @@ fun Scrim(
     dim: Float = UiLook.current.panelDim,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize().background(Palette.scrim.copy(alpha = dim)), content = content)
+    Box(modifier.fillMaxSize().background(Palette.scrim.copy(alpha = dim)).enterMotion(slides = false), content = content)
 }
 
+@Composable
 private fun Modifier.dialogFrame(look: UiLook): Modifier {
     val border = look.panelBorder
     return frame(
@@ -79,7 +80,7 @@ private fun Modifier.dialogFrame(look: UiLook): Modifier {
         color = border ?: Color.Transparent,
         fill = look.dialogBackground,
         radius = look.dialogCorners,
-    )
+    ).enterMotion(slides = true)
 }
 
 private fun UiLook.panelFill(): Color =

@@ -372,6 +372,15 @@ private fun settingsEntries(
             "permissions" to SettingsPage.Permissions,
             "backup" to SettingsPage.Backup,
             "icons" to SettingsPage.Icons,
+            "style look" to SettingsPage.StyleLook,
+            "style look editor" to SettingsPage.StyleLookEditor,
+            "style home" to SettingsPage.StyleHome,
+            "style tiles" to SettingsPage.StyleTiles,
+            "style text" to SettingsPage.StyleText,
+            "style animation" to SettingsPage.StyleAnimation,
+            "style search" to SettingsPage.StyleSearch,
+            "style terminal" to SettingsPage.StyleTerminal,
+            "style bars" to SettingsPage.StyleBars,
         ).map { (name, page) ->
             ModeEntry("page:$name", name, "launcher") {
                 state.show(page)

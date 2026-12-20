@@ -17,9 +17,12 @@ class LookPreset(
     val problems: List<String>,
 )
 
+enum class LookFrom { THEME, BUILT_IN, USER }
+
 class LookChoice(
     val choice: String,
     val name: String,
+    val from: LookFrom,
 )
 
 object LookPresets {
@@ -70,9 +73,9 @@ object LookPresets {
         theme: String,
     ): List<LookChoice> {
         val userNames = user.mapTo(HashSet()) { it.first }
-        return listOfNotNull(themed?.let { LookChoice(THEME, nameOf(it, theme)) }) +
-            builtIn.filter { it.first !in userNames }.map { (file, text) -> LookChoice(file, nameOf(text, file)) } +
-            user.map { (file, text) -> LookChoice(file, nameOf(text, file)) }
+        return listOfNotNull(themed?.let { LookChoice(THEME, nameOf(it, theme), LookFrom.THEME) }) +
+            builtIn.filter { it.first !in userNames }.map { (file, text) -> LookChoice(file, nameOf(text, file), LookFrom.BUILT_IN) } +
+            user.map { (file, text) -> LookChoice(file, nameOf(text, file), LookFrom.USER) }
     }
 
     fun selectedChoice(
@@ -154,6 +157,23 @@ object LookPresets {
                 return LookPreset(Style(), problems)
             }
         return LookPreset(decode(table, found.where, problems), problems)
+    }
+
+    fun fileName(typed: String): String? {
+        val name = typed.trim().lowercase().replace(Regex("[^a-z0-9._-]+"), "-").trim('-', '.', '_')
+        return name.takeIf { it.isNotEmpty() && it != THEME && NAME.matches(it) }
+    }
+
+    fun encode(
+        name: String,
+        description: String,
+        style: Style,
+    ): String {
+        val table = LinkedHashMap<String, Any>()
+        table[NAME_KEY] = name
+        table[DESCRIPTION_KEY] = description
+        for (setting in Style.LOOK) style[setting]?.let { table[setting.key] = it }
+        return Toml.write(table)
     }
 
     fun decode(

@@ -752,6 +752,9 @@ class Runtime(
             snapshotFlow { style.style[Style.FONT] }.drop(1).collect { launcherFont.apply() }
         }
         scope.launch {
+            snapshotFlow { style.style[Style.UI_FONT] }.collect { launcherFont.applyUi() }
+        }
+        scope.launch {
             snapshotFlow { style.style[Style.HOME_BACKGROUND] }.drop(1).collect { themes.refreshWallpaper() }
         }
         scope.launch { reportWallpaperProblems() }
@@ -1214,6 +1217,7 @@ class Runtime(
         }
         linux = true
         scope.launch { launcherFont.apply() }
+        scope.launch { launcherFont.applyUi() }
         scope.launch { refreshApps() }
         themes.renderGuest()
         withContext(Dispatchers.IO) {

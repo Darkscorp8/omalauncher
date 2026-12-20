@@ -2,7 +2,10 @@ package dev.omalauncher.ui.kit
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -51,8 +54,14 @@ fun Button(
     val look = UiLook.current
     val color = tint ?: variant.role()
     val text = look.label(label)
+    val source = remember { MutableInteractionSource() }
     if (look.buttonStyle == ButtonStyle.Bracket) {
-        Box(modifier.clickable(onClick = onClick).padding(horizontal = look.space(8.dp), vertical = look.space(6.dp))) {
+        Box(
+            modifier
+                .pressMotion(source)
+                .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+                .padding(horizontal = look.space(8.dp), vertical = look.space(6.dp)),
+        ) {
             BasicText("[ $text ]", style = Mono.copy(color = color, fontSize = look.textSize(TextSize.Body)))
         }
         return
@@ -66,7 +75,8 @@ fun Button(
                 fill = painted.fill,
                 radius = look.buttonCorners,
                 corners = 1f,
-            ).clickable(onClick = onClick)
+            ).pressMotion(source)
+            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = look.space(14.dp), vertical = look.space(8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {

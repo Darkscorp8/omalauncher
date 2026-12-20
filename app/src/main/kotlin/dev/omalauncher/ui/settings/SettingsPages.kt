@@ -32,6 +32,18 @@ import dev.omalauncher.ui.home.GesturesScreen
 import dev.omalauncher.ui.home.PagesScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.StoreScreen
+import dev.omalauncher.ui.settings.style.StyleSubPage
+import dev.omalauncher.ui.settings.style.animationPage
+import dev.omalauncher.ui.settings.style.barsPage
+import dev.omalauncher.ui.settings.style.homeStylePage
+import dev.omalauncher.ui.settings.style.iconsPage
+import dev.omalauncher.ui.settings.style.lookEditorPage
+import dev.omalauncher.ui.settings.style.lookPage
+import dev.omalauncher.ui.settings.style.searchPage
+import dev.omalauncher.ui.settings.style.terminalPage
+import dev.omalauncher.ui.settings.style.textPage
+import dev.omalauncher.ui.settings.style.tilesPage
+import dev.omalauncher.ui.settings.style.rememberStyleEnv
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
     val at = indexOf(page)
@@ -85,6 +97,8 @@ private fun SettingsPage(
         runtime.runAgentInTerminal(agent, prompt(), title, RunSource.PROMPT, projectId = null)
     }
 
+    val styleEnv = rememberStyleEnv(runtime, { stack.push(it) }, ::agent)
+
     when (page) {
         SettingsPage.Settings ->
             SettingsScreen(
@@ -121,14 +135,17 @@ private fun SettingsPage(
         SettingsPage.Task -> TaskScreen(runtime, jobId = args[SettingsArg.JOB], onDismiss = close)
         SettingsPage.Traffic -> TrafficScreen(runtime, onDismiss = close)
         SettingsPage.Processes -> ProcessesScreen(runtime, onDismiss = close)
-        SettingsPage.Style ->
-            StyleScreen(
-                runtime,
-                onDismiss = close,
-                onBrowse = { stack.push(SettingsPage.Themes) },
-                onIcons = { stack.push(SettingsPage.Icons) },
-                onAgent = ::agent,
-            )
+        SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onPage = { stack.push(it) })
+        SettingsPage.StyleLook -> StyleSubPage(lookPage, styleEnv, close)
+        SettingsPage.StyleLookEditor -> StyleSubPage(lookEditorPage, styleEnv, close)
+        SettingsPage.StyleHome -> StyleSubPage(homeStylePage, styleEnv, close)
+        SettingsPage.StyleTiles -> StyleSubPage(tilesPage, styleEnv, close)
+        SettingsPage.StyleIcons -> StyleSubPage(iconsPage, styleEnv, close)
+        SettingsPage.StyleText -> StyleSubPage(textPage, styleEnv, close)
+        SettingsPage.StyleAnimation -> StyleSubPage(animationPage, styleEnv, close)
+        SettingsPage.StyleSearch -> StyleSubPage(searchPage, styleEnv, close)
+        SettingsPage.StyleTerminal -> StyleSubPage(terminalPage, styleEnv, close)
+        SettingsPage.StyleBars -> StyleSubPage(barsPage, styleEnv, close)
         SettingsPage.Icons -> IconsScreen(runtime, onDismiss = close)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }

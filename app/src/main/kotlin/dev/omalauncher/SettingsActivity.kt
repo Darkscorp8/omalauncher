@@ -92,6 +92,16 @@ object SettingsArg {
 enum class SettingsPage {
     Settings,
     Style,
+    StyleLook,
+    StyleLookEditor,
+    StyleHome,
+    StyleTiles,
+    StyleIcons,
+    StyleText,
+    StyleAnimation,
+    StyleSearch,
+    StyleTerminal,
+    StyleBars,
 
     Pages,
 

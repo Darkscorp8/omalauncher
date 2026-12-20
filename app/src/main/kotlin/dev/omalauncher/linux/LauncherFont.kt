@@ -51,6 +51,17 @@ class LauncherFont(
         if (style.style[Style.FONT] == family) show(faces, font)
     }
 
+    suspend fun applyUi() {
+        val family = style.style[Style.UI_FONT]
+        if (family == Style.SAME) return showUi(null)
+        val font = withContext(Dispatchers.IO) { load(cached(family) ?: find(family)) }
+        if (style.style[Style.UI_FONT] == family) showUi(font)
+    }
+
+    private fun showUi(font: FontFamily?) {
+        LauncherStyle.uiFont = font
+    }
+
     private fun show(
         faces: List<Face>?,
         font: FontFamily?,

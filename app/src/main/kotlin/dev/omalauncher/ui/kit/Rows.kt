@@ -11,6 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import dev.omalauncher.R
+import dev.omalauncher.ui.BelowAnchorStart
+import dev.omalauncher.ui.TextAlignEnd
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -101,17 +110,22 @@ fun ValueRow(
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    subtitleColor: Color = Palette.muted,
+    onReset: (() -> Unit)? = null,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
-        label = { RowLabel(label) },
+        label = { RowLabel(label, subtitle, subtitleColor) },
         control = {
-            ValueText(
-                text = value,
-                open = false,
-                modifier = Modifier.frame(1.dp, Palette.border, radius = look.controlCorners),
-            )
+            WithReset(onReset) {
+                ValueText(
+                    text = value,
+                    open = false,
+                    modifier = Modifier.frame(1.dp, Palette.border, radius = look.controlCorners),
+                )
+            }
         },
     )
 }
@@ -126,12 +140,15 @@ fun SwitchRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     subtitleColor: Color = Palette.muted,
+    onReset: (() -> Unit)? = null,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().rowPadding(look),
         label = { RowLabel(label, subtitle, subtitleColor) },
-        control = { Switch(checked, onCheckedChange, onLabel, offLabel) },
+        control = {
+            WithReset(onReset) { Switch(checked, onCheckedChange, onLabel, offLabel) }
+        },
     )
 }
 
@@ -143,13 +160,82 @@ fun StepperRow(
     onChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
     format: (Double) -> String = { Toml.format(it) },
+    subtitle: String? = null,
+    onReset: (() -> Unit)? = null,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().rowPadding(look),
-        label = { RowLabel(label) },
-        control = { Stepper(value, range, onChange, format = format) },
+        label = { RowLabel(label, subtitle) },
+        control = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Stepper(value, range, onChange, format = format)
+                if (onReset != null) ResetButton(onReset)
+            }
+        },
     )
+}
+
+@Composable
+fun SliderRow(
+    label: String,
+    value: Double,
+    range: ClosedFloatingPointRange<Double>,
+    onChange: (Double) -> Unit,
+    modifier: Modifier = Modifier,
+    format: (Double) -> String = { Toml.format(it) },
+    subtitle: String? = null,
+    onReset: (() -> Unit)? = null,
+    onDrag: (Double?) -> Unit = {},
+) {
+    val look = UiLook.current
+    var dragged by remember { mutableStateOf<Double?>(null) }
+    Column(modifier.fillMaxWidth().rowPadding(look)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { RowLabel(label, subtitle) }
+            BasicText(
+                format(dragged ?: value),
+                Modifier.widthIn(min = look.space(56.dp)).padding(start = look.space(12.dp)),
+                style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Body), textAlign = TextAlignEnd),
+                softWrap = false,
+            )
+            if (onReset != null) ResetButton(onReset)
+        }
+        Slider(
+            value = dragged ?: value,
+            range = range,
+            onChange = onChange,
+            modifier = Modifier.fillMaxWidth().padding(top = look.space(4.dp)),
+            onDrag = { now ->
+                dragged = now
+                onDrag(now)
+            },
+        )
+    }
+}
+
+@Composable
+fun PickerRow(
+    label: String,
+    value: String,
+    entries: List<MenuEntry>,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    danger: Boolean = false,
+    onReset: (() -> Unit)? = null,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxWidth()) {
+        ValueRow(
+            label = label,
+            value = value,
+            onClick = { open = true },
+            subtitle = subtitle,
+            subtitleColor = if (danger) Palette.red else Palette.muted,
+            onReset = onReset,
+        )
+        if (open) Menu(entries, onDismiss = { open = false }, position = BelowAnchorStart)
+    }
 }
 
 @Composable
@@ -159,13 +245,51 @@ fun SegmentedRow(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onReset: (() -> Unit)? = null,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().rowPadding(look),
-        label = { RowLabel(label) },
-        control = { Segmented(options, selected, onSelect) },
+        label = { RowLabel(label, subtitle) },
+        control = {
+            WithReset(onReset) { Segmented(options, selected, onSelect) }
+        },
     )
+}
+
+@Composable
+internal fun Note(
+    text: String,
+    modifier: Modifier = Modifier,
+    danger: Boolean = false,
+) {
+    val look = UiLook.current
+    BasicText(
+        look.label(text),
+        modifier,
+        style = Mono.copy(color = if (danger) Palette.red else Palette.muted, fontSize = look.textSize(TextSize.Small)),
+    )
+}
+
+@Composable
+private fun WithReset(
+    onReset: (() -> Unit)?,
+    control: @Composable () -> Unit,
+) {
+    if (onReset == null) {
+        control()
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            control()
+            ResetButton(onReset)
+        }
+    }
+}
+
+@Composable
+private fun ResetButton(onReset: () -> Unit) {
+    Button(stringResource(R.string.kit_reset), onReset, variant = ButtonVariant.Text, tint = Palette.muted)
 }
 
 @Composable
@@ -245,6 +369,9 @@ private fun DividedRows(content: @Composable () -> Unit) {
         }
     }
 }
+
+@Composable
+internal fun RowLabel(text: String) = BasicText(text, style = Mono.copy(color = Palette.muted))
 
 @Composable
 internal fun LabelRow(
