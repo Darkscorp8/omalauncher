@@ -42,6 +42,14 @@ class MixAxisTest {
     }
 
     @Test
+    fun aTilesOwnColorsNeedMix2() {
+        val box = "Box { background: alpha(tileBackground, tileOpacity); border: borderWidth; borderColor: tileBorder }"
+        val msg = error("widget {\n meta { owl: ${Compiler.LEVEL}; mix: 1 }\n $box\n}")
+        assertTrue(msg, msg.contains("tileBackground needs mix 2"))
+        assertEquals(2, Compiler.compile("widget {\n meta { owl: ${Compiler.LEVEL}; mix: 2 }\n $box\n}").mix)
+    }
+
+    @Test
     fun noFeatureIsOnBothAxes() {
         assertTrue(SINCE.keys.intersect(SINCE_MIX.keys).toString(), SINCE.keys.intersect(SINCE_MIX.keys).isEmpty())
         assertTrue(SINCE_MIX.values.all { it in 1..Compiler.MIX_LEVEL })

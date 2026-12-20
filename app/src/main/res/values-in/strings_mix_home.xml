@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">geser ke samping pada tumpukan untuk melihat ubinnya dalam urutan ini</string>
     <string name="home_stack_shown">ditampilkan pertama</string>
     <string name="home_stack_show">tampilkan pertama</string>
+    <string name="home_look">tampilan</string>
+    <string name="home_look_title">tampilan %1$s</string>
+    <string name="home_look_intro">hanya ubin ini yang berubah; yang tetap seperti gaya mengikuti pengaturan › gaya</string>
+    <string name="home_look_as_style">seperti gaya</string>
+    <string name="home_look_glass">kaca</string>
+    <string name="home_look_background">latar</string>
+    <string name="home_look_border">garis tepi</string>
+    <string name="home_look_padding">jarak dalam</string>
+    <string name="home_look_stack">tumpukan</string>
 </resources>

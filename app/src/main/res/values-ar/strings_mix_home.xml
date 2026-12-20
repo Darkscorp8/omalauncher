@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">اسحب أفقيًا على المكدس للتنقل بين عناصره بهذا الترتيب</string>
     <string name="home_stack_shown">يظهر أولًا</string>
     <string name="home_stack_show">اعرضه أولًا</string>
+    <string name="home_look">المظهر</string>
+    <string name="home_look_title">مظهر %1$s</string>
+    <string name="home_look_intro">يتغير هذا العنصر فقط؛ وما يبقى كما في النمط يتبع الإعدادات › النمط</string>
+    <string name="home_look_as_style">كما في النمط</string>
+    <string name="home_look_glass">الزجاج</string>
+    <string name="home_look_background">الخلفية</string>
+    <string name="home_look_border">الإطار</string>
+    <string name="home_look_padding">الهامش الداخلي</string>
+    <string name="home_look_stack">المكدس</string>
 </resources>

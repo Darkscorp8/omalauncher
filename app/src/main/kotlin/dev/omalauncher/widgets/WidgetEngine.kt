@@ -42,6 +42,7 @@ import dev.omalauncher.voice.SpeechModelManifest
 import dev.omalauncher.voice.SpeechModelProposals
 import dev.omalauncher.apps.IconProposals
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.theme.TileLook
 import dev.omalauncher.theme.WallpaperPlace
 import dev.omalauncher.theme.wallpaperState
 import dev.omalauncher.theme.LauncherStyle
@@ -573,8 +574,18 @@ class WidgetEngine(
     private fun stackedWidgetNames(): Set<String> =
         stacks.flatMapTo(HashSet()) { it.members.filterIsInstance<WidgetItem>().map { w -> w.key } }
 
-    fun stackPageOf(fileName: String): Int? =
-        stacks.firstOrNull { s -> s.members.any { it is WidgetItem && it.key == fileName } }?.page
+    fun stackOf(key: String): StackItem? = stacks.firstOrNull { s -> s.members.any { it.key == key } }
+
+    fun stackPageOf(fileName: String): Int? = stackOf(fileName)?.page
+
+    fun lookOf(key: String): TileLook = layout.look(key).takeUnless { it.isEmpty } ?: stackOf(key)?.let { layout.look(it.key) } ?: TileLook.NONE
+
+    fun setLook(
+        key: String,
+        look: TileLook,
+    ) = layout.setLook(key, look)
+
+    fun canHaveLook(item: HomeItem) = (item is WidgetItem && !item.isFace) || item is AndroidWidgetItem || item is StackItem
 
     fun homePageOf(spec: WidgetSpec): Int? = layout.page(spec.file.name, Screen.MAIN) ?: stackPageOf(spec.file.name)
 
@@ -1768,6 +1779,7 @@ class WidgetEngine(
                         }
                     },
                     linux = { linux },
+                    look = { lookOf(name) },
                     foreground = { foregroundOf(name) },
                     onRetract = { message -> retractError(spec.file, message) },
                     ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },

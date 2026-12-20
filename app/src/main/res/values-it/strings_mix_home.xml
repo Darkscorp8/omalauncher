@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">scorri di lato sulla pila per passare tra i suoi riquadri in quest\'ordine</string>
     <string name="home_stack_shown">mostrato per primo</string>
     <string name="home_stack_show">mostra per primo</string>
+    <string name="home_look">aspetto</string>
+    <string name="home_look_title">aspetto di %1$s</string>
+    <string name="home_look_intro">cambia solo questo riquadro; ciò che resta come nello stile segue impostazioni › stile</string>
+    <string name="home_look_as_style">come lo stile</string>
+    <string name="home_look_glass">vetro</string>
+    <string name="home_look_background">sfondo</string>
+    <string name="home_look_border">bordo</string>
+    <string name="home_look_padding">margine interno</string>
+    <string name="home_look_stack">pila</string>
 </resources>

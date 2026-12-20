@@ -26,6 +26,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.tile
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.android.AndroidWidgets
 import dev.omalauncher.widgets.android.LauncherAppWidgetHostView
@@ -49,12 +50,7 @@ internal fun AndroidWidgetTile(
             androidWidgets.createView(item.id, item.provider, item.profile)
         }
 
-    val framed =
-        if (focused) {
-            modifier.frame(1.5.dp, Palette.accent)
-        } else {
-            modifier
-        }
+    val framed = modifier.tile(focused, glassByDefault = false)
 
     if (hostView != null) {
         BoxWithConstraints(framed.fillMaxSize()) {

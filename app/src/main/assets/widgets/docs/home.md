@@ -18,7 +18,7 @@ face = "terminal.owl"
 
 [[page]]                  # page 1, where home opens by default: the first page of tiles
 tiles = [
-  { widget = "50-memory.owl", x = 0, y = 0, w = 3, h = 4 },
+  { widget = "50-memory.owl", x = 0, y = 0, w = 3, h = 4, look = { background = "blue", opacity = 0.6, corners = 1 } },
   { app = "org.mozilla.firefox", x = 3, y = 0 },
   { folder = "Work", x = 4, y = 0, apps = ["com.slack", "linux:foot"] },
   { androidwidget = "aw-1a2b3c4d", provider = "com.google.android.deskclock/com.android.alarmclock.AnalogAppWidgetProvider", x = 0, y = 4, w = 2, h = 2 },
@@ -38,6 +38,14 @@ tiles = [
   says the grid, as `on a grid of 6x11` (columns x rows).
 - `androidwidget` is an Android app's widget: its unique placement id, `provider` (`pkg/class`), and optional `profile` (work profile serial) and `label`. Android's own binding ids stay on the device and are never written to `layout.toml`.
 - `stack` is a stack of tiles (`widget`, `androidwidget`, `app`, `folder`; no nested stacks) with a unique id, `tiles` list in the order they are shown, and optional `active` index (0-based), the tile shown first. Swiping sideways on the stack, or tapping a dot under it, switches the shown tile; past its first or last tile the swipe turns the home page. A widget in a stack is on home like one on a page. The user edits a stack from its edit bar (edit stack): the order, which tile shows first, taking a tile out onto the page or off home, and adding tiles, widgets that are off home among them.
+- `look` is a widget's, Android widget's or stack's own glass, set by the user from the tile's edit bar (look) or
+  the widgets list; whatever it leaves out follows settings › style. `glass` (false: no backdrop, frost or outline,
+  only the focus frame; a widget has glass and an Android widget hasn't, until its look says so), `background` and
+  `border` (`"theme"`, a theme color like `accent` or `color4`, or `"#rrggbb"`), `opacity` (0 to 1), `frost` (true or
+  false), `border-width` (dp, 0 to 8), `corners` (a multiplier like `corners.scale`, 0 to 2) and `padding` (dp
+  between the glass's edge and the content, 0 to 24). A stack's look is every tile's in it; a tile inside a stack
+  has none of its own. A widget reads its tile's look as `tileOpacity`, `tileFrost`, `borderWidth`, `corners`,
+  `tileBackground` and `tileBorder` (see docs/nodes.md).
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, `"launcher:store"` for the app store, or `"shortcut:<id>"` for an app's shortcut pinned

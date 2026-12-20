@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">روی دسته به چپ و راست بکشید تا به این ترتیب بین کاشی‌هایش بروید</string>
     <string name="home_stack_shown">اول نمایش داده می‌شود</string>
     <string name="home_stack_show">اول نمایش بده</string>
+    <string name="home_look">ظاهر</string>
+    <string name="home_look_title">ظاهر %1$s</string>
+    <string name="home_look_intro">فقط این کاشی تغییر می‌کند؛ هر چه مثل سبک بماند از تنظیمات › سبک پیروی می‌کند</string>
+    <string name="home_look_as_style">مثل سبک</string>
+    <string name="home_look_glass">شیشه</string>
+    <string name="home_look_background">پس‌زمینه</string>
+    <string name="home_look_border">قاب</string>
+    <string name="home_look_padding">فاصله داخلی</string>
+    <string name="home_look_stack">دسته</string>
 </resources>

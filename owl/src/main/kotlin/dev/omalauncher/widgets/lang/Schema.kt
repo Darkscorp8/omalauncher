@@ -185,6 +185,8 @@ internal val SINCE_MIX =
         "android.connectivity" to 1,
         "launcher(\"workspaces\")" to 1,
         "launcher(\"workspace:<id>\")" to 1,
+        "tileBackground" to 2,
+        "tileBorder" to 2,
     )
 
 const val STORE_APP = "launcher:store"
@@ -469,7 +471,7 @@ internal val ACTION_WORDS =
             ),
     )
 
-internal val TILE = setOf("cols", "rows", "tileWidth", "tileHeight", "screenWidth", "screenHeight", "screenInset", "screenTop", "screenLeft", "screenRight", "screenRadius", "corners", "gapsIn", "gapsOut", "borderWidth", "tileOpacity", "tileFrost", "pixelIcons")
+internal val TILE = setOf("cols", "rows", "tileWidth", "tileHeight", "screenWidth", "screenHeight", "screenInset", "screenTop", "screenLeft", "screenRight", "screenRadius", "corners", "gapsIn", "gapsOut", "borderWidth", "tileOpacity", "tileFrost", "tileBackground", "tileBorder", "pixelIcons")
 
 internal val NUMBERS = setOf("int", "round", "floor", "ceil", "abs", "fixed", "len", "count", "sum", "min", "max", "clamp")
 

@@ -166,7 +166,22 @@ object LauncherStyle {
 
     val cornerScale get() = style[Style.CORNER_SCALE].toFloat()
 
-    fun shape(radius: Dp = 16.dp): Shape = cornerScale.let { if (it == 0f) RectangleShape else RoundedCornerShape(radius * it) }
+    fun shape(
+        radius: Dp = 16.dp,
+        scale: Float = cornerScale,
+    ): Shape = if (scale == 0f) RectangleShape else RoundedCornerShape(radius * scale)
+
+    fun tileColor(look: TileLook): Color = color(look.background ?: ColorSpec.THEME, Palette.background)
+
+    fun tileOpacity(look: TileLook): Double = look.opacity ?: style[Style.TILE_OPACITY]
+
+    fun tileFrost(look: TileLook): Boolean = look.frost ?: style[Style.TILE_FROST]
+
+    fun tileLine(look: TileLook): Color = look.border?.let { color(it, Palette.border) } ?: tileBorder
+
+    fun tileLineWidth(look: TileLook): Double = look.borderWidth ?: style[Style.TILE_BORDER_WIDTH]
+
+    fun cornerScale(look: TileLook): Float = look.corners?.toFloat() ?: cornerScale
 
     fun barFill(bar: Style.Bar): Color? {
         if (!style[bar.framed]) return null

@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">przesuń stos w bok, aby przejść przez jego kafelki w tej kolejności</string>
     <string name="home_stack_shown">widoczny jako pierwszy</string>
     <string name="home_stack_show">pokaż jako pierwszy</string>
+    <string name="home_look">wygląd</string>
+    <string name="home_look_title">wygląd: %1$s</string>
+    <string name="home_look_intro">zmienia się tylko ten kafelek; to, co zostaje jak w stylu, podąża za ustawieniami › styl</string>
+    <string name="home_look_as_style">jak w stylu</string>
+    <string name="home_look_glass">szkło</string>
+    <string name="home_look_background">tło</string>
+    <string name="home_look_border">obramowanie</string>
+    <string name="home_look_padding">odstęp wewnętrzny</string>
+    <string name="home_look_stack">stos</string>
 </resources>

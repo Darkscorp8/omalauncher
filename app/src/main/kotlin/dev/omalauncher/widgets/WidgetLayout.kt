@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import dev.omalauncher.theme.TileLook
 
 data class Cell(
     val x: Int,
@@ -206,6 +207,25 @@ class WidgetLayout(
         screen: Screen = this.screen,
     ) = cellsOf.getValue(screen)[name]
 
+    private val looks = mutableStateMapOf<String, TileLook>()
+
+    fun look(name: String): TileLook = looks[name] ?: TileLook.NONE
+
+    fun setLook(
+        name: String,
+        look: TileLook,
+    ) {
+        if (look(name) == look) return
+        if (look.isEmpty) looks.remove(name) else looks[name] = look
+        save()
+    }
+
+    fun setLooks(all: Map<String, TileLook>) {
+        if (looks.toMap() == all) return
+        looks.clear()
+        looks.putAll(all)
+    }
+
     fun set(
         name: String,
         cell: Cell,
@@ -334,6 +354,7 @@ class WidgetLayout(
     fun remove(name: String) {
         for (c in cellsOf.values) c.remove(name)
         for (p in pagesOf.values) p.remove(name)
+        looks.remove(name)
         pageStamp++
         save()
     }
@@ -347,6 +368,7 @@ class WidgetLayout(
             cellsOf.getValue(screen).renameKey(from, to)
             pagesOf.getValue(screen).renameKey(from, to)
         }
+        looks.renameKey(from, to)
         pageStamp++
         save()
     }

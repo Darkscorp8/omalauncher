@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">vuốt ngang trên chồng để xem các ô theo thứ tự này</string>
     <string name="home_stack_shown">hiện đầu tiên</string>
     <string name="home_stack_show">hiện đầu tiên</string>
+    <string name="home_look">giao diện</string>
+    <string name="home_look_title">giao diện của %1$s</string>
+    <string name="home_look_intro">chỉ ô này thay đổi; phần để như kiểu sẽ theo cài đặt › kiểu</string>
+    <string name="home_look_as_style">như kiểu</string>
+    <string name="home_look_glass">kính</string>
+    <string name="home_look_background">nền</string>
+    <string name="home_look_border">viền</string>
+    <string name="home_look_padding">lề trong</string>
+    <string name="home_look_stack">chồng</string>
 </resources>

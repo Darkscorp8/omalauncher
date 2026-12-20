@@ -81,4 +81,6 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `android.connectivity` for event-driven network state, transports, metering, VPN and nullable Wi-Fi quality without polling (see docs/android.md);
   `launcher("workspaces")` and `launcher("workspace:<id>")` to open or switch workspaces (see docs/handlers.md)
 - **mix 2**: `launcher("widgets")`, which opens the list of installed widgets, and older launchers ignore it (see docs/handlers.md);
-  `home/layout.toml` version 3, where a widget left out of the file is off home but stays installed (see docs/home.md)
+  `home/layout.toml` version 3, where a widget left out of the file is off home but stays installed (see docs/home.md);
+  `tileBackground` and `tileBorder`, the colors of the tile's own look, which also changes `tileOpacity`, `tileFrost`,
+  `borderWidth` and `corners` for that tile (see docs/nodes.md and the tile's `look` in docs/home.md)

@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">přejeď po skupině do strany a projdeš její dlaždice v tomto pořadí</string>
     <string name="home_stack_shown">zobrazuje se první</string>
     <string name="home_stack_show">zobrazit první</string>
+    <string name="home_look">vzhled</string>
+    <string name="home_look_title">vzhled: %1$s</string>
+    <string name="home_look_intro">mění se jen tato dlaždice; co zůstane jako ve stylu, se řídí nastavením › styl</string>
+    <string name="home_look_as_style">jako ve stylu</string>
+    <string name="home_look_glass">sklo</string>
+    <string name="home_look_background">pozadí</string>
+    <string name="home_look_border">obrys</string>
+    <string name="home_look_padding">odsazení</string>
+    <string name="home_look_stack">skupina</string>
 </resources>

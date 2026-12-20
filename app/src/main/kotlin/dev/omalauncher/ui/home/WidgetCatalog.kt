@@ -97,6 +97,7 @@ private fun LauncherTab(
                     if (!locked) {
                         if (off || temporary) BracketAction(stringResource(R.string.widgets_place), Palette.accent) { engine.placeOnHome(spec, if (spec.isFace) engine.newFacePage() else state.currentPage) }
                         if (off && engine.canBeTemporary(spec)) BracketAction(stringResource(R.string.widgets_show_for_a_while), Palette.accent) { state.choosingTemporary = spec }
+                        if (!off && !temporary && !spec.isFace) BracketAction(stringResource(R.string.home_look), Palette.accent) { state.lookEditing = engine.stackOf(name)?.key ?: name }
                         if (!off) BracketAction(stringResource(R.string.widgets_take_off), Palette.muted) { engine.takeOffHome(spec) }
                         BracketAction(stringResource(R.string.widgets_delete), Palette.red) { deleting = spec }
                     }
@@ -166,7 +167,10 @@ private fun AndroidWidgetCard(
                         state.onConfigureAndroidWidget(item)
                     }
                 }
-                if (!locked) BracketAction(stringResource(R.string.widgets_take_off), Palette.muted) { runtime.widgets.takeOffHome(item) }
+                if (!locked) {
+                    BracketAction(stringResource(R.string.home_look), Palette.accent) { state.lookEditing = stack?.key ?: item.key }
+                    BracketAction(stringResource(R.string.widgets_take_off), Palette.muted) { runtime.widgets.takeOffHome(item) }
+                }
             },
         ) {
             BasicText(label, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))

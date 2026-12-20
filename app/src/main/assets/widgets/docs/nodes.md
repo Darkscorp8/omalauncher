@@ -128,6 +128,11 @@ wallpaper, 0 (clear) to 1 (solid), and how much it blurs it in dp, 0 with froste
 widget's cards, look like home's tiles with `background: alpha(background, tileOpacity); frost: tileFrost`, and follow
 the settings as they change. They need `meta { owl: 13 }`.
 
+The user can give one tile a look of its own (home.md, `look`): then `tileOpacity`, `tileFrost`, `borderWidth` and
+`corners` are that tile's, 0 for the first three when its glass is off. `tileBackground` and `tileBorder` are the colors
+of the tile's glass and outline (the theme's background and the outline color unless its look sets them), so cards
+match it with `background: alpha(tileBackground, tileOpacity); borderColor: tileBorder`. They need `meta { mix: 2 }`.
+
 ## Text in a Row
 
 Since owl 10 a Text in a Row or Flow is as wide as its text, like a Button: labels, chips and values sit side by

@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">desliza de lado sobre la pila para recorrer sus elementos en este orden</string>
     <string name="home_stack_shown">se muestra primero</string>
     <string name="home_stack_show">mostrar primero</string>
+    <string name="home_look">aspecto</string>
+    <string name="home_look_title">aspecto de %1$s</string>
+    <string name="home_look_intro">solo cambia este elemento; lo que quede como en el estilo sigue ajustes › estilo</string>
+    <string name="home_look_as_style">como en el estilo</string>
+    <string name="home_look_glass">cristal</string>
+    <string name="home_look_background">fondo</string>
+    <string name="home_look_border">borde</string>
+    <string name="home_look_padding">margen interior</string>
+    <string name="home_look_stack">pila</string>
 </resources>

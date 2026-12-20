@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">balaie la pile sur le côté pour parcourir ses tuiles dans cet ordre</string>
     <string name="home_stack_shown">affichée en premier</string>
     <string name="home_stack_show">afficher en premier</string>
+    <string name="home_look">apparence</string>
+    <string name="home_look_title">apparence de %1$s</string>
+    <string name="home_look_intro">seule cette tuile change ; ce qui reste comme dans le style suit réglages › style</string>
+    <string name="home_look_as_style">comme le style</string>
+    <string name="home_look_glass">verre</string>
+    <string name="home_look_background">fond</string>
+    <string name="home_look_border">contour</string>
+    <string name="home_look_padding">marge intérieure</string>
+    <string name="home_look_stack">pile</string>
 </resources>

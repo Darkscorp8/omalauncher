@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">húzd oldalra a kötegen, hogy ebben a sorrendben lapozz a csempéi között</string>
     <string name="home_stack_shown">ez látszik először</string>
     <string name="home_stack_show">mutasd először</string>
+    <string name="home_look">megjelenés</string>
+    <string name="home_look_title">%1$s megjelenése</string>
+    <string name="home_look_intro">csak ez a csempe változik; ami a stílus szerint marad, a beállítások › stílust követi</string>
+    <string name="home_look_as_style">stílus szerint</string>
+    <string name="home_look_glass">üveg</string>
+    <string name="home_look_background">háttér</string>
+    <string name="home_look_border">keret</string>
+    <string name="home_look_padding">belső margó</string>
+    <string name="home_look_stack">köteg</string>
 </resources>

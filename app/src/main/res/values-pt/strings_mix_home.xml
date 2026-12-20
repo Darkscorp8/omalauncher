@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">deslize para o lado na pilha para passar pelos blocos nesta ordem</string>
     <string name="home_stack_shown">mostrado primeiro</string>
     <string name="home_stack_show">mostrar primeiro</string>
+    <string name="home_look">aparência</string>
+    <string name="home_look_title">aparência de %1$s</string>
+    <string name="home_look_intro">só este bloco muda; o que ficar como no estilo segue configurações › estilo</string>
+    <string name="home_look_as_style">como no estilo</string>
+    <string name="home_look_glass">vidro</string>
+    <string name="home_look_background">fundo</string>
+    <string name="home_look_border">contorno</string>
+    <string name="home_look_padding">margem interna</string>
+    <string name="home_look_stack">pilha</string>
 </resources>

@@ -46,6 +46,7 @@ import dev.omalauncher.graphics.PixelArt
 import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.TileLook
 import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.render.EmbeddedBrowser
 import dev.omalauncher.theme.LauncherStyle
@@ -65,6 +66,7 @@ import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.MAX_TEXT
 import dev.omalauncher.widgets.lang.Null
+import dev.omalauncher.widgets.lang.Col
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Obj
@@ -318,6 +320,7 @@ class WidgetInstance internal constructor(
     private val onScreen: (Boolean) -> Unit = {},
     /** Snapshot state. */
     private val linux: () -> Boolean = { true },
+    private val look: () -> TileLook = { TileLook.NONE },
     /** Snapshot state. */
     private val foreground: () -> Boolean = { false },
     private val onRetract: (String) -> Unit = {},
@@ -737,14 +740,19 @@ class WidgetInstance internal constructor(
 
     override fun tile(name: String): Value {
         if (name == "query") return Str(query())
+        val look = look()
+        val glass = look.glass ?: true
         val v =
             when (name) {
                 "linux" -> return bool(linux())
-                "corners" -> return Num(LauncherStyle.cornerScale.toDouble())
-                "gapsIn", "gapsOut", "borderWidth" -> return Num(LauncherStyle.style[frameSetting(name)])
+                "corners" -> return Num(LauncherStyle.cornerScale(look).toDouble())
+                "borderWidth" -> return Num(if (program.kind == OwlKind.Keybar) LauncherStyle.style[Style.KEYBAR_BORDER_WIDTH] else if (glass) LauncherStyle.tileLineWidth(look) else 0.0)
+                "gapsIn", "gapsOut" -> return Num(LauncherStyle.style[frameSetting(name)])
                 "pixelIcons" -> return bool(LauncherStyle.pixelIcons)
-                "tileOpacity" -> return Num(LauncherStyle.style[Style.TILE_OPACITY])
-                "tileFrost" -> return Num(if (LauncherStyle.style[Style.TILE_FROST]) Style.TILE_FROST_DP else 0.0)
+                "tileOpacity" -> return Num(if (glass) LauncherStyle.tileOpacity(look) else 0.0)
+                "tileFrost" -> return Num(if (glass && LauncherStyle.tileFrost(look)) Style.TILE_FROST_DP else 0.0)
+                "tileBackground" -> return Col(null, LauncherStyle.tileColor(look).toArgb())
+                "tileBorder" -> return Col(null, LauncherStyle.tileLine(look).toArgb())
                 "screenWidth" -> screenSize.value[0]
                 "screenHeight" -> screenSize.value[1]
                 "screenInset" -> screenInset.doubleValue
@@ -761,14 +769,11 @@ class WidgetInstance internal constructor(
         return v?.let { Num(Math.round(it).toDouble()) } ?: Null
     }
 
-    private fun frameSetting(name: String): Setting.Number {
-        val keybar = program.kind == OwlKind.Keybar
-        return when (name) {
+    private fun frameSetting(name: String): Setting.Number =
+        when (name) {
             "gapsIn" -> Style.GAPS_IN
-            "gapsOut" -> if (keybar) Style.KEYBAR_GAPS_OUT else Style.GAPS_OUT
-            else -> if (keybar) Style.KEYBAR_BORDER_WIDTH else Style.TILE_BORDER_WIDTH
+            else -> if (program.kind == OwlKind.Keybar) Style.KEYBAR_GAPS_OUT else Style.GAPS_OUT
         }
-    }
 
     var time: Double
         get() = frameTime.doubleValue

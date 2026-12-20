@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">在堆疊上左右滑動，依此順序切換其中的方塊</string>
     <string name="home_stack_shown">最先顯示</string>
     <string name="home_stack_show">設為最先顯示</string>
+    <string name="home_look">外觀</string>
+    <string name="home_look_title">%1$s 的外觀</string>
+    <string name="home_look_intro">只會改變這個方塊；保持「同樣式」的項目會跟隨 設定 › 樣式</string>
+    <string name="home_look_as_style">同樣式</string>
+    <string name="home_look_glass">玻璃</string>
+    <string name="home_look_background">背景</string>
+    <string name="home_look_border">外框</string>
+    <string name="home_look_padding">內距</string>
+    <string name="home_look_stack">堆疊</string>
 </resources>

@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">гортайте стос убік, щоб перебирати його плитки в цьому порядку</string>
     <string name="home_stack_shown">показується першою</string>
     <string name="home_stack_show">показувати першою</string>
+    <string name="home_look">вигляд</string>
+    <string name="home_look_title">вигляд: %1$s</string>
+    <string name="home_look_intro">змінюється лише ця плитка; те, що залишено «як у стилі», слідує налаштуванням › стиль</string>
+    <string name="home_look_as_style">як у стилі</string>
+    <string name="home_look_glass">скло</string>
+    <string name="home_look_background">тло</string>
+    <string name="home_look_border">рамка</string>
+    <string name="home_look_padding">відступ</string>
+    <string name="home_look_stack">стос</string>
 </resources>

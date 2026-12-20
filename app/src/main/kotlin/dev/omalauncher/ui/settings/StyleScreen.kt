@@ -129,7 +129,8 @@ import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LeftToRight
-import dev.omalauncher.ui.LocalTileOpacity
+import dev.omalauncher.ui.LocalTileLook
+import dev.omalauncher.theme.TileLook
 import dev.omalauncher.ui.TextAlignEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -759,7 +760,7 @@ private fun PreviewScreen(
 ) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
         OptionLabel(stringResource(R.string.style_preview))
-        CompositionLocalProvider(LocalTileOpacity provides opacity) {
+        CompositionLocalProvider(LocalTileLook provides TileLook(opacity = opacity)) {
             Column(
                 Modifier
                     .weight(1f)
@@ -999,7 +1000,7 @@ private fun DropdownOption(
 private val LabelWidth = 104.dp
 
 @Composable
-private fun OptionLabel(
+internal fun OptionLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) = BasicText(text, modifier.width(LabelWidth).padding(end = 8.dp), style = Mono.copy(color = Palette.muted))
@@ -1018,16 +1019,32 @@ private fun Stepper(
 ) {
     val all = settings.toList()
     val setting = all.first()
-    val value = style.style[setting]
-    fun set(v: Double) = style.update { it.with(all) { s -> v.coerceIn(s.range) } }
+    NumberStepper(
+        stringResource(label),
+        style.style[setting],
+        setting.range,
+        set = { v -> style.update { it.with(all) { s -> v.coerceIn(s.range) } } },
+        reset = if (all.any { style.style[it] != it.default }) ({ style.update { it.with(all) { s -> s.default } } }) else null,
+    )
+    if (style.style.common(all) == null) OptionHint(stringResource(R.string.style_differ_step), Modifier.padding(bottom = 4.dp))
+}
+
+@Composable
+internal fun NumberStepper(
+    label: String,
+    value: Double,
+    range: ClosedFloatingPointRange<Double>,
+    set: (Double) -> Unit,
+    reset: (() -> Unit)?,
+) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OptionLabel(stringResource(label))
+        OptionLabel(label)
         val minus = remember { FocusRequester() }
         val plus = remember { FocusRequester() }
         LeftToRight {
             Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                val down = value > setting.range.start
-                val up = value < setting.range.endInclusive
+                val down = value > range.start
+                val up = value < range.endInclusive
                 BasicText(
                     "−",
                     Modifier
@@ -1049,11 +1066,8 @@ private fun Stepper(
                 )
             }
         }
-        if (all.any { style.style[it] != it.default }) {
-            BracketAction(stringResource(R.string.style_reset), Palette.muted, Modifier.passesKeys(minus, plus)) { style.update { it.with(all) { s -> s.default } } }
-        }
+        if (reset != null) BracketAction(stringResource(R.string.style_reset), Palette.muted, Modifier.passesKeys(minus, plus), onClick = reset)
     }
-    if (style.style.common(all) == null) OptionHint(stringResource(R.string.style_differ_step), Modifier.padding(bottom = 4.dp))
 }
 
 @Composable
@@ -1062,9 +1076,25 @@ private fun NumberSlider(
     style: StyleStore,
     setting: Setting.Number,
     dragged: MutableState<Double?> = remember { mutableStateOf(null) },
+) = NumberSlider(
+    stringResource(label),
+    style.style[setting],
+    setting.range,
+    set = { v -> style.update { it.with(setting, v) } },
+    reset = { style.update { it.with(setting, setting.default) } },
+    dragged = dragged,
+)
+
+@Composable
+internal fun NumberSlider(
+    label: String,
+    stored: Double,
+    range: ClosedFloatingPointRange<Double>,
+    set: (Double) -> Unit,
+    reset: (() -> Unit)?,
+    dragged: MutableState<Double?> = remember { mutableStateOf(null) },
 ) {
-    val value = dragged.value ?: style.style[setting]
-    val range = setting.range
+    val value = dragged.value ?: stored
     fun at(
         x: Float,
         width: Int,
@@ -1074,13 +1104,13 @@ private fun NumberSlider(
     }
 
     fun drop() {
-        dragged.value?.let { v -> style.update { it.with(setting, v) } }
+        dragged.value?.let(set)
         dragged.value = null
     }
     val accent = Palette.accent
     val track = Palette.surface
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OptionLabel(stringResource(label))
+        OptionLabel(label)
         Spacer(
             Modifier
                 .weight(1f)
@@ -1089,15 +1119,12 @@ private fun NumberSlider(
                     val span = range.endInclusive - range.start
                     val v = Math.round((value + by * span / (if (fine) 100 else 20)).coerceIn(range.start, range.endInclusive) * 100) / 100.0
                     if (v == value) return@keyStepped false
-                    style.update { it.with(setting, v) }
+                    set(v)
                     true
-                }.pointerInput(setting) {
-                    detectTapGestures { tap ->
-                        val v = at(tap.x, size.width)
-                        style.update { it.with(setting, v) }
-                    }
+                }.pointerInput(range) {
+                    detectTapGestures { tap -> set(at(tap.x, size.width)) }
                 }
-                .pointerInput(setting) {
+                .pointerInput(range) {
                     detectHorizontalDragGestures(onDragEnd = ::drop, onDragCancel = ::drop) { change, _ ->
                         change.consume()
                         dragged.value = at(change.position.x, size.width)
@@ -1114,7 +1141,7 @@ private fun NumberSlider(
                 },
         )
         BasicText(Toml.format(value), Modifier.widthIn(min = 56.dp).padding(start = 12.dp), style = Mono.copy(textAlign = TextAlignEnd), softWrap = false)
-        BracketAction(stringResource(R.string.style_reset), Palette.muted) { style.update { it.with(setting, setting.default) } }
+        if (reset != null) BracketAction(stringResource(R.string.style_reset), Palette.muted, onClick = reset)
     }
 }
 

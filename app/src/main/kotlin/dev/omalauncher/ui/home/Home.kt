@@ -120,6 +120,7 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.LocalTileLook
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.keyActivated
@@ -545,6 +546,12 @@ internal fun HomeScreen(
                                 state.stackEditing = item.id
                             }
                         }
+                        if (engine.canHaveLook(item)) {
+                            EditAction(stringResource(R.string.home_look)) {
+                                state.editing = null
+                                state.lookEditing = item.key
+                            }
+                        }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
                     }
                 } }
@@ -793,120 +800,122 @@ private fun HomeTile(
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
     val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
     val highlighted = selected || keyed
-    when (item) {
-        is WidgetItem -> {
-            val instance = engine.instance(item.spec)
-            val typing = instance != null && terminals.typingIn(instance)
-            WidgetTile(
-                spec = item.spec,
-                instance = engine.instance(item.spec),
-                cells = (if (item.isFace) engine.layout.grid else engine.layout.cell(item.key)?.let { it.w to it.h })?.let { (w, h) -> if (turned) h to w else w to h },
-                focused = highlighted || (typing && !item.isFace),
-                keyboard = if (typing && item.isFace) terminals.cut else 0f,
-                modifier =
-                    if (typing && item.isFace) {
-                        tile.onGloballyPositioned { terminals.tile = it.boundsInWindow().translate(0f, terminals.lift) }
-                    } else if (typing) {
-                        tile
-                            .onGloballyPositioned { terminals.tile = it.boundsInWindow().translate(0f, terminals.lift) }
-                            .padding(bottom = with(density) { terminals.cut.toDp() })
-                    } else {
-                        tile
-                    },
-                onTap = open,
-                needs = engine.missing[item.spec.file.name].orEmpty(),
-                install = engine.installs[item.spec.file.name],
-                onInstall = { engine.installDependencies(item.spec) },
-                waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
-                onInstallLinux = { if (linuxState == LinuxPhase.Stopped && !runtime.linuxStopped) runtime.startOnDemand() else state.show(SettingsPage.Linux) },
-                onFix = { log -> state.withAgent(runtime, resources.getString(R.string.agent_title_fix, item.spec.name)) { fixDependenciesPrompt(item.spec, log) } },
-                recovery =
-                    WidgetRecovery(
-                        health = engine.health(item.spec),
-                        restorable = item.spec.restorable,
-                        edit = { state.withAgent(runtime, resources.getString(R.string.agent_title_edit, item.spec.name)) { editWidgetPrompt(item.spec) } },
-                        retry = { engine.retry(item.spec) },
-                        restore = { engine.restore(item.spec) },
-                        disable = { engine.disable(item.spec) },
-                        tryOnce = { engine.tryOnce(item.spec) },
-                    ),
-            )
-        }
-        is Shortcut -> {
-            val launchKey = item.launchKey()
-            val surface = if (item.folder != null) "folder" else "home"
-            val shortcutView = LocalView.current
-            val displayId = shortcutView.display?.displayId ?: 0
-            val gen = runtime.androidApps.openAnimation.bounds.currentGeneration(displayId)
-            val positioned =
-                if (launchKey != null) {
-                    tile.onGloballyPositioned { coords ->
-                        val b = coords.boundsInWindow()
-                        runtime.androidApps.openAnimation.bounds.record(
-                            launchKey,
-                            dev.omalauncher.apps.BoundRect.fromFloats(b.left, b.top, b.right, b.bottom),
-                            surface,
-                            displayId,
-                            gen,
-                        )
-                    }
-                } else {
-                    tile
-                }
-            ShortcutTile(
-                shortcut = item,
-                label = runtime.shortcutLabel(item),
-                icon = runtime.shortcutIcon(item, LauncherStyle.monochromeIcons),
-                focused = highlighted,
-                modifier = positioned,
-                onTap = open,
-                paused = runtime.androidApps.paused(item.profile),
-                clone = runtime.androidApps.cloned(item.profile),
-                dot = dot,
-            )
-        }
-        is Folder ->
-            FolderTile(
-                folder = item,
-                icons = item.apps.take(4).map { runtime.shortcutIcon(it, LauncherStyle.monochromeIcons) },
-                labels = item.apps.take(4).map { runtime.shortcutLabel(it) },
-                focused = highlighted,
-                modifier = tile,
-                onTap = open,
-                dot = dot,
-            )
-        is AndroidWidgetItem ->
-            AndroidWidgetTile(
-                item = item,
-                androidWidgets = runtime.androidWidgets,
-                providerInstalled = engine.androidWidgetInfo(item.provider, item.profile) != null,
-                focused = highlighted,
-                inert = stackInert || selected || terminals.locked || engine.home.lock.locked,
-                onLongPress = onStackLongPress ?: { if (!engine.home.lock.locked) state.editing = item.key },
-                onRebind = { state.onRebindAndroidWidget(item) },
-                modifier = tile,
-            )
-        is StackItem ->
-            StackTile(
-                item = item,
-                focused = highlighted,
-                inert = selected || terminals.locked || engine.home.lock.locked,
-                onActiveChanged = { engine.setStackActive(item.id, it) },
-                modifier = tile,
-            ) { member, memberMod, memberActive ->
-                HomeTile(
-                    item = member,
-                    placed = memberMod,
-                    selected = false,
-                    runtime = runtime,
-                    state = state,
-                    arrange = arrange,
-                    turned = turned,
-                    linuxState = linuxState,
-                    stackInert = !memberActive || selected || terminals.locked || engine.home.lock.locked,
-                    onStackLongPress = { if (!engine.home.lock.locked) state.editing = item.key },
+    CompositionLocalProvider(LocalTileLook provides engine.lookOf(item.key)) {
+        when (item) {
+            is WidgetItem -> {
+                val instance = engine.instance(item.spec)
+                val typing = instance != null && terminals.typingIn(instance)
+                WidgetTile(
+                    spec = item.spec,
+                    instance = engine.instance(item.spec),
+                    cells = (if (item.isFace) engine.layout.grid else engine.layout.cell(item.key)?.let { it.w to it.h })?.let { (w, h) -> if (turned) h to w else w to h },
+                    focused = highlighted || (typing && !item.isFace),
+                    keyboard = if (typing && item.isFace) terminals.cut else 0f,
+                    modifier =
+                        if (typing && item.isFace) {
+                            tile.onGloballyPositioned { terminals.tile = it.boundsInWindow().translate(0f, terminals.lift) }
+                        } else if (typing) {
+                            tile
+                                .onGloballyPositioned { terminals.tile = it.boundsInWindow().translate(0f, terminals.lift) }
+                                .padding(bottom = with(density) { terminals.cut.toDp() })
+                        } else {
+                            tile
+                        },
+                    onTap = open,
+                    needs = engine.missing[item.spec.file.name].orEmpty(),
+                    install = engine.installs[item.spec.file.name],
+                    onInstall = { engine.installDependencies(item.spec) },
+                    waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
+                    onInstallLinux = { if (linuxState == LinuxPhase.Stopped && !runtime.linuxStopped) runtime.startOnDemand() else state.show(SettingsPage.Linux) },
+                    onFix = { log -> state.withAgent(runtime, resources.getString(R.string.agent_title_fix, item.spec.name)) { fixDependenciesPrompt(item.spec, log) } },
+                    recovery =
+                        WidgetRecovery(
+                            health = engine.health(item.spec),
+                            restorable = item.spec.restorable,
+                            edit = { state.withAgent(runtime, resources.getString(R.string.agent_title_edit, item.spec.name)) { editWidgetPrompt(item.spec) } },
+                            retry = { engine.retry(item.spec) },
+                            restore = { engine.restore(item.spec) },
+                            disable = { engine.disable(item.spec) },
+                            tryOnce = { engine.tryOnce(item.spec) },
+                        ),
                 )
             }
+            is Shortcut -> {
+                val launchKey = item.launchKey()
+                val surface = if (item.folder != null) "folder" else "home"
+                val shortcutView = LocalView.current
+                val displayId = shortcutView.display?.displayId ?: 0
+                val gen = runtime.androidApps.openAnimation.bounds.currentGeneration(displayId)
+                val positioned =
+                    if (launchKey != null) {
+                        tile.onGloballyPositioned { coords ->
+                            val b = coords.boundsInWindow()
+                            runtime.androidApps.openAnimation.bounds.record(
+                                launchKey,
+                                dev.omalauncher.apps.BoundRect.fromFloats(b.left, b.top, b.right, b.bottom),
+                                surface,
+                                displayId,
+                                gen,
+                            )
+                        }
+                    } else {
+                        tile
+                    }
+                ShortcutTile(
+                    shortcut = item,
+                    label = runtime.shortcutLabel(item),
+                    icon = runtime.shortcutIcon(item, LauncherStyle.monochromeIcons),
+                    focused = highlighted,
+                    modifier = positioned,
+                    onTap = open,
+                    paused = runtime.androidApps.paused(item.profile),
+                    clone = runtime.androidApps.cloned(item.profile),
+                    dot = dot,
+                )
+            }
+            is Folder ->
+                FolderTile(
+                    folder = item,
+                    icons = item.apps.take(4).map { runtime.shortcutIcon(it, LauncherStyle.monochromeIcons) },
+                    labels = item.apps.take(4).map { runtime.shortcutLabel(it) },
+                    focused = highlighted,
+                    modifier = tile,
+                    onTap = open,
+                    dot = dot,
+                )
+            is AndroidWidgetItem ->
+                AndroidWidgetTile(
+                    item = item,
+                    androidWidgets = runtime.androidWidgets,
+                    providerInstalled = engine.androidWidgetInfo(item.provider, item.profile) != null,
+                    focused = highlighted,
+                    inert = stackInert || selected || terminals.locked || engine.home.lock.locked,
+                    onLongPress = onStackLongPress ?: { if (!engine.home.lock.locked) state.editing = item.key },
+                    onRebind = { state.onRebindAndroidWidget(item) },
+                    modifier = tile,
+                )
+            is StackItem ->
+                StackTile(
+                    item = item,
+                    focused = highlighted,
+                    inert = selected || terminals.locked || engine.home.lock.locked,
+                    onActiveChanged = { engine.setStackActive(item.id, it) },
+                    modifier = tile,
+                ) { member, memberMod, memberActive ->
+                    HomeTile(
+                        item = member,
+                        placed = memberMod,
+                        selected = false,
+                        runtime = runtime,
+                        state = state,
+                        arrange = arrange,
+                        turned = turned,
+                        linuxState = linuxState,
+                        stackInert = !memberActive || selected || terminals.locked || engine.home.lock.locked,
+                        onStackLongPress = { if (!engine.home.lock.locked) state.editing = item.key },
+                    )
+                }
+        }
     }
 }
 

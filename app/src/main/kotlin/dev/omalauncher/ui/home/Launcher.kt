@@ -385,6 +385,7 @@ private fun DesktopScreen(
     HomeMenu(runtime, state)
     WidgetCatalog(runtime, state)
     StackEditor(runtime, state)
+    TileLookEditor(runtime, state)
     AndroidWidgetPicker(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)

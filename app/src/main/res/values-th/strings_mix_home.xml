@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">ปัดสแต็กไปด้านข้างเพื่อดูไทล์ตามลำดับนี้</string>
     <string name="home_stack_shown">แสดงก่อน</string>
     <string name="home_stack_show">แสดงก่อน</string>
+    <string name="home_look">รูปลักษณ์</string>
+    <string name="home_look_title">รูปลักษณ์ของ %1$s</string>
+    <string name="home_look_intro">เปลี่ยนเฉพาะไทล์นี้ ส่วนที่คงไว้ตามสไตล์จะเป็นไปตาม การตั้งค่า › สไตล์</string>
+    <string name="home_look_as_style">ตามสไตล์</string>
+    <string name="home_look_glass">กระจก</string>
+    <string name="home_look_background">พื้นหลัง</string>
+    <string name="home_look_border">เส้นขอบ</string>
+    <string name="home_look_padding">ระยะขอบใน</string>
+    <string name="home_look_stack">สแต็ก</string>
 </resources>

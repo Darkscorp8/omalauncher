@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">yığında yana kaydırarak kutucuklarını bu sırayla gez</string>
     <string name="home_stack_shown">ilk gösterilen</string>
     <string name="home_stack_show">ilk göster</string>
+    <string name="home_look">görünüm</string>
+    <string name="home_look_title">%1$s görünümü</string>
+    <string name="home_look_intro">yalnızca bu kutucuk değişir; stildeki gibi kalanlar ayarlar › stil\'i izler</string>
+    <string name="home_look_as_style">stildeki gibi</string>
+    <string name="home_look_glass">cam</string>
+    <string name="home_look_background">arka plan</string>
+    <string name="home_look_border">çerçeve</string>
+    <string name="home_look_padding">iç boşluk</string>
+    <string name="home_look_stack">yığın</string>
 </resources>

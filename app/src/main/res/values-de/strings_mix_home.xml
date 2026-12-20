@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">wisch seitlich über den stapel, um seine kacheln in dieser reihenfolge durchzugehen</string>
     <string name="home_stack_shown">wird zuerst gezeigt</string>
     <string name="home_stack_show">zuerst zeigen</string>
+    <string name="home_look">aussehen</string>
+    <string name="home_look_title">aussehen von %1$s</string>
+    <string name="home_look_intro">nur diese kachel ändert sich; was wie im stil bleibt, folgt einstellungen › stil</string>
+    <string name="home_look_as_style">wie im stil</string>
+    <string name="home_look_glass">glas</string>
+    <string name="home_look_background">hintergrund</string>
+    <string name="home_look_border">rahmen</string>
+    <string name="home_look_padding">innenabstand</string>
+    <string name="home_look_stack">stapel</string>
 </resources>

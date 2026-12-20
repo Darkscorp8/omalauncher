@@ -25,14 +25,17 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.ThemePalette
+import dev.omalauncher.theme.TileLook
+import androidx.compose.foundation.layout.padding
 
 fun Modifier.frame(
     width: Dp,
     color: Color,
     fill: Color = Color.Transparent,
     radius: Dp = 16.dp,
+    corners: Float = LauncherStyle.cornerScale,
 ): Modifier {
-    val shape = LauncherStyle.shape(radius)
+    val shape = LauncherStyle.shape(radius, corners)
     // 0.dp is Compose's hairline, which border() still draws.
     return clip(shape).background(fill, shape).then(if (width > 0.dp) Modifier.border(width, color, shape) else Modifier)
 }
@@ -46,15 +49,26 @@ val PanelGap: Dp get() = LauncherStyle.style[Style.SCREEN_GAPS_OUT].toFloat().dp
 
 val ReadingWidth = 640.dp
 
-val LocalTileOpacity = compositionLocalOf<Double?> { null }
+val LocalTileLook = compositionLocalOf { TileLook.NONE }
 
 @Composable
-fun Modifier.tile(focused: Boolean = false): Modifier =
-    frost(if (LauncherStyle.style[Style.TILE_FROST]) Style.TILE_FROST_DP else 0.0) { 16f * LauncherStyle.cornerScale }.frame(
-        if (focused) LauncherStyle.focusWidth else LauncherStyle.borderWidth,
-        if (focused) LauncherStyle.focusBorder else LauncherStyle.tileBorder,
-        LocalTileOpacity.current?.let { Palette.background.copy(alpha = it.toFloat()) } ?: Palette.glass,
-    )
+fun Modifier.tile(
+    focused: Boolean = false,
+    glassByDefault: Boolean = true,
+): Modifier {
+    val look = LocalTileLook.current
+    val glass = look.glass ?: glassByDefault
+    val corners = LauncherStyle.cornerScale(look)
+    val line = if (glass) LauncherStyle.tileLineWidth(look).toFloat().dp else 0.dp
+    val framed =
+        frost(if (glass && LauncherStyle.tileFrost(look)) Style.TILE_FROST_DP else 0.0) { 16f * corners }.frame(
+            if (focused) maxOf(line, 2.dp) else line,
+            if (focused) LauncherStyle.focusBorder else LauncherStyle.tileLine(look),
+            if (glass) LauncherStyle.tileColor(look).copy(alpha = LauncherStyle.tileOpacity(look).toFloat()) else Color.Transparent,
+            corners = corners,
+        )
+    return look.padding?.let { framed.padding(it.toFloat().dp) } ?: framed
+}
 
 /**
  * Where the launcher runs right to left, Compose would write all text right to left, and a file called .config would

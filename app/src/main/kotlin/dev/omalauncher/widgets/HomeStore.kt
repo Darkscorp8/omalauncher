@@ -167,6 +167,7 @@ class HomeStore(
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
         val gone = apply(decoded.layout, problems, decoded.leftOutWidgetsStay)
+        layout.setLooks(decoded.looks)
         for (screen in Screen.entries) {
             if (screen == Screen.MAIN) continue
             val section = decoded.screens[screen]
@@ -230,7 +231,7 @@ class HomeStore(
         runCatching { history.record(text) }.onFailure { Log.w(TAG, "can't keep home's history", it) }
     }
 
-    private fun snapshot(screen: Screen): HomeLayout = HomeFile.snapshot(layout.columnsOf(screen), engine.itemsByPageOn(screen), { layout.cell(it, screen) }, ::fileKey)
+    private fun snapshot(screen: Screen): HomeLayout = HomeFile.snapshot(layout.columnsOf(screen), engine.itemsByPageOn(screen), { layout.cell(it, screen) }, ::fileKey, layout::look)
 
     private fun applyOn(
         screen: Screen,

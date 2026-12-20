@@ -2,6 +2,7 @@ package dev.omalauncher.widgets
 
 import dev.omalauncher.apps.ShortcutRef
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.theme.TileLook
 
 sealed interface Tile {
     val cell: Cell?
@@ -10,6 +11,7 @@ sealed interface Tile {
 data class WidgetTile(
     val file: String,
     override val cell: Cell? = null,
+    val look: TileLook = TileLook.NONE,
 ) : Tile
 
 data class AppTile(
@@ -29,6 +31,7 @@ data class AndroidWidgetTile(
     val profile: Long? = null,
     val label: String? = null,
     override val cell: Cell? = null,
+    val look: TileLook = TileLook.NONE,
 ) : Tile
 
 data class StackTile(
@@ -36,6 +39,7 @@ data class StackTile(
     val tiles: List<Tile>,
     val active: Int = 0,
     override val cell: Cell? = null,
+    val look: TileLook = TileLook.NONE,
 ) : Tile
 
 sealed interface PageEntry
@@ -73,6 +77,7 @@ object HomeFile {
     private const val COLUMNS = "columns"
     private const val PAGE = "page"
     private const val ITEM = "item"
+    private const val LOOK = "look"
 
     private fun columnsKey(screen: Screen) = if (screen == Screen.MAIN) COLUMNS else "${screen.key}.$COLUMNS"
 
@@ -91,6 +96,8 @@ object HomeFile {
         |# ../style/style.toml sets the grid). Moving things on the phone rewrites this file, and home
         |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" }, { folder = "name", apps = [...] },
         |# { androidwidget = "id", provider = "pkg/class" } or { stack = "id", tiles = [...] }, at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
+        |# A widget, Android widget or stack may have a look = { glass, background, opacity, frost, border, border-width,
+        |# corners, padding }, its own glass; what it leaves out follows settings › style.
         |# A widget file left out is off home but stays installed (settings › widgets lists it), and a new
         |# one goes on home once, by its own page:, order: and size:; an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>", "owl:<file>" or "launcher:store", the app store. Each app on home
@@ -111,7 +118,28 @@ object HomeFile {
         val items: List<AppItem>,
         val problems: List<String>,
         val leftOutWidgetsStay: Boolean = false,
-    )
+    ) {
+        val looks: Map<String, TileLook>
+            get() {
+                val out = LinkedHashMap<String, TileLook>()
+                for (screen in listOf(layout) + screens.values) {
+                    for (page in screen.pages) {
+                        if (page !is TilePage) continue
+                        for (tile in page.tiles) {
+                            val (key, look) =
+                                when (tile) {
+                                    is WidgetTile -> tile.file to tile.look
+                                    is AndroidWidgetTile -> androidWidgetKey(tile.id) to tile.look
+                                    is StackTile -> stackKey(tile.id) to tile.look
+                                    is AppTile, is FolderTile -> continue
+                                }
+                            if (!look.isEmpty) out.putIfAbsent(key, look)
+                        }
+                    }
+                }
+                return out
+            }
+    }
 
     /**
      * Page numbers for [pages] in order, as [WidgetEngine.arrangePages] numbers them: the first page of tiles is
@@ -127,6 +155,7 @@ object HomeFile {
         byPage: Map<Int, List<HomeItem>>,
         cellOf: (String) -> Cell?,
         fileKey: (String) -> String,
+        lookOf: (String) -> TileLook = { TileLook.NONE },
     ): HomeLayout {
         val pages = ArrayList<PageEntry>()
         for (page in byPage.keys.sorted()) {
@@ -139,7 +168,7 @@ object HomeFile {
                     .map { item ->
                         val cell = cellOf(item.key)
                         when (item) {
-                            is WidgetItem -> WidgetTile(item.key, cell)
+                            is WidgetItem -> WidgetTile(item.key, cell, lookOf(item.key))
                             is Shortcut -> AppTile(fileKey(item.key), cell)
                             is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
                             is AndroidWidgetItem ->
@@ -149,6 +178,7 @@ object HomeFile {
                                     profile = item.profile,
                                     label = item.label,
                                     cell = cell,
+                                    look = lookOf(item.key),
                                 )
                             is StackItem ->
                                 StackTile(
@@ -156,6 +186,7 @@ object HomeFile {
                                     tiles = item.members.map { memberToTile(it, fileKey) },
                                     active = item.activeIndex,
                                     cell = cell,
+                                    look = lookOf(item.key),
                                 )
                         }
                     }
@@ -340,6 +371,14 @@ object HomeFile {
             }
         }
         if (tile is FolderTile) out["apps"] = tile.apps
+        val look =
+            when (tile) {
+                is WidgetTile -> tile.look
+                is AndroidWidgetTile -> tile.look
+                is StackTile -> tile.look
+                is AppTile, is FolderTile -> TileLook.NONE
+            }
+        if (!look.isEmpty) out[LOOK] = TileLook.encode(look)
         return out
     }
 
@@ -423,23 +462,34 @@ object HomeFile {
             problems += "$where: a stack can't hold another stack"
             return null
         }
+        val lookable = kind == "widget" || kind == "androidwidget" || kind == "stack"
         val known =
             setOf(kind, "x", "y", "w", "h") +
+                (if (lookable && !inStack) setOf(LOOK) else emptySet()) +
                 when (kind) {
                     "folder" -> setOf("apps")
                     "androidwidget" -> setOf("provider", "profile", "label")
                     "stack" -> setOf("tiles", "active")
                     else -> emptySet()
                 }
-        for (k in t.keys) if (k !in known) problems += "$where: $k isn't a $kind tile's"
+        for (k in t.keys) {
+            if (k in known) continue
+            problems += if (k == LOOK && inStack) "$where: a tile in a stack takes the stack's look; give the stack one" else "$where: $k isn't a $kind tile's"
+        }
         val name = t[kind] as? String
         if (name == null || (kind != "folder" && name.isBlank())) {
             problems += "$where: $kind takes a name in quotes"
             return null
         }
-        val cell = if (inStack) null else cell(t, kind == "widget" || kind == "androidwidget" || kind == "stack", where, problems)
+        val cell = if (inStack) null else cell(t, lookable, where, problems)
+        val look =
+            when (val l = t[LOOK]) {
+                null -> TileLook.NONE
+                is Map<*, *> -> if (lookable && !inStack) TileLook.decode(l, where, problems) else TileLook.NONE
+                else -> TileLook.NONE.also { if (lookable && !inStack) problems += "$where: look takes a table, look = { opacity = 0.5, … }" }
+            }
         return when (kind) {
-            "widget" -> WidgetTile(name, cell)
+            "widget" -> WidgetTile(name, cell, look)
             "app" -> AppTile(name, cell)
             "androidwidget" -> {
                 val provider = (t["provider"] as? String)?.takeIf { it.isNotBlank() }
@@ -452,7 +502,7 @@ object HomeFile {
                         whole(p)?.toLong().also { if (it == null) problems += "$where: profile takes a whole number" }
                     }
                 val label = (t["label"] as? String)?.takeIf { it.isNotBlank() }
-                AndroidWidgetTile(name, provider, profile, label, cell)
+                AndroidWidgetTile(name, provider, profile, label, cell, look)
             }
             "stack" -> {
                 val rawTiles = t["tiles"]
@@ -470,7 +520,7 @@ object HomeFile {
                         whole(a)?.takeIf { it >= 0 }.also { if (it == null) problems += "$where: active takes a whole number from 0" }
                     } ?: 0
                 val active = if (members.isEmpty()) 0 else activeRaw.coerceIn(0, members.lastIndex)
-                StackTile(name, members, active, cell)
+                StackTile(name, members, active, cell, look)
             }
             else -> {
                 val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()

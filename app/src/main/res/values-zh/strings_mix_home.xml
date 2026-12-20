@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">在堆叠上左右滑动，按此顺序切换其中的磁贴</string>
     <string name="home_stack_shown">首先显示</string>
     <string name="home_stack_show">首先显示</string>
+    <string name="home_look">外观</string>
+    <string name="home_look_title">%1$s 的外观</string>
+    <string name="home_look_intro">只改变这个磁贴；保持“同样式”的项目跟随 设置 › 样式</string>
+    <string name="home_look_as_style">同样式</string>
+    <string name="home_look_glass">玻璃</string>
+    <string name="home_look_background">背景</string>
+    <string name="home_look_border">边框</string>
+    <string name="home_look_padding">内边距</string>
+    <string name="home_look_stack">堆叠</string>
 </resources>

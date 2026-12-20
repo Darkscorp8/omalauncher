@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">листайте стопку вбок, чтобы перебирать её плитки в этом порядке</string>
     <string name="home_stack_shown">показывается первой</string>
     <string name="home_stack_show">показывать первой</string>
+    <string name="home_look">вид</string>
+    <string name="home_look_title">вид: %1$s</string>
+    <string name="home_look_intro">меняется только эта плитка; то, что оставлено «как в стиле», следует настройкам › стиль</string>
+    <string name="home_look_as_style">как в стиле</string>
+    <string name="home_look_glass">стекло</string>
+    <string name="home_look_background">фон</string>
+    <string name="home_look_border">рамка</string>
+    <string name="home_look_padding">отступ</string>
+    <string name="home_look_stack">стопка</string>
 </resources>

@@ -2,6 +2,7 @@ package dev.omalauncher.widgets
 
 import dev.omalauncher.apps.ShortcutRef
 import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.theme.TileLook
 import dev.omalauncher.theme.Toml
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +48,41 @@ class HomeFileTest {
         assertTrue(HomeFile.decode(Toml.parse("version = 2\ncolumns = 6\n$page"), 6).leftOutWidgetsStay)
         assertTrue(HomeFile.decode(Toml.parse("columns = 6\n$page"), 6).leftOutWidgetsStay)
         assertFalse(HomeFile.decode(Toml.parse(Toml.write(HomeFile.encode(emptyMap(), layout), HomeFile.HEADER)), 6).leftOutWidgetsStay)
+    }
+
+    @Test fun aTilesLookIsWrittenOnTheTileAndReadBack() {
+        val look = TileLook(glass = true, background = "#112233", opacity = 0.4, frost = true, border = "accent", borderWidth = 1.0, corners = 0.5, padding = 8.0)
+        val withLook =
+            HomeLayout(
+                6,
+                listOf(
+                    TilePage(
+                        listOf(
+                            WidgetTile("a.owl", Cell(0, 0, 3, 2), look),
+                            AndroidWidgetTile("aw-1", "com.example/.Clock", cell = Cell(3, 0, 2, 2), look = TileLook(glass = true)),
+                            StackTile("st-1", listOf(WidgetTile("b.owl")), cell = Cell(0, 2, 4, 2), look = TileLook(opacity = 1.0)),
+                            WidgetTile("c.owl", Cell(4, 2, 2, 2)),
+                        ),
+                    ),
+                ),
+            )
+        val decoded = HomeFile.decode(Toml.parse(Toml.write(HomeFile.encode(emptyMap(), withLook), HomeFile.HEADER)), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(withLook, decoded.layout)
+        assertEquals(mapOf("a.owl" to look, androidWidgetKey("aw-1") to TileLook(glass = true), stackKey("st-1") to TileLook(opacity = 1.0)), decoded.looks)
+    }
+
+    @Test fun aLookValueItCantReadFollowsTheStyleAndSaysWhy() {
+        val text =
+            "version = 3\ncolumns = 6\n[[page]]\ntiles = [ { widget = \"a.owl\", look = { opacity = 3, border = \"pink\", glow = true, corners = 1 } }, " +
+                "{ stack = \"s\", tiles = [ { widget = \"b.owl\", look = { opacity = 0.5 } } ] } ]\n"
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(mapOf("a.owl" to TileLook(corners = 1.0)), decoded.looks)
+        val problems = decoded.problems.joinToString("\n")
+        assertTrue(problems, problems.contains("look.opacity takes a number"))
+        assertTrue(problems, problems.contains("look.border takes"))
+        assertTrue(problems, problems.contains("look.glow isn't a look's"))
+        assertTrue(problems, problems.contains("a tile in a stack takes the stack's look"))
     }
 
     @Test fun keepsKeysItDoesntKnow() {

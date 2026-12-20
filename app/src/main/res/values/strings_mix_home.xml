@@ -144,4 +144,13 @@
     <string name="home_stack_edit_intro">swipe sideways on the stack to go through its tiles, in this order</string>
     <string name="home_stack_shown">shown first</string>
     <string name="home_stack_show">show first</string>
+    <string name="home_look">look</string>
+    <string name="home_look_title">look of %1$s</string>
+    <string name="home_look_intro">only this tile changes; whatever stays as in style follows settings › style</string>
+    <string name="home_look_as_style">as in style</string>
+    <string name="home_look_glass">glass</string>
+    <string name="home_look_background">background</string>
+    <string name="home_look_border">outline</string>
+    <string name="home_look_padding">padding</string>
+    <string name="home_look_stack">stack</string>
 </resources>
