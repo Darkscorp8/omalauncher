@@ -162,7 +162,7 @@ class WorkspacesTest {
     fun aVersionOneSessionFileWithAStoredSessionIdStillReads() {
         val file = File(temp.newFolder(), WorkspaceSessionStore.FILE_NAME)
         WorkspaceSessionStore(file, bootToken = "boot-1").recordProject("default", "proj-1", "Omalauncher", "/root/omalauncher", "claude")
-        val old = file.readText().replace("\"v\":2", "\"v\":1").replace("\"agentBin\":\"claude\"", "\"agentBin\":\"claude\",\"sessionId\":\"s-1\"")
+        val old = file.readText().replace("\"v\":3", "\"v\":1").replace("\"agentBin\":\"claude\"", "\"agentBin\":\"claude\",\"sessionId\":\"s-1\"")
         assertTrue(old.contains("\"v\":1") && old.contains("sessionId"))
         file.writeText(old)
 
@@ -188,7 +188,6 @@ class WorkspacesTest {
             restarted.resolveAll(
                 validateProject = { pid -> if (pid == "proj-1") true to null else false to "missing" },
                 checkLinuxApp = { _, _ -> Triple(true, true, null) },
-                checkAndroidApp = { _, _ -> true },
                 checkPathExists = { it == "/root/notes" },
             )
         assertEquals(4, resolved.size)
@@ -200,6 +199,22 @@ class WorkspacesTest {
 
         restarted.markHandledForSession()
         assertFalse(restarted.hasPendingAfterRestart())
+    }
+
+    @Test
+    fun sessionRestoreDropsAndroidAppsSavedByAnOlderVersion() {
+        val file = File(temp.newFolder(), WorkspaceSessionStore.FILE_NAME)
+        file.writeText(
+            """{"v":2,"data":{"bootToken":"boot-1","items":[""" +
+                """{"id":"android:default:com.example/.Main@0","kind":"app","label":"Example","workspaceId":"default","androidPackage":"com.example","androidComponent":"com.example/.Main","profile":0,"recordedAtMs":1},""" +
+                """{"id":"linux:default:firefox.desktop","kind":"app","label":"Firefox","workspaceId":"default","linuxDesktopId":"firefox.desktop","recordedAtMs":2}""" +
+                """]}}""",
+        )
+
+        val restarted = WorkspaceSessionStore(file, bootToken = "boot-2")
+
+        assertEquals(listOf("Firefox"), restarted.candidates().map { it.label })
+        assertTrue(restarted.hasPendingAfterRestart())
     }
 
     @Test

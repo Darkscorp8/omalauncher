@@ -29,9 +29,6 @@ data class RestoreCandidate(
     val workdir: String? = null,
     val agentBin: String? = null,
     val linuxDesktopId: String? = null,
-    val androidPackage: String? = null,
-    val androidComponent: String? = null,
-    val profile: Long? = null,
     val guestPaths: List<String> = emptyList(),
     val path: String? = null,
     val recordedAtMs: Long = 0L,
@@ -130,27 +127,6 @@ class WorkspaceSessionStore(
         )
     }
 
-    fun recordAndroidApp(
-        workspaceId: String,
-        packageName: String,
-        component: String,
-        profile: Long?,
-        label: String,
-    ) {
-        record(
-            RestoreCandidate(
-                id = "android:$workspaceId:$component@${profile ?: 0L}",
-                kind = RestoreItemKind.APP,
-                label = label,
-                workspaceId = workspaceId,
-                androidPackage = packageName,
-                androidComponent = component,
-                profile = profile,
-                recordedAtMs = clock(),
-            ),
-        )
-    }
-
     fun recordDirectory(
         workspaceId: String,
         path: String,
@@ -202,7 +178,6 @@ class WorkspaceSessionStore(
         workspaceId: String? = null,
         validateProject: (projectId: String) -> Pair<Boolean, String?>,
         checkLinuxApp: (desktopId: String, guestPaths: List<String>) -> Triple<Boolean, Boolean, String?>,
-        checkAndroidApp: (component: String, profile: Long?) -> Boolean,
         checkPathExists: (String) -> Boolean,
     ): List<ResolvedRestoreItem> {
         val list = candidates(workspaceId)
@@ -218,16 +193,12 @@ class WorkspaceSessionStore(
                     }
                 }
                 RestoreItemKind.APP -> {
-                    when {
-                        c.linuxDesktopId != null -> {
-                            val (ok, open, reason) = checkLinuxApp(c.linuxDesktopId, c.guestPaths)
-                            ResolvedRestoreItem(c, available = ok, alreadyOpen = open, unavailableReason = reason)
-                        }
-                        c.androidComponent != null -> {
-                            val ok = checkAndroidApp(c.androidComponent, c.profile)
-                            ResolvedRestoreItem(c, available = ok, unavailableReason = if (ok) null else "app not installed")
-                        }
-                        else -> ResolvedRestoreItem(c, available = false, unavailableReason = "unknown destination")
+                    val desktopId = c.linuxDesktopId
+                    if (desktopId == null) {
+                        ResolvedRestoreItem(c, available = false, unavailableReason = "unknown destination")
+                    } else {
+                        val (ok, open, reason) = checkLinuxApp(desktopId, c.guestPaths)
+                        ResolvedRestoreItem(c, available = ok, alreadyOpen = open, unavailableReason = reason)
                     }
                 }
                 RestoreItemKind.DIRECTORY, RestoreItemKind.EDITOR_FILE -> {
@@ -242,7 +213,11 @@ class WorkspaceSessionStore(
     private fun loadLocked() {
         val json =
             Versioned.read(file.takeIf { it.exists() }?.readText(), VERSION) { from, data ->
-                if (from == 1) data else error("no migration from v$from")
+                when (from) {
+                    1 -> data
+                    2 -> withoutAndroidApps(data as JSONObject)
+                    else -> error("no migration from v$from")
+                }
             } as? JSONObject ?: return
         lastBootToken = json.optString(KEY_BOOT).trim().ifEmpty { null }
         items.clear()
@@ -266,9 +241,6 @@ class WorkspaceSessionStore(
                 workdir = obj.optString("workdir").ifEmpty { null },
                 agentBin = obj.optString("agentBin").ifEmpty { null },
                 linuxDesktopId = obj.optString("linuxDesktopId").ifEmpty { null },
-                androidPackage = obj.optString("androidPackage").ifEmpty { null },
-                androidComponent = obj.optString("androidComponent").ifEmpty { null },
-                profile = if (obj.has("profile") && !obj.isNull("profile")) obj.optLong("profile") else null,
                 guestPaths = paths,
                 path = obj.optString("path").ifEmpty { null },
                 recordedAtMs = obj.optLong("recordedAtMs"),
@@ -290,9 +262,6 @@ class WorkspaceSessionStore(
                         c.workdir?.let { put("workdir", it) }
                         c.agentBin?.let { put("agentBin", it) }
                         c.linuxDesktopId?.let { put("linuxDesktopId", it) }
-                        c.androidPackage?.let { put("androidPackage", it) }
-                        c.androidComponent?.let { put("androidComponent", it) }
-                        c.profile?.let { put("profile", it) }
                         if (c.guestPaths.isNotEmpty()) put("guestPaths", JSONArray(c.guestPaths))
                         c.path?.let { put("path", it) }
                     }
@@ -308,9 +277,19 @@ class WorkspaceSessionStore(
 
     companion object {
         const val FILE_NAME = "session-restore.json"
-        private const val VERSION = 2
+        private const val VERSION = 3
         private const val MAX_CANDIDATES = 24
         private const val KEY_BOOT = "bootToken"
         private const val KEY_ITEMS = "items"
+
+        private fun withoutAndroidApps(data: JSONObject): JSONObject {
+            val items = data.optJSONArray(KEY_ITEMS) ?: return data
+            val kept = JSONArray()
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                if (!item.has("androidComponent")) kept.put(item)
+            }
+            return data.put(KEY_ITEMS, kept)
+        }
     }
 }

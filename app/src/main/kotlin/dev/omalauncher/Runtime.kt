@@ -1382,10 +1382,6 @@ class Runtime(
                     }
                 }
             },
-            checkAndroidApp = { component, profile ->
-                val cn = android.content.ComponentName.unflattenFromString(component)
-                cn != null && androidApps.apps.any { it.component == cn && it.profile == profile }
-            },
             checkPathExists = { path ->
                 if (path.startsWith("/")) {
                     linux && proot.guestFile(path)?.exists() == true
@@ -1414,16 +1410,9 @@ class Runtime(
                     }
                 }
                 dev.omalauncher.widgets.RestoreItemKind.APP -> {
-                    when {
-                        c.linuxDesktopId != null -> {
-                            val app = linuxApps.apps.firstOrNull { it.id == c.linuxDesktopId || it.matches(c.linuxDesktopId) } ?: continue
-                            if (c.guestPaths.isNotEmpty()) launch(app, c.guestPaths) else launch(app)
-                        }
-                        c.androidComponent != null -> {
-                            val cn = android.content.ComponentName.unflattenFromString(c.androidComponent) ?: continue
-                            androidApps.open(cn, c.profile)
-                        }
-                    }
+                    val desktopId = c.linuxDesktopId ?: continue
+                    val app = linuxApps.apps.firstOrNull { it.id == desktopId || it.matches(desktopId) } ?: continue
+                    if (c.guestPaths.isNotEmpty()) launch(app, c.guestPaths) else launch(app)
                 }
                 dev.omalauncher.widgets.RestoreItemKind.DIRECTORY -> c.path?.let { openFiles(it) }
                 dev.omalauncher.widgets.RestoreItemKind.EDITOR_FILE -> c.path?.let { edit(it) }
@@ -1726,7 +1715,6 @@ class Runtime(
     fun open(shortcut: Shortcut) {
         shortcut.linux?.let { pinned -> launch(linuxApps.apps.firstOrNull { it.id == pinned.id } ?: pinned) }
         shortcut.component?.let { c ->
-            workspaceSession.recordAndroidApp(workspaces.active().id, c.packageName, c.flattenToShortString(), shortcut.profile, shortcut.label)
             androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile)
         }
         shortcut.androidShortcut?.let { androidApps.open(it, shortcut.profile) }
