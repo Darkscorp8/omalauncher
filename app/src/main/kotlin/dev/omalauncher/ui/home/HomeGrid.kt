@@ -27,6 +27,7 @@ import dev.omalauncher.widgets.isFacePage
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.canStack
 import dev.omalauncher.widgets.WidgetLayout
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
@@ -241,6 +242,8 @@ internal class Arrange {
 
     var grouping by mutableStateOf(false)
 
+    var stacking by mutableStateOf(false)
+
     var folder by mutableStateOf<String?>(null)
 
     var naming by mutableStateOf(false)
@@ -254,6 +257,7 @@ internal class Arrange {
         preview = null
         swapWith = null
         grouping = false
+        stacking = false
     }
 }
 
@@ -306,6 +310,7 @@ internal fun HomeGrid(
     onNoRoom: (HomeItem) -> Unit,
     onMove: (HomeItem, Int) -> Unit,
     onGroup: (Shortcut, HomeItem) -> Unit,
+    onStack: (HomeItem, HomeItem) -> Unit,
     onReorder: (Shortcut, String?) -> Unit,
     onRenameFolder: (Folder, String) -> Unit,
     onDropAppToFolder: (Folder, dev.omalauncher.system.DropItem.AppIcon) -> Unit = { _, _ -> },
@@ -422,8 +427,10 @@ internal fun HomeGrid(
                         var aim = -1
                         var aimSince = 0L
                         var outSince = 0L
+                        var stackOn: String? = null
+                        var stackSince = 0L
                         while (true) {
-                            val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0
+                            val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || (stackSince > 0 && !arrange.stacking)
                             val event = withTimeoutOrNull(if (waiting) 50L else Long.MAX_VALUE) { awaitPointerEvent(PointerEventPass.Initial) }
                             if (event != null) {
                                 val c = event.changes.firstOrNull { it.id == downId } ?: break
@@ -486,6 +493,9 @@ internal fun HomeGrid(
                                 arrange.preview = null
                                 arrange.swapWith = null
                                 arrange.grouping = false
+                                arrange.stacking = false
+                                stackOn = null
+                                stackSince = 0L
                                 continue
                             }
                             arrange.page = page
@@ -496,6 +506,23 @@ internal fun HomeGrid(
                             val onlyFaces = isFacePage(page) && !item.isFace
                             arrange.grouping = groups
                             arrange.swapWith = target?.first?.key
+                            val stackTarget = target?.first?.takeIf { !groups && canStack(item, it) }
+                            when {
+                                stackTarget == null -> {
+                                    stackOn = null
+                                    stackSince = 0L
+                                    arrange.stacking = false
+                                }
+                                stackTarget.key != stackOn -> {
+                                    stackOn = stackTarget.key
+                                    stackSince = now
+                                    arrange.stacking = false
+                                }
+                                !arrange.stacking && now - stackSince > STACK_MS -> {
+                                    arrange.stacking = true
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                            }
                             arrange.preview =
                                 if (onlyFaces) {
                                     null
@@ -511,9 +538,11 @@ internal fun HomeGrid(
                         val target = arrange.swapWith?.let { key -> itemsOn(page).firstOrNull { it.key == key } }
                         val drop = arrange.preview
                         val grouping = arrange.grouping
+                        val stacking = arrange.stacking
                         arrange.drop()
                         when {
                             target != null && grouping && moved -> onGroup(item as Shortcut, target)
+                            target != null && stacking && moved -> onStack(item, target)
                             target != null ->
                                 layout.cell(target.key)?.let { other ->
                                     layout.set(target.key, cell)
@@ -826,7 +855,7 @@ private fun DropPreview(
         Modifier
             .offset { IntOffset(r.left, r.top) }
             .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
-            .frame(2.dp, Palette.accent, Palette.accent.copy(alpha = if (arrange.grouping) 0.35f else 0.12f)),
+            .frame(2.dp, Palette.accent, Palette.accent.copy(alpha = if (arrange.grouping || arrange.stacking) 0.35f else 0.12f)),
     )
 }
 
@@ -838,6 +867,8 @@ private const val PAGE_TURN_MS = 600L
 
 /** Launcher3's REORDER_DELAY. */
 private const val REORDER_MS = 250L
+
+private const val STACK_MS = 500L
 
 /** Launcher3's ON_EXIT_CLOSE_DELAY. */
 private const val FOLDER_EXIT_MS = 400L

@@ -6,6 +6,7 @@ import dev.omalauncher.widgets.android.AndroidWidgetBinding
 import dev.omalauncher.widgets.android.AndroidWidgetIds
 import dev.omalauncher.widgets.android.BoundWidgetInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,6 +28,16 @@ class StackTest {
         val empty = StackItem("st-2", emptyList(), active = 2, page = 1)
         assertEquals(0, empty.activeIndex)
         assertEquals(null, empty.activeMember)
+    }
+
+    @Test fun onlyWidgetsAndStacksTakeATileAndNoStackGoesIntoAnother() {
+        val a = AndroidWidgetItem("aw-1", ComponentName("com.example", "com.example.Clock"), page = 1)
+        val b = AndroidWidgetItem("aw-2", ComponentName("com.example", "com.example.Clock"), page = 1)
+        val stack = StackItem("st-1", listOf(b), page = 1)
+        assertTrue(canStack(a, b))
+        assertTrue(canStack(a, stack))
+        assertFalse(canStack(stack, a))
+        assertFalse(canStack(a, a))
     }
 
     @Test fun movingAMemberKeepsTheShownOneShown() {

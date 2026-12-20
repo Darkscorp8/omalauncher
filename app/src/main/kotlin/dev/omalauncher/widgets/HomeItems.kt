@@ -37,6 +37,11 @@ internal fun androidWidgetKey(id: String) = "androidwidget:$id"
 
 internal fun stackKey(id: String) = "stack:$id"
 
+fun canStack(
+    item: HomeItem,
+    onto: HomeItem,
+) = item.key != onto.key && item !is StackItem && !item.isFace && !onto.isFace && (onto is WidgetItem || onto is AndroidWidgetItem || onto is StackItem) && (item as? Shortcut)?.folder == null
+
 data class StackItem(
     val id: String,
     val members: List<HomeItem>,

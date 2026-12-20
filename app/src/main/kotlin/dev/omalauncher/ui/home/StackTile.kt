@@ -1,6 +1,13 @@
 package dev.omalauncher.ui.home
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,6 +102,19 @@ internal fun StackTile(
 
     val homeCovered = LocalHomeCovered.current
     val scope = rememberCoroutineScope()
+    var switching by remember { mutableStateOf(false) }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.isScrollInProgress }.collectLatest { scrolling ->
+            if (scrolling) {
+                switching = true
+            } else {
+                delay(DOTS_LINGER_MS)
+                switching = false
+            }
+        }
+    }
+    val dotsShown = switching || focused
+    val dotsAlpha by animateFloatAsState(if (dotsShown) 1f else 0f, label = "stack dots")
     Box(framed.fillMaxSize()) {
         if (item.members.isNotEmpty()) {
             HorizontalPager(
@@ -112,16 +132,16 @@ internal fun StackTile(
                 }
             }
         }
-        if (item.members.size > 1) {
+        if (item.members.size > 1 && dotsAlpha > 0f) {
             Row(
-                Modifier.align(Alignment.BottomCenter),
+                Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dotsAlpha },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (i in item.members.indices) {
                     val active = i == pagerState.currentPage
                     Box(
                         Modifier
-                            .clickable(enabled = !inert) { scope.launch { pagerState.animateScrollToPage(i) } }
+                            .clickable(enabled = !inert && dotsShown) { scope.launch { pagerState.animateScrollToPage(i) } }
                             .padding(horizontal = 4.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -279,3 +299,5 @@ internal fun StackEditor(
         }
     }
 }
+
+private const val DOTS_LINGER_MS = 1_500L

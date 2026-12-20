@@ -696,7 +696,7 @@ class WidgetEngine(
         target: HomeItem,
         added: HomeItem,
     ): StackItem? {
-        if (added is StackItem || target.key == added.key) return null
+        if (!canStack(added, target)) return null
         if (target is StackItem) {
             val i = stacks.indexOfFirst { it.id == target.id }
             if (i < 0) return null
