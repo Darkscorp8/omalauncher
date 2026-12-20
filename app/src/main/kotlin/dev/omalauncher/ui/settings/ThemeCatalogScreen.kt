@@ -74,6 +74,7 @@ import dev.omalauncher.graphics.Thumbnails
 import dev.omalauncher.ui.frame
 import dev.omalauncher.theme.hexColor
 import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.widgets.lang.matchScore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -155,7 +156,7 @@ fun ThemeCatalogScreen(
                     BasicText(stringResource(R.string.store_theme_sort), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                     LazyRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(ThemeSort.entries.toList(), key = { it.name }) { option ->
-                            SortChip(option.label(), option == sort) { sort = option }
+                            Chip(option.label(), selected = option == sort, onClick = { sort = option })
                         }
                     }
                     InstallStatus(store)
@@ -187,22 +188,6 @@ private fun ThemeSort.label() =
             ThemeSort.RATING -> R.string.store_theme_sort_rating
         },
     )
-
-@Composable
-private fun SortChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    BasicText(
-        label,
-        Modifier
-            .frame(1.dp, if (selected) Palette.accent else Palette.border, if (selected) Palette.accent.copy(alpha = 0.15f) else Color.Transparent, radius = 14.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        style = Mono.copy(color = if (selected) Palette.accent else Palette.muted, fontSize = TextSize.Small),
-    )
-}
 
 @Composable
 private fun catalogStatus(

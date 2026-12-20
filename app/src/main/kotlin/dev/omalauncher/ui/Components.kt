@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.navigationBars
@@ -43,22 +42,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
@@ -89,12 +80,25 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.UiLook
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.FieldFrame
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
+import dev.omalauncher.ui.kit.MenuList
+import dev.omalauncher.ui.kit.MenuRowSize
+import dev.omalauncher.ui.kit.Scrim
+import dev.omalauncher.ui.kit.SearchField as KitSearchField
+import dev.omalauncher.ui.kit.Segmented
+import dev.omalauncher.ui.kit.TextField
+import dev.omalauncher.ui.kit.cardFill
+import dev.omalauncher.ui.kit.screenPanel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @Composable
 fun OverlayPanel(
@@ -107,34 +111,29 @@ fun OverlayPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val close = remember { FocusRequester() }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Palette.overlay)
-            .focusProperties { canFocus = false }
-            .clickable(onClick = onDismiss)
-            .panelInsets(),
-    ) {
-        PanelFrame(
-            onClose = onDismiss.takeIf { onBack == null },
-            modifier = Modifier.pointerInput(Unit) { detectTapGestures { } }.holdsKeys(start = close),
-            closeFocus = close,
-            scrollsUnderBars = scrollsUnderBars,
-            title = { BackTitle(title, onBack) },
-            actions = {
-                actions()
-                if (onBack != null) {
-                    Symbol(
-                        Glyph.Close,
-                        Color.Transparent,
-                        Modifier.layout { m, c -> m.measure(c).let { p -> layout(0, p.height) {} } }.padding(8.dp),
-                        TextSize.Title,
-                    )
-                }
-            },
-            contentWidth = contentWidth,
-            content = content,
-        )
+    Scrim(Modifier.focusProperties { canFocus = false }.clickable(onClick = onDismiss)) {
+        Box(Modifier.fillMaxSize().panelInsets()) {
+            PanelFrame(
+                onClose = onDismiss.takeIf { onBack == null },
+                modifier = Modifier.pointerInput(Unit) { detectTapGestures { } }.holdsKeys(start = close),
+                closeFocus = close,
+                scrollsUnderBars = scrollsUnderBars,
+                title = { BackTitle(title, onBack) },
+                actions = {
+                    actions()
+                    if (onBack != null) {
+                        Symbol(
+                            Glyph.Close,
+                            Color.Transparent,
+                            Modifier.layout { m, c -> m.measure(c).let { p -> layout(0, p.height) {} } }.padding(8.dp),
+                            TextSize.Title,
+                        )
+                    }
+                },
+                contentWidth = contentWidth,
+                content = content,
+            )
+        }
     }
 }
 
@@ -156,7 +155,7 @@ fun PanelFrame(
     Column(
         modifier
             .fillMaxSize()
-            .panelOutline(if (underBars) WindowInsets.safeDrawing.exclude(barsBelowKeyboard) else WindowInsets.safeDrawing)
+            .screenPanel(if (underBars) WindowInsets.safeDrawing.exclude(barsBelowKeyboard) else WindowInsets.safeDrawing)
             .padding(start = PanelPadding, end = PanelPadding, top = if (wrap) 0.dp else PanelPadding, bottom = if (underBars) 0.dp else PanelPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,6 +182,10 @@ val LocalPanelScrollEnd = compositionLocalOf { PaddingValues() }
 @Composable
 fun PanelTitle(text: String) = BasicText(text, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title), maxLines = 1, overflow = TextOverflow.Ellipsis)
 
+@Deprecated(
+    message = "Use dev.omalauncher.ui.kit.SearchField",
+    replaceWith = ReplaceWith("SearchField(query, onChange, onGo, placeholder)", "dev.omalauncher.ui.kit.SearchField"),
+)
 @Composable
 fun SearchField(
     query: String,
@@ -190,34 +193,17 @@ fun SearchField(
     onGo: () -> Unit,
     placeholder: String,
 ) {
-    val style = Mono.copy(fontSize = TextSize.Item)
-    BasicTextField(
-        value = query,
-        onValueChange = onChange,
-        singleLine = true,
-        textStyle = style,
-        cursorBrush = SolidColor(Palette.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { onGo() }),
-        modifier =
-            Modifier
-                .leavesUpDown()
-                .fillMaxWidth()
-                .clip(LauncherStyle.shape(24.dp))
-                .background(Palette.surface)
-                .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        decorationBox = { inner ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).padding(end = 10.dp)) {
-                    if (query.isEmpty()) BasicText(placeholder, style = style.copy(color = Palette.muted))
-                    inner()
-                }
-                if (query.isNotEmpty()) ClearTextButton { onChange("") }
-            }
-        },
-    )
+    KitSearchField(query, onChange, onGo, placeholder)
 }
 
+@Deprecated(
+    message = "Use dev.omalauncher.ui.kit.TextField with framing = FieldFrame.Bare",
+    replaceWith = ReplaceWith(
+        "TextField(value, onValueChange, hint, textSize = TextSize.Title, imeAction = ImeAction.Search, autoCorrect = autoCorrect, onAction = onSearch, framing = FieldFrame.Bare, requestFocus = true)",
+        "dev.omalauncher.ui.kit.TextField",
+        "dev.omalauncher.ui.kit.FieldFrame",
+    ),
+)
 @Composable
 fun PanelSearchField(
     value: String,
@@ -226,23 +212,16 @@ fun PanelSearchField(
     onSearch: () -> Unit = {},
     autoCorrect: Boolean? = null,
 ) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    BasicTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = Mono.copy(fontSize = TextSize.Title),
-        cursorBrush = SolidColor(Palette.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = autoCorrect),
-        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-        modifier = Modifier.fillMaxWidth().focusRequester(focus).leavesUpDown(),
-        decorationBox = { inner ->
-            Box {
-                if (value.isEmpty()) BasicText(hint, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Title))
-                inner()
-            }
-        },
+        placeholder = hint,
+        textSize = TextSize.Title,
+        imeAction = ImeAction.Search,
+        autoCorrect = autoCorrect,
+        onAction = onSearch,
+        framing = FieldFrame.Bare,
+        requestFocus = true,
     )
 }
 
@@ -320,8 +299,7 @@ fun Modifier.card(
     onClick: (() -> Unit)? = null,
 ): Modifier =
     fillMaxWidth()
-        .clip(LauncherStyle.shape(12.dp))
-        .background(Palette.surface)
+        .then(UiLook.current.cardFill())
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(padding)
 
@@ -359,6 +337,14 @@ private class BelowAnchor(
     )
 }
 
+@Deprecated(
+    message = "Use dev.omalauncher.ui.kit.Menu with MenuEntry.Item",
+    replaceWith = ReplaceWith(
+        "Menu(options.map { MenuEntry.Item(label(it), onClick = { onPick(it) }, current = it == selected) }, onDismiss, position, markerColumn = true)",
+        "dev.omalauncher.ui.kit.Menu",
+        "dev.omalauncher.ui.kit.MenuEntry",
+    ),
+)
 @Composable
 fun <T> ChoicePopup(
     options: List<T>,
@@ -373,56 +359,32 @@ fun <T> ChoicePopup(
     icon: ((T) -> ImageBitmap?)? = null,
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-        // A popup or dialog is a window of its own, and without supportsRtl Android lays every window out left to right.
-        LauncherDirection {
-            val selectedFocus = remember { FocusRequester() }
-            Column(
-                Modifier
-                    .width(IntrinsicSize.Max)
-                    .widthIn(min = minWidth)
-                    .frame(2.dp, Palette.accent, Palette.background)
-                    .holdsKeys(start = selectedFocus.takeIf { selected in options })
-                    .verticalScroll(rememberScrollState())
-                    .padding(4.dp),
-            ) {
-                for (option in options) {
-                    val current = option == selected
-                    val available = enabled(option)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .then(if (current) Modifier.focusRequester(selectedFocus) else Modifier)
-                            .then(
-                                if (available) {
-                                    Modifier.clickable {
-                                        onDismiss()
-                                        onPick(option)
-                                    }
-                                } else {
-                                    Modifier
-                                },
-                            ).padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BasicText(if (current) "● " else "  ", style = Mono.copy(color = Palette.accent))
-                        if (icon != null) {
-                            Box(Modifier.padding(end = 10.dp).size(24.dp)) {
-                                icon(option)?.let {
-                                    Image(it, null, Modifier.size(24.dp), colorFilter = if (LauncherStyle.monochromeIcons) ColorFilter.tint(Palette.accent) else null)
-                                }
-                            }
-                        }
-                        Column(Modifier.weight(1f)) {
-                            val text = if (available) Palette.foreground else Palette.muted
-                            BasicText(label(option), style = Mono.copy(color = if (current) Palette.accent else text))
-                            sublabel?.invoke(option)?.let { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
-                        }
-                    }
-                }
-                footer()
-            }
-        }
+    Menu(
+        entries =
+            options.map { option ->
+                MenuEntry.Item(
+                    label = label(option),
+                    onClick = { onPick(option) },
+                    sublabel = sublabel?.invoke(option),
+                    current = option == selected,
+                    enabled = enabled(option),
+                    leading = icon?.let { picture -> menuPicture(picture(option)) },
+                )
+            },
+        onDismiss = onDismiss,
+        position = position,
+        minWidth = minWidth,
+        markerColumn = true,
+        footer = footer,
+    )
+}
+
+private fun menuPicture(picture: ImageBitmap?): @Composable () -> Unit = { MenuPicture(picture) }
+
+@Composable
+private fun MenuPicture(picture: ImageBitmap?) {
+    Box(Modifier.size(24.dp)) {
+        picture?.let { Image(it, null, Modifier.size(24.dp), colorFilter = if (LauncherStyle.monochromeIcons) ColorFilter.tint(Palette.accent) else null) }
     }
 }
 
@@ -469,6 +431,10 @@ fun Mark(
     BasicText(text, modifier, style = Mono.copy(color = color, fontSize = fontSize))
 }
 
+@Deprecated(
+    message = "Use dev.omalauncher.ui.kit.Button",
+    replaceWith = ReplaceWith("Button(label, onClick, modifier, tint = color)", "dev.omalauncher.ui.kit.Button"),
+)
 @Composable
 fun BracketAction(
     label: String,
@@ -476,9 +442,7 @@ fun BracketAction(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Box(modifier.clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp)) {
-        BasicText("[ $label ]", style = Mono.copy(color = color))
-    }
+    Button(label, onClick, modifier, tint = color)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -541,18 +505,28 @@ fun JobLog(
             for (line in log.takeLast(4)) BasicText(line, style = style, maxLines = if (state is JobState.Failed) 3 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    if (!expanded && (log.size > 4 || state is JobState.Failed)) BracketAction(toggle, Palette.accent) { expanded = true }
+    if (!expanded && (log.size > 4 || state is JobState.Failed)) Button(toggle, { expanded = true }, tint = Palette.accent)
     if (expanded) {
         val context = LocalContext.current
         Row {
-            BracketAction(stringResource(R.string.home_job_copy), Palette.accent) {
+            Button(stringResource(R.string.home_job_copy), {
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("log", log.joinToString("\n")))
-            }
-            BracketAction(toggle, Palette.muted) { expanded = false }
+            }, tint = Palette.accent)
+            Button(toggle, { expanded = false }, tint = Palette.muted)
         }
     }
 }
 
+@Deprecated(
+    message = "Use dev.omalauncher.ui.kit.MenuList",
+    replaceWith =
+        ReplaceWith(
+            "MenuList(items.map { MenuEntry.Item(it.first, it.second) }, onDismiss, MenuRowSize(horizontal = 18.dp, vertical = itemPadding, text = TextSize.Item, glyph = TextSize.Item), Modifier.width(IntrinsicSize.Max).widthIn(min = minWidth).frame(2.dp, Palette.accent, Palette.background).padding(vertical = 6.dp), top)",
+            "dev.omalauncher.ui.kit.MenuList",
+            "dev.omalauncher.ui.kit.MenuEntry",
+            "dev.omalauncher.ui.kit.MenuRowSize",
+        ),
+)
 @Composable
 fun MenuItems(
     items: List<Pair<String, () -> Unit>>,
@@ -561,88 +535,30 @@ fun MenuItems(
     itemPadding: Dp,
     top: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Column(
+    MenuList(
+        items.map { (label, action) -> MenuEntry.Item(label, action) },
+        onDismiss,
+        MenuRowSize(horizontal = 18.dp, vertical = itemPadding, text = TextSize.Item, glyph = TextSize.Item),
         Modifier
             .width(IntrinsicSize.Max)
             .widthIn(min = minWidth)
             .frame(2.dp, Palette.accent, Palette.background)
             .padding(vertical = 6.dp),
-    ) {
-        top()
-        for ((label, action) in items) {
-            BasicText(
-                label,
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onDismiss()
-                        action()
-                    }.padding(horizontal = 18.dp, vertical = itemPadding),
-                style = Mono.copy(fontSize = TextSize.Item),
-            )
-        }
-    }
+        top,
+    )
 }
 
 fun Modifier.panelInsets(): Modifier = if (LauncherStyle.panelsWrapScreen) this else safeDrawingPadding().padding(PanelGap)
 
-@Composable
-private fun Modifier.panelOutline(keepClearOf: WindowInsets): Modifier {
-    if (!LauncherStyle.panelsWrapScreen) return frame(LauncherStyle.panelBorderWidth, Palette.accent, Palette.background, radius = 20.dp)
-    val screen = LocalScreenShape.current
-    return background(Palette.background, screen).screenBorder(LauncherStyle.panelBorderWidth, Palette.accent, screen).windowInsetsPadding(keepClearOf)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
+@Deprecated(
+    message = "Use dev.omalauncher.ui.kit.Segmented",
+    replaceWith = ReplaceWith("Segmented(options, selected, onSelect)", "dev.omalauncher.ui.kit.Segmented"),
+)
 @Composable
 internal fun Segments(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    FlowRow(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
-        options.forEachIndexed { i, option ->
-            val active = i == selected
-            BasicText(
-                option,
-                Modifier
-                    .background(if (active) Palette.accent else Color.Transparent)
-                    .clickable { onSelect(i) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
-                softWrap = false,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun LabelRow(
-    modifier: Modifier = Modifier,
-    label: @Composable () -> Unit,
-    control: @Composable () -> Unit,
-) {
-    Layout(
-        contents = listOf(label, control),
-        modifier = modifier,
-    ) { (labelPart, controlPart), constraints ->
-        val width = constraints.maxWidth
-        val gap = 8.dp.roundToPx()
-        val labelNatural = labelPart.first().maxIntrinsicWidth(Constraints.Infinity)
-        val controlNatural = controlPart.first().maxIntrinsicWidth(Constraints.Infinity)
-        val labelPlaced = labelPart.first().measure(Constraints(maxWidth = width))
-        val controlPlaced = controlPart.first().measure(Constraints(maxWidth = width))
-        if (labelNatural + gap + controlNatural <= width) {
-            val height = maxOf(labelPlaced.height, controlPlaced.height)
-            layout(width, height) {
-                labelPlaced.placeRelative(0, (height - labelPlaced.height) / 2)
-                controlPlaced.placeRelative(width - controlPlaced.width, (height - controlPlaced.height) / 2)
-            }
-        } else {
-            layout(width, labelPlaced.height + gap + controlPlaced.height) {
-                labelPlaced.placeRelative(0, 0)
-                controlPlaced.placeRelative(0, labelPlaced.height + gap)
-            }
-        }
-    }
+    Segmented(options, selected, onSelect)
 }

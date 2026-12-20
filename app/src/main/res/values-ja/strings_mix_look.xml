@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_cancel">キャンセル</string>
+    <string name="kit_more">その他</string>
+    <string name="kit_confirm">OK</string>
+</resources>

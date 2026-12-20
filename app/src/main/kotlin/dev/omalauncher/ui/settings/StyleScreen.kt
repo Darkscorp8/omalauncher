@@ -4,7 +4,8 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.omalauncher.linux.AgentPrompt
-import dev.omalauncher.ui.LabelRow
+import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.LabelRow
 import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
@@ -512,22 +513,19 @@ private fun SearchSection(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (id in Style.SEARCH_SOURCES.options) {
             val on = id in picked
-            BasicText(
-                text = stringResource(searchSourceLabel(id)),
-                modifier =
-                    Modifier
-                        .frame(1.dp, if (on) Palette.accent else Palette.border, if (on) Palette.surface else Palette.background, radius = 10.dp)
-                        .clickable {
-                            val turningOn = !on
-                            style.update { s ->
-                                val now = s[Style.SEARCH_SOURCES]
-                                s.with(Style.SEARCH_SOURCES, Style.SEARCH_SOURCES.options.filter { (it in now) != (it == id) })
-                            }
-                            if (turningOn && id == "contacts" && !context.hasPermission(Manifest.permission.READ_CONTACTS)) {
-                                askContacts.launch(Manifest.permission.READ_CONTACTS)
-                            }
-                        }.padding(horizontal = 12.dp, vertical = 7.dp),
-                style = Mono.copy(color = if (on) Palette.accent else Palette.muted, fontSize = TextSize.Small),
+            Chip(
+                label = stringResource(searchSourceLabel(id)),
+                selected = on,
+                onClick = {
+                    val turningOn = !on
+                    style.update { s ->
+                        val now = s[Style.SEARCH_SOURCES]
+                        s.with(Style.SEARCH_SOURCES, Style.SEARCH_SOURCES.options.filter { (it in now) != (it == id) })
+                    }
+                    if (turningOn && id == "contacts" && !context.hasPermission(Manifest.permission.READ_CONTACTS)) {
+                        askContacts.launch(Manifest.permission.READ_CONTACTS)
+                    }
+                },
             )
         }
     }

@@ -5,7 +5,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 enum class Density { Compact, Normal, Roomy }
 
@@ -49,11 +51,27 @@ class UiLook(
                 else -> Density.Normal
             }
 
+    val spaceScale: Float
+        get() =
+            when (density) {
+                Density.Compact -> 0.75f
+                Density.Normal -> 1f
+                Density.Roomy -> 1.25f
+            }
+
+    fun space(dp: Dp): Dp = dp * spaceScale
+
     val fontFamily: String? get() = style[Style.UI_FONT].takeUnless { it == Style.SAME }
 
     val textScale: Float get() = style[Style.UI_TEXT_SCALE].toFloat()
 
+    fun textSize(size: TextUnit): TextUnit = (size.value * textScale).sp
+
     val letterCase: LetterCase get() = if (style[Style.UI_CASE] == "lower") LetterCase.Lower else LetterCase.AsWritten
+
+    fun label(text: String): String = if (letterCase == LetterCase.Lower) text.lowercase() else text
+
+    val glassOpacity: Float get() = style[Style.TILE_OPACITY].toFloat()
 
     val panelStyle: PanelStyle
         get() =
@@ -72,6 +90,14 @@ class UiLook(
     val panelFrost: Dp get() = style[Style.PANELS_FROST].toFloat().dp
 
     val panelDim: Float get() = style[Style.PANELS_DIM].toFloat()
+
+    val dialogCorners: Dp get() = style[Style.DIALOGS_CORNERS].toFloat().dp
+
+    val dialogBackground: Color get() = LauncherStyle.color(style[Style.DIALOGS_BACKGROUND], Palette.surface)
+
+    val dialogFieldCorners: Dp get() = style[Style.DIALOGS_FIELD_CORNERS].toFloat().dp
+
+    val dialogFieldBackground: Color get() = LauncherStyle.color(style[Style.DIALOGS_FIELD_BACKGROUND], Palette.background)
 
     val buttonStyle: ButtonStyle
         get() =
@@ -94,6 +120,8 @@ class UiLook(
                 "filled" -> ChipStyle.Filled
                 else -> ChipStyle.Outline
             }
+
+    val chipCorners: Dp get() = style[Style.CHIPS_CORNERS].toFloat().dp
 
     val controlCorners: Dp get() = style[Style.CONTROLS_CORNERS].toFloat().dp
 
@@ -129,6 +157,8 @@ class UiLook(
     val menuCorners: Dp get() = style[Style.MENUS_CORNERS].toFloat().dp
 
     val menuBorder: Color? get() = line(style[Style.MENUS_BORDER], Palette.accent)
+
+    val menuDim: Float get() = style[Style.MENUS_DIM].toFloat()
 
     val motion: Motion
         get() =

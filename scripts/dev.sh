@@ -13,7 +13,8 @@ scripts/dev.sh: the debug build on a device, in one call each.
                             version of the fork's latest release tag, so it installs over that release,
                             and a stamp of the code it was built from (1.22.0-mix.3+1a2b3c4.9f3e)
   version                   the installed version and whether its stamp matches this working tree
-  open                      bring the launcher to the front
+  open [activity]           bring the launcher to the front, or start an activity of the debug build
+                            (ui.kit.KitPreviewActivity is the kit preview)
   exec '<cmd>' [seconds]    run a guest command (debug build, Linux installed), print its
                             output, exit with its exit code; waits 60 s by default
   shot [name] [options]     screenshot, waits until the screen stops changing (up to 5 s),
@@ -132,7 +133,7 @@ cmd_version() {
 }
 
 cmd_open() {
-  adb -s "$(pick_serial)" shell am start -n $PKG/.MainActivity >/dev/null
+  adb -s "$(pick_serial)" shell am start -n "$PKG/.${1:-MainActivity}" >/dev/null
 }
 
 cmd_exec() {
@@ -303,7 +304,7 @@ case "$sub" in
   serial) cmd_serial ;;
   install) cmd_install "$@" ;;
   version) cmd_version ;;
-  open) cmd_open ;;
+  open) cmd_open "$@" ;;
   exec) cmd_exec "$@" ;;
   shot) cmd_shot "$@" ;;
   trace) cmd_trace "$@" ;;

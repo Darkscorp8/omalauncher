@@ -10,21 +10,15 @@ import androidx.annotation.StringRes
 import androidx.annotation.WorkerThread
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.graphics.Color
 import dev.omalauncher.net.GitHubStars
 import dev.omalauncher.system.openUrl
-import dev.omalauncher.ui.frame
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.ColorFilter
 import dev.omalauncher.ui.Icons
 import androidx.compose.foundation.layout.Row
@@ -82,6 +76,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import dev.omalauncher.ui.home.AnnouncementDialog
 import dev.omalauncher.ui.home.gestureLabel
+import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.rememberAskPermission
 
@@ -479,15 +474,11 @@ private fun CommunityChip(
     label: String,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .frame(1.dp, Palette.border, Color.Transparent, radius = 14.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(icon, null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(Palette.foreground))
-        Spacer(Modifier.width(8.dp))
-        BasicText(label.trim(), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small))
-    }
+    Chip(
+        label.trim(),
+        selected = false,
+        onClick = onClick,
+        toggle = false,
+        leading = { Image(icon, null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(Palette.foreground)) },
+    )
 }

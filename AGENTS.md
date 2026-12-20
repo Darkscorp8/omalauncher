@@ -88,6 +88,17 @@ These are what CI runs (`.github/workflows/ci.yml`), apart from
   English.
 - **Don't enable `generateLocaleConfig`.** With a locale config, changing the
   app language in Android Settings crashes Settings for a launcher.
+- **New UI uses the kit.** Draw screens with the components in `ui/kit/` (Button,
+  Chip, Switch, Group and its rows, Surface, Menu, ActionSheet, Confirm, Input),
+  not with `BracketAction`, `Modifier.card`, `Modifier.frame` or a private chip,
+  and colours through `UiLook` and the `Palette` roles the kit uses. `KitUsageTest`
+  counts those raw building blocks per file against
+  `app/src/test/resources/kit-baseline.txt`; the counts only go down. When one
+  went down, regenerate with
+  `UPDATE_KIT_BASELINE=1 ./gradlew :app:testFossDebugUnitTest --tests '*KitUsageTest*' --rerun`.
+  Every public kit component appears in `KitPreviewActivity` (debug build; on a
+  device `scripts/dev.sh open ui.kit.KitPreviewActivity`), which
+  `KitPreviewCoverageTest` checks.
 - **Fix what's asked.** Don't change behavior or add mechanisms beyond the
   task. Mention anything else you notice instead of changing it.
 

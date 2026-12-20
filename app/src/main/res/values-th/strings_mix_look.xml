@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_cancel">ยกเลิก</string>
+    <string name="kit_more">เพิ่มเติม</string>
+    <string name="kit_confirm">ตกลง</string>
+</resources>

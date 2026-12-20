@@ -5,5 +5,9 @@
             android:name=".ui.terminal.SplashPreviewActivity"
             android:theme="@style/Theme.Omalauncher.Window"
             android:exported="true" />
+        <activity
+            android:name=".ui.kit.KitPreviewActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Omalauncher.Window" />
     </application>
 </manifest>

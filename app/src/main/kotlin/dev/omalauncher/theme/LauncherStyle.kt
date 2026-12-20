@@ -32,6 +32,18 @@ private fun contrast(
     return (light + 0.05f) / (dark + 0.05f)
 }
 
+internal const val MIN_TEXT_CONTRAST = 4.5f
+
+internal fun readableOn(
+    fill: Color,
+    background: Color,
+    foreground: Color,
+): Color {
+    val theme = listOf(background, foreground).maxBy { contrast(it, fill) }
+    if (contrast(theme, fill) >= MIN_TEXT_CONTRAST) return theme
+    return listOf(Color.Black, Color.White).maxBy { contrast(it, fill) }
+}
+
 @Immutable
 class ThemePalette(
     colors: Map<String, String>,
@@ -57,6 +69,13 @@ class ThemePalette(
     val border = color("muted", 0xFF414868)
     val red = color("red", 0xFFF7768E)
     val green = color("green", 0xFF9ECE6A)
+    val success = green
+    val warning = color("yellow", 0xFFE0AF68)
+    val surface2 = lerp(surface, foreground, 0.1f)
+    val scrim = background
+    val onAccent = onFill(accent)
+
+    fun onFill(fill: Color): Color = readableOn(fill, background, foreground)
 }
 
 /** The defaults above match Tokyo Night. */
@@ -84,6 +103,13 @@ object Palette {
     val border get() = current.border
     val red get() = current.red
     val green get() = current.green
+    val success get() = current.success
+    val warning get() = current.warning
+    val surface2 get() = current.surface2
+    val scrim get() = current.scrim
+    val onAccent get() = current.onAccent
+
+    fun onFill(fill: Color): Color = current.onFill(fill)
 
     val glass get() = background.copy(alpha = LauncherStyle.style[Style.TILE_OPACITY].toFloat())
 }

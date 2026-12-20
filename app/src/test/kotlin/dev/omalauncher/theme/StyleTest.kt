@@ -355,10 +355,15 @@ class StyleTest {
         assertEquals("accent", s[Style.PANELS_BORDER])
         assertEquals(0.0, s[Style.PANELS_FROST], 0.0)
         assertEquals(0.9, s[Style.PANELS_DIM], 0.0)
+        assertEquals(24.0, s[Style.DIALOGS_CORNERS], 0.0)
+        assertEquals(ColorSpec.THEME, s[Style.DIALOGS_BACKGROUND])
+        assertEquals(12.0, s[Style.DIALOGS_FIELD_CORNERS], 0.0)
+        assertEquals(ColorSpec.THEME, s[Style.DIALOGS_FIELD_BACKGROUND])
         assertEquals("bracket", s[Style.BUTTONS_STYLE])
         assertEquals(0.0, s[Style.BUTTONS_CORNERS], 0.0)
         assertFalse(s[Style.BUTTONS_ICONS])
         assertEquals("outline", s[Style.CHIPS_STYLE])
+        assertEquals(14.0, s[Style.CHIPS_CORNERS], 0.0)
         assertEquals(12.0, s[Style.CONTROLS_CORNERS], 0.0)
         assertEquals("segments", s[Style.SWITCHES_STYLE])
         assertEquals("filled", s[Style.FIELDS_STYLE])
@@ -370,6 +375,7 @@ class StyleTest {
         assertEquals("list", s[Style.MENUS_STYLE])
         assertEquals(16.0, s[Style.MENUS_CORNERS], 0.0)
         assertEquals("accent", s[Style.MENUS_BORDER])
+        assertEquals(0.5, s[Style.MENUS_DIM], 0.0)
         assertEquals("none", s[Style.MOTION_UI])
     }
 
@@ -381,7 +387,7 @@ class StyleTest {
     }
 
     @Test fun theLookSectionsAreEachOneTableInDefaults() {
-        val look = listOf("ui", "panels", "buttons", "chips", "controls", "switches", "fields", "groups", "rows", "menus", "motion")
+        val look = listOf("ui", "panels", "dialogs", "buttons", "chips", "controls", "switches", "fields", "groups", "rows", "menus", "motion")
         val headers = Regex("^\\[(\\w+)]$", RegexOption.MULTILINE).findAll(StyleFile.defaultsText()).map { it.groupValues[1] }.toList()
         assertEquals(look, headers.filter { it in look })
     }

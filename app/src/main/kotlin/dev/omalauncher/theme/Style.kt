@@ -500,6 +500,11 @@ class Style(
         val PANELS_FROST = Setting.Number("panels.frost", 0.0, 0.0..32.0, "How much the wallpaper behind a glass panel is blurred, in dp; 0 none. Only with panels.style \"glass\".")
         val PANELS_DIM = Setting.Number("panels.dim", 0.9, 0.0..1.0, "How much the screen behind an overlay panel is covered: 0 none, 1 solid background.")
 
+        val DIALOGS_CORNERS = Setting.Number("dialogs.corners", 24.0, 0.0..40.0, "Corner radius of dialogs (confirm, input and the other forms over the screen) in dp, times corners.scale: 0 square, 24 as the launcher always drew them. A dialog's outline is panels.border.")
+        val DIALOGS_BACKGROUND = Setting.Color("dialogs.background", "A dialog's fill: \"theme\" is the theme's surface color.")
+        val DIALOGS_FIELD_CORNERS = Setting.Number("dialogs.field-corners", 12.0, 0.0..48.0, "Corner radius of a text field inside a dialog, in dp, times corners.scale: 0 square, 12 as the input and rename dialogs drew them.")
+        val DIALOGS_FIELD_BACKGROUND = Setting.Color("dialogs.field-background", "A text field's fill inside a dialog: \"theme\" is the theme's background color.")
+
         val BUTTONS_STYLE =
             Setting.Choice(
                 "buttons.style",
@@ -517,6 +522,7 @@ class Style(
                 listOf("outline", "tonal", "filled"),
                 "How chips (toggles and filters) are drawn: \"outline\" a frame; \"tonal\" a soft tint when on; \"filled\" a solid fill when on.",
             )
+        val CHIPS_CORNERS = Setting.Number("chips.corners", 14.0, 0.0..48.0, "Corner radius of chips in dp, times corners.scale: 0 square, 14 as the store and sort chips drew them.")
 
         val CONTROLS_CORNERS = Setting.Number("controls.corners", 12.0, 0.0..48.0, "Corner radius in dp, times corners.scale, of segmented choices, switches and steppers.")
         val SWITCHES_STYLE =
@@ -561,6 +567,7 @@ class Style(
                 noneAllowed = true,
                 default = "accent",
             )
+        val MENUS_DIM = Setting.Number("menus.dim", 0.5, 0.0..1.0, "How much the screen behind a sheet menu is covered: 0 none, 1 solid background. A list menu covers nothing.")
 
         val MOTION_UI =
             Setting.Choice(
@@ -576,10 +583,11 @@ class Style(
                 listOf(
                     UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
                     PANELS_STYLE, PANELS_CORNERS, PANELS_BACKGROUND, PANELS_BORDER, PANELS_FROST, PANELS_DIM,
-                    BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS, CHIPS_STYLE,
+                    DIALOGS_CORNERS, DIALOGS_BACKGROUND, DIALOGS_FIELD_CORNERS, DIALOGS_FIELD_BACKGROUND,
+                    BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS, CHIPS_STYLE, CHIPS_CORNERS,
                     CONTROLS_CORNERS, SWITCHES_STYLE, FIELDS_STYLE, FIELDS_CORNERS,
                     GROUPS_STYLE, GROUPS_CORNERS, GROUPS_BACKGROUND, ROWS_DIVIDERS,
-                    MENUS_STYLE, MENUS_CORNERS, MENUS_BORDER, MOTION_UI,
+                    MENUS_STYLE, MENUS_CORNERS, MENUS_BORDER, MENUS_DIM, MOTION_UI,
                 )
     }
 
@@ -622,14 +630,15 @@ object StyleFile {
                 listOf(
                     UI_LOOK, UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
                     PANELS_STYLE, PANELS_CORNERS, PANELS_BACKGROUND, PANELS_BORDER, PANELS_FROST, PANELS_DIM,
+                    DIALOGS_CORNERS, DIALOGS_BACKGROUND, DIALOGS_FIELD_CORNERS, DIALOGS_FIELD_BACKGROUND,
                     BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS,
-                    CHIPS_STYLE,
+                    CHIPS_STYLE, CHIPS_CORNERS,
                     CONTROLS_CORNERS,
                     SWITCHES_STYLE,
                     FIELDS_STYLE, FIELDS_CORNERS,
                     GROUPS_STYLE, GROUPS_CORNERS, GROUPS_BACKGROUND,
                     ROWS_DIVIDERS,
-                    MENUS_STYLE, MENUS_CORNERS, MENUS_BORDER,
+                    MENUS_STYLE, MENUS_CORNERS, MENUS_BORDER, MENUS_DIM,
                     MOTION_UI,
                 )
         }

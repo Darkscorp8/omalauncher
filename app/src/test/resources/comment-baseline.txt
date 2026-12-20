@@ -83,9 +83,8 @@
 25 app/src/main/kotlin/dev/omalauncher/theme/ThemeStore.kt
 9 app/src/main/kotlin/dev/omalauncher/theme/Toml.kt
 10 app/src/main/kotlin/dev/omalauncher/ui/AskPermission.kt
-2 app/src/main/kotlin/dev/omalauncher/ui/Components.kt
+1 app/src/main/kotlin/dev/omalauncher/ui/Components.kt
 3 app/src/main/kotlin/dev/omalauncher/ui/ExtraKeys.kt
-2 app/src/main/kotlin/dev/omalauncher/ui/FileDialogs.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/Icons.kt
 12 app/src/main/kotlin/dev/omalauncher/ui/KeyFocus.kt
 24 app/src/main/kotlin/dev/omalauncher/ui/Keyboard.kt

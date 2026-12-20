@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_cancel">mégse</string>
+    <string name="kit_more">továbbiak</string>
+    <string name="kit_confirm">rendben</string>
+</resources>

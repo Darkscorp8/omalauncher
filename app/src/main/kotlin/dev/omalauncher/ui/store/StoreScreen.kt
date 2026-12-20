@@ -3,11 +3,6 @@ package dev.omalauncher.ui.store
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.semantics.contentDescription
 import dev.omalauncher.ui.DialogFrame
 import androidx.compose.ui.semantics.onClick
@@ -64,14 +58,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -96,7 +84,6 @@ import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.CodeBlock
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.ImageViewer
-import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LocalPanelBack
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -115,6 +102,7 @@ import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.gestureText
 import dev.omalauncher.ui.keyScrolled
 import dev.omalauncher.ui.passesKeys
+import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.takesPassedKeys
 import dev.omalauncher.widgets.lang.matchScore
 
@@ -317,7 +305,7 @@ private fun StoreSwitch(
     onSwitch: (OwlKind) -> Unit,
 ) {
     Row(Modifier.padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (other in SHELVES - kind) Chip(stringResource(kindPlural(other)), selected = false) { onSwitch(other) }
+        for (other in SHELVES - kind) Chip(stringResource(kindPlural(other)), selected = false, onClick = { onSwitch(other) }, toggle = false)
     }
 }
 
@@ -399,7 +387,7 @@ private fun StoreList(
         Row(Modifier.bleed(PanelPadding).horizontalScroll(rememberScrollState()).padding(horizontal = PanelPadding), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((name, n) in tabs) {
                 val label = if (name == INSTALLED && updates > 0) stringResource(R.string.store_tab_updates, tabName(name), n, updates) else stringResource(R.string.store_tab, tabName(name), n)
-                Chip(label, selected = filter.tab == name, highlight = name == FULL_SCREEN) { filter.tab = name }
+                Chip(label, selected = filter.tab == name, onClick = { filter.tab = name }, highlighted = name == FULL_SCREEN)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -601,53 +589,6 @@ private const val PHONE_RATIO = 0.45f
 
 @Composable
 private fun Caption(text: String) = BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-
-@Composable
-private fun Chip(
-    label: String,
-    selected: Boolean,
-    highlight: Boolean = false,
-    onClick: () -> Unit,
-) {
-    BasicText(
-        label,
-        Modifier
-            .then(if (highlight && !selected) Modifier.runningLine(Palette.accent, 14.dp) else Modifier)
-            .frame(1.dp, if (selected) Palette.accent else Palette.border, if (selected) Palette.accent.copy(alpha = 0.15f) else Color.Transparent, radius = 14.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        style = Mono.copy(color = if (selected) Palette.accent else Palette.foreground, fontSize = TextSize.Small),
-    )
-}
-
-@Composable
-private fun Modifier.runningLine(
-    color: Color,
-    radius: Dp,
-): Modifier {
-    val at = rememberInfiniteTransition(label = "running line").animateFloat(0f, 1f, infiniteRepeatable(tween(RUNNING_LINE_MS, easing = LinearEasing)), label = "running line")
-    return drawWithCache {
-        val w = 1.5.dp.toPx()
-        val inner = Size(size.width - w, size.height - w)
-        val frame = Path().apply { addOutline(LauncherStyle.shape(radius).createOutline(inner, layoutDirection, this@drawWithCache)) }
-        frame.translate(Offset(w / 2, w / 2))
-        val measure = PathMeasure().apply { setPath(frame, false) }
-        val length = measure.length
-        val stroke = Stroke(w)
-        val line = Path()
-        onDrawWithContent {
-            drawContent()
-            val start = at.value * length
-            val end = start + length / 4
-            line.reset()
-            measure.getSegment(start, minOf(end, length), line, true)
-            if (end > length) measure.getSegment(0f, end - length, line, true)
-            drawPath(line, color, style = stroke)
-        }
-    }
-}
-
-private const val RUNNING_LINE_MS = 2400
 
 @Composable
 private fun BuiltInEntry(

@@ -1,0 +1,90 @@
+package dev.omalauncher.ui.kit
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.theme.PanelStyle
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.UiLook
+import dev.omalauncher.ui.LocalScreenShape
+import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.screenBorder
+import dev.omalauncher.widgets.render.frost
+
+enum class SurfaceKind { Panel, Dialog }
+
+@Composable
+fun Surface(
+    modifier: Modifier = Modifier,
+    kind: SurfaceKind = SurfaceKind.Panel,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val frame =
+        when (kind) {
+            SurfaceKind.Panel -> Modifier.panelFrame()
+            SurfaceKind.Dialog -> Modifier.dialogFrame(UiLook.current)
+        }
+    Box(modifier.then(frame), content = content)
+}
+
+@Composable
+fun Modifier.panelFrame(): Modifier {
+    val look = UiLook.current
+    val border = look.panelBorder
+    return frost(if (look.panelStyle == PanelStyle.Glass) look.panelFrost.value.toDouble() else 0.0) { look.panelCorners.value * look.cornerScale }
+        .frame(
+            width = if (border == null) 0.dp else look.panelBorderWidth,
+            color = border ?: Color.Transparent,
+            fill = look.panelFill(),
+            radius = look.panelCorners,
+        )
+}
+
+@Composable
+fun Modifier.screenPanel(keepClearOf: WindowInsets): Modifier {
+    val look = UiLook.current
+    if (!look.panelsWrapScreen) return panelFrame()
+    val screen = LocalScreenShape.current
+    val density = LocalDensity.current
+    val border = look.panelBorder
+    val blur = if (look.panelStyle == PanelStyle.Glass) look.panelFrost.value.toDouble() else 0.0
+    val filled =
+        frost(blur) { with(density) { screen.radius.toDp().value } }
+            .background(look.panelFill(), screen)
+    val bordered = if (border == null) filled else filled.screenBorder(look.panelBorderWidth, border, screen)
+    return bordered.windowInsetsPadding(keepClearOf)
+}
+
+@Composable
+fun Scrim(
+    modifier: Modifier = Modifier,
+    dim: Float = UiLook.current.panelDim,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier.fillMaxSize().background(Palette.scrim.copy(alpha = dim)), content = content)
+}
+
+private fun Modifier.dialogFrame(look: UiLook): Modifier {
+    val border = look.panelBorder
+    return frame(
+        width = if (border == null) 0.dp else look.panelBorderWidth,
+        color = border ?: Color.Transparent,
+        fill = look.dialogBackground,
+        radius = look.dialogCorners,
+    )
+}
+
+private fun UiLook.panelFill(): Color =
+    when (panelStyle) {
+        PanelStyle.Outline -> panelBackground
+        PanelStyle.Filled -> Palette.surface
+        PanelStyle.Glass -> panelBackground.copy(alpha = glassOpacity)
+    }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_cancel">취소</string>
+    <string name="kit_more">더보기</string>
+    <string name="kit_confirm">확인</string>
+</resources>

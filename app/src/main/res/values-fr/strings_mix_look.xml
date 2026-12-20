@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kit_cancel">annuler</string>
+    <string name="kit_more">plus</string>
+    <string name="kit_confirm">ok</string>
+</resources>
