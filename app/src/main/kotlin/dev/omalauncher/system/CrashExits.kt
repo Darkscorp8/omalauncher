@@ -21,8 +21,19 @@ fun exitsOf(context: Context): List<CrashJournal.Exit> =
                 process = info.processName,
                 description = "${info.description.orEmpty()} (reason ${info.reason}, status ${info.status}, importance ${info.importance}, pss ${info.pss} kB, rss ${info.rss} kB)".trim(),
                 trace = if (kind == CrashJournal.Kind.ANR) info.traceInputStream?.use { it.readBytes().decodeToString() } else null,
+                version = info.processStateSummary?.decodeToString(),
             )
         }
+
+@RequiresApi(30)
+fun noteVersionForExits(
+    context: Context,
+    version: String,
+) {
+    context
+        .getSystemService(ActivityManager::class.java)
+        .setProcessStateSummary(version.encodeToByteArray().take(CrashJournal.MAX_VERSION_BYTES).toByteArray())
+}
 
 @RequiresApi(30)
 fun crashKindOf(

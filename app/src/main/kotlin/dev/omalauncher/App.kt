@@ -20,6 +20,7 @@ import dev.omalauncher.recovery.StartupGuard
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.CrashJournal
 import dev.omalauncher.system.exitsOf
+import dev.omalauncher.system.noteVersionForExits
 import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
@@ -70,14 +71,15 @@ class App : Application() {
     val crashes by lazy {
         CrashJournal(
             File(filesDir, CrashJournal.DIR),
-            "version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
-                "android: ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n" +
+            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            "android: ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n" +
                 "device: ${Build.MANUFACTURER} ${Build.MODEL}",
         )
     }
 
     override fun onCreate() {
         super.onCreate()
+        if (Build.VERSION.SDK_INT >= 30) noteVersionForExits(this, crashes.version)
         val system = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {

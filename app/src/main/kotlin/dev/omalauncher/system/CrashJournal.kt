@@ -12,7 +12,8 @@ import java.time.format.DateTimeFormatter
 
 class CrashJournal(
     val dir: File,
-    private val about: String,
+    val version: String,
+    private val device: String,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
     enum class Kind(
@@ -44,6 +45,7 @@ class CrashJournal(
         val process: String,
         val description: String,
         val trace: String?,
+        val version: String?,
     )
 
     @AnyThread
@@ -53,7 +55,7 @@ class CrashJournal(
         process: String,
         atMs: Long = System.currentTimeMillis(),
     ) {
-        write(Kind.CRASH, atMs, process, "thread: ${thread.name}", error.stackTraceToString())
+        write(Kind.CRASH, atMs, version, process, "thread: ${thread.name}", error.stackTraceToString())
     }
 
     @WorkerThread
@@ -64,7 +66,7 @@ class CrashJournal(
         val ours = reports().filter { it.kind == Kind.CRASH }.map { it.atMs }
         for (exit in fresh) {
             if (exit.kind == Kind.CRASH && ours.any { exit.atMs - it in 0..MATCH_MS }) continue
-            write(exit.kind, exit.atMs, exit.process, "android: ${exit.description}", exit.trace?.take(MAX_TRACE_CHARS))
+            write(exit.kind, exit.atMs, exit.version ?: UNKNOWN_VERSION, exit.process, "android: ${exit.description}", exit.trace?.take(MAX_TRACE_CHARS))
         }
         Versioned.writeFile(File(dir, WATERMARK), VERSION, JSONObject().put("last", fresh.last().atMs))
     }
@@ -94,20 +96,22 @@ class CrashJournal(
     private fun write(
         kind: Kind,
         atMs: Long,
+        version: String,
         process: String,
         context: String,
         body: String?,
     ) {
+        val stack = body?.trimEnd()?.ifEmpty { null }
         val text =
             buildString {
                 appendLine("kind: ${kind.wire}")
                 appendLine("time: ${STAMP.format(Instant.ofEpochMilli(atMs).atZone(zone))}")
-                appendLine(about)
+                appendLine("version: $version")
+                appendLine(device)
                 appendLine("process: $process")
-                appendLine(context)
+                if (stack != null) appendLine(context)
                 appendLine()
-                append(body?.trimEnd()?.ifEmpty { null } ?: context)
-                appendLine()
+                appendLine(stack ?: context)
             }
         AtomicFiles.write(File(dir, "$atMs-${kind.wire}.txt"), text.toByteArray())
         reports().drop(KEEP).forEach { it.file.delete() }
@@ -120,6 +124,8 @@ class CrashJournal(
         private const val WATERMARK = "exits.json"
         private const val MATCH_MS = 10_000L
         private const val MAX_TRACE_CHARS = 512 * 1024
+        const val MAX_VERSION_BYTES = 128
+        private const val UNKNOWN_VERSION = "unknown, a build without the crash journal"
         private val NAME = Regex("""(\d+)-([a-z-]+)\.txt""")
         private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss xxx")
     }

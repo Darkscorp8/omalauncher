@@ -13,13 +13,14 @@ class CrashJournalTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private fun journal() = CrashJournal(temp.root.resolve("crashes"), "version: 9.9.9 (999)\nandroid: 17 (sdk 37)\ndevice: test phone", ZoneOffset.UTC)
+    private fun journal() = CrashJournal(temp.root.resolve("crashes"), "9.9.9 (999)", "android: 17 (sdk 37)\ndevice: test phone", ZoneOffset.UTC)
 
     private fun exit(
         atMs: Long,
         kind: CrashJournal.Kind,
         trace: String? = null,
-    ) = CrashJournal.Exit(atMs, kind, "dev.omalauncher", "why", trace)
+        version: String? = null,
+    ) = CrashJournal.Exit(atMs, kind, "dev.omalauncher", "why", trace, version)
 
     @Test
     fun aCrashIsWrittenWithItsBuildAndStack() {
@@ -58,6 +59,18 @@ class CrashJournalTest {
         assertEquals(listOf(60_000L, 50_000L, 10_000L), reports.map { it.atMs })
         assertEquals("\"main\" tid=1 Blocked", reports.first().headline)
         assertEquals("android: why", reports[1].headline)
+    }
+
+    @Test
+    fun anExitCarriesTheVersionThatRanThenAndNamesItsReasonOnce() {
+        val journal = journal()
+        journal.recordExits(listOf(exit(1_000, CrashJournal.Kind.CRASH, version = "1.0.0 (100)"), exit(2_000, CrashJournal.Kind.LOW_MEMORY)))
+
+        val (unnoted, noted) = journal.reports()
+        val text = journal.text(noted)
+        assertTrue(text, "\nversion: 1.0.0 (100)\n" in text)
+        assertEquals(1, text.split("android: why").size - 1)
+        assertTrue(journal.text(unnoted), "\nversion: unknown" in journal.text(unnoted))
     }
 
     @Test
