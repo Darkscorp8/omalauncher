@@ -540,25 +540,9 @@ internal fun HomeScreen(
                             }
                         }
                         if (item is StackItem) {
-                            EditAction(stringResource(R.string.home_stack_add)) {
+                            EditAction(stringResource(R.string.home_stack_edit)) {
                                 state.editing = null
-                                state.stackTarget = item
-                            }
-                            if (item.members.size > 1) {
-                                EditAction(stringResource(R.string.home_stack_unstack)) {
-                                    state.editing = null
-                                    engine.unstackMember(item.id, item.activeIndex)
-                                }
-                                EditAction(stringResource(R.string.home_stack_remove_item), Palette.red) {
-                                    engine.removeFromStack(item.id, item.activeIndex)
-                                }
-                            }
-                            val activeMember = item.activeMember
-                            if (activeMember is AndroidWidgetItem && runtime.androidWidgets.canConfigure(activeMember.id)) {
-                                EditAction(stringResource(R.string.home_android_widget_configure)) {
-                                    state.editing = null
-                                    state.onConfigureAndroidWidget(activeMember)
-                                }
+                                state.stackEditing = item.id
                             }
                         }
                         EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }

@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">fechar</string>
     <string name="home_widget_permissions">permissões</string>
     <string name="home_widget_reload">recarregar do zero</string>
-    <string name="home_android_widgets">widgets do Android</string>
     <string name="home_android_widget_configure">configurar</string>
     <string name="home_android_widget_rebind">configurar novamente</string>
     <string name="home_android_widget_missing">app não instalado</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">empilhar</string>
     <string name="home_stack_add">adicionar</string>
     <string name="home_stack_unstack">desempilhar</string>
-    <string name="home_stack_remove_item">remover</string>
     <string name="home_stack_pick_title">adicionar à pilha</string>
     <string name="home_stack_pick_android">widget Android…</string>
     <string name="home_stack_pick_empty">nenhum outro bloco na tela inicial</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">adicionar um widget do Android</string>
     <string name="widgets_android_none">nenhum widget do Android na tela inicial</string>
     <string name="widgets_none">nenhum widget instalado</string>
+    <string name="home_stack_edit">editar pilha</string>
+    <string name="home_stack_edit_intro">deslize para o lado na pilha para passar pelos blocos nesta ordem</string>
+    <string name="home_stack_shown">mostrado primeiro</string>
+    <string name="home_stack_show">mostrar primeiro</string>
 </resources>

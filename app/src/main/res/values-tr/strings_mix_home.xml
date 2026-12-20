@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">kapat</string>
     <string name="home_widget_permissions">izinler</string>
     <string name="home_widget_reload">tam yeniden yükle</string>
-    <string name="home_android_widgets">Android widget\'ları</string>
     <string name="home_android_widget_configure">yapılandır</string>
     <string name="home_android_widget_rebind">yeniden kur</string>
     <string name="home_android_widget_missing">uygulama yüklü değil</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">yığınla</string>
     <string name="home_stack_add">ekle</string>
     <string name="home_stack_unstack">ayır</string>
-    <string name="home_stack_remove_item">kaldır</string>
     <string name="home_stack_pick_title">yığına ekle</string>
     <string name="home_stack_pick_android">Android widget\'ı…</string>
     <string name="home_stack_pick_empty">ana ekranda başka karo yok</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">Android widget\'ı ekle</string>
     <string name="widgets_android_none">ana ekranda Android widget\'ı yok</string>
     <string name="widgets_none">yüklü widget yok</string>
+    <string name="home_stack_edit">yığını düzenle</string>
+    <string name="home_stack_edit_intro">yığında yana kaydırarak kutucuklarını bu sırayla gez</string>
+    <string name="home_stack_shown">ilk gösterilen</string>
+    <string name="home_stack_show">ilk göster</string>
 </resources>

@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">tutup</string>
     <string name="home_widget_permissions">izin</string>
     <string name="home_widget_reload">muat ulang penuh</string>
-    <string name="home_android_widgets">widget Android</string>
     <string name="home_android_widget_configure">atur</string>
     <string name="home_android_widget_rebind">atur ulang</string>
     <string name="home_android_widget_missing">aplikasi belum terpasang</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">tumpuk</string>
     <string name="home_stack_add">tambah</string>
     <string name="home_stack_unstack">lepas</string>
-    <string name="home_stack_remove_item">hapus</string>
     <string name="home_stack_pick_title">tambahkan ke tumpukan</string>
     <string name="home_stack_pick_android">widget Android…</string>
     <string name="home_stack_pick_empty">tidak ada ubin lain di beranda</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">tambah widget Android</string>
     <string name="widgets_android_none">tidak ada widget Android di layar utama</string>
     <string name="widgets_none">tidak ada widget terpasang</string>
+    <string name="home_stack_edit">ubah tumpukan</string>
+    <string name="home_stack_edit_intro">geser ke samping pada tumpukan untuk melihat ubinnya dalam urutan ini</string>
+    <string name="home_stack_shown">ditampilkan pertama</string>
+    <string name="home_stack_show">tampilkan pertama</string>
 </resources>

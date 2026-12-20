@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">بستن</string>
     <string name="home_widget_permissions">مجوزها</string>
     <string name="home_widget_reload">بارگذاری مجدد کامل</string>
-    <string name="home_android_widgets">ویجت‌های اندروید</string>
     <string name="home_android_widget_configure">پیکربندی</string>
     <string name="home_android_widget_rebind">تنظیم دوباره</string>
     <string name="home_android_widget_missing">برنامه نصب نیست</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">دسته‌بندی</string>
     <string name="home_stack_add">افزودن</string>
     <string name="home_stack_unstack">جدا کردن</string>
-    <string name="home_stack_remove_item">حذف کاشی</string>
     <string name="home_stack_pick_title">افزودن به دسته</string>
     <string name="home_stack_pick_android">ابزارک Android…</string>
     <string name="home_stack_pick_empty">کاشی دیگری در صفحه اصلی نیست</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">افزودن ویجت اندروید</string>
     <string name="widgets_android_none">هیچ ویجت اندرویدی روی صفحهٔ اصلی نیست</string>
     <string name="widgets_none">هیچ ویجتی نصب نیست</string>
+    <string name="home_stack_edit">ویرایش دسته</string>
+    <string name="home_stack_edit_intro">روی دسته به چپ و راست بکشید تا به این ترتیب بین کاشی‌هایش بروید</string>
+    <string name="home_stack_shown">اول نمایش داده می‌شود</string>
+    <string name="home_stack_show">اول نمایش بده</string>
 </resources>

@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">закрыть</string>
     <string name="home_widget_permissions">разрешения</string>
     <string name="home_widget_reload">холодная перезагрузка</string>
-    <string name="home_android_widgets">виджеты Android</string>
     <string name="home_android_widget_configure">настроить</string>
     <string name="home_android_widget_rebind">настроить заново</string>
     <string name="home_android_widget_missing">приложение не установлено</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">в стопку</string>
     <string name="home_stack_add">добавить</string>
     <string name="home_stack_unstack">достать</string>
-    <string name="home_stack_remove_item">убрать плитку</string>
     <string name="home_stack_pick_title">добавить в стопку</string>
     <string name="home_stack_pick_android">виджет Android…</string>
     <string name="home_stack_pick_empty">на главном экране нет других плиток</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">добавить виджет Android</string>
     <string name="widgets_android_none">на экране нет виджетов Android</string>
     <string name="widgets_none">виджеты не установлены</string>
+    <string name="home_stack_edit">изменить стопку</string>
+    <string name="home_stack_edit_intro">листайте стопку вбок, чтобы перебирать её плитки в этом порядке</string>
+    <string name="home_stack_shown">показывается первой</string>
+    <string name="home_stack_show">показывать первой</string>
 </resources>

@@ -181,6 +181,12 @@ class HomeStore(
 
     fun redo(): HomeMove = move(1)
 
+    val canUndo: Boolean get() = canMove(-1)
+
+    val canRedo: Boolean get() = canMove(1)
+
+    private fun canMove(delta: Int) = !lock.locked && synced.readable && history.canStep(delta)
+
     private fun move(delta: Int): HomeMove {
         if (lock.locked) return HomeMove.LOCKED
         if (!synced.readable) return report(HomeMove.UNAVAILABLE)

@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">cerrar</string>
     <string name="home_widget_permissions">permisos</string>
     <string name="home_widget_reload">recarga en frío</string>
-    <string name="home_android_widgets">widgets de Android</string>
     <string name="home_android_widget_configure">configurar</string>
     <string name="home_android_widget_rebind">configurar de nuevo</string>
     <string name="home_android_widget_missing">app no instalada</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">apilar</string>
     <string name="home_stack_add">añadir</string>
     <string name="home_stack_unstack">desapilar</string>
-    <string name="home_stack_remove_item">quitar</string>
     <string name="home_stack_pick_title">añadir a la pila</string>
     <string name="home_stack_pick_android">widget de Android…</string>
     <string name="home_stack_pick_empty">no hay más mosaicos en inicio</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">añadir un widget de Android</string>
     <string name="widgets_android_none">no hay widgets de Android en inicio</string>
     <string name="widgets_none">no hay widgets instalados</string>
+    <string name="home_stack_edit">editar pila</string>
+    <string name="home_stack_edit_intro">desliza de lado sobre la pila para recorrer sus elementos en este orden</string>
+    <string name="home_stack_shown">se muestra primero</string>
+    <string name="home_stack_show">mostrar primero</string>
 </resources>

@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">close</string>
     <string name="home_widget_permissions">permissions</string>
     <string name="home_widget_reload">cold reload</string>
-    <string name="home_android_widgets">Android widgets</string>
     <string name="home_android_widget_configure">configure</string>
     <string name="home_android_widget_rebind">set up again</string>
     <string name="home_android_widget_missing">app not installed</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">stack</string>
     <string name="home_stack_add">add</string>
     <string name="home_stack_unstack">unstack</string>
-    <string name="home_stack_remove_item">drop tile</string>
     <string name="home_stack_pick_title">add to stack</string>
     <string name="home_stack_pick_android">Android widget…</string>
     <string name="home_stack_pick_empty">no other tiles on home</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">add an Android widget</string>
     <string name="widgets_android_none">no Android widgets on home</string>
     <string name="widgets_none">no widgets installed</string>
+    <string name="home_stack_edit">edit stack</string>
+    <string name="home_stack_edit_intro">swipe sideways on the stack to go through its tiles, in this order</string>
+    <string name="home_stack_shown">shown first</string>
+    <string name="home_stack_show">show first</string>
 </resources>

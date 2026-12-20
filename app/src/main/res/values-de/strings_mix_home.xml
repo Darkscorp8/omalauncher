@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">schließen</string>
     <string name="home_widget_permissions">berechtigungen</string>
     <string name="home_widget_reload">kalt neu laden</string>
-    <string name="home_android_widgets">Android-widgets</string>
     <string name="home_android_widget_configure">einrichten</string>
     <string name="home_android_widget_rebind">nochmal einrichten</string>
     <string name="home_android_widget_missing">app nicht installiert</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">stapeln</string>
     <string name="home_stack_add">hinzufügen</string>
     <string name="home_stack_unstack">entstapeln</string>
-    <string name="home_stack_remove_item">kachel entfernen</string>
     <string name="home_stack_pick_title">zum stapel hinzufügen</string>
     <string name="home_stack_pick_android">Android-Widget…</string>
     <string name="home_stack_pick_empty">keine weiteren kacheln auf dem startbildschirm</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">Android-widget hinzufügen</string>
     <string name="widgets_android_none">keine Android-widgets auf home</string>
     <string name="widgets_none">keine widgets installiert</string>
+    <string name="home_stack_edit">stapel bearbeiten</string>
+    <string name="home_stack_edit_intro">wisch seitlich über den stapel, um seine kacheln in dieser reihenfolge durchzugehen</string>
+    <string name="home_stack_shown">wird zuerst gezeigt</string>
+    <string name="home_stack_show">zuerst zeigen</string>
 </resources>

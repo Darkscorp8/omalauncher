@@ -37,7 +37,7 @@ tiles = [
   takes the first free spot instead. How many rows fit depends on the phone: `owl-check <a widget on home>`
   says the grid, as `on a grid of 6x11` (columns x rows).
 - `androidwidget` is an Android app's widget: its unique placement id, `provider` (`pkg/class`), and optional `profile` (work profile serial) and `label`. Android's own binding ids stay on the device and are never written to `layout.toml`.
-- `stack` is a vertical stack of tiles (`widget`, `androidwidget`, `app`, `folder`; no nested stacks) with a unique id, `tiles` list, and optional `active` index (0-based). Swiping vertically on the tile switches the active member.
+- `stack` is a stack of tiles (`widget`, `androidwidget`, `app`, `folder`; no nested stacks) with a unique id, `tiles` list in the order they are shown, and optional `active` index (0-based), the tile shown first. Swiping sideways on the stack, or tapping a dot under it, switches the shown tile; past its first or last tile the swipe turns the home page. A widget in a stack is on home like one on a page. The user edits a stack from its edit bar (edit stack): the order, which tile shows first, taking a tile out onto the page or off home, and adding tiles, widgets that are off home among them.
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, `"launcher:store"` for the app store, or `"shortcut:<id>"` for an app's shortcut pinned

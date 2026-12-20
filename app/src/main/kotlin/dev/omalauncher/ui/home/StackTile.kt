@@ -1,10 +1,13 @@
 package dev.omalauncher.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,14 +19,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,10 +41,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.OverlayPanel
+import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.card
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.widgets.AndroidWidgetItem
@@ -47,6 +59,7 @@ import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.StackItem
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.render.LocalHomeCovered
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun StackTile(
@@ -81,16 +94,17 @@ internal fun StackTile(
         }
 
     val homeCovered = LocalHomeCovered.current
+    val scope = rememberCoroutineScope()
     Box(framed.fillMaxSize()) {
         if (item.members.isNotEmpty()) {
-            VerticalPager(
+            HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = !inert && item.members.size > 1,
                 beyondViewportPageCount = 1,
                 key = { idx -> item.members.getOrNull(idx)?.key ?: idx },
                 modifier = Modifier.fillMaxSize(),
             ) { index ->
-                val member = item.members.getOrNull(index) ?: return@VerticalPager
+                val member = item.members.getOrNull(index) ?: return@HorizontalPager
                 val isActive = index == pagerState.currentPage && !pagerState.isScrollInProgress
                 val memberCovered = remember(homeCovered, pagerState, index) { { homeCovered() || index != pagerState.currentPage } }
                 CompositionLocalProvider(LocalHomeCovered provides memberCovered) {
@@ -99,21 +113,25 @@ internal fun StackTile(
             }
         }
         if (item.members.size > 1) {
-            Column(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                Modifier.align(Alignment.BottomCenter),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (i in item.members.indices) {
                     val active = i == pagerState.currentPage
                     Box(
                         Modifier
-                            .size(if (active) 6.dp else 4.dp)
-                            .clip(CircleShape)
-                            .background(if (active) Palette.accent else Palette.muted.copy(alpha = 0.55f)),
-                    )
+                            .clickable(enabled = !inert) { scope.launch { pagerState.animateScrollToPage(i) } }
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(if (active) 6.dp else 4.dp)
+                                .clip(CircleShape)
+                                .background(if (active) Palette.accent else Palette.muted.copy(alpha = 0.55f)),
+                        )
+                    }
                 }
             }
         }
@@ -134,7 +152,10 @@ internal fun StackMemberPicker(
             engine.pages
                 .flatMap(engine::itemsOn)
                 .filter { it.key != target.key && it !is StackItem && !it.isFace }
+                .map { it to false } +
+                engine.offHome().filter { !it.isFace }.map { WidgetItem(it) to true }
         }
+    BackHandler(onBack = onDismiss)
     Box(
         Modifier
             .fillMaxSize()
@@ -180,15 +201,8 @@ internal fun StackMemberPicker(
                 )
             } else {
                 LazyColumn(Modifier.weight(1f, fill = false)) {
-                    items(candidates, key = { it.key }) { candidate ->
-                        val label =
-                            when (candidate) {
-                                is WidgetItem -> candidate.spec.name
-                                is AndroidWidgetItem -> candidate.label ?: candidate.provider.shortClassName
-                                is Shortcut -> runtime.shortcutLabel(candidate)
-                                is Folder -> candidate.name ?: stringResource(R.string.home_folder)
-                                is StackItem -> candidate.id
-                            }
+                    items(candidates, key = { it.first.key }) { (candidate, off) ->
+                        val label = memberLabel(runtime, candidate).let { if (off) "$it · ${stringResource(R.string.widgets_off_home)}" else it }
                         Box(
                             Modifier
                                 .fillMaxWidth()
@@ -205,6 +219,63 @@ internal fun StackMemberPicker(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun memberLabel(
+    runtime: Runtime,
+    item: HomeItem,
+): String =
+    when (item) {
+        is WidgetItem -> item.spec.name
+        is AndroidWidgetItem -> item.label ?: item.provider.shortClassName.removePrefix(".")
+        is Shortcut -> runtime.shortcutLabel(item)
+        is Folder -> item.name ?: stringResource(R.string.home_folder)
+        is StackItem -> item.id
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StackEditor(
+    runtime: Runtime,
+    state: LauncherState,
+) {
+    val id = state.stackEditing ?: return
+    val engine = runtime.widgets
+    val stack = engine.stacks.firstOrNull { it.id == id }
+    LaunchedEffect(stack == null) { if (stack == null) state.stackEditing = null }
+    if (stack == null) return
+    BackHandler { state.stackEditing = null }
+    val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
+    OverlayPanel(stringResource(R.string.home_stack_edit), { state.stackEditing = null }, contentWidth = ReadingWidth, scrollsUnderBars = true) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(stringResource(R.string.home_stack_edit_intro), style = small)
+            stack.members.forEachIndexed { index, member ->
+                key(member.key) {
+                    Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ActionsRow(
+                            actions = {
+                                if (index > 0) BracketAction("\u2191", Palette.accent) { engine.moveInStack(id, index, index - 1) }
+                                if (index < stack.members.lastIndex) BracketAction("\u2193", Palette.accent) { engine.moveInStack(id, index, index + 1) }
+                            },
+                        ) {
+                            BasicText(memberLabel(runtime, member), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                        }
+                        if (index == stack.activeIndex) BasicText(stringResource(R.string.home_stack_shown), style = small)
+                        FlowRow(Modifier.fillMaxWidth()) {
+                            if (index != stack.activeIndex) BracketAction(stringResource(R.string.home_stack_show), Palette.accent) { engine.setStackActive(id, index) }
+                            if (member is AndroidWidgetItem && runtime.androidWidgets.canConfigure(member.id)) {
+                                BracketAction(stringResource(R.string.home_android_widget_configure), Palette.accent) { state.onConfigureAndroidWidget(member) }
+                            }
+                            BracketAction(stringResource(R.string.home_stack_unstack), Palette.muted) { engine.unstackMember(id, index) }
+                            BracketAction(stringResource(R.string.widgets_take_off), Palette.red) { engine.removeFromStack(id, index) }
+                        }
+                    }
+                }
+            }
+            BracketAction(stringResource(R.string.home_stack_add), Palette.accent) { state.stackTarget = stack }
         }
     }
 }

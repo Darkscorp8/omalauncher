@@ -51,7 +51,6 @@
     <string name="home_quick_view_close">bezárás</string>
     <string name="home_widget_permissions">engedélyek</string>
     <string name="home_widget_reload">teljes újratöltés</string>
-    <string name="home_android_widgets">Android-widgetek</string>
     <string name="home_android_widget_configure">beállítás</string>
     <string name="home_android_widget_rebind">újra beállítás</string>
     <string name="home_android_widget_missing">az alkalmazás nincs telepítve</string>
@@ -61,7 +60,6 @@
     <string name="home_stack">köteg</string>
     <string name="home_stack_add">hozzáadás</string>
     <string name="home_stack_unstack">szétbontás</string>
-    <string name="home_stack_remove_item">csempe eltávolítása</string>
     <string name="home_stack_pick_title">hozzáadás a köteghez</string>
     <string name="home_stack_pick_android">Android-widget…</string>
     <string name="home_stack_pick_empty">nincs más csempe a kezdőképernyőn</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">Android-widget hozzáadása</string>
     <string name="widgets_android_none">nincs Android-widget a kezdőképernyőn</string>
     <string name="widgets_none">nincs telepített widget</string>
+    <string name="home_stack_edit">köteg szerkesztése</string>
+    <string name="home_stack_edit_intro">húzd oldalra a kötegen, hogy ebben a sorrendben lapozz a csempéi között</string>
+    <string name="home_stack_shown">ez látszik először</string>
+    <string name="home_stack_show">mutasd először</string>
 </resources>

@@ -49,6 +49,16 @@ data class StackItem(
     override val key get() = stackKey(id)
     val activeIndex: Int get() = if (members.isEmpty()) 0 else active.coerceIn(0, members.lastIndex)
     val activeMember: HomeItem? get() = members.getOrNull(activeIndex)
+
+    fun moved(
+        from: Int,
+        to: Int,
+    ): StackItem {
+        if (from !in members.indices || to !in members.indices || from == to) return this
+        val shown = activeMember?.key
+        val reordered = members.toMutableList().apply { add(to, removeAt(from)) }
+        return copy(members = reordered, active = reordered.indexOfFirst { it.key == shown }.coerceAtLeast(0))
+    }
 }
 
 data class AndroidWidgetItem(

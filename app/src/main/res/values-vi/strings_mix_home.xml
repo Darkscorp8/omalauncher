@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">đóng</string>
     <string name="home_widget_permissions">quyền</string>
     <string name="home_widget_reload">tải lại hoàn toàn</string>
-    <string name="home_android_widgets">tiện ích Android</string>
     <string name="home_android_widget_configure">cấu hình</string>
     <string name="home_android_widget_rebind">thiết lập lại</string>
     <string name="home_android_widget_missing">ứng dụng chưa cài đặt</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">xếp chồng</string>
     <string name="home_stack_add">thêm</string>
     <string name="home_stack_unstack">tách ra</string>
-    <string name="home_stack_remove_item">bỏ ô</string>
     <string name="home_stack_pick_title">thêm vào chồng</string>
     <string name="home_stack_pick_android">tiện ích Android…</string>
     <string name="home_stack_pick_empty">không có ô nào khác trên màn hình chính</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">thêm tiện ích Android</string>
     <string name="widgets_android_none">không có tiện ích Android trên màn hình chính</string>
     <string name="widgets_none">chưa cài tiện ích nào</string>
+    <string name="home_stack_edit">sửa chồng</string>
+    <string name="home_stack_edit_intro">vuốt ngang trên chồng để xem các ô theo thứ tự này</string>
+    <string name="home_stack_shown">hiện đầu tiên</string>
+    <string name="home_stack_show">hiện đầu tiên</string>
 </resources>

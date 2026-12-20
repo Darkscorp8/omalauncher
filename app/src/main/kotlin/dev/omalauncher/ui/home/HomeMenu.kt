@@ -139,34 +139,32 @@ fun HomeMenu(
                 state.show()
             }
         }
-        MenuItem(stringResource(R.string.home_browse_store)) {
-            state.homeMenuOpen = false
-            state.show(SettingsPage.Store)
-        }
         val activeWorkspace = runtime.workspaces.active()
         MenuItem("${stringResource(R.string.home_workspaces)} (${activeWorkspace.name})") {
             state.homeMenuOpen = false
             state.show(SettingsPage.Workspaces)
         }
         val lock = engine.home.lock
-        if (!lock.locked) {
-            MenuItem(stringResource(R.string.home_android_widgets)) {
-                state.homeMenuOpen = false
-                state.pickingAndroidWidget = true
-            }
-        }
         MenuItem(stringResource(R.string.widgets_title)) {
             state.homeMenuOpen = false
             state.catalogOpen = true
         }
-        if (!lock.locked) {
-            MenuItem(stringResource(R.string.home_undo_edit)) {
-                state.homeMenuOpen = false
-                engine.home.undo()
-            }
-            MenuItem(stringResource(R.string.home_redo_edit)) {
-                state.homeMenuOpen = false
-                engine.home.redo()
+        val canUndo = remember(open, lock.locked) { engine.home.canUndo }
+        val canRedo = remember(open, lock.locked) { engine.home.canRedo }
+        if (canUndo || canRedo) {
+            FlowRow(Modifier.padding(horizontal = 4.dp)) {
+                if (canUndo) {
+                    BracketAction(stringResource(R.string.home_undo_edit), Palette.foreground) {
+                        state.homeMenuOpen = false
+                        engine.home.undo()
+                    }
+                }
+                if (canRedo) {
+                    BracketAction(stringResource(R.string.home_redo_edit), Palette.foreground) {
+                        state.homeMenuOpen = false
+                        engine.home.redo()
+                    }
+                }
             }
         }
         MenuItem(stringResource(if (lock.locked) R.string.home_unlock else R.string.home_lock)) {

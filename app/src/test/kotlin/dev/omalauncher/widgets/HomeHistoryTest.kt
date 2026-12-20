@@ -75,6 +75,21 @@ class HomeHistoryTest {
     }
 
     @Test
+    fun aStepIsOfferedOnlyWhereARevisionWaits() {
+        val s = store()
+        assertFalse(s.canStep(-1))
+        assertFalse(s.canStep(1))
+        s.record(text(TilePage(listOf(tile("a.owl", 0)))))
+        assertFalse(s.canStep(-1))
+        s.record(text(TilePage(listOf(tile("a.owl", 1)))))
+        assertTrue(s.canStep(-1))
+        assertFalse(s.canStep(1))
+        s.seek(0)
+        assertFalse(s.canStep(-1))
+        assertTrue(s.canStep(1))
+    }
+
+    @Test
     fun theCountCapDropsTheOldestRevisions() {
         val s = store()
         val texts = (0 until HomeHistory.MAX_ENTRIES + 10).map { text(TilePage(listOf(tile("w$it.owl", 0)))) }

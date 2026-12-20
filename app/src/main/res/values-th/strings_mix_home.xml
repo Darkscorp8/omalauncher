@@ -51,7 +51,6 @@
     <string name="home_quick_view_close">ปิด</string>
     <string name="home_widget_permissions">สิทธิ์</string>
     <string name="home_widget_reload">รีโหลดใหม่ทั้งหมด</string>
-    <string name="home_android_widgets">วิดเจ็ต Android</string>
     <string name="home_android_widget_configure">ตั้งค่า</string>
     <string name="home_android_widget_rebind">ตั้งค่าใหม่</string>
     <string name="home_android_widget_missing">ยังไม่ได้ติดตั้งแอป</string>
@@ -61,7 +60,6 @@
     <string name="home_stack">สแต็ก</string>
     <string name="home_stack_add">เพิ่ม</string>
     <string name="home_stack_unstack">แยกสแต็ก</string>
-    <string name="home_stack_remove_item">นำไทล์ออก</string>
     <string name="home_stack_pick_title">เพิ่มเข้าสแต็ก</string>
     <string name="home_stack_pick_android">วิดเจ็ต Android…</string>
     <string name="home_stack_pick_empty">ไม่มีไทล์อื่นในหน้าหลัก</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">เพิ่มวิดเจ็ต Android</string>
     <string name="widgets_android_none">ไม่มีวิดเจ็ต Android บนหน้าหลัก</string>
     <string name="widgets_none">ไม่มีวิดเจ็ตที่ติดตั้ง</string>
+    <string name="home_stack_edit">แก้ไขสแต็ก</string>
+    <string name="home_stack_edit_intro">ปัดสแต็กไปด้านข้างเพื่อดูไทล์ตามลำดับนี้</string>
+    <string name="home_stack_shown">แสดงก่อน</string>
+    <string name="home_stack_show">แสดงก่อน</string>
 </resources>

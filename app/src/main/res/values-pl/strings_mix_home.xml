@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">zamknij</string>
     <string name="home_widget_permissions">uprawnienia</string>
     <string name="home_widget_reload">zimne przeładowanie</string>
-    <string name="home_android_widgets">widżety Androida</string>
     <string name="home_android_widget_configure">konfiguruj</string>
     <string name="home_android_widget_rebind">skonfiguruj ponownie</string>
     <string name="home_android_widget_missing">aplikacja niezainstalowana</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">stos</string>
     <string name="home_stack_add">dodaj</string>
     <string name="home_stack_unstack">wyjmij</string>
-    <string name="home_stack_remove_item">usuń</string>
     <string name="home_stack_pick_title">dodaj do stosu</string>
     <string name="home_stack_pick_android">widżet Androida…</string>
     <string name="home_stack_pick_empty">brak innych kafelków na ekranie głównym</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">dodaj widżet Androida</string>
     <string name="widgets_android_none">brak widżetów Androida na ekranie głównym</string>
     <string name="widgets_none">brak zainstalowanych widżetów</string>
+    <string name="home_stack_edit">edytuj stos</string>
+    <string name="home_stack_edit_intro">przesuń stos w bok, aby przejść przez jego kafelki w tej kolejności</string>
+    <string name="home_stack_shown">widoczny jako pierwszy</string>
+    <string name="home_stack_show">pokaż jako pierwszy</string>
 </resources>

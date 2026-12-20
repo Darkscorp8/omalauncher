@@ -51,7 +51,6 @@
     <string name="home_quick_view_close">zavřít</string>
     <string name="home_widget_permissions">oprávnění</string>
     <string name="home_widget_reload">úplné znovunačtení</string>
-    <string name="home_android_widgets">widgety Androidu</string>
     <string name="home_android_widget_configure">nastavit</string>
     <string name="home_android_widget_rebind">nastavit znovu</string>
     <string name="home_android_widget_missing">aplikace není nainstalována</string>
@@ -61,7 +60,6 @@
     <string name="home_stack">skupina</string>
     <string name="home_stack_add">přidat</string>
     <string name="home_stack_unstack">rozdělit skupinu</string>
-    <string name="home_stack_remove_item">odebrat dlaždici</string>
     <string name="home_stack_pick_title">přidat do skupiny</string>
     <string name="home_stack_pick_android">widget Androidu…</string>
     <string name="home_stack_pick_empty">na ploše nejsou jiné dlaždice</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">přidat widget Androidu</string>
     <string name="widgets_android_none">na ploše nejsou žádné widgety Androidu</string>
     <string name="widgets_none">žádné nainstalované widgety</string>
+    <string name="home_stack_edit">upravit skupinu</string>
+    <string name="home_stack_edit_intro">přejeď po skupině do strany a projdeš její dlaždice v tomto pořadí</string>
+    <string name="home_stack_shown">zobrazuje se první</string>
+    <string name="home_stack_show">zobrazit první</string>
 </resources>

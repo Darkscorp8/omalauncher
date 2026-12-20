@@ -29,6 +29,24 @@ class StackTest {
         assertEquals(null, empty.activeMember)
     }
 
+    @Test fun movingAMemberKeepsTheShownOneShown() {
+        val a = AndroidWidgetItem("aw-1", ComponentName("com.example", "com.example.Clock"), page = 1)
+        val b = AndroidWidgetItem("aw-2", ComponentName("com.example", "com.example.Clock"), page = 1)
+        val c = AndroidWidgetItem("aw-3", ComponentName("com.example", "com.example.Clock"), page = 1)
+        val stack = StackItem("st-1", listOf(a, b, c), active = 1, page = 1)
+
+        val moved = stack.moved(0, 2)
+        assertEquals(listOf(b, c, a), moved.members)
+        assertEquals(b, moved.activeMember)
+
+        val shownMoved = stack.moved(1, 0)
+        assertEquals(listOf(b, a, c), shownMoved.members)
+        assertEquals(0, shownMoved.activeIndex)
+
+        assertEquals(stack, stack.moved(0, 3))
+        assertEquals(stack, stack.moved(2, 2))
+    }
+
     @Test fun homeSeedWalksStackAndExcludesChildrenFromTopLevel() {
         val text =
             """

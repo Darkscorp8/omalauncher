@@ -59,6 +59,7 @@ class LauncherState {
     var pickingAndroidWidget by mutableStateOf(false)
     var catalogOpen by mutableStateOf(false)
     var stackTarget by mutableStateOf<dev.omalauncher.widgets.HomeItem?>(null)
+    var stackEditing by mutableStateOf<String?>(null)
     var pendingStackTarget by mutableStateOf<dev.omalauncher.widgets.HomeItem?>(null)
 
     var onAddAndroidWidget: (dev.omalauncher.widgets.android.AndroidWidgetProvider, Int) -> Unit = { _, _ -> }
@@ -70,7 +71,7 @@ class LauncherState {
     var homeMenuOpen by mutableStateOf(false)
 
     val homeCovered: Boolean
-        get() = drawer.value > 0.99f || shared != null || sharing != null || pickingAndroidWidget || catalogOpen || stackTarget != null
+        get() = drawer.value > 0.99f || shared != null || sharing != null || pickingAndroidWidget || catalogOpen || stackEditing != null || stackTarget != null
 
     fun closeScreens() {
         homeMenuOpen = false
@@ -81,6 +82,7 @@ class LauncherState {
         choosingTemporary = null
         pickingAndroidWidget = false
         catalogOpen = false
+        stackEditing = null
         stackTarget = null
         pendingStackTarget = null
     }
@@ -103,6 +105,7 @@ class LauncherState {
             choosingTemporary == null &&
             !pickingAndroidWidget &&
             !catalogOpen &&
+            stackEditing == null &&
             stackTarget == null &&
             editing == null &&
             homeEntry.requestFocus()

@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">关闭</string>
     <string name="home_widget_permissions">权限</string>
     <string name="home_widget_reload">冷重载</string>
-    <string name="home_android_widgets">Android 小组件</string>
     <string name="home_android_widget_configure">配置</string>
     <string name="home_android_widget_rebind">重新设置</string>
     <string name="home_android_widget_missing">未安装应用</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">堆叠</string>
     <string name="home_stack_add">添加</string>
     <string name="home_stack_unstack">移出</string>
-    <string name="home_stack_remove_item">移除</string>
     <string name="home_stack_pick_title">添加到堆叠</string>
     <string name="home_stack_pick_android">Android 微件…</string>
     <string name="home_stack_pick_empty">主屏幕上没有其他磁贴</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">添加 Android 小组件</string>
     <string name="widgets_android_none">主屏幕上没有 Android 小组件</string>
     <string name="widgets_none">没有安装小组件</string>
+    <string name="home_stack_edit">编辑堆叠</string>
+    <string name="home_stack_edit_intro">在堆叠上左右滑动，按此顺序切换其中的磁贴</string>
+    <string name="home_stack_shown">首先显示</string>
+    <string name="home_stack_show">首先显示</string>
 </resources>

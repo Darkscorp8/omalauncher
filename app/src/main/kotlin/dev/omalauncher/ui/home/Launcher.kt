@@ -164,7 +164,6 @@ private fun DesktopScreen(
             state.reviewing != null -> state.reviewing = null
             state.permissionsFor != null -> state.permissionsFor = null
             state.choosingTemporary != null -> state.choosingTemporary = null
-            state.stackTarget != null -> state.stackTarget = null
             runtime.widgets.quickView != null -> runtime.widgets.closeQuickView()
             runtime.widgets.openScreen != null -> runtime.widgets.openScreen = null
             state.pulled != null -> state.closePull()
@@ -385,6 +384,7 @@ private fun DesktopScreen(
     if (!panelShown) VoiceBubble(runtime, Modifier.safePadding())
     HomeMenu(runtime, state)
     WidgetCatalog(runtime, state)
+    StackEditor(runtime, state)
     AndroidWidgetPicker(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)

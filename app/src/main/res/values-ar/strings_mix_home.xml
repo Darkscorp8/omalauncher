@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">إغلاق</string>
     <string name="home_widget_permissions">الأذونات</string>
     <string name="home_widget_reload">إعادة تحميل كاملة</string>
-    <string name="home_android_widgets">ودجات أندرويد</string>
     <string name="home_android_widget_configure">ضبط</string>
     <string name="home_android_widget_rebind">إعداد مجددًا</string>
     <string name="home_android_widget_missing">التطبيق غير مثبت</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">تكديس</string>
     <string name="home_stack_add">إضافة</string>
     <string name="home_stack_unstack">فك التكديس</string>
-    <string name="home_stack_remove_item">حذف العنصر</string>
     <string name="home_stack_pick_title">إضافة إلى المكدس</string>
     <string name="home_stack_pick_android">أداة Android…</string>
     <string name="home_stack_pick_empty">لا توجد عناصر أخرى على الشاشة الرئيسية</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">إضافة ودجة أندرويد</string>
     <string name="widgets_android_none">لا توجد ودجات أندرويد على الشاشة الرئيسية</string>
     <string name="widgets_none">لا توجد ودجات مثبتة</string>
+    <string name="home_stack_edit">تعديل المكدس</string>
+    <string name="home_stack_edit_intro">اسحب أفقيًا على المكدس للتنقل بين عناصره بهذا الترتيب</string>
+    <string name="home_stack_shown">يظهر أولًا</string>
+    <string name="home_stack_show">اعرضه أولًا</string>
 </resources>

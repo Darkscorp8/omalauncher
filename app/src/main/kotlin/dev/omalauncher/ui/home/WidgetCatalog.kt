@@ -50,7 +50,13 @@ internal fun WidgetCatalog(
     BackHandler { state.catalogOpen = false }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val locked = runtime.widgets.home.lock.locked
-    OverlayPanel(stringResource(R.string.widgets_title), { state.catalogOpen = false }, contentWidth = ReadingWidth, scrollsUnderBars = true) {
+    OverlayPanel(
+        stringResource(R.string.widgets_title),
+        { state.catalogOpen = false },
+        actions = { BracketAction(stringResource(R.string.home_browse_store), Palette.accent) { state.show(SettingsPage.Store) } },
+        contentWidth = ReadingWidth,
+        scrollsUnderBars = true,
+    ) {
         Segments(listOf(stringResource(R.string.widgets_tab_launcher), stringResource(R.string.widgets_tab_android)), tab) { tab = it }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (tab == 0) LauncherTab(runtime, state, locked) else AndroidTab(runtime, state, locked)

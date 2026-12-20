@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">fermer</string>
     <string name="home_widget_permissions">autorisations</string>
     <string name="home_widget_reload">rechargement à froid</string>
-    <string name="home_android_widgets">widgets Android</string>
     <string name="home_android_widget_configure">configurer</string>
     <string name="home_android_widget_rebind">reconfigurer</string>
     <string name="home_android_widget_missing">appli non installée</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">empiler</string>
     <string name="home_stack_add">ajouter</string>
     <string name="home_stack_unstack">dépiler</string>
-    <string name="home_stack_remove_item">retirer</string>
     <string name="home_stack_pick_title">ajouter à la pile</string>
     <string name="home_stack_pick_android">widget Android…</string>
     <string name="home_stack_pick_empty">aucune autre tuile sur l\'accueil</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">ajouter un widget Android</string>
     <string name="widgets_android_none">aucun widget Android sur l\'accueil</string>
     <string name="widgets_none">aucun widget installé</string>
+    <string name="home_stack_edit">modifier la pile</string>
+    <string name="home_stack_edit_intro">balaie la pile sur le côté pour parcourir ses tuiles dans cet ordre</string>
+    <string name="home_stack_shown">affichée en premier</string>
+    <string name="home_stack_show">afficher en premier</string>
 </resources>

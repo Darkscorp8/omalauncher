@@ -78,6 +78,9 @@ class HomeHistory(
     }
 
     @Synchronized
+    fun canStep(delta: Int): Boolean = cursor in entries.indices && cursor + delta in entries.indices
+
+    @Synchronized
     fun seek(index: Int) {
         if (index !in entries.indices) return
         cursor = index

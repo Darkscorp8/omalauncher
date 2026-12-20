@@ -27,7 +27,6 @@
     <string name="home_quick_view_close">закрити</string>
     <string name="home_widget_permissions">дозволи</string>
     <string name="home_widget_reload">холодне перезавантаження</string>
-    <string name="home_android_widgets">віджети Android</string>
     <string name="home_android_widget_configure">налаштувати</string>
     <string name="home_android_widget_rebind">налаштувати знову</string>
     <string name="home_android_widget_missing">програму не встановлено</string>
@@ -37,7 +36,6 @@
     <string name="home_stack">у стос</string>
     <string name="home_stack_add">додати</string>
     <string name="home_stack_unstack">дістати</string>
-    <string name="home_stack_remove_item">прибрати</string>
     <string name="home_stack_pick_title">додати до стосу</string>
     <string name="home_stack_pick_android">віджет Android…</string>
     <string name="home_stack_pick_empty">на головному екрані немає інших плиток</string>
@@ -142,4 +140,8 @@
     <string name="widgets_android_add">додати віджет Android</string>
     <string name="widgets_android_none">на екрані немає віджетів Android</string>
     <string name="widgets_none">віджети не встановлено</string>
+    <string name="home_stack_edit">змінити стос</string>
+    <string name="home_stack_edit_intro">гортайте стос убік, щоб перебирати його плитки в цьому порядку</string>
+    <string name="home_stack_shown">показується першою</string>
+    <string name="home_stack_show">показувати першою</string>
 </resources>

@@ -689,15 +689,18 @@ class WidgetEngine(
         if (target is StackItem) {
             val i = stacks.indexOfFirst { it.id == target.id }
             if (i < 0) return null
+            val live = stacks[i]
+            if (live.members.any { it.key == added.key }) return null
             detachStandalone(added)
             if (added is Shortcut) {
                 val si = shortcuts.items.indexOfFirst { it.key == added.key }
-                if (si >= 0) shortcuts.items[si] = shortcuts.items[si].copy(stack = target.id, page = target.page)
+                if (si >= 0) shortcuts.items[si] = shortcuts.items[si].copy(stack = live.id, page = live.page)
             }
-            val members = target.members + added
+            val members = live.members + added
             val (minSize, resizable) = stackMetrics(members)
-            val updated = target.copy(members = members, active = members.lastIndex, minSize = minSize, resizable = resizable)
+            val updated = live.copy(members = members, active = members.lastIndex, minSize = minSize, resizable = resizable)
             stacks[i] = updated
+            keepStacked(added)
             layout.save()
             home.changed()
             return updated
@@ -724,9 +727,30 @@ class WidgetEngine(
         if (screenPages.none { it.first == layout.screen }) layout.setPage(stack.key, page)
         if (cell != null && screenCells.none { it.first == layout.screen }) layout.set(stack.key, cell)
         stacks += stack
+        keepStacked(target)
+        keepStacked(added)
         layout.save()
         home.changed()
         return stack
+    }
+
+    private fun keepStacked(member: HomeItem) {
+        if (member !is WidgetItem) return
+        temporary.pin(member.key)
+        changes.trySend(false)
+    }
+
+    fun moveInStack(
+        stackId: String,
+        from: Int,
+        to: Int,
+    ) {
+        val i = stacks.indexOfFirst { it.id == stackId }
+        if (i < 0) return
+        val moved = stacks[i].moved(from, to)
+        if (moved == stacks[i]) return
+        stacks[i] = moved
+        home.changed()
     }
 
     fun addAndroidWidgetToStack(
