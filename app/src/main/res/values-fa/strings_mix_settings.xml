@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">توسط Android متوقف شد: حافظه کم</string>
     <string name="crashes_kind_resources">توسط Android متوقف شد: مصرف بیش از حد</string>
     <string name="crashes_kind_start_failed">شروع نشد</string>
+    <string name="run_approval_session">همه چیز برای این نشست مجاز شد</string>
 </resources>

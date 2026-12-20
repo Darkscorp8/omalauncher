@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">keine gespeicherten szenarien</string>
     <string name="editor_extract_component">komponente extrahieren</string>
     <string name="editor_local_copy">lokale kopie erstellen</string>
+    <string name="files_task_copying">Dateien werden kopiert</string>
+    <string name="files_task_moving">Dateien werden verschoben</string>
 </resources>

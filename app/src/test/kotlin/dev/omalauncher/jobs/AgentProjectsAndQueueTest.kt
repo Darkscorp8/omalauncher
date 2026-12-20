@@ -90,6 +90,7 @@ class AgentProjectsAndQueueTest {
         JobRunnerStrings(
             allowLabel = "Allow",
             alwaysAllowLabel = "Always",
+            allowAllLabel = "All",
             modeLabel = { mode -> mode.name },
             denyLabel = "Deny",
             resumeLabel = "Resume",

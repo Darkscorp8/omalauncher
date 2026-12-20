@@ -21,6 +21,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 sealed interface ExecutorEvent {
     data class Session(
@@ -32,6 +33,10 @@ sealed interface ExecutorEvent {
     ) : ExecutorEvent
 
     data class OutputText(
+        val text: String,
+    ) : ExecutorEvent
+
+    data class Thinking(
         val text: String,
     ) : ExecutorEvent
 
@@ -76,6 +81,8 @@ interface AgentExecutorHandle {
     )
 
     fun cancel()
+
+    fun allowAllInSession() = Unit
 
     fun canStopSubagent(nodeId: String): Boolean = false
 
@@ -135,6 +142,7 @@ class LinkExecutor(
         var cancelled = false
         val output = StringBuilder()
         val approvals = StandingApprovals(alwaysAllow, agent.bin, spec.projectId ?: AlwaysAllowStore.NO_PROJECT)
+        val allowAll = AtomicBoolean(false)
         lateinit var subagents: SubagentHold
         lateinit var run: AgentRun
 
@@ -221,8 +229,9 @@ class LinkExecutor(
                                         run.answer(e.id, allow = true, always = false, instead = null)
                                     }
                                     JobMode.ASK -> {
-                                        if (approvals.covers(e.key)) {
-                                            onEvent(ExecutorEvent.Log("allowed (always): ${e.act.what}"))
+                                        val standing = if (allowAll.get()) "session" else if (approvals.covers(e.key)) "always" else null
+                                        if (standing != null) {
+                                            onEvent(ExecutorEvent.Log("allowed ($standing): ${e.act.what}"))
                                             run.answer(e.id, allow = true, always = false, instead = null)
                                         } else {
                                             approvals.asked(e.id, e.key)
@@ -259,7 +268,8 @@ class LinkExecutor(
                             is LinkEvent.Failed -> finish(1, RunFailure.agentError(e.message))
                             LinkEvent.ResumeFailed -> onEvent(ExecutorEvent.Log("resume failed, starting fresh"))
                             is LinkEvent.Retrying -> onEvent(ExecutorEvent.Log("retrying: ${e.error}"))
-                            LinkEvent.Thinking, LinkEvent.Working -> Unit
+                            is LinkEvent.Thinking -> if (e.text.isNotEmpty()) onEvent(ExecutorEvent.Thinking(e.text))
+                            LinkEvent.Working -> Unit
                         }
                     }
                 },
@@ -301,6 +311,8 @@ class LinkExecutor(
                 run.cancel()
                 finish(130, null)
             }
+
+            override fun allowAllInSession() = allowAll.set(true)
 
             override fun canStopSubagent(nodeId: String) = run.link.canStopSubagent(nodeId)
 

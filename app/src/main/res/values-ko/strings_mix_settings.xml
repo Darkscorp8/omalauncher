@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">Android가 중지: 메모리 부족</string>
     <string name="crashes_kind_resources">Android가 중지: 과도한 사용</string>
     <string name="crashes_kind_start_failed">시작 실패</string>
+    <string name="run_approval_session">이 세션에서 모두 허용됨</string>
 </resources>

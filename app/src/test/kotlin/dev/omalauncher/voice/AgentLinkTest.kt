@@ -107,13 +107,13 @@ class AgentLinkTest {
 
     @Test fun thinkingIsWork() {
         assertEquals(
-            listOf(LinkEvent.Thinking),
+            listOf(LinkEvent.Thinking("Hmm")),
             AcpLink(write, "grok agent stdio").read(
                 """{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"g1","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"Hmm"}}}}""",
             ),
         )
         assertEquals(
-            listOf(LinkEvent.Thinking),
+            listOf(LinkEvent.Thinking("Hmm")),
             ClaudeLink(write).read(
                 """{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Hmm"}},"parent_tool_use_id":null}""",
             ),

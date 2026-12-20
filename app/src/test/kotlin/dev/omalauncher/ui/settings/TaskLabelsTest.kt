@@ -41,7 +41,7 @@ class TaskLabelsTest {
                 event("cancelled"), event("interrupted"), event("cancelled-queued"),
                 event("staging-applied"), event("staging-applied", listOf("2")),
                 event("staging-conflict"), event("staging-conflict", listOf("a.txt", "b.txt")), event("staging-discarded"),
-                event("approval-allow"), event("approval-always"), event("approval-deny"), event("approval-skip"),
+                event("approval-allow"), event("approval-always"), event("approval-session"), event("approval-deny"), event("approval-skip"),
                 event("approval-timeout-deny"), event("approval-answer", listOf("yes")),
                 event("deferred", listOf("offline")),
                 event("skipped-linux-stopped"), event("skipped-daily-limit"), event("skipped-unknown-agent", listOf("bin")),

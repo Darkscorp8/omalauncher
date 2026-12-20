@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">dihentikan Android: memori rendah</string>
     <string name="crashes_kind_resources">dihentikan Android: terlalu boros</string>
     <string name="crashes_kind_start_failed">gagal dimulai</string>
+    <string name="run_approval_session">Semuanya diizinkan untuk sesi ini</string>
 </resources>

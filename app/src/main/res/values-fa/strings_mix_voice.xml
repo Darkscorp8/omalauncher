@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">کنار گذاشته شد: %1$s</string>
     <string name="voice_find_models_job">مدل‌های گفتار برای %1$s</string>
     <string name="voice_find_agents">باز کردن عامل‌ها</string>
+    <string name="voice_model_downloading">در حال دانلود %1$s</string>
 </resources>

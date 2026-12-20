@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">sin escenarios guardados</string>
     <string name="editor_extract_component">extraer componente</string>
     <string name="editor_local_copy">hacer copia local</string>
+    <string name="files_task_copying">Copiando archivos</string>
+    <string name="files_task_moving">Moviendo archivos</string>
 </resources>

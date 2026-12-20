@@ -833,7 +833,7 @@ class VoiceSession(
                     handOver(final = false)
                     if (phase != Phase.Approval) phase = Phase.Working
                 }
-                LinkEvent.Thinking -> heardBack = true
+                is LinkEvent.Thinking -> heardBack = true
                 LinkEvent.Working -> {
                     heardBack = true
                     handOver(final = true)

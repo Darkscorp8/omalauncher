@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">لا توجد سيناريوهات محفوظة</string>
     <string name="editor_extract_component">استخراج مكوّن</string>
     <string name="editor_local_copy">إنشاء نسخة محلية</string>
+    <string name="files_task_copying">نسخ الملفات</string>
+    <string name="files_task_moving">نقل الملفات</string>
 </resources>

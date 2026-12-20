@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">保存されたシナリオはありません</string>
     <string name="editor_extract_component">コンポーネントを抽出</string>
     <string name="editor_local_copy">ローカルコピーを作成</string>
+    <string name="files_task_copying">ファイルをコピー中</string>
+    <string name="files_task_moving">ファイルを移動中</string>
 </resources>

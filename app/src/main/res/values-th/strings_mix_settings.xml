@@ -495,4 +495,5 @@
     <string name="crashes_kind_low_memory">Android หยุด: หน่วยความจำต่ำ</string>
     <string name="crashes_kind_resources">Android หยุด: ใช้ทรัพยากรมากเกินไป</string>
     <string name="crashes_kind_start_failed">เริ่มไม่สำเร็จ</string>
+    <string name="run_approval_session">อนุญาตทุกอย่างในเซสชันนี้</string>
 </resources>

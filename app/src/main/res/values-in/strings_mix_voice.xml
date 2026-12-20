@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">dilewati: %1$s</string>
     <string name="voice_find_models_job">Model ucapan untuk %1$s</string>
     <string name="voice_find_agents">buka agen</string>
+    <string name="voice_model_downloading">Mengunduh %1$s</string>
 </resources>

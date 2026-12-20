@@ -10,6 +10,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -23,7 +24,8 @@ import java.io.IOException
 import java.security.MessageDigest
 
 internal class ModelFiles(
-    private val tag: String,
+    val tag: String,
+    val title: String,
     private val folder: String,
     private val parts: List<Part>,
     private val pref: String,
@@ -136,6 +138,7 @@ internal class ModelFiles(
         cancelled = false
         error = null
         downloading = true
+        downloads.add(this)
         done = parts.sumOf { have(app, it) } + archives.sumOf { if (archiveDone(app, it)) it.part.size else have(app, it.part) }
         Thread({
             val failed =
@@ -150,6 +153,7 @@ internal class ModelFiles(
                 downloading = false
                 changes++
                 if (failed == null) setOn(app, true) else if (!cancelled) error = failed
+                downloads.remove(this)
             }
         }, "$tag-download").start()
     }
@@ -320,6 +324,8 @@ internal class ModelFiles(
 
     internal companion object {
         const val PREFS = "speech"
+
+        val downloads = mutableStateListOf<ModelFiles>()
         private const val PARTIAL = ".part"
         private const val REPORT = 1024 * 1024L
         private const val SPARE = 200 * 1024 * 1024L

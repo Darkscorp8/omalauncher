@@ -229,7 +229,8 @@ private fun ColumnScope.RunBody(
     }
 
     if (node == null) {
-        RunHeader(rec, runTitle(jobTitle, rec.prompt, fallbackTitle), runStatusLine(rec, agentName, projectName, nowMs))
+        val now = tasks.firstOrNull { it.id == JobRunner.taskId(rec.runId) }?.takeIf { it.state == TaskState.RUNNING }?.detail
+        RunHeader(rec, runTitle(jobTitle, rec.prompt, fallbackTitle), runStatusLine(rec, agentName, projectName, nowMs), now)
     } else {
         SubagentHeader(node, nowMs) { runtime.openRun(rec.jobId, rec.runId, node.parent) }
     }
@@ -426,9 +427,11 @@ private fun RunHeader(
     rec: RunRecord,
     title: String,
     statusLine: String,
+    now: String?,
 ) {
     BasicText(title, style = Mono.copy(fontSize = TextSize.Item))
     BasicText(statusLine, style = Mono.copy(color = statusColor(rec.status), fontSize = TextSize.Small))
+    if (now != null) BasicText(now, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 }
 
 @Composable

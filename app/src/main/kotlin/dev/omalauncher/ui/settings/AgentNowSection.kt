@@ -17,9 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.jobs.JobRunner
 import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.isTerminalConversation
 import dev.omalauncher.linux.AGENTS
@@ -65,7 +67,8 @@ fun AgentNowList(runtime: Runtime) {
         if (lists.alive.isNotEmpty()) {
             item(key = "running-header") { SectionHeader(stringResource(R.string.activity_section_running)) }
             items(lists.alive, key = { it.runId }) { run ->
-                RunListRow(runtime, run, run.jobId?.let(jobTitles::get), nowMs, openWindows.firstOrNull { it.id == run.terminalSessionId })
+                val now = tasks.firstOrNull { it.id == JobRunner.taskId(run.runId) }?.takeIf { it.state == TaskState.RUNNING }?.detail
+                RunListRow(runtime, run, run.jobId?.let(jobTitles::get), nowMs, openWindows.firstOrNull { it.id == run.terminalSessionId }, now)
             }
         }
         if (processCount > 0) {
@@ -117,6 +120,7 @@ internal fun RunListRow(
     jobTitle: String?,
     nowMs: Long,
     window: TerminalWindows.Window? = null,
+    now: String? = null,
 ) {
     val fallback = stringResource(R.string.run_title)
     val agentName = AGENTS.firstOrNull { it.bin == run.agent }?.name
@@ -129,6 +133,7 @@ internal fun RunListRow(
             joinStatusParts(listOf(agentName, projectName, stringResource(run.status.label()), runTimeText(run.timeMark(), nowMs))),
             style = Mono.copy(color = statusColor(run.status), fontSize = TextSize.Small),
         )
+        if (now != null) BasicText(now, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (window != null || stoppable) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (window != null) {

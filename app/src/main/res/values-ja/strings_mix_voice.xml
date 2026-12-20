@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">除外: %1$s</string>
     <string name="voice_find_models_job">%1$s の音声モデル</string>
     <string name="voice_find_agents">エージェントを開く</string>
+    <string name="voice_model_downloading">%1$s をダウンロード中</string>
 </resources>

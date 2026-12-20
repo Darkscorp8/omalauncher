@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">пропущено: %1$s</string>
     <string name="voice_find_models_job">Модели речи для языка «%1$s»</string>
     <string name="voice_find_agents">открыть агентов</string>
+    <string name="voice_model_downloading">Скачивание %1$s</string>
 </resources>

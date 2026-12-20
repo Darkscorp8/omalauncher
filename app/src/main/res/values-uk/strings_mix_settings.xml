@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">зупинено Android: мало пам’яті</string>
     <string name="crashes_kind_resources">зупинено Android: забагато споживав</string>
     <string name="crashes_kind_start_failed">не зміг запуститися</string>
+    <string name="run_approval_session">Усе дозволено на цю сесію</string>
 </resources>

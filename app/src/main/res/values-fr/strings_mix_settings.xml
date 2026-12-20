@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">arrêté par Android : mémoire faible</string>
     <string name="crashes_kind_resources">arrêté par Android : trop de ressources</string>
     <string name="crashes_kind_start_failed">n’a pas pu démarrer</string>
+    <string name="run_approval_session">Tout autorisé pour cette session</string>
 </resources>

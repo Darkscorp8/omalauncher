@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">Cambia archivos sin preguntar</string>
     <string name="always_key_exact_command">Ejecuta exactamente este comando sin preguntar: %1$s</string>
     <string name="always_not_saved">No se pudo guardar el cambio, así que este permiso sigue vigente.</string>
+    <string name="style_theme_task">Descargando temas de Omarchy</string>
 </resources>

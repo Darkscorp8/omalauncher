@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">제외됨: %1$s</string>
     <string name="voice_find_models_job">%1$s 음성 모델</string>
     <string name="voice_find_agents">에이전트 열기</string>
+    <string name="voice_model_downloading">%1$s 다운로드 중</string>
 </resources>

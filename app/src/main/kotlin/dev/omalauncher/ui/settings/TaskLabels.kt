@@ -84,6 +84,7 @@ internal fun approvalDecisionLabel(decision: String): Int? =
     when (decision) {
         "allow" -> R.string.run_approval_allow
         "always" -> R.string.run_approval_always
+        "session" -> R.string.run_approval_session
         "deny" -> R.string.run_approval_deny
         "skip" -> R.string.run_approval_skip
         "timeout-deny" -> R.string.run_approval_timeout

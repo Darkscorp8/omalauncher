@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">Dosyaları sormadan değiştirir</string>
     <string name="always_key_exact_command">Tam olarak bu komutu sormadan çalıştırır: %1$s</string>
     <string name="always_not_saved">Değişiklik kaydedilemedi, bu yüzden bu izin hâlâ geçerli.</string>
+    <string name="style_theme_task">Omarchy temaları indiriliyor</string>
 </resources>

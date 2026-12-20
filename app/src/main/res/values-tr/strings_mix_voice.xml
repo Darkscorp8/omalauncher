@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">dışarıda bırakıldı: %1$s</string>
     <string name="voice_find_models_job">%1$s için konuşma modelleri</string>
     <string name="voice_find_agents">ajanları aç</string>
+    <string name="voice_model_downloading">%1$s indiriliyor</string>
 </resources>

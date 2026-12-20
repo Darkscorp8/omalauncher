@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">Змінює файли без запитання</string>
     <string name="always_key_exact_command">Запускає саме цю команду без запитання: %1$s</string>
     <string name="always_not_saved">Не вдалося зберегти зміну, тому цей дозвіл досі діє.</string>
+    <string name="style_theme_task">Завантаження тем Omarchy</string>
 </resources>

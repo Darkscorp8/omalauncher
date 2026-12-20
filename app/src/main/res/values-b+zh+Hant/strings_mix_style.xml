@@ -115,4 +115,5 @@
     <string name="style_external_display_auto">自動</string>
     <string name="style_external_display_hint">外接螢幕可接受應用程式時，新的 linux 視窗和獨立終端機會在該螢幕開啟，主畫面則留在手機上。僅供鏡像的螢幕仍顯示手機畫面。</string>
     <string name="always_not_saved">無法儲存變更，因此此權限仍然有效。</string>
+    <string name="style_theme_task">正在下載 Omarchy 主題</string>
 </resources>

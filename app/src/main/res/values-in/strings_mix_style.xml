@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">Mengubah berkas tanpa bertanya</string>
     <string name="always_key_exact_command">Menjalankan persis perintah ini tanpa bertanya: %1$s</string>
     <string name="always_not_saved">Perubahan tidak dapat disimpan, jadi izin ini masih berlaku.</string>
+    <string name="style_theme_task">Mengunduh tema Omarchy</string>
 </resources>

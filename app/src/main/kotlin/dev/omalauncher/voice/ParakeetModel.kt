@@ -23,7 +23,7 @@ internal object ParakeetModel {
             SpeechModels.VAD_PART,
         )
 
-    val files = ModelFiles("parakeet", "speech", PARTS, pref = "parakeet")
+    val files = ModelFiles("parakeet", "Parakeet", "speech", PARTS, pref = "parakeet")
 
     /** Parakeet TDT 0.6B v3's languages; it tells them apart itself. */
     private val LANGUAGES = setOf("bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk")

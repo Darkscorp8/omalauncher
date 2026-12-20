@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">nincs mentett forgatókönyv</string>
     <string name="editor_extract_component">komponens kiemelése</string>
     <string name="editor_local_copy">helyi másolat készítése</string>
+    <string name="files_task_copying">Fájlok másolása</string>
+    <string name="files_task_moving">Fájlok áthelyezése</string>
 </resources>

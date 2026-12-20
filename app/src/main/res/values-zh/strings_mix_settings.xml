@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">被 Android 停止：内存不足</string>
     <string name="crashes_kind_resources">被 Android 停止：资源占用过多</string>
     <string name="crashes_kind_start_failed">启动失败</string>
+    <string name="run_approval_session">本次会话已全部允许</string>
 </resources>

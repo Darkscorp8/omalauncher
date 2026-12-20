@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">没有已保存的场景</string>
     <string name="editor_extract_component">提取组件</string>
     <string name="editor_local_copy">创建本地副本</string>
+    <string name="files_task_copying">正在复制文件</string>
+    <string name="files_task_moving">正在移动文件</string>
 </resources>

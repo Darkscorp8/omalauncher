@@ -495,4 +495,5 @@
     <string name="crashes_kind_low_memory">被 Android 停止：記憶體不足</string>
     <string name="crashes_kind_resources">被 Android 停止：資源用量過高</string>
     <string name="crashes_kind_start_failed">啟動失敗</string>
+    <string name="run_approval_session">本次工作階段全部允許</string>
 </resources>

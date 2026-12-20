@@ -14,4 +14,5 @@
     <string name="voice_find_models_job">Řečové modely pro %1$s</string>
     <string name="voice_find_agents">otevřít agenty</string>
     <string name="voice_model_language">%1$s neumí %2$s: místo něj poslouchá jiný rozpoznávač.</string>
+    <string name="voice_model_downloading">Stahuje se %1$s</string>
 </resources>

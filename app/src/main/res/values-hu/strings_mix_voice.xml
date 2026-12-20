@@ -14,4 +14,5 @@
     <string name="voice_find_models_job">Beszédmodellek: %1$s</string>
     <string name="voice_find_agents">ügynökök megnyitása</string>
     <string name="voice_model_language">%1$s nem ismeri a(z) %2$s nyelvet: helyette másik felismerő hallgat.</string>
+    <string name="voice_model_downloading">%1$s letöltése</string>
 </resources>

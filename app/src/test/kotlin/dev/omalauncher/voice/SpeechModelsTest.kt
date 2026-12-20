@@ -32,7 +32,7 @@ class SpeechModelsTest {
             delete = { id },
             languages = languages,
             multilingual = multilingual,
-            files = ModelFiles(id, "speech", emptyList(), pref = id),
+            files = ModelFiles(id, id, "speech", emptyList(), pref = id),
             config = { OfflineRecognizerConfig() },
         )
 

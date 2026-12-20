@@ -20,7 +20,9 @@ sealed interface LinkEvent {
         val text: String,
     ) : LinkEvent
 
-    data object Thinking : LinkEvent
+    data class Thinking(
+        val text: String = "",
+    ) : LinkEvent
 
     data object Working : LinkEvent
 
@@ -305,7 +307,7 @@ class ClaudeLink(
                     "content_block_delta" ->
                         when (e.optJSONObject("delta")?.optString("type")) {
                             "text_delta" -> out += LinkEvent.Text(e.getJSONObject("delta").optString("text"))
-                            "thinking_delta" -> out += LinkEvent.Thinking
+                            "thinking_delta" -> out += LinkEvent.Thinking(e.getJSONObject("delta").optString("thinking"))
                         }
                     "content_block_start" ->
                         if (e.optJSONObject("content_block")?.optString("type") == "tool_use") out += LinkEvent.Working
@@ -582,7 +584,8 @@ class AcpLink(
                         ?.let { listOf(LinkEvent.Text(it)) } ?: emptyList()
                 }
             "tool_call" -> listOf(LinkEvent.Working, LinkEvent.Step(Steps.acpLabel(u), Steps.acpPaths(u).filter(::isImage), node))
-            "agent_thought_chunk" -> listOf(LinkEvent.Thinking)
+            "agent_thought_chunk" ->
+                listOf(LinkEvent.Thinking(if (node == null) u.optJSONObject("content")?.optString("text").orEmpty() else ""))
             else -> emptyList()
         }
     }

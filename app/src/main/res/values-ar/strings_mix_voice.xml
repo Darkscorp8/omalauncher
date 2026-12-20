@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">تم تخطيه: %1$s</string>
     <string name="voice_find_models_job">نماذج الكلام لـ %1$s</string>
     <string name="voice_find_agents">فتح الوكلاء</string>
+    <string name="voice_model_downloading">تنزيل %1$s</string>
 </resources>

@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">確認なしでファイルを変更</string>
     <string name="always_key_exact_command">このコマンドだけを確認なしで実行: %1$s</string>
     <string name="always_not_saved">変更を保存できなかったため、この許可はまだ有効です。</string>
+    <string name="style_theme_task">Omarchy テーマをダウンロード中</string>
 </resources>

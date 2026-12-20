@@ -103,6 +103,7 @@ class JobSchedulerTest {
                     JobRunnerStrings(
                         allowLabel = "Allow",
                         alwaysAllowLabel = "Always",
+                        allowAllLabel = "All",
                         modeLabel = { mode -> mode.name },
                         denyLabel = "Deny",
                         resumeLabel = "Resume",
@@ -255,6 +256,7 @@ class JobSchedulerTest {
                         JobRunnerStrings(
                             allowLabel = "Allow",
                             alwaysAllowLabel = "Always",
+                            allowAllLabel = "All",
                             modeLabel = { mode -> mode.name },
                             denyLabel = "Deny",
                             resumeLabel = "Resume",

@@ -115,4 +115,5 @@
     <string name="style_external_display_auto">auto</string>
     <string name="style_external_display_hint">ha a külső kijelző fogad alkalmazásokat, az új Linux-ablakok és az önálló terminálok ott nyílnak meg, a kezdőképernyő pedig a telefonon marad. A csak tükrözésre használt kijelzők a telefonon maradnak.</string>
     <string name="always_not_saved">A változást nem sikerült menteni, így ez az engedély továbbra is érvényes.</string>
+    <string name="style_theme_task">Omarchy-témák letöltése</string>
 </resources>

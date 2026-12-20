@@ -115,4 +115,5 @@
     <string name="style_external_display_auto">อัตโนมัติ</string>
     <string name="style_external_display_hint">เมื่อจอภาพภายนอกรับแอปได้ หน้าต่าง Linux ใหม่และเทอร์มินัลแบบแยกจะเปิดบนจอนั้น ส่วนหน้าจอหลักยังอยู่บนโทรศัพท์ จอที่แสดงซ้ำอย่างเดียวจะอยู่บนโทรศัพท์</string>
     <string name="always_not_saved">บันทึกการเปลี่ยนแปลงไม่ได้ สิทธิ์นี้จึงยังมีผลอยู่</string>
+    <string name="style_theme_task">กำลังดาวน์โหลดธีม Omarchy</string>
 </resources>

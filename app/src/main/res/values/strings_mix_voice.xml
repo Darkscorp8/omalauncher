@@ -15,4 +15,6 @@
     <string name="voice_proposal_refused">left out: %1$s</string>
     <string name="voice_find_models_job">Speech models for %1$s</string>
     <string name="voice_find_agents">open agents</string>
+    <!-- Notification title while a speech model downloads; %1$s is the model name. -->
+    <string name="voice_model_downloading">Downloading %1$s</string>
 </resources>

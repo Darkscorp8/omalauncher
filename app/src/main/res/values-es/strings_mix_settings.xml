@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">detenido por Android: poca memoria</string>
     <string name="crashes_kind_resources">detenido por Android: consumió demasiado</string>
     <string name="crashes_kind_start_failed">no pudo iniciarse</string>
+    <string name="run_approval_session">Todo permitido en esta sesión</string>
 </resources>

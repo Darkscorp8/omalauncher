@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">žádné uložené scénáře</string>
     <string name="editor_extract_component">vytáhnout komponentu</string>
     <string name="editor_local_copy">vytvořit místní kopii</string>
+    <string name="files_task_copying">Kopírování souborů</string>
+    <string name="files_task_moving">Přesouvání souborů</string>
 </resources>

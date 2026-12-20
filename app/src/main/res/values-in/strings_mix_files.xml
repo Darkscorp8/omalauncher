@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">tidak ada skenario tersimpan</string>
     <string name="editor_extract_component">ekstrak komponen</string>
     <string name="editor_local_copy">buat salinan lokal</string>
+    <string name="files_task_copying">Menyalin berkas</string>
+    <string name="files_task_moving">Memindahkan berkas</string>
 </resources>

@@ -99,6 +99,7 @@ import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.TerminalText
 import dev.omalauncher.terminal.TerminalLibrary
+import dev.omalauncher.search.SearchUrls
 import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
@@ -536,6 +537,22 @@ private fun SearchSection(
     )
     BasicText(stringResource(R.string.style_search_web_engine), Modifier.padding(bottom = 6.dp), style = Mono.copy(color = Palette.muted))
     var engine by remember(style.style[Style.SEARCH_WEB_ENGINE]) { mutableStateOf(style.style[Style.SEARCH_WEB_ENGINE]) }
+    FlowRow(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (preset in SearchUrls.ENGINES) {
+            val on = engine.trim() == preset.template
+            BasicText(
+                text = preset.name,
+                modifier =
+                    Modifier
+                        .frame(1.dp, if (on) Palette.accent else Palette.border, if (on) Palette.surface else Palette.background, radius = 10.dp)
+                        .clickable {
+                            engine = if (on) "" else preset.template
+                            style.update { s -> s.with(Style.SEARCH_WEB_ENGINE, engine) }
+                        }.padding(horizontal = 12.dp, vertical = 7.dp),
+                style = Mono.copy(color = if (on) Palette.accent else Palette.muted, fontSize = TextSize.Small),
+            )
+        }
+    }
     SearchField(
         query = engine,
         onChange = {

@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">ยังไม่มีสถานการณ์ที่บันทึกไว้</string>
     <string name="editor_extract_component">แยกเป็นคอมโพเนนต์</string>
     <string name="editor_local_copy">สร้างสำเนาในเครื่อง</string>
+    <string name="files_task_copying">กำลังคัดลอกไฟล์</string>
+    <string name="files_task_moving">กำลังย้ายไฟล์</string>
 </resources>

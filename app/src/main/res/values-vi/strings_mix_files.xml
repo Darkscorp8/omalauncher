@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">chưa có kịch bản đã lưu</string>
     <string name="editor_extract_component">tách thành phần</string>
     <string name="editor_local_copy">tạo bản sao cục bộ</string>
+    <string name="files_task_copying">Đang sao chép tệp</string>
+    <string name="files_task_moving">Đang di chuyển tệp</string>
 </resources>

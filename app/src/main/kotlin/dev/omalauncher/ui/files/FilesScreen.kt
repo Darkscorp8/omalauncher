@@ -72,6 +72,8 @@ import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.settings.rememberAddPhoneFolder
 import dev.omalauncher.ui.takesPassedKeys
 import dev.omalauncher.storage.mimeOf
+import dev.omalauncher.system.inTasks
+import java.util.UUID
 
 @Composable
 fun FilesScreen(
@@ -163,8 +165,9 @@ fun FilesScreen(
         transferJob =
             scope.launch {
                 try {
+                    val title = resources.getString(if (cut) R.string.files_task_moving else R.string.files_task_copying)
                     val transfer = withContext(Dispatchers.IO) { fs.paste(clip, path, move = cut) }
-                    transfer.collect { p ->
+                    transfer.inTasks(runtime.taskCenter, "files-transfer:${UUID.randomUUID()}", title, cancel = { transferJob?.cancel() }).collect { p ->
                         progress = p
                         p.report?.let { report -> reportKept(report) }
                     }

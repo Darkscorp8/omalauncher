@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">沒有已儲存的情境</string>
     <string name="editor_extract_component">抽出元件</string>
     <string name="editor_local_copy">建立本機副本</string>
+    <string name="files_task_copying">正在複製檔案</string>
+    <string name="files_task_moving">正在移動檔案</string>
 </resources>

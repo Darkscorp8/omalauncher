@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">no saved scenarios</string>
     <string name="editor_extract_component">extract component</string>
     <string name="editor_local_copy">make local copy</string>
+    <string name="files_task_copying">Copying files</string>
+    <string name="files_task_moving">Moving files</string>
 </resources>

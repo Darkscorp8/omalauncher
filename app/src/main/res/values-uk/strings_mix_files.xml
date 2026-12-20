@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">немає збережених сценаріїв</string>
     <string name="editor_extract_component">винести компонент</string>
     <string name="editor_local_copy">зробити локальну копію</string>
+    <string name="files_task_copying">Копіювання файлів</string>
+    <string name="files_task_moving">Переміщення файлів</string>
 </resources>

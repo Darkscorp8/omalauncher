@@ -412,6 +412,7 @@ class Runtime(
                 dev.omalauncher.jobs.JobRunnerStrings(
                     allowLabel = context.getString(R.string.voice_allow),
                     alwaysAllowLabel = context.getString(R.string.voice_always),
+                    allowAllLabel = context.getString(R.string.voice_allow_all),
                     denyLabel = context.getString(R.string.voice_deny),
                     resumeLabel = context.getString(R.string.jobs_resume),
                     eventText = { event -> event.text(context.resources) },
@@ -711,10 +712,14 @@ class Runtime(
             agents = agents,
             pacman = pacman,
             gpu = gpu,
+            backups = backups,
+            themes = themes,
             scope = scope,
             onOpenLinux = { openSettings(SettingsPage.Linux) },
             onOpenAgents = { openSettings(SettingsPage.Agents, args = mapOf(SettingsArg.AGENTS_SECTION to AgentsSection.SETUP.name)) },
             onOpenPackages = { openSettings(SettingsPage.Packages) },
+            onOpenVoice = ::openVoice,
+            onOpenBackup = { openSettings(SettingsPage.Backup) },
         ).start()
         dev.omalauncher.system.LauncherShortcuts.publish(context)
         // Saved, so removing Linux later doesn't bring the first-run screen back.

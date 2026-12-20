@@ -32,6 +32,7 @@ data class PendingApproval(
 data class JobRunnerStrings(
     val allowLabel: String,
     val alwaysAllowLabel: String,
+    val allowAllLabel: String,
     val denyLabel: String,
     val resumeLabel: String,
     val eventText: (RunTimelineEvent) -> String,
@@ -247,6 +248,7 @@ class JobRunner(
     private val activeRecords = ConcurrentHashMap<String, RunRecord>()
     private val activeSpecs = ConcurrentHashMap<String, JobSpec>()
     private val activeLogs = ConcurrentHashMap<String, ArrayDeque<String>>()
+    private val activeReasoning = ConcurrentHashMap<String, Reasoning>()
     private val pendingApprovals = ConcurrentHashMap<String, PendingApproval>()
     private val hadApproval = ConcurrentHashMap<String, Boolean>()
     private val pausing: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -878,16 +880,19 @@ class JobRunner(
         allow: Boolean,
         always: Boolean = false,
         instead: String? = null,
+        session: Boolean = false,
     ): Boolean {
         val pending = pendingApprovals.remove(runId) ?: return false
         val handle = activeHandles[runId] ?: return false
         val decision =
             when {
+                allow && session -> "session"
                 allow && always -> "always"
                 allow -> "allow"
                 else -> "deny"
             }
         recordApprovalDecision(runId, pending.request.id, pending.request.summary, decision, "approval-$decision", emptyList())
+        if (allow && session) handle.allowAllInSession()
         handle.answerApproval(pending.request.id, allow, always, instead)
         restoreRunningTask(runId)
         return true
@@ -1285,7 +1290,14 @@ class JobRunner(
         val rec = activeRecords[runId] ?: return
         val spec = activeSpecs[runId] ?: return
         val taskId = taskIdFor(runId)
+        if (event is ExecutorEvent.Thinking) {
+            val latest = activeReasoning.getOrPut(runId) { Reasoning() }.append(event.text, clock())
+            if (latest != null) taskCenter.update(taskId) { if (it.state == TaskState.RUNNING) it.copy(detail = latest) else it }
+            return
+        }
+        activeReasoning.remove(runId)?.take()?.let { appendLog(runId, rec.jobId, "thinking: $it") }
         when (event) {
+            is ExecutorEvent.Thinking -> Unit
             is ExecutorEvent.Session -> {
                 val updated = rec.copy(sessionId = event.id)
                 activeRecords[runId] = updated
@@ -1350,6 +1362,7 @@ class JobRunner(
                             listOf(
                                 TaskAction(id = ACTION_ALLOW, label = strings.allowLabel),
                                 TaskAction(id = ACTION_ALWAYS, label = strings.alwaysAllowLabel),
+                                TaskAction(id = ACTION_ALLOW_ALL, label = strings.allowAllLabel),
                                 TaskAction(id = ACTION_DENY, label = strings.denyLabel),
                             )
                     }
@@ -1581,6 +1594,7 @@ class JobRunner(
             when (actionId) {
                 ACTION_ALLOW -> answerPending(runId, allow = true, always = false)
                 ACTION_ALWAYS -> answerPending(runId, allow = true, always = true)
+                ACTION_ALLOW_ALL -> answerPending(runId, allow = true, session = true)
                 ACTION_DENY -> answerPending(runId, allow = false)
                 ACTION_RESUME -> resumeRun(jobId, runId)
             }
@@ -1627,6 +1641,7 @@ class JobRunner(
 
         const val ACTION_ALLOW = "job-allow"
         const val ACTION_ALWAYS = "job-always"
+        const val ACTION_ALLOW_ALL = "job-allow-all"
         const val ACTION_DENY = "job-deny"
         const val ACTION_REPLY = "job-reply"
         const val ACTION_RESUME = "job-resume"

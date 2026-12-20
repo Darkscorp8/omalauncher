@@ -19,4 +19,6 @@
     <string name="prompt_mode_empty_scenarios">kayıtlı senaryo yok</string>
     <string name="editor_extract_component">bileşeni çıkar</string>
     <string name="editor_local_copy">yerel kopya oluştur</string>
+    <string name="files_task_copying">Dosyalar kopyalanıyor</string>
+    <string name="files_task_moving">Dosyalar taşınıyor</string>
 </resources>

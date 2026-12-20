@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">Thay đổi tệp mà không hỏi</string>
     <string name="always_key_exact_command">Chạy đúng lệnh này mà không hỏi: %1$s</string>
     <string name="always_not_saved">Không lưu được thay đổi nên quyền này vẫn còn hiệu lực.</string>
+    <string name="style_theme_task">Đang tải giao diện Omarchy</string>
 </resources>

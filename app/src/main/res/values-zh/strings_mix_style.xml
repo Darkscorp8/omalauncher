@@ -115,4 +115,5 @@
     <string name="always_key_file_changes">不经询问修改文件</string>
     <string name="always_key_exact_command">无需询问即运行这条命令（仅此一条）：%1$s</string>
     <string name="always_not_saved">无法保存更改，因此此权限仍然有效。</string>
+    <string name="style_theme_task">正在下载 Omarchy 主题</string>
 </resources>

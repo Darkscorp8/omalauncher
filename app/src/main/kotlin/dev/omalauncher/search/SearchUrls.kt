@@ -8,6 +8,20 @@ import dev.omalauncher.system.openUrl
 import java.net.URLEncoder
 
 object SearchUrls {
+    class Engine(
+        val name: String,
+        val template: String,
+    )
+
+    val ENGINES =
+        listOf(
+            Engine("DuckDuckGo", "https://duckduckgo.com/?q={q}"),
+            Engine("Google", "https://www.google.com/search?q={q}"),
+            Engine("Bing", "https://www.bing.com/search?q={q}"),
+            Engine("Brave", "https://search.brave.com/search?q={q}"),
+            Engine("Yandex", "https://yandex.com/search/?text={q}"),
+        )
+
     private val URL_WITH_SCHEME = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
     private val BARE_HOST = Regex("^[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)+(?::\\d{1,5})?(?:/\\S*)?$")
 

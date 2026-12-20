@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">bị Android dừng: thiếu bộ nhớ</string>
     <string name="crashes_kind_resources">bị Android dừng: dùng quá nhiều</string>
     <string name="crashes_kind_start_failed">không khởi động được</string>
+    <string name="run_approval_session">Đã cho phép tất cả trong phiên này</string>
 </resources>

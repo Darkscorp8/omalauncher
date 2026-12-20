@@ -496,4 +496,5 @@
     <string name="crashes_kind_low_memory">Android durdurdu: bellek az</string>
     <string name="crashes_kind_resources">Android durdurdu: çok fazla kaynak kullandı</string>
     <string name="crashes_kind_start_failed">başlatılamadı</string>
+    <string name="run_approval_session">Bu oturum için her şey izinli</string>
 </resources>

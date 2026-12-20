@@ -76,7 +76,7 @@ internal object InstalledSpeechModels {
 
     private fun modelOf(manifest: SpeechModelManifest): SpeechModel {
         val parts = manifest.files.map { Part("${manifest.id}/${it.name}", it.url, it.size, it.sha256) } + SpeechModels.VAD_PART
-        val files = ModelFiles("speech-${manifest.id}", "speech", parts, pref = "model-${manifest.id}")
+        val files = ModelFiles("speech-${manifest.id}", manifest.name, "speech", parts, pref = "model-${manifest.id}")
         return SpeechModel(
             id = manifest.id,
             label = { manifest.name },

@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">escluso: %1$s</string>
     <string name="voice_find_models_job">Modelli vocali per %1$s</string>
     <string name="voice_find_agents">apri agenti</string>
+    <string name="voice_model_downloading">Download di %1$s</string>
 </resources>

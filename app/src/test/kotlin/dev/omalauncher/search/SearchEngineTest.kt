@@ -3,6 +3,7 @@ package dev.omalauncher.search
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.WNode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,6 +25,13 @@ class SearchEngineTest {
         assertNull(SearchUrls.buildWebSearchUrl("", "hello"))
         assertNull(SearchUrls.buildWebSearchUrl("ftp://bad/{q}", "hello"))
         assertNull(SearchUrls.buildWebSearchUrl("https://duckduckgo.com/", "hello"))
+    }
+
+    @Test fun everyPresetEngineBuildsAUrl() {
+        for (engine in SearchUrls.ENGINES) {
+            assertNotNull(engine.name, SearchUrls.buildWebSearchUrl(engine.template, "hello world"))
+        }
+        assertEquals(SearchUrls.ENGINES.size, SearchUrls.ENGINES.map { it.template }.toSet().size)
     }
 
     @Test fun stockDrawerCompilesCleanly() {

@@ -14,4 +14,5 @@
     <string name="voice_proposal_refused">đã bỏ qua: %1$s</string>
     <string name="voice_find_models_job">Mô hình giọng nói cho %1$s</string>
     <string name="voice_find_agents">mở tác nhân</string>
+    <string name="voice_model_downloading">Đang tải %1$s</string>
 </resources>

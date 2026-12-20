@@ -256,6 +256,7 @@ class GuestPriorityTest {
                     JobRunnerStrings(
                         allowLabel = "allow",
                         alwaysAllowLabel = "always",
+                        allowAllLabel = "all",
                         modeLabel = { mode -> mode.name },
                         denyLabel = "deny",
                         resumeLabel = "resume",

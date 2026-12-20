@@ -42,6 +42,7 @@ class JobRunnerTest {
         var lastRunId: String? = null
         var onEventRef: ((ExecutorEvent) -> Unit)? = null
         val answers = mutableListOf<Triple<String, Boolean, Boolean>>()
+        var allowedAll = 0
         val stoppable = HashSet<String>()
         val stops = mutableListOf<String>()
         var exitsOnCancel = true
@@ -73,6 +74,10 @@ class JobRunnerTest {
                     id: String,
                     answer: String?,
                 ) = Unit
+
+                override fun allowAllInSession() {
+                    allowedAll++
+                }
 
                 override fun cancel() {
                     if (exitsOnCancel) onEvent(ExecutorEvent.Finished(130, null, cancelled = true))
@@ -108,6 +113,7 @@ class JobRunnerTest {
                 JobRunnerStrings(
                     allowLabel = "Allow",
                     alwaysAllowLabel = "Always",
+                    allowAllLabel = "All",
                     denyLabel = "Deny",
                     resumeLabel = "Resume",
                     eventText = { it.kind },
@@ -249,7 +255,7 @@ class JobRunnerTest {
         )
         val waitingTask = center.find("agent-job:${rec.runId}")!!
         assertEquals(TaskState.WAITING_FOR_USER, waitingTask.state)
-        assertEquals(listOf(JobRunner.ACTION_ALLOW, JobRunner.ACTION_ALWAYS, JobRunner.ACTION_DENY), waitingTask.actions.map { it.id })
+        assertEquals(listOf(JobRunner.ACTION_ALLOW, JobRunner.ACTION_ALWAYS, JobRunner.ACTION_ALLOW_ALL, JobRunner.ACTION_DENY), waitingTask.actions.map { it.id })
         assertEquals("${AGENTS.first { it.bin == "claude" }.name} · ASK", waitingTask.agentLine)
         assertEquals("edit", waitingTask.prompt)
         assertEquals("run ls\nls -la", waitingTask.request)
@@ -268,7 +274,7 @@ class JobRunnerTest {
             ),
         )
         val bigTask = center.find("agent-job:${rec.runId}")!!
-        assertEquals(listOf(JobRunner.ACTION_ALLOW, JobRunner.ACTION_ALWAYS, JobRunner.ACTION_DENY), bigTask.actions.map { it.id })
+        assertEquals(listOf(JobRunner.ACTION_ALLOW, JobRunner.ACTION_ALWAYS, JobRunner.ACTION_ALLOW_ALL, JobRunner.ACTION_DENY), bigTask.actions.map { it.id })
         assertEquals("big edit\n" + bigDetail, bigTask.request)
         assertTrue(r.answerPending(rec.runId, allow = false))
 
@@ -277,6 +283,45 @@ class JobRunnerTest {
         assertEquals(RunStatus.DONE, saved.status)
         assertEquals("sess-42", saved.sessionId)
         assertEquals(listOf("allow", "deny"), saved.approvals.map { it.decision })
+    }
+
+    @Test
+    fun allowAllAnswersThePendingRequestAndTellsTheRunToAllowTheRest() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+        val spec = JobSpec(id = "ask-all", title = "Ask all", agent = "claude", prompt = "edit", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        val rec = r.startJob(spec)!!
+
+        linkExec.onEventRef?.invoke(ExecutorEvent.ApprovalRequest(id = "req-1", summary = "run ls", detail = "ls", key = "run:ls"))
+        center.performAction("agent-job:${rec.runId}", JobRunner.ACTION_ALLOW_ALL)
+
+        assertEquals(1, linkExec.allowedAll)
+        assertEquals(listOf(Triple("req-1", true, false)), linkExec.answers)
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+        assertEquals(listOf("session"), store.readRun("ask-all", rec.runId)!!.approvals.map { it.decision })
+    }
+
+    @Test
+    fun reasoningShowsItsLatestSentenceNowAndLandsInTheLogInFull() {
+        val store = newStore()
+        val center = TaskCenter(clock = { now })
+        val linkExec = FakeExecutor()
+        val r = runner(store, center, linkExec, FakeExecutor())
+        val spec = JobSpec(id = "think", title = "Think", agent = "claude", prompt = "go", mode = JobMode.ASK)
+        store.saveFromUi(spec, "claude", JobMode.ASK)
+        val rec = r.startJob(spec)!!
+
+        linkExec.onEventRef?.invoke(ExecutorEvent.Thinking("Checking the model list."))
+        assertEquals("Checking the model list.", center.find("agent-job:${rec.runId}")!!.detail)
+        linkExec.onEventRef?.invoke(ExecutorEvent.Thinking(" Then the sizes."))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Step(Act(Act.Verb.Run, "curl")))
+        linkExec.onEventRef?.invoke(ExecutorEvent.Finished(exitCode = 0, summary = "done"))
+
+        val log = store.readRunLog("think", rec.runId)
+        assertTrue(log, "thinking: Checking the model list. Then the sizes." in log)
     }
 
     @Test
