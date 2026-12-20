@@ -78,4 +78,9 @@
     <string name="look_opt_list">liste</string>
     <string name="look_opt_sheet">sayfa</string>
     <string name="look_opt_subtle">hafif</string>
+    <string name="run_title_job">görev çalıştırması</string>
+    <string name="run_title_conversation">sohbet</string>
+    <string name="run_title_agent">ajan çalıştırması</string>
+    <string name="run_prompt_label">ajan için görev</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

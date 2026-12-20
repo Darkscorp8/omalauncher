@@ -4,7 +4,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -15,7 +14,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.kit.Segmented
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 
@@ -55,9 +54,9 @@ internal fun <T> ChoiceRow(
     selected: T,
     onPick: (T) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((value, label) in options) {
-            BracketAction(stringResource(label), if (value == selected) Palette.accent else Palette.muted) { onPick(value) }
-        }
-    }
+    Segmented(
+        options = options.map { stringResource(it.second) },
+        selected = options.indexOfFirst { it.first == selected },
+        onSelect = { onPick(options[it].first) },
+    )
 }

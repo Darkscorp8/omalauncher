@@ -5,6 +5,7 @@ import dev.omalauncher.jobs.DiffUnavailable
 import dev.omalauncher.jobs.JobMode
 import dev.omalauncher.jobs.LineEdit
 import dev.omalauncher.jobs.LineEditKind
+import dev.omalauncher.jobs.RunAction
 import dev.omalauncher.jobs.RunChangedFile
 import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.RunStagingStatus
@@ -12,6 +13,7 @@ import dev.omalauncher.jobs.RunStatus
 import dev.omalauncher.jobs.RunTimelineEvent
 import dev.omalauncher.jobs.StagedFileChange
 import dev.omalauncher.jobs.StagingDiff
+import dev.omalauncher.ui.kit.BadgeTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,7 +47,7 @@ class RunScreenModelTest {
 
     @Test
     fun aSectionShowsOnlyWhenItHasContentAndKeepsTheOrder() {
-        val none = RunSectionContent(waiting = false, prompt = false, steps = false, answer = false, changedFiles = false, processes = false, log = false)
+        val none = RunSectionContent(waiting = false, prompt = false, steps = false, changedFiles = false, processes = false, log = false)
         assertEquals(emptyList<RunSection>(), visibleRunSections(none))
         assertEquals(
             listOf(RunSection.WAITING, RunSection.LOG),
@@ -54,14 +56,14 @@ class RunScreenModelTest {
         assertEquals(
             RunSection.entries.toList(),
             visibleRunSections(
-                RunSectionContent(waiting = true, prompt = true, steps = true, answer = true, changedFiles = true, processes = true, log = true),
+                RunSectionContent(waiting = true, prompt = true, steps = true, changedFiles = true, processes = true, log = true),
             ),
         )
     }
 
     @Test
     fun theProcessesSectionShowsOnlyWithProcessesAndSitsBeforeTheLog() {
-        val none = RunSectionContent(waiting = false, prompt = false, steps = false, answer = false, changedFiles = false, processes = false, log = false)
+        val none = RunSectionContent(waiting = false, prompt = false, steps = false, changedFiles = false, processes = false, log = false)
         assertEquals(listOf(RunSection.PROCESSES), visibleRunSections(none.copy(processes = true)))
         assertEquals(
             listOf(RunSection.CHANGED_FILES, RunSection.PROCESSES, RunSection.LOG),
@@ -214,5 +216,115 @@ class RunScreenModelTest {
         assertEquals("src/main/…/View.kt", middleEllipsis("src/main/deep/nested/folder/View.kt", 18))
         assertEquals(18, middleEllipsis("src/main/deep/nested/folder/View.kt", 18).length)
         assertEquals("…", middleEllipsis("abc", 1))
+    }
+
+    @Test
+    fun aRunTitleIsTheStoredTitleThenTheJobsThenAKindLabelAndNeverThePrompt() {
+        assertEquals(RunDisplayTitle.Given("Nightly"), runDisplayTitle(" Nightly ", "Other", RunTitleKind.JOB))
+        assertEquals(RunDisplayTitle.Given("Daily"), runDisplayTitle(null, " Daily ", RunTitleKind.JOB))
+        assertEquals(RunDisplayTitle.Given("Daily"), runDisplayTitle("  ", "Daily", RunTitleKind.AGENT_RUN))
+        assertEquals(RunDisplayTitle.Generic(RunTitleKind.AGENT_RUN), runDisplayTitle(null, null, RunTitleKind.AGENT_RUN))
+        assertEquals(RunDisplayTitle.Generic(RunTitleKind.CONVERSATION), runDisplayTitle("", "", RunTitleKind.CONVERSATION))
+    }
+
+    @Test
+    fun theKindOfARunIsItsJobThenItsConversationThenAnAgentRun() {
+        assertEquals(RunTitleKind.JOB, runTitleKind("j1", conversation = true))
+        assertEquals(RunTitleKind.CONVERSATION, runTitleKind(null, conversation = true))
+        assertEquals(RunTitleKind.AGENT_RUN, runTitleKind(null, conversation = false))
+    }
+
+    @Test
+    fun theStatusToneGroupsTheStatesIntoWorkingAskingDoneFailedAndStopped() {
+        assertEquals(BadgeTone.Accent, runStatusTone(RunStatus.RUNNING))
+        assertEquals(BadgeTone.Accent, runStatusTone(RunStatus.QUEUED))
+        assertEquals(BadgeTone.Warning, runStatusTone(RunStatus.WAITING_FOR_USER))
+        assertEquals(BadgeTone.Success, runStatusTone(RunStatus.DONE))
+        assertEquals(BadgeTone.Danger, runStatusTone(RunStatus.FAILED))
+        assertEquals(BadgeTone.Danger, runStatusTone(RunStatus.INTERRUPTED))
+        assertEquals(BadgeTone.Neutral, runStatusTone(RunStatus.CANCELLED))
+        assertEquals(BadgeTone.Neutral, runStatusTone(RunStatus.PAUSED))
+    }
+
+    @Test
+    fun aLanguageMarkShowsOnlyForLatinPromptsUnderAUiInAnotherScript() {
+        assertEquals("en", promptLanguageMark("Find the model", "ru"))
+        assertNull(promptLanguageMark("Найди модель", "ru"))
+        assertNull(promptLanguageMark("Find the model", "de"))
+        assertNull(promptLanguageMark("1234 ...", "ru"))
+    }
+
+    @Test
+    fun onlyOneSectionIsOpenAndTheFirstOpenByDefaultIsTheWaitingOne() {
+        val visible = listOf(RunSection.WAITING, RunSection.PROMPT, RunSection.STEPS, RunSection.LOG)
+        val state = RunSectionsState()
+        assertEquals(RunSection.WAITING, state.open(visible))
+        state.toggle(RunSection.LOG, visible)
+        assertEquals(RunSection.LOG, state.open(visible))
+        state.toggle(RunSection.LOG, visible)
+        assertNull(state.open(visible))
+        state.toggle(RunSection.PROMPT, visible)
+        assertEquals(RunSection.PROMPT, state.open(visible))
+    }
+
+    @Test
+    fun aDefaultOpenSectionIsTheFirstVisibleOneAndAPickedSectionThatVanishesClosesAll() {
+        val state = RunSectionsState()
+        assertEquals(RunSection.STEPS, state.open(listOf(RunSection.PROMPT, RunSection.STEPS)))
+        assertNull(state.open(listOf(RunSection.PROMPT, RunSection.LOG)))
+        state.toggle(RunSection.LOG, listOf(RunSection.LOG))
+        assertNull(state.open(listOf(RunSection.STEPS)))
+    }
+
+    @Test
+    fun everyActionIsOnTheBarExactlyOnce() {
+        val bar = runActionBar(RunAction.entries)
+        val placed = listOfNotNull(bar.primary) + bar.icons + bar.rest
+        assertEquals(RunAction.entries.size, placed.size)
+        assertEquals(RunAction.entries.toSet(), placed.toSet())
+        assertEquals(RunAction.CONTINUE, bar.primary)
+        assertEquals(listOf(RunAction.RUN_AGAIN, RunAction.PIN, RunAction.DELETE), bar.icons)
+    }
+
+    @Test
+    fun aRunWithoutContinueHasNoPrimaryButKeepsItsOtherActions() {
+        val bar = runActionBar(listOf(RunAction.STOP, RunAction.SEND_INSTRUCTION, RunAction.DELETE))
+        assertNull(bar.primary)
+        assertEquals(listOf(RunAction.DELETE), bar.icons)
+        assertEquals(listOf(RunAction.STOP, RunAction.SEND_INSTRUCTION), bar.rest)
+    }
+
+    private val genericTitles =
+        mapOf(RunTitleKind.JOB to "job run", RunTitleKind.CONVERSATION to "conversation", RunTitleKind.AGENT_RUN to "agent run")
+
+    @Test
+    fun aListTitleIsTheStoredTitleFirst() {
+        val stored = run("a").copy(title = " Stored ", jobId = "j")
+        assertEquals("Stored", runListTitle(stored, jobTitle = "Job", taskTitle = "Task", generic = genericTitles))
+    }
+
+    @Test
+    fun aListTitleOfAJobRunIsTheJobTitleWhenNothingIsStored() {
+        val job = run("a").copy(jobId = "j")
+        assertEquals("Job", runListTitle(job, jobTitle = "Job", taskTitle = "Task", generic = genericTitles))
+    }
+
+    @Test
+    fun aRunWithoutATitleShowsTheTaskTitleThenTheFirstPromptLine() {
+        val prompt = run("a", prompt = "\n  first line \nsecond")
+        assertEquals("Task", runListTitle(prompt, jobTitle = null, taskTitle = "Task", generic = genericTitles))
+        assertEquals("first line", runListTitle(prompt, jobTitle = null, taskTitle = null, generic = genericTitles))
+    }
+
+    @Test
+    fun aRunWithNothingToShowGetsItsGenericTitle() {
+        val bare = run("a", prompt = null)
+        assertEquals("agent run", runListTitle(bare, jobTitle = null, taskTitle = null, generic = genericTitles))
+    }
+
+    @Test
+    fun aDisplayTitleResolvesToItsTextOrItsGenericLabel() {
+        assertEquals("given", RunDisplayTitle.Given("given").text(genericTitles))
+        assertEquals("job run", RunDisplayTitle.Generic(RunTitleKind.JOB).text(genericTitles))
     }
 }

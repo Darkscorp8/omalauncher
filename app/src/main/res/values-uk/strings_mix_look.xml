@@ -78,4 +78,9 @@
     <string name="look_opt_list">список</string>
     <string name="look_opt_sheet">шторка</string>
     <string name="look_opt_subtle">м\'яке</string>
+    <string name="run_title_job">запуск завдання</string>
+    <string name="run_title_conversation">розмова</string>
+    <string name="run_title_agent">запуск агента</string>
+    <string name="run_prompt_label">завдання для агента</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

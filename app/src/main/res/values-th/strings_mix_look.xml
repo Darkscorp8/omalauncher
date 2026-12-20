@@ -78,4 +78,9 @@
     <string name="look_opt_list">รายการ</string>
     <string name="look_opt_sheet">แผ่นล่าง</string>
     <string name="look_opt_subtle">เบาๆ</string>
+    <string name="run_title_job">การรันงาน</string>
+    <string name="run_title_conversation">การสนทนา</string>
+    <string name="run_title_agent">การรันเอเจนต์</string>
+    <string name="run_prompt_label">งานสำหรับเอเจนต์</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

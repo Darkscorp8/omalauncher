@@ -48,6 +48,13 @@ internal fun TaskRecord.answerCount(): Int = actions.sumOf { if (it.reply) it.ch
 
 internal fun TaskRecord.answersFitARow(): Boolean = answerCount() in 1..ROW_ANSWER_LIMIT
 
+internal enum class RunRowAction { OPEN_TERMINAL, STOP }
+
+internal fun runRowActions(
+    hasWindow: Boolean,
+    stoppable: Boolean,
+): List<RunRowAction> = listOfNotNull(RunRowAction.OPEN_TERMINAL.takeIf { hasWindow }, RunRowAction.STOP.takeIf { stoppable })
+
 internal data class RunHistoryPage(
     val shown: List<RunRecord>,
     val hasMore: Boolean,

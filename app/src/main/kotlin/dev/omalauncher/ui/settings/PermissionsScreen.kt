@@ -252,7 +252,7 @@ fun PermissionsScreen(
 
 @Composable
 private fun PermissionRow(row: Permission) {
-    Group {
+    Group(card = true) {
         SwitchRow(
             label = stringResource(row.title),
             checked = row.granted,

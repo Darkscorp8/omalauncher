@@ -47,3 +47,19 @@ internal fun latestRunByJob(runs: List<RunRecord>): Map<String, RunRecord> {
     }
     return latest
 }
+
+internal enum class TaskDetailAction { APPROVE, REAPPROVE, RUN_NOW, PAUSE, RESUME, DELETE }
+
+internal fun taskDetailActions(
+    needsApproval: Boolean,
+    approved: Boolean,
+    paused: Boolean,
+): List<TaskDetailAction> =
+    buildList {
+        if (needsApproval) add(if (approved) TaskDetailAction.REAPPROVE else TaskDetailAction.APPROVE)
+        if (approved) {
+            add(TaskDetailAction.RUN_NOW)
+            add(if (paused) TaskDetailAction.RESUME else TaskDetailAction.PAUSE)
+        }
+        add(TaskDetailAction.DELETE)
+    }

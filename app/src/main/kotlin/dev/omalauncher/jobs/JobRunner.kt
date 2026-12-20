@@ -202,6 +202,7 @@ private data class QueuedRun(
     val stageChanges: Boolean,
     val attachments: List<RunAttachment>,
     val enqueuedAtMs: Long,
+    val title: String?,
     val overrideTrafficOnce: Boolean = false,
     val instruction: String? = null,
 )
@@ -307,6 +308,7 @@ class JobRunner(
             runId = newRunId(),
             jobId = spec.id,
             spec = spec,
+            runTitle = spec.title,
             approved = approved,
             runLate = runLate,
             resumeSessionId = resumeSessionId,
@@ -341,6 +343,7 @@ class JobRunner(
             runId = runId,
             jobId = null,
             spec = spec,
+            runTitle = title,
             approved = approval,
             runLate = false,
             resumeSessionId = sessionId,
@@ -363,6 +366,7 @@ class JobRunner(
         mode: JobMode,
         sessionId: String?,
         resumedFromRunId: String? = null,
+        title: String? = null,
     ): ConversationRun {
         val runId = newRunId()
         val spec = taskLessSpec(runId, agentBin, prompt, projectId, mode, title = null)
@@ -371,6 +375,7 @@ class JobRunner(
             RunRecord(
                 runId = runId,
                 jobId = null,
+                title = title,
                 revision = JobToml.digest(spec),
                 agent = agentBin,
                 mode = mode,
@@ -419,6 +424,7 @@ class JobRunner(
         stageChanges: Boolean,
         resumedFromRunId: String?,
         instruction: String?,
+        runTitle: String?,
     ): RunRecord {
         val revision = JobToml.digest(spec)
         val effectiveProjectId = projectId ?: spec.projectId
@@ -437,6 +443,7 @@ class JobRunner(
                         runId = runId,
                         skip = RunSkip.PROJECT,
                         runLate = runLate,
+                        title = runTitle,
                         projectId = effectiveProjectId,
                         source = source,
                         args = projectSkipArgs(err),
@@ -457,6 +464,7 @@ class JobRunner(
                 runId = runId,
                 skip = RunSkip.UNKNOWN_AGENT,
                 runLate = runLate,
+                title = runTitle,
                 projectId = effectiveProjectId,
                 source = source,
                 args = listOf(spec.agent),
@@ -473,6 +481,7 @@ class JobRunner(
                 runId = runId,
                 skip = modeError,
                 runLate = runLate,
+                title = runTitle,
                 projectId = effectiveProjectId,
                 source = source,
                 args = listOf(agent.name, effectiveMode.wire),
@@ -491,6 +500,7 @@ class JobRunner(
                     runId = runId,
                     skip = RunSkip.ATTACHMENTS_FAILED,
                     runLate = runLate,
+                    title = runTitle,
                     projectId = effectiveProjectId,
                     source = source,
                 )
@@ -517,6 +527,7 @@ class JobRunner(
                 stageChanges = stageChanges,
                 attachments = stagedAttachments,
                 enqueuedAtMs = now,
+                title = runTitle,
                 instruction = instruction,
             )
 
@@ -541,6 +552,7 @@ class JobRunner(
                     source = source,
                     prompt = spec.prompt,
                     queuedAtMs = now,
+                    title = item.title,
                     resumedFromRunId = resumedFromRunId,
                     timeline = instructionTimeline(instruction, now) + RunTimelineEvent("queued", now),
                     attachments = stagedAttachments,
@@ -598,6 +610,7 @@ class JobRunner(
                     resumedFromRunId = runId,
                     instruction = next,
                     stageChanges = prev.stagingStatus.staged,
+                    title = prev.title,
                 )
             if (resumed.status != RunStatus.SKIPPED) {
                 store.markResumedBy(null, runId, resumed.runId)
@@ -648,6 +661,7 @@ class JobRunner(
                     mode = prev.mode,
                     sessionId = sessionId,
                     resumedFromRunId = prev.runId,
+                    title = prev.title,
                 )
             openResumedTerminal(TerminalResume(conversation, agent, command, name))
             store.markResumedBy(null, prev.runId, conversation.runId)
@@ -729,6 +743,7 @@ class JobRunner(
                     prompt = promptOverride?.trim()?.ifEmpty { null } ?: prev.prompt.orEmpty(),
                     mode = modeOverride ?: prev.mode,
                     stageChanges = prev.stagingStatus.staged,
+                    title = prev.title,
                 )
             return RerunResult.Started(rerun)
         }
@@ -833,6 +848,7 @@ class JobRunner(
                 (prev ?: RunRecord(
                     runId = runId,
                     jobId = cancelledQueued.jobId,
+                    title = cancelledQueued.title,
                     revision = JobToml.digest(cancelledQueued.spec),
                     agent = cancelledQueued.spec.agent,
                     mode = cancelledQueued.spec.mode,
@@ -1049,6 +1065,7 @@ class JobRunner(
                     runId = next.runId,
                     skip = RunSkip.APPROVAL,
                     runLate = next.runLate,
+                    title = next.title,
                     projectId = next.projectId,
                     source = next.source,
                 )
@@ -1058,20 +1075,20 @@ class JobRunner(
             val mode = approved?.mode ?: next.spec.mode
             val revision = next.revision
             if (agent == null) {
-                recordSkipped(next.jobId, next.spec, next.spec.agent, mode, revision, next.runId, RunSkip.UNKNOWN_AGENT, next.runLate, next.projectId, next.source, listOf(next.spec.agent))
+                recordSkipped(next.jobId, next.spec, next.spec.agent, mode, revision, next.runId, RunSkip.UNKNOWN_AGENT, next.runLate, next.title, next.projectId, next.source, listOf(next.spec.agent))
                 continue
             }
             if (next.projectId != null && projectStore != null) {
                 val valid = projectStore.validateForLaunch(next.projectId)
                 val err = valid.exceptionOrNull()
                 if (err != null) {
-                    recordSkipped(next.jobId, next.spec, agent.bin, mode, revision, next.runId, RunSkip.PROJECT, next.runLate, next.projectId, next.source, projectSkipArgs(err))
+                    recordSkipped(next.jobId, next.spec, agent.bin, mode, revision, next.runId, RunSkip.PROJECT, next.runLate, next.title, next.projectId, next.source, projectSkipArgs(err))
                     continue
                 }
             }
             val modeErr = canRunUnattended(agent, mode)
             if (modeErr != null) {
-                recordSkipped(next.jobId, next.spec, agent.bin, mode, revision, next.runId, modeErr, next.runLate, next.projectId, next.source, listOf(agent.name, mode.wire))
+                recordSkipped(next.jobId, next.spec, agent.bin, mode, revision, next.runId, modeErr, next.runLate, next.title, next.projectId, next.source, listOf(agent.name, mode.wire))
                 continue
             }
             dispatchRun(next, agent, mode, revision)
@@ -1087,10 +1104,10 @@ class JobRunner(
         val runId = item.runId
         val spec = item.spec
         if (linuxStopped()) {
-            return recordSkipped(item.jobId, spec, agent.bin, effectiveMode, revision, runId, RunSkip.LINUX_STOPPED, item.runLate, item.projectId, item.source)
+            return recordSkipped(item.jobId, spec, agent.bin, effectiveMode, revision, runId, RunSkip.LINUX_STOPPED, item.runLate, item.title, item.projectId, item.source)
         }
         if (!store.canRunToday()) {
-            return recordSkipped(item.jobId, spec, agent.bin, effectiveMode, revision, runId, RunSkip.DAILY_LIMIT, item.runLate, item.projectId, item.source)
+            return recordSkipped(item.jobId, spec, agent.bin, effectiveMode, revision, runId, RunSkip.DAILY_LIMIT, item.runLate, item.title, item.projectId, item.source)
         }
         if (trafficPolicy != null && !item.overrideTrafficOnce) {
             val decision = trafficPolicy.evaluate(TrafficCategory.AGENTS)
@@ -1123,6 +1140,7 @@ class JobRunner(
                                 runId,
                                 RunSkip.DEFERRED,
                                 item.runLate,
+                                item.title,
                                 item.projectId,
                                 item.source,
                                 listOf(decision.reason.wire),
@@ -1142,6 +1160,7 @@ class JobRunner(
                             runLate = item.runLate,
                             projectId = item.projectId,
                             source = item.source,
+                            title = item.title,
                             timeline = listOf(RunTimelineEvent("deferred", clock(), listOf(decision.reason.wire))),
                         )
                     store.saveRun(rec)
@@ -1168,7 +1187,7 @@ class JobRunner(
                     execWorkdir = if (guestCopy != null) guestStageGuestPath else staged.getOrThrow().absolutePath
                     RunStagingStatus.STAGED
                 } else {
-                    return recordSkipped(item.jobId, spec, agent.bin, effectiveMode, revision, runId, RunSkip.STAGING_FAILED, item.runLate, item.projectId, item.source)
+                    return recordSkipped(item.jobId, spec, agent.bin, effectiveMode, revision, runId, RunSkip.STAGING_FAILED, item.runLate, item.title, item.projectId, item.source)
                 }
             } else if (effectiveMode != JobMode.READ_ONLY && item.workdir != null) {
                 RunStagingStatus.DIRECT_WRITE
@@ -1222,6 +1241,7 @@ class JobRunner(
                 workdir = item.workdir,
                 source = item.source,
                 prompt = spec.prompt,
+                title = item.title,
                 queuedAtMs = item.enqueuedAtMs,
                 resumedFromRunId = item.resumedFromRunId,
                 timeline = timeline,
@@ -1540,6 +1560,7 @@ class JobRunner(
         runId: String,
         skip: RunSkip,
         runLate: Boolean,
+        title: String?,
         projectId: String? = spec.projectId,
         source: RunSource = RunSource.MANUAL,
         args: List<String> = emptyList(),
@@ -1550,6 +1571,7 @@ class JobRunner(
             RunRecord(
                 runId = runId,
                 jobId = jobId,
+                title = title,
                 revision = revision,
                 agent = agentBin,
                 mode = mode,

@@ -187,4 +187,12 @@ class AgentRunListsTest {
         assertEquals(AgentsSection.NOW, initialAgentsSection(null, hasAgents = true))
         assertEquals(AgentsSection.NOW, initialAgentsSection("unknown", hasAgents = true))
     }
+
+    @Test
+    fun aRunRowOffersItsTerminalAndStopOnlyWhenThereIsOne() {
+        assertEquals(emptyList<RunRowAction>(), runRowActions(hasWindow = false, stoppable = false))
+        assertEquals(listOf(RunRowAction.OPEN_TERMINAL), runRowActions(hasWindow = true, stoppable = false))
+        assertEquals(listOf(RunRowAction.STOP), runRowActions(hasWindow = false, stoppable = true))
+        assertEquals(listOf(RunRowAction.OPEN_TERMINAL, RunRowAction.STOP), runRowActions(hasWindow = true, stoppable = true))
+    }
 }

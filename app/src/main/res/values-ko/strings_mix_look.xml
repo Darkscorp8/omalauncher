@@ -78,4 +78,9 @@
     <string name="look_opt_list">목록</string>
     <string name="look_opt_sheet">시트</string>
     <string name="look_opt_subtle">은은하게</string>
+    <string name="run_title_job">작업 실행</string>
+    <string name="run_title_conversation">대화</string>
+    <string name="run_title_agent">에이전트 실행</string>
+    <string name="run_prompt_label">에이전트에게 주는 작업</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

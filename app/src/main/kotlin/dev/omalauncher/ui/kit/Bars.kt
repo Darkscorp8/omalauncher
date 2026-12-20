@@ -24,8 +24,8 @@ data class BarIcon(
 
 @Composable
 fun BottomBar(
-    primary: String,
-    onPrimary: () -> Unit,
+    primary: String? = null,
+    onPrimary: () -> Unit = {},
     modifier: Modifier = Modifier,
     icons: List<BarIcon> = emptyList(),
 ) {
@@ -44,6 +44,6 @@ fun BottomBar(
             IconButton(icon.painter, icon.description, icon.onClick, tint = if (icon.danger) Palette.red else Palette.muted)
         }
         Spacer(Modifier.weight(1f))
-        Button(primary, onPrimary, variant = ButtonVariant.Primary)
+        primary?.let { Button(it, onPrimary, variant = ButtonVariant.Primary) }
     }
 }

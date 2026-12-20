@@ -224,6 +224,7 @@ data class RunRecord(
     val stagingStatus: RunStagingStatus = RunStagingStatus.NONE,
     val attachments: List<RunAttachment> = emptyList(),
     val changedFiles: List<RunChangedFile>? = null,
+    val title: String? = null,
 )
 
 data class JobEntry(
@@ -795,7 +796,7 @@ class JobStore(
     private fun readRunJson(file: File): JSONObject? {
         val raw = runCatching { if (file.isFile) file.readText() else null }.getOrNull() ?: return null
         return Versioned.read(raw, RUN_VERSION) { from, data ->
-            if (from in 1..7) data else error("no migration from v$from")
+            if (from in 1..8) data else error("no migration from v$from")
         } as? JSONObject
     }
 
@@ -1101,6 +1102,7 @@ class JobStore(
                 r.projectId?.let { put("projectId", it) }
                 r.workdir?.let { put("workdir", it) }
                 r.prompt?.let { put("prompt", it) }
+                r.title?.let { put("title", it) }
                 r.failure?.let { f ->
                     put("failure", JSONObject().put("kind", f.kind.wire).put("args", JSONArray(f.args)))
                 }
@@ -1225,6 +1227,7 @@ class JobStore(
             workdir = json.optString("workdir").ifEmpty { null },
             source = RunSource.parse(json.optString("source")) ?: RunSource.MANUAL,
             prompt = json.optString("prompt").ifEmpty { null },
+            title = json.optString("title").ifEmpty { null },
             error = json.optString("error").ifEmpty { null },
             failure = json.optJSONObject("failure")?.let { decodeFailure(it) },
             queuedAtMs = if (json.has("queuedAtMs") && !json.isNull("queuedAtMs")) json.optLong("queuedAtMs") else null,
@@ -1246,7 +1249,7 @@ class JobStore(
         const val FREE_RUNS_DIR = "_free"
         private const val STATE_VERSION = 3
         private const val STATE_VERSION_BEFORE_BACKGROUND_RUNS = 2
-        private const val RUN_VERSION = 8
+        private const val RUN_VERSION = 9
         private val BACKGROUND_JOB_ID = Regex("bg-[0-9]+")
     }
 }

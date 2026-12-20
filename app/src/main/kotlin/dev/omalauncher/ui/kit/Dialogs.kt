@@ -21,6 +21,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -70,12 +71,14 @@ fun Input(
     message: String? = null,
     confirm: String = stringResource(R.string.kit_confirm),
     cancel: String = stringResource(R.string.kit_cancel),
+    singleLine: Boolean = true,
+    allowBlank: Boolean = false,
 ) {
     val look = UiLook.current
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
     }
-    val submit: () -> Unit = { if (field.text.isNotBlank()) onConfirm(field.text.trim()) }
+    val submit: () -> Unit = { if (allowBlank || field.text.isNotBlank()) onConfirm(field.text.trim()) }
     DialogWindow(onDismiss) {
         DialogTitle(title)
         message?.let { BasicText(look.label(it), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Body))) }
@@ -86,7 +89,9 @@ fun Input(
             textSize = TextSize.Large,
             framing = FieldFrame.Dialog,
             requestFocus = true,
-            onAction = submit,
+            onAction = if (singleLine) submit else null,
+            imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+            singleLine = singleLine,
         )
         DialogActions(cancel = cancel, onCancel = onDismiss, confirm = confirm, variant = ButtonVariant.Primary, tint = null, onConfirm = submit)
     }

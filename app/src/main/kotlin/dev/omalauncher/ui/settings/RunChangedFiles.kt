@@ -33,10 +33,12 @@ import dev.omalauncher.jobs.LineEditKind
 import dev.omalauncher.jobs.RunChangedFile
 import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Note
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,7 +56,7 @@ internal fun ChangedFilesContent(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (section.direct) {
-            BasicText(stringResource(R.string.activity_direct_write), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Note(stringResource(R.string.activity_direct_write))
         }
         section.staged?.let { staged ->
             BasicText(
@@ -62,17 +64,14 @@ internal fun ChangedFilesContent(
                 style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
             )
             if (staged.conflicts.isNotEmpty()) {
-                BasicText(
-                    stringResource(R.string.activity_staged_conflict, staged.conflicts.joinToString()),
-                    style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
-                )
+                Note(stringResource(R.string.activity_staged_conflict, staged.conflicts.joinToString()), danger = true)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BracketAction(stringResource(R.string.activity_apply_changes), Palette.green, onClick = onApply)
-                BracketAction(stringResource(R.string.activity_discard_changes), Palette.red, onClick = onDiscard)
+                Button(stringResource(R.string.activity_apply_changes), onApply, variant = ButtonVariant.Primary, tint = Palette.green)
+                Button(stringResource(R.string.activity_discard_changes), onDiscard, variant = ButtonVariant.Danger)
             }
         }
-        stagingMessage?.let { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+        stagingMessage?.let { Note(it) }
         if (section.files.isNotEmpty()) {
             BasicText(
                 stringResource(R.string.run_changed_count, section.files.size),
@@ -100,7 +99,7 @@ private fun ChangedFileRow(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             BasicText(countsOf(file), style = Mono.copy(fontSize = TextSize.Small))
-            BracketAction(stringResource(R.string.run_changed_show_diff), Palette.accent) { onShowDiff(file.path) }
+            Button(stringResource(R.string.run_changed_show_diff), { onShowDiff(file.path) }, variant = ButtonVariant.Primary)
         }
     }
 }
@@ -127,7 +126,7 @@ internal fun RunDiffDialog(
     val shown by produceState<FileDiff?>(null, rec.runId, path) {
         value = withContext(Dispatchers.IO) { fileDiffOf(runtime, rec, path) }
     }
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         BasicText(
             middleEllipsis(path, PATH_CHARS),
             style = Mono.copy(fontSize = TextSize.Title),
@@ -137,17 +136,17 @@ internal fun RunDiffDialog(
         when (val result = shown) {
             null -> Unit
             is FileDiff.Unavailable ->
-                BasicText(stringResource(result.reason.label()), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Note(stringResource(result.reason.label()))
             is FileDiff.Lines -> DiffLines(result.edits)
         }
-        BracketAction(stringResource(R.string.run_diff_close), Palette.muted, onClick = onDismiss)
+        Button(stringResource(R.string.run_diff_close), onDismiss, variant = ButtonVariant.Text)
     }
 }
 
 @Composable
 private fun DiffLines(edits: List<LineEdit>) {
     if (edits.isEmpty()) {
-        BasicText(stringResource(R.string.run_diff_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Note(stringResource(R.string.run_diff_empty))
         return
     }
     val rows = remember(edits) { diffRows(edits) }

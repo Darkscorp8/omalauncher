@@ -118,4 +118,15 @@ class TaskRowsTest {
         status = RunStatus.DONE,
         startedAtMs = startedAtMs,
     )
+
+    @Test
+    fun aTaskOffersApprovalRunNowPauseAndDeleteByItsState() {
+        assertEquals(listOf(TaskDetailAction.APPROVE, TaskDetailAction.DELETE), taskDetailActions(needsApproval = true, approved = false, paused = false))
+        assertEquals(
+            listOf(TaskDetailAction.REAPPROVE, TaskDetailAction.RUN_NOW, TaskDetailAction.PAUSE, TaskDetailAction.DELETE),
+            taskDetailActions(needsApproval = true, approved = true, paused = false),
+        )
+        assertEquals(listOf(TaskDetailAction.RUN_NOW, TaskDetailAction.RESUME, TaskDetailAction.DELETE), taskDetailActions(needsApproval = false, approved = true, paused = true))
+        assertEquals(listOf(TaskDetailAction.DELETE), taskDetailActions(needsApproval = false, approved = false, paused = false))
+    }
 }

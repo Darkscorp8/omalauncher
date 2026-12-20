@@ -78,4 +78,9 @@
     <string name="look_opt_list">liste</string>
     <string name="look_opt_sheet">blatt</string>
     <string name="look_opt_subtle">dezent</string>
+    <string name="run_title_job">auftragslauf</string>
+    <string name="run_title_conversation">unterhaltung</string>
+    <string name="run_title_agent">agentenlauf</string>
+    <string name="run_prompt_label">aufgabe für den agenten</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

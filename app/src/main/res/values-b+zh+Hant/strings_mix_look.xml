@@ -78,4 +78,9 @@
     <string name="look_opt_list">清單</string>
     <string name="look_opt_sheet">底部面板</string>
     <string name="look_opt_subtle">輕微</string>
+    <string name="run_title_job">工作執行</string>
+    <string name="run_title_conversation">對話</string>
+    <string name="run_title_agent">代理執行</string>
+    <string name="run_prompt_label">給代理的任務</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

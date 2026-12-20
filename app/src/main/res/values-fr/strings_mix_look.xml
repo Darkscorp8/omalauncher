@@ -78,4 +78,9 @@
     <string name="look_opt_list">liste</string>
     <string name="look_opt_sheet">feuille</string>
     <string name="look_opt_subtle">discret</string>
+    <string name="run_title_job">exécution de tâche</string>
+    <string name="run_title_conversation">conversation</string>
+    <string name="run_title_agent">exécution de l\'agent</string>
+    <string name="run_prompt_label">tâche pour l\'agent</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

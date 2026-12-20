@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.kit
 
+import dev.omalauncher.theme.GroupStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -40,5 +41,22 @@ class KitLayoutTest {
     @Test fun labelStaysBesideTheControlOnlyWhenBothFit() {
         assertTrue(labelBeside(labelWidth = 100, controlWidth = 100, available = 208, gap = 8))
         assertFalse(labelBeside(labelWidth = 100, controlWidth = 100, available = 207, gap = 8))
+    }
+
+    @Test fun aCardGroupIsDrawnAsACardUnderTheDefaultLook() {
+        assertEquals(GroupFrame.Card, groupFrame(GroupStyle.None, card = true))
+    }
+
+    @Test fun aPlainGroupHasNoFrameUnderTheDefaultLook() {
+        assertEquals(GroupFrame.None, groupFrame(GroupStyle.None, card = false))
+    }
+
+    @Test fun theLookDecidesTheFrameOfAGroupWhenTheLookNamesOne() {
+        assertEquals(GroupFrame.Lines, groupFrame(GroupStyle.Lines, card = false))
+        assertEquals(GroupFrame.Lines, groupFrame(GroupStyle.Lines, card = true))
+        assertEquals(GroupFrame.Card, groupFrame(GroupStyle.Cards, card = false))
+        assertEquals(GroupFrame.Card, groupFrame(GroupStyle.Cards, card = true))
+        assertEquals(GroupFrame.Outlined, groupFrame(GroupStyle.Outlined, card = false))
+        assertEquals(GroupFrame.Outlined, groupFrame(GroupStyle.Outlined, card = true))
     }
 }

@@ -80,6 +80,7 @@ fun ProcessesScreen(
         value = withContext(Dispatchers.IO) { runtime.jobStore.listAllRuns() }
     }
     val runsById = runs.orEmpty().associateBy { it.runId }
+    val generic = runGenericTitles()
     val jobTitles = entries.associate { it.spec.id to it.spec.title }
     val widgetNames = runtime.widgets.specs.associate { it.id to it.name }
     val groups =
@@ -87,9 +88,7 @@ fun ProcessesScreen(
             processGroups(
                 r,
                 r.snapshot.groups,
-                titleOf = { id ->
-                    runsById[id]?.let { run -> runTitle(run.jobId?.let(jobTitles::get), run.prompt, "").takeIf { it.isNotEmpty() } }
-                },
+                titleOf = { id -> runsById[id]?.let { run -> runListTitle(run, run.jobId?.let(jobTitles::get), null, generic) } },
                 widgetNameOf = widgetNames::get,
             )
         }

@@ -111,6 +111,15 @@ class JobStoreTest {
     }
 
     @Test
+    fun aRunTitleRoundTripsAndRunsWithoutOneReadAsNull() {
+        val store = store()
+        store.saveRun(RunRecord("rt", null, "rev", "claude", JobMode.ASK, RunStatus.DONE, 1L, title = "Find model"))
+        store.saveRun(RunRecord("rn", null, "rev", "claude", JobMode.ASK, RunStatus.DONE, 2L))
+        assertEquals("Find model", store().readRun(null, "rt")?.title)
+        assertNull(store().readRun(null, "rn")?.title)
+    }
+
+    @Test
     fun timelineArgsRoundTripAndEventsWrittenBeforeArgsKeepTheirMessage() {
         val store = store()
         store.saveRun(
@@ -288,7 +297,7 @@ class JobStoreTest {
     @Test
     fun runFilesFromEveryOlderVersionStillParse() {
         val store = store()
-        for (v in 1..7) {
+        for (v in 1..8) {
             val file = File(store.runDir("j1", "rv$v"), JobStore.RUN_FILE)
             file.parentFile!!.mkdirs()
             Versioned.writeFile(
@@ -304,7 +313,7 @@ class JobStoreTest {
                     .put("startedAtMs", v.toLong()),
             )
         }
-        assertEquals(listOf("rv7", "rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store().listRuns("j1").map { it.runId })
+        assertEquals(listOf("rv8", "rv7", "rv6", "rv5", "rv4", "rv3", "rv2", "rv1"), store().listRuns("j1").map { it.runId })
         assertEquals("j1", store().readRun("j1", "rv2")?.jobId)
     }
 

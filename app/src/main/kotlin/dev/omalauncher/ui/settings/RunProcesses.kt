@@ -23,11 +23,11 @@ internal data class RunProcesses(
 internal fun rememberRunProcesses(
     runtime: Runtime,
     rec: RunRecord,
-    open: Boolean,
+    watch: Boolean,
 ): RunProcesses {
     val sawLive = remember(rec.runId) { mutableStateOf(false) }
     val active = rec.status.isActive
-    return produceState(RunProcesses.NONE, rec.runId, rec.terminalSessionId, active, open) {
+    return produceState(RunProcesses.NONE, rec.runId, rec.terminalSessionId, active, watch) {
         while (true) {
             val rows =
                 withContext(Dispatchers.IO) {
@@ -37,7 +37,7 @@ internal fun rememberRunProcesses(
                 }
             if (rows.isNotEmpty()) sawLive.value = true
             value = RunProcesses(rows, endedWithRun = sawLive.value && rows.isEmpty() && !active)
-            if (!open || (!active && rows.isEmpty())) break
+            if (!watch || (!active && rows.isEmpty())) break
             delay(PROCESS_REFRESH_MS)
         }
     }.value

@@ -15,9 +15,11 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.voice.SubagentStatus
 
 @Composable
@@ -38,7 +40,7 @@ internal fun RunTreeEntries(
             when (entry) {
                 is RunEntry.Line ->
                     entry.event.text(resources).takeIf { it.isNotBlank() }?.let { line ->
-                        BasicText(line, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                        Note(line)
                     }
                 is RunEntry.Subagent ->
                     tree.node(entry.id)?.let { node ->
@@ -72,19 +74,18 @@ private fun SubagentRow(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         BasicText(node.label ?: stringResource(R.string.run_subagent_untitled), style = Mono.copy(fontSize = TextSize.Small))
-        BasicText(
-            subagentStatusLine(node, nowMs),
-            style = Mono.copy(color = if (node.status == SubagentStatus.FAILED) Palette.red else Palette.muted, fontSize = TextSize.Small),
-        )
+        Note(subagentStatusLine(node, nowMs), danger = node.status == SubagentStatus.FAILED)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (node.opensScreen) {
-                BracketAction(stringResource(R.string.run_subagent_open), Palette.accent) { onOpen(node.id) }
+                Button(stringResource(R.string.run_subagent_open), { onOpen(node.id) }, variant = ButtonVariant.Primary)
             } else {
-                BracketAction(stringResource(if (open) R.string.run_subagent_hide_steps else R.string.run_subagent_show_steps), Palette.accent) {
-                    onToggle(node.id)
-                }
+                Button(
+                    stringResource(if (open) R.string.run_subagent_hide_steps else R.string.run_subagent_show_steps),
+                    { onToggle(node.id) },
+                    variant = ButtonVariant.Primary,
+                )
             }
-            if (canStop) BracketAction(stringResource(R.string.tasks_stop), Palette.red) { onStop(node.id) }
+            if (canStop) Button(stringResource(R.string.tasks_stop), { onStop(node.id) }, variant = ButtonVariant.Danger)
         }
     }
 }
@@ -96,8 +97,8 @@ internal fun SubagentHeader(
     onBack: () -> Unit,
 ) {
     BasicText(node.label ?: stringResource(R.string.run_subagent_untitled), style = Mono.copy(fontSize = TextSize.Item))
-    BasicText(subagentStatusLine(node, nowMs), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-    BracketAction(stringResource(R.string.run_subagent_back), Palette.accent, onClick = onBack)
+    Note(subagentStatusLine(node, nowMs))
+    Button(stringResource(R.string.run_subagent_back), onBack, variant = ButtonVariant.Primary)
 }
 
 @Composable

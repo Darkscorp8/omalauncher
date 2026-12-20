@@ -154,6 +154,9 @@ private fun KitPreview() {
             Slider(value = level, range = 0.0..1.0, onChange = { level = it })
         }
         Section("Group and rows") {
+            Group(card = true, cardPadding = 12.dp) {
+                NavRow("card row", onClick = {}, value = "value")
+            }
             Group("group with title") {
                 SwitchRow("switch row", checked = switchOn, onCheckedChange = { switchOn = it }, onLabel = "on", offLabel = "off", subtitle = "subtitle")
                 NavRow("nav row", onClick = {}, value = "value")
@@ -167,6 +170,13 @@ private fun KitPreview() {
                     entries = listOf(MenuEntry.Item("one", onClick = {}, current = true), MenuEntry.Item("two", onClick = {})),
                 )
                 SegmentedRow("segmented row", options = listOf("one", "two"), selected = rowSegment, onSelect = { rowSegment = it })
+                InfoRow(
+                    "info row",
+                    detail = "detail",
+                    actions = { Button("action", {}, variant = ButtonVariant.Primary) },
+                    content = { StatusBadge("badge", tone = BadgeTone.Warning) },
+                )
+                InfoRow("info row without actions", detail = "detail", onClick = {})
                 DisclosureRow("disclosure row", expanded = disclosureOpen, onToggle = { disclosureOpen = !disclosureOpen }) {
                     Caption("expanded content")
                 }

@@ -2,6 +2,7 @@ package dev.omalauncher.ui.kit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +34,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.GroupStyle
 import dev.omalauncher.theme.Palette
@@ -48,12 +50,20 @@ import dev.omalauncher.ui.frame
 fun Group(
     title: String? = null,
     modifier: Modifier = Modifier,
+    card: Boolean = false,
+    cardPadding: Dp = 14.dp,
     content: @Composable () -> Unit,
 ) {
     val look = UiLook.current
+    val padding =
+        if (card) {
+            PaddingValues(cardPadding)
+        } else {
+            PaddingValues(horizontal = look.space(14.dp), vertical = look.space(6.dp))
+        }
     Column(modifier.fillMaxWidth()) {
         if (title != null) SectionHeader(title)
-        Column(look.groupModifier().fillMaxWidth()) {
+        Column(look.groupModifier(groupFrame(look.groupStyle, card), padding).fillMaxWidth()) {
             if (look.rowDividers) DividedRows(content) else content()
         }
     }
@@ -312,6 +322,28 @@ fun DisclosureRow(
 }
 
 @Composable
+fun InfoRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    detailColor: Color = Palette.muted,
+    onClick: (() -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
+) {
+    val look = UiLook.current
+    val tapped = if (onClick == null) modifier else modifier.clickable(role = Role.Button, onClick = onClick)
+    Column(tapped.fillMaxWidth().rowPadding(look), verticalArrangement = Arrangement.spacedBy(look.space(6.dp))) {
+        if (actions == null) {
+            RowLabel(title, detail, detailColor)
+        } else {
+            LabelRow(Modifier.fillMaxWidth(), label = { RowLabel(title, detail, detailColor) }, control = actions)
+        }
+        content?.invoke()
+    }
+}
+
+@Composable
 private fun RowLabel(
     text: String,
     detail: String? = null,
@@ -328,20 +360,21 @@ private fun Modifier.rowPadding(look: UiLook): Modifier = padding(vertical = loo
 
 internal fun UiLook.cardFill(): Modifier = Modifier.frame(0.dp, Color.Transparent, groupBackground, radius = groupCorners)
 
-private fun UiLook.groupModifier(): Modifier {
-    val inner = PaddingValues(horizontal = space(14.dp), vertical = space(6.dp))
-    return when (groupStyle) {
-        GroupStyle.None -> Modifier
-        GroupStyle.Lines ->
+private fun UiLook.groupModifier(
+    frame: GroupFrame,
+    padding: PaddingValues,
+): Modifier =
+    when (frame) {
+        GroupFrame.None -> Modifier
+        GroupFrame.Lines ->
             Modifier
                 .drawBehind {
                     val w = 1.dp.toPx()
                     drawLine(Palette.border, Offset(0f, w / 2), Offset(size.width, w / 2), w)
                 }.padding(top = 1.dp)
-        GroupStyle.Cards -> cardFill().padding(inner)
-        GroupStyle.Outlined -> Modifier.frame(1.dp, Palette.border, radius = groupCorners).padding(inner)
+        GroupFrame.Card -> cardFill().padding(padding)
+        GroupFrame.Outlined -> Modifier.frame(1.dp, Palette.border, radius = groupCorners).padding(padding)
     }
-}
 
 @Composable
 private fun DividedRows(content: @Composable () -> Unit) {
@@ -403,6 +436,19 @@ internal fun LabelRow(
         }
     }
 }
+
+internal enum class GroupFrame { None, Lines, Outlined, Card }
+
+internal fun groupFrame(
+    style: GroupStyle,
+    card: Boolean,
+): GroupFrame =
+    when (style) {
+        GroupStyle.None -> if (card) GroupFrame.Card else GroupFrame.None
+        GroupStyle.Lines -> GroupFrame.Lines
+        GroupStyle.Cards -> GroupFrame.Card
+        GroupStyle.Outlined -> GroupFrame.Outlined
+    }
 
 internal fun labelBeside(
     labelWidth: Int,

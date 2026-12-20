@@ -78,4 +78,9 @@
     <string name="look_opt_list">列表</string>
     <string name="look_opt_sheet">底部表单</string>
     <string name="look_opt_subtle">轻微</string>
+    <string name="run_title_job">任务运行</string>
+    <string name="run_title_conversation">对话</string>
+    <string name="run_title_agent">智能体运行</string>
+    <string name="run_prompt_label">给智能体的任务</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,7 +14,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -30,13 +28,15 @@ import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.needsExactAlarms
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.InfoRow
+import dev.omalauncher.ui.kit.Note
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,7 +56,7 @@ fun TaskScreen(
     OverlayPanel(title, onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         key(jobId) {
             if (jobId != null && entry == null) {
-                BasicText(stringResource(R.string.tasks_not_found), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Note(stringResource(R.string.tasks_not_found))
             } else {
                 TaskEditor(runtime, entry, onDismiss)
             }
@@ -112,13 +112,11 @@ private fun TaskEditor(
 
         FieldLabel(stringResource(R.string.jobs_field_agent))
         if (installed.isEmpty()) {
-            BasicText(stringResource(R.string.tasks_no_agents), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Note(stringResource(R.string.tasks_no_agents))
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (agent in installed) {
-                    BracketAction(agent.name, if (draft.agentBin == agent.bin) Palette.accent else Palette.muted) {
-                        edit = edit.edit(edit.draft.copy(agentBin = agent.bin))
-                    }
+                    Chip(agent.name, selected = draft.agentBin == agent.bin, onClick = { edit = edit.edit(edit.draft.copy(agentBin = agent.bin)) })
                 }
             }
         }
@@ -127,24 +125,21 @@ private fun TaskEditor(
 
         FieldLabel(stringResource(R.string.tasks_field_project))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BracketAction(stringResource(R.string.projects_none), if (draft.projectId == null) Palette.accent else Palette.muted) {
-                edit = edit.edit(edit.draft.copy(projectId = null))
-            }
+            Chip(stringResource(R.string.projects_none), selected = draft.projectId == null, onClick = { edit = edit.edit(edit.draft.copy(projectId = null)) })
             for (project in projects) {
-                BracketAction(project.name, if (draft.projectId == project.id) Palette.accent else Palette.muted) {
-                    edit = edit.edit(edit.draft.copy(projectId = project.id))
-                }
+                Chip(project.name, selected = draft.projectId == project.id, onClick = { edit = edit.edit(edit.draft.copy(projectId = project.id)) })
             }
         }
 
         if (draft.projectId == null) {
             FieldLabel(stringResource(R.string.tasks_field_folder))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(
-                    draft.folder.ifEmpty { stringResource(R.string.tasks_folder_none) },
-                    style = Mono.copy(fontSize = TextSize.Item),
+            Group {
+                InfoRow(
+                    title = draft.folder.ifEmpty { stringResource(R.string.tasks_folder_none) },
+                    actions = {
+                        FlowRow { Button(stringResource(R.string.tasks_folder_choose), { pickingFolder = true }, variant = ButtonVariant.Primary) }
+                    },
                 )
-                BracketAction(stringResource(R.string.tasks_folder_choose), Palette.accent) { pickingFolder = true }
             }
         }
 
@@ -152,15 +147,12 @@ private fun TaskEditor(
         TaskScheduleEditor(draft.schedule) { edit = edit.edit(edit.draft.copy(schedule = it)) }
         if (needsExactAlarms(draft.exact, draft.schedule.timed, exactMode) && !exactGranted) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BasicText(stringResource(R.string.tasks_exact_needed), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Note(stringResource(R.string.tasks_exact_needed))
                 ExactAlarmAllow()
             }
         }
         entry?.nextRunAtMs?.let { next ->
-            BasicText(
-                stringResource(R.string.jobs_next_run, nextFormat.format(Instant.ofEpochMilli(next))),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
+            Note(stringResource(R.string.jobs_next_run, nextFormat.format(Instant.ofEpochMilli(next))))
         }
 
         FieldLabel(stringResource(R.string.jobs_field_mode))
@@ -176,14 +168,16 @@ private fun TaskEditor(
             },
         )
         if (confirmFull) {
-            Column(Modifier.card(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(stringResource(R.string.jobs_full_confirm), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BracketAction(stringResource(R.string.jobs_approve), Palette.red) {
-                        edit = edit.edit(edit.draft.copy(mode = JobMode.FULL))
-                        confirmFull = false
+            Group(card = true, cardPadding = 8.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Note(stringResource(R.string.jobs_full_confirm), danger = true)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(stringResource(R.string.jobs_approve), {
+                            edit = edit.edit(edit.draft.copy(mode = JobMode.FULL))
+                            confirmFull = false
+                        }, variant = ButtonVariant.Danger)
+                        Button(stringResource(R.string.jobs_cancel), { confirmFull = false }, variant = ButtonVariant.Text)
                     }
-                    BracketAction(stringResource(R.string.jobs_cancel), Palette.muted) { confirmFull = false }
                 }
             }
         }
@@ -223,17 +217,17 @@ private fun TaskEditor(
             onPick = { edit = edit.edit(edit.draft.copy(exact = it)) },
         )
 
-        error?.let { BasicText(stringResource(it.label()), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+        error?.let { Note(stringResource(it.label()), danger = true) }
         if (stored != null && edit.changedElsewhere(stored)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BasicText(stringResource(R.string.tasks_changed_elsewhere), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                BracketAction(stringResource(R.string.tasks_load_changed), Palette.accent) { edit = TaskEdit.of(stored) }
+                Note(stringResource(R.string.tasks_changed_elsewhere))
+                Button(stringResource(R.string.tasks_load_changed), { edit = TaskEdit.of(stored) }, variant = ButtonVariant.Primary)
             }
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BracketAction(stringResource(R.string.jobs_save), Palette.green) { save() }
-            BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+            Button(stringResource(R.string.jobs_save), { save() }, variant = ButtonVariant.Primary, tint = Palette.green)
+            Button(stringResource(R.string.jobs_cancel), onDismiss, variant = ButtonVariant.Text)
         }
 
         entry?.let { TaskActions(runtime, it, onDismiss) }
@@ -262,43 +256,55 @@ private fun TaskActions(
     val spec = entry.spec
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    fun approve() {
+        scope.launch {
+            val agentBin = runtime.jobRunner.resolveAgent(spec.agent)?.bin ?: spec.agent
+            val approved =
+                withContext(Dispatchers.IO) { runtime.jobStore.approve(spec.id, agentBin, spec.mode, expectedDigest = JobToml.digest(spec)) }
+            if (approved) {
+                runtime.savedScenarios.bindApprovedJob(spec, approved = true)
+            }
+            runtime.jobCoordinator.reconcile()
+        }
+    }
+    fun setPaused(paused: Boolean) {
+        scope.launch {
+            withContext(Dispatchers.IO) { runtime.jobStore.setPaused(spec.id, paused) }
+            runtime.jobCoordinator.reconcile()
+        }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (entry.needsApproval) {
-            BracketAction(stringResource(if (entry.approved) R.string.jobs_approve_again else R.string.jobs_approve), Palette.green) {
-                scope.launch {
-                    val agentBin = runtime.jobRunner.resolveAgent(spec.agent)?.bin ?: spec.agent
-                    val approved =
-                        withContext(Dispatchers.IO) { runtime.jobStore.approve(spec.id, agentBin, spec.mode, expectedDigest = JobToml.digest(spec)) }
-                    if (approved) {
-                        runtime.savedScenarios.bindApprovedJob(spec, approved = true)
-                    }
-                    runtime.jobCoordinator.reconcile()
-                }
+        for (action in taskDetailActions(needsApproval = entry.needsApproval, approved = entry.approved, paused = spec.paused)) {
+            when (action) {
+                TaskDetailAction.APPROVE ->
+                    Button(stringResource(R.string.jobs_approve), { approve() }, variant = ButtonVariant.Primary, tint = Palette.green)
+                TaskDetailAction.REAPPROVE ->
+                    Button(stringResource(R.string.jobs_approve_again), { approve() }, variant = ButtonVariant.Primary, tint = Palette.green)
+                TaskDetailAction.RUN_NOW ->
+                    Button(stringResource(R.string.jobs_run_now), { runtime.jobRunner.startJob(spec) }, variant = ButtonVariant.Primary)
+                TaskDetailAction.PAUSE ->
+                    Button(stringResource(R.string.jobs_pause), { setPaused(true) }, variant = ButtonVariant.Text)
+                TaskDetailAction.RESUME ->
+                    Button(stringResource(R.string.jobs_resume), { setPaused(false) }, variant = ButtonVariant.Text)
+                TaskDetailAction.DELETE ->
+                    Button(stringResource(R.string.jobs_delete), { confirmDelete = true }, variant = ButtonVariant.Danger)
             }
         }
-        if (entry.approved) {
-            BracketAction(stringResource(R.string.jobs_run_now), Palette.accent) { runtime.jobRunner.startJob(spec) }
-            BracketAction(stringResource(if (spec.paused) R.string.jobs_resume else R.string.jobs_pause), Palette.muted) {
-                scope.launch {
-                    withContext(Dispatchers.IO) { runtime.jobStore.setPaused(spec.id, !spec.paused) }
-                    runtime.jobCoordinator.reconcile()
-                }
-            }
-        }
-        BracketAction(stringResource(R.string.jobs_delete), Palette.red) { confirmDelete = true }
     }
     if (confirmDelete) {
-        ConfirmDialog(
+        Confirm(
             title = stringResource(R.string.tasks_delete_title),
             message = stringResource(R.string.tasks_delete_message),
             confirm = stringResource(R.string.jobs_delete),
             onDismiss = { confirmDelete = false },
-        ) {
-            runtime.jobStore.delete(spec.id)
-            runtime.savedScenarios.remove("job-${spec.id}")
-            runtime.jobCoordinator.reconcile()
-            onDismiss()
-        }
+            onConfirm = {
+                runtime.jobStore.delete(spec.id)
+                runtime.savedScenarios.remove("job-${spec.id}")
+                runtime.jobCoordinator.reconcile()
+                onDismiss()
+            },
+            danger = true,
+        )
     }
 }
 
@@ -318,7 +324,7 @@ private fun TaskRuns(
         val list = runs
         when {
             list == null -> Unit
-            list.isEmpty() -> BasicText(stringResource(R.string.tasks_no_runs), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            list.isEmpty() -> Note(stringResource(R.string.tasks_no_runs))
             else -> {
                 for (run in list) {
                     RunListRow(runtime, run, entry.spec.title, nowMs)

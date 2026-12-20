@@ -78,4 +78,9 @@
     <string name="look_opt_list">リスト</string>
     <string name="look_opt_sheet">シート</string>
     <string name="look_opt_subtle">控えめ</string>
+    <string name="run_title_job">ジョブの実行</string>
+    <string name="run_title_conversation">会話</string>
+    <string name="run_title_agent">エージェントの実行</string>
+    <string name="run_prompt_label">エージェントへの指示</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

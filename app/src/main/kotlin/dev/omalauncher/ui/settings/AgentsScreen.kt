@@ -10,9 +10,9 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.Agent
-import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
+import dev.omalauncher.ui.kit.Segmented
 
 enum class AgentsSection(
     @StringRes val label: Int,
@@ -39,7 +39,7 @@ fun AgentsScreen(
 ) {
     var section by remember(initial) { mutableStateOf(initial) }
     OverlayPanel(stringResource(R.string.agents_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
-        Segments(
+        Segmented(
             options = AgentsSection.entries.map { stringResource(it.label) },
             selected = section.ordinal,
             onSelect = { section = AgentsSection.entries[it] },

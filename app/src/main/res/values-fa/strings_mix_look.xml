@@ -78,4 +78,9 @@
     <string name="look_opt_list">فهرست</string>
     <string name="look_opt_sheet">برگه</string>
     <string name="look_opt_subtle">ملایم</string>
+    <string name="run_title_job">اجرای کار</string>
+    <string name="run_title_conversation">گفتگو</string>
+    <string name="run_title_agent">اجرای عامل</string>
+    <string name="run_prompt_label">کار برای عامل</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

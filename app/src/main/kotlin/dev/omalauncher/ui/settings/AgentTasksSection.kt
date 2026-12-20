@@ -7,10 +7,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -32,12 +31,17 @@ import dev.omalauncher.jobs.TaskSchedule
 import dev.omalauncher.jobs.needsExactAlarms
 import dev.omalauncher.system.declares
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.BadgeTone
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.InfoRow
+import dev.omalauncher.ui.kit.Note
+import dev.omalauncher.ui.kit.StatusBadge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,14 +61,13 @@ fun AgentTasksList(runtime: Runtime) {
     LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "actions") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BracketAction(stringResource(R.string.tasks_new), Palette.accent) { runtime.openTask(null) }
+                Button(stringResource(R.string.tasks_new), { runtime.openTask(null) }, variant = ButtonVariant.Primary)
                 if (context.declares(Manifest.permission.SCHEDULE_EXACT_ALARM)) {
-                    BracketAction(
+                    Chip(
                         label = stringResource(if (exactMode) R.string.jobs_exact_on else R.string.jobs_exact_off),
-                        color = if (exactMode) Palette.green else Palette.muted,
-                    ) {
-                        scope.launch(Dispatchers.IO) { runtime.jobStore.updateSettings { it.copy(exactMode = !exactMode) } }
-                    }
+                        selected = exactMode,
+                        onClick = { scope.launch(Dispatchers.IO) { runtime.jobStore.updateSettings { it.copy(exactMode = !exactMode) } } },
+                    )
                 } else {
                     BasicText(stringResource(R.string.jobs_exact_unavailable), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                 }
@@ -73,7 +76,7 @@ fun AgentTasksList(runtime: Runtime) {
         if (exactNeeded && !exactGranted) {
             item(key = "exact-note") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BasicText(stringResource(R.string.tasks_exact_needed), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Note(stringResource(R.string.tasks_exact_needed))
                     ExactAlarmAllow()
                 }
             }
@@ -93,7 +96,7 @@ fun AgentTasksList(runtime: Runtime) {
 internal fun ExactAlarmAllow() {
     val context = LocalContext.current
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        BracketAction(stringResource(R.string.tasks_exact_allow), Palette.green) { openExactAlarmSettings(context) }
+        Button(stringResource(R.string.tasks_exact_allow), { openExactAlarmSettings(context) }, variant = ButtonVariant.Primary, tint = Palette.green)
     }
 }
 
@@ -112,34 +115,42 @@ private fun TaskRowItem(
     val resources = LocalContext.current.resources
     val model = remember(entry, lastRun) { taskRowModel(entry, lastRun) }
     val words = remember(resources) { ResourceScheduleWords(resources) }
-    val badge =
-        when (model.badge) {
-            TaskBadge.AWAITING_APPROVAL -> " · " + stringResource(R.string.jobs_awaiting_approval)
-            TaskBadge.PAUSED -> " · " + stringResource(R.string.jobs_paused_badge)
-            null -> ""
-        }
     val lastText =
         lastRun?.let { last ->
             val summary = last.statusLine(resources)?.take(80)?.let { " · $it" }.orEmpty()
             stringResource(R.string.jobs_last_run, stringResource(last.status.label()) + summary)
         } ?: stringResource(R.string.tasks_no_runs)
-    Column(Modifier.fillMaxWidth().card(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ActionsRow(
+    Group(card = true, cardPadding = 10.dp) {
+        InfoRow(
+            title = model.title,
+            detail = joinStatusParts(listOf(scheduleWords(model.schedule, words), stringResource(model.mode.label()))),
             actions = {
-                if (TaskRowAction.RUN_NOW in model.actions) {
-                    BracketAction(stringResource(R.string.jobs_run_now), Palette.accent) { runtime.jobRunner.startJob(entry.spec) }
-                }
-                if (TaskRowAction.OPEN in model.actions) {
-                    BracketAction(stringResource(R.string.tasks_open), Palette.muted) { runtime.openTask(entry.spec.id) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (TaskRowAction.RUN_NOW in model.actions) {
+                        Button(stringResource(R.string.jobs_run_now), { runtime.jobRunner.startJob(entry.spec) }, variant = ButtonVariant.Primary)
+                    }
+                    if (TaskRowAction.OPEN in model.actions) {
+                        Button(stringResource(R.string.tasks_open), { runtime.openTask(entry.spec.id) }, variant = ButtonVariant.Text)
+                    }
                 }
             },
-        ) {
-            BasicText(model.title + badge, style = Mono.copy(fontSize = TextSize.Item))
-        }
-        BasicText(
-            joinStatusParts(listOf(scheduleWords(model.schedule, words), stringResource(model.mode.label()))),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            content = {
+                model.badge?.let { StatusBadge(stringResource(it.label()), tone = it.tone()) }
+                Note(lastText)
+            },
         )
-        BasicText(lastText, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
     }
 }
+
+@StringRes
+private fun TaskBadge.label(): Int =
+    when (this) {
+        TaskBadge.AWAITING_APPROVAL -> R.string.jobs_awaiting_approval
+        TaskBadge.PAUSED -> R.string.jobs_paused_badge
+    }
+
+private fun TaskBadge.tone(): BadgeTone =
+    when (this) {
+        TaskBadge.AWAITING_APPROVAL -> BadgeTone.Warning
+        TaskBadge.PAUSED -> BadgeTone.Neutral
+    }

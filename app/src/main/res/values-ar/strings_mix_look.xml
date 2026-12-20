@@ -78,4 +78,9 @@
     <string name="look_opt_list">قائمة</string>
     <string name="look_opt_sheet">ورقة سفلية</string>
     <string name="look_opt_subtle">خفيف</string>
+    <string name="run_title_job">تشغيل مهمة</string>
+    <string name="run_title_conversation">محادثة</string>
+    <string name="run_title_agent">تشغيل الوكيل</string>
+    <string name="run_prompt_label">المهمة للوكيل</string>
+    <string name="run_section_count">%1$s (%2$d)</string>
 </resources>

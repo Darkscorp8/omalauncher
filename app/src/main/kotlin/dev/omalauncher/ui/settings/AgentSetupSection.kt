@@ -1,11 +1,9 @@
 package dev.omalauncher.ui.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,15 +29,20 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.BadgeTone
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.InfoRow
+import dev.omalauncher.ui.kit.Note
+import dev.omalauncher.ui.kit.SectionHeader
+import dev.omalauncher.ui.kit.StatusBadge
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 import kotlinx.coroutines.Dispatchers
@@ -55,14 +58,10 @@ fun AgentSetupList(
     val alwaysAllow = rememberLoaded(runtime) { runtime.alwaysAllow }
     LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "agents-intro") {
-            BasicText(
-                stringResource(R.string.agents_intro),
-                Modifier.padding(vertical = 8.dp),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
+            Note(stringResource(R.string.agents_intro), Modifier.padding(vertical = 8.dp))
         }
         item(key = "agents-title") {
-            BasicText(stringResource(R.string.setup_agents_title), style = Mono.copy(fontSize = TextSize.Item))
+            SectionHeader(stringResource(R.string.setup_agents_title))
         }
         items(AGENTS, key = { it.bin }) { agent ->
             AgentRow(runtime, agent, onOpen)
@@ -98,36 +97,38 @@ private fun AgentRow(
     val state = store.states[agent.bin] ?: JobState.Idle
     val row = agentSetupRow(installed = agent in store.installed, isDefault = store.default?.bin == agent.bin)
     var detail by remember { mutableStateOf(false) }
-    Column(Modifier.card(10.dp)) {
-        ActionsRow(
+    Group(card = true, cardPadding = 10.dp) {
+        InfoRow(
+            title = agent.name,
+            onClick = { detail = true },
             actions = {
-                when {
-                    state is JobState.Working -> BasicText("${stringResource(state.action)}…", style = Mono.copy(color = Palette.accent))
-                    else -> {
-                        for (action in row.actions) {
-                            when (action) {
-                                AgentRowAction.OPEN ->
-                                    BracketAction(stringResource(R.string.agents_open), Palette.green, Modifier.takesPassedKeys()) { onOpen(agent) }
-                                AgentRowAction.REMOVE ->
-                                    BracketAction(stringResource(R.string.agents_remove), Palette.red, Modifier.passesKeys()) {
-                                        scope.launch { store.remove(agent) }
-                                    }
-                                AgentRowAction.INSTALL ->
-                                    BracketAction(stringResource(R.string.agents_install), Palette.accent, Modifier.takesPassedKeys().passesKeys()) {
-                                        scope.launch { store.install(agent) }
-                                    }
+                when (state) {
+                    is JobState.Working -> StatusBadge("${stringResource(state.action)}…", tone = BadgeTone.Accent)
+                    else ->
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (action in row.actions) {
+                                when (action) {
+                                    AgentRowAction.OPEN ->
+                                        Button(stringResource(R.string.agents_open), { onOpen(agent) }, Modifier.takesPassedKeys(), variant = ButtonVariant.Primary, tint = Palette.green)
+                                    AgentRowAction.REMOVE ->
+                                        Button(stringResource(R.string.agents_remove), { scope.launch { store.remove(agent) } }, Modifier.passesKeys(), variant = ButtonVariant.Danger)
+                                    AgentRowAction.INSTALL ->
+                                        Button(
+                                            stringResource(R.string.agents_install),
+                                            { scope.launch { store.install(agent) } },
+                                            Modifier.takesPassedKeys().passesKeys(),
+                                            variant = ButtonVariant.Primary,
+                                        )
+                                }
                             }
                         }
-                    }
                 }
             },
-        ) {
-            Column(Modifier.clickable { detail = true }) {
-                BasicText(agent.name, style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(stringResource(row.status.label()), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-            }
-        }
-        JobLog(state)
+            content = {
+                StatusBadge(stringResource(row.status.label()), tone = row.status.tone())
+                JobLog(state)
+            },
+        )
     }
     if (detail) {
         AgentDetailDialog(runtime, agent, row) { detail = false }
@@ -141,23 +142,23 @@ private fun AgentDetailDialog(
     row: AgentSetupRow,
     onDismiss: () -> Unit,
 ) {
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         BasicText(agent.name, style = Mono.copy(fontSize = TextSize.Item))
-        BasicText(stringResource(agent.description), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-        BasicText(stringResource(row.status.label()), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Note(stringResource(agent.description))
+        StatusBadge(stringResource(row.status.label()), tone = row.status.tone())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (action in row.detailActions) {
                 when (action) {
                     AgentDetailAction.MAKE_DEFAULT ->
-                        BracketAction(stringResource(R.string.setup_agent_make_default), Palette.accent) { runtime.agents.choose(agent) }
+                        Button(stringResource(R.string.setup_agent_make_default), { runtime.agents.choose(agent) }, variant = ButtonVariant.Primary)
                     AgentDetailAction.LOG_IN ->
-                        BracketAction(stringResource(R.string.voice_log_in), Palette.accent) {
+                        Button(stringResource(R.string.voice_log_in), {
                             runtime.terminal(agent.command, agent.name, agent)
                             onDismiss()
-                        }
+                        }, variant = ButtonVariant.Primary)
                 }
             }
-            BracketAction(stringResource(R.string.setup_agent_close), Palette.muted, onClick = onDismiss)
+            Button(stringResource(R.string.setup_agent_close), onDismiss, variant = ButtonVariant.Text)
         }
     }
 }
@@ -168,6 +169,12 @@ private fun AgentStatus.label(): Int =
         AgentStatus.DEFAULT -> R.string.setup_agent_default
         AgentStatus.INSTALLED -> R.string.setup_agent_installed
         AgentStatus.NOT_INSTALLED -> R.string.setup_agent_not_installed
+    }
+
+private fun AgentStatus.tone(): BadgeTone =
+    when (this) {
+        AgentStatus.DEFAULT -> BadgeTone.Success
+        AgentStatus.INSTALLED, AgentStatus.NOT_INSTALLED -> BadgeTone.Neutral
     }
 
 @Composable
@@ -181,31 +188,30 @@ private fun ProjectsBlock(
     var editingId by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ActionsRow(
-            actions = {
-                BracketAction(stringResource(R.string.projects_add), Palette.accent) { creating = true }
-            },
-        ) {
-            BasicText(stringResource(R.string.projects_section_title), style = Mono.copy(fontSize = TextSize.Item))
+        Group {
+            InfoRow(
+                title = stringResource(R.string.projects_section_title),
+                actions = {
+                    FlowRow { Button(stringResource(R.string.projects_add), { creating = true }, variant = ButtonVariant.Primary) }
+                },
+            )
         }
         val noneActive = selectedId == null
         ProjectRow(
             name = stringResource(R.string.projects_none),
             status = if (noneActive) stringResource(R.string.projects_active) else null,
-            actions = {
-                if (!noneActive) BracketAction(stringResource(R.string.projects_use), Palette.accent) { store.select(null) }
-            },
-        )
+        ) {
+            if (!noneActive) Button(stringResource(R.string.projects_use), { store.select(null) }, variant = ButtonVariant.Primary)
+        }
         for (project in projects) {
             val active = project.id == selectedId
             ProjectRow(
                 name = project.name,
                 status = projectStatus(project, active),
-                actions = {
-                    if (!active) BracketAction(stringResource(R.string.projects_use), Palette.accent) { store.select(project.id) }
-                    BracketAction(stringResource(R.string.projects_edit), Palette.muted) { editingId = project.id }
-                },
-            )
+            ) {
+                if (!active) Button(stringResource(R.string.projects_use), { store.select(project.id) }, variant = ButtonVariant.Primary)
+                Button(stringResource(R.string.projects_edit), { editingId = project.id }, variant = ButtonVariant.Text)
+            }
         }
     }
 
@@ -234,15 +240,16 @@ private fun projectStatus(
 private fun ProjectRow(
     name: String,
     status: String?,
-    actions: @Composable RowScope.() -> Unit,
+    actions: @Composable () -> Unit,
 ) {
-    Column(Modifier.card(10.dp)) {
-        ActionsRow(actions = actions) {
-            Column {
-                BasicText(name, style = Mono.copy(fontSize = TextSize.Item))
-                status?.let { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
-            }
-        }
+    Group(card = true, cardPadding = 10.dp) {
+        InfoRow(
+            title = name,
+            detail = status,
+            actions = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { actions() }
+            },
+        )
     }
 }
 
@@ -268,60 +275,62 @@ private fun AlwaysAllowedBlock(
     }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ActionsRow(
-            actions = {
-                if (grants.isNotEmpty()) {
-                    BracketAction(stringResource(R.string.always_remove_all), Palette.red) { removingAll = RevokeTarget(null, null) }
-                }
-            },
-        ) {
-            BasicText(stringResource(R.string.setup_always_title), style = Mono.copy(fontSize = TextSize.Item))
-        }
-        if (notSaved) {
-            BasicText(stringResource(R.string.always_not_saved), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
-        }
-        if (grants.isEmpty()) {
-            BasicText(stringResource(R.string.always_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-        }
-        for (scope in alwaysScopes(grants)) {
-            ActionsRow(
+        Group {
+            InfoRow(
+                title = stringResource(R.string.setup_always_title),
                 actions = {
-                    BracketAction(stringResource(R.string.always_remove_all), Palette.red) {
-                        removingAll = RevokeTarget(scope.agent, scope.project)
+                    FlowRow {
+                        if (grants.isNotEmpty()) {
+                            Button(stringResource(R.string.always_remove_all), { removingAll = RevokeTarget(null, null) }, variant = ButtonVariant.Danger)
+                        }
                     }
                 },
-            ) {
-                BasicText(
-                    scopeLabel(scope.agent, scope.project, projects),
-                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+            )
+        }
+        if (notSaved) {
+            Note(stringResource(R.string.always_not_saved), danger = true)
+        }
+        if (grants.isEmpty()) {
+            Note(stringResource(R.string.always_empty))
+        }
+        for (scope in alwaysScopes(grants)) {
+            Group {
+                InfoRow(
+                    title = scopeLabel(scope.agent, scope.project, projects),
+                    actions = {
+                        FlowRow {
+                            Button(stringResource(R.string.always_remove_all), { removingAll = RevokeTarget(scope.agent, scope.project) }, variant = ButtonVariant.Danger)
+                        }
+                    },
                 )
             }
-            Column(Modifier.fillMaxWidth().card(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Group(card = true, cardPadding = 10.dp) {
                 for (key in scope.keys) {
-                    ActionsRow(
+                    InfoRow(
+                        title = alwaysKeySentence(key),
                         actions = {
-                            BracketAction(stringResource(R.string.agents_remove), Palette.muted) {
-                                revoke { store.revoke(scope.agent, scope.project, key) }
+                            FlowRow {
+                                Button(stringResource(R.string.agents_remove), { revoke { store.revoke(scope.agent, scope.project, key) } }, variant = ButtonVariant.Text)
                             }
                         },
-                    ) {
-                        BasicText(alwaysKeySentence(key), style = Mono.copy(fontSize = TextSize.Small))
-                    }
+                    )
                 }
             }
         }
     }
 
     removingAll?.let { target ->
-        ConfirmDialog(
+        Confirm(
             title = stringResource(R.string.always_remove_all_title),
             message = stringResource(R.string.always_remove_all_message),
             confirm = stringResource(R.string.always_remove_all),
             onDismiss = { removingAll = null },
-        ) {
-            revoke { store.revokeAll(target.agent, target.project) }
-            removingAll = null
-        }
+            onConfirm = {
+                revoke { store.revokeAll(target.agent, target.project) }
+                removingAll = null
+            },
+            danger = true,
+        )
     }
 }
 

@@ -546,7 +546,7 @@ class Style(
                 "groups.style",
                 "none",
                 listOf("none", "lines", "cards", "outlined"),
-                "How a group of rows is drawn: \"none\" no frame; \"lines\" a line above it; \"cards\" a filled card; \"outlined\" a frame.",
+                "How a group of rows is drawn: \"none\" no frame, except a group a screen draws as a card, which stays a card; \"lines\" a line above it; \"cards\" a filled card; \"outlined\" a frame.",
             )
         val GROUPS_CORNERS = Setting.Number("groups.corners", 12.0, 0.0..48.0, "Corner radius in dp, times corners.scale, of cards and outlined groups.")
         val GROUPS_BACKGROUND = Setting.Color("groups.background", "A card's fill: \"theme\" is the theme's surface color.")

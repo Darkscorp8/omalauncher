@@ -72,6 +72,7 @@ fun TextField(
     framing: FieldFrame = FieldFrame.Look,
     requestFocus: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
+    singleLine: Boolean = true,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
@@ -90,6 +91,7 @@ fun TextField(
         framing = framing,
         requestFocus = requestFocus,
         trailing = trailing,
+        singleLine = singleLine,
     )
 }
 
@@ -106,6 +108,7 @@ fun TextField(
     framing: FieldFrame = FieldFrame.Look,
     requestFocus: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
+    singleLine: Boolean = true,
 ) {
     val look = UiLook.current
     val focus = remember { FocusRequester() }
@@ -114,7 +117,7 @@ fun TextField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        singleLine = true,
+        singleLine = singleLine,
         textStyle = Mono.copy(fontSize = fontSize),
         cursorBrush = SolidColor(Palette.accent),
         keyboardOptions = KeyboardOptions(imeAction = imeAction, autoCorrectEnabled = autoCorrect),
