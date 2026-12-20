@@ -133,4 +133,6 @@ enum class SettingsPage {
     Traffic,
 
     Processes,
+
+    Crashes,
 }

@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Зберігається копія ваших даних перед оновленням. Це може тривати кілька хвилин; лаунчер відкриється сам, коли все буде готово.</string>
     <string name="backup_omit_not_updated">оновлення його не змінює, тому в цій копії його немає</string>
     <string name="backup_full_title">повна резервна копія</string>
+    <string name="crashes_title">збої</string>
+    <string name="crashes_none">нічого не записано</string>
+    <string name="crashes_summary">записано: %1$d, останній %2$s</string>
+    <string name="crashes_intro">Коли лаунчер падає, зависає або Android його зупиняє, тут зберігається звіт, останні 50. Поділися ним із тим, хто лагодить лаунчер. Звіти лишаються на цьому телефоні.</string>
+    <string name="crashes_share">поділитися</string>
+    <string name="crashes_clear">видалити все</string>
+    <string name="crashes_kind_crash">впав</string>
+    <string name="crashes_kind_anr">завис, Android його закрив</string>
+    <string name="crashes_kind_native">впав у нативному коді</string>
+    <string name="crashes_kind_low_memory">зупинено Android: мало пам’яті</string>
+    <string name="crashes_kind_resources">зупинено Android: забагато споживав</string>
+    <string name="crashes_kind_start_failed">не зміг запуститися</string>
 </resources>

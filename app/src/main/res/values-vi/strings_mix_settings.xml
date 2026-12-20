@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Đang lưu một bản sao dữ liệu của bạn trước khi cập nhật. Việc này có thể mất vài phút; trình khởi chạy sẽ tự mở khi xong.</string>
     <string name="backup_omit_not_updated">bản cập nhật không thay đổi phần này nên nó không có trong bản sao này</string>
     <string name="backup_full_title">sao lưu toàn bộ</string>
+    <string name="crashes_title">sự cố</string>
+    <string name="crashes_none">chưa ghi nhận gì</string>
+    <string name="crashes_summary">đã ghi %1$d, lần cuối %2$s</string>
+    <string name="crashes_intro">Khi trình khởi chạy gặp sự cố, bị treo hoặc bị Android dừng, một báo cáo được lưu ở đây, 50 báo cáo mới nhất. Chia sẻ cho người sửa trình khởi chạy. Báo cáo chỉ ở trên điện thoại này.</string>
+    <string name="crashes_share">chia sẻ</string>
+    <string name="crashes_clear">xóa tất cả</string>
+    <string name="crashes_kind_crash">gặp sự cố</string>
+    <string name="crashes_kind_anr">bị treo, Android đã đóng</string>
+    <string name="crashes_kind_native">gặp sự cố trong mã gốc</string>
+    <string name="crashes_kind_low_memory">bị Android dừng: thiếu bộ nhớ</string>
+    <string name="crashes_kind_resources">bị Android dừng: dùng quá nhiều</string>
+    <string name="crashes_kind_start_failed">không khởi động được</string>
 </resources>

@@ -99,6 +99,7 @@ fun SettingsScreen(
     onComputers: () -> Unit,
     onHallOfFame: () -> Unit,
     onDiagnostics: () -> Unit,
+    onCrashes: () -> Unit,
     onActivity: () -> Unit,
     onTraffic: () -> Unit = {},
 ) {
@@ -149,6 +150,7 @@ fun SettingsScreen(
                 ),
                 widgetPowerRow(runtime.widgets.power),
                 SettingsRow(R.string.settings_battery_wakeups, stringResource(R.string.settings_battery_wakeups_subtitle), onDiagnostics),
+                SettingsRow(R.string.crashes_title, crashesSummary(), onCrashes),
                 SettingsRow(R.string.settings_traffic, stringResource(R.string.settings_traffic_subtitle), onTraffic),
                 SettingsRow(R.string.activity_title, stringResource(R.string.activity_summary), onActivity),
                 languageRow(),

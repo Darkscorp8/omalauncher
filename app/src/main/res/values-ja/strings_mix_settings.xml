@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">アップデート前にデータのコピーを保存しています。数分かかることがあります。終わるとランチャーが自動で開きます。</string>
     <string name="backup_omit_not_updated">アップデートでは変更されないため、このコピーには含まれません</string>
     <string name="backup_full_title">完全バックアップ</string>
+    <string name="crashes_title">クラッシュ</string>
+    <string name="crashes_none">記録なし</string>
+    <string name="crashes_summary">%1$d 件記録、最新 %2$s</string>
+    <string name="crashes_intro">ランチャーがクラッシュ、フリーズ、または Android に停止されると、ここにレポートが残ります（最新 50 件）。ランチャーを直す人に共有してください。レポートはこのスマホにだけ保存されます。</string>
+    <string name="crashes_share">共有</string>
+    <string name="crashes_clear">すべて削除</string>
+    <string name="crashes_kind_crash">クラッシュ</string>
+    <string name="crashes_kind_anr">フリーズし、Android が終了</string>
+    <string name="crashes_kind_native">ネイティブコードでクラッシュ</string>
+    <string name="crashes_kind_low_memory">Android が停止：メモリ不足</string>
+    <string name="crashes_kind_resources">Android が停止：リソース使用過多</string>
+    <string name="crashes_kind_start_failed">起動に失敗</string>
 </resources>

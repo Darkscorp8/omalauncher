@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Salvo una copia dei tuoi dati prima dell\'aggiornamento. Può richiedere qualche minuto; il launcher si apre da solo al termine.</string>
     <string name="backup_omit_not_updated">un aggiornamento non lo modifica, quindi non è in questa copia</string>
     <string name="backup_full_title">backup completo</string>
+    <string name="crashes_title">arresti anomali</string>
+    <string name="crashes_none">niente registrato</string>
+    <string name="crashes_summary">%1$d registrati, l’ultimo %2$s</string>
+    <string name="crashes_intro">Quando il launcher si arresta, si blocca o Android lo ferma, qui resta un rapporto, gli ultimi 50. Condividilo con chi ripara il launcher. I rapporti restano su questo telefono.</string>
+    <string name="crashes_share">condividi</string>
+    <string name="crashes_clear">elimina tutto</string>
+    <string name="crashes_kind_crash">si è arrestato</string>
+    <string name="crashes_kind_anr">bloccato, Android l’ha chiuso</string>
+    <string name="crashes_kind_native">arresto nel codice nativo</string>
+    <string name="crashes_kind_low_memory">fermato da Android: memoria scarsa</string>
+    <string name="crashes_kind_resources">fermato da Android: consumo eccessivo</string>
+    <string name="crashes_kind_start_failed">avvio non riuscito</string>
 </resources>

@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Menyimpan salinan datamu sebelum pembaruan. Ini bisa memakan beberapa menit; peluncur akan terbuka sendiri setelah selesai.</string>
     <string name="backup_omit_not_updated">pembaruan tidak mengubahnya, jadi tidak ada di salinan ini</string>
     <string name="backup_full_title">cadangan lengkap</string>
+    <string name="crashes_title">crash</string>
+    <string name="crashes_none">belum ada catatan</string>
+    <string name="crashes_summary">%1$d tercatat, terakhir %2$s</string>
+    <string name="crashes_intro">Saat launcher crash, macet, atau dihentikan Android, laporannya disimpan di sini, 50 terbaru. Bagikan ke orang yang memperbaiki launcher. Laporan tetap di ponsel ini.</string>
+    <string name="crashes_share">bagikan</string>
+    <string name="crashes_clear">hapus semua</string>
+    <string name="crashes_kind_crash">crash</string>
+    <string name="crashes_kind_anr">macet, ditutup Android</string>
+    <string name="crashes_kind_native">crash di kode native</string>
+    <string name="crashes_kind_low_memory">dihentikan Android: memori rendah</string>
+    <string name="crashes_kind_resources">dihentikan Android: terlalu boros</string>
+    <string name="crashes_kind_start_failed">gagal dimulai</string>
 </resources>

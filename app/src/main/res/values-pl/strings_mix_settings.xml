@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Zapisywanie kopii twoich danych przed aktualizacją. Może to potrwać kilka minut; launcher otworzy się sam po zakończeniu.</string>
     <string name="backup_omit_not_updated">aktualizacja tego nie zmienia, więc nie ma tego w tej kopii</string>
     <string name="backup_full_title">pełna kopia zapasowa</string>
+    <string name="crashes_title">awarie</string>
+    <string name="crashes_none">nic nie zapisano</string>
+    <string name="crashes_summary">zapisano: %1$d, ostatnia %2$s</string>
+    <string name="crashes_intro">Gdy launcher się wysypie, zawiesi albo Android go zatrzyma, zapisuje się tu raport, 50 najnowszych. Udostępnij go temu, kto naprawia launcher. Raporty zostają na tym telefonie.</string>
+    <string name="crashes_share">udostępnij</string>
+    <string name="crashes_clear">usuń wszystko</string>
+    <string name="crashes_kind_crash">wysypał się</string>
+    <string name="crashes_kind_anr">zawiesił się, Android go zamknął</string>
+    <string name="crashes_kind_native">wysypał się w kodzie natywnym</string>
+    <string name="crashes_kind_low_memory">zatrzymany przez Androida: mało pamięci</string>
+    <string name="crashes_kind_resources">zatrzymany przez Androida: zużywał za dużo</string>
+    <string name="crashes_kind_start_failed">nie uruchomił się</string>
 </resources>

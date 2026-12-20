@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">يُحفظ نسخة من بياناتك قبل التحديث. قد يستغرق هذا بضع دقائق، وسيفتح المشغّل تلقائيًا عند الانتهاء.</string>
     <string name="backup_omit_not_updated">التحديث لا يغيّره، لذلك ليس في هذه النسخة</string>
     <string name="backup_full_title">نسخة احتياطية كاملة</string>
+    <string name="crashes_title">الأعطال</string>
+    <string name="crashes_none">لم يُسجَّل شيء</string>
+    <string name="crashes_summary">سُجِّل %1$d، الأخير %2$s</string>
+    <string name="crashes_intro">عندما يتعطل المشغّل أو يتجمد أو يوقفه Android، يُحفظ تقرير هنا، آخر 50 تقريرًا. شارك تقريرًا مع من يصلح المشغّل. تبقى التقارير على هذا الهاتف.</string>
+    <string name="crashes_share">مشاركة</string>
+    <string name="crashes_clear">حذف الكل</string>
+    <string name="crashes_kind_crash">تعطّل</string>
+    <string name="crashes_kind_anr">تجمّد وأغلقه Android</string>
+    <string name="crashes_kind_native">تعطّل في الشيفرة الأصلية</string>
+    <string name="crashes_kind_low_memory">أوقفه Android: الذاكرة منخفضة</string>
+    <string name="crashes_kind_resources">أوقفه Android: استهلك أكثر من اللازم</string>
+    <string name="crashes_kind_start_failed">فشل في البدء</string>
 </resources>

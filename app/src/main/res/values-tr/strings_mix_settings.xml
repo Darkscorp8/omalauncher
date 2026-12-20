@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Güncellemeden önce verilerinin bir kopyası saklanıyor. Bu birkaç dakika sürebilir; başlatıcı bitince kendiliğinden açılır.</string>
     <string name="backup_omit_not_updated">bir güncelleme bunu değiştirmez, bu yüzden bu kopyada yok</string>
     <string name="backup_full_title">tam yedek</string>
+    <string name="crashes_title">çökmeler</string>
+    <string name="crashes_none">kayıt yok</string>
+    <string name="crashes_summary">%1$d kayıt, sonuncusu %2$s</string>
+    <string name="crashes_intro">Başlatıcı çöktüğünde, donduğunda ya da Android onu durdurduğunda burada bir rapor tutulur, en yeni 50 tanesi. Başlatıcıyı düzelten kişiyle paylaş. Raporlar bu telefonda kalır.</string>
+    <string name="crashes_share">paylaş</string>
+    <string name="crashes_clear">tümünü sil</string>
+    <string name="crashes_kind_crash">çöktü</string>
+    <string name="crashes_kind_anr">dondu, Android kapattı</string>
+    <string name="crashes_kind_native">yerel kodda çöktü</string>
+    <string name="crashes_kind_low_memory">Android durdurdu: bellek az</string>
+    <string name="crashes_kind_resources">Android durdurdu: çok fazla kaynak kullandı</string>
+    <string name="crashes_kind_start_failed">başlatılamadı</string>
 </resources>

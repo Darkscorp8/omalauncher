@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Vor dem Update wird eine Kopie deiner Daten angelegt. Das kann ein paar Minuten dauern; der Launcher öffnet sich danach von selbst.</string>
     <string name="backup_omit_not_updated">ein update ändert es nicht, deshalb ist es nicht in dieser kopie</string>
     <string name="backup_full_title">vollständige sicherung</string>
+    <string name="crashes_title">abstürze</string>
+    <string name="crashes_none">nichts aufgezeichnet</string>
+    <string name="crashes_summary">%1$d aufgezeichnet, zuletzt %2$s</string>
+    <string name="crashes_intro">wenn der launcher abstürzt, hängt oder android ihn beendet, wird hier ein bericht gespeichert, die neuesten 50. teile ihn mit dem, der den launcher repariert. berichte bleiben auf diesem handy.</string>
+    <string name="crashes_share">teilen</string>
+    <string name="crashes_clear">alle löschen</string>
+    <string name="crashes_kind_crash">abgestürzt</string>
+    <string name="crashes_kind_anr">hing, android hat ihn geschlossen</string>
+    <string name="crashes_kind_native">in nativem code abgestürzt</string>
+    <string name="crashes_kind_low_memory">von android beendet: wenig speicher</string>
+    <string name="crashes_kind_resources">von android beendet: zu viel verbraucht</string>
+    <string name="crashes_kind_start_failed">start fehlgeschlagen</string>
 </resources>

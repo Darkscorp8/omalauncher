@@ -128,6 +128,7 @@ SECTIONS = [
     section("bound-app-actions", "INCLUDE", ["bound-app-actions.json"]),
     section("saved-scenarios", "SENSITIVE", ["saved-scenarios.json"]),
     section("recovery-state", "DEVICE_BOUND", ["recovery.json"]),
+    section("crash-journal", "DEVICE_BOUND", ["crashes"]),
     section("diagnostics-dismissals", "REBUILDABLE", ["diagnostics-dismissals.json"]),
     section("restore-work", "TRANSIENT", ["restore"]),
     section("config-transaction", "TRANSIENT", ["config-transaction"]),

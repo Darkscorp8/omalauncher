@@ -26,6 +26,8 @@ scripts/dev.sh: the debug build on a device, in one call each.
                             own sections (frames, JNI calls, widget frames); start the workload when
                             it begins; prints the trace's path
       --out DIR             as for shot
+  crashes [--out DIR]       copy the launcher's crash journal (files/crashes, debug build) into
+                            DIR/crashes and list it, newest first
 
 The device: $ANDROID_SERIAL if set, else the only one `adb devices` lists. With several,
 set ANDROID_SERIAL. Cuttlefish: ~/cuttlefish/README.md.
@@ -181,6 +183,20 @@ screen_hash() {
   adb -s "$1" exec-out screencap | md5sum | cut -d' ' -f1
 }
 
+cmd_crashes() {
+  local out="${DEV_OUT:-${TMPDIR:-/tmp}/omalauncher-dev}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --out) out="$2"; shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  mkdir -p "$out"
+  rm -rf "$out/crashes"
+  adb -s "$(pick_serial)" exec-out run-as $PKG tar -C files -cf - crashes | tar -xf - -C "$out"
+  ls -1r "$out/crashes" | grep '\.txt$' | sed "s#^#$out/crashes/#"
+}
+
 cmd_shot() {
   local name=shot scale=50 crop="" wait=1 out="${DEV_OUT:-${TMPDIR:-/tmp}/omalauncher-dev}"
   if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then
@@ -291,5 +307,6 @@ case "$sub" in
   exec) cmd_exec "$@" ;;
   shot) cmd_shot "$@" ;;
   trace) cmd_trace "$@" ;;
+  crashes) cmd_crashes "$@" ;;
   *) usage ;;
 esac

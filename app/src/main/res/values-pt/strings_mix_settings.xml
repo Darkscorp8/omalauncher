@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Guardando uma cópia dos seus dados antes da atualização. Pode levar alguns minutos; o launcher abre sozinho quando terminar.</string>
     <string name="backup_omit_not_updated">uma atualização não o altera, por isso não está nesta cópia</string>
     <string name="backup_full_title">backup completo</string>
+    <string name="crashes_title">falhas</string>
+    <string name="crashes_none">nada registrado</string>
+    <string name="crashes_summary">%1$d registrados, o último %2$s</string>
+    <string name="crashes_intro">Quando o launcher falha, trava ou o Android o para, um relatório fica guardado aqui, os 50 mais recentes. Compartilhe com quem conserta o launcher. Os relatórios ficam neste telefone.</string>
+    <string name="crashes_share">compartilhar</string>
+    <string name="crashes_clear">apagar tudo</string>
+    <string name="crashes_kind_crash">falhou</string>
+    <string name="crashes_kind_anr">travou, o Android o fechou</string>
+    <string name="crashes_kind_native">falhou em código nativo</string>
+    <string name="crashes_kind_low_memory">parado pelo Android: pouca memória</string>
+    <string name="crashes_kind_resources">parado pelo Android: usou demais</string>
+    <string name="crashes_kind_start_failed">não conseguiu iniciar</string>
 </resources>

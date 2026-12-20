@@ -483,4 +483,16 @@
     <string name="starting_recovery_copy">Ukládá se kopie tvých dat před aktualizací. Může to trvat pár minut; spouštěč se po dokončení otevře sám.</string>
     <string name="backup_omit_not_updated">aktualizace to nemění, proto to v této kopii není</string>
     <string name="backup_full_title">úplná záloha</string>
+    <string name="crashes_title">pády</string>
+    <string name="crashes_none">nic nezaznamenáno</string>
+    <string name="crashes_summary">zaznamenáno: %1$d, poslední %2$s</string>
+    <string name="crashes_intro">Když launcher spadne, zamrzne nebo ho Android zastaví, uloží se sem hlášení, nejnovějších 50. Sdílej ho s tím, kdo launcher opravuje. Hlášení zůstávají v tomto telefonu.</string>
+    <string name="crashes_share">sdílet</string>
+    <string name="crashes_clear">smazat vše</string>
+    <string name="crashes_kind_crash">spadl</string>
+    <string name="crashes_kind_anr">zamrzl, Android ho zavřel</string>
+    <string name="crashes_kind_native">spadl v nativním kódu</string>
+    <string name="crashes_kind_low_memory">zastaven Androidem: málo paměti</string>
+    <string name="crashes_kind_resources">zastaven Androidem: spotřeboval příliš</string>
+    <string name="crashes_kind_start_failed">nespustil se</string>
 </resources>

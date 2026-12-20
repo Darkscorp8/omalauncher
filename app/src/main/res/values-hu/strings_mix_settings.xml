@@ -483,4 +483,16 @@
     <string name="starting_recovery_copy">Az adataidról másolat készül a frissítés előtt. Ez néhány percig tarthat; az indító magától megnyílik, ha kész.</string>
     <string name="backup_omit_not_updated">a frissítés nem módosítja, ezért nincs ebben a másolatban</string>
     <string name="backup_full_title">teljes biztonsági mentés</string>
+    <string name="crashes_title">összeomlások</string>
+    <string name="crashes_none">nincs rögzítve semmi</string>
+    <string name="crashes_summary">%1$d rögzítve, a legutóbbi %2$s</string>
+    <string name="crashes_intro">Ha az indító összeomlik, lefagy vagy az Android leállítja, itt marad egy jelentés, a legutóbbi 50. Oszd meg azzal, aki javítja az indítót. A jelentések ezen a telefonon maradnak.</string>
+    <string name="crashes_share">megosztás</string>
+    <string name="crashes_clear">összes törlése</string>
+    <string name="crashes_kind_crash">összeomlott</string>
+    <string name="crashes_kind_anr">lefagyott, az Android bezárta</string>
+    <string name="crashes_kind_native">natív kódban omlott össze</string>
+    <string name="crashes_kind_low_memory">az Android leállította: kevés a memória</string>
+    <string name="crashes_kind_resources">az Android leállította: túl sokat használt</string>
+    <string name="crashes_kind_start_failed">nem indult el</string>
 </resources>

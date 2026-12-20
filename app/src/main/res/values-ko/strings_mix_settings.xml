@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">업데이트 전에 데이터 사본을 보관하는 중입니다. 몇 분 걸릴 수 있으며, 끝나면 런처가 자동으로 열립니다.</string>
     <string name="backup_omit_not_updated">업데이트로 바뀌지 않으므로 이 사본에 포함되지 않습니다</string>
     <string name="backup_full_title">전체 백업</string>
+    <string name="crashes_title">비정상 종료</string>
+    <string name="crashes_none">기록 없음</string>
+    <string name="crashes_summary">%1$d건 기록, 최근 %2$s</string>
+    <string name="crashes_intro">런처가 비정상 종료되거나 멈추거나 Android가 중지하면 여기에 보고서가 남습니다(최근 50개). 런처를 고치는 사람에게 공유하세요. 보고서는 이 휴대폰에만 남습니다.</string>
+    <string name="crashes_share">공유</string>
+    <string name="crashes_clear">모두 삭제</string>
+    <string name="crashes_kind_crash">비정상 종료</string>
+    <string name="crashes_kind_anr">멈춰서 Android가 닫음</string>
+    <string name="crashes_kind_native">네이티브 코드에서 비정상 종료</string>
+    <string name="crashes_kind_low_memory">Android가 중지: 메모리 부족</string>
+    <string name="crashes_kind_resources">Android가 중지: 과도한 사용</string>
+    <string name="crashes_kind_start_failed">시작 실패</string>
 </resources>

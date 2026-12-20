@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">Copie de tes données avant la mise à jour. Cela peut prendre quelques minutes ; le lanceur s\'ouvre tout seul une fois terminé.</string>
     <string name="backup_omit_not_updated">une mise à jour ne le modifie pas, il n\'est donc pas dans cette copie</string>
     <string name="backup_full_title">sauvegarde complète</string>
+    <string name="crashes_title">plantages</string>
+    <string name="crashes_none">rien d’enregistré</string>
+    <string name="crashes_summary">%1$d enregistrés, le dernier %2$s</string>
+    <string name="crashes_intro">Quand le launcher plante, se fige ou qu’Android l’arrête, un rapport est gardé ici, les 50 plus récents. Partage-le avec qui répare le launcher. Les rapports restent sur ce téléphone.</string>
+    <string name="crashes_share">partager</string>
+    <string name="crashes_clear">tout supprimer</string>
+    <string name="crashes_kind_crash">a planté</string>
+    <string name="crashes_kind_anr">figé, Android l’a fermé</string>
+    <string name="crashes_kind_native">a planté dans du code natif</string>
+    <string name="crashes_kind_low_memory">arrêté par Android : mémoire faible</string>
+    <string name="crashes_kind_resources">arrêté par Android : trop de ressources</string>
+    <string name="crashes_kind_start_failed">n’a pas pu démarrer</string>
 </resources>

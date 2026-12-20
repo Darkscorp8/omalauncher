@@ -483,4 +483,16 @@
     <string name="starting_recovery_copy">กำลังเก็บสำเนาข้อมูลของคุณก่อนอัปเดต อาจใช้เวลาสักครู่ ตัวเปิดแอปจะเปิดเองเมื่อเสร็จ</string>
     <string name="backup_omit_not_updated">การอัปเดตไม่เปลี่ยนส่วนนี้ จึงไม่อยู่ในสำเนานี้</string>
     <string name="backup_full_title">สำรองข้อมูลทั้งหมด</string>
+    <string name="crashes_title">การขัดข้อง</string>
+    <string name="crashes_none">ไม่มีบันทึก</string>
+    <string name="crashes_summary">บันทึกแล้ว %1$d ครั้ง ล่าสุด %2$s</string>
+    <string name="crashes_intro">เมื่อตัวเปิดแอปขัดข้อง ค้าง หรือ Android หยุดมัน จะมีรายงานเก็บไว้ที่นี่ 50 รายการล่าสุด แชร์ให้คนที่แก้ไขตัวเปิดแอป รายงานจะอยู่ในโทรศัพท์เครื่องนี้เท่านั้น</string>
+    <string name="crashes_share">แชร์</string>
+    <string name="crashes_clear">ลบทั้งหมด</string>
+    <string name="crashes_kind_crash">ขัดข้อง</string>
+    <string name="crashes_kind_anr">ค้าง Android ปิดไป</string>
+    <string name="crashes_kind_native">ขัดข้องในโค้ดเนทีฟ</string>
+    <string name="crashes_kind_low_memory">Android หยุด: หน่วยความจำต่ำ</string>
+    <string name="crashes_kind_resources">Android หยุด: ใช้ทรัพยากรมากเกินไป</string>
+    <string name="crashes_kind_start_failed">เริ่มไม่สำเร็จ</string>
 </resources>

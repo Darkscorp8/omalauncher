@@ -484,4 +484,16 @@
     <string name="starting_recovery_copy">正在更新前保存你的数据副本。这可能需要几分钟；完成后启动器会自动打开。</string>
     <string name="backup_omit_not_updated">更新不会改变它，因此不在此副本中</string>
     <string name="backup_full_title">完整备份</string>
+    <string name="crashes_title">崩溃</string>
+    <string name="crashes_none">没有记录</string>
+    <string name="crashes_summary">已记录 %1$d 次，最近一次 %2$s</string>
+    <string name="crashes_intro">启动器崩溃、卡死或被 Android 停止时，报告会保存在这里，保留最新 50 条。可把报告分享给修复启动器的人。报告只保存在这部手机上。</string>
+    <string name="crashes_share">分享</string>
+    <string name="crashes_clear">全部删除</string>
+    <string name="crashes_kind_crash">崩溃</string>
+    <string name="crashes_kind_anr">卡死，被 Android 关闭</string>
+    <string name="crashes_kind_native">原生代码崩溃</string>
+    <string name="crashes_kind_low_memory">被 Android 停止：内存不足</string>
+    <string name="crashes_kind_resources">被 Android 停止：资源占用过多</string>
+    <string name="crashes_kind_start_failed">启动失败</string>
 </resources>

@@ -62,6 +62,14 @@ Files: `recovery/StartupGuard.kt`, `SafeModeActivity.kt`, `ui/recovery/SafeModeS
 Tests: `recovery/StartupGuardTest` (decisions only; no test of the Android process)
 User docs: none found
 
+### Crash journal
+
+`system/CrashJournal.kt` keeps one text report per event in `files/crashes/` (newest 50; device-bound, left out of both backups). `App.onCreate` installs the uncaught-exception handler first thing in every process, so a crash is written before StartupGuard counts it and Android kills the process. After each start of the main process, `system/CrashExits.kt` reads Android's exit reasons (API 30+) newer than the watermark `crashes/exits.json`: ANRs with their thread dump, native crashes, low-memory and resource kills, failed starts, and Java crashes the handler did not write (such as one in `attachBaseContext`). Settings › crashes lists, opens and shares them; `scripts/dev.sh crashes` copies them off a debug build. Read them before guessing at a crash.
+
+Files: `system/CrashJournal.kt`, `system/CrashExits.kt`, `App.kt`, `ui/settings/CrashesScreen.kt`, `scripts/dev.sh`
+Tests: `system/CrashJournalTest`
+User docs: none
+
 ### Home layout history and undo
 
 The home layout is written only to `files/home/layout.toml` (`widgets/HomeStore.kt`, `HomeFile.kt`, version 2, app records as `[[item]]`). `HomeSource.kt` picks the start from that file and the `home_layout_in_file` flag. Older preference copies are read only on a legacy start. `widgets/HomeHistory.kt` keeps up to 50 digest-named text entries in `files/home-history` (Versioned index, 1 MiB cap). Undo and Redo (`ui/home/HomeMenu.kt`) refuse when the file no longer holds the current entry. `widgets/HomeLock.kt` (`files/home-lock.json`) blocks layout edits and undo while locked. Source undo is in `recovery/SourceRevisions.kt` (`files/widget-revisions`, last 10) and has no UI.

@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.Build
 import android.os.StrictMode
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.AnyThread
@@ -16,6 +18,8 @@ import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
 import dev.omalauncher.recovery.StartupGuard
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.CrashJournal
+import dev.omalauncher.system.exitsOf
 import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.lang.MeshKernels
 import dev.omalauncher.widgets.render.NativeMeshKernel
@@ -63,8 +67,26 @@ class App : Application() {
     private fun isMainProcess(context: Context): Boolean =
         getProcessName() == context.packageName
 
+    val crashes by lazy {
+        CrashJournal(
+            File(filesDir, CrashJournal.DIR),
+            "version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+                "android: ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})\n" +
+                "device: ${Build.MANUFACTURER} ${Build.MODEL}",
+        )
+    }
+
     override fun onCreate() {
         super.onCreate()
+        val system = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                crashes.recordCrash(thread, error, getProcessName())
+            } catch (e: Throwable) {
+                Log.e(TAG, "can't record the crash", e)
+            }
+            system?.uncaughtException(thread, error)
+        }
         if (!isMainProcess(this)) {
             started.countDown()
             return
@@ -96,6 +118,15 @@ class App : Application() {
             previous?.uncaughtException(thread, error)
         }
         started.countDown()
+        if (Build.VERSION.SDK_INT >= 30) {
+            thread(name = "crash-exits") {
+                try {
+                    crashes.recordExits(exitsOf(this))
+                } catch (e: Exception) {
+                    Log.w(TAG, "can't read why the launcher stopped before", e)
+                }
+            }
+        }
     }
 
     override fun attachBaseContext(base: Context) {
@@ -115,5 +146,9 @@ class App : Application() {
         // Android has set the default Locale back to the phone's.
         if (isMainProcess(this)) AppLanguage.applyDefault()
         super.onConfigurationChanged(newConfig)
+    }
+
+    private companion object {
+        const val TAG = "app"
     }
 }
