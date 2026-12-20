@@ -73,7 +73,7 @@
     <string name="tasks_state_queued">В очереди</string>
     <string name="tasks_state_running">Выполняется</string>
     <string name="tasks_state_waiting">Ждёт вас</string>
-    <string name="tasks_state_done">Готово</string>
+    <string name="tasks_state_done">готово</string>
     <string name="tasks_state_failed">Ошибка</string>
     <string name="tasks_state_cancelled">Отменено</string>
     <string name="tasks_state_interrupted">Прервано</string>
@@ -108,7 +108,7 @@
     <string name="jobs_pause">Пауза</string>
     <string name="jobs_resume">Продолжить</string>
     <string name="jobs_delete">Удалить</string>
-    <string name="jobs_logs">Журнал</string>
+    <string name="jobs_logs">журнал</string>
     <string name="jobs_approve">Одобрить</string>
     <string name="jobs_awaiting_approval">Ожидает одобрения</string>
     <string name="jobs_approval_prompt">%1$s хочет запустить \"%2$s\" (%3$s)</string>
@@ -191,7 +191,7 @@
     <string name="diagnostics_linux_priority">приоритет: %1$s · задачи %2$d/%3$d · оболочки %4$d · ОС %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Пропущено</string>
     <string name="jobs_mode_read_only">Только чтение</string>
-    <string name="jobs_mode_ask">Спрашивает перед каждым действием</string>
+    <string name="jobs_mode_ask">спрашивает перед каждым действием</string>
     <string name="jobs_mode_full">Действует без вопросов</string>
     <string name="jobs_exact_on">Точные будильники: вкл., задачи по расписанию начинаются вовремя</string>
     <string name="jobs_exact_off">Точные будильники: выкл., Android может запускать задачи по расписанию на несколько минут позже</string>

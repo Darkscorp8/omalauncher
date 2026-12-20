@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.omalauncher.linux.AgentPrompt
+import dev.omalauncher.ui.LabelRow
 import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
@@ -587,16 +588,18 @@ private fun SearchSection(
 }
 
 @StringRes
-private fun searchSourceLabel(id: String): Int =
+internal fun searchSourceLabel(id: String): Int =
     when (id) {
         "actions" -> R.string.search_source_actions
         "windows" -> R.string.search_source_windows
+        "workspaces" -> R.string.search_source_workspaces
         "settings" -> R.string.search_source_settings
         "calculator" -> R.string.search_source_calculator
         "contacts" -> R.string.search_source_contacts
         "files" -> R.string.search_source_files
         "packages" -> R.string.search_source_packages
-        else -> R.string.search_source_web
+        "web" -> R.string.search_source_web
+        else -> error("no chip label for search source \"$id\"")
     }
 
 @Composable
@@ -1238,11 +1241,15 @@ private fun StyleOption(
     custom: String? = null,
     onSelect: (Int) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OptionLabel(stringResource(label))
+    LabelRow(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        label = { BasicText(stringResource(label), style = Mono.copy(color = Palette.muted)) },
+    ) {
         Segments(options, selected, onSelect)
     }
-    if (selected < 0 && custom != null) OptionHint(stringResource(R.string.style_custom, custom), Modifier.padding(bottom = 4.dp))
+    if (selected < 0 && custom != null) {
+        BasicText(stringResource(R.string.style_custom, custom), Modifier.padding(bottom = 4.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    }
 }
 
 @Composable

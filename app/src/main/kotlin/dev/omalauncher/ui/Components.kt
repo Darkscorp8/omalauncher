@@ -593,25 +593,55 @@ private fun Modifier.panelOutline(keepClearOf: WindowInsets): Modifier {
     return background(Palette.background, screen).screenBorder(LauncherStyle.panelBorderWidth, Palette.accent, screen).windowInsetsPadding(keepClearOf)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Segments(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    Box(Modifier.horizontalScroll(rememberScrollState())) {
-        Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
-            options.forEachIndexed { i, option ->
-                val active = i == selected
-                BasicText(
-                    option,
-                    Modifier
-                        .background(if (active) Palette.accent else Color.Transparent)
-                        .clickable { onSelect(i) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
-                    softWrap = false,
-                )
+    FlowRow(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
+        options.forEachIndexed { i, option ->
+            val active = i == selected
+            BasicText(
+                option,
+                Modifier
+                    .background(if (active) Palette.accent else Color.Transparent)
+                    .clickable { onSelect(i) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
+                softWrap = false,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun LabelRow(
+    modifier: Modifier = Modifier,
+    label: @Composable () -> Unit,
+    control: @Composable () -> Unit,
+) {
+    Layout(
+        contents = listOf(label, control),
+        modifier = modifier,
+    ) { (labelPart, controlPart), constraints ->
+        val width = constraints.maxWidth
+        val gap = 8.dp.roundToPx()
+        val labelNatural = labelPart.first().maxIntrinsicWidth(Constraints.Infinity)
+        val controlNatural = controlPart.first().maxIntrinsicWidth(Constraints.Infinity)
+        val labelPlaced = labelPart.first().measure(Constraints(maxWidth = width))
+        val controlPlaced = controlPart.first().measure(Constraints(maxWidth = width))
+        if (labelNatural + gap + controlNatural <= width) {
+            val height = maxOf(labelPlaced.height, controlPlaced.height)
+            layout(width, height) {
+                labelPlaced.placeRelative(0, (height - labelPlaced.height) / 2)
+                controlPlaced.placeRelative(width - controlPlaced.width, (height - controlPlaced.height) / 2)
+            }
+        } else {
+            layout(width, labelPlaced.height + gap + controlPlaced.height) {
+                labelPlaced.placeRelative(0, 0)
+                controlPlaced.placeRelative(0, labelPlaced.height + gap)
             }
         }
     }

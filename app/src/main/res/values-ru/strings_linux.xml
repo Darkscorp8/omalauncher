@@ -51,7 +51,7 @@
     <string name="linux_agent_claude">Агент для программирования от Anthropic</string>
     <string name="linux_agent_opencode">Открытый агент для любых провайдеров моделей</string>
     <string name="linux_agent_codex">Агент для программирования от OpenAI</string>
-    <string name="linux_agent_grok">Агент для программирования от xAI</string>
+    <string name="linux_agent_grok">агент для программирования от xAI</string>
     <string name="linux_agent_copilot">Агент для программирования от GitHub</string>
     <string name="linux_agent_crush">Агент для терминала от Charm</string>
     <string name="linux_agent_cursor">Агент для терминала от Cursor</string>

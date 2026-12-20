@@ -43,7 +43,7 @@
     <string name="portal_save_kept">Не удалось записать %1$s; копия оставлена в Linux</string>
     <string name="share_in_open_with">Открыть в Linux-приложении</string>
     <string name="share_in_all_apps">Показать все приложения</string>
-    <string name="share_in_done">Готово</string>
+    <string name="share_in_done">готово</string>
     <string name="open_in_linux_label">Открыть в Linux</string>
     <string name="open_link_in_linux_label">Открыть ссылку в Linux</string>
     <string name="open_in_grant_failed">не удалось прочитать файл; нет разрешения или оно истекло</string>

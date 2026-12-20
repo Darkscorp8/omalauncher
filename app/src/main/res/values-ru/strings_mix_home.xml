@@ -12,7 +12,7 @@
     <string name="home_redo_edit">повторить правку главного экрана</string>
     <string name="home_lock">заблокировать главный экран</string>
     <string name="home_unlock">разблокировать главный экран</string>
-    <string name="home_temporary">Сделать временным</string>
+    <string name="home_temporary">сделать временным</string>
     <string name="home_temporary_pin">Закрепить</string>
     <string name="home_temporary_dismiss">Скрыть</string>
     <string name="home_temporary_choose">На сколько?</string>

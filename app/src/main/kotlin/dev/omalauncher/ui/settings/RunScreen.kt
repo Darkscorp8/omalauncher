@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +21,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -242,9 +244,14 @@ private fun ColumnScope.RunBody(
         if (node == null) for (section in sections) {
             val open = openSections[section] ?: section.startsOpen
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val toggle = stringResource(if (open) R.string.run_section_hide else R.string.run_section_show)
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClickLabel = toggle) { openSections[section] = !open },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     BasicText(sectionTitle(section), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                    BracketAction(stringResource(if (open) R.string.run_section_hide else R.string.run_section_show), Palette.muted) {
+                    BracketAction(toggle, Palette.muted) {
                         openSections[section] = !open
                     }
                 }
