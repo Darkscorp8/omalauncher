@@ -100,6 +100,47 @@ class LookPresetsTest {
         assertFalse(style.has(Style.PANELS_CORNERS))
     }
 
+    @Test fun theListedLooksAreTheThemesLookThenBuiltInThenUserAndUserWinsByName() {
+        val listed =
+            LookPresets.listed(
+                user = listOf("mine" to "[panels]\ncorners = 4\n", "soft" to "name = \"my soft\"\n"),
+                builtIn = listOf("omarchy" to "name = \"omarchy\"\n", "soft" to soft),
+                themed = "name = \"nord glass\"\n[panels]\nstyle = \"glass\"\n",
+                theme = "nord",
+            )
+        assertEquals(
+            listOf(
+                LookPresets.THEME to "nord glass",
+                "omarchy" to "omarchy",
+                "mine" to "mine",
+                "soft" to "my soft",
+            ),
+            listed.map { it.choice to it.name },
+        )
+    }
+
+    @Test fun aLookWithoutANameIsShownByItsFileNameAndTheThemeLookByTheTheme() {
+        val listed = LookPresets.listed(user = listOf("plain" to "[panels]\ncorners = 4\n"), builtIn = emptyList(), themed = "[panels]\ncorners = 8\n", theme = "nord")
+        assertEquals(listOf(LookPresets.THEME to "nord", "plain" to "plain"), listed.map { it.choice to it.name })
+    }
+
+    @Test fun aLookThatDoesNotParseIsStillListedByItsFileName() {
+        val listed = LookPresets.listed(user = listOf("broken" to "[panels\n"), builtIn = emptyList(), themed = null, theme = "nord")
+        assertEquals(listOf("broken" to "broken"), listed.map { it.choice to it.name })
+    }
+
+    @Test fun aChoiceThatIsNotListedShowsTheOmarchyLook() {
+        val listed = LookPresets.listed(user = emptyList(), builtIn = listOf("omarchy" to "", "soft" to soft), themed = null, theme = "nord")
+        assertEquals(LookPresets.OMARCHY, LookPresets.selectedChoice(LookPresets.THEME, listed))
+        assertEquals(LookPresets.OMARCHY, LookPresets.selectedChoice("nowhere", listed))
+        assertEquals("soft", LookPresets.selectedChoice("soft", listed))
+    }
+
+    @Test fun theThemeChoiceShowsAsSelectedOnlyWhenTheThemeCarriesALook() {
+        val carried = LookPresets.listed(user = emptyList(), builtIn = emptyList(), themed = "[panels]\ncorners = 8\n", theme = "nord")
+        assertEquals(LookPresets.THEME, LookPresets.selectedChoice(LookPresets.THEME, carried))
+    }
+
     @Test fun onlyLookProblemsAreRecognisedForDropping() {
         assertTrue(LookPresets.isProblem("looks: no look named \"x\""))
         assertTrue(LookPresets.isProblem("looks/x.toml: panels.corners takes a number"))

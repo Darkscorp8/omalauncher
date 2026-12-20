@@ -3,4 +3,15 @@
     <string name="kit_cancel">キャンセル</string>
     <string name="kit_more">その他</string>
     <string name="kit_confirm">OK</string>
+    <string name="kit_close">閉じる</string>
+    <string name="tile_kind_widget">ウィジェット</string>
+    <string name="tile_kind_temporary">一時的なウィジェット</string>
+    <string name="tile_kind_android_widget">Android ウィジェット</string>
+    <string name="tile_kind_stack">スタック</string>
+    <string name="tile_kind_app">アプリ</string>
+    <string name="tile_maintenance">メンテナンス (%1$d)</string>
+    <string name="home_menu_title">ホーム</string>
+    <string name="look_customize">カスタマイズ</string>
+    <string name="kit_on">オン</string>
+    <string name="kit_off">オフ</string>
 </resources>

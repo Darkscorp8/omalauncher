@@ -1,9 +1,12 @@
 package dev.omalauncher.ui.kit
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -11,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -74,11 +79,12 @@ fun Button(
 
 @Composable
 fun IconButton(
-    glyph: String,
+    icon: Painter,
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = Palette.muted,
+    badge: Boolean = false,
 ) {
     val look = UiLook.current
     Box(
@@ -90,8 +96,25 @@ fun IconButton(
                 role = Role.Button
             }.padding(look.space(8.dp)),
     ) {
-        Symbol(glyph, tint, fontSize = look.textSize(TextSize.Title))
+        KitIcon(icon, tint)
+        if (badge) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(8.dp)
+                    .background(Palette.red, CircleShape),
+            )
+        }
     }
+}
+
+@Composable
+internal fun KitIcon(
+    icon: Painter,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Image(icon, null, modifier.size(20.dp), colorFilter = ColorFilter.tint(tint))
 }
 
 private fun ButtonVariant.role(): Color =

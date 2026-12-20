@@ -3,4 +3,15 @@
     <string name="kit_cancel">iptal</string>
     <string name="kit_more">diğer</string>
     <string name="kit_confirm">tamam</string>
+    <string name="kit_close">kapat</string>
+    <string name="tile_kind_widget">widget</string>
+    <string name="tile_kind_temporary">geçici widget</string>
+    <string name="tile_kind_android_widget">android widget</string>
+    <string name="tile_kind_stack">yığın</string>
+    <string name="tile_kind_app">uygulama</string>
+    <string name="tile_maintenance">bakım (%1$d)</string>
+    <string name="home_menu_title">ana ekran</string>
+    <string name="look_customize">özelleştir</string>
+    <string name="kit_on">açık</string>
+    <string name="kit_off">kapalı</string>
 </resources>

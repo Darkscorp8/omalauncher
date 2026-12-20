@@ -114,6 +114,139 @@ private object SmoothIcons {
     }
 
     val Chevron by lazy { icon("chevron", "M7.41,15.41L12,10.83l4.59,4.58L18,14l-6,-6 -6,6z") }
+
+    val Edit by lazy {
+        icon(
+            "edit",
+            "M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 " +
+                "0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z",
+        )
+    }
+
+    val Voice by lazy {
+        icon(
+            "voice",
+            "M3.3,11.2a1.2,1.2 0 0 1 2.4,0V12.8a1.2,1.2 0 0 1 -2.4,0zM7.05,8.2a1.2,1.2 0 0 1 2.4,0V15.8a1.2,1.2 0 " +
+                "0 1 -2.4,0zM10.8,4.7a1.2,1.2 0 0 1 2.4,0V19.3a1.2,1.2 0 0 1 -2.4,0zM14.55,8.2a1.2,1.2 0 0 1 " +
+                "2.4,0V15.8a1.2,1.2 0 0 1 -2.4,0zM18.3,11.2a1.2,1.2 0 0 1 2.4,0V12.8a1.2,1.2 0 0 1 -2.4,0z",
+        )
+    }
+
+    val Title by lazy {
+        icon("title", "M5,4v3h5.5v12h3V7H19V4z")
+    }
+
+    val Palette by lazy {
+        icon(
+            "palette",
+            "M12,3c-4.97,0 -9,4.03 -9,9s4.03,9 9,9c0.83,0 1.5,-0.67 1.5,-1.5c0,-0.39 -0.15,-0.74 -0.39,-1.01 " +
+                "-0.23,-0.26 -0.38,-0.61 -0.38,-0.99 0,-0.83 0.67,-1.5 1.5,-1.5H16c2.76,0 5,-2.24 5,-5 0,-4.42 " +
+                "-4.03,-8 -9,-8zM6.5,12c-0.83,0 -1.5,-0.67 -1.5,-1.5S5.67,9 6.5,9 8,9.67 8,10.5 7.33,12 " +
+                "6.5,12zM9.5,8C8.67,8 8,7.33 8,6.5S8.67,5 9.5,5s1.5,0.67 1.5,1.5S10.33,8 9.5,8zM14.5,8c-0.83,0 " +
+                "-1.5,-0.67 -1.5,-1.5S13.67,5 14.5,5s1.5,0.67 1.5,1.5S15.33,8 14.5,8zM17.5,12c-0.83,0 -1.5,-0.67 " +
+                "-1.5,-1.5S16.67,9 17.5,9s1.5,0.67 1.5,1.5S18.33,12 17.5,12z",
+        )
+    }
+
+    val Layers by lazy {
+        icon(
+            "layers",
+            "M11.99,18.54l-7.37,-5.73L3,14.07l9,7 9,-7 -1.63,-1.27 -7.38,5.74zM12,16l7.36,-5.73L21,9 12,2 " +
+                "3,9l1.63,1.27L12,16z",
+        )
+    }
+
+    val Pin by lazy {
+        icon(
+            "pin",
+            "M16,9V4h1c0.55,0 1,-0.45 1,-1s-0.45,-1 -1,-1H7c-0.55,0 -1,0.45 -1,1s0.45,1 1,1h1v5c0,1.66 -1.34,3 " +
+                "-3,3v2h5.97v7l1,1 1,-1v-7H19v-2c-1.66,0 -3,-1.34 -3,-3z",
+        )
+    }
+
+    val Timer by lazy {
+        icon(
+            "timer",
+            "M15,1H9v2h6V1zm-4,13h2V8h-2v6zm8.03,-6.61l1.42,-1.42 -1.42,-1.42 -1.42,1.42C16.07,4.74 14.12,4 " +
+                "12,4c-4.97,0 -9,4.03 -9,9s4.03,9 9,9 9,-4.03 9,-9c0,-2.12 -0.74,-4.07 -1.97,-5.61zM12,20c-3.87,0 " +
+                "-7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z",
+        )
+    }
+
+    val Eye by lazy {
+        icon(
+            "eye",
+            "M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 " +
+                "-11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5zm0,-8c-1.66,0 -3,1.34 " +
+                "-3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z",
+        )
+    }
+
+    val Fullscreen by lazy {
+        icon("fullscreen", "M7,14H5v5h5v-2H7v-3zm-2,-4h2V7h3V5H5v5zm12,7h-3v2h5v-5h-2v3zM14,5v2h3v3h2V5h-5z")
+    }
+
+    val Share by lazy {
+        icon(
+            "share",
+            "M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 " +
+                "-0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 " +
+                "-3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 " +
+                "1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92 1.61,0 " +
+                "2.92,-1.31 2.92,-2.92s-1.31,-2.92 -2.92,-2.92z",
+        )
+    }
+
+    val Tune by lazy {
+        icon("tune", "M3,17v2h6v-2H3zM3,5v2h10V5H3zm10,16v-2h8v-2h-8v-2h-2v6h2zM7,9v2H3v2h4v2h2V9H7zm14,4v-2H11v2h10zm-6,-4h2V7h4V5h-4V3h-2v6z")
+    }
+
+    val Pause by lazy {
+        icon("pause", "M6,19h4V5H6v14zm8,-14v14h4V5h-4z")
+    }
+
+    val Play by lazy {
+        icon("play", "M8,5v14l11,-7z")
+    }
+
+    val Usage by lazy {
+        icon("usage", "M5,9.2h3V19H5zM10.6,5h2.8v14h-2.8zm5.6,8H19v6h-2.8z")
+    }
+
+    val Shield by lazy {
+        icon(
+            "shield",
+            "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4zm0,10.99h7c-0.53,4.12 -3.28,7.79 " +
+                "-7,8.94V12H5V6.3l7,-3.12v8.81z",
+        )
+    }
+
+    val Restart by lazy {
+        icon(
+            "restart",
+            "M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 " +
+                "-3.58,-8 -8,-8z",
+        )
+    }
+
+    val Delete by lazy {
+        icon("delete", "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z")
+    }
+
+    val Widget by lazy {
+        icon("widget", "M3,13h8V3H3v10zm0,8h8v-6H3v6zm10,0h8V11h-8v10zm0,-18v6h8V3h-8z")
+    }
+
+    val App by lazy {
+        icon(
+            "app",
+            "M4,8h4V4H4v4zm6,12h4v-4h-4v4zm-6,0h4v-4H4v4zm0,-6h4v-4H4v4zm6,0h4v-4h-4v4zm6,-10v4h4V4h-4zm-6,4h4V4h-4v4zm6,6h4v-4h-4v4zm0,6h4v-4h-4v4z",
+        )
+    }
+
+    val Panel by lazy {
+        icon("panel", "M3,5v14h18V5H3zm1.5,1.5h15v11h-15v-11z")
+    }
 }
 
 @Composable
@@ -170,4 +303,64 @@ object Icons {
 
     val Chevron: Painter
         @Composable get() = painter(SmoothIcons.Chevron, "up")
+
+    val Edit: Painter
+        @Composable get() = painter(SmoothIcons.Edit, "edit")
+
+    val Voice: Painter
+        @Composable get() = painter(SmoothIcons.Voice, "voice")
+
+    val Title: Painter
+        @Composable get() = painter(SmoothIcons.Title, "title")
+
+    val Palette: Painter
+        @Composable get() = painter(SmoothIcons.Palette, "palette")
+
+    val Layers: Painter
+        @Composable get() = painter(SmoothIcons.Layers, "layers")
+
+    val Pin: Painter
+        @Composable get() = painter(SmoothIcons.Pin, "pin")
+
+    val Timer: Painter
+        @Composable get() = painter(SmoothIcons.Timer, "timer")
+
+    val Eye: Painter
+        @Composable get() = painter(SmoothIcons.Eye, "eye")
+
+    val Fullscreen: Painter
+        @Composable get() = painter(SmoothIcons.Fullscreen, "fullscreen")
+
+    val Share: Painter
+        @Composable get() = painter(SmoothIcons.Share, "share")
+
+    val Tune: Painter
+        @Composable get() = painter(SmoothIcons.Tune, "tune")
+
+    val Pause: Painter
+        @Composable get() = painter(SmoothIcons.Pause, "pause")
+
+    val Play: Painter
+        @Composable get() = painter(SmoothIcons.Play, "play")
+
+    val Usage: Painter
+        @Composable get() = painter(SmoothIcons.Usage, "usage")
+
+    val Shield: Painter
+        @Composable get() = painter(SmoothIcons.Shield, "shield")
+
+    val Restart: Painter
+        @Composable get() = painter(SmoothIcons.Restart, "restart")
+
+    val Delete: Painter
+        @Composable get() = painter(SmoothIcons.Delete, "delete")
+
+    val Widget: Painter
+        @Composable get() = painter(SmoothIcons.Widget, "widget")
+
+    val App: Painter
+        @Composable get() = painter(SmoothIcons.App, "app")
+
+    val Panel: Painter
+        @Composable get() = painter(SmoothIcons.Panel, "panel")
 }

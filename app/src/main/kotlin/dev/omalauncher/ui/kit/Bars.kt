@@ -10,12 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
 
 data class BarIcon(
-    val glyph: String,
+    val painter: Painter,
     val description: String,
     val onClick: () -> Unit,
     val danger: Boolean = false,
@@ -40,7 +41,7 @@ fun BottomBar(
         horizontalArrangement = Arrangement.spacedBy(look.space(4.dp)),
     ) {
         for (icon in icons) {
-            IconButton(icon.glyph, icon.description, icon.onClick, tint = if (icon.danger) Palette.red else Palette.muted)
+            IconButton(icon.painter, icon.description, icon.onClick, tint = if (icon.danger) Palette.red else Palette.muted)
         }
         Spacer(Modifier.weight(1f))
         Button(primary, onPrimary, variant = ButtonVariant.Primary)

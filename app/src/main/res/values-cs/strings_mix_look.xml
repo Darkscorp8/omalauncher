@@ -3,4 +3,15 @@
     <string name="kit_cancel">zrušit</string>
     <string name="kit_more">více</string>
     <string name="kit_confirm">ok</string>
+    <string name="kit_close">zavřít</string>
+    <string name="tile_kind_widget">widget</string>
+    <string name="tile_kind_temporary">dočasný widget</string>
+    <string name="tile_kind_android_widget">widget androidu</string>
+    <string name="tile_kind_stack">skupina</string>
+    <string name="tile_kind_app">aplikace</string>
+    <string name="tile_maintenance">údržba (%1$d)</string>
+    <string name="home_menu_title">domů</string>
+    <string name="look_customize">upravit</string>
+    <string name="kit_on">zap</string>
+    <string name="kit_off">vyp</string>
 </resources>

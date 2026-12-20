@@ -3,4 +3,15 @@
     <string name="kit_cancel">mégse</string>
     <string name="kit_more">továbbiak</string>
     <string name="kit_confirm">rendben</string>
+    <string name="kit_close">bezárás</string>
+    <string name="tile_kind_widget">widget</string>
+    <string name="tile_kind_temporary">ideiglenes widget</string>
+    <string name="tile_kind_android_widget">android-widget</string>
+    <string name="tile_kind_stack">köteg</string>
+    <string name="tile_kind_app">alkalmazás</string>
+    <string name="tile_maintenance">karbantartás (%1$d)</string>
+    <string name="home_menu_title">kezdőlap</string>
+    <string name="look_customize">testreszabás</string>
+    <string name="kit_on">be</string>
+    <string name="kit_off">ki</string>
 </resources>

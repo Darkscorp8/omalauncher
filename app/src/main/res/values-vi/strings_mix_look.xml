@@ -3,4 +3,15 @@
     <string name="kit_cancel">hủy</string>
     <string name="kit_more">thêm</string>
     <string name="kit_confirm">ok</string>
+    <string name="kit_close">đóng</string>
+    <string name="tile_kind_widget">tiện ích</string>
+    <string name="tile_kind_temporary">tiện ích tạm thời</string>
+    <string name="tile_kind_android_widget">tiện ích android</string>
+    <string name="tile_kind_stack">chồng</string>
+    <string name="tile_kind_app">ứng dụng</string>
+    <string name="tile_maintenance">bảo trì (%1$d)</string>
+    <string name="home_menu_title">màn hình chính</string>
+    <string name="look_customize">tùy chỉnh</string>
+    <string name="kit_on">bật</string>
+    <string name="kit_off">tắt</string>
 </resources>

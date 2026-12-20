@@ -3,4 +3,15 @@
     <string name="kit_cancel">取消</string>
     <string name="kit_more">更多</string>
     <string name="kit_confirm">確定</string>
+    <string name="kit_close">關閉</string>
+    <string name="tile_kind_widget">小工具</string>
+    <string name="tile_kind_temporary">暫時小工具</string>
+    <string name="tile_kind_android_widget">Android 小工具</string>
+    <string name="tile_kind_stack">堆疊</string>
+    <string name="tile_kind_app">應用程式</string>
+    <string name="tile_maintenance">維護 (%1$d)</string>
+    <string name="home_menu_title">主畫面</string>
+    <string name="look_customize">自訂</string>
+    <string name="kit_on">開</string>
+    <string name="kit_off">關</string>
 </resources>

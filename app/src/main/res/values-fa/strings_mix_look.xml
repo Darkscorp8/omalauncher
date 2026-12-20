@@ -3,4 +3,15 @@
     <string name="kit_cancel">لغو</string>
     <string name="kit_more">بیشتر</string>
     <string name="kit_confirm">تأیید</string>
+    <string name="kit_close">بستن</string>
+    <string name="tile_kind_widget">ویجت</string>
+    <string name="tile_kind_temporary">ویجت موقت</string>
+    <string name="tile_kind_android_widget">ویجت اندروید</string>
+    <string name="tile_kind_stack">پشته</string>
+    <string name="tile_kind_app">برنامه</string>
+    <string name="tile_maintenance">نگهداری (%1$d)</string>
+    <string name="home_menu_title">خانه</string>
+    <string name="look_customize">سفارشی‌سازی</string>
+    <string name="kit_on">روشن</string>
+    <string name="kit_off">خاموش</string>
 </resources>

@@ -327,6 +327,88 @@ internal fun HomeScreen(
         runtime.editByVoice(spec)
     }
 
+    fun runTileAction(
+        action: TileAction,
+        item: HomeItem,
+    ) {
+        val spec = item.editSpec(engine)
+        when (action) {
+            TileAction.Edit -> spec?.let(::edit)
+            TileAction.EditByVoice -> spec?.let(::editByVoice)
+            TileAction.Rename ->
+                spec?.let {
+                    state.editing = null
+                    renaming = it
+                }
+            TileAction.Look -> {
+                state.editing = null
+                state.lookEditing = item.key
+            }
+            TileAction.Stack -> {
+                state.editing = null
+                state.stackTarget = item
+            }
+            TileAction.EditStack ->
+                (item as? StackItem)?.let {
+                    state.editing = null
+                    state.stackEditing = it.id
+                }
+            TileAction.PinTemporary ->
+                spec?.let {
+                    state.editing = null
+                    engine.pinTemporary(it)
+                }
+            TileAction.DismissTemporary ->
+                spec?.let {
+                    state.editing = null
+                    engine.dismissTemporary(it)
+                }
+            TileAction.MakeTemporary ->
+                spec?.let {
+                    state.editing = null
+                    state.choosingTemporary = it
+                }
+            TileAction.QuickView ->
+                spec?.let {
+                    state.editing = null
+                    engine.showQuickView(it)
+                }
+            TileAction.QuickViewFull ->
+                spec?.let {
+                    state.editing = null
+                    engine.openScreen = it.file.name
+                }
+            TileAction.Share ->
+                spec?.let {
+                    state.editing = null
+                    state.sharing = it
+                }
+            TileAction.Configure ->
+                (item as? AndroidWidgetItem)?.let {
+                    state.editing = null
+                    state.onConfigureAndroidWidget(it)
+                }
+            TileAction.TogglePause ->
+                spec?.let { runtime.widgets.setRefreshesPaused(it, it.file.name !in runtime.widgets.power.paused) }
+            TileAction.Usage ->
+                spec?.let {
+                    state.editing = null
+                    state.reviewing = it
+                }
+            TileAction.Permissions ->
+                spec?.let {
+                    state.editing = null
+                    state.permissionsFor = it
+                }
+            TileAction.ColdReload ->
+                spec?.let {
+                    state.editing = null
+                    engine.coldReload(it)
+                }
+            TileAction.Remove -> remove(item)
+        }
+    }
+
     val density = LocalDensity.current
     val ime = WindowInsets.ime
     @OptIn(ExperimentalLayoutApi::class)
@@ -466,94 +548,11 @@ internal fun HomeScreen(
                         }
                         Spacer(Modifier.height(6.dp))
                     }
-                    EditBar {
-                        val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
-                        if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
-                        if (spec != null) {
-                            EditAction(stringResource(R.string.files_rename)) {
-                                state.editing = null
-                                renaming = spec
-                            }
-                        }
-                        if (spec != null && recognizer.value && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
-                        if (spec != null && !engine.isAgentWidget(spec)) {
-                            EditAction(stringResource(R.string.home_share)) {
-                                state.editing = null
-                                state.sharing = spec
-                            }
-                        }
-                        if (spec != null && spec.program?.screen != null && engine.instance(spec) != null) {
-                            if (engine.canQuickView(spec)) {
-                                EditAction(stringResource(R.string.home_quick_view)) {
-                                    state.editing = null
-                                    engine.showQuickView(spec)
-                                }
-                            } else {
-                                EditAction(stringResource(R.string.home_quick_view_full)) {
-                                    state.editing = null
-                                    engine.openScreen = spec.file.name
-                                }
-                            }
-                        }
-                        if (spec != null && engine.isShownTemporary(spec)) {
-                            EditAction(stringResource(R.string.home_temporary_pin)) {
-                                state.editing = null
-                                engine.pinTemporary(spec)
-                            }
-                            EditAction(stringResource(R.string.home_temporary_dismiss), Palette.red) {
-                                state.editing = null
-                                engine.dismissTemporary(spec)
-                            }
-                        } else if (spec != null && engine.canBeTemporary(spec)) {
-                            EditAction(stringResource(R.string.home_temporary)) {
-                                state.editing = null
-                                state.choosingTemporary = spec
-                            }
-                        }
-                        if (spec != null) {
-                            val paused = spec.file.name in runtime.widgets.power.paused
-                            EditAction(stringResource(if (paused) R.string.home_widget_resume else R.string.home_widget_pause)) {
-                                runtime.widgets.setRefreshesPaused(spec, !paused)
-                            }
-                            EditAction(stringResource(R.string.home_widget_usage)) {
-                                state.editing = null
-                                state.reviewing = spec
-                            }
-                            EditAction(stringResource(R.string.home_widget_permissions)) {
-                                state.editing = null
-                                state.permissionsFor = spec
-                            }
-                            EditAction(stringResource(R.string.home_widget_reload)) {
-                                state.editing = null
-                                engine.coldReload(spec)
-                            }
-                        }
-                        if (item is AndroidWidgetItem && runtime.androidWidgets.canConfigure(item.id)) {
-                            EditAction(stringResource(R.string.home_android_widget_configure)) {
-                                state.editing = null
-                                state.onConfigureAndroidWidget(item)
-                            }
-                        }
-                        if (item is WidgetItem || item is AndroidWidgetItem) {
-                            EditAction(stringResource(R.string.home_stack)) {
-                                state.editing = null
-                                state.stackTarget = item
-                            }
-                        }
-                        if (item is StackItem) {
-                            EditAction(stringResource(R.string.home_stack_edit)) {
-                                state.editing = null
-                                state.stackEditing = item.id
-                            }
-                        }
-                        if (engine.canHaveLook(item)) {
-                            EditAction(stringResource(R.string.home_look)) {
-                                state.editing = null
-                                state.lookEditing = item.key
-                            }
-                        }
-                        EditAction(stringResource(R.string.home_remove), Palette.red) { remove(item) }
-                    }
+                    TileActionSheet(
+                        facts = tileFacts(item, runtime, voice = recognizer.value && runtime.voice.canTalk),
+                        onAction = { runTileAction(it, item) },
+                        onClose = { state.editing = null },
+                    )
                 } }
             },
             // Compose skips a function of its own when its tile didn't change; a lambda's body here would run for every tile.

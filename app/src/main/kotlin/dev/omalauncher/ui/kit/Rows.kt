@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
@@ -69,11 +70,19 @@ fun NavRow(
     modifier: Modifier = Modifier,
     value: String? = null,
     chevron: Boolean = true,
+    icon: Painter? = null,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
-        label = { RowLabel(label) },
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    KitIcon(icon, Palette.foreground, Modifier.padding(end = look.space(10.dp)))
+                }
+                RowLabel(label)
+            }
+        },
         control = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (value != null) {

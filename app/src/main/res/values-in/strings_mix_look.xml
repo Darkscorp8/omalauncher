@@ -3,4 +3,15 @@
     <string name="kit_cancel">batal</string>
     <string name="kit_more">lainnya</string>
     <string name="kit_confirm">ok</string>
+    <string name="kit_close">tutup</string>
+    <string name="tile_kind_widget">widget</string>
+    <string name="tile_kind_temporary">widget sementara</string>
+    <string name="tile_kind_android_widget">widget android</string>
+    <string name="tile_kind_stack">tumpukan</string>
+    <string name="tile_kind_app">aplikasi</string>
+    <string name="tile_maintenance">perawatan (%1$d)</string>
+    <string name="home_menu_title">beranda</string>
+    <string name="look_customize">sesuaikan</string>
+    <string name="kit_on">nyala</string>
+    <string name="kit_off">mati</string>
 </resources>

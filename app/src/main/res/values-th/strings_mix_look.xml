@@ -3,4 +3,15 @@
     <string name="kit_cancel">ยกเลิก</string>
     <string name="kit_more">เพิ่มเติม</string>
     <string name="kit_confirm">ตกลง</string>
+    <string name="kit_close">ปิด</string>
+    <string name="tile_kind_widget">วิดเจ็ต</string>
+    <string name="tile_kind_temporary">วิดเจ็ตชั่วคราว</string>
+    <string name="tile_kind_android_widget">วิดเจ็ต Android</string>
+    <string name="tile_kind_stack">สแต็ก</string>
+    <string name="tile_kind_app">แอป</string>
+    <string name="tile_maintenance">การบำรุงรักษา (%1$d)</string>
+    <string name="home_menu_title">หน้าหลัก</string>
+    <string name="look_customize">ปรับแต่ง</string>
+    <string name="kit_on">เปิด</string>
+    <string name="kit_off">ปิด</string>
 </resources>

@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -47,6 +48,7 @@ import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Symbol
+import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
@@ -181,8 +183,8 @@ private fun MenuRow(
 
 sealed interface SheetItem {
     data class Icon(
-        val glyph: String,
-        val description: String,
+        val icon: Painter,
+        val label: String,
         val onClick: () -> Unit,
     ) : SheetItem
 
@@ -194,6 +196,7 @@ sealed interface SheetItem {
         val collapsed: Boolean = false,
         val danger: Boolean = false,
         val opensPage: Boolean = false,
+        val icon: Painter? = null,
     ) : SheetItem
 }
 
@@ -232,9 +235,10 @@ fun ActionSheet(
     subtitle: String? = null,
     minWidth: Dp = 240.dp,
     moreLabel: String = stringResource(R.string.kit_more),
+    onClose: (() -> Unit)? = null,
 ) {
     MenuPopup(UiLook.current, position, onDismiss, start = null, minWidth = minWidth) {
-        ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel)
+        ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel, onClose = onClose)
     }
 }
 
@@ -245,18 +249,22 @@ fun ActionSheetContent(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     moreLabel: String = stringResource(R.string.kit_more),
+    onClose: (() -> Unit)? = null,
 ) {
     val look = UiLook.current
     val layout = remember(items) { sheetLayout(items) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(look.space(6.dp))) {
-        Column {
-            BasicText(look.label(title), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Title)))
-            subtitle?.let { BasicText(look.label(it), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Small))) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                BasicText(look.label(title), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Title)))
+                subtitle?.let { BasicText(look.label(it), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Small))) }
+            }
+            onClose?.let { IconButton(Icons.Close, stringResource(R.string.kit_close), it, tint = Palette.muted) }
         }
         if (layout.icons.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                for (icon in layout.icons) IconButton(icon.glyph, icon.description, icon.onClick, tint = Palette.foreground)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+                for (icon in layout.icons) QuickAction(icon)
             }
         }
         for (group in layout.groups) {
@@ -277,8 +285,43 @@ fun ActionSheetContent(
 }
 
 @Composable
+private fun QuickAction(icon: SheetItem.Icon) {
+    val look = UiLook.current
+    Column(
+        Modifier
+            .clickable(role = Role.Button, onClick = icon.onClick)
+            .padding(horizontal = look.space(8.dp), vertical = look.space(6.dp)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        KitIcon(icon.icon, Palette.foreground)
+        BasicText(look.label(icon.label), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Small)))
+    }
+}
+
+@Composable
+fun InlineActionSheet(
+    title: String,
+    items: List<SheetItem>,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    minWidth: Dp = 240.dp,
+    moreLabel: String = stringResource(R.string.kit_more),
+    onClose: (() -> Unit)? = null,
+) {
+    Column(
+        modifier
+            .width(IntrinsicSize.Max)
+            .widthIn(min = minWidth)
+            .menuFrame(UiLook.current)
+            .padding(UiLook.current.space(4.dp)),
+    ) {
+        ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel, onClose = onClose)
+    }
+}
+
+@Composable
 private fun ActionRow(row: SheetItem.Action) {
-    NavRow(row.label, row.onClick, value = row.value, chevron = row.opensPage)
+    NavRow(row.label, row.onClick, value = row.value, chevron = row.opensPage, icon = row.icon)
 }
 
 @Composable
@@ -292,7 +335,10 @@ private fun DangerRow(row: SheetItem.Action) {
             .padding(horizontal = look.space(14.dp), vertical = look.space(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(look.label(row.label), style = Mono.copy(color = Palette.red, fontSize = look.textSize(TextSize.Item)))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            row.icon?.let { KitIcon(it, Palette.red, Modifier.padding(end = look.space(10.dp))) }
+            BasicText(look.label(row.label), style = Mono.copy(color = Palette.red, fontSize = look.textSize(TextSize.Item)))
+        }
     }
 }
 

@@ -3,4 +3,15 @@
     <string name="kit_cancel">취소</string>
     <string name="kit_more">더보기</string>
     <string name="kit_confirm">확인</string>
+    <string name="kit_close">닫기</string>
+    <string name="tile_kind_widget">위젯</string>
+    <string name="tile_kind_temporary">임시 위젯</string>
+    <string name="tile_kind_android_widget">안드로이드 위젯</string>
+    <string name="tile_kind_stack">스택</string>
+    <string name="tile_kind_app">앱</string>
+    <string name="tile_maintenance">유지보수 (%1$d)</string>
+    <string name="home_menu_title">홈</string>
+    <string name="look_customize">맞춤 설정</string>
+    <string name="kit_on">켜기</string>
+    <string name="kit_off">끄기</string>
 </resources>

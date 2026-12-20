@@ -3,4 +3,15 @@
     <string name="kit_cancel">abbrechen</string>
     <string name="kit_more">mehr</string>
     <string name="kit_confirm">ok</string>
+    <string name="kit_close">schließen</string>
+    <string name="tile_kind_widget">widget</string>
+    <string name="tile_kind_temporary">temporäres widget</string>
+    <string name="tile_kind_android_widget">android-widget</string>
+    <string name="tile_kind_stack">stapel</string>
+    <string name="tile_kind_app">app</string>
+    <string name="tile_maintenance">wartung (%1$d)</string>
+    <string name="home_menu_title">start</string>
+    <string name="look_customize">anpassen</string>
+    <string name="kit_on">an</string>
+    <string name="kit_off">aus</string>
 </resources>

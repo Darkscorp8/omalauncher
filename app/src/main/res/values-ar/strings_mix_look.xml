@@ -3,4 +3,15 @@
     <string name="kit_cancel">إلغاء</string>
     <string name="kit_more">المزيد</string>
     <string name="kit_confirm">موافق</string>
+    <string name="kit_close">إغلاق</string>
+    <string name="tile_kind_widget">ودجة</string>
+    <string name="tile_kind_temporary">ودجة مؤقتة</string>
+    <string name="tile_kind_android_widget">ودجة أندرويد</string>
+    <string name="tile_kind_stack">كومة</string>
+    <string name="tile_kind_app">تطبيق</string>
+    <string name="tile_maintenance">الصيانة (%1$d)</string>
+    <string name="home_menu_title">الشاشة الرئيسية</string>
+    <string name="look_customize">تخصيص</string>
+    <string name="kit_on">تشغيل</string>
+    <string name="kit_off">إيقاف</string>
 </resources>

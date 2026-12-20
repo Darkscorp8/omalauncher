@@ -3,6 +3,8 @@ package dev.omalauncher.theme
 import android.content.Context
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.assetText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class LookSource(
@@ -13,6 +15,11 @@ class LookSource(
 class LookPreset(
     val style: Style,
     val problems: List<String>,
+)
+
+class LookChoice(
+    val choice: String,
+    val name: String,
 )
 
 object LookPresets {
@@ -42,6 +49,54 @@ object LookPresets {
             builtIn = { name -> runCatching { context.assetText("$DIR/$name.toml") }.getOrNull()?.let { LookSource("$DIR/$name.toml", it) } },
             themed = { name -> themeFile(context, name)?.let { file -> read("$DIR/$name/$THEME_FILE", file) } },
         )
+
+    suspend fun list(
+        context: Context,
+        theme: String,
+    ): List<LookChoice> =
+        withContext(Dispatchers.IO) {
+            listed(
+                user = userFiles(context),
+                builtIn = builtInFiles(context),
+                themed = themeFile(context, theme)?.let { file -> runCatching { file.readText() }.getOrNull() },
+                theme = theme,
+            )
+        }
+
+    fun listed(
+        user: List<Pair<String, String>>,
+        builtIn: List<Pair<String, String>>,
+        themed: String?,
+        theme: String,
+    ): List<LookChoice> {
+        val userNames = user.mapTo(HashSet()) { it.first }
+        return listOfNotNull(themed?.let { LookChoice(THEME, nameOf(it, theme)) }) +
+            builtIn.filter { it.first !in userNames }.map { (file, text) -> LookChoice(file, nameOf(text, file)) } +
+            user.map { (file, text) -> LookChoice(file, nameOf(text, file)) }
+    }
+
+    fun selectedChoice(
+        choice: String,
+        listed: List<LookChoice>,
+    ): String = if (listed.any { it.choice == choice }) choice else OMARCHY
+
+    private fun nameOf(
+        text: String,
+        fallback: String,
+    ): String = runCatching { Toml.parse(text)[NAME_KEY] as? String }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
+
+    private fun userFiles(context: Context): List<Pair<String, String>> =
+        File(LauncherData.styleDir(context), DIR)
+            .listFiles().orEmpty()
+            .filter { it.isFile && it.extension == "toml" && NAME.matches(it.nameWithoutExtension) }
+            .sortedBy { it.name }
+            .mapNotNull { file -> runCatching { file.readText() }.getOrNull()?.let { file.nameWithoutExtension to it } }
+
+    private fun builtInFiles(context: Context): List<Pair<String, String>> =
+        context.assets.list(DIR).orEmpty()
+            .filter { it.endsWith(".toml") }
+            .sorted()
+            .mapNotNull { name -> runCatching { context.assetText("$DIR/$name") }.getOrNull()?.let { name.removeSuffix(".toml") to it } }
 
     fun watchedFile(
         context: Context,

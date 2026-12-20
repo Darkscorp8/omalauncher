@@ -3,4 +3,15 @@
     <string name="kit_cancel">скасувати</string>
     <string name="kit_more">ще</string>
     <string name="kit_confirm">ок</string>
+    <string name="kit_close">закрити</string>
+    <string name="tile_kind_widget">віджет</string>
+    <string name="tile_kind_temporary">тимчасовий віджет</string>
+    <string name="tile_kind_android_widget">віджет android</string>
+    <string name="tile_kind_stack">стос</string>
+    <string name="tile_kind_app">додаток</string>
+    <string name="tile_maintenance">обслуговування (%1$d)</string>
+    <string name="home_menu_title">головний екран</string>
+    <string name="look_customize">налаштувати</string>
+    <string name="kit_on">увімк</string>
+    <string name="kit_off">вимк</string>
 </resources>

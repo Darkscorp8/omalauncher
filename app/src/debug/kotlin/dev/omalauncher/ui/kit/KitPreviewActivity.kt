@@ -30,6 +30,7 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.Glyph
+import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
@@ -75,8 +76,8 @@ private fun KitPreview() {
         )
     val sheet =
         listOf(
-            SheetItem.Icon(Glyph.Check, "check", {}),
-            SheetItem.Icon(Glyph.Close, "close", {}),
+            SheetItem.Icon(Icons.Edit, "edit", {}),
+            SheetItem.Icon(Icons.Close, "close", {}),
             SheetItem.Action("stack", {}, group = "group"),
             SheetItem.Action("opens a page", {}, group = "group", value = "value", opensPage = true),
             SheetItem.Action("maintenance", {}, collapsed = true),
@@ -111,8 +112,8 @@ private fun KitPreview() {
         }
         Section("IconButton") {
             Wrap {
-                IconButton(Glyph.Check, "check", {})
-                IconButton(Glyph.Close, "close", {}, tint = Palette.red)
+                IconButton(Icons.Edit, "edit", {})
+                IconButton(Icons.Close, "close", {}, tint = Palette.red)
             }
         }
         Section("StatusBadge") {
@@ -177,13 +178,14 @@ private fun KitPreview() {
         Section("ActionSheet") {
             Button("open sheet", { sheetOpen = true }, variant = ButtonVariant.Secondary)
             if (sheetOpen) ActionSheet("title", sheet, onDismiss = { sheetOpen = false }, position = menuPosition, subtitle = "subtitle")
-            ActionSheetContent("inline title", sheet)
+            ActionSheetContent("inline title", sheet, onClose = {})
+            InlineActionSheet("inline sheet", sheet, subtitle = "subtitle", onClose = {})
         }
         Section("BottomBar") {
             BottomBar(
                 primary = "continue",
                 onPrimary = {},
-                icons = listOf(BarIcon(Glyph.Check, "check", {}), BarIcon(Glyph.Close, "close", {}, danger = true)),
+                icons = listOf(BarIcon(Icons.Edit, "edit", {}), BarIcon(Icons.Close, "close", {}, danger = true)),
             )
         }
         Section("TextField and SearchField") {

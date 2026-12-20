@@ -1,11 +1,21 @@
 package dev.omalauncher.ui.kit
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActionSheetLayoutTest {
+    private val painter =
+        object : Painter() {
+            override val intrinsicSize = Size.Unspecified
+
+            override fun DrawScope.onDraw() {}
+        }
+
     private fun action(
         label: String,
         group: String? = null,
@@ -13,7 +23,7 @@ class ActionSheetLayoutTest {
         danger: Boolean = false,
     ) = SheetItem.Action(label, {}, group = group, collapsed = collapsed, danger = danger)
 
-    private fun icon(glyph: String) = SheetItem.Icon(glyph, glyph, {})
+    private fun icon(label: String) = SheetItem.Icon(painter, label, {})
 
     @Test fun noItemsMeansAnEmptyLayout() {
         assertEquals(SheetLayout(emptyList(), emptyList(), emptyList(), emptyList()), sheetLayout(emptyList()))
@@ -21,7 +31,7 @@ class ActionSheetLayoutTest {
 
     @Test fun iconsKeepTheirOrder() {
         val items = listOf(icon("a"), action("x"), icon("b"))
-        assertEquals(listOf("a", "b"), sheetLayout(items).icons.map { it.glyph })
+        assertEquals(listOf("a", "b"), sheetLayout(items).icons.map { it.label })
     }
 
     @Test fun groupsAppearInTheOrderTheirNamesFirstAppear() {

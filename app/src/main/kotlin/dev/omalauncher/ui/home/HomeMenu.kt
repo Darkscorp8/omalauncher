@@ -1,15 +1,12 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,60 +22,82 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.linux.AgentPrompt
+import dev.omalauncher.theme.LookChoice
+import dev.omalauncher.theme.LookPresets
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.UiLook
+import dev.omalauncher.ui.Icons
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.IconButton
+import dev.omalauncher.ui.kit.KitIcon
+import dev.omalauncher.ui.kit.NavRow
+import dev.omalauncher.ui.kit.Scrim
+import dev.omalauncher.ui.kit.SectionHeader
+import dev.omalauncher.ui.kit.Surface
+import dev.omalauncher.ui.kit.SwitchRow
+import dev.omalauncher.ui.settings.ThemeStrip
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.newOwlPrompt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.holdsKeys
-import dev.omalauncher.SettingsPage
-import dev.omalauncher.ui.settings.ThemeStrip
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun EditBar(content: @Composable () -> Unit) {
-    FlowRow(
-        Modifier
-            .frame(2.dp, Palette.accent, Palette.background)
-            .padding(horizontal = 4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) { content() }
+internal enum class HomeMenuEntry {
+    Undo,
+    Redo,
+    Settings,
+    Widget,
+    App,
+    Panel,
+    Wallpaper,
+    Workspaces,
+    Widgets,
+    Lock,
+    Themes,
+    Looks,
+    Customize,
 }
 
-@Composable
-internal fun EditAction(
-    label: String,
-    color: androidx.compose.ui.graphics.Color = Palette.foreground,
-    onClick: () -> Unit,
-) {
-    Box(Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Body), softWrap = false)
-    }
-}
+internal fun homeMenuEntries(
+    canUndo: Boolean,
+    canRedo: Boolean,
+): List<HomeMenuEntry> =
+    listOfNotNull(
+        HomeMenuEntry.Undo.takeIf { canUndo },
+        HomeMenuEntry.Redo.takeIf { canRedo },
+        HomeMenuEntry.Settings,
+        HomeMenuEntry.Widget,
+        HomeMenuEntry.App,
+        HomeMenuEntry.Panel,
+        HomeMenuEntry.Wallpaper,
+        HomeMenuEntry.Workspaces,
+        HomeMenuEntry.Widgets,
+        HomeMenuEntry.Lock,
+        HomeMenuEntry.Themes,
+        HomeMenuEntry.Looks,
+        HomeMenuEntry.Customize,
+    )
 
-@Composable
-internal fun VoiceEditAction(onClick: () -> Unit) {
-    val label = stringResource(R.string.home_edit_by_voice)
-    Box(
-        Modifier
-            .clickable(onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-    ) { VoiceIcon(Palette.foreground) }
-}
+private class CreateKind(
+    val entry: HomeMenuEntry,
+    val label: Int,
+    val agentTitle: Int,
+    val icon: Painter,
+    val prompt: () -> AgentPrompt,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,10 +120,31 @@ fun HomeMenu(
         if (runtime.themes.loaded) runtime.themes.rescan()
         themes.scrollToItem(pickedIndex())
     }
+    val context = LocalContext.current
+    var looks by remember { mutableStateOf<List<LookChoice>>(emptyList()) }
+    LaunchedEffect(open) {
+        if (open) looks = LookPresets.list(context, runtime.themes.picked)
+    }
     val engine = runtime.widgets
     val agent = runtime.agents.default
-    val linux = linuxPhase(runtime) == LinuxPhase.Installed
     val scope = rememberCoroutineScope()
+    val lock = engine.home.lock
+    val canUndo = remember(open, lock.locked) { engine.home.canUndo }
+    val canRedo = remember(open, lock.locked) { engine.home.canRedo }
+    val shown = homeMenuEntries(canUndo, canRedo)
+    val ui = UiLook.current
+    val lookChoice = runtime.style.style[Style.UI_LOOK]
+    val selectedLook = LookPresets.selectedChoice(lookChoice, looks)
+    val updatesPending = (runtime.updates.pending?.count ?: 0) > 0
+    val widgetCount = engine.specs.count { it.kind == OwlKind.Widget }
+    val activeWorkspace = runtime.workspaces.active()
+    val creates =
+        listOf(
+            CreateKind(HomeMenuEntry.Widget, R.string.home_create_widget, R.string.agent_title_new_widget, Icons.Widget) { newOwlPrompt(OwlKind.Widget) },
+            CreateKind(HomeMenuEntry.App, R.string.home_create_app, R.string.agent_title_new_app, Icons.App) { newOwlPrompt(OwlKind.App) },
+            CreateKind(HomeMenuEntry.Panel, R.string.home_create_panel, R.string.agent_title_new_panel, Icons.Panel) { newOwlPrompt(OwlKind.Panel) },
+            CreateKind(HomeMenuEntry.Wallpaper, R.string.home_create_wallpaper, R.string.agent_title_new_wallpaper, Icons.Image) { newOwlPrompt(OwlKind.Wallpaper) },
+        )
 
     fun pickTheme(theme: dev.omalauncher.theme.BundledTheme) {
         runtime.themes.pick(theme)
@@ -113,117 +153,168 @@ fun HomeMenu(
             runtime.systemWallpaper.push(runtime.themes.background, replaceLive = false)
         }
     }
-    Menu(open, onDismiss = { state.homeMenuOpen = false }) {
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp, top = 10.dp)) {
-                BasicText(createWithLabel(agent?.name), style = Mono.copy(fontSize = TextSize.Item))
-                FlowRow(Modifier.offset(x = (-8).dp)) {
-                    val kinds: List<Triple<Int, Int, () -> AgentPrompt>> =
-                        listOf(
-                            Triple(R.string.home_create_widget, R.string.agent_title_new_widget) { newOwlPrompt(OwlKind.Widget) },
-                            Triple(R.string.home_create_app, R.string.agent_title_new_app) { newOwlPrompt(OwlKind.App) },
-                            Triple(R.string.home_create_panel, R.string.agent_title_new_panel) { newOwlPrompt(OwlKind.Panel) },
-                            Triple(R.string.home_create_wallpaper, R.string.agent_title_new_wallpaper) { newOwlPrompt(OwlKind.Wallpaper) },
-                        )
-                    for ((title, agentTitle, command) in kinds) {
-                        val windowTitle = stringResource(agentTitle)
-                        BracketAction(stringResource(title), Palette.accent) {
-                            state.homeMenuOpen = false
-                            runtime.whenLinux({ state.withAgent(runtime, windowTitle, command) }, unavailable = { state.show(SettingsPage.Linux) })
-                        }
-                    }
-                }
-            }
-            SettingsButton(runtime) {
-                state.homeMenuOpen = false
-                state.show()
-            }
-        }
-        val activeWorkspace = runtime.workspaces.active()
-        MenuItem("${stringResource(R.string.home_workspaces)} (${activeWorkspace.name})") {
-            state.homeMenuOpen = false
-            state.show(SettingsPage.Workspaces)
-        }
-        val lock = engine.home.lock
-        MenuItem(stringResource(R.string.widgets_title)) {
-            state.homeMenuOpen = false
-            state.catalogOpen = true
-        }
-        val canUndo = remember(open, lock.locked) { engine.home.canUndo }
-        val canRedo = remember(open, lock.locked) { engine.home.canRedo }
-        if (canUndo || canRedo) {
-            FlowRow(Modifier.padding(horizontal = 4.dp)) {
-                if (canUndo) {
-                    BracketAction(stringResource(R.string.home_undo_edit), Palette.foreground) {
+
+    fun pickLook(choice: String) {
+        runtime.style.update { it.with(Style.UI_LOOK, choice) }
+    }
+
+    MenuOverlay(open, onDismiss = { state.homeMenuOpen = false }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(
+                ui.label(stringResource(R.string.home_menu_title)),
+                Modifier.weight(1f).padding(start = 4.dp),
+                style = Mono.copy(color = Palette.foreground, fontSize = ui.textSize(TextSize.Item)),
+            )
+            if (HomeMenuEntry.Undo in shown) {
+                IconButton(
+                    icon = Icons.Undo,
+                    description = stringResource(R.string.home_undo_edit),
+                    onClick = {
                         state.homeMenuOpen = false
                         engine.home.undo()
-                    }
-                }
-                if (canRedo) {
-                    BracketAction(stringResource(R.string.home_redo_edit), Palette.foreground) {
+                    },
+                    tint = Palette.foreground,
+                )
+            }
+            if (HomeMenuEntry.Redo in shown) {
+                IconButton(
+                    icon = Icons.Redo,
+                    description = stringResource(R.string.home_redo_edit),
+                    onClick = {
                         state.homeMenuOpen = false
                         engine.home.redo()
-                    }
+                    },
+                    tint = Palette.foreground,
+                )
+            }
+            if (HomeMenuEntry.Settings in shown) {
+                IconButton(
+                    icon = Icons.Gear,
+                    description = stringResource(R.string.home_settings),
+                    onClick = {
+                        state.homeMenuOpen = false
+                        state.show()
+                    },
+                    tint = Palette.accent,
+                    badge = updatesPending,
+                )
+            }
+        }
+        SectionHeader(createWithLabel(agent?.name))
+        FlowRow {
+            for (kind in creates) {
+                if (kind.entry !in shown) continue
+                val windowTitle = stringResource(kind.agentTitle)
+                Chip(
+                    label = stringResource(kind.label),
+                    selected = false,
+                    onClick = {
+                        state.homeMenuOpen = false
+                        runtime.whenLinux({ state.withAgent(runtime, windowTitle, kind.prompt) }, unavailable = { state.show(SettingsPage.Linux) })
+                    },
+                    toggle = false,
+                    leading = { KitIcon(kind.icon, Palette.accent) },
+                )
+            }
+        }
+        Group {
+            if (HomeMenuEntry.Workspaces in shown) {
+                NavRow(
+                    label = stringResource(R.string.home_workspaces),
+                    value = activeWorkspace.name,
+                    onClick = {
+                        state.homeMenuOpen = false
+                        state.show(SettingsPage.Workspaces)
+                    },
+                )
+            }
+            if (HomeMenuEntry.Widgets in shown) {
+                NavRow(
+                    label = stringResource(R.string.widgets_title),
+                    value = widgetCount.toString(),
+                    onClick = {
+                        state.homeMenuOpen = false
+                        state.catalogOpen = true
+                    },
+                )
+            }
+            if (HomeMenuEntry.Lock in shown) {
+                SwitchRow(
+                    label = stringResource(R.string.home_lock),
+                    checked = lock.locked,
+                    onCheckedChange = { locked ->
+                        state.homeMenuOpen = false
+                        state.editing = null
+                        lock.set(locked)
+                    },
+                    onLabel = stringResource(R.string.kit_on),
+                    offLabel = stringResource(R.string.kit_off),
+                )
+            }
+        }
+        if (HomeMenuEntry.Themes in shown) {
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                ThemeStrip(
+                    runtime.themes,
+                    gutter = 20.dp,
+                    onPick = ::pickTheme,
+                    listState = themes,
+                    onBrowse = {
+                        state.homeMenuOpen = false
+                        state.show(SettingsPage.Themes)
+                    },
+                )
+            }
+        }
+        if (HomeMenuEntry.Looks in shown) {
+            SectionHeader(stringResource(R.string.home_look))
+            FlowRow {
+                for (choice in looks) {
+                    Chip(
+                        label = choice.name,
+                        selected = choice.choice == selectedLook,
+                        onClick = { pickLook(choice.choice) },
+                        toggle = false,
+                    )
                 }
             }
         }
-        MenuItem(stringResource(if (lock.locked) R.string.home_unlock else R.string.home_lock)) {
-            state.homeMenuOpen = false
-            state.editing = null
-            lock.set(!lock.locked)
-        }
-        Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            ThemeStrip(
-                runtime.themes,
-                gutter = 20.dp,
-                onPick = ::pickTheme,
-                listState = themes,
-                onBrowse = {
-                    state.homeMenuOpen = false
-                    state.show(SettingsPage.Themes)
-                },
-            )
+        if (HomeMenuEntry.Customize in shown) {
+            Group {
+                NavRow(
+                    label = stringResource(R.string.look_customize),
+                    onClick = {
+                        state.homeMenuOpen = false
+                        state.show(SettingsPage.Style)
+                    },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun Menu(
+private fun MenuOverlay(
     open: Boolean,
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(
+    Scrim(
         Modifier
             .placedWhile { open }
-            .fillMaxSize()
-            .background(Palette.overlay)
             .focusProperties { canFocus = false }
             .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center,
     ) {
-        Column(
+        Surface(
             Modifier
+                .align(Alignment.Center)
                 .widthIn(min = 240.dp, max = 360.dp)
-                .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp)
                 .clickable(enabled = false) {}
-                .then(if (open) Modifier.holdsKeys() else Modifier)
-                .padding(8.dp),
-        ) { content() }
+                .then(if (open) Modifier.holdsKeys() else Modifier),
+        ) {
+            Column(Modifier.padding(8.dp)) { content() }
+        }
     }
-}
-
-@Composable
-private fun MenuItem(
-    label: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) { BasicText(label, style = Mono.copy(fontSize = TextSize.Item)) }
 }
 
 private const val MENU_AHEAD_MS = 3_000L
