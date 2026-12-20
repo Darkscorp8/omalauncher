@@ -50,13 +50,16 @@ import dev.omalauncher.system.captureDiagnosticInput
 import dev.omalauncher.system.captureDiagnostics
 import dev.omalauncher.system.runDeepProbe
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.runtime.OwlProfiler
 import dev.omalauncher.widgets.runtime.ProfileEntry
@@ -171,428 +174,454 @@ fun DiagnosticsScreen(
             Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BasicText(
+            Text(
                 stringResource(R.string.diagnostics_note),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                tone = TextTone.Muted,
+                size = TextSize.Small,
             )
 
-            Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val windowText =
-                        if (delta.isReset) {
-                            stringResource(R.string.diagnostics_window_reset, delta.elapsedMs / MS_PER_SEC)
-                        } else {
-                            stringResource(R.string.diagnostics_window_start)
-                        }
-                    BasicText(windowText, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BracketAction(stringResource(R.string.diagnostics_refresh), Palette.accent) {
-                            current = captureDiagnostics(runtime)
-                            diagnosticInput = captureDiagnosticInput(runtime)
-                            if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
-                        }
-                        BracketAction(stringResource(R.string.diagnostics_reset), Palette.foreground) {
-                            val snap = captureDiagnostics(runtime)
-                            baseline = snap
-                            current = snap
+            Group(card = true) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        val windowText =
+                            if (delta.isReset) {
+                                stringResource(R.string.diagnostics_window_reset, delta.elapsedMs / MS_PER_SEC)
+                            } else {
+                                stringResource(R.string.diagnostics_window_start)
+                            }
+                        Text(windowText, tone = TextTone.Muted, size = TextSize.Small)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(stringResource(R.string.diagnostics_refresh), {
+                                current = captureDiagnostics(runtime)
+                                diagnosticInput = captureDiagnosticInput(runtime)
+                                if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
+                            }, variant = ButtonVariant.Primary)
+                            Button(stringResource(R.string.diagnostics_reset), {
+                                val snap = captureDiagnostics(runtime)
+                                baseline = snap
+                                current = snap
+                            })
                         }
                     }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_interval) + ":", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                    for (option in DiagnosticsInterval.entries) {
-                        val label =
-                            when (option) {
-                                DiagnosticsInterval.MANUAL -> stringResource(R.string.diagnostics_interval_manual)
-                                DiagnosticsInterval.TWO_SECONDS -> stringResource(R.string.diagnostics_interval_2s)
-                                DiagnosticsInterval.FIVE_SECONDS -> stringResource(R.string.diagnostics_interval_5s)
-                            }
-                        BracketAction(label, if (interval == option) Palette.accent else Palette.muted) {
-                            interval = option
-                            current = captureDiagnostics(runtime)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.diagnostics_interval) + ":", tone = TextTone.Muted, size = TextSize.Small)
+                        for (option in DiagnosticsInterval.entries) {
+                            val label =
+                                when (option) {
+                                    DiagnosticsInterval.MANUAL -> stringResource(R.string.diagnostics_interval_manual)
+                                    DiagnosticsInterval.TWO_SECONDS -> stringResource(R.string.diagnostics_interval_2s)
+                                    DiagnosticsInterval.FIVE_SECONDS -> stringResource(R.string.diagnostics_interval_5s)
+                                }
+                            Button(label, {
+                                interval = option
+                                current = captureDiagnostics(runtime)
+                            }, variant = if (interval == option) ButtonVariant.Primary else ButtonVariant.Text)
                         }
                     }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_scope) + ":", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                    for (option in DiagnosticsScope.entries) {
-                        val label =
-                            when (option) {
-                                DiagnosticsScope.ALL -> stringResource(R.string.diagnostics_scope_all)
-                                DiagnosticsScope.WIDGETS -> stringResource(R.string.diagnostics_scope_widgets)
-                                DiagnosticsScope.LINUX -> stringResource(R.string.diagnostics_scope_linux)
-                            }
-                        BracketAction(label, if (scope == option) Palette.accent else Palette.muted) {
-                            scope = option
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.diagnostics_scope) + ":", tone = TextTone.Muted, size = TextSize.Small)
+                        for (option in DiagnosticsScope.entries) {
+                            val label =
+                                when (option) {
+                                    DiagnosticsScope.ALL -> stringResource(R.string.diagnostics_scope_all)
+                                    DiagnosticsScope.WIDGETS -> stringResource(R.string.diagnostics_scope_widgets)
+                                    DiagnosticsScope.LINUX -> stringResource(R.string.diagnostics_scope_linux)
+                                }
+                            Button(label, { scope = option }, variant = if (scope == option) ButtonVariant.Primary else ButtonVariant.Text)
                         }
                     }
                 }
             }
 
             if (scope == DiagnosticsScope.ALL) {
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        BasicText(stringResource(R.string.diagnostics_section_health), style = Mono.copy(fontSize = TextSize.Item))
-                        BasicText(
-                            stringResource(R.string.diagnostics_overall_status, report.overallStatus.name),
-                            style = Mono.copy(color = statusColor(report.overallStatus), fontSize = TextSize.Small),
-                        )
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (deepProbeJob?.isActive == true) {
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(R.string.diagnostics_section_health), size = TextSize.Item)
                             BasicText(
-                                stringResource(R.string.diagnostics_deep_check_running),
-                                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                stringResource(R.string.diagnostics_overall_status, report.overallStatus.name),
+                                style = Mono.copy(color = statusColor(report.overallStatus), fontSize = TextSize.Small),
                             )
-                            BracketAction(stringResource(R.string.diagnostics_deep_check_cancel), Palette.red) {
-                                deepProbeJob?.cancel()
-                                deepProbeJob = null
-                            }
-                        } else {
-                            BracketAction(stringResource(R.string.diagnostics_deep_check), Palette.accent) {
-                                deepProbeJob =
-                                    uiScope.launch {
-                                        val res =
-                                            runDeepProbe(
-                                                installed = diagnosticInput.linuxInstalled,
-                                                stopped = diagnosticInput.linuxStopped,
-                                            ) {
-                                                withContext(Dispatchers.IO) {
-                                                    val proc = runtime.proot.process("pacman -Qk --quiet 2>&1 | head -n 20", GuestOwner.System(Subsystem.DIAGNOSTICS)).start()
-                                                    val lines = proc.inputStream.bufferedReader().readLines()
-                                                    val code = proc.waitFor()
-                                                    if (code == 0) {
-                                                        DeepProbeResult(DiagnosticStatus.OK, "Guest package check passed")
-                                                    } else {
-                                                        DeepProbeResult(
-                                                            DiagnosticStatus.WARNING,
-                                                            "Guest package check returned $code",
-                                                            lines.filter { it.isNotBlank() }.take(3),
-                                                        )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (deepProbeJob?.isActive == true) {
+                                Text(stringResource(R.string.diagnostics_deep_check_running), tone = TextTone.Muted, size = TextSize.Small)
+                                Button(stringResource(R.string.diagnostics_deep_check_cancel), {
+                                    deepProbeJob?.cancel()
+                                    deepProbeJob = null
+                                }, variant = ButtonVariant.Danger)
+                            } else {
+                                Button(stringResource(R.string.diagnostics_deep_check), {
+                                    deepProbeJob =
+                                        uiScope.launch {
+                                            val res =
+                                                runDeepProbe(
+                                                    installed = diagnosticInput.linuxInstalled,
+                                                    stopped = diagnosticInput.linuxStopped,
+                                                ) {
+                                                    withContext(Dispatchers.IO) {
+                                                        val proc = runtime.proot.process("pacman -Qk --quiet 2>&1 | head -n 20", GuestOwner.System(Subsystem.DIAGNOSTICS)).start()
+                                                        val lines = proc.inputStream.bufferedReader().readLines()
+                                                        val code = proc.waitFor()
+                                                        if (code == 0) {
+                                                            DeepProbeResult(DiagnosticStatus.OK, "Guest package check passed")
+                                                        } else {
+                                                            DeepProbeResult(
+                                                                DiagnosticStatus.WARNING,
+                                                                "Guest package check returned $code",
+                                                                lines.filter { it.isNotBlank() }.take(3),
+                                                            )
+                                                        }
                                                     }
                                                 }
-                                            }
-                                        deepProbe = res
-                                        deepProbeJob = null
-                                    }
+                                            deepProbe = res
+                                            deepProbeJob = null
+                                        }
+                                }, variant = ButtonVariant.Primary)
                             }
-                        }
-                        BracketAction(
-                            stringResource(if (showExportPreview) R.string.diagnostics_export_hide else R.string.diagnostics_export_preview),
-                            Palette.foreground,
-                        ) {
-                            showExportPreview = !showExportPreview
-                        }
-                    }
-                    recoveryMessage?.let { msg ->
-                        BasicText(msg, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
-                    }
-                    deepProbe?.let { probe ->
-                        BasicText(
-                            "${probe.status.name}: ${probe.summary} (${probe.durationMs} ms)",
-                            style = Mono.copy(color = statusColor(probe.status), fontSize = TextSize.Small),
-                        )
-                    }
-                    for (finding in report.findings) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            BasicText(
-                                "[${finding.status.name}] ${finding.summary}",
-                                style = Mono.copy(color = statusColor(finding.status), fontSize = TextSize.Small),
+                            Button(
+                                stringResource(if (showExportPreview) R.string.diagnostics_export_hide else R.string.diagnostics_export_preview),
+                                { showExportPreview = !showExportPreview },
                             )
-                            if (finding.evidence.isNotEmpty()) {
+                        }
+                        recoveryMessage?.let { msg ->
+                            BasicText(msg, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                        }
+                        deepProbe?.let { probe ->
+                            BasicText(
+                                "${probe.status.name}: ${probe.summary} (${probe.durationMs} ms)",
+                                style = Mono.copy(color = statusColor(probe.status), fontSize = TextSize.Small),
+                            )
+                        }
+                        for (finding in report.findings) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 BasicText(
-                                    finding.evidence.joinToString("; "),
-                                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                    "[${finding.status.name}] ${finding.summary}",
+                                    style = Mono.copy(color = statusColor(finding.status), fontSize = TextSize.Small),
                                 )
+                                if (finding.evidence.isNotEmpty()) {
+                                    Text(
+                                        finding.evidence.joinToString("; "),
+                                        tone = TextTone.Muted,
+                                        size = TextSize.Small,
+                                        verbatim = true,
+                                    )
+                                }
+                                if (finding.status != DiagnosticStatus.OK) {
+                                    Text(
+                                        stringResource(R.string.diagnostics_impact_label, finding.impact),
+                                        tone = TextTone.Muted,
+                                        size = TextSize.Small,
+                                    )
+                                    finding.nextAction?.let { next ->
+                                        Text(
+                                            stringResource(R.string.diagnostics_next_label, next),
+                                            tone = TextTone.Muted,
+                                            size = TextSize.Small,
+                                        )
+                                    }
+                                }
+                                if (finding.recovery.isNotEmpty() || finding.dismissible) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        for (option in finding.recovery) {
+                                            Button(option.label, {
+                                                if (option.requiresConfirmation) {
+                                                    pendingConfirm = option
+                                                } else {
+                                                    uiScope.launch {
+                                                        val outcome = recoveryExecutor.execute(option)
+                                                        recoveryMessage = outcome.message
+                                                        diagnosticInput = captureDiagnosticInput(runtime)
+                                                    }
+                                                }
+                                            }, variant = ButtonVariant.Primary)
+                                        }
+                                        if (finding.dismissible) {
+                                            Button(stringResource(R.string.diagnostics_dismiss), {
+                                                dismissals.dismiss(finding.id)
+                                                dismissedIds = dismissals.all()
+                                            }, variant = ButtonVariant.Text)
+                                        }
+                                    }
+                                }
                             }
-                            if (finding.status != DiagnosticStatus.OK) {
-                                BasicText(
-                                    stringResource(R.string.diagnostics_impact_label, finding.impact),
-                                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                                )
-                                finding.nextAction?.let { next ->
-                                    BasicText(
-                                        stringResource(R.string.diagnostics_next_label, next),
-                                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        }
+                        if (showExportPreview) {
+                            val preview = remember(report, diagnosticInput, exportSections) {
+                                ShareableDiagnosticsReport.buildExport(report, diagnosticInput, exportSections)
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                for (section in ShareableDiagnosticsReport.ExportSection.entries) {
+                                    val included = section in exportSections
+                                    val name = stringResource(section.labelRes())
+                                    Button(
+                                        if (included) "+ $name" else "- $name",
+                                        {
+                                            exportSections =
+                                                if (included && exportSections.size > 1) {
+                                                    exportSections - section
+                                                } else {
+                                                    exportSections + section
+                                                }
+                                        },
+                                        variant = if (included) ButtonVariant.Primary else ButtonVariant.Text,
                                     )
                                 }
                             }
-                            if (finding.recovery.isNotEmpty() || finding.dismissible) {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    for (option in finding.recovery) {
-                                        BracketAction(option.label, Palette.accent) {
-                                            if (option.requiresConfirmation) {
-                                                pendingConfirm = option
-                                            } else {
-                                                uiScope.launch {
-                                                    val outcome = recoveryExecutor.execute(option)
-                                                    recoveryMessage = outcome.message
-                                                    diagnosticInput = captureDiagnosticInput(runtime)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if (finding.dismissible) {
-                                        BracketAction(stringResource(R.string.diagnostics_dismiss), Palette.muted) {
-                                            dismissals.dismiss(finding.id)
-                                            dismissedIds = dismissals.all()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (showExportPreview) {
-                        val preview = remember(report, diagnosticInput, exportSections) {
-                            ShareableDiagnosticsReport.buildExport(report, diagnosticInput, exportSections)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for (section in ShareableDiagnosticsReport.ExportSection.entries) {
-                                val included = section in exportSections
-                                val name = stringResource(section.labelRes())
-                                BracketAction(
-                                    if (included) "+ $name" else "- $name",
-                                    if (included) Palette.accent else Palette.muted,
-                                ) {
-                                    exportSections =
-                                        if (included && exportSections.size > 1) {
-                                            exportSections - section
-                                        } else {
-                                            exportSections + section
-                                        }
-                                }
-                            }
-                        }
-                        BasicText(preview.text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                        BracketAction(stringResource(R.string.diagnostics_export_share), Palette.accent) {
-                            val file = ShareableDiagnosticsReport.writeTempExport(File(context.cacheDir, "share"), preview.text)
-                            pendingShareFile = file
-                            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-                            val send =
-                                Intent(Intent.ACTION_SEND)
-                                    .setType("text/plain")
-                                    .putExtra(Intent.EXTRA_STREAM, uri)
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            shareLauncher.launch(Intent.createChooser(send, null))
+                            Text(preview.text, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                            Button(stringResource(R.string.diagnostics_export_share), {
+                                val file = ShareableDiagnosticsReport.writeTempExport(File(context.cacheDir, "share"), preview.text)
+                                pendingShareFile = file
+                                val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+                                val send =
+                                    Intent(Intent.ACTION_SEND)
+                                        .setType("text/plain")
+                                        .putExtra(Intent.EXTRA_STREAM, uri)
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                shareLauncher.launch(Intent.createChooser(send, null))
+                            }, variant = ButtonVariant.Primary)
                         }
                     }
                 }
 
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_section_power), style = Mono.copy(fontSize = TextSize.Item))
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_power_state,
-                            yesNo(delta.power.powerSave),
-                            yesNo(delta.power.charging),
-                            yesNo(delta.power.batteryLow),
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_thermal_state,
-                            thermalLabel(delta.power.thermal),
-                            yesNo(delta.power.savingFrames),
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_policy_ceilings,
-                            delta.powerChoice.word,
-                            delta.ceilings.maxFps.toInt(),
-                            delta.ceilings.refreshStretch,
-                            delta.windowCapFps,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                }
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_section_memory), style = Mono.copy(fontSize = TextSize.Item))
-                    val mem = delta.memory
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_memory_summary,
-                            mem.exactBytes / BYTES_PER_KB,
-                            mem.estimatedBytes / BYTES_PER_KB,
-                            mem.totalLimitBytes / BYTES_PER_KB,
-                            mem.headroomBytes / BYTES_PER_KB,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_memory_activity,
-                            mem.peakBytes / BYTES_PER_KB,
-                            mem.reclaimedBytes / BYTES_PER_KB,
-                            mem.reclaimCount,
-                            mem.throttledAllocations,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    for (pool in mem.pools) {
-                        BasicText(
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.diagnostics_section_power), size = TextSize.Item)
+                        Text(
                             stringResource(
-                                R.string.diagnostics_memory_pool_row,
-                                pool.id,
-                                pool.role.name.lowercase(),
-                                pool.accuracy.name.lowercase(),
-                                pool.bytes / BYTES_PER_KB,
-                                pool.entries,
+                                R.string.diagnostics_power_state,
+                                yesNo(delta.power.powerSave),
+                                yesNo(delta.power.charging),
+                                yesNo(delta.power.batteryLow),
                             ),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
                         )
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_thermal_state,
+                                thermalLabel(delta.power.thermal),
+                                yesNo(delta.power.savingFrames),
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_policy_ceilings,
+                                delta.powerChoice.word,
+                                delta.ceilings.maxFps.toInt(),
+                                delta.ceilings.refreshStretch,
+                                delta.windowCapFps,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                            verbatim = true,
+                        )
+                    }
+                }
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.diagnostics_section_memory), size = TextSize.Item)
+                        val mem = delta.memory
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_memory_summary,
+                                mem.exactBytes / BYTES_PER_KB,
+                                mem.estimatedBytes / BYTES_PER_KB,
+                                mem.totalLimitBytes / BYTES_PER_KB,
+                                mem.headroomBytes / BYTES_PER_KB,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_memory_activity,
+                                mem.peakBytes / BYTES_PER_KB,
+                                mem.reclaimedBytes / BYTES_PER_KB,
+                                mem.reclaimCount,
+                                mem.throttledAllocations,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        for (pool in mem.pools) {
+                            Text(
+                                stringResource(
+                                    R.string.diagnostics_memory_pool_row,
+                                    pool.id,
+                                    pool.role.name.lowercase(),
+                                    pool.accuracy.name.lowercase(),
+                                    pool.bytes / BYTES_PER_KB,
+                                    pool.entries,
+                                ),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                                verbatim = true,
+                            )
+                        }
                     }
                 }
             }
 
             if (scope == DiagnosticsScope.ALL || scope == DiagnosticsScope.WIDGETS) {
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_section_widgets), style = Mono.copy(fontSize = TextSize.Item))
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_scheduler_line,
-                            delta.schedulerWakeups,
-                            delta.schedulerWaiting,
-                            delta.loadedWidgets,
-                            delta.animatedWidgets,
-                            delta.pausedWidgets,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_widget_work_line,
-                            delta.refreshes,
-                            delta.refreshNanos / NANOS_PER_MS,
-                            delta.triggerRuns,
-                            delta.triggerNanos / NANOS_PER_MS,
-                            delta.frameRuns,
-                            delta.frameNanos / NANOS_PER_MS,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_widget_extra_line,
-                            delta.guestRuns,
-                            delta.heldRuns,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        if (delta.evaluationsEnabled) {
-                            stringResource(R.string.diagnostics_eval_line, delta.evaluations)
-                        } else {
-                            stringResource(R.string.diagnostics_eval_disabled)
-                        },
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    BasicText(
-                        stringResource(
-                            R.string.diagnostics_shared_line,
-                            delta.sharedSources.requestsMade,
-                            delta.sharedSources.duplicatesAvoided,
-                            delta.sharedSources.deliveries,
-                            delta.sharedSources.sharedBytes,
-                        ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.diagnostics_section_widgets), size = TextSize.Item)
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_scheduler_line,
+                                delta.schedulerWakeups,
+                                delta.schedulerWaiting,
+                                delta.loadedWidgets,
+                                delta.animatedWidgets,
+                                delta.pausedWidgets,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_widget_work_line,
+                                delta.refreshes,
+                                delta.refreshNanos / NANOS_PER_MS,
+                                delta.triggerRuns,
+                                delta.triggerNanos / NANOS_PER_MS,
+                                delta.frameRuns,
+                                delta.frameNanos / NANOS_PER_MS,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_widget_extra_line,
+                                delta.guestRuns,
+                                delta.heldRuns,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        Text(
+                            if (delta.evaluationsEnabled) {
+                                stringResource(R.string.diagnostics_eval_line, delta.evaluations)
+                            } else {
+                                stringResource(R.string.diagnostics_eval_disabled)
+                            },
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_shared_line,
+                                delta.sharedSources.requestsMade,
+                                delta.sharedSources.duplicatesAvoided,
+                                delta.sharedSources.deliveries,
+                                delta.sharedSources.sharedBytes,
+                            ),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                    }
                 }
 
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_section_top_widgets), style = Mono.copy(fontSize = TextSize.Item))
-                    val top = delta.topWidgets()
-                    if (top.isEmpty()) {
-                        BasicText(
-                            stringResource(R.string.diagnostics_top_widgets_none),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                    } else {
-                        for (w in top) {
-                            BasicText(
-                                stringResource(
-                                    R.string.diagnostics_top_widget_row,
-                                    w.name,
-                                    w.totalCallbacks,
-                                    w.totalNanos / NANOS_PER_MS,
-                                    w.refreshes,
-                                    w.triggerRuns,
-                                    w.frameRuns,
-                                ),
-                                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.diagnostics_section_top_widgets), size = TextSize.Item)
+                        val top = delta.topWidgets()
+                        if (top.isEmpty()) {
+                            Text(
+                                stringResource(R.string.diagnostics_top_widgets_none),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
                             )
+                        } else {
+                            for (w in top) {
+                                Text(
+                                    stringResource(
+                                        R.string.diagnostics_top_widget_row,
+                                        w.name,
+                                        w.totalCallbacks,
+                                        w.totalNanos / NANOS_PER_MS,
+                                        w.refreshes,
+                                        w.triggerRuns,
+                                        w.frameRuns,
+                                    ),
+                                    tone = TextTone.Muted,
+                                    size = TextSize.Small,
+                                    verbatim = true,
+                                )
+                            }
                         }
                     }
                 }
 
                 if (BuildConfig.DEBUG) {
-                    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            BasicText(stringResource(R.string.diagnostics_section_profiler), style = Mono.copy(fontSize = TextSize.Item))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                if (profile.active) {
-                                    BracketAction(stringResource(R.string.diagnostics_profiler_stop), Palette.accent) {
-                                        OwlProfiler.stop()
-                                        profile = OwlProfiler.snapshot()
-                                    }
-                                } else {
-                                    BracketAction(stringResource(R.string.diagnostics_profiler_start), Palette.accent) {
-                                        OwlProfiler.start()
-                                        profile = OwlProfiler.snapshot()
-                                    }
-                                }
-                                BracketAction(stringResource(R.string.diagnostics_profiler_clear), Palette.foreground) {
-                                    OwlProfiler.clear()
-                                    profile = OwlProfiler.snapshot()
-                                }
-                            }
-                        }
-                        val statusText =
-                            if (profile.active) {
-                                val leftSec = ((profile.expiresAtMs - System.currentTimeMillis()) / MS_PER_SEC).coerceAtLeast(0L)
-                                stringResource(R.string.diagnostics_profiler_active, leftSec)
-                            } else {
-                                stringResource(R.string.diagnostics_profiler_off)
-                            }
-                        BasicText(statusText, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                        val rows =
-                            profile.revisions
-                                .flatMap { rev ->
-                                    val stale = delta.sourceDigests[rev.widgetName] != rev.sourceDigest
-                                    rev.entries.map { entry -> Triple(rev, entry, stale) }
-                                }.sortedWith(
-                                    compareByDescending<Triple<RevisionProfile, ProfileEntry, Boolean>> { it.second.selfNanos }
-                                        .thenByDescending { it.second.inclusiveNanos }
-                                        .thenByDescending { it.second.count },
-                                ).take(MAX_PROFILER_ROWS)
-                        if (rows.isEmpty()) {
-                            BasicText(stringResource(R.string.diagnostics_profiler_none), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                        } else {
-                            for ((rev, entry, stale) in rows) {
-                                val k = entry.key
-                                val relFile = k.file ?: rev.widgetName
-                                val canOpen = !stale && k.line > 0 && runtime.bootstrap.wanted && File(runtime.widgets.dir, relFile).isFile
-                                val rowMod =
-                                    if (canOpen) {
-                                        Modifier.clickable {
-                                            val guestPath = "/root/${WidgetEngine.GUEST_DIR}/$relFile"
-                                            context.startActivity(EditorActivity.intent(context, guestPath, line = k.line))
-                                        }
+                    Group(card = true) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(R.string.diagnostics_section_profiler), size = TextSize.Item)
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    if (profile.active) {
+                                        Button(stringResource(R.string.diagnostics_profiler_stop), {
+                                            OwlProfiler.stop()
+                                            profile = OwlProfiler.snapshot()
+                                        }, variant = ButtonVariant.Primary)
                                     } else {
-                                        Modifier
+                                        Button(stringResource(R.string.diagnostics_profiler_start), {
+                                            OwlProfiler.start()
+                                            profile = OwlProfiler.snapshot()
+                                        }, variant = ButtonVariant.Primary)
                                     }
-                                Column(rowMod) {
-                                    BasicText(
-                                        formatProfilerRow(rev, entry),
-                                        style = Mono.copy(color = if (canOpen) Palette.accent else Palette.muted, fontSize = TextSize.Small),
-                                    )
-                                    if (stale) {
+                                    Button(stringResource(R.string.diagnostics_profiler_clear), {
+                                        OwlProfiler.clear()
+                                        profile = OwlProfiler.snapshot()
+                                    })
+                                }
+                            }
+                            val statusText =
+                                if (profile.active) {
+                                    val leftSec = ((profile.expiresAtMs - System.currentTimeMillis()) / MS_PER_SEC).coerceAtLeast(0L)
+                                    stringResource(R.string.diagnostics_profiler_active, leftSec)
+                                } else {
+                                    stringResource(R.string.diagnostics_profiler_off)
+                                }
+                            Text(statusText, tone = TextTone.Muted, size = TextSize.Small)
+                            val rows =
+                                profile.revisions
+                                    .flatMap { rev ->
+                                        val stale = delta.sourceDigests[rev.widgetName] != rev.sourceDigest
+                                        rev.entries.map { entry -> Triple(rev, entry, stale) }
+                                    }.sortedWith(
+                                        compareByDescending<Triple<RevisionProfile, ProfileEntry, Boolean>> { it.second.selfNanos }
+                                            .thenByDescending { it.second.inclusiveNanos }
+                                            .thenByDescending { it.second.count },
+                                    ).take(MAX_PROFILER_ROWS)
+                            if (rows.isEmpty()) {
+                                Text(stringResource(R.string.diagnostics_profiler_none), tone = TextTone.Muted, size = TextSize.Small)
+                            } else {
+                                for ((rev, entry, stale) in rows) {
+                                    val k = entry.key
+                                    val relFile = k.file ?: rev.widgetName
+                                    val canOpen = !stale && k.line > 0 && runtime.bootstrap.wanted && File(runtime.widgets.dir, relFile).isFile
+                                    val rowMod =
+                                        if (canOpen) {
+                                            Modifier.clickable {
+                                                val guestPath = "/root/${WidgetEngine.GUEST_DIR}/$relFile"
+                                                context.startActivity(EditorActivity.intent(context, guestPath, line = k.line))
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    Column(rowMod) {
                                         BasicText(
-                                            stringResource(R.string.diagnostics_profiler_stale),
-                                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                            formatProfilerRow(rev, entry),
+                                            style = Mono.copy(color = if (canOpen) Palette.accent else Palette.muted, fontSize = TextSize.Small),
                                         )
+                                        if (stale) {
+                                            Text(stringResource(R.string.diagnostics_profiler_stale), tone = TextTone.Muted, size = TextSize.Small)
+                                        }
                                     }
                                 }
                             }
@@ -602,71 +631,78 @@ fun DiagnosticsScreen(
             }
 
             if (scope == DiagnosticsScope.ALL || scope == DiagnosticsScope.LINUX) {
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.diagnostics_section_linux), style = Mono.copy(fontSize = TextSize.Item))
-                    if (!delta.linux.installed) {
-                        BasicText(
-                            stringResource(R.string.diagnostics_linux_not_installed),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                    } else {
-                        BasicText(
-                            stringResource(
-                                R.string.diagnostics_linux_loops,
-                                loopState(delta.linux.procShimActive),
-                                delta.procShimWakes,
-                                loopState(delta.linux.deviceSyncActive),
-                                yesNo(delta.linux.updatesChecking),
-                            ),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                        BasicText(
-                            stringResource(
-                                R.string.diagnostics_linux_windows,
-                                delta.linux.openWindows,
-                                delta.windowFrames,
-                                delta.windowDrawNanos / NANOS_PER_MS,
-                            ),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                        BasicText(
-                            stringResource(
-                                R.string.diagnostics_linux_resources,
-                                delta.linux.openSources,
-                                delta.linux.openStreams,
-                                delta.linux.openTerminals,
-                                delta.linux.overdueResources,
-                            ),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                        val gp = delta.linux.guestPriority
-                        val requested = stringResource(gp.requestedPolicy.labelRes())
-                        val support =
-                            gp.fallbackReason?.let { reason -> priorityFallbackLabelRes(reason)?.let { stringResource(it) } ?: reason }
-                                ?: stringResource(gp.osPrioritySupport.labelRes())
-                        BasicText(
-                            stringResource(
-                                R.string.diagnostics_linux_priority,
-                                requested,
-                                gp.appliedJobCap,
-                                gp.configuredJobMax,
-                                gp.appliedShellDeferrableCap,
-                                support,
-                                gp.adjustedProcessCount,
-                            ),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.diagnostics_section_linux), size = TextSize.Item)
+                        if (!delta.linux.installed) {
+                            Text(
+                                stringResource(R.string.diagnostics_linux_not_installed),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
+                        } else {
+                            Text(
+                                stringResource(
+                                    R.string.diagnostics_linux_loops,
+                                    loopState(delta.linux.procShimActive),
+                                    delta.procShimWakes,
+                                    loopState(delta.linux.deviceSyncActive),
+                                    yesNo(delta.linux.updatesChecking),
+                                ),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.diagnostics_linux_windows,
+                                    delta.linux.openWindows,
+                                    delta.windowFrames,
+                                    delta.windowDrawNanos / NANOS_PER_MS,
+                                ),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.diagnostics_linux_resources,
+                                    delta.linux.openSources,
+                                    delta.linux.openStreams,
+                                    delta.linux.openTerminals,
+                                    delta.linux.overdueResources,
+                                ),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
+                            val gp = delta.linux.guestPriority
+                            val requested = stringResource(gp.requestedPolicy.labelRes())
+                            val support =
+                                gp.fallbackReason?.let { reason -> priorityFallbackLabelRes(reason)?.let { stringResource(it) } ?: reason }
+                                    ?: stringResource(gp.osPrioritySupport.labelRes())
+                            Text(
+                                stringResource(
+                                    R.string.diagnostics_linux_priority,
+                                    requested,
+                                    gp.appliedJobCap,
+                                    gp.configuredJobMax,
+                                    gp.appliedShellDeferrableCap,
+                                    support,
+                                    gp.adjustedProcessCount,
+                                ),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                                verbatim = true,
+                            )
+                        }
                     }
                 }
             }
         }
         pendingConfirm?.let { option ->
-            ConfirmDialog(
+            Confirm(
                 title = stringResource(R.string.diagnostics_confirm_title),
                 message = option.consequence,
                 confirm = stringResource(R.string.diagnostics_confirm_apply),
                 onDismiss = { pendingConfirm = null },
-                confirmColor = Palette.accent,
                 onConfirm = {
                     val chosen = option
                     pendingConfirm = null

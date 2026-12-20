@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.setValue
 import dev.omalauncher.actions.LauncherWord
 import dev.omalauncher.actions.runOnHome
 import dev.omalauncher.ui.LocalPanelScrollEnd
@@ -13,13 +15,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import dev.omalauncher.net.GitHubStars
 import dev.omalauncher.system.openUrl
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.ColorFilter
 import dev.omalauncher.ui.Icons
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -36,7 +36,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +53,12 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.LinuxState
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.runtime.PowerChoice
@@ -63,7 +68,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.BelowAnchorEnd
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.JobLog
@@ -240,21 +244,24 @@ private fun SettingsRows(rows: List<SettingsRow>) {
         for (row in rows) {
             key(row.title) {
                 var open by remember { mutableStateOf(false) }
-                Row(
-                    when (row.title) {
-                        R.string.settings_home_app, R.string.settings_local_network -> Modifier.passesKeys(next)
-                        R.string.settings_android -> Modifier.focusRequester(next)
-                        else -> Modifier
-                    }.card(onClick = { if (row.menu != null) open = !open else row.onClick() }),
-                    verticalAlignment = Alignment.CenterVertically,
+                Group(
+                    modifier =
+                        when (row.title) {
+                            R.string.settings_home_app, R.string.settings_local_network -> Modifier.passesKeys(next)
+                            R.string.settings_android -> Modifier.focusRequester(next)
+                            else -> Modifier
+                        }.clickable { if (row.menu != null) open = !open else row.onClick() },
+                    card = true,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        BasicText(stringResource(row.title), style = Mono.copy(fontSize = TextSize.Item))
-                        BasicText(row.subtitle, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                    }
-                    Box {
-                        Symbol(if (row.menu == null) Glyph.ChevronRight else if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.accent, fontSize = TextSize.Title)
-                        if (open) row.menu?.invoke { open = false }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(row.title), size = TextSize.Item)
+                            Text(row.subtitle, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                        }
+                        Box {
+                            Symbol(if (row.menu == null) Glyph.ChevronRight else if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Accent, fontSize = TextSize.Title)
+                            if (open) row.menu?.invoke { open = false }
+                        }
                     }
                 }
             }
@@ -268,16 +275,14 @@ private fun SetupUpdates(runtime: Runtime) {
     val failed = state as? JobState.Failed
     val working = state as? JobState.Working
     if (failed == null && working == null) return
-    Column(
-        Modifier.padding(bottom = 8.dp).card(),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
+    Group(modifier = Modifier.padding(bottom = 8.dp), card = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
                 if (working != null) stringResource(R.string.settings_system_updating, stringResource(working.action).lowercase()) else stringResource(R.string.settings_system_update_failed),
                 Modifier.weight(1f),
-                style = Mono.copy(color = if (failed != null) Palette.red else Palette.accent),
+                tone = if (failed != null) TextTone.Danger else TextTone.Accent,
             )
-            if (failed != null) BracketAction(stringResource(R.string.settings_retry), Palette.accent, onClick = runtime::retryUpdates)
+            if (failed != null) Button(stringResource(R.string.settings_retry), runtime::retryUpdates, variant = ButtonVariant.Primary)
         }
         JobLog(state)
     }
@@ -312,43 +317,41 @@ private fun UpdatesBox(
     val widgets = pending.isNotEmpty() || engine.updating || engine.updateError != null
     val launcherShown = launcher.available || launcher.failed
     if (!linux && !widgets && !launcherShown) return
-    Column(
-        Modifier.padding(bottom = 8.dp).card(),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Group(modifier = Modifier.padding(bottom = 8.dp), card = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val title =
                 when {
                     linux -> R.string.settings_system_updates
                     widgets -> R.string.settings_widget_updates
                     else -> R.string.settings_launcher_updates
                 }
-            BasicText(stringResource(title), Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
+            Text(stringResource(title), Modifier.weight(1f), size = TextSize.Item)
             when {
                 busy -> {}
                 linuxPending && ready.isNotEmpty() ->
-                    BracketAction(stringResource(R.string.settings_update_all), Palette.accent) {
+                    Button(stringResource(R.string.settings_update_all), {
                         runtime.updateSystem()
                         engine.updateAll()
-                    }
+                    }, variant = ButtonVariant.Primary)
                 linuxPending || ready.isNotEmpty() || launcher.available -> {}
                 // A composition scope would cancel the check: this branch leaves composition as soon as checking starts.
                 else ->
-                    BracketAction(stringResource(R.string.settings_check), Palette.muted) {
+                    Button(stringResource(R.string.settings_check), {
                         runtime.checkUpdates()
                         engine.checkUpdates()
-                    }
+                    }, variant = ButtonVariant.Text)
             }
         }
         if (linux) LinuxUpdatesRows(runtime)
-        if (linux && widgets) BasicText(stringResource(R.string.settings_widget_updates), Modifier.padding(top = 8.dp), style = Mono.copy(fontSize = TextSize.Item))
+        if (linux && widgets) Text(stringResource(R.string.settings_widget_updates), Modifier.padding(top = 8.dp), size = TextSize.Item)
         if (widgets) WidgetUpdatesRows(engine, markets, ready, held)
-        if (launcherShown && (linux || widgets)) BasicText(stringResource(R.string.settings_launcher_updates), Modifier.padding(top = 8.dp), style = Mono.copy(fontSize = TextSize.Item))
+        if (launcherShown && (linux || widgets)) Text(stringResource(R.string.settings_launcher_updates), Modifier.padding(top = 8.dp), size = TextSize.Item)
         if (launcherShown) {
             // Play restarts the launcher, which would cut a running system or widget update off halfway.
             val launcherReady = launcher.available && !busy
             val line = launcher.version?.let { stringResource(R.string.settings_launcher_update_github, BuildConfig.VERSION_NAME, it) } ?: stringResource(R.string.settings_launcher_update_available)
             if (launcher.available) UpdateLines(listOf(line), launcherReady) { launcher.start(playScreen) }
-            if (launcher.failed) BasicText(stringResource(R.string.settings_launcher_update_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            if (launcher.failed) Text(stringResource(R.string.settings_launcher_update_failed), tone = TextTone.Danger, size = TextSize.Small)
         }
     }
 }
@@ -412,9 +415,9 @@ private fun WidgetUpdatesRows(
     UpdateLines(lines, ready.isNotEmpty() && !engine.updating && !checking, engine::updateAll)
     if (!engine.updating && !checking && held.isNotEmpty()) {
         val names = held.joinToString { it.line }
-        BasicText(stringResource(R.string.settings_updates_held, names), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Text(stringResource(R.string.settings_updates_held, names), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
     }
-    engine.updateError?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 3) }
+    engine.updateError?.let { Text(it, tone = TextTone.Danger, size = TextSize.Small, maxLines = 3, verbatim = true) }
 }
 
 @Composable
@@ -429,7 +432,7 @@ private fun UpdateLines(
         Column(Modifier.weight(1f).padding(top = 4.dp)) {
             for (line in shown) BasicText(line, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (ready) BracketAction(stringResource(R.string.settings_update), Palette.accent, onClick = onUpdate)
+        if (ready) Button(stringResource(R.string.settings_update), onUpdate, variant = ButtonVariant.Primary)
     }
 }
 
@@ -479,6 +482,6 @@ private fun CommunityChip(
         selected = false,
         onClick = onClick,
         toggle = false,
-        leading = { Image(icon, null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(Palette.foreground)) },
+        leading = { Icon(icon, null, Modifier.size(14.dp), tone = TextTone.Foreground) },
     )
 }

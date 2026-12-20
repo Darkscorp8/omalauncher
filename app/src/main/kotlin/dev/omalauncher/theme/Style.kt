@@ -478,7 +478,7 @@ class Style(
                 "ui.case",
                 "as-written",
                 listOf("as-written", "lower"),
-                "How titles and labels are written: \"as-written\" as the launcher wrote them, \"lower\" in lower case, as Omarchy writes.",
+                "How titles and labels are written: \"as-written\" as the launcher wrote them, \"lower\" in lower case, as Omarchy writes. Data is never changed: file, folder, widget, page and window names, paths, user input, ids, tokens and command or log output keep their case under either value.",
             )
 
         val PANELS_STYLE =

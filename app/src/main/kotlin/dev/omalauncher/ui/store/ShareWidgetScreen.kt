@@ -20,9 +20,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -68,10 +67,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.CodeBlock
-import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
@@ -110,16 +113,16 @@ fun ShareWidgetScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (text != null) {
                 FlowRow {
-                    BracketAction(stringResource(if (showSource) R.string.store_hide_file else R.string.store_show_file), Palette.accent) { showSource = !showSource }
-                    if (showSource) BracketAction(stringResource(R.string.store_check_secrets), Palette.accent, onClick = onCheck)
+                    Button(stringResource(if (showSource) R.string.store_hide_file else R.string.store_show_file), { showSource = !showSource }, variant = ButtonVariant.Primary)
+                    if (showSource) Button(stringResource(R.string.store_check_secrets), onCheck, variant = ButtonVariant.Primary)
                 }
                 if (showSource) {
                     CodeBlock(text)
                 }
             }
             when {
-                text == null -> BasicText(stringResource(R.string.store_share_unreadable, file.name), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
-                link == null -> BasicText(stringResource(R.string.store_share_too_big, file.name, Review.MAX_BYTES / 1024), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
+                text == null -> Text(stringResource(R.string.store_share_unreadable, file.name), tone = TextTone.Danger, size = TextSize.Body, verbatim = true)
+                link == null -> Text(stringResource(R.string.store_share_too_big, file.name, Review.MAX_BYTES / 1024), tone = TextTone.Danger, size = TextSize.Body, verbatim = true)
                 else -> {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val square = Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f)
@@ -129,35 +132,40 @@ fun ShareWidgetScreen(
                         } else {
                             Box(square, contentAlignment = Alignment.Center) {
                                 QrCode(prepared.placeholder!!, Modifier.fillMaxSize().alpha(0.12f), dark = Palette.foreground, light = Color.Transparent)
-                                Column(
-                                    Modifier
-                                        .clip(LauncherStyle.shape(8.dp))
-                                        .background(Palette.surface)
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    BracketAction(stringResource(if (uploading) R.string.store_uploading else R.string.store_share_get_code), Palette.accent, Modifier.passesKeys(shareCode)) {
-                                        if (uploading) return@BracketAction
-                                        uploading = true
-                                        uploadError = null
-                                        scope.launch {
-                                            runCatching {
-                                                val id = withContext(Dispatchers.IO) { Paste.upload(Share.minify(text), userAgent()) }
-                                                withContext(Dispatchers.Default) { qrCode(Share.pasteLink(id)) }
-                                            }.onSuccess { pasted = it }
-                                                .onFailure { uploadError = (it as? ShareError)?.message ?: resources.getString(R.string.store_something_wrong) }
-                                            uploading = false
-                                        }
+                                Frame(line = FrameLine.None, fill = FrameFill.Surface, radius = 8.dp) {
+                                    Column(
+                                        Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Button(
+                                            stringResource(if (uploading) R.string.store_uploading else R.string.store_share_get_code),
+                                            onClick = {
+                                                if (!uploading) {
+                                                    uploading = true
+                                                    uploadError = null
+                                                    scope.launch {
+                                                        runCatching {
+                                                            val id = withContext(Dispatchers.IO) { Paste.upload(Share.minify(text), userAgent()) }
+                                                            withContext(Dispatchers.Default) { qrCode(Share.pasteLink(id)) }
+                                                        }.onSuccess { pasted = it }
+                                                            .onFailure { uploadError = (it as? ShareError)?.message ?: resources.getString(R.string.store_something_wrong) }
+                                                        uploading = false
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.passesKeys(shareCode),
+                                            variant = ButtonVariant.Primary,
+                                        )
+                                        Text(pluralStringResource(R.plurals.store_share_uploads, Paste.DAYS, Paste.HOST, Paste.DAYS), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                                        uploadError?.let { Text("✗ $it", tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
                                     }
-                                    BasicText(pluralStringResource(R.plurals.store_share_uploads, Paste.DAYS, Paste.HOST, Paste.DAYS), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                                    uploadError?.let { BasicText("✗ $it", style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
                                 }
                             }
                         }
                     }
                     val sendable = link.length <= MAX_SENT_LINK
-                    BasicText(
+                    Text(
                         when {
                             code == null && sendable -> stringResource(R.string.store_share_send_link)
                             code == null -> stringResource(R.string.store_share_too_big_link)
@@ -165,12 +173,14 @@ fun ShareWidgetScreen(
                             pasted != null -> pluralStringResource(R.plurals.store_share_pasted, Paste.DAYS, Paste.HOST, Paste.DAYS)
                             else -> stringResource(R.string.store_share_permanent)
                         },
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        modifier = Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth(),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
+                        verbatim = true,
                     )
                     FlowRow {
                         if (code != null) {
-                            BracketAction(stringResource(R.string.store_share_code), Palette.accent, Modifier.focusRequester(shareCode)) {
+                            Button(stringResource(R.string.store_share_code), modifier = Modifier.focusRequester(shareCode), variant = ButtonVariant.Primary, onClick = {
                                 scope.launch {
                                     val uri = withContext(Dispatchers.IO) { qrImage(context, code, Submit.slug(name)) }
                                     val send =
@@ -183,33 +193,31 @@ fun ShareWidgetScreen(
                                     send.clipData = ClipData.newRawUri(resources.getString(R.string.store_share_code_clip, name), uri)
                                     context.startActivity(Intent.createChooser(send, resources.getString(R.string.store_share_chooser, name)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }
-                            }
+                            })
                         }
-                        if (sendable) BracketAction(stringResource(R.string.store_share_link), Palette.accent) {
+                        if (sendable) Button(stringResource(R.string.store_share_link), {
                             context.shareText(link, resources.getString(R.string.store_share_subject, name), resources.getString(R.string.store_share_chooser, name))
-                        }
-                        if (sendable) BracketAction(stringResource(if (copied) R.string.store_copied else R.string.store_copy_link), Palette.foreground) {
+                        }, variant = ButtonVariant.Primary)
+                        if (sendable) Button(stringResource(if (copied) R.string.store_copied else R.string.store_copy_link), {
                             context.copyText(resources.getString(R.string.store_share_subject, name), link)
                             copied = true
-                        }
+                        }, variant = ButtonVariant.Secondary)
                     }
-                    if (sendable) BasicText(
+                    if (sendable) Text(
                         "Omarchy: omarchy-widgets import '<link>'",
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
                     )
                 }
             }
 
             if (onPublish != null) {
                 Spacer(Modifier.height(16.dp))
-                BasicText(stringResource(R.string.store_in_store), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
-                BasicText(
-                    stringResource(R.string.store_issue_info, Market.REPO),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
+                Text(stringResource(R.string.store_in_store), tone = TextTone.Accent, size = TextSize.Title)
+                Text(stringResource(R.string.store_issue_info, Market.REPO), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                 if (text != null) StoreIssue(spec, text)
-                BasicText(stringResource(R.string.store_pr_info), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                BracketAction(stringResource(R.string.store_create_pr), Palette.accent, onClick = onPublish)
+                Text(stringResource(R.string.store_pr_info), tone = TextTone.Muted, size = TextSize.Small)
+                Button(stringResource(R.string.store_create_pr), onPublish, variant = ButtonVariant.Primary)
             }
         }
     }
@@ -253,23 +261,28 @@ private fun StoreIssue(
     var error by remember(text) { mutableStateOf<String?>(null) }
 
     val problems = (review ?: return).errors.filterNot { it.startsWith("widgets go at") }
-    for (p in problems) BasicText("✗ $p", style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+    for (p in problems) Text("✗ $p", tone = TextTone.Danger, size = TextSize.Small, verbatim = true)
     if (problems.isNotEmpty()) return
-    BracketAction(stringResource(if (uploading) R.string.store_uploading else R.string.store_open_issue), Palette.accent) {
-        if (uploading) return@BracketAction
-        uploading = true
-        error = null
-        scope.launch {
-            runCatching { withContext(Dispatchers.IO) { Paste.upload(text, userAgent(), Paste.STORE_DAYS) } }
-                .onSuccess { id ->
-                    val url = Submit.issueUrl(Market.REPO, spec.name, Catalog.metaText(spec.program?.meta?.get("description")).orEmpty(), id, spec.kind)
-                    if (!context.openUrl(url)) error = resources.getString(R.string.store_no_browser, url)
-                }.onFailure { error = (it as? ShareError)?.message ?: resources.getString(R.string.store_something_wrong) }
-            uploading = false
-        }
-    }
-    BasicText(stringResource(R.string.store_issue_uploads, Paste.HOST), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-    error?.let { BasicText(stringResource(R.string.store_upload_failed, it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+    Button(
+        stringResource(if (uploading) R.string.store_uploading else R.string.store_open_issue),
+        onClick = {
+            if (!uploading) {
+                uploading = true
+                error = null
+                scope.launch {
+                    runCatching { withContext(Dispatchers.IO) { Paste.upload(text, userAgent(), Paste.STORE_DAYS) } }
+                        .onSuccess { id ->
+                            val url = Submit.issueUrl(Market.REPO, spec.name, Catalog.metaText(spec.program?.meta?.get("description")).orEmpty(), id, spec.kind)
+                            if (!context.openUrl(url)) error = resources.getString(R.string.store_no_browser, url)
+                        }.onFailure { error = (it as? ShareError)?.message ?: resources.getString(R.string.store_something_wrong) }
+                    uploading = false
+                }
+            }
+        },
+        variant = ButtonVariant.Primary,
+    )
+    Text(stringResource(R.string.store_issue_uploads, Paste.HOST), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+    error?.let { Text(stringResource(R.string.store_upload_failed, it), tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
 }
 
 /** [Paste]'s host asks clients to name themselves. */

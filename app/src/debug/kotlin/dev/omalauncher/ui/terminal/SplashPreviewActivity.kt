@@ -3,14 +3,12 @@ package dev.omalauncher.ui.terminal
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,8 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.screenBackground
 import kotlinx.coroutines.delay
 
 class SplashPreviewActivity : ComponentActivity() {
@@ -47,15 +46,16 @@ private fun Preview(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.background)
+            .screenBackground()
             .systemBarsPadding()
             .clickable(remember { MutableInteractionSource() }, null) { round++ },
     ) {
         key(round) { Round(index, holdS) { round++ } }
-        BasicText(
+        Text(
             "${index + 1}/${AsciiArt.ALL.size}  ${names[index]}",
             Modifier.align(Alignment.BottomCenter).padding(24.dp),
-            style = Mono.copy(color = Palette.muted),
+            tone = TextTone.Muted,
+            verbatim = true,
         )
     }
 }
@@ -70,5 +70,5 @@ private fun Round(
         delay((holdS * 1000).toLong())
         next()
     }
-    SplashLoop("claude", AsciiArt.ALL[index], Modifier.background(Palette.background))
+    SplashLoop("claude", AsciiArt.ALL[index], Modifier.screenBackground())
 }

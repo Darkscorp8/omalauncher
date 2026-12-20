@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.settings
 
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,11 +10,11 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.JobRunner
 import dev.omalauncher.system.TaskRecord
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 private const val REQUEST_COLLAPSED_LINES = 3
 
@@ -44,10 +43,12 @@ internal fun TaskRequestText(
 ) {
     var expanded by remember(request) { mutableStateOf(false) }
     val long = collapsible && request.length > JobRunner.MAX_INLINE_APPROVAL_CHARS
-    BasicText(
+    Text(
         request,
-        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        tone = TextTone.Muted,
+        size = TextSize.Small,
         maxLines = if (long && !expanded) REQUEST_COLLAPSED_LINES else Int.MAX_VALUE,
+        verbatim = true,
     )
     if (long) {
         Button(
@@ -69,6 +70,6 @@ internal fun TaskAnswerButtons(
                 is TaskAnswer.Action -> runtime.taskCenter.performAction(task.id, answer.actionId)
                 is TaskAnswer.Reply -> runtime.taskCenter.reply(task.id, answer.actionId, answer.label)
             }
-        }, variant = ButtonVariant.Primary)
+        }, variant = ButtonVariant.Primary, verbatim = true)
     }
 }

@@ -45,7 +45,10 @@ import dev.omalauncher.storage.IncomingSide
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.EXTRA_FROM_LAUNCHER
-import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
@@ -122,9 +125,11 @@ class OpenInLinuxActivity : ComponentActivity() {
                         stringResource(R.string.open_link_in_linux_label),
                         style = Mono.copy(fontSize = TextSize.Item, color = Palette.accent),
                     )
-                    BasicText(
+                    Text(
                         req.uri.toString(),
-                        style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
+                        verbatim = true,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { rememberChoice = !rememberChoice }.padding(vertical = 4.dp),
@@ -135,16 +140,16 @@ class OpenInLinuxActivity : ComponentActivity() {
                         BasicText(stringResource(R.string.open_in_remember), style = Mono.copy(fontSize = TextSize.Small))
                     }
                     for (app in shownApps.take(12)) {
-                        BracketAction(app.name, Palette.accent) {
+                        Button(app.name, onClick = {
                             if (rememberChoice) runtime.linuxAssociations.setPreferredAppForScheme(req.scheme, app.id)
                             runtime.whenLinux(run = { runtime.launch(app, listOf(req.uri.toString()), isUri = true) })
                             finish()
-                        }
+                        }, variant = ButtonVariant.Primary, verbatim = true)
                     }
                     if (!showAllApps && matching.isNotEmpty() && allApps.size > matching.size) {
-                        BracketAction(stringResource(R.string.share_in_all_apps), Palette.muted) { showAllApps = true }
+                        Button(stringResource(R.string.share_in_all_apps), onClick = { showAllApps = true }, variant = ButtonVariant.Text)
                     }
-                    BracketAction(stringResource(R.string.linux_cancel), Palette.muted) { finish() }
+                    Button(stringResource(R.string.linux_cancel), onClick = { finish() }, variant = ButtonVariant.Text)
                 }
             }
         }
@@ -193,9 +198,11 @@ class OpenInLinuxActivity : ComponentActivity() {
                             stringResource(R.string.open_in_linux_label),
                             style = Mono.copy(fontSize = TextSize.Item, color = Palette.accent),
                         )
-                        BasicText(
+                        Text(
                             staged.fileName,
-                            style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                            verbatim = true,
                         )
                         BasicText(
                             stringResource(R.string.open_in_copy_note),
@@ -213,7 +220,7 @@ class OpenInLinuxActivity : ComponentActivity() {
                                 }
                             }
                             for (app in shownApps.take(12)) {
-                                BracketAction(app.name, Palette.accent) {
+                                Button(app.name, onClick = {
                                     if (rememberChoice && !staged.mime.isNullOrBlank()) {
                                         runtime.linuxAssociations.setPreferredAppForMime(staged.mime, app.id)
                                     }
@@ -223,22 +230,22 @@ class OpenInLinuxActivity : ComponentActivity() {
                                     } else {
                                         finish()
                                     }
-                                }
+                                }, variant = ButtonVariant.Primary, verbatim = true)
                             }
                             if (!showAllApps && matching.isNotEmpty() && allApps.size > matching.size) {
-                                BracketAction(stringResource(R.string.share_in_all_apps), Palette.muted) { showAllApps = true }
+                                Button(stringResource(R.string.share_in_all_apps), onClick = { showAllApps = true }, variant = ButtonVariant.Text)
                             }
-                            BracketAction(stringResource(R.string.linux_cancel), Palette.muted) { finish() }
+                            Button(stringResource(R.string.linux_cancel), onClick = { finish() }, variant = ButtonVariant.Text)
                         } else {
                             if (!confirmWriteBack) {
-                                BracketAction(stringResource(R.string.open_in_save_back), Palette.accent) {
+                                Button(stringResource(R.string.open_in_save_back), onClick = {
                                     confirmWriteBack = true
-                                }
+                                }, variant = ButtonVariant.Primary)
                             } else {
                                 BasicText(stringResource(R.string.open_in_save_back_confirm), style = Mono.copy(fontSize = TextSize.Small))
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    BracketAction(stringResource(R.string.open_in_save_back), Palette.accent) {
-                                        if (savingWriteBack) return@BracketAction
+                                    Button(stringResource(R.string.open_in_save_back), onClick = {
+                                        if (savingWriteBack) return@Button
                                         savingWriteBack = true
                                         lifecycleScope.launch {
                                             val ok = withContext(Dispatchers.IO) { writeBackToSource(req.uri, staged.hostFile) }
@@ -250,13 +257,13 @@ class OpenInLinuxActivity : ComponentActivity() {
                                             savingWriteBack = false
                                             finish()
                                         }
-                                    }
-                                    BracketAction(stringResource(R.string.linux_cancel), Palette.muted) {
+                                    }, variant = ButtonVariant.Primary)
+                                    Button(stringResource(R.string.linux_cancel), onClick = {
                                         confirmWriteBack = false
-                                    }
+                                    }, variant = ButtonVariant.Text)
                                 }
                             }
-                            BracketAction(stringResource(R.string.share_in_done), Palette.muted) { finish() }
+                            Button(stringResource(R.string.share_in_done), onClick = { finish() }, variant = ButtonVariant.Text)
                         }
                     }
                 }

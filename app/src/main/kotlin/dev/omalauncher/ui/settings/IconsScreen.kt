@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,14 +42,17 @@ import dev.omalauncher.apps.IconProposal
 import dev.omalauncher.apps.IconProposals
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.theme.Style
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.lang.matchScore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -159,30 +163,39 @@ fun IconsScreen(
 
     OverlayPanel(stringResource(R.string.icons_title), onDismiss, contentWidth = ReadingWidth) {
         SearchField(query, onChange = { query = it }, onGo = {}, placeholder = stringResource(R.string.icons_search))
-        BasicText(
+        Text(
             stringResource(R.string.icons_intro),
             Modifier.padding(vertical = 8.dp),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            tone = TextTone.Muted,
+            size = TextSize.Small,
         )
         if (overrides.errors.isNotEmpty()) {
-            BasicText(stringResource(R.string.icons_problems, overrides.errors.size), Modifier.padding(bottom = 4.dp), style = Mono.copy(color = Palette.red))
-            overrides.errors.forEach { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+            Text(stringResource(R.string.icons_problems, overrides.errors.size), Modifier.padding(bottom = 4.dp), tone = TextTone.Danger)
+            overrides.errors.forEach { Text(it, tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
         }
-        failure?.let { BasicText(it, Modifier.padding(vertical = 4.dp), style = Mono.copy(color = Palette.red)) }
+        failure?.let { Text(it, Modifier.padding(vertical = 4.dp), tone = TextTone.Danger) }
         if (packName != null) {
             Row(Modifier.padding(bottom = 6.dp)) {
-                BracketAction(stringResource(R.string.icons_filter_missing, missingCount), if (filterMissing) Palette.accent else Palette.muted) { showAll = false }
-                BracketAction(stringResource(R.string.icons_filter_all, apps.size), if (filterMissing) Palette.muted else Palette.accent) { showAll = true }
+                Button(
+                    stringResource(R.string.icons_filter_missing, missingCount),
+                    { showAll = false },
+                    variant = if (filterMissing) ButtonVariant.Primary else ButtonVariant.Text,
+                )
+                Button(
+                    stringResource(R.string.icons_filter_all, apps.size),
+                    { showAll = true },
+                    variant = if (filterMissing) ButtonVariant.Text else ButtonVariant.Primary,
+                )
             }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val proposals = scan?.proposals.orEmpty()
             if (proposals.isNotEmpty()) {
                 item(key = "proposals") {
-                    BasicText(
+                    Text(
                         stringResource(R.string.icons_proposals, proposals.size),
                         Modifier.padding(top = 6.dp),
-                        style = Mono.copy(color = Palette.accent),
+                        tone = TextTone.Accent,
                     )
                 }
                 items(proposals, key = { it.id }) { proposal ->
@@ -212,7 +225,7 @@ fun IconsScreen(
                 }
             }
             scan?.refused?.let { refused ->
-                items(refused) { BasicText(stringResource(R.string.icons_proposal_refused, it), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+                items(refused) { Text(stringResource(R.string.icons_proposal_refused, it), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
             }
             items(rows, key = { it.key }) { app ->
                 AppIconRow(
@@ -237,7 +250,7 @@ fun IconsScreen(
                 )
             }
             if (rows.isEmpty() && filterMissing) {
-                item { BasicText(stringResource(R.string.icons_none_missing), Modifier.padding(top = 8.dp), style = Mono.copy(color = Palette.muted)) }
+                item { Text(stringResource(R.string.icons_none_missing), Modifier.padding(top = 8.dp), tone = TextTone.Muted) }
             }
         }
     }
@@ -267,23 +280,23 @@ private fun AppIconRow(
     onPick: (PackOption) -> Unit,
     onReset: () -> Unit,
 ) {
-    Column(Modifier.card(10.dp)) {
+    Group(card = true, cardPadding = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 BasicText(label, style = Mono.copy(fontSize = TextSize.Item), maxLines = 1)
-                status?.let { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+                status?.let { Text(it, tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
             }
-            BracketAction(stringResource(R.string.icons_image), Palette.accent, onClick = onImage)
-            BracketAction(stringResource(R.string.icons_pack), Palette.accent, onClick = onPack)
-            if (overridden) BracketAction(stringResource(R.string.icons_reset), Palette.red, onClick = onReset)
+            Button(stringResource(R.string.icons_image), onImage, variant = ButtonVariant.Primary)
+            Button(stringResource(R.string.icons_pack), onPack, variant = ButtonVariant.Primary)
+            if (overridden) Button(stringResource(R.string.icons_reset), onReset, variant = ButtonVariant.Danger)
         }
         if (choosing) {
-            BasicText(stringResource(R.string.icons_pick_pack), Modifier.padding(top = 6.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Text(stringResource(R.string.icons_pick_pack), Modifier.padding(top = 6.dp), tone = TextTone.Muted, size = TextSize.Small)
             when {
-                options == null -> BasicText(stringResource(R.string.icons_loading), style = Mono.copy(color = Palette.muted))
-                options.isEmpty() && !packsInstalled -> BasicText(stringResource(R.string.icons_packs_none), style = Mono.copy(color = Palette.muted))
-                options.isEmpty() -> BasicText(stringResource(R.string.icons_status_missing), style = Mono.copy(color = Palette.muted))
-                else -> options.forEach { option -> BracketAction("${option.label}: ${option.drawable}", Palette.accent) { onPick(option) } }
+                options == null -> Text(stringResource(R.string.icons_loading), tone = TextTone.Muted)
+                options.isEmpty() && !packsInstalled -> Text(stringResource(R.string.icons_packs_none), tone = TextTone.Muted)
+                options.isEmpty() -> Text(stringResource(R.string.icons_status_missing), tone = TextTone.Muted)
+                else -> options.forEach { option -> Button("${option.label}: ${option.drawable}", { onPick(option) }, variant = ButtonVariant.Primary, verbatim = true) }
             }
         }
     }
@@ -300,15 +313,17 @@ private fun ProposalRow(
     val preview by produceState<ImageBitmap?>(null, proposal.image) {
         value = withContext(Dispatchers.IO) { IconImages.decode(proposal.image)?.asImageBitmap() }
     }
-    Row(Modifier.card(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        preview?.let { Image(it, null, Modifier.size(48.dp)) }
-        Spacer(Modifier.padding(start = 10.dp))
-        Column(Modifier.weight(1f)) {
-            BasicText(stringResource(R.string.icons_proposal_for, label), style = Mono.copy(fontSize = TextSize.Item), maxLines = 1)
-            if (proposal.note.isNotEmpty()) BasicText(proposal.note, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 2)
-            if (!installed) BasicText(stringResource(R.string.icons_proposal_not_installed), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    Group(card = true, cardPadding = 10.dp) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            preview?.let { Image(it, null, Modifier.size(48.dp)) }
+            Spacer(Modifier.padding(start = 10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.icons_proposal_for, label), size = TextSize.Item, maxLines = 1, verbatim = true)
+                if (proposal.note.isNotEmpty()) Text(proposal.note, tone = TextTone.Muted, size = TextSize.Small, maxLines = 2, verbatim = true)
+                if (!installed) Text(stringResource(R.string.icons_proposal_not_installed), tone = TextTone.Muted, size = TextSize.Small)
+            }
+            if (installed) Button(stringResource(R.string.icons_proposal_apply), onApply, variant = ButtonVariant.Primary)
+            Button(stringResource(R.string.icons_proposal_dismiss), onDismiss, variant = ButtonVariant.Text)
         }
-        if (installed) BracketAction(stringResource(R.string.icons_proposal_apply), Palette.accent, onClick = onApply)
-        BracketAction(stringResource(R.string.icons_proposal_dismiss), Palette.muted, onClick = onDismiss)
     }
 }

@@ -1,22 +1,24 @@
 package dev.omalauncher.ui.settings
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.kit.Segmented
 import dev.omalauncher.ui.Mono
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Segmented
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 
 @Composable
 internal fun DialogField(
@@ -29,13 +31,13 @@ internal fun DialogField(
         Box(
             Modifier
                 .fillMaxWidth()
-                .border(1.dp, Palette.border)
+                .framed(line = FrameLine.Border, radius = 0.dp)
                 .padding(8.dp),
         ) {
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                textStyle = Mono.copy(fontSize = TextSize.Item, color = Palette.foreground),
+                textStyle = Mono.copy(fontSize = TextSize.Item),
                 cursorBrush = SolidColor(Palette.accent),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -45,7 +47,7 @@ internal fun DialogField(
 
 @Composable
 internal fun FieldLabel(text: String) {
-    BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    Text(text, tone = TextTone.Muted, size = TextSize.Small)
 }
 
 @Composable

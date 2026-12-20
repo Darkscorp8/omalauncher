@@ -1,10 +1,7 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -21,22 +18,24 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.OfferedShortcut
-import dev.omalauncher.Runtime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.apps.ShortcutMenu
 import dev.omalauncher.apps.initials
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Divider
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 @Composable
 internal fun offeredShortcuts(
@@ -78,13 +77,13 @@ internal fun ShortcutRows(
                     ShortcutIcon(s)
                     BasicText(s.label, Modifier.weight(1f), style = Mono.copy(fontSize = fontSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                BracketAction("+", Palette.accent) {
+                Button("+", {
                     onDismiss()
                     menu.pin(s)
-                }
+                }, variant = ButtonVariant.Primary)
             }
         }
-        if (rule) Box(Modifier.padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(Palette.border))
+        if (rule) Divider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
     }
 }
 
@@ -94,10 +93,10 @@ private fun ShortcutIcon(s: OfferedShortcut) {
     val mono = LauncherStyle.monochromeIcons
     val bmp = if (mono) s.mask else s.icon
     when {
-        bmp != null -> Image(bmp, null, Modifier.size(size), colorFilter = if (mono) ColorFilter.tint(Palette.accent) else null)
+        bmp != null -> Icon(bmp, null, Modifier.size(size), tone = if (mono) TextTone.Accent else null)
         else ->
-            IconBadge(size, Palette.background) {
-                BasicText(initials(s.label), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+            IconBadge(size, FrameFill.Background) {
+                Text(initials(s.label), tone = TextTone.Accent, size = TextSize.Small, verbatim = true)
             }
     }
 }

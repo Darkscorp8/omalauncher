@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,9 +29,7 @@ import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.TaskSchedule
 import dev.omalauncher.jobs.needsExactAlarms
 import dev.omalauncher.system.declares
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.BadgeTone
 import dev.omalauncher.ui.kit.Button
@@ -42,6 +39,8 @@ import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.InfoRow
 import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.StatusBadge
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,7 +68,7 @@ fun AgentTasksList(runtime: Runtime) {
                         onClick = { scope.launch(Dispatchers.IO) { runtime.jobStore.updateSettings { it.copy(exactMode = !exactMode) } } },
                     )
                 } else {
-                    BasicText(stringResource(R.string.jobs_exact_unavailable), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.jobs_exact_unavailable), tone = TextTone.Muted, size = TextSize.Small)
                 }
             }
         }
@@ -83,7 +82,7 @@ fun AgentTasksList(runtime: Runtime) {
         }
         if (entries.isEmpty()) {
             item(key = "empty") {
-                BasicText(stringResource(R.string.jobs_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Text(stringResource(R.string.jobs_empty), tone = TextTone.Muted, size = TextSize.Small)
             }
         }
         items(entries, key = { it.spec.id }) { entry ->
@@ -96,7 +95,7 @@ fun AgentTasksList(runtime: Runtime) {
 internal fun ExactAlarmAllow() {
     val context = LocalContext.current
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Button(stringResource(R.string.tasks_exact_allow), { openExactAlarmSettings(context) }, variant = ButtonVariant.Primary, tint = Palette.green)
+        Button(stringResource(R.string.tasks_exact_allow), { openExactAlarmSettings(context) }, variant = ButtonVariant.Positive)
     }
 }
 
@@ -136,8 +135,9 @@ private fun TaskRowItem(
             },
             content = {
                 model.badge?.let { StatusBadge(stringResource(it.label()), tone = it.tone()) }
-                Note(lastText)
+                Note(lastText, verbatim = true)
             },
+            verbatim = true,
         )
     }
 }

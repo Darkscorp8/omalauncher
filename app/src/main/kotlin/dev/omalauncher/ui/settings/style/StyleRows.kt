@@ -256,5 +256,9 @@ internal fun pickerEntries(
     options: List<String>,
     selected: String?,
     text: (String) -> String,
+    verbatim: (String) -> Boolean = { false },
     onPick: (String) -> Unit,
-): List<MenuEntry> = options.map { option -> MenuEntry.Item(text(option), onClick = { onPick(option) }, current = option == selected) }
+): List<MenuEntry> =
+    options.map { option ->
+        MenuEntry.Item(text(option), onClick = { onPick(option) }, current = option == selected, verbatim = verbatim(option))
+    }

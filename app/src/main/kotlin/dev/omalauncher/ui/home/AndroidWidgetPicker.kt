@@ -2,7 +2,6 @@ package dev.omalauncher.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +42,14 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.SearchField
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.widgets.android.AndroidWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,7 +93,7 @@ internal fun AndroidWidgetPicker(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.background.copy(alpha = 0.94f))
+            .screenBackground(alpha = 0.94f)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -114,7 +118,7 @@ internal fun AndroidWidgetPicker(
             Spacer(Modifier.height(14.dp))
             if (grouped.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BasicText(stringResource(R.string.home_android_widget_empty), style = Mono.copy(color = Palette.muted))
+                    Text(stringResource(R.string.home_android_widget_empty), tone = TextTone.Muted)
                 }
             } else {
                 LazyColumn(
@@ -126,7 +130,7 @@ internal fun AndroidWidgetPicker(
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .frame(1.dp, Palette.border, Palette.surface.copy(alpha = 0.7f))
+                                .framed(FrameLine.Border, 1.dp, FrameFill.Surface, radius = 16.dp, fillAlpha = 0.7f)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -134,17 +138,20 @@ internal fun AndroidWidgetPicker(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                BasicText(
+                                Text(
                                     appLabel,
-                                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item),
+                                    tone = TextTone.Accent,
+                                    size = TextSize.Item,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
+                                    verbatim = true,
                                 )
                                 if (profile != null) {
-                                    BasicText(
+                                    Text(
                                         stringResource(R.string.home_android_widget_work),
-                                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                        tone = TextTone.Muted,
+                                        size = TextSize.Small,
                                     )
                                 }
                             }
@@ -194,7 +201,7 @@ private fun ProviderRow(
                 modifier = Modifier.size(64.dp).heightIn(max = 64.dp),
             )
         } else {
-            Box(Modifier.size(64.dp).frame(1.dp, Palette.border))
+            Box(Modifier.size(64.dp).framed(radius = 16.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(

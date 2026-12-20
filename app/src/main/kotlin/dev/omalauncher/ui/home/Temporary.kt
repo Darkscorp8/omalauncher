@@ -1,21 +1,21 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.widgets.TemporaryDuration
 
@@ -28,14 +28,14 @@ fun TemporaryNoRoom(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Palette.background)
+            .screenBackground()
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        BasicText(stringResource(R.string.home_temporary_no_room, name), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
+        Text(stringResource(R.string.home_temporary_no_room, name), tone = TextTone.Muted, verbatim = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            BracketAction(stringResource(R.string.home_temporary_pin), Palette.accent, onClick = onPin)
-            BracketAction(stringResource(R.string.home_temporary_dismiss), Palette.red, onClick = onDismiss)
+            Button(stringResource(R.string.home_temporary_pin), onPin, variant = ButtonVariant.Primary)
+            Button(stringResource(R.string.home_temporary_dismiss), onDismiss, variant = ButtonVariant.Danger)
         }
     }
 }
@@ -46,15 +46,15 @@ fun TemporaryDurationDialog(
     onPick: (TemporaryDuration) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BasicText(name, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
-            BasicText(stringResource(R.string.home_temporary_choose), style = Mono.copy(color = Palette.muted))
+            Text(name, tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
+            Text(stringResource(R.string.home_temporary_choose), tone = TextTone.Muted)
             for (duration in TemporaryDuration.entries) {
-                BracketAction(stringResource(durationLabel(duration)), Palette.accent) { onPick(duration) }
+                Button(stringResource(durationLabel(duration)), { onPick(duration) }, variant = ButtonVariant.Primary)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                BracketAction(stringResource(R.string.home_temporary_cancel), Palette.foreground, onClick = onDismiss)
+                Button(stringResource(R.string.home_temporary_cancel), onDismiss, variant = ButtonVariant.Secondary)
             }
         }
     }

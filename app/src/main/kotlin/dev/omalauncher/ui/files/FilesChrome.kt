@@ -1,7 +1,6 @@
 package dev.omalauncher.ui.files
 
 import android.text.format.Formatter
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -32,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -48,20 +46,25 @@ import dev.omalauncher.R
 import dev.omalauncher.linux.GuestEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.Symbol
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
-import dev.omalauncher.ui.card
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.menuLongPresses
 import dev.omalauncher.storage.extension
@@ -87,11 +90,12 @@ internal fun Breadcrumbs(
         items(crumbs.size) { i ->
             val (label, target) = crumbs[i]
             val last = i == crumbs.lastIndex
-            if (i > 1 || (phone && i == 1)) Symbol(Glyph.ChevronRight, Palette.muted, Modifier.padding(horizontal = 2.dp))
-            BasicText(
+            if (i > 1 || (phone && i == 1)) Symbol(Glyph.ChevronRight, TextTone.Muted, Modifier.padding(horizontal = 2.dp))
+            Text(
                 label,
                 Modifier.clip(LauncherStyle.shape(8.dp)).clickable(enabled = !last) { onNavigate(target) }.padding(horizontal = 6.dp, vertical = 6.dp),
-                style = Mono.copy(color = if (last) Palette.accent else Palette.muted),
+                tone = if (last) TextTone.Accent else TextTone.Muted,
+                verbatim = true,
             )
         }
     }
@@ -125,7 +129,7 @@ internal fun Places(
             phoneFolders.map { it to FilesFs.PHONE + "/" + it }
     LazyRow(Modifier.bleed(PanelPadding), contentPadding = PaddingValues(horizontal = PanelPadding - 8.dp)) {
         items(places) { (label, target) ->
-            BracketAction(label, if (path == target) Palette.accent else Palette.muted) { onNavigate(target) }
+            Button(label, { onNavigate(target) }, variant = if (path == target) ButtonVariant.Primary else ButtonVariant.Text, verbatim = true)
         }
     }
 }
@@ -144,7 +148,12 @@ internal fun FileRow(
     Row(
         modifier
             .fillMaxWidth()
-            .frame(if (selected) 2.dp else 0.dp, Palette.accent, if (selected) Palette.accent.copy(alpha = 0.18f) else Palette.surface, radius = 12.dp)
+            .framed(
+                line = if (selected) FrameLine.Accent else FrameLine.None,
+                width = 2.dp,
+                fill = if (selected) FrameFill.Tint else FrameFill.Surface,
+                radius = 12.dp,
+            )
             .menuLongPresses(onLongClick)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -160,7 +169,7 @@ internal fun FileRow(
             }
         Box(Modifier.size(24.dp).then(dragMod), contentAlignment = Alignment.Center) {
             if (selected) {
-                Symbol(Glyph.Check, Palette.accent, fontSize = TextSize.Title)
+                Symbol(Glyph.Check, TextTone.Accent, fontSize = TextSize.Title)
             } else {
                 val icon =
                     when {
@@ -169,7 +178,7 @@ internal fun FileRow(
                         extension(entry.name) in TEXT_EXTENSIONS -> Icons.TextFile
                         else -> Icons.File
                     }
-                Image(icon, null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(if (entry.isDir) Palette.accent else Palette.muted))
+                Icon(icon, null, Modifier.size(20.dp), tone = if (entry.isDir) TextTone.Accent else TextTone.Muted)
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -186,9 +195,9 @@ internal fun FileRow(
                 } else {
                     Formatter.formatShortFileSize(context, entry.size) + " · " + dates.format(entry.modified)
                 }
-            BasicText(detail, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 1)
+            Text(detail, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1)
         }
-        if (entry.isDir) Symbol(Glyph.ChevronRight, Palette.accent, fontSize = TextSize.Title)
+        if (entry.isDir) Symbol(Glyph.ChevronRight, TextTone.Accent, fontSize = TextSize.Title)
     }
 }
 
@@ -206,12 +215,12 @@ internal fun SelectionBar(
 ) {
     var menu by remember { mutableStateOf(false) }
     BottomBar(modifier) {
-        BracketAction(stringResource(R.string.files_copy), Palette.accent, onClick = onCopy)
-        BracketAction(stringResource(R.string.files_cut), Palette.accent, onClick = onCut)
-        BracketAction(stringResource(R.string.files_delete), Palette.red, onClick = onDelete)
+        Button(stringResource(R.string.files_copy), onClick = onCopy, variant = ButtonVariant.Primary)
+        Button(stringResource(R.string.files_cut), onClick = onCut, variant = ButtonVariant.Primary)
+        Button(stringResource(R.string.files_delete), onClick = onDelete, variant = ButtonVariant.Danger)
         Spacer(Modifier.weight(1f))
         Box {
-            BracketAction(stringResource(R.string.files_more), Palette.muted) { menu = true }
+            Button(stringResource(R.string.files_more), onClick = { menu = true }, variant = ButtonVariant.Text)
             if (menu) {
                 MenuPopup(
                     listOfNotNull(
@@ -239,15 +248,15 @@ internal fun PasteBar(
     onPaste: () -> Unit,
 ) {
     BottomBar(modifier) {
-        BasicText(
+        Text(
             pluralStringResource(R.plurals.files_items, count, count),
             Modifier.weight(1f).padding(start = 6.dp),
-            style = Mono.copy(color = Palette.muted),
+            tone = TextTone.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onCancel)
-        BracketAction(stringResource(if (cut) R.string.files_move_here else R.string.files_paste_here), Palette.accent, Modifier.focusRequester(paste), onPaste)
+        Button(stringResource(R.string.files_cancel), onClick = onCancel, variant = ButtonVariant.Text)
+        Button(stringResource(if (cut) R.string.files_move_here else R.string.files_paste_here), onPaste, modifier = Modifier.focusRequester(paste), variant = ButtonVariant.Primary)
     }
 }
 
@@ -258,14 +267,15 @@ internal fun TransferBar(
     onCancel: () -> Unit,
 ) {
     BottomBar(modifier) {
-        BasicText(
+        Text(
             stringResource(R.string.files_transfer_progress, progress.done, progress.total, progress.current.orEmpty()),
             Modifier.weight(1f).padding(start = 6.dp),
-            style = Mono.copy(color = Palette.muted),
+            tone = TextTone.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            verbatim = true,
         )
-        BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onCancel)
+        Button(stringResource(R.string.files_cancel), onClick = onCancel, variant = ButtonVariant.Text)
     }
 }
 
@@ -274,11 +284,9 @@ private fun BottomBar(
     modifier: Modifier,
     content: @Composable FlowRowScope.() -> Unit,
 ) {
-    FlowRow(
-        modifier.padding(top = 8.dp).card(6.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+    Group(card = true, cardPadding = 6.dp, modifier = modifier.padding(top = 8.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, content = content)
+    }
 }
 
 @Composable

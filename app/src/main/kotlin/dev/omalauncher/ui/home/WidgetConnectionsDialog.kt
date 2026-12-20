@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -21,10 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.widgets.WidgetConnections
 import dev.omalauncher.widgets.WidgetPermission
@@ -45,18 +47,12 @@ fun WidgetConnectionsDialog(
     val outputs = spec.program?.outputs.orEmpty()
     val byId = remember(specs) { specs.associateBy { it.id } }
 
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BasicText(
-                "${spec.name} · ${stringResource(R.string.widgets_connections_title)}",
-                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title),
-            )
+            Text("${spec.name} · ${stringResource(R.string.widgets_connections_title)}", tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
             val hasPorts = outputs.isNotEmpty() || spec.program?.inputs?.isNotEmpty() == true
             if (!hasPorts && links.isEmpty()) {
-                BasicText(
-                    stringResource(R.string.widgets_connections_none),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body),
-                )
+                Text(stringResource(R.string.widgets_connections_none), tone = TextTone.Muted)
             } else {
                 Column(
                     Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
@@ -67,27 +63,24 @@ fun WidgetConnectionsDialog(
                         val targetName = byId[link.targetId]?.name ?: link.targetId
                         val label = "$sourceName.${link.sourcePort} → $targetName.${link.targetPort}"
                         Column(
-                            Modifier.fillMaxWidth().background(Palette.surface).padding(8.dp),
+                            Modifier.fillMaxWidth().framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 0.dp).padding(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            BasicText(label, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body))
+                            Text(label, tone = TextTone.Foreground, size = TextSize.Body, verbatim = true)
                             if (!link.enabled && link.disabledReason == WidgetConnections.REASON_RESTORED) {
-                                BasicText(
-                                    stringResource(R.string.widgets_connections_restored),
-                                    style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
-                                )
+                                Text(stringResource(R.string.widgets_connections_restored), tone = TextTone.Danger, size = TextSize.Small)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                                 if (!link.enabled) {
-                                    BracketAction(stringResource(R.string.widgets_connections_reauthorize), Palette.accent) {
+                                    Button(stringResource(R.string.widgets_connections_reauthorize), variant = ButtonVariant.Primary, onClick = {
                                         connections.reauthorize(link.id)
                                         version++
-                                    }
+                                    })
                                 }
-                                BracketAction(stringResource(R.string.widgets_connections_disconnect), Palette.red) {
+                                Button(stringResource(R.string.widgets_connections_disconnect), variant = ButtonVariant.Danger, onClick = {
                                     connections.disconnect(link.id)
                                     version++
-                                }
+                                })
                             }
                         }
                     }
@@ -107,25 +100,24 @@ fun WidgetConnectionsDialog(
                                     }
                                 if (already) continue
                                 Row(
-                                    Modifier.fillMaxWidth().background(Palette.surface).padding(8.dp),
+                                    Modifier.fillMaxWidth().framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 0.dp).padding(8.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    BasicText(
+                                    Text(
                                         "${out.name} → ${other.name}.${inp.name}",
                                         Modifier.weight(1f),
-                                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body),
+                                        tone = TextTone.Muted,
+                                        size = TextSize.Body,
+                                        verbatim = true,
                                     )
                                     if (senderOk && receiverOk) {
-                                        BracketAction(stringResource(R.string.widgets_connections_connect), Palette.accent) {
+                                        Button(stringResource(R.string.widgets_connections_connect), variant = ButtonVariant.Primary, onClick = {
                                             connections.connect(spec.id, out.name, other.id, inp.name)
                                             version++
-                                        }
+                                        })
                                     } else {
-                                        BasicText(
-                                            stringResource(R.string.widgets_permission_blocked),
-                                            style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
-                                        )
+                                        Text(stringResource(R.string.widgets_permission_blocked), tone = TextTone.Danger, size = TextSize.Small)
                                     }
                                 }
                             }
@@ -134,7 +126,7 @@ fun WidgetConnectionsDialog(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                BracketAction(stringResource(R.string.widgets_usage_close), Palette.foreground, onClick = onDismiss)
+                Button(stringResource(R.string.widgets_usage_close), onClick = onDismiss)
             }
         }
     }

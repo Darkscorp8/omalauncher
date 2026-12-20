@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,13 +16,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,9 +35,13 @@ import dev.omalauncher.linux.AUR
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.MissingApp
 import dev.omalauncher.linux.Package
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -79,10 +83,11 @@ fun PackagesScreen(
 
     OverlayPanel(stringResource(R.string.packages_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         SearchField(query, onChange = { query = it }, onGo = {}, placeholder = stringResource(R.string.packages_search))
-        BasicText(
+        Text(
             stringResource(R.string.packages_intro),
             Modifier.padding(vertical = 8.dp),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            tone = TextTone.Muted,
+            size = TextSize.Small,
         )
         val list = loaded?.second.orEmpty()
         val status =
@@ -92,7 +97,7 @@ fun PackagesScreen(
                 list.isEmpty() -> stringResource(R.string.packages_none)
                 else -> pluralStringResource(R.plurals.packages_results, list.size, list.size)
             }
-        BasicText(status, Modifier.padding(bottom = 6.dp), style = Mono.copy(color = Palette.muted))
+        Text(status, Modifier.padding(bottom = 6.dp), tone = TextTone.Muted)
         LazyColumn(state = listState, contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showMissing) {
                 item(key = "missing") {
@@ -131,31 +136,33 @@ private fun MissingAppsCard(
 ) {
     var changed by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val picked = missing.filter { it.fromAur == (it.name in changed) }
-    Column(Modifier.card(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.packages_missing, missing.size), style = Mono.copy(fontSize = TextSize.Item))
-        BasicText(stringResource(R.string.packages_missing_about), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-        for (app in missing) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .toggleable(app in picked, enabled = !installing, role = Role.Checkbox) { changed = if (app.name in changed) changed - app.name else changed + app.name }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Check(app in picked)
-                BasicText(app.name, Modifier.weight(1f), style = Mono)
-                if (app.fromAur) BasicText(AUR, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    Group(card = true, cardPadding = 10.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.packages_missing, missing.size), size = TextSize.Item)
+            Text(stringResource(R.string.packages_missing_about), tone = TextTone.Muted, size = TextSize.Small)
+            for (app in missing) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(app in picked, enabled = !installing, role = Role.Checkbox) { changed = if (app.name in changed) changed - app.name else changed + app.name }
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Check(app in picked)
+                    BasicText(app.name, Modifier.weight(1f), style = Mono)
+                    if (app.fromAur) BasicText(AUR, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                }
+                JobLog(aurJobs[app.name] ?: JobState.Idle)
             }
-            JobLog(aurJobs[app.name] ?: JobState.Idle)
-        }
-        JobLog(repoJob)
-        Row {
-            if (installing) {
-                BasicText(stringResource(R.string.linux_job_working, stringResource(R.string.linux_job_installing)), style = Mono.copy(color = Palette.accent))
-            } else {
-                if (picked.isNotEmpty()) BracketAction(stringResource(R.string.packages_install), Palette.accent) { onInstall(picked) }
-                if (missing.any { it.imported }) BracketAction(stringResource(R.string.packages_missing_forget), Palette.muted, onClick = onForget)
+            JobLog(repoJob)
+            Row {
+                if (installing) {
+                    Text(stringResource(R.string.linux_job_working, stringResource(R.string.linux_job_installing)), tone = TextTone.Accent)
+                } else {
+                    if (picked.isNotEmpty()) Button(stringResource(R.string.packages_install), { onInstall(picked) }, variant = ButtonVariant.Primary)
+                    if (missing.any { it.imported }) Button(stringResource(R.string.packages_missing_forget), onForget, variant = ButtonVariant.Text)
+                }
             }
         }
     }
@@ -170,33 +177,35 @@ private fun PackageRow(
     onRemove: () -> Unit,
 ) {
     var confirming by remember(pkg.name, pkg.installed) { mutableStateOf(false) }
-    Column(
-        Modifier.card(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    BasicText(pkg.name, style = Mono.copy(fontSize = TextSize.Item))
-                    Spacer(Modifier.padding(start = 8.dp))
-                    BasicText(
-                        listOfNotNull(pkg.repo, pkg.version).joinToString(" "),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        maxLines = 1,
-                    )
+    Group(card = true, cardPadding = 10.dp) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        BasicText(pkg.name, style = Mono.copy(fontSize = TextSize.Item))
+                        Spacer(Modifier.padding(start = 8.dp))
+                        Text(
+                            listOfNotNull(pkg.repo, pkg.version).joinToString(" "),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                            maxLines = 1,
+                            verbatim = true,
+                        )
+                    }
+                    if (pkg.description.isNotEmpty()) {
+                        Text(pkg.description, tone = TextTone.Muted, size = TextSize.Small, maxLines = 2, verbatim = true)
+                    }
                 }
-                if (pkg.description.isNotEmpty()) {
-                    BasicText(pkg.description, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 2)
+                val confirm = remember { FocusRequester() }
+                when {
+                    state is JobState.Working -> Text(stringResource(R.string.linux_job_working, stringResource(state.action)), tone = TextTone.Accent)
+                    pkg.installed && core -> Text(stringResource(R.string.packages_required), Modifier.padding(horizontal = 8.dp), tone = TextTone.Muted)
+                    pkg.installed && confirming -> Button(stringResource(R.string.packages_confirm), onRemove, Modifier.focusRequester(confirm).passesKeys(), variant = ButtonVariant.Danger)
+                    pkg.installed -> Button(stringResource(R.string.packages_remove), { confirming = true }, Modifier.takesPassedKeys().passesKeys(confirm), variant = ButtonVariant.Danger)
+                    else -> Button(stringResource(R.string.packages_install), onInstall, Modifier.takesPassedKeys().passesKeys(), variant = ButtonVariant.Primary)
                 }
             }
-            val confirm = remember { FocusRequester() }
-            when {
-                state is JobState.Working -> BasicText(stringResource(R.string.linux_job_working, stringResource(state.action)), style = Mono.copy(color = Palette.accent))
-                pkg.installed && core -> BasicText(stringResource(R.string.packages_required), Modifier.padding(horizontal = 8.dp), style = Mono.copy(color = Palette.muted))
-                pkg.installed && confirming -> BracketAction(stringResource(R.string.packages_confirm), Palette.red, Modifier.focusRequester(confirm).passesKeys(), onRemove)
-                pkg.installed -> BracketAction(stringResource(R.string.packages_remove), Palette.red, Modifier.takesPassedKeys().passesKeys(confirm)) { confirming = true }
-                else -> BracketAction(stringResource(R.string.packages_install), Palette.accent, Modifier.takesPassedKeys().passesKeys(), onInstall)
-            }
+            JobLog(state)
         }
-        JobLog(state)
     }
 }

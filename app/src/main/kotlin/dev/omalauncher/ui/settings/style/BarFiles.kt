@@ -115,6 +115,7 @@ private fun BarFilePicker(
             },
         subtitle = if (spec == null) stringResource(texts.gone, file.name) else file.name,
         danger = broken,
+        verbatim = true,
     )
     if (restoring) {
         Confirm(

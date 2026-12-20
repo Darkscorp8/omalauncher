@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -56,16 +55,21 @@ import dev.omalauncher.theme.WallpaperPlace
 import dev.omalauncher.theme.lockFollowsHome
 import dev.omalauncher.theme.wallpaperOn
 import dev.omalauncher.ui.Segments
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.kit.FileImage
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.Thumbnail
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
-import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.editWidgetPrompt
 import dev.omalauncher.widgets.lang.OwlKind
@@ -155,16 +159,16 @@ internal fun WallpaperSection(
         WallpaperKind.Animated -> AnimatedStrip(runtime, animated, (pick as WallpaperPick.Animated).file) { choose(WallpaperPick.Animated(it.file.name)) }
     }
     if (!shown) {
-        BracketAction(stringResource(if (place == WallpaperPlace.Home) R.string.style_wallpaper_use else R.string.style_wallpaper_lock_use), Palette.accent, onClick = ::askAndroid)
+        Button(stringResource(if (place == WallpaperPlace.Home) R.string.style_wallpaper_use else R.string.style_wallpaper_lock_use), ::askAndroid, variant = ButtonVariant.Primary)
     }
     if (kind == WallpaperKind.Animated || animated.isEmpty()) {
         FlowRow {
             animated.firstOrNull { WallpaperPick.Animated(it.file.name) == pick }?.let { spec ->
                 val editTitle = stringResource(R.string.agent_title_edit, spec.name)
-                BracketAction(stringResource(R.string.style_keybar_edit), Palette.accent) { onAgent(editTitle) { editWidgetPrompt(spec) } }
+                Button(stringResource(R.string.style_keybar_edit), { onAgent(editTitle) { editWidgetPrompt(spec) } }, variant = ButtonVariant.Primary)
             }
             val newWallpaperTitle = stringResource(R.string.agent_title_new_wallpaper)
-            BracketAction(stringResource(R.string.home_create_with_an_agent), Palette.accent) { onAgent(newWallpaperTitle) { newOwlPrompt(OwlKind.Wallpaper) } }
+            Button(stringResource(R.string.home_create_with_an_agent), { onAgent(newWallpaperTitle) { newOwlPrompt(OwlKind.Wallpaper) } }, variant = ButtonVariant.Primary)
         }
     }
 }
@@ -184,7 +188,7 @@ private fun PlaceCard(
     val metrics = LocalResources.current.displayMetrics
     val ratio = minOf(metrics.widthPixels, metrics.heightPixels).toFloat() / maxOf(metrics.widthPixels, metrics.heightPixels)
     Column(Modifier.width(112.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().aspectRatio(ratio.coerceAtLeast(0.45f)).frame(if (selected) 3.dp else 1.dp, if (selected) Palette.accent else Palette.border.copy(alpha = 0.4f), Palette.background, radius = 16.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(ratio.coerceAtLeast(0.45f)).framed(line = if (selected) FrameLine.Accent else FrameLine.Faint, width = if (selected) 3.dp else 1.dp, fill = FrameFill.Background, radius = 16.dp)) {
             Box(Modifier.fillMaxSize().alpha(if (off) 0.35f else 1f)) {
                 if (spec != null) {
                     Still(runtime, spec, Modifier.fillMaxSize())
@@ -194,20 +198,24 @@ private fun PlaceCard(
                 if (place == WallpaperPlace.Home) HomeSketch() else LockSketch()
             }
         }
-        BasicText(
+        Text(
             stringResource(if (place == WallpaperPlace.Home) R.string.style_home_screen else R.string.style_wallpaper_lock),
             Modifier.padding(top = 6.dp),
-            style = Mono.copy(color = if (selected) Palette.accent else Palette.foreground, textAlign = TextAlign.Center),
+            tone = if (selected) TextTone.Accent else TextTone.Foreground,
+            align = TextAlign.Center,
         )
-        BasicText(
+        Text(
             when {
                 off -> stringResource(R.string.style_off)
                 spec != null -> "▶ ${spec.name}"
                 else -> stringResource(R.string.style_wallpaper_image)
             },
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small, textAlign = TextAlign.Center),
+            tone = TextTone.Muted,
+            size = TextSize.Small,
+            align = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            verbatim = true,
         )
     }
 }
@@ -224,13 +232,13 @@ private fun HomeSketch() {
 }
 
 @Composable
-private fun SketchTile(modifier: Modifier) = Box(modifier.frame(1.dp, Palette.border, Palette.glass, radius = 4.dp))
+private fun SketchTile(modifier: Modifier) = Box(modifier.framed(line = FrameLine.Border, fill = FrameFill.Glass, radius = 4.dp))
 
 @Composable
 private fun LockSketch() {
     val context = LocalContext.current
     val time = remember { DateFormat.getTimeFormat(context).format(System.currentTimeMillis()) }
-    BasicText(time, Modifier.fillMaxWidth().padding(top = 28.dp), style = Mono.copy(color = Palette.foreground, fontSize = 18.sp, textAlign = TextAlign.Center), maxLines = 1)
+    Text(time, Modifier.fillMaxWidth().padding(top = 28.dp), size = 18.sp, align = TextAlign.Center, maxLines = 1)
 }
 
 @Composable
@@ -274,27 +282,29 @@ private fun ImageStrip(
                 Modifier
                     .width(120.dp)
                     .aspectRatio(16f / 10f)
-                    .frame(2.dp, Palette.border, Palette.surface, radius = 12.dp)
+                    .framed(line = FrameLine.Border, width = 2.dp, fill = FrameFill.Surface, radius = 12.dp)
                     .clickable { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText("[ ${stringResource(R.string.style_add_image)} ]", style = Mono.copy(color = Palette.accent))
+                Text("[ ${stringResource(R.string.style_add_image)} ]", tone = TextTone.Accent)
             }
         }
     }
     removing?.let { file ->
-        ConfirmDialog(
-            stringResource(R.string.style_remove_background_title),
-            stringResource(R.string.style_remove_deleted),
-            stringResource(R.string.style_remove),
+        Confirm(
+            title = stringResource(R.string.style_remove_background_title),
+            message = stringResource(R.string.style_remove_deleted),
+            confirm = stringResource(R.string.style_remove),
             onDismiss = { removing = null },
-        ) {
-            removing = null
-            scope.launch {
-                store.removeBackground(file)
-                changed++
-            }
-        }
+            onConfirm = {
+                removing = null
+                scope.launch {
+                    store.removeBackground(file)
+                    changed++
+                }
+            },
+            danger = true,
+        )
     }
 }
 
@@ -316,13 +326,13 @@ private fun AnimatedStrip(
                 Modifier
                     .width(120.dp)
                     .aspectRatio(16f / 10f)
-                    .frame(2.dp, if (spec.file.name == picked) Palette.accent else Color.Transparent, Palette.surface, radius = 12.dp)
+                    .framed(line = if (spec.file.name == picked) FrameLine.Accent else FrameLine.None, width = 2.dp, fill = FrameFill.Surface, radius = 12.dp)
                     .clickable { onPick(spec) },
             ) {
                 Still(runtime, spec, Modifier.fillMaxSize())
                 BasicText(
                     "▶ ${spec.name}",
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Palette.overlay).padding(horizontal = 8.dp, vertical = 4.dp),
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth().framed(line = FrameLine.None, fill = FrameFill.Overlay, radius = 0.dp).padding(horizontal = 8.dp, vertical = 4.dp),
                     style = Mono.copy(fontSize = TextSize.Small),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

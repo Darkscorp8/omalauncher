@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,18 +54,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.ImageViewer
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Input
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.PanelFrame
 import dev.omalauncher.ui.panelInsets
 import dev.omalauncher.ui.PanelIcon
 import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.PanelTitle
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.TextDialog
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.settings.rememberAddPhoneFolder
@@ -260,7 +260,7 @@ fun FilesScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Palette.background).panelInsets()) {
+    Box(Modifier.fillMaxSize().screenBackground().panelInsets()) {
         val q = query
         val close = remember { FocusRequester() }
         PanelFrame(
@@ -318,7 +318,7 @@ fun FilesScreen(
                 when {
                     shown == null -> {}
                     shown.isEmpty() ->
-                        BasicText(
+                        Text(
                             stringResource(
                                 when {
                                     !query.isNullOrBlank() -> R.string.files_no_matches
@@ -327,7 +327,7 @@ fun FilesScreen(
                                 },
                             ),
                             Modifier.align(Alignment.Center),
-                            style = Mono.copy(color = Palette.muted),
+                            tone = TextTone.Muted,
                         )
                     else -> {
                         val landAt = shown.indexOfFirst { it.path == landing }.coerceAtLeast(0)
@@ -409,25 +409,41 @@ fun FilesScreen(
     when (val d = dialog) {
         null -> {}
         FileDialog.NewFile ->
-            TextDialog(stringResource(R.string.files_new_file), "", stringResource(R.string.files_create), onDismiss = { dialog = null }) { name ->
-                dialog = null
-                scope.launch {
-                    val created = withContext(Dispatchers.IO) { runCatching { fs.createFile(path, name) } }
-                    created.exceptionOrNull()?.let { toast(it.message ?: resources.getString(R.string.files_failed)) }
-                    reload++
-                    created.getOrNull()?.takeIf { !fs.isPhone(it) }?.let { runtime.edit(it) }
-                }
-            }
+            Input(
+                title = stringResource(R.string.files_new_file),
+                onDismiss = { dialog = null },
+                onConfirm = { name ->
+                    dialog = null
+                    scope.launch {
+                        val created = withContext(Dispatchers.IO) { runCatching { fs.createFile(path, name) } }
+                        created.exceptionOrNull()?.let { toast(it.message ?: resources.getString(R.string.files_failed)) }
+                        reload++
+                        created.getOrNull()?.takeIf { !fs.isPhone(it) }?.let { runtime.edit(it) }
+                    }
+                },
+                confirm = stringResource(R.string.files_create),
+            )
         FileDialog.NewFolder ->
-            TextDialog(stringResource(R.string.files_new_folder), "", stringResource(R.string.files_create), onDismiss = { dialog = null }) { name ->
-                dialog = null
-                operate { fs.mkdir(path, name) }
-            }
+            Input(
+                title = stringResource(R.string.files_new_folder),
+                onDismiss = { dialog = null },
+                onConfirm = { name ->
+                    dialog = null
+                    operate { fs.mkdir(path, name) }
+                },
+                confirm = stringResource(R.string.files_create),
+            )
         is FileDialog.Rename ->
-            TextDialog(stringResource(R.string.files_rename), d.entry.name, stringResource(R.string.files_rename), onDismiss = { dialog = null }) { name ->
-                dialog = null
-                operate { fs.rename(d.entry.path, name) }
-            }
+            Input(
+                title = stringResource(R.string.files_rename),
+                onDismiss = { dialog = null },
+                onConfirm = { name ->
+                    dialog = null
+                    operate { fs.rename(d.entry.path, name) }
+                },
+                initial = d.entry.name,
+                confirm = stringResource(R.string.files_rename),
+            )
         is FileDialog.Delete -> {
             val title =
                 if (d.paths.size == 1) {
@@ -435,10 +451,18 @@ fun FilesScreen(
                 } else {
                     pluralStringResource(R.plurals.files_delete_items, d.paths.size, d.paths.size)
                 }
-            ConfirmDialog(title, stringResource(R.string.files_delete_message), stringResource(R.string.files_delete), onDismiss = { dialog = null }) {
-                dialog = null
-                operate { d.paths.forEach(fs::delete) }
-            }
+            Confirm(
+                title = title,
+                message = stringResource(R.string.files_delete_message),
+                onDismiss = { dialog = null },
+                onConfirm = {
+                    dialog = null
+                    operate { d.paths.forEach(fs::delete) }
+                },
+                confirm = stringResource(R.string.files_delete),
+                danger = true,
+                verbatim = true,
+            )
         }
     }
 }

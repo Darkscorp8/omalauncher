@@ -7,7 +7,6 @@ import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Surface
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +55,11 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
 import dev.omalauncher.apps.AppHandlers
 import dev.omalauncher.apps.recentApps
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.Mark
 
 enum class HomeSide { Left, Right }
@@ -271,7 +274,7 @@ private fun PromptRail(
             stringResource(R.string.home_prompt_hint),
             stringResource(R.string.home_prompt_hint_short),
         )
-    val style = Mono.copy(fontSize = TextSize.Item, color = Palette.muted)
+    val style = Mono.copy(fontSize = TextSize.Item)
     Column(
         Modifier
             .then(if (alone) Modifier.focusRequester(state.stripEntry) else Modifier)
@@ -289,14 +292,14 @@ private fun PromptRail(
             val hint = if (AppLanguage.rightToLeft) "" else hints.firstOrNull { it.length <= room }.orEmpty()
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.height(line), contentAlignment = Alignment.Center) {
-                    Mark("❯", "right", Palette.accent, Modifier.rotate(90f), style.fontSize)
+                    Mark("❯", "right", TextTone.Accent, Modifier.rotate(90f), style.fontSize)
                 }
                 for (c in hint) {
                     Box(Modifier.height(if (c == ' ') line / 2 else line), contentAlignment = Alignment.Center) {
-                        if (c != ' ') BasicText(c.toString(), style = style)
+                        if (c != ' ') Text(c.toString(), tone = TextTone.Muted, size = TextSize.Item, verbatim = true)
                     }
                 }
-                Box(Modifier.padding(top = 2.dp).size(10.dp, line * 0.8f).background(Palette.accent))
+                Box(Modifier.padding(top = 2.dp).size(10.dp, line * 0.8f).framed(line = FrameLine.None, fill = FrameFill.Accent, radius = 0.dp))
             }
         }
         Box(

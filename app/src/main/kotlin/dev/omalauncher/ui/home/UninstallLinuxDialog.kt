@@ -5,7 +5,7 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.linux.AppRemoval
 import dev.omalauncher.linux.LinuxApp
-import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.kit.Confirm
 
 @Composable
 internal fun UninstallLinuxDialog(
@@ -15,15 +15,18 @@ internal fun UninstallLinuxDialog(
     onConfirm: () -> Unit,
 ) {
     val entryOnly = removal is AppRemoval.Entry
-    ConfirmDialog(
-        stringResource(if (entryOnly) R.string.store_remove_confirm else R.string.store_uninstall_confirm, app.name),
-        when (removal) {
-            is AppRemoval.Package -> stringResource(R.string.linux_app_removes_package, removal.name)
-            is AppRemoval.Program -> stringResource(R.string.linux_app_deletes_file, removal.guestPath)
-            is AppRemoval.Entry -> stringResource(R.string.linux_app_deletes_file, "~/.local/share/applications/${removal.file.name}")
-        },
-        stringResource(if (entryOnly) R.string.store_remove else R.string.store_uninstall),
-        onDismiss,
+    Confirm(
+        title = stringResource(if (entryOnly) R.string.store_remove_confirm else R.string.store_uninstall_confirm, app.name),
+        message =
+            when (removal) {
+                is AppRemoval.Package -> stringResource(R.string.linux_app_removes_package, removal.name)
+                is AppRemoval.Program -> stringResource(R.string.linux_app_deletes_file, removal.guestPath)
+                is AppRemoval.Entry -> stringResource(R.string.linux_app_deletes_file, "~/.local/share/applications/${removal.file.name}")
+            },
+        onDismiss = onDismiss,
         onConfirm = onConfirm,
+        confirm = stringResource(if (entryOnly) R.string.store_remove else R.string.store_uninstall),
+        danger = true,
+        verbatim = true,
     )
 }

@@ -72,7 +72,7 @@ private fun IconPackRow(runtime: Runtime) {
         value = label(selected),
         entries =
             options.map { pkg ->
-                MenuEntry.Item(label(pkg), onClick = { store.update { it.with(Style.ICON_PACK, pkg) } }, current = pkg == selected)
+                MenuEntry.Item(label(pkg), onClick = { store.update { it.with(Style.ICON_PACK, pkg) } }, current = pkg == selected, verbatim = pkg != null)
             },
     )
 }

@@ -1,7 +1,6 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,11 +19,14 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.apps.initials
 
 @Composable
@@ -37,21 +39,21 @@ internal fun PinShortcutDialog(
     onDismiss: () -> Unit,
 ) {
     val icon by produceState<ImageBitmap?>(null) { value = withContext(Dispatchers.IO) { loadIcon() } }
-    DialogFrame(onDismiss) {
-        BasicText(stringResource(R.string.store_pin_title), style = Mono.copy(fontSize = TextSize.Title))
+    DialogWindow(onDismiss) {
+        Text(stringResource(R.string.store_pin_title), size = TextSize.Title)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             icon?.let { Image(it, label, Modifier.size(52.dp)) }
-                ?: IconBadge(52.dp, Palette.background) {
-                    BasicText(initials(label), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
+                ?: IconBadge(52.dp, FrameFill.Background) {
+                    Text(initials(label), tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
                 }
             Column {
                 BasicText(label, style = Mono.copy(fontSize = TextSize.Large), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                from?.let { BasicText(stringResource(R.string.store_pin_from, it), style = Mono.copy(color = Palette.muted), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                from?.let { Text(stringResource(R.string.store_pin_from, it), tone = TextTone.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true) }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            BracketAction(stringResource(R.string.store_cancel), Palette.muted, onClick = onDismiss)
-            BracketAction(stringResource(R.string.store_add), Palette.accent, onClick = onAdd)
+            Button(stringResource(R.string.store_cancel), onDismiss, variant = ButtonVariant.Text)
+            Button(stringResource(R.string.store_add), onAdd, variant = ButtonVariant.Primary)
         }
     }
 }

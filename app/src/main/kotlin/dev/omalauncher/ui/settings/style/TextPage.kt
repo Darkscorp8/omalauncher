@@ -22,7 +22,10 @@ internal fun fontRow(
         PickerRow(
             label = stringResource(label),
             value = text(selected),
-            entries = pickerEntries(families(env), selected, text) { family -> store.update { it.with(setting, family) } },
+            entries =
+                pickerEntries(families(env), selected, text, verbatim = { family -> family != special?.first }) { family ->
+                    store.update { it.with(setting, family) }
+                },
             subtitle = hintText(hint),
         )
     }

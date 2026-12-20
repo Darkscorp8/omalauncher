@@ -35,9 +35,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -46,19 +46,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
-import dev.omalauncher.ui.DialogFrame
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
@@ -80,12 +77,9 @@ import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.launch
 import java.util.Locale
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.CodeBlock
-import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.ImageViewer
 import dev.omalauncher.ui.LocalPanelBack
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Mark
@@ -96,13 +90,23 @@ import dev.omalauncher.ui.RefreshButton
 import dev.omalauncher.ui.SearchField
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.home.GestureAction
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.gestureText
 import dev.omalauncher.ui.keyScrolled
 import dev.omalauncher.ui.passesKeys
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Tag
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.takesPassedKeys
 import dev.omalauncher.widgets.lang.matchScore
 
@@ -151,10 +155,14 @@ fun StoreScreen(
             scrollsUnderBars = true,
             actions = {
                 if (alone == null) {
-                    StoreSwitch(kind) {
-                        kind = it
-                        open = null
-                        message = null
+                    Row(Modifier.padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (other in SHELVES - kind) {
+                            Chip(stringResource(kindPlural(other)), selected = false, onClick = {
+                                kind = other
+                                open = null
+                                message = null
+                            }, toggle = false)
+                        }
                     }
                     RefreshButton(shelves.any { it.loading }) { for (m in shelves) scope.launch { m.refresh() } }
                 }
@@ -218,7 +226,7 @@ fun StoreScreen(
                                 showDetail(picked, pane)
                             } else {
                                 Box(pane, contentAlignment = Alignment.Center) {
-                                    BasicText(stringResource(pickText(kind)), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                                    Text(stringResource(pickText(kind)), tone = TextTone.Muted, size = TextSize.Small)
                                 }
                             }
                         }
@@ -274,38 +282,34 @@ private fun PanelGestureDialog(
     name: String,
     file: String,
     onDone: () -> Unit,
-) = DialogFrame(onDone) {
-    BasicText(stringResource(R.string.store_panel_gesture_title, name), style = Mono.copy(fontSize = TextSize.Title))
+) = DialogWindow(onDone) {
+    Text(stringResource(R.string.store_panel_gesture_title, name), size = TextSize.Title, verbatim = true)
     for ((label, choice) in gestureChoices(gestures)) {
         val now = choice.get()
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BracketAction(label, if (now == file) Palette.green else Palette.accent) {
-                choice.set(file)
-                onDone()
-            }
+            Button(
+                label,
+                onClick = {
+                    choice.set(file)
+                    onDone()
+                },
+                variant = if (now == file) ButtonVariant.Positive else ButtonVariant.Primary,
+            )
             if (now != file) {
-                BasicText(
+                Text(
                     stringResource(R.string.store_panel_instead, gestureChoiceLabel(engine, gestures, now)),
                     Modifier.weight(1f),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    verbatim = true,
                 )
             }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        BracketAction(stringResource(R.string.store_panel_not_now), Palette.muted, onClick = onDone)
-    }
-}
-
-@Composable
-private fun StoreSwitch(
-    kind: OwlKind,
-    onSwitch: (OwlKind) -> Unit,
-) {
-    Row(Modifier.padding(end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (other in SHELVES - kind) Chip(stringResource(kindPlural(other)), selected = false, onClick = { onSwitch(other) }, toggle = false)
+        Button(stringResource(R.string.store_panel_not_now), onDone, variant = ButtonVariant.Text)
     }
 }
 
@@ -387,7 +391,7 @@ private fun StoreList(
         Row(Modifier.bleed(PanelPadding).horizontalScroll(rememberScrollState()).padding(horizontal = PanelPadding), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((name, n) in tabs) {
                 val label = if (name == INSTALLED && updates > 0) stringResource(R.string.store_tab_updates, tabName(name), n, updates) else stringResource(R.string.store_tab, tabName(name), n)
-                Chip(label, selected = filter.tab == name, onClick = { filter.tab = name }, highlighted = name == FULL_SCREEN)
+                Chip(label, selected = filter.tab == name, onClick = { filter.tab = name }, highlighted = name == FULL_SCREEN, verbatim = true)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -420,6 +424,7 @@ private fun StoreList(
                                         stringResource(R.string.store_agent_details, agent.command),
                                         added = engine.hasAgentWidget(agent),
                                         page = page,
+                                        verbatim = true,
                                     ) {
                                         scope.launch {
                                             engine.addAgentWidget(agent, page)
@@ -447,17 +452,17 @@ private fun StoreList(
             }
             item(key = "catalog", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Caption(stringResource(R.string.store_reviewed, noun, Market.REPO))
+                    Caption(stringResource(R.string.store_reviewed, noun, Market.REPO), verbatim = true)
                     when {
-                        loading && all.isEmpty() -> BasicText(stringResource(R.string.store_loading), style = Mono.copy(color = Palette.muted))
-                        error != null && all.isEmpty() -> BasicText(error.resolve(), style = Mono.copy(color = Palette.red))
-                        all.isEmpty() -> BasicText(stringResource(R.string.store_empty, noun), style = Mono.copy(color = Palette.muted))
-                        shown.isEmpty() && q.isEmpty() && filter.tab == NEW -> BasicText(stringResource(R.string.store_no_new, noun), style = Mono.copy(color = Palette.muted))
-                        shown.isEmpty() && q.isEmpty() && filter.tab == INSTALLED -> BasicText(stringResource(R.string.store_none_installed, noun), style = Mono.copy(color = Palette.muted))
+                        loading && all.isEmpty() -> Text(stringResource(R.string.store_loading), tone = TextTone.Muted)
+                        error != null && all.isEmpty() -> Text(error.resolve(), tone = TextTone.Danger, verbatim = true)
+                        all.isEmpty() -> Text(stringResource(R.string.store_empty, noun), tone = TextTone.Muted)
+                        shown.isEmpty() && q.isEmpty() && filter.tab == NEW -> Text(stringResource(R.string.store_no_new, noun), tone = TextTone.Muted)
+                        shown.isEmpty() && q.isEmpty() && filter.tab == INSTALLED -> Text(stringResource(R.string.store_none_installed, noun), tone = TextTone.Muted)
                         shown.isEmpty() && q.isEmpty() && filter.tab == FULL_SCREEN ->
-                            faces?.error?.let { BasicText(it.resolve(), style = Mono.copy(color = Palette.red)) }
-                                ?: BasicText(stringResource(R.string.store_loading), style = Mono.copy(color = Palette.muted))
-                        shown.isEmpty() && q.isNotEmpty() -> BasicText(stringResource(R.string.store_no_match, filter.query.trim()), style = Mono.copy(color = Palette.muted))
+                            faces?.error?.let { Text(it.resolve(), tone = TextTone.Danger, verbatim = true) }
+                                ?: Text(stringResource(R.string.store_loading), tone = TextTone.Muted)
+                        shown.isEmpty() && q.isNotEmpty() -> Text(stringResource(R.string.store_no_match, filter.query.trim()), tone = TextTone.Muted, verbatim = true)
                     }
                 }
             }
@@ -588,7 +593,10 @@ private val ScreenHeight = 320.dp
 private const val PHONE_RATIO = 0.45f
 
 @Composable
-private fun Caption(text: String) = BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+private fun Caption(
+    text: String,
+    verbatim: Boolean = false,
+) = Text(text, tone = TextTone.Muted, size = TextSize.Small, verbatim = verbatim)
 
 @Composable
 private fun BuiltInEntry(
@@ -596,23 +604,25 @@ private fun BuiltInEntry(
     details: String,
     added: Boolean,
     page: Int,
+    verbatim: Boolean = false,
     onAdd: () -> Unit,
 ) {
-    Column(
-        Modifier
-            .width(BuiltInWidth)
-            .frame(1.dp, Palette.border, radius = 12.dp)
-            .clickable(enabled = !added, onClick = onAdd)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
-        BasicText(name, style = Mono.copy(fontSize = TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(details, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (added) {
-            BasicText(stringResource(R.string.store_on_home), style = small.copy(color = Palette.green), maxLines = 1)
-        } else {
-            BasicText(stringResource(R.string.store_tap_to_add, page), style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.width(BuiltInWidth)) {
+        Group(
+            card = true,
+            cardPadding = 8.dp,
+            selected = false,
+            modifier = Modifier.clickable(enabled = !added, onClick = onAdd),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, size = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = verbatim)
+                Text(details, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = verbatim)
+                if (added) {
+                    Text(stringResource(R.string.store_on_home), tone = TextTone.Positive, size = TextSize.Small, maxLines = 1)
+                } else {
+                    Text(stringResource(R.string.store_tap_to_add, page), tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
@@ -680,8 +690,8 @@ private fun Card(
             } else if (preview != null) {
                 Image(preview, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             } else {
-                Box(Modifier.fillMaxSize().background(Palette.surface), contentAlignment = Alignment.Center) {
-                    BasicText(e.name, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Frame(Modifier.fillMaxSize(), line = FrameLine.None, fill = FrameFill.Surface, radius = 0.dp) {
+                    Text(e.name, Modifier.align(Alignment.Center), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                 }
             }
         }
@@ -692,11 +702,6 @@ private fun Card(
     }
 }
 
-private fun Modifier.card(
-    selected: Boolean,
-    onOpen: () -> Unit,
-) = frame(1.dp, if (selected) Palette.accent else Palette.border, radius = 12.dp).clickable(onClick = onOpen)
-
 @Composable
 private fun CardFrame(
     selected: Boolean,
@@ -705,7 +710,11 @@ private fun CardFrame(
     padding: Dp = 8.dp,
     gap: Dp = 4.dp,
     content: @Composable ColumnScope.() -> Unit,
-) = Column(modifier.card(selected, onOpen).padding(padding), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+) = Box(modifier) {
+    Group(card = true, cardPadding = padding, selected = selected, modifier = Modifier.clickable(onClick = onOpen)) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    }
+}
 
 @Composable
 private fun EntryIcon(
@@ -723,9 +732,9 @@ private fun ScreenTop(
     preview: ImageBitmap?,
     name: String,
     top: Float,
-) = Box(Modifier.fillMaxWidth().aspectRatio(1 / top).clip(RoundedCornerShape(8.dp)).background(Palette.surface), contentAlignment = Alignment.Center) {
+) = Frame(Modifier.fillMaxWidth().aspectRatio(1 / top), line = FrameLine.None, fill = FrameFill.Surface, radius = 8.dp) {
     preview?.let { Image(it, null, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = ContentScale.FillWidth) }
-        ?: BasicText(name, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        ?: Text(name, Modifier.align(Alignment.Center), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
 }
 
 @Composable
@@ -738,21 +747,22 @@ private fun CardLabel(
     shape: Boolean = true,
     description: String? = null,
 ) {
-    val (status, color) = cardStatus(market, e, linux, shape)
+    val (status, tone) = cardStatus(market, e, linux, shape)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BasicText(e.name, Modifier.weight(1f, fill = false), style = Mono.copy(fontSize = TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(e.name, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
             if (e.new) NewBadge()
         }
-        description?.let { BasicText(it, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        description?.let { Text(it, size = TextSize.Small, maxLines = 2, overflow = TextOverflow.Ellipsis, verbatim = true) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BasicText(status, Modifier.weight(1f, fill = false), style = Mono.copy(color = color, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(status, Modifier.weight(1f, fill = false), tone = tone, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
             stars?.let { stars ->
                 val label = stringResource(R.string.store_ai_stars, starsText(stars))
-                BasicText(
+                Text(
                     "${starsText(stars)} ★",
                     Modifier.clearAndSetSemantics { contentDescription = label },
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
                     maxLines = 1,
                 )
             }
@@ -768,15 +778,15 @@ private fun cardStatus(
     e: CatalogEntry,
     linux: Boolean,
     shape: Boolean = true,
-): Pair<String, Color> {
+): Pair<String, TextTone> {
     val busy = market.busy[e.id]
     return when {
-        busy != null -> stringResource(busy) to Palette.accent
-        market.hasUpdate(e) -> stringResource(R.string.store_update_available) to Palette.accent
-        market.installedVersion(e) != null -> stringResource(R.string.store_installed) to Palette.green
-        !e.supported -> stringResource(R.string.store_needs_newer) to Palette.red
-        !linux && e.needsLinux -> stringResource(R.string.store_needs_linux) to Palette.muted
-        else -> "${category(e)}${if (shape) shapeText(market, e) else pagesText(e)}" to Palette.muted
+        busy != null -> stringResource(busy) to TextTone.Accent
+        market.hasUpdate(e) -> stringResource(R.string.store_update_available) to TextTone.Accent
+        market.installedVersion(e) != null -> stringResource(R.string.store_installed) to TextTone.Positive
+        !e.supported -> stringResource(R.string.store_needs_newer) to TextTone.Danger
+        !linux && e.needsLinux -> stringResource(R.string.store_needs_linux) to TextTone.Muted
+        else -> "${category(e)}${if (shape) shapeText(market, e) else pagesText(e)}" to TextTone.Muted
     }
 }
 
@@ -836,26 +846,19 @@ private fun AppRow(
     selected: Boolean,
     onOpen: () -> Unit,
     onOpenApp: (String) -> Unit,
-) = Row(
-    Modifier.fillMaxWidth().card(selected, onOpen).padding(10.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-) {
-    EntryIcon(market, e, AppRowIconSize)
-    CardLabel(market, e, linux, stars, Modifier.weight(1f), shape = false, description = e.description)
-    val installed = market.installedVersion(e)
-    if (installed != null && market.busy[e.id] == null && !market.hasUpdate(e) && (linux || !e.needsLinux)) {
-        BracketAction(stringResource(R.string.store_open), Palette.accent) { onOpenApp(installed.file) }
+) = Group(card = true, cardPadding = 10.dp, selected = selected, modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        EntryIcon(market, e, AppRowIconSize)
+        CardLabel(market, e, linux, stars, Modifier.weight(1f), shape = false, description = e.description)
+        val installed = market.installedVersion(e)
+        if (installed != null && market.busy[e.id] == null && !market.hasUpdate(e) && (linux || !e.needsLinux)) {
+            Button(stringResource(R.string.store_open), { onOpenApp(installed.file) }, variant = ButtonVariant.Primary)
+        }
     }
 }
 
 @Composable
-private fun NewBadge() =
-    BasicText(
-        stringResource(R.string.store_badge_new),
-        Modifier.frame(1.dp, Palette.accent, Palette.accent.copy(alpha = 0.15f), radius = 6.dp).padding(horizontal = 5.dp, vertical = 1.dp),
-        style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-    )
+private fun NewBadge() = Tag(stringResource(R.string.store_badge_new))
 
 @Composable
 private fun rankingName(id: String) = when (StoreRating.family(id)) {
@@ -879,18 +882,18 @@ private fun AiRating(ratings: Map<String, Double>) {
             },
     ) { Stars(stars) }
     if (explaining) {
-        DialogFrame({ explaining = false }) {
-            BasicText(stringResource(R.string.store_ai_rating), style = Mono.copy(fontSize = TextSize.Title))
-            BasicText(stringResource(R.string.store_ai_rating_how), style = Mono.copy(color = Palette.muted))
-            BasicText(stringResource(R.string.store_ai_rating_by), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        DialogWindow({ explaining = false }) {
+            Text(stringResource(R.string.store_ai_rating), size = TextSize.Title)
+            Text(stringResource(R.string.store_ai_rating_how), tone = TextTone.Muted)
+            Text(stringResource(R.string.store_ai_rating_by), tone = TextTone.Muted, size = TextSize.Small)
             for ((model, s) in ratings) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    BasicText(rankingName(model), Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Body))
+                    Text(rankingName(model), Modifier.weight(1f), size = TextSize.Body, verbatim = true)
                     Stars(s)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                BracketAction(stringResource(R.string.store_ai_rating_close), Palette.accent) { explaining = false }
+                Button(stringResource(R.string.store_ai_rating_close), { explaining = false }, variant = ButtonVariant.Primary)
             }
         }
     }
@@ -910,7 +913,7 @@ private fun Stars(stars: Double) =
                 }
             }
         }
-        BasicText(starsText(stars), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small))
+        Text(starsText(stars), tone = TextTone.Foreground, size = TextSize.Small)
     }
 
 private class Viewed(
@@ -946,9 +949,10 @@ private fun Shot(
 ) {
     val ratio = image?.let { it.width.toFloat() / it.height } ?: placeholder
     val height = minOf(ScreenHeight, most / ratio)
-    Box(
-        Modifier.height(height).aspectRatio(ratio).frame(1.dp, Palette.border, radius = 8.dp).clip(RoundedCornerShape(8.dp))
-            .background(Palette.surface).clickable(enabled = image != null) { image?.let(onView) },
+    Frame(
+        Modifier.height(height).aspectRatio(ratio).clip(RoundedCornerShape(8.dp)).clickable(enabled = image != null) { image?.let(onView) },
+        radius = 8.dp,
+        fill = FrameFill.Surface,
     ) {
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
     }
@@ -1000,96 +1004,100 @@ private fun Detail(
             EntryIcon(market, e, if (appPage) AppDetailIconSize else DetailIconSize)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BasicText(e.name, Modifier.weight(1f, fill = false), style = Mono.copy(fontSize = TextSize.Title))
+                    Text(e.name, Modifier.weight(1f, fill = false), size = TextSize.Title, verbatim = true)
                     if (e.new) NewBadge()
                 }
-                BasicText("${category(e)} · ${e.author} · v${e.version} · ${e.license}${shapeText(market, e)}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Text("${category(e)} · ${e.author} · v${e.version} · ${e.license}${shapeText(market, e)}", tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                 AiRating(ratings)
             }
         }
         if (!appPage) {
-            BasicText(e.description, style = Mono.copy(fontSize = TextSize.Body))
+            Text(e.description, size = TextSize.Body, verbatim = true)
             Spacer(Modifier.height(4.dp))
         }
         when {
-            busy != null -> BasicText(stringResource(busy), style = Mono.copy(color = Palette.accent))
-            !e.supported -> BasicText(stringResource(R.string.store_needs_newer_detail, e.owl), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            busy != null -> Text(stringResource(busy), tone = TextTone.Accent)
+            !e.supported -> Text(stringResource(R.string.store_needs_newer_detail, e.owl), tone = TextTone.Danger, size = TextSize.Small, verbatim = true)
             update && market.edited(e) ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(
+                    Text(
                         stringResource(if (installed?.sha256 == null) R.string.store_may_have_changes else R.string.store_you_changed),
-                        style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
+                        tone = TextTone.Danger,
+                        size = TextSize.Small,
                     )
-                    BracketAction(stringResource(R.string.store_update_anyway, installed?.version.toString(), e.version), Palette.accent, Modifier.passesKeys(), onInstall)
+                    Button(stringResource(R.string.store_update_anyway, installed?.version.toString(), e.version), onInstall, modifier = Modifier.passesKeys(), variant = ButtonVariant.Primary, verbatim = true)
                 }
-            update -> BracketAction(stringResource(R.string.store_update, installed?.version.toString(), e.version), Palette.accent, Modifier.passesKeys(), onInstall)
+            update -> Button(stringResource(R.string.store_update, installed?.version.toString(), e.version), onInstall, modifier = Modifier.passesKeys(), variant = ButtonVariant.Primary, verbatim = true)
             installed != null && market.kind == OwlKind.App && (linux || !e.needsLinux) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AddedMark(market.kind)
                     Spacer(Modifier.width(8.dp))
-                    BracketAction(stringResource(R.string.store_open), Palette.accent, Modifier.takesPassedKeys(), onOpen)
+                    Button(stringResource(R.string.store_open), onOpen, modifier = Modifier.takesPassedKeys(), variant = ButtonVariant.Primary)
                 }
             installed != null && market.missingPages(e) > 0 ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AddedMark(market.kind)
                     Spacer(Modifier.width(8.dp))
                     val n = market.missingPages(e)
-                    BracketAction(pluralStringResource(R.plurals.store_add_missing_pages, n, n), Palette.accent, Modifier.passesKeys(), onAddPages)
+                    Button(pluralStringResource(R.plurals.store_add_missing_pages, n, n), onAddPages, modifier = Modifier.passesKeys(), variant = ButtonVariant.Primary)
                 }
             installed != null && gestures != null ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val on = gestureChoices(gestures).filter { it.second.get() == installed.file }.map { it.first }
-                    if (on.isEmpty()) AddedMark(market.kind) else BasicText(stringResource(R.string.store_panel_on, on.joinToString(", ")), style = Mono.copy(color = Palette.green))
+                    if (on.isEmpty()) AddedMark(market.kind) else Text(stringResource(R.string.store_panel_on, on.joinToString(", ")), tone = TextTone.Positive)
                     Spacer(Modifier.width(8.dp))
-                    BracketAction(stringResource(R.string.store_panel_pick), Palette.accent, Modifier.takesPassedKeys(), onPlace)
+                    Button(stringResource(R.string.store_panel_pick), onPlace, modifier = Modifier.takesPassedKeys(), variant = ButtonVariant.Primary)
                 }
             installed != null -> AddedMark(market.kind)
             else ->
-                BracketAction(
+                Button(
                     when (market.kind) {
                         OwlKind.Widget -> stringResource(R.string.store_add_to_page, page)
                         OwlKind.Face -> stringResource(R.string.store_add_as_face)
                         OwlKind.App, OwlKind.Panel, OwlKind.Keybar, OwlKind.Strip, OwlKind.Wallpaper -> stringResource(R.string.store_install)
                     },
-                    Palette.accent,
-                    Modifier.passesKeys(),
                     onInstall,
+                    modifier = Modifier.passesKeys(),
+                    variant = ButtonVariant.Primary,
                 )
         }
         if (installed != null && busy == null) {
             var confirming by remember { mutableStateOf(false) }
             val app = market.kind == OwlKind.App
             val word = stringResource(if (app) R.string.store_uninstall else R.string.store_remove)
-            BracketAction(word, Palette.red) { confirming = true }
+            Button(word, { confirming = true }, variant = ButtonVariant.Danger)
             if (confirming) {
-                ConfirmDialog(
-                    stringResource(if (app) R.string.store_uninstall_confirm else R.string.store_remove_confirm, e.name),
-                    if (installed.pages.isEmpty()) {
+                Confirm(
+                    title = stringResource(if (app) R.string.store_uninstall_confirm else R.string.store_remove_confirm, e.name),
+                    message = if (installed.pages.isEmpty()) {
                         stringResource(R.string.store_remove_file)
                     } else {
                         stringResource(R.string.store_remove_files)
                     },
-                    word,
+                    confirm = word,
                     onDismiss = { confirming = false },
-                ) {
-                    confirming = false
-                    onRemove()
-                }
+                    onConfirm = {
+                        confirming = false
+                        onRemove()
+                    },
+                    danger = true,
+                    verbatim = true,
+                )
             }
         }
-        message?.let { BasicText(it.resolve(), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+        message?.let { Text(it.resolve(), tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
         if (!linux && e.needsLinux) NeedsLinuxNote(market.kind == OwlKind.App)
         if (appPage) {
             Spacer(Modifier.height(6.dp))
             shots()
             Spacer(Modifier.height(4.dp))
-            BasicText(e.description, style = Mono.copy(fontSize = TextSize.Body))
+            Text(e.description, size = TextSize.Body, verbatim = true)
         }
 
         Spacer(Modifier.height(4.dp))
         InstallDisclosure(e.requires, e.commands) {
             if (market.changedSinceApproval(e)) {
-                BasicText(stringResource(R.string.store_changed_since_approval), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+                Text(stringResource(R.string.store_changed_since_approval), tone = TextTone.Danger, size = TextSize.Small)
             }
         }
     }
@@ -1109,7 +1117,7 @@ private fun category(e: CatalogEntry) = e.category ?: stringResource(R.string.st
 
 @Composable
 internal fun AddedMark(kind: OwlKind) =
-    BasicText(
+    Text(
         when (kind) {
             OwlKind.Widget -> stringResource(R.string.store_added_widget)
             OwlKind.Face -> stringResource(R.string.store_added_face)
@@ -1117,18 +1125,19 @@ internal fun AddedMark(kind: OwlKind) =
             OwlKind.Panel -> stringResource(R.string.store_added_panel)
             OwlKind.Keybar, OwlKind.Strip, OwlKind.Wallpaper -> stringResource(R.string.store_added_keybar)
         },
-        style = Mono.copy(color = Palette.green),
+        tone = TextTone.Positive,
     )
 
 @Composable
 internal fun NeedsLinuxNote(app: Boolean) =
-    BasicText(
+    Text(
         if (app) {
             stringResource(R.string.store_needs_linux_app)
         } else {
             stringResource(R.string.store_needs_linux_widget)
         },
-        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        tone = TextTone.Muted,
+        size = TextSize.Small,
     )
 
 @Composable
@@ -1139,9 +1148,9 @@ internal fun InstallDisclosure(
 ) {
     val packages = requires.entries.joinToString("; ") { (m, l) -> "$m: ${l.joinToString(", ")}" }.ifEmpty { stringResource(R.string.store_packages_none) }
     Column(Modifier.keyScrolled(around = true), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.store_installs_packages, packages), style = Mono.copy(fontSize = TextSize.Small))
+        Text(stringResource(R.string.store_installs_packages, packages), size = TextSize.Small, verbatim = true)
         notice()
-        BasicText(stringResource(if (commands.isEmpty()) R.string.store_runs_no_commands else R.string.store_runs_commands), style = Mono.copy(fontSize = TextSize.Small))
+        Text(stringResource(if (commands.isEmpty()) R.string.store_runs_no_commands else R.string.store_runs_commands), size = TextSize.Small)
     }
     for (c in commands) CodeBlock(c.trimEnd())
 }

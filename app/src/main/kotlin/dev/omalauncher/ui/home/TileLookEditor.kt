@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,19 +30,21 @@ import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.TileLook
 import dev.omalauncher.theme.Toml
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.LocalTileLook
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.LabelRow
 import dev.omalauncher.ui.kit.RowLabel
 import dev.omalauncher.ui.kit.SegmentedRow
 import dev.omalauncher.ui.kit.SliderRow
 import dev.omalauncher.ui.kit.StepperRow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.tile
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Folder
@@ -69,17 +70,17 @@ internal fun TileLookEditor(
     OverlayPanel(
         stringResource(R.string.home_look_title, name),
         { state.lookEditing = null },
-        actions = { if (!look.isEmpty) BracketAction(stringResource(R.string.style_reset), Palette.muted) { set(TileLook.NONE) } },
+        actions = { if (!look.isEmpty) Button(stringResource(R.string.style_reset), { set(TileLook.NONE) }, variant = ButtonVariant.Text) },
         contentWidth = ReadingWidth,
         scrollsUnderBars = true,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             CompositionLocalProvider(LocalTileLook provides look) {
                 Box(Modifier.fillMaxWidth().height(72.dp).tile(glassByDefault = item !is AndroidWidgetItem), contentAlignment = Alignment.Center) {
-                    BasicText(name, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                    Text(name, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
                 }
             }
-            BasicText(stringResource(R.string.home_look_intro), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Text(stringResource(R.string.home_look_intro), Modifier.padding(vertical = 8.dp), tone = TextTone.Muted, size = TextSize.Small)
             LookFlag(stringResource(R.string.home_look_glass), look.glass) { set(look.copy(glass = it)) }
             LookColor(stringResource(R.string.home_look_background), look.background) { set(look.copy(background = it)) }
             SliderRow(
@@ -152,7 +153,7 @@ private fun LookColor(
 ) {
     LabelRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), label = { RowLabel(label) }) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            BracketAction(stringResource(R.string.home_look_as_style), if (value == null) Palette.accent else Palette.muted) { onChange(null) }
+            Button(stringResource(R.string.home_look_as_style), { onChange(null) }, variant = if (value == null) ButtonVariant.Primary else ButtonVariant.Text)
             for (color in SWATCHES) {
                 val picked = value == color
                 Box(

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,9 +21,7 @@ import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.isTerminalConversation
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.system.TaskState
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.BadgeTone
 import dev.omalauncher.ui.kit.Button
@@ -35,6 +32,8 @@ import dev.omalauncher.ui.kit.InfoRow
 import dev.omalauncher.ui.kit.NavRow
 import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.StatusBadge
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.terminal.TerminalWindows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,7 +55,7 @@ fun AgentNowList(runtime: Runtime) {
     LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (lists.isEmpty) {
             item(key = "empty") {
-                BasicText(stringResource(R.string.agents_now_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Text(stringResource(R.string.agents_now_empty), tone = TextTone.Muted, size = TextSize.Small)
             }
         }
         if (lists.waiting.isNotEmpty()) {
@@ -99,6 +98,7 @@ private fun WaitingRunRow(
             title = title,
             detail = joinStatusParts(listOf(agent, project, runTimeText(mark, nowMs))),
             onClick = open,
+            verbatim = true,
             content = {
                 StatusBadge(stringResource(TaskState.WAITING_FOR_USER.label()), tone = BadgeTone.Warning)
                 task.request?.let { TaskRequestText(it, collapsible = true) }
@@ -132,9 +132,10 @@ internal fun RunListRow(
             title = runListTitle(run, jobTitle, null, runGenericTitles()),
             detail = joinStatusParts(listOf(agentName, projectName, runTimeText(run.timeMark(), nowMs))),
             onClick = { runtime.openRun(run.jobId, run.runId) },
+            verbatim = true,
             content = {
                 StatusBadge(stringResource(run.status.label()), tone = runStatusTone(run.status))
-                now?.let { BasicText(it, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                now?.let { Text(it, tone = TextTone.Muted, size = TextSize.Small, maxLines = 2, overflow = TextOverflow.Ellipsis, verbatim = true) }
                 val actions = runRowActions(hasWindow = window != null, stoppable = stoppable)
                 if (actions.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

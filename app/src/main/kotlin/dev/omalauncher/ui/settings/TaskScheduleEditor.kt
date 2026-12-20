@@ -3,16 +3,16 @@ package dev.omalauncher.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 
@@ -39,10 +39,7 @@ internal fun TaskScheduleEditor(
             ScheduleKind.DAILY -> DialogField(stringResource(R.string.tasks_time_field), draft.time) { onChange(draft.copy(time = it)) }
             ScheduleKind.WEEKLY -> WeeklyFields(draft, onChange)
             ScheduleKind.OTHER ->
-                BasicText(
-                    stringResource(R.string.tasks_other_kept, draft.other),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
+                Text(stringResource(R.string.tasks_other_kept, draft.other), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
         }
     }
 }
@@ -71,9 +68,11 @@ private fun WeeklyFields(
         val locale = LocalConfiguration.current.locales[0]
         for (day in DayOfWeek.entries) {
             val on = day in draft.days
-            BracketAction(day.getDisplayName(TextStyle.SHORT, locale), if (on) Palette.accent else Palette.muted) {
-                onChange(draft.copy(days = if (on) draft.days - day else draft.days + day))
-            }
+            Button(
+                day.getDisplayName(TextStyle.SHORT, locale),
+                { onChange(draft.copy(days = if (on) draft.days - day else draft.days + day)) },
+                variant = if (on) ButtonVariant.Primary else ButtonVariant.Text,
+            )
         }
     }
 }

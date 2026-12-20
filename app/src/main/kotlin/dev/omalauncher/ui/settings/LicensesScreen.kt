@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,9 +28,13 @@ import dev.omalauncher.BuildConfig
 import dev.omalauncher.R
 import dev.omalauncher.system.assetText
 import dev.omalauncher.system.openUrl
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -199,21 +203,23 @@ fun LicensesScreen(onDismiss: () -> Unit) {
     OverlayPanel(stringResource(R.string.licenses_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                BasicText(
+                Text(
                     stringResource(R.string.licenses_header, BuildConfig.VERSION_NAME),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
+                    verbatim = true,
                 )
             }
             items(COMPONENTS, key = { it.name }) { c ->
                 val expanded = open == c.name
-                Column(Modifier.card()) {
+                Group(card = true) {
                     Row(Modifier.clickable { open = if (expanded) null else c.name }, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            BasicText(c.name, style = Mono.copy(fontSize = TextSize.Item))
-                            BasicText("${c.license} · ${stringResource(c.use)}", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                            Text(c.name, size = TextSize.Item, verbatim = true)
+                            Text("${c.license} · ${stringResource(c.use)}", tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                         }
-                        Symbol(if (expanded) Glyph.ChevronDown else Glyph.ChevronRight, Palette.accent, fontSize = TextSize.Title)
+                        Symbol(if (expanded) Glyph.ChevronDown else Glyph.ChevronRight, TextTone.Accent, fontSize = TextSize.Title)
                     }
                     if (expanded) Details(c)
                 }
@@ -243,8 +249,8 @@ private fun Details(c: Component) {
     BasicText(c.notice, style = small)
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        BracketAction(stringResource(R.string.licenses_website), Palette.accent) { open(c.url) }
-        c.source?.let { BracketAction(stringResource(R.string.licenses_source), Palette.accent) { open(it) } }
+        Button(stringResource(R.string.licenses_website), { open(c.url) }, variant = ButtonVariant.Primary)
+        c.source?.let { Button(stringResource(R.string.licenses_source), { open(it) }, variant = ButtonVariant.Primary) }
     }
     text?.let {
         Spacer(Modifier.height(10.dp))

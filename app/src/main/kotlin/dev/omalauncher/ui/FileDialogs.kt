@@ -30,7 +30,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import dev.omalauncher.graphics.decodeForScreen
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.Input
@@ -84,7 +83,7 @@ internal fun ConfirmDialog(
     message: String,
     confirm: String,
     onDismiss: () -> Unit,
-    confirmColor: Color = Palette.red,
+    confirmColor: Color? = null,
     onConfirm: () -> Unit,
 ) {
     Confirm(

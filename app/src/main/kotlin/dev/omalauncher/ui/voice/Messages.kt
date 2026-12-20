@@ -20,16 +20,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,9 +53,13 @@ import dev.omalauncher.graphics.decodeForScreen
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Icons
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.voice.VoiceSession
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,10 +83,11 @@ private fun Hearing(
             }.padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(
+        Text(
             text,
             Modifier.weight(1f, fill = false).padding(vertical = 8.dp),
-            style = Mono.copy(color = Palette.foreground.copy(alpha = 0.8f)),
+            tone = TextTone.Subtle,
+            verbatim = true,
         )
         Box(Modifier.size(40.dp).clip(LauncherStyle.shape(20.dp)).clickable(onClick = onErase), contentAlignment = Alignment.Center) {
             Image(Icons.Close, stringResource(R.string.voice_erase), Modifier.size(18.dp), colorFilter = ColorFilter.tint(Palette.muted))
@@ -102,20 +106,18 @@ internal fun Message(
         HEARING -> Hearing(e.text, onErase)
         "you" ->
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                SelectionContainer {
-                    BasicText(
-                        e.text,
-                        Modifier.widthIn(max = 300.dp).clip(LauncherStyle.shape(14.dp)).background(Palette.surface).padding(horizontal = 12.dp, vertical = 8.dp),
-                        style = Mono.copy(color = Palette.foreground),
-                    )
+                Frame(Modifier.widthIn(max = 300.dp), radius = 14.dp, line = FrameLine.None, fill = FrameFill.Surface) {
+                    SelectionContainer {
+                        Text(e.text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verbatim = true)
+                    }
                 }
             }
-        "note" -> SelectionContainer { BasicText("· " + e.text, Modifier.fillMaxWidth(), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+        "note" -> SelectionContainer { Text("· " + e.text, Modifier.fillMaxWidth(), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
         "you-image" -> {
             val file = e.text.substringBefore('|')
             val bitmap = rememberBitmap(file, 600, bitmaps)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                Box(Modifier.widthIn(max = 220.dp).heightIn(max = 220.dp).clip(LauncherStyle.shape(14.dp)).background(Palette.surface).clickable { onImage(file) }) {
+                Frame(Modifier.widthIn(max = 220.dp).heightIn(max = 220.dp).clickable { onImage(file) }, radius = 14.dp, line = FrameLine.None, fill = FrameFill.Surface) {
                     bitmap?.let { Image(it, null, Modifier.heightIn(max = 220.dp), contentScale = ContentScale.Fit) } ?: Spacer(Modifier.size(120.dp))
                 }
             }
@@ -125,14 +127,14 @@ internal fun Message(
             val name = e.text.substringAfterLast('|').substringAfterLast('/')
             val bitmap = rememberBitmap(file, 600, bitmaps)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(LauncherStyle.shape(10.dp)).background(Palette.surface).clickable { onImage(file) }) {
+                Frame(Modifier.fillMaxWidth().heightIn(max = 260.dp).clickable { onImage(file) }, radius = 10.dp, line = FrameLine.None, fill = FrameFill.Surface) {
                     bitmap?.let { Image(it, name, Modifier.fillMaxWidth().heightIn(max = 260.dp), contentScale = ContentScale.Fit) }
                         ?: Spacer(Modifier.height(120.dp))
                 }
-                SelectionContainer { BasicText(name, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+                SelectionContainer { Text(name, tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
             }
         }
-        else -> SelectionContainer { BasicText(e.text.ifBlank { "…" }, Modifier.fillMaxWidth(), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item)) }
+        else -> SelectionContainer { Text(e.text.ifBlank { "…" }, Modifier.fillMaxWidth(), tone = TextTone.Foreground, size = TextSize.Item, verbatim = true) }
     }
 }
 
@@ -143,21 +145,24 @@ internal fun Attached(
     onOpen: (String) -> Unit,
     onRemove: () -> Unit,
 ) = Box(Modifier.height(ATTACHED)) {
-    val shape = LauncherStyle.shape(10.dp)
     when (a) {
         is VoiceSession.Attachment.Picture -> {
             val bitmap = rememberBitmap(a.file.path, 200, bitmaps)
-            Box(Modifier.size(ATTACHED).clip(shape).background(Palette.surface).clickable { onOpen(a.file.path) }) {
+            Frame(Modifier.size(ATTACHED).clickable { onOpen(a.file.path) }, radius = 10.dp, line = FrameLine.None, fill = FrameFill.Surface) {
                 bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
         }
         is VoiceSession.Attachment.Pasted ->
-            BasicText(
-                a.text,
-                Modifier.width(160.dp).fillMaxHeight().clip(shape).background(Palette.surface).padding(start = 8.dp, end = 22.dp, top = 6.dp, bottom = 6.dp),
-                style = Mono.copy(color = Palette.foreground.copy(alpha = 0.8f), fontSize = TextSize.Small),
-                overflow = TextOverflow.Ellipsis,
-            )
+            Frame(Modifier.width(160.dp).fillMaxHeight(), radius = 10.dp, line = FrameLine.None, fill = FrameFill.Surface) {
+                Text(
+                    a.text,
+                    Modifier.padding(start = 8.dp, end = 22.dp, top = 6.dp, bottom = 6.dp),
+                    tone = TextTone.Subtle,
+                    size = TextSize.Small,
+                    overflow = TextOverflow.Ellipsis,
+                    verbatim = true,
+                )
+            }
     }
     Box(
         Modifier.align(Alignment.TopEnd).size(24.dp).clip(LauncherStyle.shape(12.dp)).clickable(onClick = onRemove).padding(3.dp).clip(LauncherStyle.shape(9.dp)).background(Palette.background.copy(alpha = 0.7f)),
@@ -201,7 +206,7 @@ internal fun ImageViewer(
         bitmap?.let {
             Image(it, null, Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = pan.x; translationY = pan.y }, contentScale = ContentScale.Fit)
         }
-        BasicText(stringResource(R.string.voice_tap_close), Modifier.align(Alignment.BottomCenter).padding(16.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Text(stringResource(R.string.voice_tap_close), Modifier.align(Alignment.BottomCenter).padding(16.dp), tone = TextTone.Muted, size = TextSize.Small)
     }
 }
 

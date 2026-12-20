@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -110,10 +112,54 @@ private fun KitPreview() {
                 Button("icon", {}, icon = Glyph.Check)
             }
         }
+        Section("PlainButton and BlockButton") {
+            Wrap {
+                PlainButton("plain accent", {}, tone = TextTone.Accent)
+                PlainButton("plain muted", {}, tone = TextTone.Muted)
+                PlainButton("plain positive", {}, tone = TextTone.Positive)
+            }
+            Wrap {
+                BlockButton("block outline", {}, variant = ButtonVariant.Primary)
+                BlockButton("block filled", {}, variant = ButtonVariant.Positive, filled = true)
+            }
+        }
+        Section("Text") {
+            Text("foreground", size = TextSize.Title)
+            Text("subtle", tone = TextTone.Subtle)
+            Text("muted", tone = TextTone.Muted)
+            Text("accent", tone = TextTone.Accent)
+            Text("positive", tone = TextTone.Positive)
+            Text("warning", tone = TextTone.Warning)
+            Text("danger", tone = TextTone.Danger)
+            Text("/home/me/Notes.md (data, verbatim)", verbatim = true)
+        }
+        Section("Frame") {
+            Frame(Modifier.fillMaxWidth()) { Caption("frame outline") }
+            Frame(Modifier.fillMaxWidth(), line = FrameLine.None, fill = FrameFill.Surface, radius = 8.dp) { Caption("filled, no outline") }
+            Frame(Modifier.fillMaxWidth(), line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background) { Caption("accent 2 dp, background") }
+            Frame(Modifier.fillMaxWidth(), line = FrameLine.Accent, fill = FrameFill.Tint, radius = 8.dp) { Caption("accent tint") }
+            Frame(Modifier.fillMaxWidth(), line = FrameLine.Danger, fill = FrameFill.Background, fillAlpha = 0.8f, radius = 16.dp) { Caption("danger, background at 80%") }
+        }
+        Section("Icon") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Edit, "edit", Modifier.size(20.dp), tone = TextTone.Accent)
+                Icon(Icons.Close, "close", Modifier.size(20.dp), tone = TextTone.Danger)
+                Icon(Icons.Refresh, "refresh", Modifier.size(20.dp))
+            }
+        }
+        Section("ProgressBar") {
+            ProgressBar(0.4f)
+        }
+        Section("Tag") {
+            Wrap {
+                Tag("tag")
+                Tag("tag warning", tone = BadgeTone.Warning)
+            }
+        }
         Section("IconButton") {
             Wrap {
                 IconButton(Icons.Edit, "edit", {})
-                IconButton(Icons.Close, "close", {}, tint = Palette.red)
+                IconButton(Icons.Close, "close", {}, tone = TextTone.Danger)
             }
         }
         Section("StatusBadge") {
@@ -124,6 +170,13 @@ private fun KitPreview() {
                 StatusBadge("warning", tone = BadgeTone.Warning)
                 StatusBadge("danger", tone = BadgeTone.Danger)
             }
+        }
+        Section("Banner") {
+            Banner("accent band")
+            Banner("danger band", tone = TextTone.Danger)
+        }
+        Section("Divider") {
+            Divider(Modifier.padding(vertical = 4.dp))
         }
         Section("Chip") {
             Wrap {
@@ -136,6 +189,14 @@ private fun KitPreview() {
             Wrap {
                 Chip("toggle", selected = chipOn, onClick = { chipOn = !chipOn })
                 Chip("count $chipPlain", selected = false, onClick = { chipPlain++ }, toggle = false)
+            }
+            Wrap {
+                ActionChip(onClick = {}) { Text("run", tone = TextTone.Accent, size = TextSize.Small) }
+                ActionChip(onClick = {}, line = FrameLine.Muted, radius = 0.dp) { Text("muted", tone = TextTone.Muted, size = TextSize.Small) }
+                ActionChip(onClick = {}) {
+                    Text("mode", tone = TextTone.Accent, size = TextSize.Small)
+                    Text("×", tone = TextTone.Muted, size = TextSize.Small)
+                }
             }
         }
         Section("Segmented") {
@@ -182,6 +243,8 @@ private fun KitPreview() {
                 }
             }
             Group { NavRow("group without title", onClick = {}) }
+            Group(card = true, cardPadding = 12.dp, selected = true) { Caption("selected card") }
+            Group(card = true, cardPadding = 12.dp, selected = false) { Caption("unselected card") }
         }
         Section("SectionHeader") {
             SectionHeader("section header")

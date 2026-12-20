@@ -39,6 +39,8 @@ import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.Note
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,23 +61,26 @@ internal fun ChangedFilesContent(
             Note(stringResource(R.string.activity_direct_write))
         }
         section.staged?.let { staged ->
-            BasicText(
+            Text(
                 stringResource(R.string.activity_staged_ready, staged.changes.size) + " (${staged.baseRevision})",
-                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+                tone = TextTone.Accent,
+                size = TextSize.Small,
+                verbatim = true,
             )
             if (staged.conflicts.isNotEmpty()) {
-                Note(stringResource(R.string.activity_staged_conflict, staged.conflicts.joinToString()), danger = true)
+                Note(stringResource(R.string.activity_staged_conflict, staged.conflicts.joinToString()), danger = true, verbatim = true)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(stringResource(R.string.activity_apply_changes), onApply, variant = ButtonVariant.Primary, tint = Palette.green)
+                Button(stringResource(R.string.activity_apply_changes), onApply, variant = ButtonVariant.Positive)
                 Button(stringResource(R.string.activity_discard_changes), onDiscard, variant = ButtonVariant.Danger)
             }
         }
-        stagingMessage?.let { Note(it) }
+        stagingMessage?.let { Note(it, verbatim = true) }
         if (section.files.isNotEmpty()) {
-            BasicText(
+            Text(
                 stringResource(R.string.run_changed_count, section.files.size),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                tone = TextTone.Muted,
+                size = TextSize.Small,
             )
             section.files.forEach { file -> ChangedFileRow(file, onShowDiff) }
         }
@@ -163,9 +168,10 @@ private fun DiffLines(edits: List<LineEdit>) {
                             softWrap = false,
                         )
                     is DiffRow.Skipped ->
-                        BasicText(
+                        Text(
                             stringResource(R.string.run_diff_skipped, row.lines),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
                         )
                 }
             }

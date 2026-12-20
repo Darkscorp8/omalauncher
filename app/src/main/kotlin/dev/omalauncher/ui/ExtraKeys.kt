@@ -2,8 +2,6 @@ package dev.omalauncher.ui
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -25,9 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -47,6 +43,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.screenBackground
 
 internal val KeyRowHeight = 40.dp
 internal val KeyGap = 3.dp
@@ -84,7 +84,7 @@ fun ExtraKeys(
 
 @Composable
 internal fun KeybarPreview(inst: WidgetInstance) {
-    Box(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().screenBackground().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
         WidgetKeybar(inst, Modifier.fillMaxWidth())
     }
 }
@@ -101,7 +101,7 @@ internal fun RepeatingKeyCap(
     val view = LocalView.current
     val press by rememberUpdatedState(onPress)
     var pressed by remember { mutableStateOf(false) }
-    KeyCap(
+    Frame(
         modifier.pointerInput(label, repeats) {
             presses { scope ->
                 pressed = true
@@ -121,7 +121,10 @@ internal fun RepeatingKeyCap(
                 pressed = false
             }
         },
-        fill = if (pressed) Palette.accent else Palette.surface,
+        radius = 8.dp,
+        line = FrameLine.None,
+        fill = if (pressed) FrameFill.Accent else FrameFill.Surface,
+        contentAlignment = Alignment.Center,
     ) {
         val color = if (pressed) Palette.background else Palette.foreground
         if (icon != null) {
@@ -130,23 +133,6 @@ internal fun RepeatingKeyCap(
             BasicText(label, style = Mono.copy(color = color), maxLines = 1)
         }
     }
-}
-
-@Composable
-internal fun KeyCap(
-    modifier: Modifier,
-    fill: Color,
-    outline: Color? = null,
-    content: @Composable () -> Unit,
-) {
-    val shape = LauncherStyle.shape(8.dp)
-    Box(
-        modifier
-            .clip(shape)
-            .background(fill, shape)
-            .then(if (outline != null) Modifier.border(FrameWidth, outline, shape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) { content() }
 }
 
 internal suspend fun PointerInputScope.presses(press: suspend AwaitPointerEventScope.(CoroutineScope) -> Unit) =

@@ -3,7 +3,6 @@ package dev.omalauncher.ui.recovery
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,10 +28,12 @@ import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
 import dev.omalauncher.recovery.compilerIdentity
 import dev.omalauncher.ui.LauncherDirection
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.home.TileButton
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.Dispatchers
@@ -69,61 +69,58 @@ fun SafeModeScreen(
     }
     LauncherDirection {
         LazyColumn(
-            Modifier.fillMaxSize().background(Palette.background).padding(16.dp),
+            Modifier.fillMaxSize().screenBackground().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { BasicText(stringResource(R.string.recovery_title), style = Mono.copy(color = Palette.foreground)) }
+            item { Text(stringResource(R.string.recovery_title)) }
             item {
-                BasicText(
-                    stringResource(R.string.recovery_intro),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body),
-                )
+                Text(stringResource(R.string.recovery_intro), tone = TextTone.Muted)
             }
             if (crashes > 0) {
-                item { BasicText(stringResource(R.string.recovery_crashes, crashes), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body)) }
+                item { Text(stringResource(R.string.recovery_crashes, crashes), tone = TextTone.Danger) }
             }
-            item { TileButton(stringResource(R.string.recovery_start), Palette.accent, onStart) }
-            item { BasicText(stringResource(R.string.recovery_widgets), style = Mono.copy(color = Palette.foreground)) }
+            item { Button(stringResource(R.string.recovery_start), onStart, variant = ButtonVariant.Primary) }
+            item { Text(stringResource(R.string.recovery_widgets)) }
             if (rows.isEmpty()) {
-                item { BasicText(stringResource(R.string.recovery_widgets_none), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body)) }
+                item { Text(stringResource(R.string.recovery_widgets_none), tone = TextTone.Muted) }
             }
             items(rows, key = { it.file.name }) { row ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(row.file.nameWithoutExtension, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body))
-                    row.error?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 2) }
+                    Text(row.file.nameWithoutExtension, verbatim = true)
+                    row.error?.let { Text(it, tone = TextTone.Danger, size = TextSize.Small, maxLines = 2, verbatim = true) }
                     if (row.quarantined) {
-                        BasicText(stringResource(R.string.home_widget_stopped), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                        Text(stringResource(R.string.home_widget_stopped), tone = TextTone.Muted, size = TextSize.Small)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (row.restorable) {
-                            TileButton(stringResource(R.string.home_widget_restore), Palette.accent) {
+                            Button(stringResource(R.string.home_widget_restore), variant = ButtonVariant.Primary, onClick = {
                                 scope.launch {
                                     outcome = withContext(Dispatchers.IO) { restoreLastWorking(recovery, row.file) }
                                     version++
                                 }
-                            }
+                            })
                         }
                         if (row.quarantined) {
-                            TileButton(stringResource(R.string.home_widget_try), Palette.accent) {
+                            Button(stringResource(R.string.home_widget_try), variant = ButtonVariant.Primary, onClick = {
                                 scope.launch {
                                     withContext(Dispatchers.IO) { recovery.startup.trial(row.file.name) }
                                     version++
                                 }
-                            }
+                            })
                         } else {
-                            TileButton(stringResource(R.string.home_widget_disable), Palette.muted) {
+                            Button(stringResource(R.string.home_widget_disable), variant = ButtonVariant.Text, onClick = {
                                 scope.launch {
                                     withContext(Dispatchers.IO) { recovery.startup.quarantine(row.file.name) }
                                     version++
                                 }
-                            }
+                            })
                         }
                     }
                 }
             }
             outcome?.let { result ->
                 item {
-                    BasicText(
+                    Text(
                         stringResource(
                             when (result) {
                                 Outcome.RESTORED -> R.string.recovery_restored
@@ -131,18 +128,19 @@ fun SafeModeScreen(
                                 Outcome.NOTHING_TO_RESTORE -> R.string.recovery_nothing_to_restore
                             },
                         ),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
                     )
                 }
             }
-            item { BasicText(stringResource(R.string.recovery_apps), style = Mono.copy(color = Palette.foreground)) }
+            item { Text(stringResource(R.string.recovery_apps)) }
             items(apps, key = { it.activityInfo.packageName }) { app ->
-                BasicText(
+                Text(
                     app.loadLabel(context.packageManager).toString(),
                     Modifier.fillMaxWidth().clickable {
                         context.packageManager.getLaunchIntentForPackage(app.activityInfo.packageName)?.let(context::startActivity)
                     }.padding(vertical = 6.dp),
-                    style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body),
+                    verbatim = true,
                 )
             }
         }

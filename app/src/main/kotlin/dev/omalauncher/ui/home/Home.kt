@@ -107,7 +107,6 @@ import dev.omalauncher.widgets.fixDependenciesPrompt
 import dev.omalauncher.widgets.newOwlPrompt
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LeftToRight
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.ExtraKeys
 import dev.omalauncher.ui.ExtraKeysHeight
@@ -116,15 +115,22 @@ import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.LocalTileLook
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.apps.shortcutMenu
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Input
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 @Composable
 internal fun HomeScreen(
@@ -644,15 +650,16 @@ internal fun HomeScreen(
     }
 
     renaming?.let { spec ->
-        dev.omalauncher.ui.TextDialog(
-            stringResource(R.string.files_rename),
-            spec.file.name,
-            stringResource(R.string.files_rename),
+        Input(
+            title = stringResource(R.string.files_rename),
             onDismiss = { renaming = null },
-        ) { newName ->
-            renaming = null
-            scope.launch { engine.renameWidget(spec, newName) }
-        }
+            onConfirm = { newName ->
+                renaming = null
+                scope.launch { engine.renameWidget(spec, newName) }
+            },
+            initial = spec.file.name,
+            confirm = stringResource(R.string.files_rename),
+        )
     }
 
     }
@@ -670,15 +677,15 @@ private fun PageInvite(
         Column(
             Modifier
                 .widthIn(max = 360.dp)
-                .frame(1.dp, Palette.border, Palette.background.copy(alpha = 0.85f))
+                .framed(FrameLine.Border, 1.dp, FrameFill.Background, radius = 16.dp, fillAlpha = 0.85f)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            BasicText(title, style = Mono.copy(color = Palette.accent))
+            Text(title, tone = TextTone.Accent)
             BasicText(text, style = Mono)
             Column(Modifier.offset(x = (-8).dp)) {
-                BracketAction(createWithLabel(agent), Palette.accent, onClick = onCreate)
-                BracketAction(stringResource(R.string.home_browse_store), Palette.accent, onClick = onBrowse)
+                Button(createWithLabel(agent), onCreate, variant = ButtonVariant.Primary, verbatim = true)
+                Button(stringResource(R.string.home_browse_store), onBrowse, variant = ButtonVariant.Primary)
             }
         }
     }

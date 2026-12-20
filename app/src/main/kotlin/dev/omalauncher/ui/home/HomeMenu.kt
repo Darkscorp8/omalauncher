@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,28 +25,29 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.theme.LookChoice
 import dev.omalauncher.theme.LookPresets
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.Icons
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.IconButton
-import dev.omalauncher.ui.kit.KitIcon
 import dev.omalauncher.ui.kit.NavRow
 import dev.omalauncher.ui.kit.Scrim
 import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Surface
 import dev.omalauncher.ui.kit.SwitchRow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.settings.ThemeStrip
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.newOwlPrompt
@@ -160,10 +160,10 @@ fun HomeMenu(
 
     MenuOverlay(open, onDismiss = { state.homeMenuOpen = false }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
-                ui.label(stringResource(R.string.home_menu_title)),
+            Text(
+                stringResource(R.string.home_menu_title),
                 Modifier.weight(1f).padding(start = 4.dp),
-                style = Mono.copy(color = Palette.foreground, fontSize = ui.textSize(TextSize.Item)),
+                size = TextSize.Item,
             )
             if (HomeMenuEntry.Undo in shown) {
                 IconButton(
@@ -173,7 +173,7 @@ fun HomeMenu(
                         state.homeMenuOpen = false
                         engine.home.undo()
                     },
-                    tint = Palette.foreground,
+                    tone = TextTone.Foreground,
                 )
             }
             if (HomeMenuEntry.Redo in shown) {
@@ -184,7 +184,7 @@ fun HomeMenu(
                         state.homeMenuOpen = false
                         engine.home.redo()
                     },
-                    tint = Palette.foreground,
+                    tone = TextTone.Foreground,
                 )
             }
             if (HomeMenuEntry.Settings in shown) {
@@ -195,12 +195,12 @@ fun HomeMenu(
                         state.homeMenuOpen = false
                         state.show()
                     },
-                    tint = Palette.accent,
+                    tone = TextTone.Accent,
                     badge = updatesPending,
                 )
             }
         }
-        SectionHeader(createWithLabel(agent?.name))
+        SectionHeader(createWithLabel(agent?.name), verbatim = true)
         FlowRow {
             for (kind in creates) {
                 if (kind.entry !in shown) continue
@@ -213,7 +213,7 @@ fun HomeMenu(
                         runtime.whenLinux({ state.withAgent(runtime, windowTitle, kind.prompt) }, unavailable = { state.show(SettingsPage.Linux) })
                     },
                     toggle = false,
-                    leading = { KitIcon(kind.icon, Palette.accent) },
+                    leading = { Icon(kind.icon, null, Modifier.size(20.dp), tone = TextTone.Accent) },
                 )
             }
         }
@@ -275,6 +275,7 @@ fun HomeMenu(
                         selected = choice.choice == selectedLook,
                         onClick = { pickLook(choice.choice) },
                         toggle = false,
+                        verbatim = true,
                     )
                 }
             }

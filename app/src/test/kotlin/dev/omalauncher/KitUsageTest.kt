@@ -14,14 +14,10 @@ class KitUsageTest {
         val usages = KitUsage.scan(root)
         val counts = usages.mapValues { it.value.size }
         if (System.getenv("UPDATE_KIT_BASELINE") == "1") {
-            baselineFile.writeText(counts.filterValues { it > 0 }.toSortedMap().entries.joinToString("") { "${it.value} ${it.key}\n" })
+            baselineFile.writeText(KitBaseline.render(counts.filterValues { it > 0 }, baselineFile.readText()))
             return
         }
-        val baseline =
-            baselineFile.readLines().filter { it.isNotBlank() }.associate { line ->
-                val (count, path) = line.split(" ", limit = 2)
-                path to count.toInt()
-            }
+        val baseline = KitBaseline.parse(baselineFile.readText())
         val grown =
             counts.filter { (path, count) -> count > (baseline[path] ?: 0) }.map { (path, count) ->
                 val listed = usages.getValue(path).joinToString("") { "\n    $path:${it.line}: ${it.block.label}, use ${it.block.kit}" }
@@ -30,6 +26,14 @@ class KitUsageTest {
         assertTrue(GROWN + grown.joinToString("\n"), grown.isEmpty())
         val shrunk = baseline.filter { (path, count) -> (counts[path] ?: 0) < count }.keys
         assertTrue(SHRUNK + shrunk.joinToString("\n"), shrunk.isEmpty())
+    }
+
+    @Test
+    fun baselineCommentsAreSkippedAndKept() {
+        val text = "# data colour\n3 a/B.kt\n# canvas\n# second line\n1 c/D.kt\n"
+        assertEquals(mapOf("a/B.kt" to 3, "c/D.kt" to 1), KitBaseline.parse(text))
+        assertEquals(text, KitBaseline.render(mapOf("a/B.kt" to 3, "c/D.kt" to 1), text))
+        assertEquals("# data colour\n2 a/B.kt\n", KitBaseline.render(mapOf("a/B.kt" to 2), text))
     }
 
     @Test
@@ -75,6 +79,34 @@ class KitUsageTest {
         const val SHRUNK =
             "Raw building blocks went away, good: lower the baseline with " +
                 "UPDATE_KIT_BASELINE=1 ./gradlew :app:testFossDebugUnitTest --tests '*KitUsageTest*' --rerun\n"
+    }
+}
+
+object KitBaseline {
+    fun parse(text: String): Map<String, Int> =
+        text.lines().filter { it.isNotBlank() && !it.startsWith("#") }.associate { line ->
+            val (count, path) = line.split(" ", limit = 2)
+            path to count.toInt()
+        }
+
+    fun render(
+        counts: Map<String, Int>,
+        previous: String,
+    ): String {
+        val reasons = HashMap<String, List<String>>()
+        var pending = emptyList<String>()
+        for (line in previous.lines()) {
+            when {
+                line.startsWith("#") -> pending = pending + line
+                line.isNotBlank() -> {
+                    reasons[line.split(" ", limit = 2)[1]] = pending
+                    pending = emptyList()
+                }
+            }
+        }
+        return counts.toSortedMap().entries.joinToString("") { (path, count) ->
+            reasons[path].orEmpty().joinToString("") { "$it\n" } + "$count $path\n"
+        }
     }
 }
 

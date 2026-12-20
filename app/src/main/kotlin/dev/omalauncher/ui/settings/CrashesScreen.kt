@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -31,13 +30,17 @@ import dev.omalauncher.R
 import dev.omalauncher.system.CrashJournal
 import dev.omalauncher.system.ShareableDiagnosticsReport
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,28 +59,30 @@ fun CrashesScreen(onDismiss: () -> Unit) {
     val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
     OverlayPanel(stringResource(R.string.crashes_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(stringResource(R.string.crashes_intro), style = small)
-            if (reports.isEmpty()) BasicText(stringResource(R.string.crashes_none), style = small)
+            Text(stringResource(R.string.crashes_intro), tone = TextTone.Muted, size = TextSize.Small)
+            if (reports.isEmpty()) Text(stringResource(R.string.crashes_none), tone = TextTone.Muted, size = TextSize.Small)
             for (report in reports) {
                 val expanded = open == report.file
-                Column(Modifier.fillMaxWidth().card().clickable { open = if (expanded) null else report.file }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BasicText(crashTime(report.atMs) + " · " + stringResource(report.kind.label()), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
-                    BasicText(report.headline, style = small, maxLines = if (expanded) Int.MAX_VALUE else 2)
-                    if (expanded) {
-                        val text by produceState("", report.file) { value = withContext(Dispatchers.IO) { journal.text(report) } }
-                        BasicText(text, style = small)
-                        Row { BracketAction(stringResource(R.string.crashes_share), Palette.accent) { scope.launch { share(context, text) } } }
+                Group(modifier = Modifier.clickable { open = if (expanded) null else report.file }, card = true) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(crashTime(report.atMs) + " · " + stringResource(report.kind.label()), size = TextSize.Item)
+                        BasicText(report.headline, style = small, maxLines = if (expanded) Int.MAX_VALUE else 2)
+                        if (expanded) {
+                            val text by produceState("", report.file) { value = withContext(Dispatchers.IO) { journal.text(report) } }
+                            BasicText(text, style = small)
+                            Row { Button(stringResource(R.string.crashes_share), onClick = { scope.launch { share(context, text) } }, variant = ButtonVariant.Primary) }
+                        }
                     }
                 }
             }
             if (reports.isNotEmpty()) {
-                BracketAction(stringResource(R.string.crashes_clear), Palette.red) {
+                Button(stringResource(R.string.crashes_clear), onClick = {
                     scope.launch {
                         withContext(Dispatchers.IO) { journal.clear() }
                         open = null
                         revision++
                     }
-                }
+                }, variant = ButtonVariant.Danger)
             }
         }
     }

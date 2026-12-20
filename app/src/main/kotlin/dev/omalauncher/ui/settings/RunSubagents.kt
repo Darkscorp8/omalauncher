@@ -40,7 +40,7 @@ internal fun RunTreeEntries(
             when (entry) {
                 is RunEntry.Line ->
                     entry.event.text(resources).takeIf { it.isNotBlank() }?.let { line ->
-                        Note(line)
+                        Note(line, verbatim = true)
                     }
                 is RunEntry.Subagent ->
                     tree.node(entry.id)?.let { node ->

@@ -98,11 +98,9 @@ import dev.omalauncher.ui.LocalEffectQuality
 import dev.omalauncher.ui.rememberReduceMotion
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelGap
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.keysRoot
 import dev.omalauncher.ui.settings.SetupScreen
@@ -114,6 +112,14 @@ import dev.omalauncher.apps.AppHit
 import dev.omalauncher.apps.open
 import dev.omalauncher.apps.opensAnimated
 import dev.omalauncher.apps.shortcutMenu
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 @Composable
 fun LauncherRoot(
@@ -127,7 +133,7 @@ fun LauncherRoot(
     Box(
         Modifier
             .fillMaxSize()
-            .then(if (backdrop == HomeBackdrop.OWN_COLOR) Modifier.background(Palette.background) else Modifier)
+            .then(if (backdrop == HomeBackdrop.OWN_COLOR) Modifier.screenBackground() else Modifier)
             .keysRoot()
             .then(if (ready) Modifier.finishDrawerGestureAtRoot(state) else Modifier),
     ) {
@@ -309,7 +315,7 @@ private fun DesktopScreen(
                     // A full-screen offscreen buffer each frame of the slide was most of a slow tablet's GPU time.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
-                .background(Palette.background.copy(alpha = opacity))
+                .screenBackground(alpha = opacity)
                 .focusProperties { canFocus = false }
                 .clickable { state.close() }
                 .drawerSwipe(state),
@@ -416,16 +422,17 @@ private fun FileErrors(files: List<Pair<String, List<String>>>) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .frame(2.dp, Palette.red, Palette.background)
+                        .framed(FrameLine.Danger, 2.dp, FrameFill.Background, radius = 16.dp)
                         .clickable { hidden = hidden + errors.map { "$name: $it" } }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    BasicText(pluralStringResource(R.plurals.home_file_problems, errors.size, name, errors.size), style = Mono.copy(color = Palette.red))
+                    Text(pluralStringResource(R.plurals.home_file_problems, errors.size, name, errors.size), tone = TextTone.Danger, verbatim = true)
                     for (line in errors.take(MAX_ERRORS)) BasicText(line, style = Mono.copy(fontSize = TextSize.Small))
                     val more = errors.size - MAX_ERRORS
-                    BasicText(
+                    Text(
                         if (more > 0) pluralStringResource(R.plurals.home_file_problems_more, more, more) else stringResource(R.string.home_file_problems_hide),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
                     )
                 }
             }

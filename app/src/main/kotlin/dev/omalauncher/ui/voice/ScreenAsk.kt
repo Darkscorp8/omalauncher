@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,8 +21,10 @@ import dev.omalauncher.R
 import dev.omalauncher.system.ScreenApps
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.PlainButton
 
 @Composable
 fun AnswerCard(
@@ -32,10 +32,10 @@ fun AnswerCard(
     onOpen: () -> Unit,
     onClose: () -> Unit,
 ) = OverlayCard(Modifier.clickable(onClick = onOpen)) {
-    BasicText(text, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body), maxLines = ANSWER_LINES, overflow = TextOverflow.Ellipsis)
+    Text(text, maxLines = ANSWER_LINES, overflow = TextOverflow.Ellipsis, verbatim = true)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-        Choice(stringResource(R.string.home_news_close), Palette.muted, onClose)
-        Choice(stringResource(R.string.home_back_to_voice), Palette.accent, onOpen)
+        PlainButton(stringResource(R.string.home_news_close), onClose, tone = TextTone.Muted)
+        PlainButton(stringResource(R.string.home_back_to_voice), onOpen, tone = TextTone.Accent)
     }
 }
 
@@ -46,12 +46,12 @@ fun ScreenAskCard(
     app: String,
     onReply: (ScreenApps.Reply) -> Unit,
 ) = OverlayCard {
-    BasicText(stringResource(R.string.screen_ask_title, app), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
-    BasicText(stringResource(R.string.screen_ask_detail), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    Text(stringResource(R.string.screen_ask_title, app), tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
+    Text(stringResource(R.string.screen_ask_detail), tone = TextTone.Muted, size = TextSize.Small)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-        Choice(stringResource(R.string.screen_ask_no), Palette.muted) { onReply(ScreenApps.Reply.No) }
-        Choice(stringResource(R.string.screen_ask_always), Palette.foreground) { onReply(ScreenApps.Reply.Always) }
-        Choice(stringResource(R.string.screen_ask_allow), Palette.accent) { onReply(ScreenApps.Reply.Allow) }
+        PlainButton(stringResource(R.string.screen_ask_no), { onReply(ScreenApps.Reply.No) }, tone = TextTone.Muted)
+        PlainButton(stringResource(R.string.screen_ask_always), { onReply(ScreenApps.Reply.Always) })
+        PlainButton(stringResource(R.string.screen_ask_allow), { onReply(ScreenApps.Reply.Allow) }, tone = TextTone.Accent)
     }
 }
 
@@ -75,14 +75,3 @@ private fun OverlayCard(
         content = content,
     )
 }
-
-@Composable
-private fun Choice(
-    text: String,
-    color: Color,
-    onClick: () -> Unit,
-) = BasicText(
-    text,
-    Modifier.clip(LauncherStyle.shape(8.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
-    style = Mono.copy(color = color, fontSize = TextSize.Body),
-)

@@ -81,7 +81,7 @@ internal fun TileActionSheet(
     val items =
         buildList<SheetItem> {
             for (action in sheet.quick) {
-                add(SheetItem.Icon(action.icon(facts.paused), stringResource(action.label(facts.paused))) { onAction(action) })
+                add(SheetItem.Icon(action.icon(facts.paused), stringResource(action.label(facts.paused)), onClick = { onAction(action) }))
             }
             for (action in sheet.rows) {
                 add(SheetItem.Action(stringResource(action.label(facts.paused)), { onAction(action) }, icon = action.icon(facts.paused)))
@@ -94,9 +94,9 @@ internal fun TileActionSheet(
             }
         }
     if (UiLook.current.menuStyle == MenuStyle.Sheet) {
-        ActionSheet(title, items, onDismiss = onClose, position = BelowAnchorStart, subtitle = subtitle, moreLabel = more, onClose = onClose)
+        ActionSheet(title, items, onDismiss = onClose, position = BelowAnchorStart, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true)
     } else {
-        InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose)
+        InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true)
     }
 }
 

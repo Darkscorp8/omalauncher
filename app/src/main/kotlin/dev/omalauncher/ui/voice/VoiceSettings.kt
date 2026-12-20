@@ -1,17 +1,12 @@
 package dev.omalauncher.ui.voice
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,8 +17,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -40,13 +33,9 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.ScreenAgent
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.system.AppLanguage
-import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.BelowAnchorStart
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.DialogFrame
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.ScreenAccessRow
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.voice.InstalledSpeechModels
@@ -58,6 +47,12 @@ import dev.omalauncher.voice.SpeechModelSearch
 import dev.omalauncher.voice.SpeechModels
 import dev.omalauncher.voice.SupertonicModel
 import dev.omalauncher.voice.VoiceSession
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.PlainButton
+import dev.omalauncher.ui.kit.ProgressBar
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -114,12 +109,12 @@ internal fun VoiceSettings(
     }
 
     DialogFrame(onDismiss) {
-        BasicText(stringResource(R.string.voice_voice), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
+        Text(stringResource(R.string.voice_voice), tone = TextTone.Accent, size = TextSize.Title)
 
         var pickLanguage by remember { mutableStateOf(false) }
         Setting(stringResource(R.string.voice_language)) {
             Box {
-                Pick(if (language == null) stringResource(R.string.voice_language_launcher, AppLanguage.name(launcher.language)) else AppLanguage.name(language)) { pickLanguage = true }
+                Pick(if (language == null) stringResource(R.string.voice_language_launcher, AppLanguage.name(launcher.language)) else AppLanguage.name(language), verbatim = true) { pickLanguage = true }
                 if (pickLanguage) {
                     ChoicePopup(
                         options = listOf<String?>(null) + languages,
@@ -128,6 +123,7 @@ internal fun VoiceSettings(
                         onDismiss = { pickLanguage = false },
                         onPick = { use(language = it, voice = null) },
                         label = { it?.let(AppLanguage::name) ?: resources.getString(R.string.voice_language_launcher, AppLanguage.name(launcher.language)) },
+                        verbatim = true,
                     )
                 }
             }
@@ -139,15 +135,15 @@ internal fun VoiceSettings(
             Row {
                 for (ms in VoiceSession.SEND_AFTER) {
                     val label = if (ms == 0L) stringResource(R.string.voice_send_after_off) else stringResource(R.string.voice_seconds, (ms / 1000).toInt())
-                    Chip(label, if (ms == session.sendAfter) Palette.accent else Palette.muted) { session.useSendAfter(ms) }
+                    PlainButton(label, { session.useSendAfter(ms) }, tone = if (ms == session.sendAfter) TextTone.Accent else TextTone.Muted, small = true)
                 }
             }
         }
 
         Setting(stringResource(R.string.voice_home_bubble)) {
             Row {
-                Chip(stringResource(R.string.style_on), if (session.homeBubble) Palette.accent else Palette.muted) { session.showHomeBubble(true) }
-                Chip(stringResource(R.string.style_off), if (session.homeBubble) Palette.muted else Palette.accent) { session.showHomeBubble(false) }
+                PlainButton(stringResource(R.string.style_on), { session.showHomeBubble(true) }, tone = if (session.homeBubble) TextTone.Accent else TextTone.Muted, small = true)
+                PlainButton(stringResource(R.string.style_off), { session.showHomeBubble(false) }, tone = if (session.homeBubble) TextTone.Muted else TextTone.Accent, small = true)
             }
         }
 
@@ -184,7 +180,7 @@ internal fun VoiceSettings(
             val default = chosen?.let { stringResource(R.string.voice_default_named, it) } ?: stringResource(R.string.voice_default)
             Setting(stringResource(R.string.voice_voice)) {
                 Box {
-                    Pick(current?.let { labels[it.name] } ?: default) { pickVoice = true }
+                    Pick(current?.let { labels[it.name] } ?: default, verbatim = true) { pickVoice = true }
                     if (pickVoice) {
                         ChoicePopup(
                             options = listOf<android.speech.tts.Voice?>(null) + voices,
@@ -193,6 +189,7 @@ internal fun VoiceSettings(
                             onDismiss = { pickVoice = false },
                             onPick = { use(voice = it?.name) },
                             label = { v -> v?.let { labels[it.name] } ?: default },
+                            verbatim = true,
                             sublabel = { v -> v?.name.orEmpty() },
                         )
                     }
@@ -203,18 +200,18 @@ internal fun VoiceSettings(
         Setting(stringResource(R.string.voice_speed)) {
             Row {
                 for (r in RATES) {
-                    Chip("${r.toString().removeSuffix(".0")}×", if (r == session.rate) Palette.accent else Palette.muted) { use(rate = r) }
+                    PlainButton("${r.toString().removeSuffix(".0")}×", { use(rate = r) }, tone = if (r == session.rate) TextTone.Accent else TextTone.Muted, small = true)
                 }
             }
         }
 
         if (!reads) {
-            BasicText(stringResource(R.string.voice_no_voice, AppLanguage.name(speaker.locale.language)), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            Text(stringResource(R.string.voice_no_voice, AppLanguage.name(speaker.locale.language)), tone = TextTone.Danger, size = TextSize.Small, verbatim = true)
         }
-        BracketAction(stringResource(R.string.voice_tts_settings), Palette.accent) {
+        Button(stringResource(R.string.voice_tts_settings), onClick = {
             val settings = Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { context.startActivity(settings) }.onFailure { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }
+        }, variant = ButtonVariant.Primary)
     }
 }
 
@@ -237,7 +234,7 @@ private fun Recognition(
             if (eligible.isNotEmpty()) {
                 var picking by remember { mutableStateOf(false) }
                 Box {
-                    Pick(active?.label?.invoke(context) ?: phone) { picking = true }
+                    Pick(active?.label?.invoke(context) ?: phone, verbatim = true) { picking = true }
                     if (picking) {
                         ChoicePopup(
                             options = listOf<SpeechModel?>(null) + eligible,
@@ -249,11 +246,12 @@ private fun Recognition(
                                 selectionVersion++
                             },
                             label = { it?.label?.invoke(context) ?: phone },
+                            verbatim = true,
                         )
                     }
                 }
             } else {
-                BasicText(phone, Modifier.padding(vertical = 6.dp), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                Text(phone, Modifier.padding(vertical = 6.dp), tone = TextTone.Foreground, size = TextSize.Item)
             }
             for (model in models) {
                 SpeechModelRow(model = model, locale = locale, installed = model !in SpeechModels.BUILTIN)
@@ -286,7 +284,7 @@ private fun ModelProposals(
     }
     val proposals = scan?.proposals.orEmpty()
     if (proposals.isNotEmpty()) {
-        Note(stringResource(R.string.voice_proposals, proposals.size), Palette.muted)
+        Text(stringResource(R.string.voice_proposals, proposals.size), tone = TextTone.Muted, size = TextSize.Small)
         for (proposal in proposals) {
             ProposalRow(
                 proposal = proposal,
@@ -301,14 +299,14 @@ private fun ModelProposals(
             )
         }
     }
-    scan?.refused.orEmpty().forEach { Note(stringResource(R.string.voice_proposal_refused, it), Palette.muted) }
+    scan?.refused.orEmpty().forEach { Text(stringResource(R.string.voice_proposal_refused, it), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
     if (started && proposals.isEmpty()) {
-        Note(stringResource(R.string.voice_find_started), Palette.muted)
-        BracketAction(stringResource(R.string.voice_find_agents), Palette.muted) { runtime.openSettings(SettingsPage.Agents) }
+        Text(stringResource(R.string.voice_find_started), tone = TextTone.Muted, size = TextSize.Small)
+        Button(stringResource(R.string.voice_find_agents), { runtime.openSettings(SettingsPage.Agents) }, variant = ButtonVariant.Text)
     }
-    BracketAction(stringResource(R.string.voice_find_models, language), Palette.accent) {
+    Button(stringResource(R.string.voice_find_models, language), onClick = {
         SpeechModelSearch.start(runtime, locale, language, resources.getString(R.string.voice_find_models_job, language), models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
-    }
+    }, variant = ButtonVariant.Primary, verbatim = true)
 }
 
 @Composable
@@ -320,12 +318,12 @@ private fun ProposalRow(
     val context = LocalContext.current
     val manifest = proposal.manifest
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        BasicText(manifest.name, style = Mono.copy(fontSize = TextSize.Item))
-        Note(stringResource(R.string.voice_proposal_meta, manifest.languages.sorted().joinToString(" "), Formatter.formatShortFileSize(context, manifest.size), manifest.host), Palette.muted)
-        if (manifest.description.isNotEmpty()) Note(manifest.description, Palette.muted)
-        Note(stringResource(R.string.voice_model_licence, manifest.licence), Palette.muted)
-        BracketAction(stringResource(R.string.voice_proposal_add, Formatter.formatShortFileSize(context, manifest.size)), Palette.accent, onClick = onAdd)
-        BracketAction(stringResource(R.string.voice_proposal_dismiss), Palette.muted, onClick = onDismiss)
+        Text(manifest.name, size = TextSize.Item, verbatim = true)
+        Text(stringResource(R.string.voice_proposal_meta, manifest.languages.sorted().joinToString(" "), Formatter.formatShortFileSize(context, manifest.size), manifest.host), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        if (manifest.description.isNotEmpty()) Text(manifest.description, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        Text(stringResource(R.string.voice_model_licence, manifest.licence), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        Button(stringResource(R.string.voice_proposal_add, Formatter.formatShortFileSize(context, manifest.size)), onAdd, variant = ButtonVariant.Primary)
+        Button(stringResource(R.string.voice_proposal_dismiss), onDismiss, variant = ButtonVariant.Text)
     }
 }
 
@@ -341,29 +339,28 @@ private fun SpeechModelRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (downloaded) {
             if (!model.speaks(locale)) {
-                Note(stringResource(R.string.voice_model_language, model.label(context), AppLanguage.name(locale.language)), Palette.muted)
+                Text(stringResource(R.string.voice_model_language, model.label(context), AppLanguage.name(locale.language)), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
             }
-            model.licence?.let { Note(it(context), Palette.muted) }
-            BracketAction(model.delete(context), Palette.muted) { files.delete(context) }
+            model.licence?.let { Text(it(context), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
+            Button(model.delete(context), { files.delete(context) }, variant = ButtonVariant.Text, verbatim = true)
         } else {
-            Note(model.about(context), Palette.muted)
-            model.licence?.let { Note(it(context), Palette.muted) }
+            Text(model.about(context), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+            model.licence?.let { Text(it(context), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
             if (files.downloading) {
                 val fraction = (files.done.toFloat() / files.size).coerceIn(0f, 1f)
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(LauncherStyle.shape(2.dp)).background(Palette.muted.copy(alpha = 0.25f))) {
-                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Palette.accent))
-                }
-                Note(
+                ProgressBar(fraction)
+                Text(
                     if (files.checking) stringResource(R.string.voice_parakeet_checking) else stringResource(R.string.voice_parakeet_progress, files.size(context, files.done), files.size(context, files.size)),
-                    Palette.muted,
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
                 )
-                BracketAction(stringResource(R.string.voice_parakeet_cancel), Palette.muted) { files.cancel() }
+                Button(stringResource(R.string.voice_parakeet_cancel), { files.cancel() }, variant = ButtonVariant.Text)
             } else {
-                files.error?.let { Note(stringResource(R.string.voice_parakeet_failed, it), Palette.red) }
+                files.error?.let { Text(stringResource(R.string.voice_parakeet_failed, it), tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
                 val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
-                if (metered) Note(stringResource(R.string.voice_parakeet_mobile_data), Palette.named("yellow") ?: Palette.accent)
-                BracketAction(stringResource(R.string.voice_parakeet_download), Palette.accent) { files.download(context) }
-                if (installed) BracketAction(stringResource(R.string.voice_model_remove), Palette.muted) { InstalledSpeechModels.remove(context, model.id) }
+                if (metered) Text(stringResource(R.string.voice_parakeet_mobile_data), tone = TextTone.Warning, size = TextSize.Small)
+                Button(stringResource(R.string.voice_parakeet_download), { files.download(context) }, variant = ButtonVariant.Primary)
+                if (installed) Button(stringResource(R.string.voice_model_remove), { InstalledSpeechModels.remove(context, model.id) }, variant = ButtonVariant.Text)
             }
         }
     }
@@ -415,26 +412,25 @@ private fun OnDevice(
                         )
                     }
                 }
-                if (on && unknown != null) Note(unknown, Palette.muted)
-                BracketAction(delete, Palette.muted) { files.delete(context) }
+                if (on && unknown != null) Text(unknown, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                Button(delete, { files.delete(context) }, variant = ButtonVariant.Text)
             } else {
-                BasicText(phone, Modifier.padding(vertical = 6.dp), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
-                Note(about, Palette.muted)
+                Text(phone, Modifier.padding(vertical = 6.dp), tone = TextTone.Foreground, size = TextSize.Item)
+                Text(about, tone = TextTone.Muted, size = TextSize.Small)
                 if (files.downloading) {
                     val fraction = (files.done.toFloat() / files.size).coerceIn(0f, 1f)
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(LauncherStyle.shape(2.dp)).background(Palette.muted.copy(alpha = 0.25f))) {
-                        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Palette.accent))
-                    }
-                    Note(
+                    ProgressBar(fraction)
+                    Text(
                         if (files.checking) stringResource(R.string.voice_parakeet_checking) else stringResource(R.string.voice_parakeet_progress, files.size(context, files.done), files.size(context, files.size)),
-                        Palette.muted,
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
                     )
-                    BracketAction(stringResource(R.string.voice_parakeet_cancel), Palette.muted) { files.cancel() }
+                    Button(stringResource(R.string.voice_parakeet_cancel), { files.cancel() }, variant = ButtonVariant.Text)
                 } else {
-                    files.error?.let { Note(stringResource(R.string.voice_parakeet_failed, it), Palette.red) }
+                    files.error?.let { Text(stringResource(R.string.voice_parakeet_failed, it), tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
                     val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
-                    if (metered) Note(stringResource(R.string.voice_parakeet_mobile_data), Palette.named("yellow") ?: Palette.accent)
-                    BracketAction(stringResource(R.string.voice_parakeet_download), Palette.accent) { files.download(context) }
+                    if (metered) Text(stringResource(R.string.voice_parakeet_mobile_data), tone = TextTone.Warning, size = TextSize.Small)
+                    Button(stringResource(R.string.voice_parakeet_download), { files.download(context) }, variant = ButtonVariant.Primary)
                 }
             }
         }
@@ -467,17 +463,12 @@ private fun SupertonicVoice(
                     onDismiss = { picking = false },
                     onPick = { onPick(it?.let(SupertonicModel::voiceName)) },
                     label = { it?.let(::label) ?: default },
+                    verbatim = true,
                 )
             }
         }
     }
 }
-
-@Composable
-private fun Note(
-    text: String,
-    color: Color,
-) = BasicText(text, style = Mono.copy(color = color, fontSize = TextSize.Small))
 
 /** 1 is the engine's normal speed. */
 private val RATES = listOf(0.8f, 1f, 1.25f, 1.5f)
@@ -487,18 +478,20 @@ private fun Setting(
     name: String,
     value: @Composable () -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    BasicText(name, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    Text(name, tone = TextTone.Muted, size = TextSize.Small)
     value()
 }
 
 @Composable
 private fun Pick(
     text: String,
+    verbatim: Boolean = false,
     onClick: () -> Unit,
-) = BasicText(
+) = Text(
     "$text ▾",
-    Modifier.clip(LauncherStyle.shape(8.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
-    style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item),
+    Modifier.clickable(onClick = onClick).padding(vertical = 6.dp),
+    size = TextSize.Item,
+    verbatim = verbatim,
 )
 private const val PROPOSALS_POLL_MS = 4_000L
 

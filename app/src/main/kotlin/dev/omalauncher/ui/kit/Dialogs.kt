@@ -45,11 +45,12 @@ fun Confirm(
     cancel: String = stringResource(R.string.kit_cancel),
     danger: Boolean = false,
     tint: Color? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     DialogWindow(onDismiss) {
-        DialogTitle(title)
-        BasicText(look.label(message), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Body)))
+        DialogTitle(title, verbatim)
+        BasicText(look.label(message, verbatim), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Body)))
         DialogActions(
             cancel = cancel,
             onCancel = onDismiss,
@@ -73,6 +74,7 @@ fun Input(
     cancel: String = stringResource(R.string.kit_cancel),
     singleLine: Boolean = true,
     allowBlank: Boolean = false,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
@@ -80,8 +82,8 @@ fun Input(
     }
     val submit: () -> Unit = { if (allowBlank || field.text.isNotBlank()) onConfirm(field.text.trim()) }
     DialogWindow(onDismiss) {
-        DialogTitle(title)
-        message?.let { BasicText(look.label(it), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Body))) }
+        DialogTitle(title, verbatim)
+        message?.let { BasicText(look.label(it, verbatim), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Body))) }
         TextField(
             value = field,
             onValueChange = { field = it },
@@ -126,9 +128,12 @@ fun DialogWindow(
 }
 
 @Composable
-private fun DialogTitle(text: String) {
+private fun DialogTitle(
+    text: String,
+    verbatim: Boolean,
+) {
     val look = UiLook.current
-    BasicText(look.label(text), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Title)))
+    BasicText(look.label(text, verbatim), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Title)))
 }
 
 @Composable

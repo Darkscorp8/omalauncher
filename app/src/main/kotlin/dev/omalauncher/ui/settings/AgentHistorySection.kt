@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,15 +22,15 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.RunRecord
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.kit.SectionHeader
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,14 +64,14 @@ fun AgentHistoryList(runtime: Runtime) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip(stringResource(R.string.activity_filter_all), selected = filterProjectId == null, onClick = { filterProjectId = null })
                     for (p in projects) {
-                        Chip(p.name, selected = filterProjectId == p.id, onClick = { filterProjectId = p.id })
+                        Chip(p.name, selected = filterProjectId == p.id, onClick = { filterProjectId = p.id }, verbatim = true)
                     }
                 }
             }
         }
         if (page.shown.isEmpty()) {
             item(key = "empty") {
-                BasicText(stringResource(R.string.agents_history_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Text(stringResource(R.string.agents_history_empty), tone = TextTone.Muted, size = TextSize.Small)
             }
         }
         items(page.shown, key = { it.runId }) { run ->

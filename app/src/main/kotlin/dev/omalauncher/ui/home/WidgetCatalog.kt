@@ -25,15 +25,18 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.StackItem
@@ -53,7 +56,7 @@ internal fun WidgetCatalog(
     OverlayPanel(
         stringResource(R.string.widgets_title),
         { state.catalogOpen = false },
-        actions = { BracketAction(stringResource(R.string.home_browse_store), Palette.accent) { state.show(SettingsPage.Store) } },
+        actions = { Button(stringResource(R.string.home_browse_store), onClick = { state.show(SettingsPage.Store) }, variant = ButtonVariant.Primary) },
         contentWidth = ReadingWidth,
         scrollsUnderBars = true,
     ) {
@@ -76,8 +79,8 @@ private fun LauncherTab(
     LaunchedEffect(Unit) { engine.markets.forEach { it.refreshIfStale() } }
     var deleting by remember { mutableStateOf<WidgetSpec?>(null) }
     val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
-    BasicText(stringResource(R.string.widgets_intro), style = small)
-    if (specs.isEmpty()) BasicText(stringResource(R.string.widgets_none), style = small)
+    Text(stringResource(R.string.widgets_intro), tone = TextTone.Muted, size = TextSize.Small)
+    if (specs.isEmpty()) Text(stringResource(R.string.widgets_none), tone = TextTone.Muted, size = TextSize.Small)
     for (spec in specs) {
         val name = spec.file.name
         val market = engine.markets.firstOrNull { it.installedFrom(name) }
@@ -90,34 +93,39 @@ private fun LauncherTab(
                 market?.let { stringResource(R.string.widgets_from_store) },
                 elsewhere[name]?.let { stringResource(R.string.widgets_in_workspaces, it.joinToString(", ")) },
             )
-        Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ActionsRow(
-                actions = {
-                    if (update != null) BracketAction(stringResource(R.string.widgets_update), Palette.accent) { state.show(SettingsPage.Store) }
-                    if (!locked) {
-                        if (off || temporary) BracketAction(stringResource(R.string.widgets_place), Palette.accent) { engine.placeOnHome(spec, if (spec.isFace) engine.newFacePage() else state.currentPage) }
-                        if (off && engine.canBeTemporary(spec)) BracketAction(stringResource(R.string.widgets_show_for_a_while), Palette.accent) { state.choosingTemporary = spec }
-                        if (!off && !temporary && !spec.isFace) BracketAction(stringResource(R.string.home_look), Palette.accent) { state.lookEditing = engine.stackOf(name)?.key ?: name }
-                        if (!off) BracketAction(stringResource(R.string.widgets_take_off), Palette.muted) { engine.takeOffHome(spec) }
-                        BracketAction(stringResource(R.string.widgets_delete), Palette.red) { deleting = spec }
-                    }
-                },
-            ) {
-                BasicText(spec.name, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+        Group(card = true) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ActionsRow(
+                    actions = {
+                        if (update != null) Button(stringResource(R.string.widgets_update), onClick = { state.show(SettingsPage.Store) }, variant = ButtonVariant.Primary)
+                        if (!locked) {
+                            if (off || temporary) Button(stringResource(R.string.widgets_place), onClick = { engine.placeOnHome(spec, if (spec.isFace) engine.newFacePage() else state.currentPage) }, variant = ButtonVariant.Primary)
+                            if (off && engine.canBeTemporary(spec)) Button(stringResource(R.string.widgets_show_for_a_while), onClick = { state.choosingTemporary = spec }, variant = ButtonVariant.Primary)
+                            if (!off && !temporary && !spec.isFace) Button(stringResource(R.string.home_look), onClick = { state.lookEditing = engine.stackOf(name)?.key ?: name }, variant = ButtonVariant.Primary)
+                            if (!off) Button(stringResource(R.string.widgets_take_off), onClick = { engine.takeOffHome(spec) }, variant = ButtonVariant.Text)
+                            Button(stringResource(R.string.widgets_delete), onClick = { deleting = spec }, variant = ButtonVariant.Danger)
+                        }
+                    },
+                ) {
+                    Text(spec.name, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
+                }
+                BasicText(details.joinToString(" · "), style = small)
             }
-            BasicText(details.joinToString(" · "), style = small)
         }
     }
     deleting?.let { spec ->
-        ConfirmDialog(
+        Confirm(
             title = stringResource(R.string.widgets_delete_title, spec.name),
             message = stringResource(R.string.widgets_delete_message),
             confirm = stringResource(R.string.widgets_delete),
             onDismiss = { deleting = null },
-        ) {
-            engine.removeWidget(spec)
-            deleting = null
-        }
+            onConfirm = {
+                engine.removeWidget(spec)
+                deleting = null
+            },
+            danger = true,
+            verbatim = true,
+        )
     }
 }
 
@@ -143,10 +151,9 @@ private fun AndroidTab(
 ) {
     val engine = runtime.widgets
     val placed = engine.placedAndroidWidgets()
-    val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
-    if (placed.isEmpty()) BasicText(stringResource(R.string.widgets_android_none), style = small)
+    if (placed.isEmpty()) Text(stringResource(R.string.widgets_android_none), tone = TextTone.Muted, size = TextSize.Small)
     for ((item, stack) in placed) AndroidWidgetCard(runtime, state, item, stack, locked)
-    if (!locked) BracketAction(stringResource(R.string.widgets_android_add), Palette.accent) { state.pickingAndroidWidget = true }
+    if (!locked) Button(stringResource(R.string.widgets_android_add), onClick = { state.pickingAndroidWidget = true }, variant = ButtonVariant.Primary)
 }
 
 @Composable
@@ -158,27 +165,35 @@ private fun AndroidWidgetCard(
     locked: Boolean,
 ) {
     val label = item.label ?: item.provider.shortClassName.removePrefix(".")
-    Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ActionsRow(
-            actions = {
-                if (runtime.androidWidgets.canConfigure(item.id)) {
-                    BracketAction(stringResource(R.string.home_android_widget_configure), Palette.accent) {
-                        state.catalogOpen = false
-                        state.onConfigureAndroidWidget(item)
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ActionsRow(
+                actions = {
+                    if (runtime.androidWidgets.canConfigure(item.id)) {
+                        Button(
+                            stringResource(R.string.home_android_widget_configure),
+                            onClick = {
+                                state.catalogOpen = false
+                                state.onConfigureAndroidWidget(item)
+                            },
+                            variant = ButtonVariant.Primary,
+                        )
                     }
-                }
-                if (!locked) {
-                    BracketAction(stringResource(R.string.home_look), Palette.accent) { state.lookEditing = stack?.key ?: item.key }
-                    BracketAction(stringResource(R.string.widgets_take_off), Palette.muted) { runtime.widgets.takeOffHome(item) }
-                }
-            },
-        ) {
-            BasicText(label, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                    if (!locked) {
+                        Button(stringResource(R.string.home_look), onClick = { state.lookEditing = stack?.key ?: item.key }, variant = ButtonVariant.Primary)
+                        Button(stringResource(R.string.widgets_take_off), onClick = { runtime.widgets.takeOffHome(item) }, variant = ButtonVariant.Text)
+                    }
+                },
+            ) {
+                Text(label, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
+            }
+            Text(
+                listOf(item.provider.packageName, if (stack != null) stringResource(R.string.widgets_in_stack, stack.page) else stringResource(R.string.widgets_on_page, item.page)).joinToString(" · "),
+                tone = TextTone.Muted,
+                size = TextSize.Small,
+                verbatim = true,
+            )
         }
-        BasicText(
-            listOf(item.provider.packageName, if (stack != null) stringResource(R.string.widgets_in_stack, stack.page) else stringResource(R.string.widgets_on_page, item.page)).joinToString(" · "),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
     }
 }
 

@@ -11,7 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.ChipStyle
 import dev.omalauncher.theme.Palette
@@ -87,6 +90,7 @@ fun Chip(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
     toggle: Boolean = true,
+    verbatim: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val look = UiLook.current
@@ -110,11 +114,51 @@ fun Chip(
             Spacer(Modifier.width(look.space(8.dp)))
         }
         BasicText(
-            look.label(label),
+            look.label(label, verbatim),
             style = Mono.copy(color = paint.content, fontSize = look.textSize(TextSize.Small)),
             softWrap = false,
         )
     }
+}
+
+@Composable
+fun ActionChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: TextTone = TextTone.Accent,
+    size: TextUnit = TextSize.Body,
+    line: FrameLine = FrameLine.Accent,
+    fill: FrameFill = FrameFill.Surface,
+    radius: Dp = 8.dp,
+    verbatim: Boolean = false,
+) {
+    ActionChip(onClick, modifier, line, fill, radius) {
+        Text(label, tone = tone, size = size, verbatim = verbatim)
+    }
+}
+
+@Composable
+fun ActionChip(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    line: FrameLine = FrameLine.Accent,
+    fill: FrameFill = FrameFill.Surface,
+    radius: Dp = 8.dp,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val look = UiLook.current
+    val source = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .framed(line = line, fill = fill, radius = radius)
+            .pressMotion(source)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+            .padding(horizontal = look.space(10.dp), vertical = look.space(5.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(look.space(4.dp)),
+        content = content,
+    )
 }
 
 @Composable
@@ -191,9 +235,10 @@ fun Segmented(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
-    val labels = options.map(look::label)
+    val labels = options.map { look.label(it, verbatim) }
     var picking by remember { mutableStateOf(false) }
     Layout(
         content = {
@@ -208,7 +253,7 @@ fun Segmented(
                 )
                 if (picking) {
                     Menu(
-                        entries = labels.mapIndexed { i, text -> MenuEntry.Item(text, onClick = { onSelect(i) }, current = i == selected) },
+                        entries = labels.mapIndexed { i, text -> MenuEntry.Item(text, onClick = { onSelect(i) }, current = i == selected, verbatim = true) },
                         onDismiss = { picking = false },
                         position = BelowAnchorStart,
                     )

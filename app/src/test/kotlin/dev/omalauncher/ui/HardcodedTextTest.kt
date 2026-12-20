@@ -7,7 +7,7 @@ import java.io.File
 class HardcodedTextTest {
     private val call =
         Regex(
-            """\b(BasicText|BracketAction|PrimaryButton|OverlayPanel|PanelTitle|Heading|TextDialog|ConfirmDialog)\(\s*"[A-Za-z]|""" +
+            """(?<![.\w])(BasicText|BracketAction|PrimaryButton|OverlayPanel|PanelTitle|Heading|TextDialog|ConfirmDialog|Button|PlainButton|BlockButton|Confirm|Input|Text|Tag)\(\s*"[A-Za-z]|""" +
                 """\bmakeText\([^,]+,\s*"[A-Za-z]|""" +
                 """\b(contentDescription|hint|placeholder|subtitle|confirmLabel)\s*=\s*"[A-Za-z]|""" +
                 """\b(say|speak)\("[A-Za-z]|\bEntry\("note",\s*"[A-Za-z]|\bnotice\s*=\s*"[A-Za-z]""",

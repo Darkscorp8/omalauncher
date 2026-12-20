@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -21,10 +19,12 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.CapabilityState
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.Banner
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.widgets.WidgetOrigin
 import dev.omalauncher.widgets.WidgetPermission
@@ -44,20 +44,17 @@ fun WidgetPermissionsDialog(
     val requested = current.requested.permissions.sortedBy { it.ordinal }
     val pending = current.pending()
 
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BasicText(
-                "${spec.name} · ${stringResource(R.string.widgets_permissions_title)}",
-                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title),
-            )
+            Text("${spec.name} · ${stringResource(R.string.widgets_permissions_title)}", tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
             if (current.origin == WidgetOrigin.MIGRATED && !current.reviewed && !current.requested.isEmpty) {
-                Banner(stringResource(R.string.widgets_permissions_migrated), Palette.accent)
+                Banner(stringResource(R.string.widgets_permissions_migrated))
             }
             if (!pending.isEmpty) {
-                Banner(stringResource(R.string.widgets_permissions_pending), Palette.red)
+                Banner(stringResource(R.string.widgets_permissions_pending), tone = TextTone.Danger)
             }
             if (requested.isEmpty()) {
-                BasicText(stringResource(R.string.widgets_permissions_none), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
+                Text(stringResource(R.string.widgets_permissions_none), tone = TextTone.Muted)
             } else {
                 Column(
                     Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
@@ -79,39 +76,21 @@ fun WidgetPermissionsDialog(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 if (current.origin == WidgetOrigin.MIGRATED && !current.reviewed && !current.requested.isEmpty) {
-                    BracketAction(stringResource(R.string.widgets_permissions_reviewed), Palette.accent) {
-                        permissions.markReviewed(spec.id)
-                    }
+                    Button(stringResource(R.string.widgets_permissions_reviewed), onClick = { permissions.markReviewed(spec.id) }, variant = ButtonVariant.Primary)
                 }
                 if (requested.any { it !in current.granted } || !pending.isEmpty) {
-                    BracketAction(stringResource(R.string.widgets_permissions_approve_all), Palette.accent) {
-                        permissions.approveAll(spec.id)
-                    }
+                    Button(stringResource(R.string.widgets_permissions_approve_all), onClick = { permissions.approveAll(spec.id) }, variant = ButtonVariant.Primary)
                 }
                 if (current.granted.isNotEmpty()) {
-                    BracketAction(stringResource(R.string.widgets_permissions_revoke_all), Palette.red) {
-                        permissions.revokeAll(spec.id)
-                    }
+                    Button(stringResource(R.string.widgets_permissions_revoke_all), onClick = { permissions.revokeAll(spec.id) }, variant = ButtonVariant.Danger)
                 }
                 if (onConnections != null) {
-                    BracketAction(stringResource(R.string.widgets_connections_title), Palette.foreground, onClick = onConnections)
+                    Button(stringResource(R.string.widgets_connections_title), onClick = onConnections)
                 }
-                BracketAction(stringResource(R.string.widgets_usage_close), Palette.foreground, onClick = onDismiss)
+                Button(stringResource(R.string.widgets_usage_close), onClick = onDismiss)
             }
         }
     }
-}
-
-@Composable
-private fun Banner(
-    text: String,
-    color: androidx.compose.ui.graphics.Color,
-) {
-    BasicText(
-        text,
-        Modifier.fillMaxWidth().background(color.copy(alpha = 0.12f)).padding(8.dp),
-        style = Mono.copy(color = color, fontSize = TextSize.Small),
-    )
 }
 
 @Composable
@@ -129,15 +108,15 @@ private fun PermissionRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(
+            Text(
                 stringResource(permLabel(perm)),
                 Modifier.weight(1f).padding(end = 8.dp),
-                style = Mono.copy(color = if (granted) Palette.foreground else Palette.muted, fontSize = TextSize.Body),
+                tone = if (granted) TextTone.Foreground else TextTone.Muted,
             )
-            BracketAction(
+            Button(
                 stringResource(if (granted) R.string.widgets_permissions_revoke else R.string.widgets_permissions_allow),
-                if (granted) Palette.red else Palette.accent,
                 onClick = onToggle,
+                variant = if (granted) ButtonVariant.Danger else ButtonVariant.Primary,
             )
         }
         if (perm == WidgetPermission.NETWORK) {
@@ -148,20 +127,14 @@ private fun PermissionRow(
                     else -> null
                 }
             if (detail != null) {
-                BasicText(detail, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Text(detail, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
             }
         }
         if (perm == WidgetPermission.GUEST) {
-            BasicText(
-                stringResource(R.string.widgets_permissions_guest_note),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
+            Text(stringResource(R.string.widgets_permissions_guest_note), tone = TextTone.Muted, size = TextSize.Small)
         }
         if (!platformOk) {
-            BasicText(
-                stringResource(R.string.widgets_permissions_platform_missing),
-                style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
-            )
+            Text(stringResource(R.string.widgets_permissions_platform_missing), tone = TextTone.Danger, size = TextSize.Small)
         }
     }
 }

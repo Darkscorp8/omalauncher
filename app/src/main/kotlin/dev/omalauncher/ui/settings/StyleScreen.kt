@@ -39,7 +39,7 @@ fun StyleScreen(
             }
             if (linux) {
                 item {
-                    Note(stringResource(R.string.style_more_settings, "~/${StyleStore.GUEST_DIR}/defaults.toml"))
+                    Note(stringResource(R.string.style_more_settings, "~/${StyleStore.GUEST_DIR}/defaults.toml"), verbatim = true)
                 }
             }
         }

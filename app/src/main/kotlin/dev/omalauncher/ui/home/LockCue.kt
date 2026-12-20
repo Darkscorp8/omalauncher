@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,12 +31,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.EdgeGap
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.rememberPixelPainter
 import dev.omalauncher.ui.tile
 
@@ -55,7 +57,7 @@ fun LockCue(
         Box(
             Modifier
                 .fillMaxSize()
-                .frame(CueBorder, Palette.accent.copy(alpha = if (face) OnFaceBorder else 1f), radius = 20.dp),
+                .framed(FrameLine.Accent, CueBorder, radius = 20.dp, lineAlpha = if (face) OnFaceBorder else 1f),
         )
         Row(
             Modifier
@@ -68,8 +70,8 @@ fun LockCue(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LockIcon(Palette.accent)
-            BasicText(stringResource(R.string.home_lock_locked), style = Mono.copy(fontSize = TextSize.Small))
-            BracketAction(stringResource(R.string.home_lock_unlock), Palette.accent, onClick = onUnlock)
+            Text(stringResource(R.string.home_lock_locked), size = TextSize.Small)
+            Button(stringResource(R.string.home_lock_unlock), onUnlock, variant = ButtonVariant.Primary)
         }
     }
 }

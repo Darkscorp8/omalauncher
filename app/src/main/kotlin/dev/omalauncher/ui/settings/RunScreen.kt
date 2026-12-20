@@ -46,7 +46,6 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -62,6 +61,8 @@ import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Input
 import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.StatusBadge
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -243,7 +244,7 @@ private fun ColumnScope.RunBody(
             RunSection.PROMPT ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     prompt?.let { BasicText(it, style = Mono.copy(fontSize = TextSize.Small)) }
-                    instructions.forEach { event -> Note(event.text(resources)) }
+                    instructions.forEach { event -> Note(event.text(resources), verbatim = true) }
                 }
             RunSection.STEPS -> RunTreeEntries(runtime, rec.runId, tree, tree.entries, expanded, nowMs, toggleSubagent, openSubagent, askStopSubagent)
             RunSection.CHANGED_FILES ->
@@ -272,7 +273,7 @@ private fun ColumnScope.RunBody(
                     }
                     if (processes.rows.isEmpty()) Note(stringResource(R.string.run_processes_ended))
                 }
-            RunSection.LOG -> BasicText(log, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            RunSection.LOG -> Text(log, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
         }
     }
 
@@ -457,8 +458,8 @@ private fun RunHeader(
 ) {
     BasicText(title, style = Mono.copy(fontSize = TextSize.Item))
     StatusBadge(stringResource(rec.status.label()), tone = runStatusTone(rec.status))
-    Note(meta)
-    now?.let { Note(it) }
+    Note(meta, verbatim = true)
+    now?.let { Note(it, verbatim = true) }
 }
 
 @Composable

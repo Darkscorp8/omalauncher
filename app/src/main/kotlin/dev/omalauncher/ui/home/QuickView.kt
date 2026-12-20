@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -30,12 +29,16 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
 import dev.omalauncher.ui.Glyph
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.render.LocalInputFocus
 import dev.omalauncher.widgets.render.WidgetScreen
@@ -106,18 +109,19 @@ internal fun QuickViewPopup(
             Column(
                 Modifier
                     .size(with(density) { content.width.toDp() }, with(density) { content.height.toDp() })
-                    .background(Palette.background)
-                    .frame(2.dp, Palette.accent, Palette.background)
+                    .screenBackground()
+                    .framed(FrameLine.Accent, 2.dp, FrameFill.Background, radius = 16.dp)
                     .padding(10.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BasicText(title, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-                    BasicText(
+                    Text(
                         stringResource(R.string.home_quick_view_full),
                         Modifier.clickable(onClick = onExpand).padding(horizontal = 6.dp, vertical = 4.dp),
-                        style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
+                        tone = TextTone.Accent,
+                        size = TextSize.Small,
                     )
-                    Symbol(Glyph.Close, Palette.muted, Modifier.clickable(onClick = onClose).padding(6.dp).semantics { contentDescription = close })
+                    Symbol(Glyph.Close, TextTone.Muted, Modifier.clickable(onClick = onClose).padding(6.dp).semantics { contentDescription = close })
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     CompositionLocalProvider(LocalInputFocus provides true) {

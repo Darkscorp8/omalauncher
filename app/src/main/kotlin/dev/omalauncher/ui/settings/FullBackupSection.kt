@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -30,11 +29,14 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.backup.Area
 import dev.omalauncher.backup.BackupState
 import dev.omalauncher.backup.Omission
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import java.time.LocalDate
 
 @Composable
@@ -53,24 +55,24 @@ fun FullBackupSection(runtime: Runtime) {
         }
     val busy = state is BackupState.Working
     val mismatch = passphrase.text.toString() != again.text.toString()
-    val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
     Column {
-        BasicText(stringResource(R.string.backup_full_title), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+        Text(stringResource(R.string.backup_full_title), size = TextSize.Item)
         Spacer(Modifier.height(6.dp))
-        BasicText(stringResource(R.string.backup_intro), style = small)
+        Text(stringResource(R.string.backup_intro), tone = TextTone.Muted, size = TextSize.Small)
         if (!busy) {
             Spacer(Modifier.height(12.dp))
-            BasicText(stringResource(R.string.backup_passphrase_label), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body))
+            Text(stringResource(R.string.backup_passphrase_label))
             Spacer(Modifier.height(4.dp))
             PassphraseField(passphrase)
             Spacer(Modifier.height(6.dp))
-            BasicText(stringResource(R.string.backup_passphrase_again), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body))
+            Text(stringResource(R.string.backup_passphrase_again))
             Spacer(Modifier.height(4.dp))
             PassphraseField(again)
             Spacer(Modifier.height(6.dp))
-            BasicText(
+            Text(
                 stringResource(if (mismatch) R.string.backup_passphrase_mismatch else R.string.backup_passphrase_hint),
-                style = small.copy(color = if (mismatch) Palette.red else Palette.muted),
+                tone = if (mismatch) TextTone.Danger else TextTone.Muted,
+                size = TextSize.Small,
             )
             Spacer(Modifier.height(12.dp))
             if (!mismatch) {
@@ -91,17 +93,17 @@ fun FullBackupSection(runtime: Runtime) {
                         BackupState.Stage.CHECKING -> stringResource(R.string.backup_stage_checking)
                         BackupState.Stage.SAVING -> stringResource(R.string.backup_stage_saving)
                     }
-                BasicText(stage, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                Text(stage, size = TextSize.Item)
                 Spacer(Modifier.height(6.dp))
                 Progress(if (s.total > 0) s.done.toFloat() / s.total else 0f)
-                BracketAction(stringResource(R.string.backup_cancel), Palette.red) { run.cancel() }
+                Button(stringResource(R.string.backup_cancel), { run.cancel() }, variant = ButtonVariant.Danger)
             }
             is BackupState.Done -> Summary(s)
-            BackupState.Cancelled -> BasicText(stringResource(R.string.backup_cancelled), style = small)
-            BackupState.Failed -> BasicText(stringResource(R.string.backup_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
+            BackupState.Cancelled -> Text(stringResource(R.string.backup_cancelled), tone = TextTone.Muted, size = TextSize.Small)
+            BackupState.Failed -> Text(stringResource(R.string.backup_failed), tone = TextTone.Danger)
         }
         Spacer(Modifier.height(18.dp))
-        BasicText(stringResource(R.string.backup_restore_heading), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body))
+        Text(stringResource(R.string.backup_restore_heading))
         Spacer(Modifier.height(6.dp))
         RestoreStatusCard(runtime.restore)
         Spacer(Modifier.height(6.dp))
@@ -113,13 +115,15 @@ private const val ARCHIVE_TYPE = "application/octet-stream"
 
 @Composable
 internal fun PassphraseField(state: TextFieldState) {
-    BasicSecureTextField(
-        state = state,
-        textStyle = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item),
-        cursorBrush = SolidColor(Palette.accent),
-        textObfuscationMode = TextObfuscationMode.Hidden,
-        modifier = Modifier.fillMaxWidth().card(),
-    )
+    Group(card = true) {
+        BasicSecureTextField(
+            state = state,
+            textStyle = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item),
+            cursorBrush = SolidColor(Palette.accent),
+            textObfuscationMode = TextObfuscationMode.Hidden,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -132,26 +136,27 @@ internal fun Progress(fraction: Float) {
 @Composable
 private fun Summary(done: BackupState.Done) {
     val context = LocalContext.current
-    val body = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body)
-    val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
-    Column(Modifier.card()) {
-        BasicText(stringResource(R.string.backup_done_title), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item))
-        BasicText(stringResource(R.string.backup_done_size, Formatter.formatShortFileSize(context, done.bytes)), style = small)
-        Spacer(Modifier.height(8.dp))
-        BasicText(stringResource(R.string.backup_included), style = body)
-        for (area in done.areas.sortedBy { it.ordinal }) {
-            BasicText(stringResource(area.label()), style = small, modifier = Modifier.padding(start = 8.dp))
-        }
-        val omitted = done.left.map { it.area to it.omission }.distinct()
-        if (omitted.isNotEmpty()) {
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.backup_done_title), tone = TextTone.Accent, size = TextSize.Item)
+            Text(stringResource(R.string.backup_done_size, Formatter.formatShortFileSize(context, done.bytes)), tone = TextTone.Muted, size = TextSize.Small)
             Spacer(Modifier.height(8.dp))
-            BasicText(stringResource(R.string.backup_full_left_out), style = body)
-            for ((area, omission) in omitted) {
-                BasicText(
-                    stringResource(R.string.backup_left_line, stringResource(area.label()), stringResource(omission.label())),
-                    style = small,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+            Text(stringResource(R.string.backup_included))
+            for (area in done.areas.sortedBy { it.ordinal }) {
+                Text(stringResource(area.label()), Modifier.padding(start = 8.dp), tone = TextTone.Muted, size = TextSize.Small)
+            }
+            val omitted = done.left.map { it.area to it.omission }.distinct()
+            if (omitted.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.backup_full_left_out))
+                for ((area, omission) in omitted) {
+                    Text(
+                        stringResource(R.string.backup_left_line, stringResource(area.label()), stringResource(omission.label())),
+                        Modifier.padding(start = 8.dp),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
+                    )
+                }
             }
         }
     }

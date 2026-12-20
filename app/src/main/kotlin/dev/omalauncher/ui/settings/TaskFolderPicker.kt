@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,11 +18,12 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.GuestEntry
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,11 +39,11 @@ internal fun TaskFolderPicker(
         value = withContext(Dispatchers.IO) { runCatching { runtime.proot.guestFs.list(dir, showHidden = false).filter { it.isDir } } }
     }
     val folders = listing?.getOrNull()
-    DialogFrame(onDismiss) {
-        BasicText(stringResource(R.string.tasks_folder_title), style = Mono.copy(fontSize = TextSize.Item))
-        BasicText(dir, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+    DialogWindow(onDismiss) {
+        Text(stringResource(R.string.tasks_folder_title), size = TextSize.Item)
+        Text(dir, tone = TextTone.Accent, size = TextSize.Small, verbatim = true)
         if (listing?.isFailure == true) {
-            BasicText(stringResource(R.string.tasks_folder_unreadable), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            Text(stringResource(R.string.tasks_folder_unreadable), tone = TextTone.Danger, size = TextSize.Small)
         }
         folders?.let { children ->
             Column(
@@ -51,16 +51,16 @@ internal fun TaskFolderPicker(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (dir != "/") {
-                    BracketAction(stringResource(R.string.tasks_folder_up), Palette.muted) { dir = parentDir(dir) }
+                    Button(stringResource(R.string.tasks_folder_up), { dir = parentDir(dir) }, variant = ButtonVariant.Text)
                 }
                 for (child in children) {
-                    BracketAction(child.name, Palette.foreground) { dir = child.path }
+                    Button(child.name, { dir = child.path }, verbatim = true)
                 }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BracketAction(stringResource(R.string.tasks_folder_use), Palette.green) { onPick(dir) }
-            BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+            Button(stringResource(R.string.tasks_folder_use), { onPick(dir) }, variant = ButtonVariant.Positive)
+            Button(stringResource(R.string.jobs_cancel), onDismiss, variant = ButtonVariant.Text)
         }
     }
 }

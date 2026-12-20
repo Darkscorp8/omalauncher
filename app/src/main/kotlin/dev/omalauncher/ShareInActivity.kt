@@ -43,7 +43,10 @@ import dev.omalauncher.system.postLinuxNotification
 import dev.omalauncher.storage.mimeOf
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import kotlinx.coroutines.CancellationException
@@ -113,9 +116,11 @@ class ShareInActivity : ComponentActivity() {
                             stringResource(R.string.share_in_saved),
                             style = Mono.copy(fontSize = TextSize.Item, color = Palette.accent),
                         )
-                        BasicText(
+                        Text(
                             saved.joinToString(", "),
-                            style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                            verbatim = true,
                         )
                         if (shownApps.isNotEmpty()) {
                             BasicText(
@@ -123,23 +128,23 @@ class ShareInActivity : ComponentActivity() {
                                 style = Mono.copy(fontSize = TextSize.Small),
                             )
                             for (app in shownApps.take(12)) {
-                                BracketAction(app.name, Palette.accent) {
+                                Button(app.name, onClick = {
                                     runtime.whenLinux(run = { runtime.launch(app, guestPaths) })
                                     finish()
-                                }
+                                }, variant = ButtonVariant.Primary, verbatim = true)
                             }
                             if (!showAllApps && matching.isNotEmpty() && allApps.size > matching.size) {
-                                BracketAction(stringResource(R.string.share_in_all_apps), Palette.muted) {
+                                Button(stringResource(R.string.share_in_all_apps), onClick = {
                                     showAllApps = true
-                                }
+                                }, variant = ButtonVariant.Text)
                             }
                         }
-                        BracketAction(stringResource(R.string.share_in_done), Palette.muted) {
+                        Button(stringResource(R.string.share_in_done), onClick = {
                             if (!postLinuxNotification(getString(R.string.activity_linux), getString(R.string.share_in_saved))) {
                                 Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()
                             }
                             finish()
-                        }
+                        }, variant = ButtonVariant.Text)
                     }
                 }
             }

@@ -14,7 +14,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.net.Announcements
-import dev.omalauncher.ui.frame
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -34,11 +33,16 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.system.openUrl
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,19 +52,19 @@ fun AnnouncementDialog(runtime: Runtime) {
     val context = LocalContext.current
     var off by remember(message.id) { mutableStateOf(false) }
     fun close() = if (off) news.turnOff() else news.dismiss(message)
-    DialogFrame(::close) {
+    DialogWindow(::close) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BasicText(message.title, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
+                Text(message.title, tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
                 message.countdown?.let { CountdownBlock(it) }
                 if (message.body.isNotEmpty()) BasicText(message.body, style = Mono.copy(fontSize = TextSize.Large))
                 if (message.buttons.isNotEmpty()) {
                     FlowRow {
                         for (b in message.buttons) {
-                            BracketAction(b.label, Palette.accent) {
+                            Button(b.label, variant = ButtonVariant.Primary, verbatim = true, onClick = {
                                 close()
                                 context.openUrl(b.url)
-                            }
+                            })
                         }
                     }
                 }
@@ -71,11 +75,11 @@ fun AnnouncementDialog(runtime: Runtime) {
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(if (off) "[x] " else "[ ] ", style = Mono.copy(color = if (off) Palette.accent else Palette.muted))
-                BasicText(stringResource(R.string.home_news_off), style = Mono.copy(color = if (off) Palette.foreground else Palette.muted))
+                Text(if (off) "[x] " else "[ ] ", tone = if (off) TextTone.Accent else TextTone.Muted)
+                Text(stringResource(R.string.home_news_off), tone = if (off) TextTone.Foreground else TextTone.Muted)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                BracketAction(stringResource(R.string.home_news_close), Palette.foreground, onClick = ::close)
+                Button(stringResource(R.string.home_news_close), ::close, variant = ButtonVariant.Secondary)
             }
         }
     }
@@ -93,11 +97,11 @@ private fun CountdownBlock(countdown: Announcements.Countdown) {
     val fontScale = LocalDensity.current.fontScale
     val digits = 32.sp * (minOf(fontScale, 1.3f) / fontScale)
     Column(
-        Modifier.fillMaxWidth().frame(1.dp, Palette.accent).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().framed(line = FrameLine.Accent, radius = 16.dp).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (countdown.label.isNotEmpty()) BasicText(countdown.label, style = Mono.copy(color = Palette.muted))
+        if (countdown.label.isNotEmpty()) Text(countdown.label, tone = TextTone.Muted, verbatim = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             for ((n, unit) in listOf(
                 s / 86400 to R.string.home_news_days,
@@ -107,7 +111,7 @@ private fun CountdownBlock(countdown: Announcements.Countdown) {
             )) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BasicText(String.format(Locale.ROOT, "%02d", n), style = Mono.copy(color = Palette.accent, fontSize = digits))
-                    BasicText(stringResource(unit), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(unit), tone = TextTone.Muted, size = TextSize.Small)
                 }
             }
         }

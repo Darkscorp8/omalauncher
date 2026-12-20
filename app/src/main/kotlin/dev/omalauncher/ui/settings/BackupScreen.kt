@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -56,14 +54,17 @@ import dev.omalauncher.backup.NotABackup
 import dev.omalauncher.backup.SwapOutcome
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import java.text.DateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -103,24 +104,26 @@ fun BackupScreen(
                 for (part in BackupPart.entries) {
                     PartRow(part, sizes[part], part in chosen, enabled = part !in none) { on -> picked = picked.toggled(part, on) }
                 }
-                Note(stringResource(if (BackupPart.Keys in chosen) R.string.backup_left_out_with_keys else R.string.backup_left_out), Palette.red)
+                Note(stringResource(if (BackupPart.Keys in chosen) R.string.backup_left_out_with_keys else R.string.backup_left_out), TextTone.Danger)
                 when (job) {
-                    BackupJob.Exporting -> Note(stringResource(R.string.backup_exporting), Palette.accent)
+                    BackupJob.Exporting -> Note(stringResource(R.string.backup_exporting), TextTone.Accent)
                     else -> {
-                        if (job == BackupJob.Exported) Note(stringResource(R.string.backup_exported), Palette.accent)
-                        if (job is BackupJob.ExportFailed) Note(stringResource(R.string.backup_export_failed, job.reason), Palette.red)
-                        if (chosen.isNotEmpty()) BracketAction(stringResource(R.string.backup_export), Palette.accent) { create.pick("omalauncher-${LocalDate.now()}.tar.gz") }
+                        if (job == BackupJob.Exported) Note(stringResource(R.string.backup_exported), TextTone.Accent)
+                        if (job is BackupJob.ExportFailed) Note(stringResource(R.string.backup_export_failed, job.reason), TextTone.Danger, verbatim = true)
+                        if (chosen.isNotEmpty()) {
+                            Button(stringResource(R.string.backup_export), { create.pick("omalauncher-${LocalDate.now()}.tar.gz") }, variant = ButtonVariant.Primary)
+                        }
                     }
                 }
             }
             BackupCard(stringResource(R.string.backup_import)) {
                 Note(stringResource(R.string.backup_import_about))
                 when (job) {
-                    BackupJob.Reading -> Note(stringResource(R.string.backup_reading), Palette.accent)
-                    BackupJob.Restarting -> Note(stringResource(R.string.backup_restarting), Palette.accent)
+                    BackupJob.Reading -> Note(stringResource(R.string.backup_reading), TextTone.Accent)
+                    BackupJob.Restarting -> Note(stringResource(R.string.backup_restarting), TextTone.Accent)
                     else -> {
-                        if (job is BackupJob.ImportFailed) Note(importError(job.error), Palette.red)
-                        BracketAction(stringResource(R.string.backup_import), Palette.accent) { open.pick(arrayOf("*/*")) }
+                        if (job is BackupJob.ImportFailed) Note(importError(job.error), TextTone.Danger, verbatim = true)
+                        Button(stringResource(R.string.backup_import), { open.pick(arrayOf("*/*")) }, variant = ButtonVariant.Primary)
                     }
                 }
             }
@@ -152,7 +155,7 @@ private fun Outcome(outcome: SwapOutcome?) {
             BackupCard(stringResource(R.string.backup_imported)) {
                 Note(stringResource(R.string.backup_imported_todo))
             }
-        SwapOutcome.Failed -> BackupCard(stringResource(R.string.backup_import_failed), Palette.red) {}
+        SwapOutcome.Failed -> BackupCard(stringResource(R.string.backup_import_failed), TextTone.Danger) {}
     }
 }
 
@@ -185,14 +188,14 @@ private fun ImportDialog(
         return
     }
     val replaced = if (ready.replacedWidgets.isEmpty()) "" else "\n\n" + stringResource(R.string.backup_replaced, ready.replacedWidgets.joinToString(", "))
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BasicText(stringResource(R.string.backup_confirm_title), style = Mono.copy(fontSize = TextSize.Title))
-            BasicText(describe(ready.info) + replaced + "\n\n" + stringResource(R.string.backup_import_about), style = Mono.copy(color = Palette.muted))
+            Text(stringResource(R.string.backup_confirm_title), size = TextSize.Title)
+            Text(describe(ready.info) + replaced + "\n\n" + stringResource(R.string.backup_import_about), tone = TextTone.Muted, verbatim = true)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onDismiss)
-            BracketAction(stringResource(R.string.backup_import), Palette.red) { if (ready.asksPassword) confirmed = true else onImport("") }
+            Button(stringResource(R.string.files_cancel), onDismiss, variant = ButtonVariant.Text)
+            Button(stringResource(R.string.backup_import), { if (ready.asksPassword) confirmed = true else onImport("") }, variant = ButtonVariant.Danger)
         }
     }
 }
@@ -204,14 +207,14 @@ private fun KeysPasswordDialog(
     onImport: (String) -> Unit,
 ) {
     var password by remember { mutableStateOf("") }
-    DialogFrame(onDismiss) {
-        BasicText(stringResource(R.string.backup_part_keys), style = Mono.copy(fontSize = TextSize.Title))
-        BasicText(stringResource(R.string.backup_password_import), style = Mono.copy(color = Palette.muted))
+    DialogWindow(onDismiss) {
+        Text(stringResource(R.string.backup_part_keys), size = TextSize.Title)
+        Text(stringResource(R.string.backup_password_import), tone = TextTone.Muted)
         PasswordField(password, R.string.backup_password, { password = it }) { onImport(password) }
-        if (wrong) Note(stringResource(R.string.backup_password_wrong), Palette.red)
+        if (wrong) Note(stringResource(R.string.backup_password_wrong), TextTone.Danger)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onDismiss)
-            BracketAction(stringResource(R.string.backup_import), Palette.red) { onImport(password) }
+            Button(stringResource(R.string.files_cancel), onDismiss, variant = ButtonVariant.Text)
+            Button(stringResource(R.string.backup_import), { onImport(password) }, variant = ButtonVariant.Danger)
         }
     }
 }
@@ -229,15 +232,15 @@ private fun NewPasswordDialog(
             password != again -> stringResource(R.string.backup_passwords_differ)
             else -> null
         }
-    DialogFrame(onDismiss) {
-        BasicText(stringResource(R.string.backup_password_new), style = Mono.copy(fontSize = TextSize.Title))
-        BasicText(stringResource(R.string.backup_password_about), style = Mono.copy(color = Palette.muted))
+    DialogWindow(onDismiss) {
+        Text(stringResource(R.string.backup_password_new), size = TextSize.Title)
+        Text(stringResource(R.string.backup_password_about), tone = TextTone.Muted)
         PasswordField(password, R.string.backup_password, { password = it })
         PasswordField(again, R.string.backup_password_again, { again = it }) { if (error == null) onConfirm(password) }
-        if (error != null && password.isNotEmpty()) Note(error, Palette.red)
+        if (error != null && password.isNotEmpty()) Note(error, TextTone.Danger)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            BracketAction(stringResource(R.string.files_cancel), Palette.muted, onClick = onDismiss)
-            BracketAction(stringResource(R.string.backup_export), if (error == null) Palette.accent else Palette.muted) { if (error == null) onConfirm(password) }
+            Button(stringResource(R.string.files_cancel), onDismiss, variant = ButtonVariant.Text)
+            Button(stringResource(R.string.backup_export), { if (error == null) onConfirm(password) }, variant = if (error == null) ButtonVariant.Primary else ButtonVariant.Text)
         }
     }
 }
@@ -266,7 +269,7 @@ private fun PasswordField(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         decorationBox = { field ->
             Box {
-                if (text.isEmpty()) BasicText(stringResource(placeholder), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Large))
+                if (text.isEmpty()) Text(stringResource(placeholder), tone = TextTone.Muted, size = TextSize.Large)
                 field()
             }
         },
@@ -308,7 +311,7 @@ private fun PartRow(
     ) {
         Check(on)
         Column(Modifier.weight(1f)) {
-            BasicText(stringResource(part.title), style = if (enabled) Mono else Mono.copy(color = Palette.muted))
+            Text(stringResource(part.title), tone = if (enabled) TextTone.Foreground else TextTone.Muted)
             Note(stringResource(part.about))
         }
         when {
@@ -330,17 +333,20 @@ private fun importError(error: Exception) =
 @Composable
 private fun BackupCard(
     title: String,
-    color: Color = Palette.foreground,
+    tone: TextTone = TextTone.Foreground,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(title, style = Mono.copy(color = color, fontSize = TextSize.Item))
-        content()
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, tone = tone, size = TextSize.Item)
+            content()
+        }
     }
 }
 
 @Composable
 private fun Note(
     text: String,
-    color: Color = Palette.muted,
-) = BasicText(text, style = Mono.copy(color = color, fontSize = TextSize.Small))
+    tone: TextTone = TextTone.Muted,
+    verbatim: Boolean = false,
+) = Text(text, tone = tone, size = TextSize.Small, verbatim = verbatim)

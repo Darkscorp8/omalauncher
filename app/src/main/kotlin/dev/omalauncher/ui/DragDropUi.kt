@@ -1,7 +1,14 @@
 package dev.omalauncher.ui
 
-import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Scrim
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.frameBorder
 
 import android.app.Activity
 import android.content.ClipData
@@ -10,8 +17,6 @@ import android.content.ContextWrapper
 import android.view.DragEvent
 import android.view.View
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -129,10 +132,10 @@ fun DropActionLabel(action: DropActionKind): String =
 @Composable
 fun Modifier.dropTargetHighlight(proposal: DropProposal?): Modifier {
     if (proposal == null) return this
-    val color = if (proposal.accepted) Palette.accent else Palette.muted
+    val color = if (proposal.accepted) FrameLine.Accent else FrameLine.Muted
     val desc = proposal.action?.let { DropActionLabel(it) } ?: proposal.reason.orEmpty()
     return this
-        .border(1.5.dp, color, LauncherStyle.shape(10.dp))
+        .frameBorder(color, 1.5.dp, 10.dp)
         .semantics { contentDescription = desc }
 }
 
@@ -145,36 +148,33 @@ fun DropPreviewDialog(
 ) {
     BackHandler(onBack = onCancel)
     val actionTitle = proposal.action?.let { DropActionLabel(it) } ?: stringResource(R.string.drop_confirm)
-    Box(
-        Modifier.fillMaxSize().background(Palette.background.copy(alpha = 0.6f)).padding(16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .widthIn(max = 360.dp)
-                    .fillMaxWidth()
-                    .clip(LauncherStyle.shape(12.dp))
-                    .background(Palette.overlay)
-                    .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            BasicText(actionTitle, style = Mono.copy(fontSize = TextSize.Item, color = Palette.accent))
-            if (proposal.summary.isNotEmpty()) {
-                BasicText(proposal.summary, style = Mono.copy(fontSize = TextSize.Small))
-            }
-            if (!detail.isNullOrBlank()) {
-                BasicText(detail, style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted))
-            }
-            if (proposal.hasNewlines) {
-                BasicText(
-                    stringResource(R.string.drop_newlines_warning),
-                    style = Mono.copy(fontSize = TextSize.Small, color = Palette.accent),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BracketAction(stringResource(R.string.drop_confirm), Palette.accent, onClick = onConfirm)
-                BracketAction(stringResource(R.string.drop_cancel), Palette.muted, onClick = onCancel)
+    Scrim(dim = 0.6f) {
+        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+            Frame(
+                Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+                radius = 12.dp,
+                line = FrameLine.None,
+                fill = FrameFill.Overlay,
+            ) {
+                Column(
+                    Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(actionTitle, tone = TextTone.Accent, size = TextSize.Item)
+                    if (proposal.summary.isNotEmpty()) {
+                        Text(proposal.summary, size = TextSize.Small, verbatim = true)
+                    }
+                    if (!detail.isNullOrBlank()) {
+                        Text(detail, tone = TextTone.Muted, size = TextSize.Small)
+                    }
+                    if (proposal.hasNewlines) {
+                        Text(stringResource(R.string.drop_newlines_warning), tone = TextTone.Accent, size = TextSize.Small)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(stringResource(R.string.drop_confirm), onConfirm, variant = ButtonVariant.Primary)
+                        Button(stringResource(R.string.drop_cancel), onCancel, variant = ButtonVariant.Text)
+                    }
+                }
             }
         }
     }

@@ -60,7 +60,14 @@ import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.editWidgetPrompt
 import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
@@ -68,7 +75,6 @@ import dev.omalauncher.ui.Mark
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.activateKeys
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.keyStepped
 
 @Composable
@@ -99,15 +105,12 @@ internal fun PagesScreen(
         follow = null
     }
     OverlayPanel(stringResource(R.string.pages_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
-        BasicText(
-            stringResource(R.string.pages_intro),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
+        Text(stringResource(R.string.pages_intro), tone = TextTone.Muted, size = TextSize.Small)
         Spacer(Modifier.height(12.dp))
     // Android can reopen settings on its own after the process died, without home, which starts the engine.
         if (!engine.loaded) {
             LaunchedEffect(Unit) { runtime.start() }
-            BasicText(stringResource(R.string.pages_loading), style = Mono.copy(color = Palette.muted))
+            Text(stringResource(R.string.pages_loading), tone = TextTone.Muted)
             return@OverlayPanel
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(RowGap)) {
@@ -203,19 +206,23 @@ internal fun PagesScreen(
     removing?.let { page ->
         val items = engine.itemsOn(page)
         val owner = engine.layout.owner(items) as? WidgetItem
-        ConfirmDialog(
-            if (owner != null) stringResource(R.string.pages_remove_named, owner.spec.name) else stringResource(R.string.pages_remove_page),
-            if (owner != null) {
-                stringResource(R.string.pages_remove_face_message)
-            } else {
-                stringResource(R.string.pages_remove_tiles_message, pageContents(items))
-            },
-            stringResource(R.string.pages_remove),
+        Confirm(
+            title = if (owner != null) stringResource(R.string.pages_remove_named, owner.spec.name) else stringResource(R.string.pages_remove_page),
+            message =
+                if (owner != null) {
+                    stringResource(R.string.pages_remove_face_message)
+                } else {
+                    stringResource(R.string.pages_remove_tiles_message, pageContents(items))
+                },
             onDismiss = { removing = null },
-        ) {
-            removing = null
-            engine.removePage(page)
-        }
+            onConfirm = {
+                removing = null
+                engine.removePage(page)
+            },
+            confirm = stringResource(R.string.pages_remove),
+            danger = true,
+            verbatim = true,
+        )
     }
 }
 
@@ -246,7 +253,12 @@ private fun PageRow(
     Row(
         modifier
             .height(IntrinsicSize.Min)
-            .frame(if (lifted) 2.dp else 1.dp, if (lifted) Palette.accent else Palette.border, Palette.background, radius = 12.dp)
+            .framed(
+                line = if (lifted) FrameLine.Accent else FrameLine.Border,
+                width = if (lifted) 2.dp else 1.dp,
+                fill = FrameFill.Background,
+                radius = 12.dp,
+            )
             .padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -258,23 +270,24 @@ private fun PageRow(
             val spec = owner?.spec
             Row(verticalAlignment = Alignment.Top) {
                 BasicText(spec?.name ?: pageContents(items), Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                BasicText(
+                Text(
                     when {
                         spec?.error != null -> stringResource(R.string.pages_doesnt_compile)
                         spec != null -> stringResource(R.string.pages_face)
                         page == 1 -> stringResource(R.string.pages_home)
                         else -> ""
                     },
-                    style = Mono.copy(color = if (spec?.error != null) Palette.red else Palette.muted, fontSize = TextSize.Small),
+                    tone = if (spec?.error != null) TextTone.Danger else TextTone.Muted,
+                    size = TextSize.Small,
                 )
             }
             FlowRow(Modifier.offset(x = (-8).dp)) {
                 if (spec != null) {
                     val editTitle = stringResource(R.string.agent_title_edit, spec.name)
-                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent(editTitle) { editWidgetPrompt(spec) } }
-                    BracketAction(stringResource(R.string.pages_share), Palette.accent) { onShare(spec) }
+                    Button(stringResource(R.string.pages_edit), onClick = { onAgent(editTitle) { editWidgetPrompt(spec) } }, variant = ButtonVariant.Primary)
+                    Button(stringResource(R.string.pages_share), onClick = { onShare(spec) }, variant = ButtonVariant.Primary)
                 }
-                if (!locked) BracketAction(stringResource(R.string.pages_remove), Palette.red, onClick = onRemove)
+                if (!locked) Button(stringResource(R.string.pages_remove), onClick = onRemove, variant = ButtonVariant.Danger)
             }
         }
     }

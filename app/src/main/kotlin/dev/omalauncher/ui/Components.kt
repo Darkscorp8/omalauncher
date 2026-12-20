@@ -83,9 +83,17 @@ import dev.omalauncher.R
 import androidx.compose.ui.window.PopupPositionProvider
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.SectionHeader
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.color
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.Menu
 import dev.omalauncher.ui.kit.MenuEntry
@@ -163,7 +171,7 @@ fun PanelFrame(
             actions()
             if (onClose != null) {
                 val focus = closeFocus?.let { Modifier.focusRequester(it) } ?: Modifier
-                Symbol(Glyph.Close, Palette.red, focus.clickable(onClick = onClose).padding(8.dp), TextSize.Title)
+                Symbol(Glyph.Close, TextTone.Danger, focus.clickable(onClick = onClose).padding(8.dp), TextSize.Title)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -180,7 +188,7 @@ fun PanelFrame(
 val LocalPanelScrollEnd = compositionLocalOf { PaddingValues() }
 
 @Composable
-fun PanelTitle(text: String) = BasicText(text, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun PanelTitle(text: String) = Text(text, tone = TextTone.Accent, size = TextSize.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Deprecated(
     message = "Use dev.omalauncher.ui.kit.SearchField",
@@ -235,7 +243,7 @@ fun BackTitle(
     if (onBack == null) return PanelTitle(text)
     Row(Modifier.clickable(onClick = onBack).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // The font subset has no left chevron; the right one turned around is the same shape.
-        Symbol(Glyph.ChevronRight, Palette.accent, Modifier.padding(end = 6.dp).rotate(180f), TextSize.Title)
+        Symbol(Glyph.ChevronRight, TextTone.Accent, Modifier.padding(end = 6.dp).rotate(180f), TextSize.Title)
         PanelTitle(text)
     }
 }
@@ -248,7 +256,7 @@ fun PanelIcon(
     onClick: () -> Unit,
 ) {
     Box(Modifier.clip(CircleShape).clickable(onClick = onClick).padding(6.dp)) {
-        Image(icon, description, Modifier.size(20.dp).rotate(rotation), colorFilter = ColorFilter.tint(Palette.muted))
+        Icon(icon, description, Modifier.size(20.dp).rotate(rotation), tone = TextTone.Muted)
     }
 }
 
@@ -263,7 +271,7 @@ fun ClearTextButton(onClear: () -> Unit) {
             .clickable(onClick = onClear)
             .padding(6.dp),
     ) {
-        Image(Icons.Close, stringResource(R.string.home_clear_text), Modifier.size(20.dp), colorFilter = ColorFilter.tint(Palette.muted))
+        Icon(Icons.Close, stringResource(R.string.home_clear_text), Modifier.size(20.dp), tone = TextTone.Muted)
     }
 }
 
@@ -281,7 +289,12 @@ fun RefreshButton(
             } else {
                 Modifier
             }
-        Image(Icons.Refresh, stringResource(if (loading) R.string.home_refreshing else R.string.home_refresh), Modifier.size(20.dp).then(turn), colorFilter = ColorFilter.tint(if (loading) Palette.accent else Palette.muted))
+        Icon(
+            Icons.Refresh,
+            stringResource(if (loading) R.string.home_refreshing else R.string.home_refresh),
+            Modifier.size(20.dp).then(turn),
+            tone = if (loading) TextTone.Accent else TextTone.Muted,
+        )
     }
 }
 
@@ -310,7 +323,7 @@ fun Modifier.card(
 @Composable
 fun CodeBlock(text: String) =
     LeftToRight {
-        BasicText(remember(text) { text.cutLongLines() }, Modifier.fillMaxWidth().background(Palette.surface).horizontalScroll(rememberScrollState()).keyScrolled().padding(6.dp), style = MonoLtr.copy(fontSize = TextSize.Small))
+        BasicText(remember(text) { text.cutLongLines() }, Modifier.fillMaxWidth().framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 0.dp).horizontalScroll(rememberScrollState()).keyScrolled().padding(6.dp), style = MonoLtr.copy(fontSize = TextSize.Small))
     }
 
 private const val MAX_CODE_LINE = 10_000
@@ -357,6 +370,7 @@ fun <T> ChoicePopup(
     sublabel: ((T) -> String?)? = null,
     enabled: (T) -> Boolean = { true },
     icon: ((T) -> ImageBitmap?)? = null,
+    verbatim: Boolean = false,
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     Menu(
@@ -369,6 +383,7 @@ fun <T> ChoicePopup(
                     current = option == selected,
                     enabled = enabled(option),
                     leading = icon?.let { picture -> menuPicture(picture(option)) },
+                    verbatim = verbatim,
                 )
             },
         onDismiss = onDismiss,
@@ -384,7 +399,7 @@ private fun menuPicture(picture: ImageBitmap?): @Composable () -> Unit = { MenuP
 @Composable
 private fun MenuPicture(picture: ImageBitmap?) {
     Box(Modifier.size(24.dp)) {
-        picture?.let { Image(it, null, Modifier.size(24.dp), colorFilter = if (LauncherStyle.monochromeIcons) ColorFilter.tint(Palette.accent) else null) }
+        picture?.let { Icon(it, null, Modifier.size(24.dp), tone = if (LauncherStyle.monochromeIcons) TextTone.Accent else null) }
     }
 }
 
@@ -392,7 +407,15 @@ private fun MenuPicture(picture: ImageBitmap?) {
 fun SectionLabel(
     text: String,
     modifier: Modifier = Modifier,
-) = BasicText(text, modifier.padding(top = 12.dp, bottom = 4.dp), style = Mono.copy(color = Palette.muted))
+) = SectionHeader(text, modifier)
+
+@Composable
+fun Symbol(
+    glyph: String,
+    tone: TextTone,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = TextSize.Body,
+) = Symbol(glyph, tone.color(), modifier, fontSize)
 
 @Composable
 fun Symbol(
@@ -430,6 +453,15 @@ fun Mark(
     if (LauncherStyle.pixelIcons) return PixelMark(pixel, color, modifier, fontSize)
     BasicText(text, modifier, style = Mono.copy(color = color, fontSize = fontSize))
 }
+
+@Composable
+fun Mark(
+    text: String,
+    pixel: String,
+    tone: TextTone,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = TextSize.Body,
+) = Mark(text, pixel, tone.color(), modifier, fontSize)
 
 @Deprecated(
     message = "Use dev.omalauncher.ui.kit.Button",
@@ -492,27 +524,26 @@ fun JobLog(
     if (log.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     Spacer(Modifier.height(6.dp))
-    val style = Mono.copy(color = if (state is JobState.Failed) Palette.red else Palette.muted, fontSize = TextSize.Small)
+    val tone = if (state is JobState.Failed) TextTone.Danger else TextTone.Muted
     val toggle = stringResource(if (expanded) R.string.home_job_less else R.string.home_job_whole_log)
     Column(Modifier.fillMaxWidth().clickable(onClickLabel = toggle) { expanded = !expanded }) {
         if (expanded) {
-            val muted = style.copy(color = Palette.muted)
             log.forEachIndexed { i, line ->
                 val failure = state is JobState.Failed && (i == 0 || ERROR_LINE.containsMatchIn(line))
-                BasicText(line, style = if (failure) style else muted)
+                Text(line, tone = if (failure) TextTone.Danger else TextTone.Muted, size = TextSize.Small, verbatim = true)
             }
         } else {
-            for (line in log.takeLast(4)) BasicText(line, style = style, maxLines = if (state is JobState.Failed) 3 else 1, overflow = TextOverflow.Ellipsis)
+            for (line in log.takeLast(4)) Text(line, tone = tone, size = TextSize.Small, maxLines = if (state is JobState.Failed) 3 else 1, overflow = TextOverflow.Ellipsis, verbatim = true)
         }
     }
-    if (!expanded && (log.size > 4 || state is JobState.Failed)) Button(toggle, { expanded = true }, tint = Palette.accent)
+    if (!expanded && (log.size > 4 || state is JobState.Failed)) Button(toggle, { expanded = true }, variant = ButtonVariant.Primary)
     if (expanded) {
         val context = LocalContext.current
         Row {
             Button(stringResource(R.string.home_job_copy), {
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("log", log.joinToString("\n")))
-            }, tint = Palette.accent)
-            Button(toggle, { expanded = false }, tint = Palette.muted)
+            }, variant = ButtonVariant.Primary)
+            Button(toggle, { expanded = false }, variant = ButtonVariant.Text)
         }
     }
 }
@@ -521,7 +552,7 @@ fun JobLog(
     message = "Use dev.omalauncher.ui.kit.MenuList",
     replaceWith =
         ReplaceWith(
-            "MenuList(items.map { MenuEntry.Item(it.first, it.second) }, onDismiss, MenuRowSize(horizontal = 18.dp, vertical = itemPadding, text = TextSize.Item, glyph = TextSize.Item), Modifier.width(IntrinsicSize.Max).widthIn(min = minWidth).frame(2.dp, Palette.accent, Palette.background).padding(vertical = 6.dp), top)",
+            "MenuList(items.map { MenuEntry.Item(it.first, it.second) }, onDismiss, MenuRowSize(horizontal = 18.dp, vertical = itemPadding, text = TextSize.Item, glyph = TextSize.Item), Modifier.width(IntrinsicSize.Max).widthIn(min = minWidth).framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 16.dp).padding(vertical = 6.dp), top)",
             "dev.omalauncher.ui.kit.MenuList",
             "dev.omalauncher.ui.kit.MenuEntry",
             "dev.omalauncher.ui.kit.MenuRowSize",
@@ -542,7 +573,7 @@ fun MenuItems(
         Modifier
             .width(IntrinsicSize.Max)
             .widthIn(min = minWidth)
-            .frame(2.dp, Palette.accent, Palette.background)
+            .framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 16.dp)
             .padding(vertical = 6.dp),
         top,
     )

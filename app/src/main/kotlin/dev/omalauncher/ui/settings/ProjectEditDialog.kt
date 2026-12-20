@@ -16,12 +16,14 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.AgentProject
 import dev.omalauncher.jobs.ProjectException
 import dev.omalauncher.linux.Proot
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 @Composable
 internal fun ProjectEditDialog(
@@ -58,38 +60,41 @@ internal fun ProjectEditDialog(
         }
     }
 
-    DialogFrame(onDismiss) {
-        BasicText(
-            stringResource(if (project == null) R.string.projects_add else R.string.projects_edit),
-            style = Mono.copy(fontSize = TextSize.Item),
-        )
+    DialogWindow(onDismiss) {
+        Text(stringResource(if (project == null) R.string.projects_add else R.string.projects_edit), size = TextSize.Item)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DialogField(stringResource(R.string.projects_name_label), name) { name = it }
 
             FieldLabel(stringResource(R.string.projects_workdir_label))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(folder, style = Mono.copy(fontSize = TextSize.Item))
-                BracketAction(stringResource(R.string.tasks_folder_choose), Palette.accent) { pickingFolder = true }
+                Button(stringResource(R.string.tasks_folder_choose), { pickingFolder = true }, variant = ButtonVariant.Primary)
             }
 
             FieldLabel(stringResource(R.string.jobs_field_agent))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BracketAction(
+                Button(
                     stringResource(R.string.projects_agent_default),
-                    if (agentBin == null) Palette.accent else Palette.muted,
-                ) { agentBin = null }
+                    { agentBin = null },
+                    variant = if (agentBin == null) ButtonVariant.Primary else ButtonVariant.Text,
+                )
                 for (agent in installed) {
-                    BracketAction(agent.name, if (agentBin == agent.bin) Palette.accent else Palette.muted) { agentBin = agent.bin }
+                    Button(
+                        agent.name,
+                        { agentBin = agent.bin },
+                        variant = if (agentBin == agent.bin) ButtonVariant.Primary else ButtonVariant.Text,
+                        verbatim = true,
+                    )
                 }
             }
 
-            error?.let { BasicText(stringResource(it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
+            error?.let { Text(stringResource(it), tone = TextTone.Danger, size = TextSize.Small) }
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BracketAction(stringResource(R.string.jobs_save), Palette.green) { save() }
-                BracketAction(stringResource(R.string.jobs_cancel), Palette.muted, onClick = onDismiss)
+                Button(stringResource(R.string.jobs_save), { save() }, variant = ButtonVariant.Positive)
+                Button(stringResource(R.string.jobs_cancel), onDismiss, variant = ButtonVariant.Text)
                 if (project != null) {
-                    BracketAction(stringResource(R.string.jobs_delete), Palette.red) { confirmDelete = true }
+                    Button(stringResource(R.string.jobs_delete), { confirmDelete = true }, variant = ButtonVariant.Danger)
                 }
             }
         }
@@ -107,14 +112,16 @@ internal fun ProjectEditDialog(
         )
     }
     if (confirmDelete && project != null) {
-        ConfirmDialog(
+        Confirm(
             title = stringResource(R.string.projects_delete_title),
             message = stringResource(R.string.projects_delete_message),
             confirm = stringResource(R.string.jobs_delete),
             onDismiss = { confirmDelete = false },
-        ) {
-            runtime.deleteProject(project.id)
-            onDismiss()
-        }
+            onConfirm = {
+                runtime.deleteProject(project.id)
+                onDismiss()
+            },
+            danger = true,
+        )
     }
 }

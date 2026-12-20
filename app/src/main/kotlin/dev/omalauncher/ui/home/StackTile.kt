@@ -49,15 +49,20 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Folder
@@ -95,7 +100,7 @@ internal fun StackTile(
 
     val framed =
         if (focused) {
-            modifier.frame(1.5.dp, Palette.accent)
+            modifier.framed(line = FrameLine.Accent, width = 1.5.dp, radius = 16.dp)
         } else {
             modifier
         }
@@ -179,7 +184,7 @@ internal fun StackMemberPicker(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.overlay)
+            .framed(line = FrameLine.None, fill = FrameFill.Overlay, radius = 0.dp)
             .focusProperties { canFocus = false }
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
@@ -188,18 +193,19 @@ internal fun StackMemberPicker(
             Modifier
                 .widthIn(min = 240.dp, max = 360.dp)
                 .heightIn(max = 460.dp)
-                .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp)
+                .framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 20.dp)
                 .clickable(enabled = false) {}
                 .holdsKeys()
                 .padding(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(
+                Text(
                     stringResource(R.string.home_stack_pick_title),
-                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title),
+                    tone = TextTone.Accent,
+                    size = TextSize.Title,
                     modifier = Modifier.weight(1f),
                 )
-                BracketAction(stringResource(R.string.home_news_close), Palette.muted, onClick = onDismiss)
+                Button(stringResource(R.string.home_news_close), onClick = onDismiss, variant = ButtonVariant.Text)
             }
             Spacer(Modifier.height(8.dp))
             Box(
@@ -208,16 +214,14 @@ internal fun StackMemberPicker(
                     .clickable(onClick = onPickAndroidWidget)
                     .padding(vertical = 8.dp),
             ) {
-                BasicText(
-                    stringResource(R.string.home_stack_pick_android),
-                    style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item),
-                )
+                Text(stringResource(R.string.home_stack_pick_android), tone = TextTone.Accent, size = TextSize.Item)
             }
             if (candidates.isEmpty()) {
-                BasicText(
+                Text(
                     stringResource(R.string.home_stack_pick_empty),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                     modifier = Modifier.padding(vertical = 10.dp),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
                 )
             } else {
                 LazyColumn(Modifier.weight(1f, fill = false)) {
@@ -268,34 +272,35 @@ internal fun StackEditor(
     LaunchedEffect(stack == null) { if (stack == null) state.stackEditing = null }
     if (stack == null) return
     BackHandler { state.stackEditing = null }
-    val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
     OverlayPanel(stringResource(R.string.home_stack_edit), { state.stackEditing = null }, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(stringResource(R.string.home_stack_edit_intro), style = small)
+            Text(stringResource(R.string.home_stack_edit_intro), tone = TextTone.Muted, size = TextSize.Small)
             stack.members.forEachIndexed { index, member ->
                 key(member.key) {
-                    Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ActionsRow(
-                            actions = {
-                                if (index > 0) BracketAction("\u2191", Palette.accent) { engine.moveInStack(id, index, index - 1) }
-                                if (index < stack.members.lastIndex) BracketAction("\u2193", Palette.accent) { engine.moveInStack(id, index, index + 1) }
-                            },
-                        ) {
-                            BasicText(memberLabel(runtime, member), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
-                        }
-                        if (index == stack.activeIndex) BasicText(stringResource(R.string.home_stack_shown), style = small)
-                        FlowRow(Modifier.fillMaxWidth()) {
-                            if (index != stack.activeIndex) BracketAction(stringResource(R.string.home_stack_show), Palette.accent) { engine.setStackActive(id, index) }
-                            if (member is AndroidWidgetItem && runtime.androidWidgets.canConfigure(member.id)) {
-                                BracketAction(stringResource(R.string.home_android_widget_configure), Palette.accent) { state.onConfigureAndroidWidget(member) }
+                    Group(card = true) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ActionsRow(
+                                actions = {
+                                    if (index > 0) Button("\u2191", onClick = { engine.moveInStack(id, index, index - 1) }, variant = ButtonVariant.Primary)
+                                    if (index < stack.members.lastIndex) Button("\u2193", onClick = { engine.moveInStack(id, index, index + 1) }, variant = ButtonVariant.Primary)
+                                },
+                            ) {
+                                Text(memberLabel(runtime, member), tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
                             }
-                            BracketAction(stringResource(R.string.home_stack_unstack), Palette.muted) { engine.unstackMember(id, index) }
-                            BracketAction(stringResource(R.string.widgets_take_off), Palette.red) { engine.removeFromStack(id, index) }
+                            if (index == stack.activeIndex) Text(stringResource(R.string.home_stack_shown), tone = TextTone.Muted, size = TextSize.Small)
+                            FlowRow(Modifier.fillMaxWidth()) {
+                                if (index != stack.activeIndex) Button(stringResource(R.string.home_stack_show), onClick = { engine.setStackActive(id, index) }, variant = ButtonVariant.Primary)
+                                if (member is AndroidWidgetItem && runtime.androidWidgets.canConfigure(member.id)) {
+                                    Button(stringResource(R.string.home_android_widget_configure), onClick = { state.onConfigureAndroidWidget(member) }, variant = ButtonVariant.Primary)
+                                }
+                                Button(stringResource(R.string.home_stack_unstack), onClick = { engine.unstackMember(id, index) }, variant = ButtonVariant.Text)
+                                Button(stringResource(R.string.widgets_take_off), onClick = { engine.removeFromStack(id, index) }, variant = ButtonVariant.Danger)
+                            }
                         }
                     }
                 }
             }
-            BracketAction(stringResource(R.string.home_stack_add), Palette.accent) { state.stackTarget = stack }
+            Button(stringResource(R.string.home_stack_add), onClick = { state.stackTarget = stack }, variant = ButtonVariant.Primary)
         }
     }
 }

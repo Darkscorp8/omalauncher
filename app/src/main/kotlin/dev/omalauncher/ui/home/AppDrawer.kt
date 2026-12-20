@@ -21,17 +21,13 @@ import dev.omalauncher.widgets.lang.Obj
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -39,32 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.layout.width
-import dev.omalauncher.apps.AndroidApp
-import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.LinuxApp
-import dev.omalauncher.widgets.lang.STORE_APP
-import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.runtime.NotificationDots
-import dev.omalauncher.ui.ClearTextButton
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.linux.AppRemoval
 import dev.omalauncher.apps.*
-import dev.omalauncher.ui.leavesUpDown
+import dev.omalauncher.ui.kit.screenBackground
 
 internal fun appIconOf(
     runtime: Runtime,
@@ -150,7 +131,7 @@ internal fun RecentStrip(
 @Composable
 internal fun StripPreview(inst: WidgetInstance) {
     Box(
-        Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(bottom = PromptBarHeight + HomeGap + EdgeGap),
+        Modifier.fillMaxSize().screenBackground().safeDrawingPadding().padding(bottom = PromptBarHeight + HomeGap + EdgeGap),
         contentAlignment = Alignment.BottomCenter,
     ) {
         WidgetStrip(inst, vertical = false, Modifier.padding(horizontal = EdgeGap).fillMaxWidth())

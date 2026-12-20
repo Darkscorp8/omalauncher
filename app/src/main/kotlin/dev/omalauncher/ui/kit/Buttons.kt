@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -31,8 +33,9 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.frame
 
-enum class ButtonVariant { Primary, Secondary, Text, Danger }
+enum class ButtonVariant { Primary, Secondary, Text, Danger, Positive }
 
 internal const val TONAL_ALPHA = 0.18f
 
@@ -50,10 +53,11 @@ fun Button(
     variant: ButtonVariant = ButtonVariant.Secondary,
     icon: String? = null,
     tint: Color? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     val color = tint ?: variant.role()
-    val text = look.label(label)
+    val text = look.label(label, verbatim)
     val source = remember { MutableInteractionSource() }
     if (look.buttonStyle == ButtonStyle.Bracket) {
         Box(
@@ -88,12 +92,64 @@ fun Button(
 }
 
 @Composable
+fun PlainButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: TextTone = TextTone.Foreground,
+    small: Boolean = false,
+    verbatim: Boolean = false,
+) {
+    val look = UiLook.current
+    val source = remember { MutableInteractionSource() }
+    val padding = if (small) PaddingValues(horizontal = look.space(8.dp), vertical = look.space(6.dp)) else PaddingValues(horizontal = look.space(12.dp), vertical = look.space(8.dp))
+    BasicText(
+        look.label(label, verbatim),
+        modifier
+            .pressMotion(source)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+            .padding(padding),
+        style = Mono.copy(color = tone.color(), fontSize = look.textSize(if (small) TextSize.Small else TextSize.Body), textAlign = TextAlign.Center),
+    )
+}
+
+@Composable
+fun BlockButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: ButtonVariant = ButtonVariant.Secondary,
+    filled: Boolean = false,
+    verbatim: Boolean = false,
+) {
+    val look = UiLook.current
+    val tint = variant.role()
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .frame(
+                width = if (filled) 0.dp else 1.dp,
+                color = tint.copy(alpha = BLOCK_OUTLINE_ALPHA),
+                fill = if (filled) tint else Color.Transparent,
+                radius = 8.dp,
+            ).pressMotion(source)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+            .padding(vertical = look.space(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(look.label(label, verbatim), style = Mono.copy(color = if (filled) Palette.background else tint, fontSize = look.textSize(TextSize.Body)))
+    }
+}
+
+private const val BLOCK_OUTLINE_ALPHA = 0.6f
+
+@Composable
 fun IconButton(
     icon: Painter,
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = Palette.muted,
+    tone: TextTone = TextTone.Muted,
     badge: Boolean = false,
 ) {
     val look = UiLook.current
@@ -106,7 +162,7 @@ fun IconButton(
                 role = Role.Button
             }.padding(look.space(8.dp)),
     ) {
-        KitIcon(icon, tint)
+        KitIcon(icon, tone.color())
         if (badge) {
             Box(
                 Modifier
@@ -133,6 +189,7 @@ private fun ButtonVariant.role(): Color =
         ButtonVariant.Secondary -> Palette.foreground
         ButtonVariant.Text -> Palette.muted
         ButtonVariant.Danger -> Palette.red
+        ButtonVariant.Positive -> Palette.green
     }
 
 private fun paint(
@@ -140,7 +197,7 @@ private fun paint(
     variant: ButtonVariant,
     color: Color,
 ): Painted {
-    val strong = variant == ButtonVariant.Primary || variant == ButtonVariant.Danger
+    val strong = variant == ButtonVariant.Primary || variant == ButtonVariant.Danger || variant == ButtonVariant.Positive
     val quiet = variant == ButtonVariant.Text
     val clear = Color.Transparent
     return when (look.buttonStyle) {

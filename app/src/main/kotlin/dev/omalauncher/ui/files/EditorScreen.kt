@@ -21,7 +21,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,7 +65,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
@@ -95,9 +93,18 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.FrameWidth
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.Input
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.KeyGap
 import dev.omalauncher.ui.KeyRowHeight
@@ -113,10 +120,8 @@ import dev.omalauncher.ui.PanelTitle
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.RepeatingKeyCap
 import dev.omalauncher.ui.SectionLabel
-import dev.omalauncher.ui.TextDialog
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 
 internal class EditorPrefs(
@@ -298,7 +303,7 @@ private fun EditorBody(
         if (query != null) closeFind() else close()
     }
 
-    Column(Modifier.fillMaxSize().background(Palette.background).panelInsets().holdsKeys(start = editorFocus)) {
+    Column(Modifier.fillMaxSize().screenBackground().panelInsets().holdsKeys(start = editorFocus)) {
         val q = query
         PanelFrame(
             onClose = { if (q != null) closeFind() else close() },
@@ -325,7 +330,7 @@ private fun EditorBody(
                     PanelIcon(Icons.Chevron, stringResource(R.string.editor_previous_match)) { find(backward = true) }
                     PanelIcon(Icons.Chevron, stringResource(R.string.editor_next_match), rotation = 180f) { find() }
                 } else {
-                    if (dirty) BracketAction(stringResource(R.string.editor_save), Palette.accent) { scope.launch { save() } }
+                    if (dirty) Button(stringResource(R.string.editor_save), onClick = { scope.launch { save() } }, variant = ButtonVariant.Primary)
                     PanelIcon(Icons.Search, stringResource(R.string.editor_find)) { query = "" }
                     Box {
                         PanelIcon(Icons.More, stringResource(R.string.files_more)) { menuOpen = true }
@@ -463,38 +468,38 @@ private fun EditorBody(
             }
             componentAction?.let { isExtract ->
                 val titleRes = if (isExtract) R.string.editor_extract_component else R.string.editor_local_copy
-                TextDialog(
-                    stringResource(titleRes),
-                    "",
-                    stringResource(titleRes),
+                Input(
+                    title = stringResource(titleRes),
                     onDismiss = { componentAction = null },
-                ) { input ->
-                    componentAction = null
-                    val trimmed = input.trim()
-                    if (trimmed.isEmpty()) return@TextDialog
-                    scope.launch {
-                        val hostFile = fs.host(path)
-                        if (!runtime.widgets.isLiveWidgetFile(hostFile)) return@launch
-                        if (dirty && !save()) return@launch
-                        val errors =
-                            if (isExtract) {
-                                val comp = trimmed.substringBefore(':').trim()
-                                val mod = trimmed.substringAfter(':', comp.lowercase()).trim().ifEmpty { comp.lowercase() }
-                                runtime.widgets.extractComponent(hostFile.name, comp, mod)
+                    onConfirm = { input ->
+                        componentAction = null
+                        val trimmed = input.trim()
+                        if (trimmed.isEmpty()) return@Input
+                        scope.launch {
+                            val hostFile = fs.host(path)
+                            if (!runtime.widgets.isLiveWidgetFile(hostFile)) return@launch
+                            if (dirty && !save()) return@launch
+                            val errors =
+                                if (isExtract) {
+                                    val comp = trimmed.substringBefore(':').trim()
+                                    val mod = trimmed.substringAfter(':', comp.lowercase()).trim().ifEmpty { comp.lowercase() }
+                                    runtime.widgets.extractComponent(hostFile.name, comp, mod)
+                                } else {
+                                    runtime.widgets.makeLocalCopy(hostFile.name, trimmed)
+                                }
+                            if (errors.isNotEmpty()) {
+                                Toast.makeText(context, errors.joinToString("\n"), Toast.LENGTH_LONG).show()
                             } else {
-                                runtime.widgets.makeLocalCopy(hostFile.name, trimmed)
-                            }
-                        if (errors.isNotEmpty()) {
-                            Toast.makeText(context, errors.joinToString("\n"), Toast.LENGTH_LONG).show()
-                        } else {
-                            val reloaded = withContext(Dispatchers.IO) { readEditorFile(hostFile) as? EditorFile.Text }
-                            if (reloaded != null) {
-                                state.edit { replace(0, length, reloaded.text) }
-                                saved = reloaded.text
+                                val reloaded = withContext(Dispatchers.IO) { readEditorFile(hostFile) as? EditorFile.Text }
+                                if (reloaded != null) {
+                                    state.edit { replace(0, length, reloaded.text) }
+                                    saved = reloaded.text
+                                }
                             }
                         }
-                    }
-                }
+                    },
+                    confirm = stringResource(titleRes),
+                )
             }
         }
         if (extraKeysWanted()) {
@@ -504,19 +509,19 @@ private fun EditorBody(
 
     if (confirmClose) {
         val saveFocus = remember { FocusRequester() }
-        DialogFrame(onDismiss = { confirmClose = false }, start = saveFocus) {
-            BasicText(stringResource(R.string.editor_save_confirm, name), style = Mono.copy(fontSize = TextSize.Title))
-            BasicText(stringResource(R.string.editor_save_confirm_message), style = Mono.copy(color = Palette.muted))
+        DialogWindow(onDismiss = { confirmClose = false }, start = saveFocus) {
+            Text(stringResource(R.string.editor_save_confirm, name), size = TextSize.Title, verbatim = true)
+            Text(stringResource(R.string.editor_save_confirm_message), tone = TextTone.Muted)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                BracketAction(stringResource(R.string.editor_discard), Palette.red) {
+                Button(stringResource(R.string.editor_discard), onClick = {
                     confirmClose = false
                     onExit()
-                }
+                }, variant = ButtonVariant.Danger)
                 Box(Modifier.focusRequester(saveFocus)) {
-                    BracketAction(stringResource(R.string.editor_save), Palette.accent) {
+                    Button(stringResource(R.string.editor_save), onClick = {
                         confirmClose = false
                         scope.launch { if (save()) onExit() }
-                    }
+                    }, variant = ButtonVariant.Primary)
                 }
             }
         }
@@ -653,7 +658,7 @@ private fun EditorKeys(
     Row(
         modifier
             .fillMaxWidth()
-            .frame(FrameWidth, Palette.border, Palette.background, radius = 12.dp)
+            .framed(width = FrameWidth, fill = FrameFill.Background, radius = 12.dp)
             .padding(KeyGap)
             .height(KeyRowHeight),
     ) {
@@ -680,44 +685,46 @@ fun EditorHome(
 
     BackHandler(onBack = onExit)
     val close = remember { FocusRequester() }
-    Box(Modifier.fillMaxSize().background(Palette.background).panelInsets()) {
+    Box(Modifier.fillMaxSize().screenBackground().panelInsets()) {
         PanelFrame(
             onClose = onExit,
             modifier = Modifier.holdsKeys(start = close),
             closeFocus = close,
             title = { PanelTitle(stringResource(R.string.editor_home_title)) },
             actions = {
-                BracketAction(stringResource(R.string.editor_new), Palette.accent) { newFile = true }
-                BracketAction(stringResource(R.string.editor_browse), Palette.muted) {
+                Button(stringResource(R.string.editor_new), onClick = { newFile = true }, variant = ButtonVariant.Primary)
+                Button(stringResource(R.string.editor_browse), onClick = {
                     runtime.openFiles()
                     onExit()
-                }
+                }, variant = ButtonVariant.Text)
             },
             contentWidth = ReadingWidth,
         ) {
             SectionLabel(stringResource(R.string.editor_recent))
             if (recent.isEmpty()) {
-                BasicText(stringResource(R.string.editor_recent_empty), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted))
+                Text(stringResource(R.string.editor_recent_empty), Modifier.padding(vertical = 8.dp), tone = TextTone.Muted)
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(recent) { path ->
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .frame(0.dp, Palette.accent, Palette.surface, radius = 12.dp)
+                            .framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 12.dp)
                             .clickable { open(path) }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Image(Icons.TextFile, null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Palette.muted))
+                        Icon(Icons.TextFile, null, Modifier.size(20.dp), tone = TextTone.Muted)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             BasicText(path.substringAfterLast('/'), style = Mono.copy(fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                            BasicText(
+                            Text(
                                 fs.parent(path)?.replaceFirst(Regex("^/root(?=/|$)"), "~").orEmpty(),
-                                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
                                 maxLines = 1,
                                 overflow = TextOverflow.MiddleEllipsis,
+                                verbatim = true,
                             )
                         }
                     }
@@ -727,16 +734,17 @@ fun EditorHome(
     }
 
     if (newFile) {
-        TextDialog(
-            stringResource(R.string.files_new_file),
-            "/root/",
-            stringResource(R.string.files_create),
-            hint = stringResource(R.string.editor_new_file_hint),
+        Input(
+            title = stringResource(R.string.files_new_file),
             onDismiss = { newFile = false },
-        ) { path ->
-            newFile = false
-            if (path.endsWith('/')) return@TextDialog
-            open(fs.normalize(if (path.startsWith('/')) path else "/root/$path"))
-        }
+            onConfirm = { path ->
+                newFile = false
+                if (path.endsWith('/')) return@Input
+                open(fs.normalize(if (path.startsWith('/')) path else "/root/$path"))
+            },
+            initial = "/root/",
+            message = stringResource(R.string.editor_new_file_hint),
+            confirm = stringResource(R.string.files_create),
+        )
     }
 }

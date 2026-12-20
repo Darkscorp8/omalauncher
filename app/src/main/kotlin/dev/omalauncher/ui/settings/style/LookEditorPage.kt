@@ -209,6 +209,7 @@ private fun LookActions(runtime: Runtime) {
             },
             confirm = stringResource(R.string.style_replace),
             danger = true,
+            verbatim = true,
         )
     }
 }

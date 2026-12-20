@@ -40,16 +40,20 @@ import dev.omalauncher.linux.DeviceSync
 import dev.omalauncher.widgets.lang.OwlKind
 import kotlinx.coroutines.launch
 import dev.omalauncher.net.LocalNetwork
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.home.LinuxPhase
 import dev.omalauncher.ui.home.linuxPhase
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.rememberAskPermission
 
 /** The code the computer's screen shows, to compare, since a link sent by someone else looks the same. Linked only on the user's tap. */
@@ -72,22 +76,22 @@ fun LinkComputerScreen(
     OverlayPanel(stringResource(R.string.link_title), onDismiss, contentWidth = ReadingWidth) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
-                invite == null -> BasicText(stringResource(R.string.link_unreadable), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
+                invite == null -> Text(stringResource(R.string.link_unreadable), tone = TextTone.Danger, size = TextSize.Body)
                 done -> {
-                    BasicText(stringResource(R.string.link_done, invite.name), style = Mono.copy(color = Palette.green, fontSize = TextSize.Body))
-                    BracketAction(stringResource(R.string.link_close), Palette.accent, onClick = onDismiss)
+                    Text(stringResource(R.string.link_done, invite.name), tone = TextTone.Positive, size = TextSize.Body, verbatim = true)
+                    Button(stringResource(R.string.link_close), onDismiss, variant = ButtonVariant.Primary)
                 }
-                noLinux -> BasicText(stringResource(R.string.link_needs_linux), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
+                noLinux -> Text(stringResource(R.string.link_needs_linux), tone = TextTone.Muted, size = TextSize.Body)
                 else -> {
-                    BasicText(stringResource(R.string.link_ask, invite.name), style = Mono.copy(fontSize = TextSize.Title))
-                    BasicText(stringResource(R.string.link_what), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
-                    BasicText(stringResource(R.string.link_compare, invite.name), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
-                    BasicText(invite.code, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
+                    Text(stringResource(R.string.link_ask, invite.name), size = TextSize.Title, verbatim = true)
+                    Text(stringResource(R.string.link_what), tone = TextTone.Muted, size = TextSize.Body)
+                    Text(stringResource(R.string.link_compare, invite.name), tone = TextTone.Danger, size = TextSize.Body, verbatim = true)
+                    Text(invite.code, tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
                     Row {
-                        BracketAction(stringResource(R.string.link_confirm), Palette.accent) {
+                        Button(stringResource(R.string.link_confirm), {
                             if (LocalNetwork.missing(context)) askLocalNetwork() else linkIt()
-                        }
-                        BracketAction(stringResource(R.string.linux_cancel), Palette.muted, onClick = onDismiss)
+                        }, variant = ButtonVariant.Primary)
+                        Button(stringResource(R.string.linux_cancel), onDismiss, variant = ButtonVariant.Text)
                     }
                 }
             }
@@ -106,62 +110,69 @@ fun LinkedComputersScreen(
     val phase = linuxPhase(runtime)
     OverlayPanel(stringResource(R.string.link_computers_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(stringResource(R.string.link_computers_about), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
+            Text(stringResource(R.string.link_computers_about), tone = TextTone.Muted, size = TextSize.Body)
             if (phase == LinuxPhase.Absent) {
-                BasicText(stringResource(R.string.link_needs_linux), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
-                BracketAction(stringResource(R.string.settings_linux), Palette.accent, onClick = onLinux)
+                Text(stringResource(R.string.link_needs_linux), tone = TextTone.Danger, size = TextSize.Body)
+                Button(stringResource(R.string.settings_linux), onLinux, variant = ButtonVariant.Primary)
                 return@Column
             }
             if (link.paused) {
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.link_paused), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
-                    BracketAction(stringResource(R.string.link_resume), Palette.accent) { link.pause(false) }
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.link_paused), tone = TextTone.Danger, size = TextSize.Body)
+                        Button(stringResource(R.string.link_resume), { link.pause(false) }, variant = ButtonVariant.Primary)
+                    }
                 }
             } else {
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(R.string.link_computers_how), style = Mono.copy(fontSize = TextSize.Item))
-                    BasicText(stringResource(R.string.link_computers_how_body), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
-                    ShowCode(runtime)
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.link_computers_how), size = TextSize.Item)
+                        Text(stringResource(R.string.link_computers_how_body), tone = TextTone.Muted, size = TextSize.Body)
+                        ShowCode(runtime)
+                    }
                 }
             }
             val following = runtime.deviceSync.devices
             if (computers.isNotEmpty() || following.isNotEmpty()) {
-                Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!link.paused) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BasicText(
-                                if (computers.isEmpty()) "" else stringResource(if (link.listening) R.string.link_computers_listening else R.string.link_computers_waiting, ComputerLink.PORT),
-                                Modifier.weight(1f),
-                                style = Mono.copy(color = if (link.listening) Palette.green else Palette.muted, fontSize = TextSize.Small),
-                            )
-                            BracketAction(stringResource(R.string.link_pause), Palette.muted) { link.pause(true) }
-                        }
-                    }
-                    for (c in computers) {
-                        Column {
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!link.paused) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                BasicText(c.name, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-                                BracketAction(stringResource(R.string.link_unlink), Palette.red) { link.unlink(c.id) }
+                                Text(
+                                    if (computers.isEmpty()) "" else stringResource(if (link.listening) R.string.link_computers_listening else R.string.link_computers_waiting, ComputerLink.PORT),
+                                    Modifier.weight(1f),
+                                    tone = if (link.listening) TextTone.Positive else TextTone.Muted,
+                                    size = TextSize.Small,
+                                )
+                                Button(stringResource(R.string.link_pause), { link.pause(true) }, variant = ButtonVariant.Text)
                             }
-                            SyncRow(R.string.link_sync_theme, c.syncTheme) { link.setSyncTheme(c.id, it) }
-                            SyncRow(R.string.link_sync_background, c.syncBackground) { link.setSyncBackground(c.id, it) }
-                            WidgetPicker(runtime, c.id, c.widgets) { file, on -> link.setSyncWidget(c.id, file, on) }
                         }
-                    }
-                    for (d in following) {
-                        val sync = runtime.deviceSync
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                BasicText(d.name, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-                                BracketAction(stringResource(R.string.link_unlink), Palette.red) { sync.disconnect(d.id) }
+                        for (c in computers) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BasicText(c.name, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
+                                    Button(stringResource(R.string.link_unlink), { link.unlink(c.id) }, variant = ButtonVariant.Danger)
+                                }
+                                SyncRow(R.string.link_sync_theme, c.syncTheme) { link.setSyncTheme(c.id, it) }
+                                SyncRow(R.string.link_sync_background, c.syncBackground) { link.setSyncBackground(c.id, it) }
+                                WidgetPicker(runtime, c.id, c.widgets) { file, on -> link.setSyncWidget(c.id, file, on) }
                             }
-                            val s = d.sync
-                            if (s == null) {
-                                if (!link.paused) BasicText(stringResource(R.string.link_device_asking), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                            } else {
-                                SyncRow(R.string.link_sync_theme, s.optBoolean("theme")) { sync.setSync(d.id, "theme", it) }
-                                SyncRow(R.string.link_sync_background, s.optBoolean("background")) { sync.setSync(d.id, "background", it) }
-                                WidgetPicker(runtime, "device-" + d.id, DeviceSync.widgetsOf(s)) { file, on -> sync.setWidget(d.id, file, on) }
+                        }
+                        for (d in following) {
+                            val sync = runtime.deviceSync
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BasicText(d.name, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
+                                    Button(stringResource(R.string.link_unlink), { sync.disconnect(d.id) }, variant = ButtonVariant.Danger)
+                                }
+                                val s = d.sync
+                                if (s == null) {
+                                    if (!link.paused) Text(stringResource(R.string.link_device_asking), tone = TextTone.Muted, size = TextSize.Small)
+                                } else {
+                                    SyncRow(R.string.link_sync_theme, s.optBoolean("theme")) { sync.setSync(d.id, "theme", it) }
+                                    SyncRow(R.string.link_sync_background, s.optBoolean("background")) { sync.setSync(d.id, "background", it) }
+                                    WidgetPicker(runtime, "device-" + d.id, DeviceSync.widgetsOf(s)) { file, on -> sync.setWidget(d.id, file, on) }
+                                }
                             }
                         }
                     }
@@ -175,19 +186,21 @@ fun LinkedComputersScreen(
 @Composable
 private fun ActivityList(activity: List<ComputerLink.Activity>) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(stringResource(R.string.link_activity), Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-            BasicText(if (open) "▴" else "▾", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Body))
-        }
-        if (!open) return@Column
-        if (activity.isEmpty()) BasicText(stringResource(R.string.link_activity_none), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
-        val format = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-        for (a in activity) {
-            Column {
-                BasicText(format.format(Date(a.at)) + " · " + a.device, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                // English, as the requests are named: a log's lines.
-                BasicText(a.what, style = Mono.copy(fontSize = TextSize.Body))
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.link_activity), Modifier.weight(1f), size = TextSize.Item)
+                Text(if (open) "▴" else "▾", tone = TextTone.Accent)
+            }
+            if (!open) return@Column
+            if (activity.isEmpty()) Text(stringResource(R.string.link_activity_none), tone = TextTone.Muted, size = TextSize.Body)
+            val format = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
+            for (a in activity) {
+                Column {
+                    Text(format.format(Date(a.at)) + " · " + a.device, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                    // English, as the requests are named: a log's lines.
+                    BasicText(a.what, style = Mono.copy(fontSize = TextSize.Body))
+                }
             }
         }
     }
@@ -205,10 +218,11 @@ private fun WidgetPicker(
     fun title(file: String) = specs[file]?.name?.ifEmpty { null } ?: file.removeSuffix(".owl")
     val names = (specs.keys + synced).distinct().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { title(it) })
     Row(Modifier.fillMaxWidth().padding(top = 6.dp).clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(R.string.link_sync_widgets), Modifier.weight(1f), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
-        BasicText(
+        Text(stringResource(R.string.link_sync_widgets), Modifier.weight(1f), tone = TextTone.Muted, size = TextSize.Body)
+        Text(
             pluralStringResource(R.plurals.link_sync_widgets_count, synced.size, synced.size) + if (open) "  ▴" else "  ▾",
-            style = Mono.copy(color = Palette.accent, fontSize = TextSize.Body),
+            tone = TextTone.Accent,
+            size = TextSize.Body,
         )
     }
     if (!open) return
@@ -218,7 +232,7 @@ private fun WidgetPicker(
             Modifier.fillMaxWidth().clickable { onSet(file, !on) }.padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText(if (on) "[x] " else "[ ] ", style = Mono.copy(color = if (on) Palette.accent else Palette.muted, fontSize = TextSize.Body))
+            Text(if (on) "[x] " else "[ ] ", tone = if (on) TextTone.Accent else TextTone.Muted, size = TextSize.Body)
             BasicText(title(file), Modifier.weight(1f, fill = false), style = Mono.copy(fontSize = TextSize.Body), maxLines = 1)
             val kind =
                 when (specs[file]?.kind) {
@@ -226,7 +240,7 @@ private fun WidgetPicker(
                     OwlKind.Face -> stringResource(R.string.store_kind_face)
                     else -> null
                 }
-            if (kind != null) BasicText("  [$kind]", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 1)
+            if (kind != null) Text("  [$kind]", tone = TextTone.Muted, size = TextSize.Small, maxLines = 1)
         }
     }
 }
@@ -265,10 +279,10 @@ private fun ShowCode(runtime: Runtime) {
     }
     when (step) {
         "" ->
-            BracketAction(stringResource(R.string.link_show_code), Palette.accent) {
+            Button(stringResource(R.string.link_show_code), {
                 if (LocalNetwork.missing(context)) askLocalNetwork() else start()
-            }
-        "making" -> BasicText(stringResource(R.string.link_code_making), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
+            }, variant = ButtonVariant.Primary)
+        "making" -> Text(stringResource(R.string.link_code_making), tone = TextTone.Muted, size = TextSize.Body)
         "waiting" -> {
             val code = invite ?: return
             val matrix = remember(code) { qrCode(code.link) }
@@ -280,23 +294,23 @@ private fun ShowCode(runtime: Runtime) {
             }
             // Black on white whatever the theme: what cameras read best.
             QrCode(matrix, Modifier.fillMaxWidth(0.8f).aspectRatio(1f))
-            BasicText(stringResource(R.string.link_code_scan), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
-            BasicText(code.code, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
+            Text(stringResource(R.string.link_code_scan), tone = TextTone.Muted, size = TextSize.Body)
+            Text(code.code, tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(stringResource(R.string.link_code_waiting), Modifier.weight(1f), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                BracketAction(stringResource(R.string.linux_cancel), Palette.muted) {
+                Text(stringResource(R.string.link_code_waiting), Modifier.weight(1f), tone = TextTone.Muted, size = TextSize.Small)
+                Button(stringResource(R.string.linux_cancel), {
                     sync.cancel()
                     step = ""
-                }
+                }, variant = ButtonVariant.Text)
             }
         }
         "done" -> {
-            BasicText(stringResource(R.string.link_code_done, connected.orEmpty()), style = Mono.copy(color = Palette.green, fontSize = TextSize.Body))
-            BracketAction(stringResource(R.string.link_close), Palette.accent) { step = "" }
+            Text(stringResource(R.string.link_code_done, connected.orEmpty()), tone = TextTone.Positive, size = TextSize.Body, verbatim = true)
+            Button(stringResource(R.string.link_close), { step = "" }, variant = ButtonVariant.Primary)
         }
         else -> {
-            BasicText(stringResource(R.string.link_code_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Body))
-            BracketAction(stringResource(R.string.link_show_code), Palette.accent) { step = "" }
+            Text(stringResource(R.string.link_code_failed), tone = TextTone.Danger, size = TextSize.Body)
+            Button(stringResource(R.string.link_show_code), { step = "" }, variant = ButtonVariant.Primary)
         }
     }
 }
@@ -308,8 +322,8 @@ private fun SyncRow(
     set: (Boolean) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(stringResource(label), Modifier.weight(1f), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Body))
-        Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
+        Text(stringResource(label), Modifier.weight(1f), tone = TextTone.Muted, size = TextSize.Body)
+        Row(Modifier.framed(line = FrameLine.Border, radius = 12.dp)) {
             for ((value, text) in listOf(true to R.string.link_sync_on, false to R.string.link_sync_off)) {
                 val active = value == on
                 BasicText(

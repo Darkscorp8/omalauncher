@@ -3,7 +3,6 @@ package dev.omalauncher.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -29,15 +28,18 @@ import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.linux.LeftOverGroup
 import dev.omalauncher.linux.OwnedGroup
 import dev.omalauncher.linux.UnknownOwnerGroup
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -100,7 +102,7 @@ fun ProcessesScreen(
             when {
                 groups == null -> Unit
                 groups.isEmpty() ->
-                    BasicText(stringResource(R.string.processes_empty), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.processes_empty), tone = TextTone.Muted, size = TextSize.Small)
                 else ->
                     for (group in groups) {
                         ProcessGroupCard(
@@ -117,25 +119,29 @@ fun ProcessesScreen(
     when (val target = stopping) {
         null -> Unit
         is StopTarget.One ->
-            ConfirmDialog(
+            Confirm(
                 title = stringResource(R.string.processes_stop_title),
                 message = stringResource(R.string.processes_stop_message),
                 confirm = stringResource(R.string.tasks_stop),
                 onDismiss = { stopping = null },
-            ) {
-                stopping = null
-                scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(target.ref) }
-            }
+                onConfirm = {
+                    stopping = null
+                    scope.launch(Dispatchers.IO) { runtime.proot.guestProcesses.stop(target.ref) }
+                },
+                danger = true,
+            )
         is StopTarget.Group ->
-            ConfirmDialog(
+            Confirm(
                 title = stringResource(R.string.processes_stop_group_title),
                 message = stringResource(R.string.processes_stop_group_message),
                 confirm = stringResource(R.string.tasks_stop),
                 onDismiss = { stopping = null },
-            ) {
-                stopping = null
-                stopGroup(runtime, scope, target.group, runsById)
-            }
+                onConfirm = {
+                    stopping = null
+                    stopGroup(runtime, scope, target.group, runsById)
+                },
+                danger = true,
+            )
     }
 }
 
@@ -165,16 +171,18 @@ private fun ProcessGroupCard(
     onStopProcess: (GuestRef) -> Unit,
 ) {
     val label = group.label
-    Column(Modifier.fillMaxWidth().card(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ActionsRow(actions = { BracketAction(stringResource(R.string.processes_stop_all), Palette.red, onClick = onStopGroup) }) {
-            BasicText(
-                groupLabelText(label),
-                style = Mono,
-                modifier = if (label is GroupLabel.AgentRun) Modifier.clickable { onOpenRun(label.runId) } else Modifier,
-            )
-        }
-        for (row in group.rows) {
-            ProcessRowItem(row) { onStopProcess(row.ref) }
+    Group(card = true, cardPadding = 12.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ActionsRow(actions = { Button(stringResource(R.string.processes_stop_all), onStopGroup, variant = ButtonVariant.Danger) }) {
+                BasicText(
+                    groupLabelText(label),
+                    style = Mono,
+                    modifier = if (label is GroupLabel.AgentRun) Modifier.clickable { onOpenRun(label.runId) } else Modifier,
+                )
+            }
+            for (row in group.rows) {
+                ProcessRowItem(row) { onStopProcess(row.ref) }
+            }
         }
     }
 }
@@ -187,7 +195,7 @@ internal fun ProcessRowItem(
     var expanded by remember(row.ref) { mutableStateOf(false) }
     ActionsRow(
         modifier = Modifier.padding(start = (row.depth * 16).dp),
-        actions = { BracketAction(stringResource(R.string.processes_stop), Palette.red, onClick = onStop) },
+        actions = { Button(stringResource(R.string.processes_stop), onStop, variant = ButtonVariant.Danger) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(
@@ -204,7 +212,7 @@ internal fun ProcessRowItem(
                         if (row.detached) stringResource(R.string.processes_detached) else null,
                     ),
                 )
-            if (detail.isNotEmpty()) BasicText(detail, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            if (detail.isNotEmpty()) Text(detail, tone = TextTone.Muted, size = TextSize.Small)
         }
     }
 }

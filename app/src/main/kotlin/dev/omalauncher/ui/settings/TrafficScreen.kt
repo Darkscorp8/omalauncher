@@ -22,13 +22,16 @@ import dev.omalauncher.net.NextOpportunity
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficMode
 import dev.omalauncher.net.TrafficUnits
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.runtime.ConnectivityState
 
 @Composable
@@ -46,144 +49,141 @@ fun TrafficScreen(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BasicText(stringResource(R.string.traffic_network_section), style = Mono.copy(fontSize = TextSize.Item))
-                val transport =
-                    connectivity.transport?.let { name -> transportLabelRes(name)?.let { stringResource(it) } ?: name }
-                        ?: stringResource(R.string.traffic_unknown)
-                val metered =
-                    when (connectivity.metered) {
-                        true -> stringResource(R.string.traffic_metered)
-                        false -> stringResource(R.string.traffic_unmetered)
-                        null -> stringResource(R.string.traffic_unknown)
+            Group(card = true) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.traffic_network_section), size = TextSize.Item)
+                    val transport =
+                        connectivity.transport?.let { name -> transportLabelRes(name)?.let { stringResource(it) } ?: name }
+                            ?: stringResource(R.string.traffic_unknown)
+                    val metered =
+                        when (connectivity.metered) {
+                            true -> stringResource(R.string.traffic_metered)
+                            false -> stringResource(R.string.traffic_unmetered)
+                            null -> stringResource(R.string.traffic_unknown)
+                        }
+                    Text("${stringResource(connectivity.state.labelRes())} · $transport · $metered", tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                    if (connectivity.vpn) {
+                        Text(stringResource(R.string.traffic_vpn_uncertainty), tone = TextTone.Accent, size = TextSize.Small)
                     }
-                BasicText(
-                    "${stringResource(connectivity.state.labelRes())} · $transport · $metered",
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-                if (connectivity.vpn) {
-                    BasicText(
-                        stringResource(R.string.traffic_vpn_uncertainty),
-                        style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-                    )
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BracketAction(
-                        label =
-                            stringResource(R.string.traffic_allow_unknown) +
-                                if (config.allowUnknownOnRestricted) " [on]" else " [off]",
-                        color = if (config.allowUnknownOnRestricted) Palette.accent else Palette.muted,
-                    ) {
-                        runtime.trafficPolicyStore.setAllowUnknownOnRestricted(!config.allowUnknownOnRestricted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            label =
+                                stringResource(R.string.traffic_allow_unknown) +
+                                    if (config.allowUnknownOnRestricted) " [on]" else " [off]",
+                            onClick = {
+                                runtime.trafficPolicyStore.setAllowUnknownOnRestricted(!config.allowUnknownOnRestricted)
+                            },
+                            variant = if (config.allowUnknownOnRestricted) ButtonVariant.Primary else ButtonVariant.Text,
+                        )
                     }
                 }
             }
 
-            BasicText(stringResource(R.string.traffic_policies_section), style = Mono.copy(fontSize = TextSize.Item))
+            Text(stringResource(R.string.traffic_policies_section), size = TextSize.Item)
             for (category in TrafficCategory.entries) {
                 val policy = config.policyFor(category)
                 val usage = usageMap[category] ?: runtime.trafficUsageStore.snapshot(category, policy.resetPeriod)
-                Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    BasicText(stringResource(category.labelRes()), style = Mono.copy(fontSize = TextSize.Item))
-                    BasicText(
-                        stringResource(R.string.traffic_usage_line, TrafficUnits.formatBytes(usage.usedBytes), usage.requests.toInt()),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    if (category == TrafficCategory.WIDGETS && usage.sharedAvoidedRequests > 0L) {
-                        BasicText(
-                            stringResource(
-                                R.string.traffic_shared_saved,
-                                TrafficUnits.formatBytes(usage.sharedAvoidedBytes),
-                                usage.sharedAvoidedRequests.toInt(),
-                            ),
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                Group(card = true) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(category.labelRes()), size = TextSize.Item)
+                        Text(
+                            stringResource(R.string.traffic_usage_line, TrafficUnits.formatBytes(usage.usedBytes), usage.requests.toInt()),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
                         )
-                    }
-                    val noLimit = stringResource(R.string.traffic_no_limit)
-                    val capText = policy.capBytes?.let(TrafficUnits::formatBytes) ?: noLimit
-                    val warnText = policy.warnBytes?.let(TrafficUnits::formatBytes) ?: noLimit
-                    val periodText = stringResource(policy.resetPeriod.labelRes())
-                    BasicText(
-                        stringResource(R.string.traffic_cap_line, capText, warnText, periodText),
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (mode in TrafficMode.entries) {
-                            BracketAction(
-                                label = stringResource(mode.labelRes()),
-                                color = if (policy.mode == mode) Palette.accent else Palette.muted,
-                            ) {
-                                runtime.trafficPolicyStore.setCategoryPolicy(category, policy.copy(mode = mode))
-                            }
+                        if (category == TrafficCategory.WIDGETS && usage.sharedAvoidedRequests > 0L) {
+                            Text(
+                                stringResource(
+                                    R.string.traffic_shared_saved,
+                                    TrafficUnits.formatBytes(usage.sharedAvoidedBytes),
+                                    usage.sharedAvoidedRequests.toInt(),
+                                ),
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
                         }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (period in BudgetResetPeriod.entries) {
-                            BracketAction(
-                                label = stringResource(period.labelRes()),
-                                color = if (policy.resetPeriod == period) Palette.accent else Palette.muted,
-                            ) {
-                                runtime.trafficPolicyStore.setCategoryPolicy(category, policy.copy(resetPeriod = period))
-                            }
-                        }
-                        if (category != TrafficCategory.AGENTS) {
-                            val nextCap = nextCapPreset(policy.capBytes)
-                            val capLabel = nextCap?.let(TrafficUnits::formatBytes) ?: noLimit
-                            BracketAction(stringResource(R.string.traffic_cap_button, capLabel), Palette.muted) {
-                                val nextWarn = nextCap?.let { (it * 4L) / 5L }
-                                runtime.trafficPolicyStore.setCategoryPolicy(
-                                    category,
-                                    policy.copy(capBytes = nextCap, warnBytes = nextWarn),
+                        val noLimit = stringResource(R.string.traffic_no_limit)
+                        val capText = policy.capBytes?.let(TrafficUnits::formatBytes) ?: noLimit
+                        val warnText = policy.warnBytes?.let(TrafficUnits::formatBytes) ?: noLimit
+                        val periodText = stringResource(policy.resetPeriod.labelRes())
+                        Text(
+                            stringResource(R.string.traffic_cap_line, capText, warnText, periodText),
+                            tone = TextTone.Muted,
+                            size = TextSize.Small,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (mode in TrafficMode.entries) {
+                                Button(
+                                    label = stringResource(mode.labelRes()),
+                                    onClick = {
+                                        runtime.trafficPolicyStore.setCategoryPolicy(category, policy.copy(mode = mode))
+                                    },
+                                    variant = if (policy.mode == mode) ButtonVariant.Primary else ButtonVariant.Text,
                                 )
                             }
                         }
-                        BracketAction(stringResource(R.string.traffic_reset_usage), Palette.muted) {
-                            runtime.trafficUsageStore.resetCategory(category, policy.resetPeriod)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (period in BudgetResetPeriod.entries) {
+                                Button(
+                                    label = stringResource(period.labelRes()),
+                                    onClick = {
+                                        runtime.trafficPolicyStore.setCategoryPolicy(category, policy.copy(resetPeriod = period))
+                                    },
+                                    variant = if (policy.resetPeriod == period) ButtonVariant.Primary else ButtonVariant.Text,
+                                )
+                            }
+                            if (category != TrafficCategory.AGENTS) {
+                                val nextCap = nextCapPreset(policy.capBytes)
+                                val capLabel = nextCap?.let(TrafficUnits::formatBytes) ?: noLimit
+                                Button(stringResource(R.string.traffic_cap_button, capLabel), onClick = {
+                                    val nextWarn = nextCap?.let { (it * 4L) / 5L }
+                                    runtime.trafficPolicyStore.setCategoryPolicy(
+                                        category,
+                                        policy.copy(capBytes = nextCap, warnBytes = nextWarn),
+                                    )
+                                }, variant = ButtonVariant.Text)
+                            }
+                            Button(stringResource(R.string.traffic_reset_usage), onClick = {
+                                runtime.trafficUsageStore.resetCategory(category, policy.resetPeriod)
+                            }, variant = ButtonVariant.Text)
                         }
                     }
                 }
             }
 
-            BasicText(stringResource(R.string.traffic_deferred_section), style = Mono.copy(fontSize = TextSize.Item))
+            Text(stringResource(R.string.traffic_deferred_section), size = TextSize.Item)
             if (deferred.isEmpty()) {
-                BasicText(
-                    stringResource(R.string.traffic_deferred_empty),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
+                Text(stringResource(R.string.traffic_deferred_empty), tone = TextTone.Muted, size = TextSize.Small)
             } else {
                 for (item in deferred) {
-                    Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        BasicText(item.label, style = Mono.copy(fontSize = TextSize.Item))
-                        BasicText(
-                            "${stringResource(item.category.labelRes())} · ${stringResource(item.reason.label())} -> ${stringResource(item.nextOpportunity.labelRes())}",
-                            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 2.dp)) {
-                            BracketAction(stringResource(R.string.traffic_run_once), Palette.accent) {
-                                runtime.deferredTransfers.overrideOnce(item.id)
-                            }
-                            BracketAction(stringResource(R.string.traffic_cancel), Palette.muted) {
-                                runtime.deferredTransfers.cancel(item.id)
+                    Group(card = true) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            BasicText(item.label, style = Mono.copy(fontSize = TextSize.Item))
+                            Text(
+                                "${stringResource(item.category.labelRes())} · ${stringResource(item.reason.label())} -> ${stringResource(item.nextOpportunity.labelRes())}",
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 2.dp)) {
+                                Button(stringResource(R.string.traffic_run_once), onClick = {
+                                    runtime.deferredTransfers.overrideOnce(item.id)
+                                }, variant = ButtonVariant.Primary)
+                                Button(stringResource(R.string.traffic_cancel), onClick = {
+                                    runtime.deferredTransfers.cancel(item.id)
+                                }, variant = ButtonVariant.Text)
                             }
                         }
                     }
                 }
             }
 
-            Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BasicText(stringResource(R.string.traffic_coverage_section), style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(
-                    stringResource(R.string.traffic_coverage_managed),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-                BasicText(
-                    stringResource(R.string.traffic_coverage_agents),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-                BasicText(
-                    stringResource(R.string.traffic_coverage_uncontrolled),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
+            Group(card = true) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.traffic_coverage_section), size = TextSize.Item)
+                    Text(stringResource(R.string.traffic_coverage_managed), tone = TextTone.Muted, size = TextSize.Small)
+                    Text(stringResource(R.string.traffic_coverage_agents), tone = TextTone.Muted, size = TextSize.Small)
+                    Text(stringResource(R.string.traffic_coverage_uncontrolled), tone = TextTone.Muted, size = TextSize.Small)
+                }
             }
         }
     }

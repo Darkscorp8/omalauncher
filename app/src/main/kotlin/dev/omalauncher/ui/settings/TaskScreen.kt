@@ -27,7 +27,6 @@ import dev.omalauncher.jobs.NotifyPolicy
 import dev.omalauncher.jobs.RunRecord
 import dev.omalauncher.jobs.needsExactAlarms
 import dev.omalauncher.linux.Proot
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.kit.Button
@@ -116,7 +115,7 @@ private fun TaskEditor(
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (agent in installed) {
-                    Chip(agent.name, selected = draft.agentBin == agent.bin, onClick = { edit = edit.edit(edit.draft.copy(agentBin = agent.bin)) })
+                    Chip(agent.name, selected = draft.agentBin == agent.bin, onClick = { edit = edit.edit(edit.draft.copy(agentBin = agent.bin)) }, verbatim = true)
                 }
             }
         }
@@ -127,7 +126,7 @@ private fun TaskEditor(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(stringResource(R.string.projects_none), selected = draft.projectId == null, onClick = { edit = edit.edit(edit.draft.copy(projectId = null)) })
             for (project in projects) {
-                Chip(project.name, selected = draft.projectId == project.id, onClick = { edit = edit.edit(edit.draft.copy(projectId = project.id)) })
+                Chip(project.name, selected = draft.projectId == project.id, onClick = { edit = edit.edit(edit.draft.copy(projectId = project.id)) }, verbatim = true)
             }
         }
 
@@ -139,6 +138,7 @@ private fun TaskEditor(
                     actions = {
                         FlowRow { Button(stringResource(R.string.tasks_folder_choose), { pickingFolder = true }, variant = ButtonVariant.Primary) }
                     },
+                    verbatim = true,
                 )
             }
         }
@@ -226,7 +226,7 @@ private fun TaskEditor(
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Button(stringResource(R.string.jobs_save), { save() }, variant = ButtonVariant.Primary, tint = Palette.green)
+            Button(stringResource(R.string.jobs_save), { save() }, variant = ButtonVariant.Positive)
             Button(stringResource(R.string.jobs_cancel), onDismiss, variant = ButtonVariant.Text)
         }
 
@@ -277,9 +277,9 @@ private fun TaskActions(
         for (action in taskDetailActions(needsApproval = entry.needsApproval, approved = entry.approved, paused = spec.paused)) {
             when (action) {
                 TaskDetailAction.APPROVE ->
-                    Button(stringResource(R.string.jobs_approve), { approve() }, variant = ButtonVariant.Primary, tint = Palette.green)
+                    Button(stringResource(R.string.jobs_approve), { approve() }, variant = ButtonVariant.Positive)
                 TaskDetailAction.REAPPROVE ->
-                    Button(stringResource(R.string.jobs_approve_again), { approve() }, variant = ButtonVariant.Primary, tint = Palette.green)
+                    Button(stringResource(R.string.jobs_approve_again), { approve() }, variant = ButtonVariant.Positive)
                 TaskDetailAction.RUN_NOW ->
                     Button(stringResource(R.string.jobs_run_now), { runtime.jobRunner.startJob(spec) }, variant = ButtonVariant.Primary)
                 TaskDetailAction.PAUSE ->

@@ -52,6 +52,8 @@ fun Group(
     modifier: Modifier = Modifier,
     card: Boolean = false,
     cardPadding: Dp = 14.dp,
+    selected: Boolean? = null,
+    verbatim: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val look = UiLook.current
@@ -62,8 +64,9 @@ fun Group(
             PaddingValues(horizontal = look.space(14.dp), vertical = look.space(6.dp))
         }
     Column(modifier.fillMaxWidth()) {
-        if (title != null) SectionHeader(title)
-        Column(look.groupModifier(groupFrame(look.groupStyle, card), padding).fillMaxWidth()) {
+        if (title != null) SectionHeader(title, verbatim = verbatim)
+        val frame = if (selected != null) GroupFrame.Outlined else groupFrame(look.groupStyle, card)
+        Column(look.groupModifier(frame, padding, selected).fillMaxWidth()) {
             if (look.rowDividers) DividedRows(content) else content()
         }
     }
@@ -73,10 +76,11 @@ fun Group(
 fun SectionHeader(
     text: String,
     modifier: Modifier = Modifier,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     BasicText(
-        look.label(text),
+        look.label(text, verbatim),
         modifier.padding(top = look.space(12.dp), bottom = look.space(4.dp)),
         style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Body)),
     )
@@ -90,6 +94,7 @@ fun NavRow(
     value: String? = null,
     chevron: Boolean = true,
     icon: Painter? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     LabelRow(
@@ -99,7 +104,7 @@ fun NavRow(
                 if (icon != null) {
                     KitIcon(icon, Palette.foreground, Modifier.padding(end = look.space(10.dp)))
                 }
-                RowLabel(label)
+                RowLabel(label, verbatim = verbatim)
             }
         },
         control = {
@@ -121,13 +126,14 @@ fun ValueRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    subtitleColor: Color = Palette.muted,
+    subtitleTone: TextTone = TextTone.Muted,
     onReset: (() -> Unit)? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
-        label = { RowLabel(label, subtitle, subtitleColor) },
+        label = { RowLabel(label, subtitle, subtitleTone, verbatim) },
         control = {
             WithReset(onReset) {
                 ValueText(
@@ -149,13 +155,14 @@ fun SwitchRow(
     offLabel: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    subtitleColor: Color = Palette.muted,
+    subtitleTone: TextTone = TextTone.Muted,
     onReset: (() -> Unit)? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().rowPadding(look),
-        label = { RowLabel(label, subtitle, subtitleColor) },
+        label = { RowLabel(label, subtitle, subtitleTone, verbatim) },
         control = {
             WithReset(onReset) { Switch(checked, onCheckedChange, onLabel, offLabel) }
         },
@@ -172,11 +179,12 @@ fun StepperRow(
     format: (Double) -> String = { Toml.format(it) },
     subtitle: String? = null,
     onReset: (() -> Unit)? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().rowPadding(look),
-        label = { RowLabel(label, subtitle) },
+        label = { RowLabel(label, subtitle, verbatim = verbatim) },
         control = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Stepper(value, range, onChange, format = format)
@@ -197,12 +205,13 @@ fun SliderRow(
     subtitle: String? = null,
     onReset: (() -> Unit)? = null,
     onDrag: (Double?) -> Unit = {},
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     var dragged by remember { mutableStateOf<Double?>(null) }
     Column(modifier.fillMaxWidth().rowPadding(look)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { RowLabel(label, subtitle) }
+            Box(Modifier.weight(1f)) { RowLabel(label, subtitle, verbatim = verbatim) }
             BasicText(
                 format(dragged ?: value),
                 Modifier.widthIn(min = look.space(56.dp)).padding(start = look.space(12.dp)),
@@ -233,6 +242,7 @@ fun PickerRow(
     subtitle: String? = null,
     danger: Boolean = false,
     onReset: (() -> Unit)? = null,
+    verbatim: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier.fillMaxWidth()) {
@@ -241,8 +251,9 @@ fun PickerRow(
             value = value,
             onClick = { open = true },
             subtitle = subtitle,
-            subtitleColor = if (danger) Palette.red else Palette.muted,
+            subtitleTone = if (danger) TextTone.Danger else TextTone.Muted,
             onReset = onReset,
+            verbatim = verbatim,
         )
         if (open) Menu(entries, onDismiss = { open = false }, position = BelowAnchorStart)
     }
@@ -257,13 +268,14 @@ fun SegmentedRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onReset: (() -> Unit)? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     LabelRow(
         modifier.fillMaxWidth().rowPadding(look),
-        label = { RowLabel(label, subtitle) },
+        label = { RowLabel(label, subtitle, verbatim = verbatim) },
         control = {
-            WithReset(onReset) { Segmented(options, selected, onSelect) }
+            WithReset(onReset) { Segmented(options, selected, onSelect, verbatim = verbatim) }
         },
     )
 }
@@ -273,10 +285,11 @@ internal fun Note(
     text: String,
     modifier: Modifier = Modifier,
     danger: Boolean = false,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     BasicText(
-        look.label(text),
+        look.label(text, verbatim),
         modifier,
         style = Mono.copy(color = if (danger) Palette.red else Palette.muted, fontSize = look.textSize(TextSize.Small)),
     )
@@ -308,13 +321,14 @@ fun DisclosureRow(
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    verbatim: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
     val look = UiLook.current
     Column(modifier.fillMaxWidth()) {
         LabelRow(
             Modifier.fillMaxWidth().toggleable(value = expanded, role = Role.Button, onValueChange = { onToggle() }).rowPadding(look),
-            label = { RowLabel(label) },
+            label = { RowLabel(label, verbatim = verbatim) },
             control = { Symbol(if (expanded) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted) },
         )
         if (expanded) content?.invoke()
@@ -326,18 +340,19 @@ fun InfoRow(
     title: String,
     modifier: Modifier = Modifier,
     detail: String? = null,
-    detailColor: Color = Palette.muted,
+    detailTone: TextTone = TextTone.Muted,
     onClick: (() -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
+    verbatim: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
     val look = UiLook.current
     val tapped = if (onClick == null) modifier else modifier.clickable(role = Role.Button, onClick = onClick)
     Column(tapped.fillMaxWidth().rowPadding(look), verticalArrangement = Arrangement.spacedBy(look.space(6.dp))) {
         if (actions == null) {
-            RowLabel(title, detail, detailColor)
+            RowLabel(title, detail, detailTone, verbatim)
         } else {
-            LabelRow(Modifier.fillMaxWidth(), label = { RowLabel(title, detail, detailColor) }, control = actions)
+            LabelRow(Modifier.fillMaxWidth(), label = { RowLabel(title, detail, detailTone, verbatim) }, control = actions)
         }
         content?.invoke()
     }
@@ -347,12 +362,13 @@ fun InfoRow(
 private fun RowLabel(
     text: String,
     detail: String? = null,
-    detailColor: Color = Palette.muted,
+    detailTone: TextTone = TextTone.Muted,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     Column {
-        BasicText(look.label(text), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Item)))
-        detail?.let { BasicText(look.label(it), style = Mono.copy(color = detailColor, fontSize = look.textSize(TextSize.Small))) }
+        BasicText(look.label(text, verbatim), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Item)))
+        detail?.let { BasicText(look.label(it, verbatim), style = Mono.copy(color = detailTone.color(), fontSize = look.textSize(TextSize.Small))) }
     }
 }
 
@@ -363,6 +379,7 @@ internal fun UiLook.cardFill(): Modifier = Modifier.frame(0.dp, Color.Transparen
 private fun UiLook.groupModifier(
     frame: GroupFrame,
     padding: PaddingValues,
+    selected: Boolean?,
 ): Modifier =
     when (frame) {
         GroupFrame.None -> Modifier
@@ -373,8 +390,13 @@ private fun UiLook.groupModifier(
                     drawLine(Palette.border, Offset(0f, w / 2), Offset(size.width, w / 2), w)
                 }.padding(top = 1.dp)
         GroupFrame.Card -> cardFill().padding(padding)
-        GroupFrame.Outlined -> Modifier.frame(1.dp, Palette.border, radius = groupCorners).padding(padding)
+        GroupFrame.Outlined -> Modifier.frame(1.dp, if (selected == true) Palette.accent else Palette.border, radius = groupCorners).padding(padding)
     }
+
+@Composable
+fun Divider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(Palette.border))
+}
 
 @Composable
 private fun DividedRows(content: @Composable () -> Unit) {
@@ -384,7 +406,7 @@ private fun DividedRows(content: @Composable () -> Unit) {
         val line = 1.dp.roundToPx()
         val dividers =
             List(maxOf(rows.size - 1, 0)) { i ->
-                subcompose("divider$i") { Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.border)) {} }
+                subcompose("divider$i") { Divider() }
                     .first()
                     .measure(Constraints.fixed(width, line))
             }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,10 +27,8 @@ import dev.omalauncher.jobs.ProjectStore
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.JobState
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.BadgeTone
 import dev.omalauncher.ui.kit.Button
@@ -43,6 +40,7 @@ import dev.omalauncher.ui.kit.InfoRow
 import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.StatusBadge
+import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +107,7 @@ private fun AgentRow(
                             for (action in row.actions) {
                                 when (action) {
                                     AgentRowAction.OPEN ->
-                                        Button(stringResource(R.string.agents_open), { onOpen(agent) }, Modifier.takesPassedKeys(), variant = ButtonVariant.Primary, tint = Palette.green)
+                                        Button(stringResource(R.string.agents_open), { onOpen(agent) }, Modifier.takesPassedKeys(), variant = ButtonVariant.Positive)
                                     AgentRowAction.REMOVE ->
                                         Button(stringResource(R.string.agents_remove), { scope.launch { store.remove(agent) } }, Modifier.passesKeys(), variant = ButtonVariant.Danger)
                                     AgentRowAction.INSTALL ->
@@ -128,6 +126,7 @@ private fun AgentRow(
                 StatusBadge(stringResource(row.status.label()), tone = row.status.tone())
                 JobLog(state)
             },
+            verbatim = true,
         )
     }
     if (detail) {
@@ -143,7 +142,7 @@ private fun AgentDetailDialog(
     onDismiss: () -> Unit,
 ) {
     DialogWindow(onDismiss) {
-        BasicText(agent.name, style = Mono.copy(fontSize = TextSize.Item))
+        Text(agent.name, size = TextSize.Item, verbatim = true)
         Note(stringResource(agent.description))
         StatusBadge(stringResource(row.status.label()), tone = row.status.tone())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -249,6 +248,7 @@ private fun ProjectRow(
             actions = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { actions() }
             },
+            verbatim = true,
         )
     }
 }
@@ -302,6 +302,7 @@ private fun AlwaysAllowedBlock(
                             Button(stringResource(R.string.always_remove_all), { removingAll = RevokeTarget(scope.agent, scope.project) }, variant = ButtonVariant.Danger)
                         }
                     },
+                    verbatim = true,
                 )
             }
             Group(card = true, cardPadding = 10.dp) {
@@ -313,6 +314,7 @@ private fun AlwaysAllowedBlock(
                                 Button(stringResource(R.string.agents_remove), { revoke { store.revoke(scope.agent, scope.project, key) } }, variant = ButtonVariant.Text)
                             }
                         },
+                        verbatim = true,
                     )
                 }
             }

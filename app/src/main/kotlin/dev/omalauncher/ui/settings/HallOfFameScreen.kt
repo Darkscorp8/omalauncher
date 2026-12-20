@@ -13,14 +13,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.drawPullIndicator
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,10 +39,8 @@ import android.util.Log
 import android.webkit.RenderProcessGoneDetail
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.ui.settings.HallOfFame.TAG
@@ -49,7 +51,6 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,7 +64,6 @@ import dev.omalauncher.system.assetText
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.Mono
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -143,7 +143,7 @@ fun HallOfFameScreen(
     OverlayPanel(stringResource(R.string.settings_hall_of_fame), onDismiss) {
         val html = page
         if (failed) {
-            BasicText(offline, Modifier.padding(16.dp), style = Mono.copy(color = Palette.muted))
+            Text(offline, Modifier.padding(16.dp), tone = TextTone.Muted)
         } else if (html != null) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AndroidView(

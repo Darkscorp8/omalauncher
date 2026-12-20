@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
@@ -25,8 +24,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.render.LocalInputFocus
 import dev.omalauncher.widgets.render.WidgetScreen
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.kit.screenBackground
 
 @Composable
 internal fun UpPanel(
@@ -86,7 +85,7 @@ internal fun PulledPanel(
                     // ModulateAlpha: no full-screen offscreen buffer each frame.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
-                .background(Palette.background.copy(alpha = inst.panelOpacity()))
+                .screenBackground(alpha = inst.panelOpacity())
                 .pullSwipe(state)
                 .holdsKeys()
                 .safeDrawingPadding()
@@ -103,7 +102,7 @@ internal fun PulledPanel(
 
 @Composable
 internal fun PanelPreview(inst: dev.omalauncher.widgets.runtime.WidgetInstance) {
-    Box(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().screenBackground().safeDrawingPadding()) {
         WidgetScreen(inst, Modifier.fillMaxSize())
     }
 }

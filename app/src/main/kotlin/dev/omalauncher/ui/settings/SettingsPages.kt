@@ -1,20 +1,20 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import dev.omalauncher.SettingsArg
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.jobs.RunSource
 import dev.omalauncher.linux.AgentPrompt
+import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.checkSecretsPrompt
 import dev.omalauncher.widgets.publishWidgetPrompt
 import dev.omalauncher.widgets.WidgetSpec
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -27,7 +27,6 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.ui.LocalPanelBack
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.home.GesturesScreen
 import dev.omalauncher.ui.home.PagesScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
@@ -66,7 +65,7 @@ fun SettingsPages(
     val close = { page: SettingsPage -> if (stack.indexOf(page) == 0) onClose() else stack.pop(page) }
     // Compose runs the back handlers added later first: the screens' own (a store page, a license).
     BackHandler(enabled = stack.isNotEmpty()) { close(stack.last()) }
-    Box(Modifier.fillMaxSize().background(Palette.background)) {
+    Box(Modifier.fillMaxSize().screenBackground()) {
         stack.toList().forEachIndexed { i, page ->
             key(page) {
                 CompositionLocalProvider(LocalPanelBack provides if (i == 0) null else ({ close(page) })) {

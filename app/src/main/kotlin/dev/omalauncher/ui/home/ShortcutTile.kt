@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,6 +42,11 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.tile
 import dev.omalauncher.apps.initials
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.tileHover
 
 @Composable
@@ -106,13 +108,13 @@ fun ShortcutTile(
                     bare && (mono || bmp == null) ->
                         IconBadge(iconSize) {
                             if (bmp != null) {
-                                Image(bmp, spoken, Modifier.size(iconSize * 0.75f), colorFilter = ColorFilter.tint(Palette.accent))
+                                Icon(bmp, spoken, Modifier.size(iconSize * 0.75f), tone = TextTone.Accent)
                             } else {
                                 BasicText(initials(label), style = Mono.copy(color = Palette.accent, fontSize = (iconSize.value * 0.35f).sp))
                             }
                         }
                     bmp != null ->
-                        Image(bmp, spoken, Modifier.size(iconSize), colorFilter = if (mono) ColorFilter.tint(Palette.accent) else null)
+                        Icon(bmp, spoken, Modifier.size(iconSize), tone = if (mono) TextTone.Accent else null)
                     else ->
                         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
                             BasicText(initials(label), style = Mono.copy(color = Palette.accent, fontSize = (iconSize.value * 0.45f).sp))
@@ -178,7 +180,7 @@ internal fun TileLabel(text: String) {
 @Composable
 internal fun IconBadge(
     size: Dp,
-    fill: Color = Palette.surface,
+    fill: FrameFill = FrameFill.Surface,
     content: @Composable BoxScope.() -> Unit,
-) = Box(Modifier.size(size).clip(LauncherStyle.shape(size / 2)).background(fill), contentAlignment = Alignment.Center, content = content)
+) = Frame(Modifier.size(size), radius = size / 2, line = FrameLine.None, fill = fill, contentAlignment = Alignment.Center, content = content)
 

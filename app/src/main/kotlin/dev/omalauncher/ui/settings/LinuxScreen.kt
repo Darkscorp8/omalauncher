@@ -4,7 +4,6 @@ import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.Manifest
 import android.app.NotificationManager
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,14 +50,16 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import dev.omalauncher.system.hasPermission
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.rememberAskPermission
 import dev.omalauncher.ui.takesPassedKeys
@@ -72,11 +73,11 @@ fun LinuxScreen(
     OverlayPanel(stringResource(R.string.linux_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current).padding(horizontal = 4.dp)) {
             when (val s = state) {
-                LinuxState.Checking -> BasicText(stringResource(R.string.settings_checking), style = Mono.copy(color = Palette.muted))
+                LinuxState.Checking -> Text(stringResource(R.string.settings_checking), tone = TextTone.Muted)
                 LinuxState.NotInstalled -> InstallOffer(runtime)
                 is LinuxState.Installing, is LinuxState.Failed -> LinuxProgress(s, runtime.bootstrap.chosenAgents, runtime::retryLinux, runtime::cancelLinux.takeIf { runtime.bootstrap.cancellable })
                 LinuxState.Installed -> Installed(runtime)
-                LinuxState.Removing -> BasicText(stringResource(R.string.linux_removing), style = Mono.copy(color = Palette.accent))
+                LinuxState.Removing -> Text(stringResource(R.string.linux_removing), tone = TextTone.Accent)
             }
         }
     }
@@ -107,11 +108,12 @@ fun rememberLinuxInstall(runtime: Runtime): (List<String>) -> Unit {
 private fun InstallOffer(runtime: Runtime) {
     var picked by rememberSaveable { mutableStateOf(listOf(AGENTS.first().bin)) }
     val install = rememberLinuxInstall(runtime)
-    BasicText(stringResource(R.string.linux_offer_title), style = Mono.copy(fontSize = TextSize.Large))
+    Text(stringResource(R.string.linux_offer_title), size = TextSize.Large)
     Spacer(Modifier.height(8.dp))
-    BasicText(
+    Text(
         stringResource(R.string.linux_offer_body),
-        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        tone = TextTone.Muted,
+        size = TextSize.Small,
     )
     Spacer(Modifier.height(16.dp))
     PrimaryButton(if (picked.isEmpty()) stringResource(R.string.linux_install) else pluralStringResource(R.plurals.linux_install_with_agents, picked.size, picked.size), Modifier.takesPassedKeys().passesKeys()) {
@@ -126,16 +128,19 @@ private fun Installed(runtime: Runtime) {
     var size by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { size = withContext(Dispatchers.IO) { diskUsage(runtime.proot.rootfs) } }
     var confirm by remember { mutableStateOf(false) }
-    Row(
-        Modifier.card(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            BasicText(stringResource(R.string.linux_arch), style = Mono.copy(fontSize = TextSize.Item))
-            BasicText(
-                stringResource(R.string.linux_installed_size, size?.let(::formatSize) ?: stringResource(R.string.linux_measuring)),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
+    Group(card = true) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.linux_arch), size = TextSize.Item)
+                Text(
+                    stringResource(R.string.linux_installed_size, size?.let(::formatSize) ?: stringResource(R.string.linux_measuring)),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
+                )
+            }
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -165,20 +170,23 @@ private fun Installed(runtime: Runtime) {
     val ask = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
     if (!confirm) {
-        BracketAction(stringResource(R.string.linux_remove), Palette.red, Modifier.focusRequester(ask).passesKeys(cancel)) { confirm = true }
+        Button(stringResource(R.string.linux_remove), { confirm = true }, Modifier.focusRequester(ask).passesKeys(cancel), variant = ButtonVariant.Danger)
     } else {
-        Column(
-            Modifier.card(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BasicText(stringResource(R.string.linux_remove_ask), style = Mono.copy(color = Palette.red))
-            BasicText(
-                stringResource(R.string.linux_remove_body),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
-            Row {
-                BracketAction(stringResource(R.string.linux_remove_confirm), Palette.red, Modifier.passesKeys(), runtime::removeLinux)
-                BracketAction(stringResource(R.string.linux_cancel), Palette.muted, Modifier.focusRequester(cancel).passesKeys(ask)) { confirm = false }
+        Group(card = true) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.linux_remove_ask), tone = TextTone.Danger)
+                Text(
+                    stringResource(R.string.linux_remove_body),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
+                )
+                Row {
+                    Button(stringResource(R.string.linux_remove_confirm), runtime::removeLinux, Modifier.passesKeys(), variant = ButtonVariant.Danger)
+                    Button(stringResource(R.string.linux_cancel), { confirm = false }, Modifier.focusRequester(cancel).passesKeys(ask), variant = ButtonVariant.Text)
+                }
             }
         }
     }
@@ -190,39 +198,43 @@ private fun RunningRow(runtime: Runtime) {
     val running = runtime.linuxRunning
     var asked by remember { mutableStateOf(false) }
     val confirm = asked && running && !stopped
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                BasicText(stringResource(R.string.linux_session_title), style = Mono.copy(fontSize = TextSize.Item))
-                val status =
-                    when {
-                        stopped -> R.string.linux_session_stopped
-                        running -> R.string.linux_session_running
-                        else -> R.string.linux_session_starting
-                    }
-                BasicText(
-                    stringResource(status),
-                    style = Mono.copy(color = if (running) Palette.green else Palette.muted, fontSize = TextSize.Small),
-                )
-            }
-            val passed = Modifier.takesPassedKeys().passesKeys()
-            when {
-                stopped -> BracketAction(stringResource(R.string.linux_start), Palette.accent, passed, runtime::startLinux)
-                running && !confirm -> BracketAction(stringResource(R.string.linux_stop), Palette.red, passed) { asked = true }
-            }
-        }
-        if (confirm) {
-            BasicText(stringResource(R.string.linux_stop_ask), style = Mono.copy(color = Palette.red))
-            BasicText(
-                stringResource(R.string.linux_stop_body),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            )
-            Row {
-                BracketAction(stringResource(R.string.linux_stop_confirm), Palette.red, Modifier.takesPassedKeys().passesKeys()) {
-                    asked = false
-                    runtime.stopLinux()
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.linux_session_title), size = TextSize.Item)
+                    val status =
+                        when {
+                            stopped -> R.string.linux_session_stopped
+                            running -> R.string.linux_session_running
+                            else -> R.string.linux_session_starting
+                        }
+                    Text(
+                        stringResource(status),
+                        tone = if (running) TextTone.Positive else TextTone.Muted,
+                        size = TextSize.Small,
+                    )
                 }
-                BracketAction(stringResource(R.string.linux_cancel), Palette.muted, Modifier.passesKeys()) { asked = false }
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                when {
+                    stopped -> Button(stringResource(R.string.linux_start), runtime::startLinux, passed, variant = ButtonVariant.Primary)
+                    running && !confirm -> Button(stringResource(R.string.linux_stop), { asked = true }, passed, variant = ButtonVariant.Danger)
+                }
+            }
+            if (confirm) {
+                Text(stringResource(R.string.linux_stop_ask), tone = TextTone.Danger)
+                Text(
+                    stringResource(R.string.linux_stop_body),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
+                )
+                Row {
+                    Button(stringResource(R.string.linux_stop_confirm), {
+                        asked = false
+                        runtime.stopLinux()
+                    }, Modifier.takesPassedKeys().passesKeys(), variant = ButtonVariant.Danger)
+                    Button(stringResource(R.string.linux_cancel), { asked = false }, Modifier.passesKeys(), variant = ButtonVariant.Text)
+                }
             }
         }
     }
@@ -250,23 +262,25 @@ private fun GpuRow(
             state is JobState.Failed -> stringResource(R.string.linux_gpu_failed)
             else -> stringResource(R.string.linux_gpu_offer, stringResource(gpuName(kind)))
         }
-    Column(Modifier.card()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Group(card = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                BasicText(stringResource(R.string.linux_gpu_title), style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(
+                Text(stringResource(R.string.linux_gpu_title), size = TextSize.Item)
+                Text(
                     status,
-                    style = Mono.copy(color = if (gpu.active) Palette.green else Palette.muted, fontSize = TextSize.Small),
+                    tone = if (gpu.active) TextTone.Positive else TextTone.Muted,
+                    size = TextSize.Small,
+                    verbatim = true,
                 )
             }
             val passed = Modifier.takesPassedKeys().passesKeys()
             when {
                 state is JobState.Working -> {}
                 gpu.wanted -> {
-                    if (state is JobState.Failed) BracketAction(stringResource(R.string.linux_retry), Palette.accent, passed) { runtime.setGpu(true) }
-                    BracketAction(stringResource(R.string.linux_gpu_turn_off), Palette.red, passed) { runtime.setGpu(false) }
+                    if (state is JobState.Failed) Button(stringResource(R.string.linux_retry), { runtime.setGpu(true) }, passed, variant = ButtonVariant.Primary)
+                    Button(stringResource(R.string.linux_gpu_turn_off), { runtime.setGpu(false) }, passed, variant = ButtonVariant.Danger)
                 }
-                else -> BracketAction(stringResource(R.string.linux_gpu_turn_on), Palette.accent, passed) { runtime.setGpu(true) }
+                else -> Button(stringResource(R.string.linux_gpu_turn_on), { runtime.setGpu(true) }, passed, variant = ButtonVariant.Primary)
             }
         }
         JobLog(state)
@@ -277,19 +291,22 @@ private fun GpuRow(
 private fun StartupRow(runtime: Runtime) {
     val startup = runtime.startup
     val on = startup.linuxOnDemand
-    Row(Modifier.card(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            BasicText(stringResource(R.string.linux_on_demand_title), style = Mono.copy(fontSize = TextSize.Item))
-            BasicText(
-                stringResource(if (on) R.string.linux_on_demand_on else R.string.linux_on_demand_off),
-                style = Mono.copy(color = if (on) Palette.green else Palette.muted, fontSize = TextSize.Small),
-            )
-        }
-        val passed = Modifier.takesPassedKeys().passesKeys()
-        if (on) {
-            BracketAction(stringResource(R.string.linux_gpu_turn_off), Palette.red, passed) { startup.saveLinuxOnDemand(false) }
-        } else {
-            BracketAction(stringResource(R.string.linux_gpu_turn_on), Palette.accent, passed) { startup.saveLinuxOnDemand(true) }
+    Group(card = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.linux_on_demand_title), size = TextSize.Item)
+                Text(
+                    stringResource(if (on) R.string.linux_on_demand_on else R.string.linux_on_demand_off),
+                    tone = if (on) TextTone.Positive else TextTone.Muted,
+                    size = TextSize.Small,
+                )
+            }
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            if (on) {
+                Button(stringResource(R.string.linux_gpu_turn_off), { startup.saveLinuxOnDemand(false) }, passed, variant = ButtonVariant.Danger)
+            } else {
+                Button(stringResource(R.string.linux_gpu_turn_on), { startup.saveLinuxOnDemand(true) }, passed, variant = ButtonVariant.Primary)
+            }
         }
     }
 }
@@ -298,19 +315,22 @@ private fun StartupRow(runtime: Runtime) {
 private fun CpuPinningRow(runtime: Runtime) {
     val proot = runtime.proot
     val on = proot.cpuPinning
-    Row(Modifier.card(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            BasicText(stringResource(R.string.linux_cpu_pinning_title), style = Mono.copy(fontSize = TextSize.Item))
-            BasicText(
-                stringResource(if (on) R.string.linux_cpu_pinning_on else R.string.linux_cpu_pinning_off),
-                style = Mono.copy(color = if (on) Palette.green else Palette.muted, fontSize = TextSize.Small),
-            )
-        }
-        val passed = Modifier.takesPassedKeys().passesKeys()
-        if (on) {
-            BracketAction(stringResource(R.string.linux_gpu_turn_off), Palette.red, passed) { proot.changeCpuPinning(false) }
-        } else {
-            BracketAction(stringResource(R.string.linux_gpu_turn_on), Palette.accent, passed) { proot.changeCpuPinning(true) }
+    Group(card = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.linux_cpu_pinning_title), size = TextSize.Item)
+                Text(
+                    stringResource(if (on) R.string.linux_cpu_pinning_on else R.string.linux_cpu_pinning_off),
+                    tone = if (on) TextTone.Positive else TextTone.Muted,
+                    size = TextSize.Small,
+                )
+            }
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            if (on) {
+                Button(stringResource(R.string.linux_gpu_turn_off), { proot.changeCpuPinning(false) }, passed, variant = ButtonVariant.Danger)
+            } else {
+                Button(stringResource(R.string.linux_gpu_turn_on), { proot.changeCpuPinning(true) }, passed, variant = ButtonVariant.Primary)
+            }
         }
     }
 }
@@ -319,35 +339,36 @@ private fun CpuPinningRow(runtime: Runtime) {
 private fun GuestPriorityRow(runtime: Runtime) {
     val controller = runtime.guestPriority
     val policy = runtime.guestPrioritySettings.policy
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.linux_guest_priority_title), style = Mono.copy(fontSize = TextSize.Item))
-        val description =
-            when (policy) {
-                dev.omalauncher.linux.GuestPriorityPolicy.ADAPTIVE -> stringResource(R.string.linux_guest_priority_adaptive)
-                dev.omalauncher.linux.GuestPriorityPolicy.SCHEDULING_ONLY -> stringResource(R.string.linux_guest_priority_scheduling)
-                dev.omalauncher.linux.GuestPriorityPolicy.OFF -> stringResource(R.string.linux_guest_priority_off)
-            }
-        BasicText(
-            description,
-            style = Mono.copy(
-                color = if (policy == dev.omalauncher.linux.GuestPriorityPolicy.OFF) Palette.muted else Palette.green,
-                fontSize = TextSize.Small,
-            ),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val passed = Modifier.takesPassedKeys().passesKeys()
-            val modes =
-                listOf(
-                    dev.omalauncher.linux.GuestPriorityPolicy.ADAPTIVE to R.string.linux_guest_priority_mode_adaptive,
-                    dev.omalauncher.linux.GuestPriorityPolicy.SCHEDULING_ONLY to R.string.linux_guest_priority_mode_scheduling,
-                    dev.omalauncher.linux.GuestPriorityPolicy.OFF to R.string.linux_guest_priority_mode_off,
-                )
-            for ((option, labelId) in modes) {
-                BracketAction(
-                    stringResource(labelId),
-                    if (policy == option) Palette.accent else Palette.muted,
-                    passed,
-                ) { controller.choosePolicy(option) }
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.linux_guest_priority_title), size = TextSize.Item)
+            val description =
+                when (policy) {
+                    dev.omalauncher.linux.GuestPriorityPolicy.ADAPTIVE -> stringResource(R.string.linux_guest_priority_adaptive)
+                    dev.omalauncher.linux.GuestPriorityPolicy.SCHEDULING_ONLY -> stringResource(R.string.linux_guest_priority_scheduling)
+                    dev.omalauncher.linux.GuestPriorityPolicy.OFF -> stringResource(R.string.linux_guest_priority_off)
+                }
+            Text(
+                description,
+                tone = if (policy == dev.omalauncher.linux.GuestPriorityPolicy.OFF) TextTone.Muted else TextTone.Positive,
+                size = TextSize.Small,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                val modes =
+                    listOf(
+                        dev.omalauncher.linux.GuestPriorityPolicy.ADAPTIVE to R.string.linux_guest_priority_mode_adaptive,
+                        dev.omalauncher.linux.GuestPriorityPolicy.SCHEDULING_ONLY to R.string.linux_guest_priority_mode_scheduling,
+                        dev.omalauncher.linux.GuestPriorityPolicy.OFF to R.string.linux_guest_priority_mode_off,
+                    )
+                for ((option, labelId) in modes) {
+                    Button(
+                        stringResource(labelId),
+                        { controller.choosePolicy(option) },
+                        passed,
+                        variant = if (policy == option) ButtonVariant.Primary else ButtonVariant.Text,
+                    )
+                }
             }
         }
     }
@@ -360,47 +381,50 @@ private fun LinuxDocumentsRow(runtime: Runtime) {
     val folders by produceState(emptyList(), docs.changes) {
         value = withContext(Dispatchers.IO) { runCatching { docs.folders() }.getOrDefault(emptyList()) }
     }
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.linux_documents_title), style = Mono.copy(fontSize = TextSize.Item))
-        BasicText(
-            stringResource(R.string.linux_documents_about),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
-        for (folder in folders) {
-            val status =
-                when {
-                    !folder.enabled -> R.string.linux_documents_off
-                    folder.writable -> R.string.linux_documents_read_write
-                    else -> R.string.linux_documents_read_only
-                }
-            val color =
-                when {
-                    !folder.enabled -> Palette.muted
-                    folder.writable -> Palette.accent
-                    else -> Palette.green
-                }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    BasicText(folder.name, style = Mono.copy(fontSize = TextSize.Item))
-                    BasicText(stringResource(status), style = Mono.copy(color = color, fontSize = TextSize.Small))
-                }
-                val passed = Modifier.takesPassedKeys().passesKeys()
-                if (!folder.enabled) {
-                    BracketAction(stringResource(R.string.linux_documents_enable), Palette.accent, passed) {
-                        scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, true) } }
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.linux_documents_title), size = TextSize.Item)
+            Text(
+                stringResource(R.string.linux_documents_about),
+                tone = TextTone.Muted,
+                size = TextSize.Small,
+            )
+            for (folder in folders) {
+                val status =
+                    when {
+                        !folder.enabled -> R.string.linux_documents_off
+                        folder.writable -> R.string.linux_documents_read_write
+                        else -> R.string.linux_documents_read_only
                     }
-                } else {
-                    if (folder.writable) {
-                        BracketAction(stringResource(R.string.linux_documents_make_read_only), Palette.muted, passed) {
-                            scope.launch(Dispatchers.IO) { runCatching { docs.setWritable(folder.name, false) } }
-                        }
+                val tone =
+                    when {
+                        !folder.enabled -> TextTone.Muted
+                        folder.writable -> TextTone.Accent
+                        else -> TextTone.Positive
+                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText(folder.name, style = Mono.copy(fontSize = TextSize.Item))
+                        Text(stringResource(status), tone = tone, size = TextSize.Small)
+                    }
+                    val passed = Modifier.takesPassedKeys().passesKeys()
+                    if (!folder.enabled) {
+                        Button(stringResource(R.string.linux_documents_enable), {
+                            scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, true) } }
+                        }, passed, variant = ButtonVariant.Primary)
                     } else {
-                        BracketAction(stringResource(R.string.linux_documents_allow_write), Palette.accent, passed) {
-                            scope.launch(Dispatchers.IO) { runCatching { docs.setWritable(folder.name, true) } }
+                        if (folder.writable) {
+                            Button(stringResource(R.string.linux_documents_make_read_only), {
+                                scope.launch(Dispatchers.IO) { runCatching { docs.setWritable(folder.name, false) } }
+                            }, passed, variant = ButtonVariant.Text)
+                        } else {
+                            Button(stringResource(R.string.linux_documents_allow_write), {
+                                scope.launch(Dispatchers.IO) { runCatching { docs.setWritable(folder.name, true) } }
+                            }, passed, variant = ButtonVariant.Primary)
                         }
-                    }
-                    BracketAction(stringResource(R.string.linux_documents_disable), Palette.red, passed) {
-                        scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, false) } }
+                        Button(stringResource(R.string.linux_documents_disable), {
+                            scope.launch(Dispatchers.IO) { runCatching { docs.setEnabled(folder.name, false) } }
+                        }, passed, variant = ButtonVariant.Danger)
                     }
                 }
             }
@@ -424,37 +448,36 @@ private fun NotificationsRow(runtime: Runtime) {
         } else {
             null
         }
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                BasicText(stringResource(R.string.linux_notify_title), style = Mono.copy(fontSize = TextSize.Item))
-                val status =
-                    when {
-                        !hasGrant -> R.string.linux_notify_permission
-                        enabled -> R.string.linux_notify_on
-                        else -> R.string.linux_notify_off
-                    }
-                BasicText(
-                    stringResource(status),
-                    style = Mono.copy(color = if (hasGrant && enabled) Palette.green else Palette.muted, fontSize = TextSize.Small),
-                )
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.linux_notify_title), size = TextSize.Item)
+                    val status =
+                        when {
+                            !hasGrant -> R.string.linux_notify_permission
+                            enabled -> R.string.linux_notify_on
+                            else -> R.string.linux_notify_off
+                        }
+                    Text(
+                        stringResource(status),
+                        tone = if (hasGrant && enabled) TextTone.Positive else TextTone.Muted,
+                        size = TextSize.Small,
+                    )
+                }
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                when {
+                    !hasGrant && ask != null -> Button(stringResource(R.string.linux_notify_grant), ask, passed, variant = ButtonVariant.Primary)
+                    enabled -> Button(stringResource(R.string.linux_notify_turn_off), { runtime.setLinuxNotificationsEnabled(false) }, passed, variant = ButtonVariant.Text)
+                    else -> Button(stringResource(R.string.linux_notify_turn_on), { runtime.setLinuxNotificationsEnabled(true) }, passed, variant = ButtonVariant.Primary)
+                }
             }
-            val passed = Modifier.takesPassedKeys().passesKeys()
-            when {
-                !hasGrant && ask != null -> BracketAction(stringResource(R.string.linux_notify_grant), Palette.accent, passed, ask)
-                enabled -> BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) { runtime.setLinuxNotificationsEnabled(false) }
-                else -> BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) { runtime.setLinuxNotificationsEnabled(true) }
+            muted.forEach { app ->
+                Button(stringResource(R.string.linux_notify_unmute, app), { store.unmute(app) }, Modifier.passesKeys(), variant = ButtonVariant.Primary, verbatim = true)
             }
-        }
-        muted.forEach { app ->
-            BracketAction(stringResource(R.string.linux_notify_unmute, app), Palette.accent, Modifier.passesKeys()) {
-                store.unmute(app)
-            }
-        }
-        val unmutedApps = runtime.linuxApps.apps.filter { app -> !store.isMuted(app.name, app.id) }
-        unmutedApps.take(6).forEach { app ->
-            BracketAction(stringResource(R.string.linux_notify_mute_app, app.name), Palette.muted, Modifier.passesKeys()) {
-                store.mute(app.id)
+            val unmutedApps = runtime.linuxApps.apps.filter { app -> !store.isMuted(app.name, app.id) }
+            unmutedApps.take(6).forEach { app ->
+                Button(stringResource(R.string.linux_notify_mute_app, app.name), { store.mute(app.id) }, Modifier.passesKeys(), variant = ButtonVariant.Text, verbatim = true)
             }
         }
     }
@@ -463,52 +486,51 @@ private fun NotificationsRow(runtime: Runtime) {
 @Composable
 private fun DesktopPortalRow(runtime: Runtime) {
     val enabled = runtime.desktopPortal.enabled
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                BasicText(stringResource(R.string.linux_portal_title), style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(
-                    stringResource(if (enabled) R.string.linux_portal_on else R.string.linux_portal_off),
-                    style = Mono.copy(color = if (enabled) Palette.green else Palette.muted, fontSize = TextSize.Small),
-                )
-            }
-            val passed = Modifier.takesPassedKeys().passesKeys()
-            if (enabled) {
-                BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
-                    runtime.setDesktopPortalEnabled(false)
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.linux_portal_title), size = TextSize.Item)
+                    Text(
+                        stringResource(if (enabled) R.string.linux_portal_on else R.string.linux_portal_off),
+                        tone = if (enabled) TextTone.Positive else TextTone.Muted,
+                        size = TextSize.Small,
+                    )
                 }
-            } else {
-                BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
-                    runtime.setDesktopPortalEnabled(true)
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                if (enabled) {
+                    Button(stringResource(R.string.linux_notify_turn_off), { runtime.setDesktopPortalEnabled(false) }, passed, variant = ButtonVariant.Text)
+                } else {
+                    Button(stringResource(R.string.linux_notify_turn_on), { runtime.setDesktopPortalEnabled(true) }, passed, variant = ButtonVariant.Primary)
                 }
             }
+            Text(
+                stringResource(R.string.linux_portal_subtitle),
+                tone = TextTone.Muted,
+                size = TextSize.Small,
+            )
         }
-        BasicText(
-            stringResource(R.string.linux_portal_subtitle),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
     }
 }
 
 @Composable
 private fun ShareSheetRow(runtime: Runtime) {
     val enabled = runtime.desktopPortal.shareInSheet
-    Row(Modifier.card(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            BasicText(stringResource(R.string.linux_share_sheet_title), style = Mono.copy(fontSize = TextSize.Item))
-            BasicText(
-                stringResource(if (enabled) R.string.linux_share_sheet_on else R.string.linux_share_sheet_off),
-                style = Mono.copy(color = if (enabled) Palette.green else Palette.muted, fontSize = TextSize.Small),
-            )
-        }
-        val passed = Modifier.takesPassedKeys().passesKeys()
-        if (enabled) {
-            BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
-                runtime.setShareInSheetEnabled(false)
+    Group(card = true) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.linux_share_sheet_title), size = TextSize.Item)
+                Text(
+                    stringResource(if (enabled) R.string.linux_share_sheet_on else R.string.linux_share_sheet_off),
+                    tone = if (enabled) TextTone.Positive else TextTone.Muted,
+                    size = TextSize.Small,
+                )
             }
-        } else {
-            BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
-                runtime.setShareInSheetEnabled(true)
+            val passed = Modifier.takesPassedKeys().passesKeys()
+            if (enabled) {
+                Button(stringResource(R.string.linux_notify_turn_off), { runtime.setShareInSheetEnabled(false) }, passed, variant = ButtonVariant.Text)
+            } else {
+                Button(stringResource(R.string.linux_notify_turn_on), { runtime.setShareInSheetEnabled(true) }, passed, variant = ButtonVariant.Primary)
             }
         }
     }
@@ -519,48 +541,42 @@ private fun OpenWithRow(runtime: Runtime) {
     val store = runtime.linuxAssociations
     val openWith = store.openWithEnabled
     val openLinks = store.linkOpenEnabled
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                BasicText(stringResource(R.string.linux_open_with_title), style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(
-                    stringResource(R.string.linux_open_with_hint),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-            }
-            val passed = Modifier.takesPassedKeys().passesKeys()
-            if (openWith) {
-                BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
-                    runtime.setOpenWithEnabled(false)
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.linux_open_with_title), size = TextSize.Item)
+                    Text(
+                        stringResource(R.string.linux_open_with_hint),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
+                    )
                 }
-            } else {
-                BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
-                    runtime.setOpenWithEnabled(true)
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                BasicText(stringResource(R.string.linux_open_links_title), style = Mono.copy(fontSize = TextSize.Item))
-                BasicText(
-                    stringResource(R.string.linux_open_links_hint),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-            }
-            val passed = Modifier.takesPassedKeys().passesKeys()
-            if (openLinks) {
-                BracketAction(stringResource(R.string.linux_notify_turn_off), Palette.muted, passed) {
-                    runtime.setLinkOpenEnabled(false)
-                }
-            } else {
-                BracketAction(stringResource(R.string.linux_notify_turn_on), Palette.accent, passed) {
-                    runtime.setLinkOpenEnabled(true)
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                if (openWith) {
+                    Button(stringResource(R.string.linux_notify_turn_off), { runtime.setOpenWithEnabled(false) }, passed, variant = ButtonVariant.Text)
+                } else {
+                    Button(stringResource(R.string.linux_notify_turn_on), { runtime.setOpenWithEnabled(true) }, passed, variant = ButtonVariant.Primary)
                 }
             }
-        }
-        if (store.mimeDefaults.isNotEmpty() || store.schemeDefaults.isNotEmpty()) {
-            BracketAction(stringResource(R.string.linux_reset_associations), Palette.muted, Modifier.passesKeys()) {
-                runtime.resetLinuxAssociations()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.linux_open_links_title), size = TextSize.Item)
+                    Text(
+                        stringResource(R.string.linux_open_links_hint),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
+                    )
+                }
+                val passed = Modifier.takesPassedKeys().passesKeys()
+                if (openLinks) {
+                    Button(stringResource(R.string.linux_notify_turn_off), { runtime.setLinkOpenEnabled(false) }, passed, variant = ButtonVariant.Text)
+                } else {
+                    Button(stringResource(R.string.linux_notify_turn_on), { runtime.setLinkOpenEnabled(true) }, passed, variant = ButtonVariant.Primary)
+                }
+            }
+            if (store.mimeDefaults.isNotEmpty() || store.schemeDefaults.isNotEmpty()) {
+                Button(stringResource(R.string.linux_reset_associations), { runtime.resetLinuxAssociations() }, Modifier.passesKeys(), variant = ButtonVariant.Text)
             }
         }
     }
@@ -571,16 +587,17 @@ private fun LinuxShortcutsRow(runtime: Runtime) {
     val store = runtime.linuxAssociations
     val pinned = store.pinnedShortcutIds
     val apps = runtime.linuxApps.apps
-    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.linux_shortcuts_title), style = Mono.copy(fontSize = TextSize.Item))
-        BasicText(
-            stringResource(R.string.linux_shortcuts_hint, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
-        apps.sortedByDescending { it.id in pinned }.take(12).forEach { app ->
-            val isPinned = app.id in pinned
-            BracketAction(app.name, if (isPinned) Palette.accent else Palette.muted, Modifier.passesKeys()) {
-                runtime.togglePinnedLinuxShortcut(app.id)
+    Group(card = true) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.linux_shortcuts_title), size = TextSize.Item)
+            Text(
+                stringResource(R.string.linux_shortcuts_hint, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS),
+                tone = TextTone.Muted,
+                size = TextSize.Small,
+            )
+            apps.sortedByDescending { it.id in pinned }.take(12).forEach { app ->
+                val isPinned = app.id in pinned
+                Button(app.name, { runtime.togglePinnedLinuxShortcut(app.id) }, Modifier.passesKeys(), variant = if (isPinned) ButtonVariant.Primary else ButtonVariant.Text, verbatim = true)
             }
         }
     }

@@ -60,7 +60,6 @@ import dev.omalauncher.theme.BundledTheme
 import dev.omalauncher.theme.ThemeStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
@@ -69,6 +68,13 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.focusFromKey
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.theme.hexColor
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.passesKeys
@@ -142,11 +148,11 @@ private fun RestoreInSetup(
 ) {
     Column {
         Spacer(Modifier.height(10.dp))
-        BasicText(stringResource(R.string.backup_restore_heading), style = Mono.copy(fontSize = TextSize.Large))
+        Text(stringResource(R.string.backup_restore_heading), size = TextSize.Large)
         Spacer(Modifier.height(16.dp))
         RestoreFlow(runtime.restore, closeLabel = R.string.backup_restore_continue, onClose = runtime::finishWelcome)
         Spacer(Modifier.height(16.dp))
-        BracketAction(stringResource(R.string.backup_restore_back), Palette.muted, Modifier.passesKeys(), onBack)
+        Button(stringResource(R.string.backup_restore_back), onBack, Modifier.passesKeys(), variant = ButtonVariant.Text)
     }
 }
 
@@ -163,14 +169,14 @@ private fun Welcome(
     Appear(0) {
         Column {
             Spacer(Modifier.height(10.dp))
-            BasicText(stringResource(R.string.linux_welcome_title), style = Mono.copy(fontSize = TextSize.Large))
+            Text(stringResource(R.string.linux_welcome_title), size = TextSize.Large)
             Spacer(Modifier.height(10.dp))
             BasicText(
                 stringResource(R.string.linux_welcome_body),
                 style = Mono.copy(color = Subtle, lineHeight = 20.sp),
             )
             Spacer(Modifier.height(16.dp))
-            BracketAction(stringResource(R.string.linux_restore_entry), Palette.accent, Modifier.passesKeys(), onRestore)
+            Button(stringResource(R.string.linux_restore_entry), onRestore, Modifier.passesKeys(), variant = ButtonVariant.Primary)
             BasicText(stringResource(R.string.linux_restore_hint), style = Mono.copy(color = Subtle, fontSize = TextSize.Small))
         }
     }
@@ -239,9 +245,11 @@ private fun ThemeDownloadProgress(
     onSkip: () -> Unit,
 ) {
     Spacer(Modifier.height(10.dp))
-    BasicText(
+    Text(
         if (error != null) stringResource(R.string.linux_welcome_theme_failed) else stringResource(R.string.linux_welcome_getting, theme),
-        style = Mono.copy(fontSize = TextSize.Large, color = if (error != null) Palette.red else Palette.foreground),
+        tone = if (error != null) TextTone.Danger else TextTone.Foreground,
+        size = TextSize.Large,
+        verbatim = true,
     )
     Spacer(Modifier.height(28.dp))
     StageRow(
@@ -253,10 +261,10 @@ private fun ThemeDownloadProgress(
     if (error != null) {
         Spacer(Modifier.height(28.dp))
         PrimaryButton(stringResource(R.string.linux_try_again), Modifier.takesPassedKeys().passesKeys(), onRetry)
-        BasicText(
+        Text(
             stringResource(R.string.linux_welcome_skip),
             Modifier.padding(top = 16.dp).clickable(onClick = onSkip),
-            style = Mono.copy(color = Palette.accent, fontSize = TextSize.Body),
+            tone = TextTone.Accent,
         )
         BasicText(
             stringResource(R.string.linux_welcome_skip_hint),
@@ -283,7 +291,7 @@ private fun Choice(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            BasicText(title, style = Mono.copy(fontSize = TextSize.Body, color = if (on) Palette.foreground else Palette.foreground.copy(alpha = 0.8f)))
+            Text(title, tone = if (on) TextTone.Foreground else TextTone.Subtle, verbatim = true)
             BasicText(description, style = Mono.copy(color = Subtle, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(12.dp))
@@ -311,7 +319,7 @@ internal fun PrimaryButton(
     Box(
         modifier
             .fillMaxWidth()
-            .frame(0.dp, Palette.accent, Palette.accent, radius = 14.dp)
+            .framed(line = FrameLine.None, fill = FrameFill.Accent, radius = 14.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center,
@@ -331,9 +339,10 @@ internal fun LinuxProgress(
     val working = state as? LinuxState.Installing
     val current = working?.stage ?: failed?.stage ?: Stage.Download
     val log = working?.log ?: failed?.log.orEmpty()
-    BasicText(
+    Text(
         stringResource(if (failed != null) R.string.linux_progress_stopped else R.string.linux_progress_title),
-        style = Mono.copy(fontSize = TextSize.Large, color = if (failed != null) Palette.red else Palette.foreground),
+        tone = if (failed != null) TextTone.Danger else TextTone.Foreground,
+        size = TextSize.Large,
     )
     Spacer(Modifier.height(24.dp))
     val stages = Stage.entries.filter { it != Stage.Agents || agents.isNotEmpty() }
@@ -360,7 +369,7 @@ internal fun LinuxProgress(
         Spacer(Modifier.height(16.dp))
     }
     if (onCancel != null) {
-        BracketAction(stringResource(R.string.linux_cancel_install), Palette.red, Modifier.takesPassedKeys().passesKeys(), onCancel)
+        Button(stringResource(R.string.linux_cancel_install), onCancel, Modifier.takesPassedKeys().passesKeys(), variant = ButtonVariant.Danger)
         Spacer(Modifier.height(16.dp))
     }
     LogTail(log, expandedByDefault = failed != null)
@@ -385,9 +394,9 @@ private fun StageRow(
     Row {
         Box(Modifier.width(28.dp)) {
             when (status) {
-                StageStatus.Done -> Symbol(Glyph.Check, Palette.green)
+                StageStatus.Done -> Symbol(Glyph.Check, TextTone.Positive)
                 StageStatus.Running -> Spinner()
-                StageStatus.Failed -> Symbol(Glyph.Close, Palette.red)
+                StageStatus.Failed -> Symbol(Glyph.Close, TextTone.Danger)
                 StageStatus.Pending -> BasicText("·", style = Mono.copy(color = Palette.border))
             }
         }
@@ -447,14 +456,14 @@ private fun LogTail(
     Column(
         Modifier
             .fillMaxWidth()
-            .frame(1.dp, Palette.border, Palette.surface, radius = 10.dp)
+            .framed(line = FrameLine.Border, fill = FrameFill.Surface, radius = 10.dp)
             .clickable { expanded = !expanded }
             .padding(12.dp),
     ) {
         Row {
             Label(stringResource(R.string.linux_output))
             Spacer(Modifier.weight(1f))
-            BasicText(stringResource(if (expanded) R.string.linux_output_less else R.string.linux_output_more), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+            Text(stringResource(if (expanded) R.string.linux_output_less else R.string.linux_output_more), tone = TextTone.Accent, size = TextSize.Small)
         }
         Spacer(Modifier.height(6.dp))
         for (line in log.takeLast(if (expanded) 40 else 3)) {
@@ -541,11 +550,11 @@ private fun BrowseSwatch(onClick: () -> Unit) {
     Column(
         Modifier
             .width(112.dp)
-            .frame(1.dp, Palette.border, Palette.surface, radius = 12.dp)
+            .framed(fill = FrameFill.Surface, radius = 12.dp)
             .clickable(onClick = onClick)
             .padding(10.dp),
     ) {
-        BasicText(stringResource(R.string.linux_more_themes), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.linux_more_themes), tone = TextTone.Accent, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(5) { Box(Modifier.size(width = 14.dp, height = 6.dp).background(Palette.border)) }

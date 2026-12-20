@@ -41,11 +41,16 @@ import dev.omalauncher.actions.SelectedTextTargetKind
 import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.copyText
-import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 
 class ProcessTextActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -132,7 +137,7 @@ class ProcessTextActivity : ComponentActivity() {
                     Modifier
                         .widthIn(max = 460.dp)
                         .fillMaxWidth()
-                        .frame(1.dp, Palette.border, Palette.background, radius = 14.dp)
+                        .framed(fill = FrameFill.Background, radius = 14.dp)
                         .clickable(enabled = false) {}
                         .padding(16.dp)
                         .verticalScroll(rememberScrollState()),
@@ -148,11 +153,11 @@ class ProcessTextActivity : ComponentActivity() {
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .frame(1.dp, Palette.border, Palette.surface, radius = 8.dp)
+                            .framed(fill = FrameFill.Surface, radius = 8.dp)
                             .padding(10.dp),
                     ) {
                         if (input.readOnly) {
-                            BasicText(input.text, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small), maxLines = 6, overflow = TextOverflow.Ellipsis)
+                            Text(input.text, tone = TextTone.Foreground, size = TextSize.Small, maxLines = 6, overflow = TextOverflow.Ellipsis, verbatim = true)
                         } else {
                             BasicTextField(
                                 value = draft,
@@ -169,21 +174,23 @@ class ProcessTextActivity : ComponentActivity() {
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .frame(1.dp, Palette.accent, Palette.surface, radius = 8.dp)
+                                .framed(line = FrameLine.Accent, fill = FrameFill.Surface, radius = 8.dp)
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            BasicText(
+                            Text(
                                 stringResource(R.string.process_text_confirm_title, confirm.choice.binding.destination.ifBlank { confirm.choice.binding.label }),
-                                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item),
+                                tone = TextTone.Accent,
+                                size = TextSize.Item,
+                                verbatim = true,
                             )
-                            BasicText(confirm.preview, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                            Text(confirm.preview, tone = TextTone.Muted, size = TextSize.Small, maxLines = 4, overflow = TextOverflow.Ellipsis, verbatim = true)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                BracketAction(stringResource(R.string.process_text_cancel), Palette.muted) { pendingConfirm = null }
-                                BracketAction(stringResource(R.string.process_text_send), Palette.accent) {
+                                Button(stringResource(R.string.process_text_cancel), onClick = { pendingConfirm = null }, variant = ButtonVariant.Text)
+                                Button(stringResource(R.string.process_text_send), onClick = {
                                     pendingConfirm = null
                                     dispatch(confirm.choice, confirmed = true)
-                                }
+                                }, variant = ButtonVariant.Primary)
                             }
                         }
                     } else {
@@ -193,13 +200,13 @@ class ProcessTextActivity : ComponentActivity() {
                                 Modifier
                                     .fillMaxWidth()
                                     .alpha(if (choice.available) 1f else 0.45f)
-                                    .frame(1.dp, Palette.border, Palette.surface, radius = 8.dp)
+                                    .framed(fill = FrameFill.Surface, radius = 8.dp)
                                     .clickable(enabled = choice.available) { dispatch(choice, confirmed = false) }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                BasicText(b.label, Modifier.weight(1f), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(b.label, Modifier.weight(1f), tone = TextTone.Foreground, size = TextSize.Item, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
                                 val sub =
                                     when {
                                         !choice.available && b.kind.needsLinux -> stringResource(R.string.process_text_no_linux)
@@ -207,19 +214,19 @@ class ProcessTextActivity : ComponentActivity() {
                                         else -> ""
                                     }
                                 if (sub.isNotEmpty()) {
-                                    BasicText(sub, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(sub, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
                                 }
                             }
                         }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        BracketAction(stringResource(R.string.process_text_cancel), Palette.muted) { finish() }
+                        Button(stringResource(R.string.process_text_cancel), onClick = { finish() }, variant = ButtonVariant.Text)
                         if (!input.readOnly) {
-                            BracketAction(stringResource(R.string.process_text_replace), Palette.accent) {
+                            Button(stringResource(R.string.process_text_replace), onClick = {
                                 setResult(RESULT_OK, SelectedTextInput.resultIntent(draft))
                                 finish()
-                            }
+                            }, variant = ButtonVariant.Primary)
                         }
                     }
                 }

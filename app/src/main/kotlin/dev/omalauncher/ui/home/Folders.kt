@@ -1,8 +1,6 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.animation.core.animateIntOffsetAsState
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,9 +63,13 @@ import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.apps.initials
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.TextTone
 
 @Composable
 fun FolderTile(
@@ -120,7 +121,7 @@ private fun AppGlyph(
     size: Dp,
 ) {
     if (icon != null) {
-        Image(icon, label, Modifier.size(size), colorFilter = if (LauncherStyle.monochromeIcons) ColorFilter.tint(Palette.accent) else null)
+        Icon(icon, label, Modifier.size(size), tone = if (LauncherStyle.monochromeIcons) TextTone.Accent else null)
     } else {
         BasicText(initials(label), style = Mono.copy(color = Palette.accent, fontSize = (size.value * 0.45f).sp))
     }
@@ -182,13 +183,13 @@ internal fun FolderPanel(
     onNamed: () -> Unit = {},
 ) {
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().zIndex(4f).background(Palette.overlay.copy(alpha = 0.6f)).holdsKeys()) {
+    Box(Modifier.fillMaxSize().zIndex(4f).framed(FrameLine.None, fill = FrameFill.Overlay, radius = 0.dp, fillAlpha = 0.6f).holdsKeys()) {
         val p = geometry.panel
         Box(
             Modifier
                 .offset { IntOffset(p.left, p.top) }
                 .size(with(density) { p.width.toDp() }, with(density) { p.height.toDp() })
-                .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp),
+                .framed(FrameLine.Accent, 2.dp, FrameFill.Background, radius = 20.dp),
         )
         val hd = geometry.header
         Box(

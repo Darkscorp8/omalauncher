@@ -22,6 +22,14 @@ class UiLookTest {
         assertEquals("edit tile", UiLook(Style().with(Style.UI_CASE, "lower")).label("Edit Tile"))
     }
 
+    @Test fun verbatimLabelKeepsDataAsItIsUnderLower() {
+        val lower = UiLook(Style().with(Style.UI_CASE, "lower"))
+        assertEquals("Edit Tile", lower.label("Edit Tile", verbatim = true))
+        assertEquals("/home/Me/Notes.md", lower.label("/home/Me/Notes.md", verbatim = true))
+        assertEquals("edit tile", lower.label("Edit Tile", verbatim = false))
+        assertEquals("Edit Tile", UiLook(Style()).label("Edit Tile", verbatim = true))
+    }
+
     @Test fun chipsDialogsAndSheetsDefaultToTodaysLook() {
         val look = UiLook(Style())
         assertEquals(14f, look.chipCorners.value, 0f)

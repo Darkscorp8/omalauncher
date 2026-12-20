@@ -1,7 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import dev.omalauncher.widgets.WidgetEngine
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -50,14 +47,18 @@ import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LocalScreenShape
 import dev.omalauncher.ui.screenBorder
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.tile
 import dev.omalauncher.ui.tileHover
+import dev.omalauncher.ui.kit.ActionChip
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.screenBackground
 
 @Composable
 internal fun WidgetTile(
@@ -94,25 +95,25 @@ internal fun WidgetTile(
         } else if (instance != null && needs.isNotEmpty()) {
             LauncherDirection {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(spec.name, style = Mono.copy(color = Palette.muted))
-                BasicText(stringResource(R.string.home_widget_needs, needs.joinToString(", ")), style = Mono)
+                Text(spec.name, tone = TextTone.Muted, verbatim = true)
+                Text(stringResource(R.string.home_widget_needs, needs.joinToString(", ")), verbatim = true)
                 when (install) {
-                    WidgetEngine.Install.Running -> BasicText(stringResource(R.string.home_installing), style = Mono.copy(color = Palette.accent))
+                    WidgetEngine.Install.Running -> Text(stringResource(R.string.home_installing), tone = TextTone.Accent)
                     is WidgetEngine.Install.Failed -> {
-                        BasicText(install.log.lines().lastOrNull { it.isNotBlank() }.orEmpty(), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 2)
+                        Text(install.log.lines().lastOrNull { it.isNotBlank() }.orEmpty(), tone = TextTone.Danger, size = TextSize.Small, maxLines = 2, verbatim = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TileButton(stringResource(R.string.home_retry), Palette.accent, onInstall)
-                            TileButton(stringResource(R.string.home_fix_with_agent), Palette.muted) { onFix(install.log) }
+                            ActionChip(stringResource(R.string.home_retry), onInstall)
+                            ActionChip(stringResource(R.string.home_fix_with_agent), { onFix(install.log) }, tone = TextTone.Muted, line = FrameLine.Muted)
                         }
                     }
-                    null -> TileButton(stringResource(R.string.home_install), Palette.accent, onInstall)
+                    null -> ActionChip(stringResource(R.string.home_install), onInstall)
                 }
             }
             }
         } else if (instance == null) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(spec.file.name, style = Mono.copy(color = Palette.red))
-                BasicText(spec.error.orEmpty(), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                Text(spec.file.name, tone = TextTone.Danger, verbatim = true)
+                Text(spec.error.orEmpty(), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                 RecoveryActions(recovery)
             }
         } else if (bare) {
@@ -154,10 +155,17 @@ private fun RecoveryBanner(
         }
     LauncherDirection {
         Column(
-            modifier.fillMaxWidth().background(Palette.glass).padding(8.dp),
+            modifier.fillMaxWidth().framed(line = FrameLine.None, fill = FrameFill.Glass, radius = 0.dp).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            BasicText(message, style = Mono.copy(color = if (recovery.health == WidgetHealth.STALE) Palette.red else Palette.muted, fontSize = TextSize.Small), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                message,
+                tone = if (recovery.health == WidgetHealth.STALE) TextTone.Danger else TextTone.Muted,
+                size = TextSize.Small,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                verbatim = true,
+            )
             RecoveryActions(recovery)
         }
     }
@@ -168,13 +176,13 @@ private fun RecoveryBanner(
 private fun RecoveryActions(recovery: WidgetRecovery) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (recovery.health == WidgetHealth.QUARANTINED) {
-            TileButton(stringResource(R.string.home_widget_try), Palette.accent, recovery.tryOnce)
+            ActionChip(stringResource(R.string.home_widget_try), recovery.tryOnce)
         } else {
-            TileButton(stringResource(R.string.home_retry), Palette.accent, recovery.retry)
-            if (recovery.restorable) TileButton(stringResource(R.string.home_widget_restore), Palette.accent, recovery.restore)
-            TileButton(stringResource(R.string.home_widget_disable), Palette.muted, recovery.disable)
+            ActionChip(stringResource(R.string.home_retry), recovery.retry)
+            if (recovery.restorable) ActionChip(stringResource(R.string.home_widget_restore), recovery.restore)
+            ActionChip(stringResource(R.string.home_widget_disable), recovery.disable, tone = TextTone.Muted, line = FrameLine.Muted)
         }
-        TileButton(stringResource(R.string.home_edit), Palette.muted, recovery.edit)
+        ActionChip(stringResource(R.string.home_edit), recovery.edit, tone = TextTone.Muted, line = FrameLine.Muted)
     }
 }
 
@@ -187,12 +195,13 @@ private fun LinuxPlaceholder(
     val stopped = phase == LinuxPhase.Stopped
     LauncherDirection {
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(name, style = Mono.copy(color = Palette.muted), maxLines = 1)
+        Text(name, tone = TextTone.Muted, maxLines = 1, verbatim = true)
         Spacer(Modifier.weight(1f))
-        BasicText(stringResource(if (stopped) R.string.home_widget_linux_stopped else R.string.home_widget_needs_linux), style = Mono.copy(color = Palette.accent))
-        BasicText(
+        Text(stringResource(if (stopped) R.string.home_widget_linux_stopped else R.string.home_widget_needs_linux), tone = TextTone.Accent)
+        Text(
             stringResource(R.string.home_widget_needs_linux_text),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            tone = TextTone.Muted,
+            size = TextSize.Small,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -202,25 +211,9 @@ private fun LinuxPlaceholder(
                 LinuxPhase.Installing -> R.string.home_installing
                 else -> R.string.home_install
             }
-        TileButton(stringResource(button), Palette.accent, onInstall)
+        ActionChip(stringResource(button), onInstall)
     }
     }
-}
-
-@Composable
-internal fun TileButton(
-    label: String,
-    color: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit,
-) {
-    BasicText(
-        label,
-        Modifier
-            .frame(1.dp, color, radius = 8.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        style = Mono.copy(color = color),
-    )
 }
 
 @Composable
@@ -235,7 +228,7 @@ internal fun OwlAppWindow(
     if (!instance.program.edge) sides += WindowInsetsSides.Bottom
     if (statusBar) sides += WindowInsetsSides.Top
     val insets = WindowInsets.safeDrawing.only(sides).union(WindowInsets.ime)
-    Column(Modifier.fillMaxSize().background(Palette.background).windowInsetsPadding(insets)) {
+    Column(Modifier.fillMaxSize().screenBackground().windowInsetsPadding(insets)) {
         if (title.isNotEmpty()) Box(Modifier.padding(horizontal = PanelPadding, vertical = 8.dp)) { BackTitle(title, up) }
         WidgetScreen(instance, Modifier.weight(1f).fillMaxWidth())
     }

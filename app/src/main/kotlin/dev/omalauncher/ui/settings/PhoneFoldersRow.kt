@@ -6,10 +6,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -23,12 +21,14 @@ import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.storage.PhoneStorage
 import dev.omalauncher.R
 import dev.omalauncher.storage.showingStorage
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 
@@ -66,21 +66,20 @@ internal fun PhoneFoldersRow(folders: PhoneFolders) {
     val list by produceState(emptyList<PhoneFolders.Folder>(), folders.changes) {
         value = withContext(Dispatchers.IO) { runCatching { folders.folders() }.getOrDefault(emptyList()) }
     }
-    Column(Modifier.card()) {
-        BasicText(stringResource(R.string.permissions_folders_title), style = Mono.copy(fontSize = TextSize.Item))
-        val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
-        BasicText(stringResource(R.string.permissions_folders_about), style = small)
+    Group(card = true) {
+        Text(stringResource(R.string.permissions_folders_title), size = TextSize.Item)
+        Text(stringResource(R.string.permissions_folders_about), tone = TextTone.Muted, size = TextSize.Small)
         if (PhoneStorage.supported()) {
             Spacer(Modifier.height(4.dp))
-            BasicText(stringResource(R.string.permissions_folders_sdcard, PhoneStorage.GUEST), style = small)
+            Text(stringResource(R.string.permissions_folders_sdcard, PhoneStorage.GUEST), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
         }
         for (folder in list) {
             Spacer(Modifier.height(6.dp))
-            ActionsRow(actions = { BracketAction(stringResource(R.string.permissions_folders_remove), Palette.red) { folders.remove(folder) } }) {
-                BasicText(folder.name, style = Mono.copy(color = Palette.accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ActionsRow(actions = { Button(stringResource(R.string.permissions_folders_remove), { folders.remove(folder) }, variant = ButtonVariant.Danger) }) {
+                Text(folder.name, tone = TextTone.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
             }
         }
         Spacer(Modifier.height(4.dp))
-        BracketAction(stringResource(R.string.permissions_folders_add), Palette.accent, onClick = add)
+        Button(stringResource(R.string.permissions_folders_add), add, variant = ButtonVariant.Primary)
     }
 }

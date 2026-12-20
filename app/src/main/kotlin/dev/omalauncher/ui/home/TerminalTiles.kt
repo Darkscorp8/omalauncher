@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.TerminalFont
@@ -24,8 +23,6 @@ import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ActionsRow
-import dev.omalauncher.ui.ConfirmDialog
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
 import androidx.compose.foundation.clickable
@@ -38,7 +35,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +50,9 @@ import java.util.Collections
 import java.util.WeakHashMap
 import dev.omalauncher.widgets.render.EmbeddedBrowser
 import dev.omalauncher.ui.KeyboardSink
+import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 /**
  * Each tile runs its own foot with a unique app_id, and the window manager hands that toplevel to the tile. A WebView
@@ -644,24 +643,21 @@ fun BuiltInTerminalTiles(
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         actions = {
                             if (!window.ended) {
-                                TileAction(stringResource(R.string.home_terminal_expand), Palette.accent, Modifier.padding(start = 6.dp)) {
+                                TileAction(stringResource(R.string.home_terminal_expand), TextTone.Accent, Modifier.padding(start = 6.dp)) {
                                     runtime.expandBuiltInTile(window)
                                 }
                             }
                             window.runId?.let { runId ->
-                                TileAction(stringResource(R.string.home_terminal_show_run), Palette.accent, Modifier.padding(start = 6.dp)) {
+                                TileAction(stringResource(R.string.home_terminal_show_run), TextTone.Accent, Modifier.padding(start = 6.dp)) {
                                     runtime.openRun(null, runId)
                                 }
                             }
-                            TileAction(stringResource(R.string.home_terminal_close), Palette.red, Modifier.padding(start = 6.dp)) {
+                            TileAction(stringResource(R.string.home_terminal_close), TextTone.Danger, Modifier.padding(start = 6.dp)) {
                                 if (window.ended) tiles.closeBuiltIn(tileId, window) else closing = tileId to window
                             }
                         },
                     ) {
-                        BasicText(
-                            window.name,
-                            style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
-                        )
+                        Text(window.name, tone = TextTone.Foreground, size = TextSize.Small, verbatim = true)
                     }
                     if (window.ended) {
                         Box(
@@ -671,9 +667,10 @@ fun BuiltInTerminalTiles(
                                 .padding(12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            BasicText(
+                            Text(
                                 stringResource(R.string.home_terminal_finished, window.agent?.name ?: window.name),
-                                style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body, textAlign = TextAlign.Center),
+                                align = TextAlign.Center,
+                                verbatim = true,
                             )
                         }
                     } else {
@@ -718,22 +715,25 @@ fun BuiltInTerminalTiles(
         }
     }
     closing?.let { (tileId, window) ->
-        ConfirmDialog(
-            stringResource(R.string.home_terminal_close_title, window.name),
-            stringResource(R.string.home_terminal_close_message),
-            stringResource(R.string.home_terminal_close),
+        Confirm(
+            title = stringResource(R.string.home_terminal_close_title, window.name),
+            message = stringResource(R.string.home_terminal_close_message),
             onDismiss = { closing = null },
-        ) {
-            closing = null
-            tiles.closeBuiltIn(tileId, window)
-        }
+            onConfirm = {
+                closing = null
+                tiles.closeBuiltIn(tileId, window)
+            },
+            confirm = stringResource(R.string.home_terminal_close),
+            danger = true,
+            verbatim = true,
+        )
     }
 }
 
 @Composable
 private fun TileAction(
     label: String,
-    color: Color,
+    tone: TextTone,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -743,6 +743,6 @@ private fun TileAction(
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
-        BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Small))
+        Text(label, tone = tone, size = TextSize.Small)
     }
 }

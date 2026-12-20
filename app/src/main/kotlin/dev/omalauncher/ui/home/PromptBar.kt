@@ -131,6 +131,12 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.Divider
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.tile
@@ -429,16 +435,18 @@ internal fun PromptBar(
             }.padding(start = EdgeGap, top = HomeGap, end = EdgeGap, bottom = EdgeGap),
     ) {
         speech.error?.takeIf { !listening }?.let {
-            BasicText(
+            Text(
                 it,
                 Modifier
                     .layout { measurable, constraints ->
                         val p = measurable.measure(constraints)
                         layout(p.width, 0) { p.placeRelative(0, -p.height) }
-                    }.background(Palette.background)
+                    }.framed(line = FrameLine.None, fill = FrameFill.Background, radius = 0.dp)
                     .clickable { speech.error = null }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
-                style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
+                tone = TextTone.Danger,
+                size = TextSize.Small,
+                verbatim = true,
             )
         }
         if (mode != null && !listening) {
@@ -598,7 +606,7 @@ internal fun PromptBar(
                                     !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
                                     else -> stringResource(R.string.prompt_hint_ask, agent.bin)
                                 }
-                            BasicText(hint, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(hint, tone = TextTone.Muted, size = TextSize.Item, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
                         }
                         inner()
                         }
@@ -610,7 +618,7 @@ internal fun PromptBar(
                             .clickable { clearAttachments(deleteFiles = true) }
                             .padding(horizontal = 6.dp, vertical = 12.dp),
                     ) {
-                        BasicText("+${pendingAttachments.size}", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                        Text("+${pendingAttachments.size}", tone = TextTone.Accent, size = TextSize.Small)
                     }
                 }
                 if ((text.isNotEmpty() || mode != null) && !listening) {
@@ -632,11 +640,11 @@ internal fun PromptBar(
                             Modifier
                                 .clickable { sendBackground(text) }
                                 .padding(horizontal = 6.dp, vertical = 12.dp),
-                        ) { BasicText(stringResource(R.string.jobs_run_background), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)) }
+                        ) { Text(stringResource(R.string.jobs_run_background), tone = TextTone.Muted, size = TextSize.Small) }
                     }
                     Box(
                         Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
-                    ) { BasicText(enter, style = Mono.copy(color = Palette.accent)) }
+                    ) { Text(enter, tone = TextTone.Accent, verbatim = true) }
                 }
                 MicButton(
                     listening = listening,
@@ -828,7 +836,7 @@ private fun AgentName(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) Palette.muted else Palette.accent))
-        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
+        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
     }
 }
 
@@ -847,11 +855,12 @@ private fun AgentsMenu(
         onDismiss = onDismiss,
         onPick = store::choose,
         label = { it.name },
+        verbatim = true,
         minWidth = 200.dp,
         sublabel = { it.bin },
         icon = { runtime.linuxApps.icon(AGENT_ENTRY + it.bin, LauncherStyle.monochromeIcons) },
     ) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.border))
+        Divider(Modifier.padding(vertical = 4.dp))
         Box(
             Modifier
                 .fillMaxWidth()
@@ -859,7 +868,7 @@ private fun AgentsMenu(
                     onDismiss()
                     onManage()
                 }.padding(horizontal = 10.dp, vertical = 10.dp),
-        ) { BasicText(stringResource(R.string.prompt_manage_agents), style = Mono.copy(color = Palette.muted)) }
+        ) { Text(stringResource(R.string.prompt_manage_agents), tone = TextTone.Muted) }
     }
 }
 

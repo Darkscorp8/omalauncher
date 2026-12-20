@@ -4,14 +4,12 @@ import dev.omalauncher.actions.LauncherWord
 import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,10 +31,13 @@ import dev.omalauncher.search.ScenarioKind
 import dev.omalauncher.system.copyText
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.ActionChip
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.widgets.lang.Calc
 import dev.omalauncher.widgets.lang.matchScore
@@ -67,17 +68,9 @@ internal fun PromptModeChip(
     mode: InputModeKind,
     onRemove: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .padding(start = 6.dp, end = 4.dp)
-            .frame(1.dp, Palette.accent, Palette.surface, radius = 8.dp)
-            .clickable(onClick = onRemove)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        BasicText("${mode.token} ${stringResource(modeLabelRes(mode))}", style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
-        BasicText("×", style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    ActionChip(onClick = onRemove, modifier = Modifier.padding(start = 6.dp, end = 4.dp)) {
+        Text("${mode.token} ${stringResource(modeLabelRes(mode))}", tone = TextTone.Accent, size = TextSize.Small)
+        Text("×", tone = TextTone.Muted, size = TextSize.Small)
     }
 }
 
@@ -102,7 +95,7 @@ internal fun PromptModePanel(
         Modifier
             .fillMaxWidth()
             .padding(bottom = 6.dp)
-            .frame(1.dp, Palette.border, Palette.background, radius = 12.dp)
+            .framed(FrameLine.Border, 1.dp, FrameFill.Background, 12.dp)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -111,9 +104,9 @@ internal fun PromptModePanel(
                 val boundEntry = pendingConfirmedJob?.let { runtime.jobStore.find(it.jobId) }
                 val agent = runtime.agents.default
                 if (!linux) {
-                    BasicText(stringResource(R.string.prompt_mode_no_linux), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.prompt_mode_no_linux), tone = TextTone.Muted, size = TextSize.Small)
                 } else if (boundEntry == null && agent == null) {
-                    BasicText(stringResource(R.string.prompt_mode_no_agent), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.prompt_mode_no_agent), tone = TextTone.Muted, size = TextSize.Small)
                 } else {
                     val label =
                         if (boundEntry != null) {
@@ -126,15 +119,17 @@ internal fun PromptModePanel(
                             "${agent!!.bin}: $trimmed"
                         }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(
+                        Text(
                             text = label,
                             modifier = Modifier.weight(1f),
-                            style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
+                            tone = TextTone.Foreground,
+                            size = TextSize.Small,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            verbatim = true,
                         )
                         if (trimmed.isNotEmpty()) {
-                            ModeActionChip(stringResource(R.string.prompt_mode_save)) {
+                            ModeAction(stringResource(R.string.prompt_mode_save)) {
                                 runtime.savedScenarios.save(
                                     SavedScenario(
                                         id = "agent:${trimmed.hashCode()}",
@@ -145,25 +140,27 @@ internal fun PromptModePanel(
                                     ),
                                 )
                             }
-                            ModeActionChip(stringResource(R.string.prompt_mode_run)) { onSendAgent(trimmed) }
+                            ModeAction(stringResource(R.string.prompt_mode_run)) { onSendAgent(trimmed) }
                         }
                     }
                 }
             }
             InputModeKind.TERMINAL -> {
                 if (!linux) {
-                    BasicText(stringResource(R.string.prompt_mode_no_linux), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.prompt_mode_no_linux), tone = TextTone.Muted, size = TextSize.Small)
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BasicText(
+                        Text(
                             text = if (trimmed.isEmpty()) "> …" else "> $trimmed",
                             modifier = Modifier.weight(1f),
-                            style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small),
+                            tone = TextTone.Foreground,
+                            size = TextSize.Small,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            verbatim = true,
                         )
                         if (trimmed.isNotEmpty()) {
-                            ModeActionChip(stringResource(R.string.prompt_mode_save)) {
+                            ModeAction(stringResource(R.string.prompt_mode_save)) {
                                 runtime.savedScenarios.save(
                                     SavedScenario(
                                         id = "term:${trimmed.hashCode()}",
@@ -174,14 +171,14 @@ internal fun PromptModePanel(
                                     ),
                                 )
                             }
-                            ModeActionChip(stringResource(R.string.prompt_mode_run)) { onRunTerminal(trimmed) }
+                            ModeAction(stringResource(R.string.prompt_mode_run)) { onRunTerminal(trimmed) }
                         }
                     }
                 }
             }
             InputModeKind.FILES -> {
                 if ("files" !in LauncherStyle.searchSources) {
-                    BasicText(stringResource(R.string.prompt_mode_files_off), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.prompt_mode_files_off), tone = TextTone.Muted, size = TextSize.Small)
                 } else {
                     ModeEntriesList(entries, emptyRes = null)
                 }
@@ -193,19 +190,11 @@ internal fun PromptModePanel(
 }
 
 @Composable
-private fun ModeActionChip(
+private fun ModeAction(
     label: String,
     onClick: () -> Unit,
 ) {
-    BasicText(
-        text = label,
-        modifier =
-            Modifier
-                .frame(1.dp, Palette.accent, Palette.surface, radius = 8.dp)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-    )
+    ActionChip(label, onClick, size = TextSize.Small)
 }
 
 @Composable
@@ -215,7 +204,7 @@ private fun ModeEntriesList(
 ) {
     if (entries.isEmpty()) {
         if (emptyRes != null) {
-            BasicText(stringResource(emptyRes), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Text(stringResource(emptyRes), tone = TextTone.Muted, size = TextSize.Small)
         }
         return
     }
@@ -223,15 +212,15 @@ private fun ModeEntriesList(
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(Palette.surface)
+                .framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 0.dp)
                 .clickable(onClick = entry.run)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BasicText(entry.title, Modifier.weight(1f), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.title, Modifier.weight(1f), tone = TextTone.Foreground, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
             if (entry.subtitle.isNotEmpty()) {
-                BasicText(entry.subtitle, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.subtitle, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
             }
         }
     }

@@ -1,16 +1,20 @@
 package dev.omalauncher.ui.kit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.PanelStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
@@ -71,6 +75,76 @@ fun Scrim(
 ) {
     Box(modifier.fillMaxSize().background(Palette.scrim.copy(alpha = dim)).enterMotion(slides = false), content = content)
 }
+
+enum class FrameLine { None, Border, Faint, Muted, Accent, Danger }
+
+enum class FrameFill { Clear, Surface, Background, Glass, Overlay, Tint, Accent }
+
+@Composable
+fun Frame(
+    modifier: Modifier = Modifier,
+    radius: Dp = 12.dp,
+    line: FrameLine = FrameLine.Border,
+    width: Dp = 1.dp,
+    fill: FrameFill = FrameFill.Clear,
+    fillAlpha: Float = 1f,
+    lineAlpha: Float = 1f,
+    contentAlignment: Alignment = Alignment.TopStart,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier.framed(line, width, fill, radius, fillAlpha, lineAlpha), contentAlignment, content = content)
+}
+
+fun Modifier.framed(
+    line: FrameLine = FrameLine.Border,
+    width: Dp = 1.dp,
+    fill: FrameFill = FrameFill.Clear,
+    radius: Dp = 12.dp,
+    fillAlpha: Float = 1f,
+    lineAlpha: Float = 1f,
+): Modifier {
+    val lineColor = line.color()
+    val fillColor = fill.color()
+    return frame(
+        width = if (line == FrameLine.None) 0.dp else width,
+        color = lineColor.copy(alpha = lineColor.alpha * lineAlpha),
+        fill = fillColor.copy(alpha = fillColor.alpha * fillAlpha),
+        radius = radius,
+    )
+}
+
+fun Modifier.screenBackground(): Modifier = background(Palette.background)
+
+fun Modifier.screenBackground(alpha: Float): Modifier = background(Palette.background.copy(alpha = alpha))
+
+fun Modifier.frameBorder(
+    line: FrameLine,
+    width: Dp,
+    radius: Dp,
+): Modifier = border(width, line.color(), LauncherStyle.shape(radius))
+
+private const val FAINT_ALPHA = 0.4f
+
+private fun FrameLine.color(): Color =
+    when (this) {
+        FrameLine.None -> Color.Transparent
+        FrameLine.Border -> Palette.border
+        FrameLine.Faint -> Palette.border.copy(alpha = FAINT_ALPHA)
+        FrameLine.Muted -> Palette.muted
+        FrameLine.Accent -> Palette.accent
+        FrameLine.Danger -> Palette.red
+    }
+
+private fun FrameFill.color(): Color =
+    when (this) {
+        FrameFill.Clear -> Color.Transparent
+        FrameFill.Surface -> Palette.surface
+        FrameFill.Background -> Palette.background
+        FrameFill.Glass -> Palette.glass
+        FrameFill.Overlay -> Palette.overlay
+        FrameFill.Tint -> Palette.accent.copy(alpha = TONAL_ALPHA)
+        FrameFill.Accent -> Palette.accent
+    }
 
 @Composable
 private fun Modifier.dialogFrame(look: UiLook): Modifier {

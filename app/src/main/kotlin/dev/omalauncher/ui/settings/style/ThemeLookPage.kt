@@ -124,6 +124,7 @@ private fun LookCard(env: StyleEnv) {
                         onClick = { store.update { it.with(Style.UI_LOOK, look.choice) } },
                         sublabel = stringResource(sourceLabel(look.from)),
                         current = look.choice == selected,
+                        verbatim = true,
                     )
                 },
             subtitle = current?.let { stringResource(sourceLabel(it.from)) },
@@ -188,7 +189,7 @@ private fun DownloadPrompt(
         when (state) {
             is ThemeDownload.Running -> Note(stringResource(R.string.style_downloading, state.megabytes))
             is ThemeDownload.Failed -> {
-                Note(stringResource(R.string.style_failed, state.message), danger = true)
+                Note(stringResource(R.string.style_failed, state.message), danger = true, verbatim = true)
                 Button(stringResource(R.string.style_retry), onDownload, variant = ButtonVariant.Primary)
             }
             ThemeDownload.Idle -> Button(stringResource(R.string.style_download_themes), onDownload, variant = ButtonVariant.Primary)
@@ -230,7 +231,7 @@ private fun OwnThemeRow(store: ThemeStore) {
     var removing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Note(source?.label ?: stringResource(R.string.style_own_theme), Modifier.weight(1f))
+            Note(source?.label ?: stringResource(R.string.style_own_theme), Modifier.weight(1f), verbatim = true)
             if (source != null) {
                 Button(stringResource(R.string.style_update), { scope.launch { store.update(current) } }, variant = ButtonVariant.Secondary)
             }
@@ -248,6 +249,7 @@ private fun OwnThemeRow(store: ThemeStore) {
             },
             confirm = stringResource(R.string.style_remove),
             danger = true,
+            verbatim = true,
         )
     }
 }

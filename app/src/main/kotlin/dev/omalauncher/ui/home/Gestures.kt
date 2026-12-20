@@ -30,9 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
-import androidx.core.content.edit
 import dev.omalauncher.linux.AgentPrompt
-import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
 import dev.omalauncher.system.CapabilityFact
@@ -56,17 +54,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
 import dev.omalauncher.ui.BelowAnchorEnd
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 
 enum class GestureSlot(
     val setting: Setting<String>,
@@ -418,11 +418,12 @@ fun GesturesScreen(
             )
         }
         Spacer(Modifier.height(8.dp))
-        BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)
-        BasicText(
+        Button(stringResource(R.string.gestures_store), onStore, Modifier.padding(start = 6.dp), variant = ButtonVariant.Primary)
+        Text(
             stringResource(R.string.gestures_hint),
             Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            tone = TextTone.Muted,
+            size = TextSize.Small,
         )
     }
     val slot = pickingForSlot
@@ -463,7 +464,7 @@ private fun AppActionPickerDialog(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicText(app.spoken, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                    Text(app.spoken, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
                 }
             }
         } else {
@@ -476,7 +477,7 @@ private fun AppActionPickerDialog(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicText(s.label, style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item))
+                    Text(s.label, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
                 }
             }
         }
@@ -534,7 +535,7 @@ private fun EditPanel(
         val editTitle = stringResource(R.string.agent_title_edit, spec.name)
         PanelAction(stringResource(R.string.gestures_edit)) { onAgent(editTitle) { editWidgetPrompt(spec) } }
         PanelAction(stringResource(R.string.gestures_share)) { onShare(spec) }
-        BasicText(spec.file.name, Modifier.padding(start = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Text(spec.file.name, Modifier.padding(start = 8.dp), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
     }
 }
 
@@ -543,11 +544,7 @@ private fun PanelAction(
     label: String,
     onClick: () -> Unit,
 ) {
-    BasicText(
-        "[ $label ]",
-        Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-        style = Mono.copy(color = Palette.accent),
-    )
+    Button(label, onClick, variant = ButtonVariant.Primary)
 }
 
 @Composable
@@ -567,27 +564,26 @@ private fun GestureRow(
             !picked.offered -> stringResource(R.string.gestures_not_in_build, picked.label)
             else -> picked.label
         }
-    Row(
-        Modifier.card(onClick = { open = !open }),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(label, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-        Box {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(shown, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item))
-                Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted, Modifier.padding(start = 4.dp))
-            }
-            if (open) {
-                ChoicePopup(
-                    choices,
-                    picked,
-                    BelowAnchorEnd,
-                    onDismiss = { open = false },
-                    onPick = { onPick(it.value) },
-                    label = { it.label },
-                    enabled = { it.offered },
-                    sublabel = { if (it.offered) null else reason },
-                )
+    Group(card = true, modifier = Modifier.clickable { open = !open }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(label, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
+            Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(shown, tone = TextTone.Accent, size = TextSize.Item, verbatim = true)
+                    Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
+                }
+                if (open) {
+                    ChoicePopup(
+                        choices,
+                        picked,
+                        BelowAnchorEnd,
+                        onDismiss = { open = false },
+                        onPick = { onPick(it.value) },
+                        label = { it.label },
+                        enabled = { it.offered },
+                        sublabel = { if (it.offered) null else reason },
+                    )
+                }
             }
         }
     }

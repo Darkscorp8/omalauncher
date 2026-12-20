@@ -1,6 +1,8 @@
 package dev.omalauncher.ui.settings
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.Manifest
 import android.annotation.SuppressLint
@@ -12,13 +14,10 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,17 +29,16 @@ import dev.omalauncher.ScreenAgent
 import dev.omalauncher.Runtime
 import dev.omalauncher.system.declares
 import dev.omalauncher.system.hasPermission
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.appDetails
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.SwitchRow
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.rememberAskPermission
 import dev.omalauncher.ui.rememberAskPermissions
-import dev.omalauncher.widgets.runtime.PhoneCalls
 import dev.omalauncher.widgets.runtime.VoipCalls
 
 private class Permission(
@@ -244,7 +242,7 @@ fun PermissionsScreen(
             )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (runtime.bootstrap.wanted) PhoneFoldersRow(runtime.phoneFolders)
-            BasicText(stringResource(R.string.permissions_note), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Text(stringResource(R.string.permissions_note), tone = TextTone.Muted, size = TextSize.Small)
             for (row in rows) PermissionRow(row)
         }
     }
@@ -260,7 +258,7 @@ private fun PermissionRow(row: Permission) {
             onLabel = stringResource(R.string.linux_gpu_turn_on),
             offLabel = stringResource(R.string.linux_gpu_turn_off),
             subtitle = stringResource(if (row.granted) R.string.permissions_on else R.string.permissions_off, row.uses),
-            subtitleColor = if (row.granted) Palette.green else Palette.muted,
+            subtitleTone = if (row.granted) TextTone.Positive else TextTone.Muted,
         )
     }
 }

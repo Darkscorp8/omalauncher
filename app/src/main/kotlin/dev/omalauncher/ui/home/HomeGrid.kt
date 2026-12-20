@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.DisposableEffect
@@ -83,11 +82,13 @@ import kotlinx.coroutines.launch
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.androidDropTarget
 import dev.omalauncher.ui.dropTargetHighlight
-import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
 
 @Immutable
 private class Grid(
@@ -855,7 +856,7 @@ private fun DropPreview(
         Modifier
             .offset { IntOffset(r.left, r.top) }
             .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
-            .frame(2.dp, Palette.accent, Palette.accent.copy(alpha = if (arrange.grouping || arrange.stacking) 0.35f else 0.12f)),
+            .framed(FrameLine.Accent, 2.dp, FrameFill.Accent, radius = 16.dp, fillAlpha = if (arrange.grouping || arrange.stacking) 0.35f else 0.12f),
     )
 }
 
@@ -924,10 +925,9 @@ private fun TiledPage(
                 invite()
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BasicText(
+                    Text(
                         stringResource(if (isFacePage(page) && arrange.carry?.item?.isFace != true) R.string.home_drop_face_only else R.string.home_drop_here),
-                        Modifier.background(Palette.background.copy(alpha = 0.8f)).padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = Mono,
+                        Modifier.framed(FrameLine.None, fill = FrameFill.Background, radius = 0.dp, fillAlpha = 0.8f).padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
             }

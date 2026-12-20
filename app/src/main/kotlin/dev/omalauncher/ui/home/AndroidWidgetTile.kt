@@ -21,11 +21,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.omalauncher.R
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.tile
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.android.AndroidWidgets
@@ -87,7 +91,7 @@ internal fun AndroidWidgetTile(
         Box(
             framed
                 .fillMaxSize()
-                .frame(1.dp, Palette.border, Palette.background.copy(alpha = 0.72f))
+                .framed(FrameLine.Border, 1.dp, FrameFill.Background, 16.dp, fillAlpha = 0.72f)
                 .combinedClickable(onClick = {}, onLongClick = onLongPress)
                 .padding(10.dp),
             contentAlignment = Alignment.Center,
@@ -103,13 +107,15 @@ internal fun AndroidWidgetTile(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (providerInstalled) {
-                    BracketAction(stringResource(R.string.home_android_widget_rebind), Palette.accent, onClick = onRebind)
+                    Button(stringResource(R.string.home_android_widget_rebind), onRebind, variant = ButtonVariant.Primary)
                 } else {
-                    BasicText(
+                    Text(
                         stringResource(R.string.home_android_widget_missing),
-                        style = Mono.copy(fontSize = TextSize.Small, color = Palette.muted, textAlign = TextAlign.Center),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        align = TextAlign.Center,
                     )
                 }
             }

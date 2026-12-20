@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -69,7 +68,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -107,7 +105,6 @@ import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.BelowAnchorStart
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.JobLog
@@ -120,6 +117,14 @@ import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.voice.VoiceSession.Phase
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.PlainButton
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
 import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -221,7 +226,6 @@ fun VoiceScreen(
     val installing = session.installing
     val linux by runtime.bootstrap.state.collectAsState()
     val ready = session.agent != null && installing == null && (canHear || typing)
-    val yellow = Palette.named("yellow") ?: Palette.accent
     // The keyboard coming up mustn't turn a phone held upright into landscape.
     val wide = LocalWindowInfo.current.containerSize.let { it.width > it.height }
 
@@ -234,16 +238,18 @@ fun VoiceScreen(
                     val many = options.size > 1
                     val name = (installing ?: session.agent)?.name ?: stringResource(R.string.activity_voice)
                     val pickable = many && !session.busy && !speech.listening
-                    BasicText(
+                    Text(
                         if (many) "$name ▾" else name,
                         Modifier
                             .clip(LauncherStyle.shape(8.dp))
                             .clickable(enabled = pickable) { picking = true }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                             .graphicsLayer { alpha = if (pickable || !many) 1f else 0.5f },
-                        style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title),
+                        tone = TextTone.Accent,
+                        size = TextSize.Title,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        verbatim = true,
                     )
                     if (picking) {
                         val install = stringResource(R.string.agents_install)
@@ -275,9 +281,9 @@ fun VoiceScreen(
                     }
                 }
                 if (ready && ScreenAgent.declared(context) && !ScreenAgent.on) {
-                    Chip("○ " + stringResource(R.string.voice_screen), Palette.accent) { runCatching { context.startActivity(ScreenAgent.settings()) } }
+                    PlainButton("○ " + stringResource(R.string.voice_screen), { runCatching { context.startActivity(ScreenAgent.settings()) } }, tone = TextTone.Accent, small = true)
                 }
-                if (ready) Chip((if (session.approveAll) "● " else "○ ") + stringResource(R.string.voice_allow_all), if (session.approveAll) yellow else Palette.muted) { session.approveEverything(!session.approveAll) }
+                if (ready) PlainButton((if (session.approveAll) "● " else "○ ") + stringResource(R.string.voice_allow_all), { session.approveEverything(!session.approveAll) }, tone = if (session.approveAll) TextTone.Warning else TextTone.Muted, small = true)
                 if (ready && !session.busy) {
                     if (session.transcript.isNotEmpty()) {
                         TopIcon(Icons.Plus, stringResource(R.string.voice_new)) {
@@ -285,10 +291,10 @@ fun VoiceScreen(
                             session.startOver()
                         }
                     } else if (session.canResume) {
-                        Chip(stringResource(R.string.voice_resume), Palette.accent) {
+                        PlainButton(stringResource(R.string.voice_resume), onClick = {
                             speech.cancel()
                             session.resume()
-                        }
+                        }, tone = TextTone.Accent, small = true)
                     }
                 }
                 if (ready) {
@@ -309,9 +315,9 @@ fun VoiceScreen(
                 ) {
                     Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(Palette.muted) }
                     Column(Modifier.widthIn(max = CONVERSATION)) {
-                        if (state is JobState.Working) BasicText("${stringResource(state.action)}…", style = Mono.copy(color = Palette.accent))
+                        if (state is JobState.Working) Text("${stringResource(state.action)}…", tone = TextTone.Accent)
                         JobLog(state)
-                        if (state is JobState.Failed) BracketAction(stringResource(R.string.home_retry), Palette.accent) { session.install(installing) }
+                        if (state is JobState.Failed) Button(stringResource(R.string.home_retry), { session.install(installing) }, variant = ButtonVariant.Primary)
                     }
                 }
             } else if (!canHear && !typing && session.agent != null) {
@@ -365,17 +371,17 @@ fun VoiceScreen(
 
             if (ready) {
                 Column(Modifier.fillMaxWidth().onSizeChanged { bottomHeight = it.height }) {
-                    if (session.busy && session.approvals.isEmpty()) StepsStrip(session, showSteps, yellow) { showSteps = !showSteps }
+                    if (session.busy && session.approvals.isEmpty()) StepsStrip(session, showSteps) { showSteps = !showSteps }
                     val trouble = session.notice ?: speech.error
                     val silent = if (!typing) speaker.problem else null
-                    (trouble ?: silent)?.let { BasicText(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), style = Mono.copy(color = if (trouble != null) Palette.red else Palette.muted, fontSize = TextSize.Small)) }
+                    (trouble ?: silent)?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), tone = if (trouble != null) TextTone.Danger else TextTone.Muted, size = TextSize.Small, verbatim = true) }
                     val agent = session.agent
                     if (agent != null && session.notice != null && session.needsLogin) {
-                        BracketAction(stringResource(R.string.voice_log_in), Palette.accent, Modifier.padding(start = 8.dp)) {
+                        Button(stringResource(R.string.voice_log_in), onClick = {
                             speech.cancel()
                             session.loggingIn()
                             runtime.terminal(agent.command, agent.name, agent)
-                        }
+                        }, modifier = Modifier.padding(start = 8.dp), variant = ButtonVariant.Primary)
                     }
 
                     if (session.attached.isNotEmpty() || session.attaching > 0) {
@@ -384,7 +390,7 @@ fun VoiceScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             for (a in session.attached) Attached(a, bitmaps, onOpen = { viewing = it }) { session.detach(a) }
-                            repeat(session.attaching) { Box(Modifier.size(ATTACHED).clip(LauncherStyle.shape(10.dp)).background(Palette.surface)) }
+                            repeat(session.attaching) { Frame(Modifier.size(ATTACHED), radius = 10.dp, line = FrameLine.None, fill = FrameFill.Surface) {} }
                         }
                     }
 
@@ -463,19 +469,23 @@ fun VoiceScreen(
                                         .padding(horizontal = 16.dp, vertical = 10.dp),
                                 decorator = { inner ->
                                     Box {
-                                        if (draft.text.isEmpty()) BasicText(session.approvals.firstOrNull().let { if (it == null) stringResource(R.string.voice_message, agentName) else if (it.choices != null) stringResource(R.string.voice_your_answer) else stringResource(R.string.voice_answer_hint) }, style = style.copy(color = Palette.muted))
+                                        if (draft.text.isEmpty()) Text(session.approvals.firstOrNull().let { if (it == null) stringResource(R.string.voice_message, agentName) else if (it.choices != null) stringResource(R.string.voice_your_answer) else stringResource(R.string.voice_answer_hint) }, tone = TextTone.Muted, size = TextSize.Item, verbatim = true)
                                         inner()
                                     }
                                 },
                             )
                             val empty = draft.text.isBlank() && session.attached.isEmpty()
-                            if (empty && stoppable) BracketAction(stringResource(R.string.voice_stop), Palette.red) { stop() } else BracketAction(stringResource(R.string.voice_send), if (empty) Palette.muted else Palette.accent) { send() }
+                            if (empty && stoppable) {
+                                Button(stringResource(R.string.voice_stop), { stop() }, variant = ButtonVariant.Danger)
+                            } else {
+                                Button(stringResource(R.string.voice_send), { send() }, variant = if (empty) ButtonVariant.Text else ButtonVariant.Primary)
+                            }
                         }
                     } else {
                         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp)) {
                             AttachButton(Modifier.align(Alignment.CenterStart))
-                            if (!speech.listening && stoppable) BracketAction(stringResource(R.string.voice_stop), Palette.red, Modifier.align(Alignment.Center)) { stop() }
-                            Chip(stringResource(R.string.voice_type), Palette.accent, Modifier.align(Alignment.CenterEnd)) { switchTyping() }
+                            if (!speech.listening && stoppable) Button(stringResource(R.string.voice_stop), { stop() }, modifier = Modifier.align(Alignment.Center), variant = ButtonVariant.Danger)
+                            PlainButton(stringResource(R.string.voice_type), { switchTyping() }, Modifier.align(Alignment.CenterEnd), TextTone.Accent, small = true)
                         }
                     }
                 }
@@ -526,25 +536,24 @@ private fun VoiceStatus(
             speaker.speaking -> stringResource(R.string.voice_tap_over)
             else -> stringResource(R.string.voice_tap)
         }
-    BasicText(status, modifier, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small, textAlign = TextAlign.Center), maxLines = 1, softWrap = false)
+    Text(status, modifier, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, align = TextAlign.Center, softWrap = false)
 }
 
 @Composable
 private fun StepsStrip(
     session: VoiceSession,
     showSteps: Boolean,
-    yellow: Color,
     onToggle: () -> Unit,
 ) {
     val steps = session.steps
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 6.dp)) {
         if (showSteps) {
-            for (s in steps.dropLast(1).takeLast(6)) BasicText("  " + s.trim(), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            for (s in steps.dropLast(1).takeLast(6)) Text("  " + s.trim(), tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("● ", style = Mono.copy(color = yellow))
-            BasicText(steps.lastOrNull()?.trim() ?: stringResource(R.string.voice_thinking), Modifier.weight(1f), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (steps.size > 1) BasicText(pluralStringResource(R.plurals.voice_steps, steps.size, steps.size), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Text("● ", tone = TextTone.Warning)
+            Text(steps.lastOrNull()?.trim() ?: stringResource(R.string.voice_thinking), Modifier.weight(1f), size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+            if (steps.size > 1) Text(pluralStringResource(R.plurals.voice_steps, steps.size, steps.size), tone = TextTone.Muted, size = TextSize.Small)
         }
     }
 }
@@ -564,18 +573,6 @@ private fun TopIcon(
 ) { Image(icon, label, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Palette.muted)) }
 
 @Composable
-internal fun Chip(
-    text: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) = BasicText(
-    text,
-    modifier.clip(LauncherStyle.shape(8.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-    style = Mono.copy(color = color, fontSize = TextSize.Small, textAlign = TextAlign.Center),
-)
-
-@Composable
 private fun Missing(
     modifier: Modifier,
     text: String,
@@ -584,13 +581,9 @@ private fun Missing(
     onAction: () -> Unit,
 ) = Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
     Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(Palette.muted) }
-    BasicText(
-        text,
-        Modifier.widthIn(max = 420.dp),
-        style = Mono.copy(color = Palette.foreground, textAlign = TextAlign.Center),
-    )
+    Text(text, Modifier.widthIn(max = 420.dp), align = TextAlign.Center)
     Row {
-        BracketAction(action, Palette.accent, onClick = onAction)
-        instead?.let { (label, go) -> BracketAction(label, Palette.muted, onClick = go) }
+        Button(action, onAction, variant = ButtonVariant.Primary)
+        instead?.let { (label, go) -> Button(label, go, variant = ButtonVariant.Text) }
     }
 }

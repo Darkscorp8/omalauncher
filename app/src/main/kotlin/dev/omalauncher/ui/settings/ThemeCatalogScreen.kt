@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
@@ -29,16 +31,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -60,7 +59,6 @@ import dev.omalauncher.theme.ThemeInstall
 import dev.omalauncher.theme.ThemeSort
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.sortThemes
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LocalPanelBack
 import dev.omalauncher.ui.Mono
@@ -74,7 +72,15 @@ import dev.omalauncher.graphics.Thumbnails
 import dev.omalauncher.ui.frame
 import dev.omalauncher.theme.hexColor
 import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.color
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.widgets.lang.matchScore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -148,12 +154,13 @@ fun ThemeCatalogScreen(
         ) {
             item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    BasicText(
+                    Text(
                         stringResource(R.string.store_theme_header),
                         Modifier.clickable { context.openUrl(ThemeCatalog.PAGE) },
-                        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                        tone = TextTone.Muted,
+                        size = TextSize.Small,
                     )
-                    BasicText(stringResource(R.string.store_theme_sort), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+                    Text(stringResource(R.string.store_theme_sort), tone = TextTone.Muted, size = TextSize.Small)
                     LazyRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(ThemeSort.entries.toList(), key = { it.name }) { option ->
                             Chip(option.label(), selected = option == sort, onClick = { sort = option })
@@ -161,9 +168,9 @@ fun ThemeCatalogScreen(
                     }
                     InstallStatus(store)
                     when {
-                        catalog.loading && catalog.entries.isEmpty() -> BasicText(stringResource(R.string.store_loading), style = Mono.copy(color = Palette.muted))
-                        catalog.error != null && catalog.entries.isEmpty() -> BasicText(catalog.error?.let { stringResource(R.string.store_theme_catalog_failed, it.text()) }.orEmpty(), style = Mono.copy(color = Palette.red))
-                        catalog.entries.isNotEmpty() && shown.isEmpty() -> BasicText(stringResource(R.string.store_no_match, query.trim()), style = Mono.copy(color = Palette.muted))
+                        catalog.loading && catalog.entries.isEmpty() -> Text(stringResource(R.string.store_loading), tone = TextTone.Muted)
+                        catalog.error != null && catalog.entries.isEmpty() -> Text(catalog.error?.let { stringResource(R.string.store_theme_catalog_failed, it.text()) }.orEmpty(), tone = TextTone.Danger, verbatim = true)
+                        catalog.entries.isNotEmpty() && shown.isEmpty() -> Text(stringResource(R.string.store_no_match, query.trim()), tone = TextTone.Muted, verbatim = true)
                     }
                 }
             }
@@ -194,19 +201,19 @@ private fun catalogStatus(
     store: ThemeStore,
     theme: CatalogTheme,
     installedAs: String?,
-): Pair<String, Color> =
+): Pair<String, TextTone> =
     when {
-        (store.installing as? ThemeInstall.Running)?.name == theme.repo.themeName -> stringResource(R.string.store_installing) to Palette.accent
-        installedAs != null && installedAs == store.current?.name -> stringResource(R.string.store_theme_in_use) to Palette.green
-        installedAs != null -> stringResource(R.string.store_installed) to Palette.green
-        else -> theme.repo.label.removePrefix("github.com/") to Palette.muted
+        (store.installing as? ThemeInstall.Running)?.name == theme.repo.themeName -> stringResource(R.string.store_installing) to TextTone.Accent
+        installedAs != null && installedAs == store.current?.name -> stringResource(R.string.store_theme_in_use) to TextTone.Positive
+        installedAs != null -> stringResource(R.string.store_installed) to TextTone.Positive
+        else -> theme.repo.label.removePrefix("github.com/") to TextTone.Muted
     }
 
 @Composable
 private fun ColumnScope.ThemePreview(
     store: ThemeStore,
     theme: CatalogTheme,
-    status: Pair<String, Color>,
+    status: Pair<String, TextTone>,
     installed: OmarchyTheme?,
     onInstall: () -> Unit,
 ) {
@@ -220,14 +227,13 @@ private fun ColumnScope.ThemePreview(
         value = withContext(Dispatchers.IO) { runCatching { decodeForScreen(file, context)?.asImageBitmap() }.getOrNull() }
     }
     BasicText(theme.title, style = Mono.copy(fontSize = TextSize.Title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    BasicText(status.first, style = Mono.copy(color = status.second, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    BasicText(status.first, style = Mono.copy(color = status.second.color(), fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
     InstallStatus(store)
     Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .aspectRatio(image?.let { it.width.toFloat() / it.height } ?: (16f / 9f))
-                .clip(LauncherStyle.shape(12.dp))
-                .background(Palette.surface),
+                .framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 12.dp),
         ) {
             image?.let { ZoomableImage(it, theme.title, Modifier.fillMaxSize()) }
         }
@@ -242,14 +248,14 @@ private fun ColumnScope.ThemePreview(
                 existing.own != null -> stringResource(R.string.store_theme_install_message_replaces, theme.repo.label, existing.title)
                 else -> stringResource(R.string.store_theme_install_message_over, theme.repo.label, existing.title)
             }
-        BasicText(note, Modifier.padding(bottom = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        Text(note, Modifier.padding(bottom = 8.dp), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        BracketAction(stringResource(R.string.store_theme_github), Palette.muted) { context.openUrl("https://${theme.repo.label}") }
+        Button(stringResource(R.string.store_theme_github), { context.openUrl("https://${theme.repo.label}") }, variant = ButtonVariant.Text)
         when {
             store.installing is ThemeInstall.Running || (installed != null && installed.name == store.current?.name) -> {}
-            installed != null -> BracketAction(stringResource(R.string.store_theme_use), Palette.accent) { scope.launch { store.apply(installed) } }
-            else -> BracketAction(stringResource(R.string.store_install), Palette.accent, onClick = onInstall)
+            installed != null -> Button(stringResource(R.string.store_theme_use), { scope.launch { store.apply(installed) } }, variant = ButtonVariant.Primary)
+            else -> Button(stringResource(R.string.store_install), onInstall, variant = ButtonVariant.Primary)
         }
     }
 }
@@ -285,7 +291,7 @@ private fun Thumb(
         Modifier
             .height(THUMB_HEIGHT)
             .aspectRatio(16f / 9f)
-            .frame(if (selected) 2.dp else 1.dp, if (selected) Palette.accent else Palette.border, fill = Palette.surface, radius = 8.dp)
+            .framed(line = if (selected) FrameLine.Accent else FrameLine.Border, width = if (selected) 2.dp else 1.dp, fill = FrameFill.Surface, radius = 8.dp)
             .clip(LauncherStyle.shape(8.dp))
             .clickable(onClick = onClick),
     ) {
@@ -325,7 +331,7 @@ private fun ThemeDetails(details: CatalogDetails?) {
 private fun CatalogCard(
     store: ThemeStore,
     theme: CatalogTheme,
-    status: Pair<String, Color>,
+    status: Pair<String, TextTone>,
     onClick: () -> Unit,
 ) {
     val image by produceState(Thumbnails.cached(theme.image, 400), theme.image) {
@@ -335,7 +341,7 @@ private fun CatalogCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .frame(1.dp, Palette.border, radius = 12.dp)
+            .framed(line = FrameLine.Border, radius = 12.dp)
             .clickable(onClick = onClick)
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -344,22 +350,21 @@ private fun CatalogCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(LauncherStyle.shape(8.dp))
-                .background(Palette.surface),
+                .framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             image?.let { Image(it, theme.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
         BasicText(theme.title, style = Mono.copy(fontSize = TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(status.first, style = Mono.copy(color = status.second, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(status.first, style = Mono.copy(color = status.second.color(), fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 internal fun InstallStatus(store: ThemeStore) {
     when (val state = store.installing) {
-        is ThemeInstall.Running -> BasicText(stringResource(R.string.store_theme_installing, state.name, state.megabytes), style = Mono.copy(color = Palette.accent))
-        is ThemeInstall.Failed -> BasicText(stringResource(R.string.store_install_failed, state.error.text()), Modifier.clickable { store.clearInstallError() }, style = Mono.copy(color = Palette.red))
+        is ThemeInstall.Running -> Text(stringResource(R.string.store_theme_installing, state.name, state.megabytes), tone = TextTone.Accent, verbatim = true)
+        is ThemeInstall.Failed -> Text(stringResource(R.string.store_install_failed, state.error.text()), Modifier.clickable { store.clearInstallError() }, tone = TextTone.Danger, verbatim = true)
         ThemeInstall.Idle -> {}
     }
 }

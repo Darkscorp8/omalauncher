@@ -69,7 +69,10 @@ class UiLook(
 
     val letterCase: LetterCase get() = if (style[Style.UI_CASE] == "lower") LetterCase.Lower else LetterCase.AsWritten
 
-    fun label(text: String): String = if (letterCase == LetterCase.Lower) text.lowercase() else text
+    fun label(
+        text: String,
+        verbatim: Boolean = false,
+    ): String = if (verbatim || letterCase == LetterCase.AsWritten) text else text.lowercase()
 
     val glassOpacity: Float get() = style[Style.TILE_OPACITY].toFloat()
 
