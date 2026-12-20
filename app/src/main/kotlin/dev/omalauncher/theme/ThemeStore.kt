@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.edit
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.R
+import dev.omalauncher.apps.retrying
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficDecision
@@ -295,6 +296,12 @@ class ThemeStore(
             true
         }
 
+    suspend fun ensureReleaseRetrying() {
+        retrying(DOWNLOAD_AGAIN_MS, failed = { Log.w(TAG, "themes missing, trying again later") }) {
+            check(ensureRelease()) { "the themes aren't downloaded" }
+        }
+    }
+
     private suspend fun downloadThemes(overrideOnce: Boolean = false): Boolean =
         withContext(Dispatchers.IO) {
             val decision = trafficPolicy?.evaluate(TrafficCategory.UPDATES, overrideOnce = overrideOnce)
@@ -532,6 +539,7 @@ class ThemeStore(
         const val BACKGROUNDS_REF = "9296ce85bd77913e15ec20176d72e6d57d698295"
         const val RELEASE = "$OMARCHY_REF $BACKGROUNDS_REF"
 
+        private val DOWNLOAD_AGAIN_MS = listOf(5_000L, 15_000L, 60_000L, 300_000L, 900_000L, 3_600_000L)
         private const val RENDERED_BY = "rendered_by"
         private const val LAST_ANIMATED = "last_animated"
         private const val DEFAULT_THEME = "tokyo-night"

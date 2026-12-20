@@ -58,8 +58,12 @@ import dev.omalauncher.linux.VOICE_COMMAND
 import dev.omalauncher.linux.Gpu
 import dev.omalauncher.linux.LinuxAssociationsStore
 import dev.omalauncher.linux.LinuxRequests
+import dev.omalauncher.linux.LinuxApp
+import dev.omalauncher.linux.LinuxAppList
 import dev.omalauncher.linux.LinuxDns
 import dev.omalauncher.linux.LinuxState
+import dev.omalauncher.linux.MissingApp
+import dev.omalauncher.linux.MissingApps
 import dev.omalauncher.linux.OpenBridge
 import dev.omalauncher.linux.PhoneBridge
 import dev.omalauncher.linux.ScreenCommands
@@ -164,7 +168,6 @@ import dev.omalauncher.apps.IconOverrides
 import dev.omalauncher.apps.IconPacks
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
-import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.graphics.PixelIcons
 import dev.omalauncher.graphics.pixelTile
 import dev.omalauncher.linux.LinuxAppCatalog
@@ -181,6 +184,7 @@ import dev.omalauncher.search.SearchEngine
 import dev.omalauncher.search.SettingsSearchSource
 import dev.omalauncher.search.WebSearchSource
 import dev.omalauncher.search.WindowSearchSource
+import dev.omalauncher.backup.Backup
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
@@ -311,6 +315,7 @@ class Runtime(
     var currentHomePage: () -> Int = { 1 }
     var onWorkspacePageRestored: (Int) -> Unit = {}
     private var workspaceRuleJob: kotlinx.coroutines.Job? = null
+    val missingApps = MissingApps(LinuxAppList(context.filesDir), pacman) { widgets.missing.values.flatten() }
 
     internal val shaderGuard by lazy { ShaderGuard.of(context) }
 
@@ -493,6 +498,7 @@ class Runtime(
             onOpenActivity = { openSettings(SettingsPage.Activity) },
         )
     }
+    val backup by lazy { Backup(context, proot, pacman) }
 
     /** `omalauncher` in the guest; `phone` is its old name. */
     val screenApps by lazy { ScreenApps(context) }
@@ -981,7 +987,7 @@ class Runtime(
             themes.load()
             style.start()
             if (bootstrap.wanted) scope.launch { linuxApps.refresh(); publishLinuxShortcuts() } else linuxApps.listed = true
-            if (launcherReady) scope.launch { themes.ensureRelease() }
+            if (launcherReady) scope.launch { themes.ensureReleaseRetrying() }
             when {
                 !bootstrap.wanted -> bootstrap.run()
                 (linuxStopped || startup.linuxOnDemand) && bootstrap.installedWithoutStart() -> Unit
@@ -999,7 +1005,7 @@ class Runtime(
     fun finishWelcome() {
         prefs.edit { putBoolean(SETUP_DONE, true) }
         launcherReady = true
-        scope.launch { themes.ensureRelease() }
+        scope.launch { themes.ensureReleaseRetrying() }
     }
 
     fun installLinux(agents: List<Agent>) = runLinux { bootstrap.install(agents) }
@@ -1449,6 +1455,14 @@ class Runtime(
     }
 
     val appsListed get() = androidApps.listed && linuxApps.listed && widgets.allLoaded
+
+    fun installMissing(apps: List<MissingApp>) {
+        scope.launch {
+            missingApps.install(apps)
+            widgets.recheckDependencies()
+            refreshApps()
+        }
+    }
 
     suspend fun refreshApps() {
         if (linux) {

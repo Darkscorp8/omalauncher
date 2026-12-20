@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Yedekleme</string>
-    <string name="backup_settings_subtitle">Bir doğrulanmış kopyayı seçtiğin bir dosyaya kaydet</string>
     <string name="backup_intro">Ana ekranı, widget\'ları, temaları ve ayarları seçtiğin tek bir arşiv dosyasına kaydeder. Bu telefonda hiçbir şey değiştirilmez veya silinmez.</string>
     <string name="backup_passphrase_label">Parola (önerilir)</string>
     <string name="backup_passphrase_again">Parolayı tekrar yaz</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Yedek kaydedildi ve doğrulandı</string>
     <string name="backup_done_size">Arşiv boyutu: %1$s</string>
     <string name="backup_included">Dahil edilenler</string>
-    <string name="backup_left_out">Dışarıda bırakılanlar</string>
+    <string name="backup_full_left_out">Dışarıda bırakılanlar</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Yedekleme başarısız oldu. Seçilen dosya tutulmadı.</string>
     <string name="backup_cancelled">Yedekleme iptal edildi.</string>

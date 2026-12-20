@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">muat tugas yang diubah</string>
     <string name="starting_recovery_copy">Menyimpan salinan datamu sebelum pembaruan. Ini bisa memakan beberapa menit; peluncur akan terbuka sendiri setelah selesai.</string>
     <string name="backup_omit_not_updated">pembaruan tidak mengubahnya, jadi tidak ada di salinan ini</string>
+    <string name="backup_full_title">cadangan lengkap</string>
 </resources>

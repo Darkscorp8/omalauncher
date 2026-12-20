@@ -17,7 +17,7 @@ class Provisioner(
         runCatching { files.sync(sources.flatMap { it() }) }.onFailure { Log.e("provision", "sync failed", it) }
     }
 
-    fun isManaged(file: File): Boolean = files.recorded(file)
+    fun isManaged(file: File): Boolean = files.records(file)
 
     /** A new rootfs holds none of the recorded files; forget them rather than treat them as deleted by the user. */
     @Synchronized

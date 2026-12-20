@@ -482,4 +482,5 @@
     <string name="tasks_load_changed">โหลดงานที่ถูกเปลี่ยน</string>
     <string name="starting_recovery_copy">กำลังเก็บสำเนาข้อมูลของคุณก่อนอัปเดต อาจใช้เวลาสักครู่ ตัวเปิดแอปจะเปิดเองเมื่อเสร็จ</string>
     <string name="backup_omit_not_updated">การอัปเดตไม่เปลี่ยนส่วนนี้ จึงไม่อยู่ในสำเนานี้</string>
+    <string name="backup_full_title">สำรองข้อมูลทั้งหมด</string>
 </resources>

@@ -10,6 +10,7 @@ import android.os.Looper
 import androidx.annotation.AnyThread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.omalauncher.backup.Backup
 import dev.omalauncher.backup.RecoverySnapshot
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
@@ -99,7 +100,10 @@ class App : Application() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        if (isMainProcess(base)) AppLanguage.load(this, base)
+        if (isMainProcess(base)) {
+            Backup.applyPending(base)
+            AppLanguage.load(this, base)
+        }
     }
 
     override fun getResources(): Resources {

@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">変更されたタスクを読み込む</string>
     <string name="starting_recovery_copy">アップデート前にデータのコピーを保存しています。数分かかることがあります。終わるとランチャーが自動で開きます。</string>
     <string name="backup_omit_not_updated">アップデートでは変更されないため、このコピーには含まれません</string>
+    <string name="backup_full_title">完全バックアップ</string>
 </resources>

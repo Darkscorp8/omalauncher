@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">حمّل المهمة المعدّلة</string>
     <string name="starting_recovery_copy">يُحفظ نسخة من بياناتك قبل التحديث. قد يستغرق هذا بضع دقائق، وسيفتح المشغّل تلقائيًا عند الانتهاء.</string>
     <string name="backup_omit_not_updated">التحديث لا يغيّره، لذلك ليس في هذه النسخة</string>
+    <string name="backup_full_title">نسخة احتياطية كاملة</string>
 </resources>

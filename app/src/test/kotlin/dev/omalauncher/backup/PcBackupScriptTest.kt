@@ -241,7 +241,7 @@ class PcBackupScriptTest {
             ProcessBuilder(PY!!, "-c", "import cryptography.hazmat.primitives.ciphers.aead").start().let { it.waitFor(30, TimeUnit.SECONDS) && it.exitValue() == 0 }
         }.getOrDefault(false)
 
-    private fun contents(backup: Backup): Map<String, String> {
+    private fun contents(backup: BackupArchive): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         backup.read { member, input ->
             if (member.type == Member.Type.FILE) out[member.path] = input.readBytes().toString(Charsets.UTF_8)

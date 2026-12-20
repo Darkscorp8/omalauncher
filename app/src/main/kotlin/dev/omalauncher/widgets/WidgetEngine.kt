@@ -876,6 +876,15 @@ class WidgetEngine(
             markets.none { m -> m.installed.values.any { i -> i.files.any { it.file == name } } }
     }
 
+    @WorkerThread
+    fun write(
+        name: String,
+        bytes: ByteArray,
+    ) {
+        writeWidget(dir, name, bytes)
+        changes.trySend(true)
+    }
+
     fun hasAgentWidget(agent: Agent) = specs.any { it.file.name == agentWidgetFile(agent) }
 
     suspend fun addAgentWidget(
@@ -884,14 +893,14 @@ class WidgetEngine(
     ) = withContext(Dispatchers.IO) {
         val name = agentWidgetFile(agent)
         setPage(name, page)
-        File(dir, name).writeText(agentWidget(agent))
+        write(name, agentWidget(agent).toByteArray())
     }
 
     suspend fun addTerminalWidget(page: Int) =
         withContext(Dispatchers.IO) {
             val name = TERMINAL_PREFIX + System.currentTimeMillis().toString(36) + ".owl"
             setPage(name, page)
-            File(dir, name).writeBytes(context.assets.open("widgets/$TERMINAL_ASSET").use { it.readBytes() })
+            write(name, context.assets.open("widgets/$TERMINAL_ASSET").use { it.readBytes() })
         }
 
     fun sharedWidgetIsSame(shared: Shared): Boolean? = File(dir, shared.fileName).takeIf { it.exists() }?.let { it.readText() == shared.text }
@@ -905,7 +914,7 @@ class WidgetEngine(
         val id = identity.resolve(name)
         shared.program?.let { permissions.approveInstall(id, WidgetOrigin.SHARED, RequestedAccess.from(it)) }
         installDependenciesWhenLoaded(name)
-        File(dir, name).writeText(shared.text)
+        write(name, shared.text.toByteArray())
     }
 
     fun approveMarketInstall(files: Map<String, ByteArray>) {
@@ -2165,6 +2174,9 @@ class WidgetEngine(
                 is ConfigTransaction.Outcome.Reverted -> outcome.reasons
             }
         }
+    fun recheckDependencies() {
+        scope.launch { checkDependencies(specs.toList()) }
+    }
 
     private suspend fun checkDependencies(specs: List<WidgetSpec>) {
         if (!linux) return

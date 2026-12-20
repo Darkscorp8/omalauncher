@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Sicherung</string>
-    <string name="backup_settings_subtitle">Eine geprüfte Kopie in eine Datei deiner Wahl speichern</string>
     <string name="backup_intro">Speichert Startbildschirm, Widgets, Designs und Einstellungen in eine Archivdatei deiner Wahl. Auf diesem Telefon wird nichts geändert oder gelöscht.</string>
     <string name="backup_passphrase_label">Passphrase (empfohlen)</string>
     <string name="backup_passphrase_again">Passphrase wiederholen</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Sicherung gespeichert und geprüft</string>
     <string name="backup_done_size">Archivgröße: %1$s</string>
     <string name="backup_included">Enthalten</string>
-    <string name="backup_left_out">Weggelassen</string>
+    <string name="backup_full_left_out">Weggelassen</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Die Sicherung ist fehlgeschlagen. Die gewählte Datei wurde nicht behalten.</string>
     <string name="backup_cancelled">Sicherung abgebrochen.</string>

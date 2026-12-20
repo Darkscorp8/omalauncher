@@ -43,7 +43,7 @@ object BackupExport {
     fun check(
         file: File,
         passphrase: CharArray?,
-    ): Backup {
+    ): BackupArchive {
         val backup = BackupReader.open(file, passphrase)
         backup.read { _, input -> input.drain() }
         return backup

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">バックアップ</string>
-    <string name="backup_settings_subtitle">確認済みのコピーを選んだファイルに保存します</string>
     <string name="backup_intro">ホーム画面、ウィジェット、テーマ、設定を、選んだ1つのアーカイブファイルに保存します。この端末の内容は変更も削除もされません。</string>
     <string name="backup_passphrase_label">パスフレーズ（推奨）</string>
     <string name="backup_passphrase_again">パスフレーズをもう一度入力</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">バックアップを保存して確認しました</string>
     <string name="backup_done_size">アーカイブのサイズ: %1$s</string>
     <string name="backup_included">含まれるもの</string>
-    <string name="backup_left_out">含まれないもの</string>
+    <string name="backup_full_left_out">含まれないもの</string>
     <string name="backup_left_line">%1$s：%2$s</string>
     <string name="backup_failed">バックアップに失敗しました。選んだファイルは残していません。</string>
     <string name="backup_cancelled">バックアップをキャンセルしました。</string>

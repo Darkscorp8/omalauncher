@@ -96,7 +96,11 @@ class ManagedFiles(
 
     fun forgetAll() = manifest.delete()
 
-    fun recorded(file: File): Boolean = load().containsKey(file.relativeTo(base).invariantSeparatorsPath)
+    fun records(file: File) = key(file) in load()
+
+    fun isUntouched(file: File) = load()[key(file)]?.let { it == hash(file) } == true
+
+    private fun key(file: File) = file.relativeTo(base).invariantSeparatorsPath
 
     private fun load(): Map<String, String> {
         val json = Versioned.readFile(manifest, VERSION) ?: return emptyMap()

@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">загрузить изменённую задачу</string>
     <string name="starting_recovery_copy">Сохраняется копия ваших данных перед обновлением. Это может занять несколько минут; лаунчер откроется сам, когда всё будет готово.</string>
     <string name="backup_omit_not_updated">обновление его не меняет, поэтому в этой копии его нет</string>
+    <string name="backup_full_title">полная резервная копия</string>
 </resources>

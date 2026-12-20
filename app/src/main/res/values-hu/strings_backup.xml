@@ -2,8 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="backup_restore_incomplete">A visszaállítás nem fejeződött be. Újrapróbálkozás előtt ellenőrizze az adatokat.</string>
     <string name="backup_restore_changed">A helyi adatok módosultak a biztonsági mentés közben. Szüneteltesse a módosításokat, és próbálja újra.</string>
-    <string name="backup_title">biztonsági mentés</string>
-    <string name="backup_settings_subtitle">ellenőrzött másolat mentése a kiválasztott fájlba</string>
     <string name="backup_intro">A kezdőképernyőt, a widgeteket, a témákat és a beállításokat egyetlen archívumfájlba menti, amelyet ön választ ki. A telefonon semmi nem változik és nem törlődik.</string>
     <string name="backup_passphrase_label">jelmondat (ajánlott)</string>
     <string name="backup_passphrase_again">jelmondat megismétlése</string>
@@ -18,7 +16,7 @@
     <string name="backup_done_title">biztonsági mentés elmentve és ellenőrizve</string>
     <string name="backup_done_size">az archívum mérete: %1$s</string>
     <string name="backup_included">benne van</string>
-    <string name="backup_left_out">kimaradt</string>
+    <string name="backup_full_left_out">kimaradt</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">a biztonsági mentés nem sikerült. a kiválasztott fájl nem maradt meg.</string>
     <string name="backup_cancelled">a biztonsági mentés megszakítva.</string>

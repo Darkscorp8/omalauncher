@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Cadangan</string>
-    <string name="backup_settings_subtitle">Simpan salinan yang sudah diperiksa ke berkas pilihan Anda</string>
     <string name="backup_intro">Menyimpan layar utama, widget, tema, dan pengaturan ke satu berkas arsip pilihan Anda. Tidak ada yang diubah atau dihapus di ponsel ini.</string>
     <string name="backup_passphrase_label">Frasa sandi (disarankan)</string>
     <string name="backup_passphrase_again">Ulangi frasa sandi</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Cadangan disimpan dan diperiksa</string>
     <string name="backup_done_size">Ukuran arsip: %1$s</string>
     <string name="backup_included">Disertakan</string>
-    <string name="backup_left_out">Dilewati</string>
+    <string name="backup_full_left_out">Dilewati</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Cadangan gagal. Berkas yang dipilih tidak disimpan.</string>
     <string name="backup_cancelled">Cadangan dibatalkan.</string>

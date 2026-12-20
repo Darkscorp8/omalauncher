@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Backup</string>
-    <string name="backup_settings_subtitle">Salva una copia verificata in un file a scelta</string>
     <string name="backup_intro">Salva schermata home, widget, temi e impostazioni in un unico file di archivio a tua scelta. Su questo telefono non viene cambiato né rimosso nulla.</string>
     <string name="backup_passphrase_label">Password (consigliata)</string>
     <string name="backup_passphrase_again">Ripeti la password</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Backup salvato e verificato</string>
     <string name="backup_done_size">Dimensione dell\'archivio: %1$s</string>
     <string name="backup_included">Incluso</string>
-    <string name="backup_left_out">Escluso</string>
+    <string name="backup_full_left_out">Escluso</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Il backup non è riuscito. Il file scelto non è stato conservato.</string>
     <string name="backup_cancelled">Backup annullato.</string>

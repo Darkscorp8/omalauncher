@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">geänderte aufgabe laden</string>
     <string name="starting_recovery_copy">Vor dem Update wird eine Kopie deiner Daten angelegt. Das kann ein paar Minuten dauern; der Launcher öffnet sich danach von selbst.</string>
     <string name="backup_omit_not_updated">ein update ändert es nicht, deshalb ist es nicht in dieser kopie</string>
+    <string name="backup_full_title">vollständige sicherung</string>
 </resources>

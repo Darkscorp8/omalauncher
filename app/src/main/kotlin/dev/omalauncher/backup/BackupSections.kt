@@ -75,6 +75,8 @@ object BackupSections {
             Section("voip-calls", Kind.DEVICE_BOUND, Area.CALLS, "voip-calls.json"),
             Section("hall-of-fame", Kind.REBUILDABLE, Area.SETTINGS, "halloffame.txt"),
             Section("transient-files", Kind.TRANSIENT, Area.SETTINGS, "transfers", "launcher-font", "updates.json", "announcements.json"),
+            Section("export-import", Kind.TRANSIENT, Area.SETTINGS, "backup"),
+            Section("linux-apps-to-install", Kind.INCLUDE, Area.LINUX_PACKAGES, "linux-apps.json"),
             Section("guest-overlays", Kind.TRANSIENT, Area.LINUX_SETUP, "tmp", "tmp-discarded", "xdg", "sys", "proc", "keymap.xkb", "bwrap-shim"),
             Section("guest-home", Kind.SENSITIVE, Area.LINUX_HOME, GUEST_HOME, except = guestCaches + guestState),
             Section("guest-caches", Kind.REBUILDABLE, Area.LINUX_HOME, *guestCaches.toTypedArray()),

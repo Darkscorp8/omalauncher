@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">备份</string>
-    <string name="backup_settings_subtitle">将经过校验的副本保存到你选择的文件</string>
     <string name="backup_intro">将主屏幕、小组件、主题和设置保存到你选择的一个归档文件中。本手机上的任何内容都不会被更改或删除。</string>
     <string name="backup_passphrase_label">口令（推荐）</string>
     <string name="backup_passphrase_again">再次输入口令</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">备份已保存并校验</string>
     <string name="backup_done_size">归档大小：%1$s</string>
     <string name="backup_included">已包含</string>
-    <string name="backup_left_out">未包含</string>
+    <string name="backup_full_left_out">未包含</string>
     <string name="backup_left_line">%1$s：%2$s</string>
     <string name="backup_failed">备份失败。所选文件未保留。</string>
     <string name="backup_cancelled">已取消备份。</string>

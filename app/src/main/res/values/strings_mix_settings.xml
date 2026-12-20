@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">load the changed task</string>
     <string name="starting_recovery_copy">Keeping a copy of your data before the update. This can take a few minutes; the launcher opens by itself when it\'s done.</string>
     <string name="backup_omit_not_updated">an update doesn\'t change it, so it is not in this copy</string>
+    <string name="backup_full_title">full backup</string>
 </resources>

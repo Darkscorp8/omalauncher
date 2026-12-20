@@ -23,7 +23,7 @@ data class Member(
     enum class Type { FILE, DIRECTORY, LINK }
 }
 
-class Backup internal constructor(
+class BackupArchive internal constructor(
     private val file: File,
     private val header: Header,
     private val key: SecretKey?,
@@ -60,14 +60,14 @@ object BackupReader {
         file: File,
         passphrase: CharArray? = null,
         limits: Limits = Limits(),
-    ): Backup {
+    ): BackupArchive {
         val header = file.inputStream().buffered().use { Header.read(it) }
         val key =
             header.salt?.let {
                 header.key(passphrase ?: throw BackupException(Reason.PASSPHRASE_NEEDED, "this backup is encrypted: a passphrase is needed"))
             }
         val (manifest, members) = walk(file, header, key) { tar -> inspect(tar, limits) }
-        return Backup(file, header, key, manifest, members)
+        return BackupArchive(file, header, key, manifest, members)
     }
 
     private fun inspect(

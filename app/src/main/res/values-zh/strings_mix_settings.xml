@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">载入已更改的任务</string>
     <string name="starting_recovery_copy">正在更新前保存你的数据副本。这可能需要几分钟；完成后启动器会自动打开。</string>
     <string name="backup_omit_not_updated">更新不会改变它，因此不在此副本中</string>
+    <string name="backup_full_title">完整备份</string>
 </resources>

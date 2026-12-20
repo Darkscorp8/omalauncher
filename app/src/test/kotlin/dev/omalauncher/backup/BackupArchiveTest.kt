@@ -39,7 +39,7 @@ class BackupArchiveTest {
         )
     }
 
-    private fun contents(backup: Backup): Map<String, ByteArray> {
+    private fun contents(backup: BackupArchive): Map<String, ByteArray> {
         val seen = LinkedHashMap<String, ByteArray>()
         backup.read { member, input -> seen[member.path] = input.readBytes() }
         return seen

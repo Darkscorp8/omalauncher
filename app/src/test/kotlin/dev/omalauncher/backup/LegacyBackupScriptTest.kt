@@ -286,7 +286,7 @@ class LegacyBackupScriptTest {
         return Run(process.exitValue(), process.inputStream.bufferedReader().readText(), process.errorStream.bufferedReader().readText())
     }
 
-    private fun contents(backup: Backup): Map<String, String> {
+    private fun contents(backup: BackupArchive): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         backup.read { member, input ->
             if (member.type == Member.Type.FILE) out[member.path] = input.readBytes().toString(Charsets.UTF_8)

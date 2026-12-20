@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Sao lưu</string>
-    <string name="backup_settings_subtitle">Lưu một bản sao đã kiểm tra vào tệp bạn chọn</string>
     <string name="backup_intro">Lưu màn hình chính, tiện ích, chủ đề và cài đặt vào một tệp lưu trữ bạn chọn. Không có gì trên điện thoại này bị thay đổi hay xóa.</string>
     <string name="backup_passphrase_label">Cụm mật khẩu (nên dùng)</string>
     <string name="backup_passphrase_again">Nhập lại cụm mật khẩu</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Đã lưu và kiểm tra bản sao lưu</string>
     <string name="backup_done_size">Kích thước tệp lưu trữ: %1$s</string>
     <string name="backup_included">Đã đưa vào</string>
-    <string name="backup_left_out">Đã bỏ qua</string>
+    <string name="backup_full_left_out">Đã bỏ qua</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Sao lưu thất bại. Tệp đã chọn không được giữ lại.</string>
     <string name="backup_cancelled">Đã hủy sao lưu.</string>

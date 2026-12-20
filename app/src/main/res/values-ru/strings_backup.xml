@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Резервная копия</string>
-    <string name="backup_settings_subtitle">Сохранить проверенную копию в выбранный файл</string>
     <string name="backup_intro">Сохраняет главный экран, виджеты, темы и настройки в один архивный файл, который вы выберете. На этом телефоне ничего не меняется и не удаляется.</string>
     <string name="backup_passphrase_label">Пароль-фраза (рекомендуется)</string>
     <string name="backup_passphrase_again">Повторите пароль-фразу</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Копия сохранена и проверена</string>
     <string name="backup_done_size">Размер архива: %1$s</string>
     <string name="backup_included">Включено</string>
-    <string name="backup_left_out">Не включено</string>
+    <string name="backup_full_left_out">Не включено</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Резервная копия не создана. Выбранный файл не сохранён.</string>
     <string name="backup_cancelled">Копирование отменено.</string>

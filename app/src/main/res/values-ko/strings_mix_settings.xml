@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">변경된 작업 불러오기</string>
     <string name="starting_recovery_copy">업데이트 전에 데이터 사본을 보관하는 중입니다. 몇 분 걸릴 수 있으며, 끝나면 런처가 자동으로 열립니다.</string>
     <string name="backup_omit_not_updated">업데이트로 바뀌지 않으므로 이 사본에 포함되지 않습니다</string>
+    <string name="backup_full_title">전체 백업</string>
 </resources>

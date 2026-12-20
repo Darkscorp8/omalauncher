@@ -224,7 +224,7 @@ class RestoreRun(
     private inner class AndroidEnv : RestoreEnv {
         override val filesDir: File get() = proot.filesDir
 
-        override fun prefs(name: String): PrefsAccess = Shared(BackupPreferences.open(context, name))
+        override fun prefs(name: String): RestorePrefs = Shared(BackupPreferences.open(context, name))
 
         override fun linuxHome(): File? = if (installed()) proot.home else null
 
@@ -246,7 +246,7 @@ class RestoreRun(
 
     private class Shared(
         private val prefs: SharedPreferences,
-    ) : PrefsAccess {
+    ) : RestorePrefs {
         override fun all(): Map<String, Any?> = prefs.all
 
         override fun replace(

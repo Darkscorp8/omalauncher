@@ -37,7 +37,7 @@ internal object RestoreStage {
     private const val MARGIN_BYTES = 64L shl 20
 
     fun stage(
-        backup: Backup,
+        backup: BackupArchive,
         root: File,
         env: RestoreEnv,
     ): Staged {

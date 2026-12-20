@@ -5,7 +5,7 @@ import java.io.File
 interface RestoreEnv {
     val filesDir: File
 
-    fun prefs(name: String): PrefsAccess
+    fun prefs(name: String): RestorePrefs
 
     fun linuxHome(): File?
 
@@ -25,7 +25,7 @@ interface RestoreEnv {
     fun checkpoint(stage: String) {}
 }
 
-interface PrefsAccess {
+interface RestorePrefs {
     fun all(): Map<String, Any?>
 
     fun replace(

@@ -18,6 +18,7 @@
         <exclude domain="file" path="restore" />
     <exclude domain="file" path="config-transaction" />
         <exclude domain="file" path="recovery.json" />
+        <exclude domain="file" path="backup" />
         <!-- Calls kept for android.calls stay on the phone (store/omalauncher.txt); moving to a new phone takes them. -->
         <exclude domain="file" path="voip-calls.json" />
         <exclude domain="sharedpref" path="calls.xml" />
@@ -41,6 +42,7 @@
         <exclude domain="file" path="restore" />
     <exclude domain="file" path="config-transaction" />
         <exclude domain="file" path="recovery.json" />
+        <exclude domain="file" path="backup" />
         <exclude domain="sharedpref" path="steps.xml" />
     </device-transfer>
 </data-extraction-rules>

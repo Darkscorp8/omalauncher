@@ -16,9 +16,9 @@ class FakeRestoreEnv(
     val recoveryCopies = ArrayList<String>()
     var recoveryFailure: Throwable? = null
 
-    override fun prefs(name: String): PrefsAccess {
+    override fun prefs(name: String): RestorePrefs {
         val map = stores.getOrPut(name) { HashMap() }
-        return object : PrefsAccess {
+        return object : RestorePrefs {
             override fun all(): Map<String, Any?> = HashMap(map)
 
             override fun replace(

@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">charger la tâche modifiée</string>
     <string name="starting_recovery_copy">Copie de tes données avant la mise à jour. Cela peut prendre quelques minutes ; le lanceur s\'ouvre tout seul une fois terminé.</string>
     <string name="backup_omit_not_updated">une mise à jour ne le modifie pas, il n\'est donc pas dans cette copie</string>
+    <string name="backup_full_title">sauvegarde complète</string>
 </resources>

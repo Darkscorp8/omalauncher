@@ -2,8 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="backup_restore_incomplete">還原未完成。請檢查資料後再試。</string>
     <string name="backup_restore_changed">儲存復原副本時本機資料已變更。請暫停編輯後再試。</string>
-    <string name="backup_title">備份</string>
-    <string name="backup_settings_subtitle">將已驗證的副本存到你選擇的檔案</string>
     <string name="backup_intro">將你的主畫面、小工具、主題和設定儲存到你選擇的一個封存檔。這部手機上的任何東西都不會被更改或移除。</string>
     <string name="backup_passphrase_label">密碼片語（建議）</string>
     <string name="backup_passphrase_again">再輸入一次密碼片語</string>
@@ -18,7 +16,7 @@
     <string name="backup_done_title">備份已儲存並通過檢查</string>
     <string name="backup_done_size">封存檔大小：%1$s</string>
     <string name="backup_included">已包含</string>
-    <string name="backup_left_out">未包含</string>
+    <string name="backup_full_left_out">未包含</string>
     <string name="backup_left_line">%1$s：%2$s</string>
     <string name="backup_failed">備份失敗。所選檔案未保留。</string>
     <string name="backup_cancelled">已取消備份。</string>

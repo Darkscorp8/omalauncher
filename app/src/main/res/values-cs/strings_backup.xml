@@ -2,8 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="backup_restore_incomplete">Obnova se nedokončila. Před dalším pokusem zkontrolujte data.</string>
     <string name="backup_restore_changed">Při ukládání záložní kopie se změnila místní data. Přerušte úpravy a zkuste to znovu.</string>
-    <string name="backup_title">Záloha</string>
-    <string name="backup_settings_subtitle">Uložit ověřenou kopii do souboru, který zvolíte</string>
     <string name="backup_intro">Uloží domovskou obrazovku, widgety, motivy a nastavení do jednoho archivního souboru, který zvolíte. Na telefonu se nic nemění ani neodstraňuje.</string>
     <string name="backup_passphrase_label">Heslo (doporučeno)</string>
     <string name="backup_passphrase_again">Zopakujte heslo</string>
@@ -18,7 +16,7 @@
     <string name="backup_done_title">Záloha uložena a ověřena</string>
     <string name="backup_done_size">Velikost archivu: %1$s</string>
     <string name="backup_included">Zahrnuto</string>
-    <string name="backup_left_out">Vynecháno</string>
+    <string name="backup_full_left_out">Vynecháno</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Zálohu se nepodařilo vytvořit. Zvolený soubor nebyl ponechán.</string>
     <string name="backup_cancelled">Záloha zrušena.</string>

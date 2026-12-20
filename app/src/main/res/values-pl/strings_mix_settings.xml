@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">wczytaj zmienione zadanie</string>
     <string name="starting_recovery_copy">Zapisywanie kopii twoich danych przed aktualizacją. Może to potrwać kilka minut; launcher otworzy się sam po zakończeniu.</string>
     <string name="backup_omit_not_updated">aktualizacja tego nie zmienia, więc nie ma tego w tej kopii</string>
+    <string name="backup_full_title">pełna kopia zapasowa</string>
 </resources>

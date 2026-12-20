@@ -146,7 +146,7 @@ class BackupCoverageTest {
         match: MatchResult,
         resolve: (String) -> String,
     ): String? {
-        match.groups[2]?.let { return it.value }
+        match.groups[2]?.let { literal -> return TEMPLATE.replace(literal.value) { resolve(it.groupValues[1]) } }
         val identifier = match.groups[3]?.value ?: return null
         val last = identifier.substringAfterLast('.')
         if (last.first().isLowerCase()) return null
@@ -175,6 +175,7 @@ class BackupCoverageTest {
         const val REGISTRY_OPENER = "BackupPreferences.kt"
         val PREFERENCES = Regex("""getSharedPreferences\(\s*("([^"]+)"|([\w.]+))""")
         val FILES = Regex("""filesDir\s*,\s*("([^"]+)"|([\w.]+))\s*[,)]""")
+        val TEMPLATE = Regex("""\$\{?([A-Z_][A-Z0-9_]*)\}?""")
         val CONSTANT = Regex("""(?:val|var)\s+(\w+)\s*=\s*"([^"]+)"""")
     }
 }

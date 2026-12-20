@@ -89,6 +89,8 @@ SECTIONS = [
     section("voip-calls", "DEVICE_BOUND", ["voip-calls.json"]),
     section("hall-of-fame", "REBUILDABLE", ["halloffame.txt"]),
     section("transient-files", "TRANSIENT", ["transfers", "launcher-font", "updates.json", "announcements.json"]),
+    section("export-import", "TRANSIENT", ["backup"]),
+    section("linux-apps-to-install", "INCLUDE", ["linux-apps.json"]),
     section("guest-overlays", "TRANSIENT", ["tmp", "tmp-discarded", "xdg", "sys", "proc", "keymap.xkb", "bwrap-shim"]),
     section("guest-home", "SENSITIVE", [GUEST_HOME], GUEST_CACHES + GUEST_STATE),
     section("guest-caches", "REBUILDABLE", GUEST_CACHES),

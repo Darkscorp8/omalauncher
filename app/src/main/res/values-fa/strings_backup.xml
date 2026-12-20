@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">پشتیبان‌گیری</string>
-    <string name="backup_settings_subtitle">ذخیرهٔ یک نسخهٔ بررسی‌شده در فایلی که انتخاب می‌کنی</string>
     <string name="backup_intro">صفحهٔ اصلی، ویجت‌ها، پوسته‌ها و تنظیمات را در یک فایل بایگانی دلخواه ذخیره می‌کند. چیزی روی این گوشی تغییر یا حذف نمی‌شود.</string>
     <string name="backup_passphrase_label">گذرواژه (توصیه‌شده)</string>
     <string name="backup_passphrase_again">گذرواژه را دوباره وارد کنید</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">پشتیبان ذخیره و بررسی شد</string>
     <string name="backup_done_size">اندازهٔ بایگانی: %1$s</string>
     <string name="backup_included">شامل</string>
-    <string name="backup_left_out">کنار گذاشته‌شده</string>
+    <string name="backup_full_left_out">کنار گذاشته‌شده</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">پشتیبان‌گیری انجام نشد. فایل انتخاب‌شده نگه داشته نشد.</string>
     <string name="backup_cancelled">پشتیبان‌گیری لغو شد.</string>

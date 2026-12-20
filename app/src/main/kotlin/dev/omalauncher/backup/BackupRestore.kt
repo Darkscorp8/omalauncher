@@ -19,7 +19,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 
 class RestorePreview internal constructor(
-    val backup: Backup,
+    val backup: BackupArchive,
     internal val targets: List<Pair<Member, Target>>,
     val unknownSections: List<String>,
     val refused: Map<Omission?, Int>,

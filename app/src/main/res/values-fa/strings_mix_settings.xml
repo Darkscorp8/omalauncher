@@ -483,4 +483,5 @@
     <string name="tasks_load_changed">بارگذاری کار تغییرکرده</string>
     <string name="starting_recovery_copy">در حال نگه‌داشتن یک نسخه از داده‌هایت پیش از به‌روزرسانی. ممکن است چند دقیقه طول بکشد؛ لانچر پس از پایان خودش باز می‌شود.</string>
     <string name="backup_omit_not_updated">به‌روزرسانی آن را تغییر نمی‌دهد، پس در این نسخه نیست</string>
+    <string name="backup_full_title">پشتیبان کامل</string>
 </resources>

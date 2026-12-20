@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="backup_title">Backup</string>
-    <string name="backup_settings_subtitle">Save a verified copy to a file you choose</string>
     <string name="backup_intro">Saves your home screen, widgets, themes and settings to one archive file you choose. Nothing on this phone is changed or removed.</string>
     <string name="backup_passphrase_label">Passphrase (recommended)</string>
     <string name="backup_passphrase_again">Repeat the passphrase</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Backup saved and checked</string>
     <string name="backup_done_size">Archive size: %1$s</string>
     <string name="backup_included">Included</string>
-    <string name="backup_left_out">Left out</string>
+    <string name="backup_full_left_out">Left out</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">The backup failed. The chosen file was not kept.</string>
     <string name="backup_cancelled">Backup cancelled.</string>

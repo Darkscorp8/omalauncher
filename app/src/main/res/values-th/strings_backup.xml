@@ -2,8 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="backup_restore_incomplete">กู้คืนไม่สำเร็จ โปรดตรวจสอบข้อมูลก่อนลองอีกครั้ง</string>
     <string name="backup_restore_changed">ข้อมูลในเครื่องเปลี่ยนระหว่างบันทึกสำเนาสำหรับกู้คืน โปรดหยุดแก้ไขแล้วลองอีกครั้ง</string>
-    <string name="backup_title">สำรองข้อมูล</string>
-    <string name="backup_settings_subtitle">บันทึกสำเนาที่ตรวจสอบแล้วลงไฟล์ที่คุณเลือก</string>
     <string name="backup_intro">บันทึกหน้าจอหลัก วิดเจ็ต ธีม และการตั้งค่าของคุณลงไฟล์เก็บถาวรไฟล์เดียวที่คุณเลือก ไม่มีอะไรในโทรศัพท์เครื่องนี้ที่ถูกเปลี่ยนหรือลบ</string>
     <string name="backup_passphrase_label">วลีรหัสผ่าน (แนะนำ)</string>
     <string name="backup_passphrase_again">พิมพ์วลีรหัสผ่านอีกครั้ง</string>
@@ -18,7 +16,7 @@
     <string name="backup_done_title">บันทึกการสำรองข้อมูลและตรวจสอบแล้ว</string>
     <string name="backup_done_size">ขนาดไฟล์เก็บถาวร: %1$s</string>
     <string name="backup_included">รวมไว้แล้ว</string>
-    <string name="backup_left_out">ไม่ได้รวม</string>
+    <string name="backup_full_left_out">ไม่ได้รวม</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">การสำรองข้อมูลล้มเหลว ไฟล์ที่เลือกไม่ได้ถูกเก็บไว้</string>
     <string name="backup_cancelled">ยกเลิกการสำรองข้อมูลแล้ว</string>

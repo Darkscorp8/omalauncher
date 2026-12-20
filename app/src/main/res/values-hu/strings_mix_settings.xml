@@ -482,4 +482,5 @@
     <string name="tasks_load_changed">a módosított feladat betöltése</string>
     <string name="starting_recovery_copy">Az adataidról másolat készül a frissítés előtt. Ez néhány percig tarthat; az indító magától megnyílik, ha kész.</string>
     <string name="backup_omit_not_updated">a frissítés nem módosítja, ezért nincs ebben a másolatban</string>
+    <string name="backup_full_title">teljes biztonsági mentés</string>
 </resources>

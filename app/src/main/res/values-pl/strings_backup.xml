@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_title">Kopia zapasowa</string>
-    <string name="backup_settings_subtitle">Zapisz sprawdzoną kopię do wybranego pliku</string>
     <string name="backup_intro">Zapisuje ekran główny, widżety, motywy i ustawienia do jednego pliku archiwum, który wybierzesz. Na tym telefonie nic nie zostaje zmienione ani usunięte.</string>
     <string name="backup_passphrase_label">Hasło (zalecane)</string>
     <string name="backup_passphrase_again">Powtórz hasło</string>
@@ -16,7 +14,7 @@
     <string name="backup_done_title">Kopia zapisana i sprawdzona</string>
     <string name="backup_done_size">Rozmiar archiwum: %1$s</string>
     <string name="backup_included">Uwzględnione</string>
-    <string name="backup_left_out">Pominięte</string>
+    <string name="backup_full_left_out">Pominięte</string>
     <string name="backup_left_line">%1$s: %2$s</string>
     <string name="backup_failed">Kopia się nie udała. Wybrany plik nie został zachowany.</string>
     <string name="backup_cancelled">Kopia anulowana.</string>
