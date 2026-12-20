@@ -15,7 +15,6 @@
     <string name="home_temporary">Зробити тимчасовим</string>
     <string name="home_temporary_pin">Закріпити</string>
     <string name="home_temporary_dismiss">Сховати</string>
-    <string name="home_temporary_show">Показати %1$s</string>
     <string name="home_temporary_choose">На скільки?</string>
     <string name="home_temporary_5m">5 хвилин</string>
     <string name="home_temporary_30m">30 хвилин</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Новий повноекранний</string>
     <string name="agent_title_share">Спільний доступ: %1$s</string>
     <string name="agent_title_shared">Передано агенту</string>
+    <string name="widgets_title">віджети</string>
+    <string name="widgets_summary">встановлено %1$d, на екрані %2$d</string>
+    <string name="widgets_intro">Усі віджети, встановлені на цьому телефоні. Знятий з екрана віджет зберігає значення, секрети й сховище; видалення прибирає його назавжди.</string>
+    <string name="widgets_tab_launcher">лаунчер</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">на сторінці %1$d</string>
+    <string name="widgets_in_stack">у стосі на сторінці %1$d</string>
+    <string name="widgets_for_a_while">на екрані на певний час</string>
+    <string name="widgets_off_home">не на екрані</string>
+    <string name="widgets_in_workspaces">ще в: %1$s</string>
+    <string name="widgets_from_store">з магазину</string>
+    <string name="widgets_update">оновити</string>
+    <string name="widgets_place">на екран</string>
+    <string name="widgets_show_for_a_while">на певний час</string>
+    <string name="widgets_take_off">зняти з екрана</string>
+    <string name="widgets_delete">видалити</string>
+    <string name="widgets_delete_title">Видалити %1$s?</string>
+    <string name="widgets_delete_message">Його файл, збережені значення, секрети, дозволи й сховище буде видалено назавжди.</string>
+    <string name="widgets_android_add">додати віджет Android</string>
+    <string name="widgets_android_none">на екрані немає віджетів Android</string>
+    <string name="widgets_none">віджети не встановлено</string>
 </resources>

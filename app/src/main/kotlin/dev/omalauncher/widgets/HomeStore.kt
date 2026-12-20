@@ -166,7 +166,7 @@ class HomeStore(
     ): Boolean {
         val decoded = HomeFile.decode(parsed, layout.columnsOf(Screen.MAIN), layout::columnsOf)
         val problems = ArrayList(decoded.problems)
-        val gone = apply(decoded.layout, problems)
+        val gone = apply(decoded.layout, problems, decoded.leftOutWidgetsStay)
         for (screen in Screen.entries) {
             if (screen == Screen.MAIN) continue
             val section = decoded.screens[screen]
@@ -297,9 +297,10 @@ class HomeStore(
     private fun apply(
         file: HomeLayout,
         problems: MutableList<String>,
+        leftOutWidgetsStay: Boolean,
     ): Boolean {
         val numbers = HomeFile.numbers(file.pages)
-        val specs = engine.specs.filter(engine::onHome).associateBy { it.file.name }
+        val specs = engine.specs.filter(engine::isHomeKind).associateBy { it.file.name }
         val cols = layout.columnsOf(Screen.MAIN)
         var gone = false
         val placed = HashSet<String>()
@@ -481,6 +482,7 @@ class HomeStore(
             for ((spec, page) in widgets) if (layout.page(spec.file.name, Screen.MAIN) != page) engine.moveToPage(WidgetItem(spec), page, Screen.MAIN)
             shortcuts.replace(apps, folders)
             engine.setHomeTiles(androidWidgets, stacks)
+            engine.settleUnreferenced(placed, leftOutWidgetsStay)
             for ((key, cell) in cells) if (cell == null) layout.clearCell(key, Screen.MAIN) else layout.set(key, cell, Screen.MAIN)
             layout.save()
         } finally {

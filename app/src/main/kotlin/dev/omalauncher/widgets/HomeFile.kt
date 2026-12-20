@@ -64,7 +64,11 @@ data class AppItem(
 
 /** Agents and the user edit layout.toml too: keys it doesn't know at the top are kept, as in style.toml. */
 object HomeFile {
-    const val VERSION = 2
+    const val VERSION = 3
+
+    const val AUTHORITY_SINCE = 2
+
+    private const val REFERENCES_SINCE = 3
     private const val VERSION_KEY = "version"
     private const val COLUMNS = "columns"
     private const val PAGE = "page"
@@ -87,8 +91,8 @@ object HomeFile {
         |# ../style/style.toml sets the grid). Moving things on the phone rewrites this file, and home
         |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" }, { folder = "name", apps = [...] },
         |# { androidwidget = "id", provider = "pkg/class" } or { stack = "id", tiles = [...] }, at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
-        |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
-        |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
+        |# A widget file left out is off home but stays installed (settings › widgets lists it), and a new
+        |# one goes on home once, by its own page:, order: and size:; an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>", "owl:<file>" or "launcher:store", the app store. Each app on home
         |# has an [[item]] with its key, label and what launches it, so it stays on home while its app isn't
         |# installed; the launcher writes those.
@@ -106,6 +110,7 @@ object HomeFile {
         val screens: Map<Screen, HomeLayout>,
         val items: List<AppItem>,
         val problems: List<String>,
+        val leftOutWidgetsStay: Boolean = false,
     )
 
     /**
@@ -349,7 +354,8 @@ object HomeFile {
             if (screen != Screen.MAIN && pageKey(screen) !in table && columnsKey(screen) !in table) continue
             screens[screen] = decodeScreen(table, screen, columnsOf(screen), problems)
         }
-        return Decoded(screens.getValue(Screen.MAIN), screens, items(table[ITEM], problems), problems)
+        val version = (table[VERSION_KEY] as? Double)?.toInt() ?: 0
+        return Decoded(screens.getValue(Screen.MAIN), screens, items(table[ITEM], problems), problems, leftOutWidgetsStay = version < REFERENCES_SINCE)
     }
 
     private fun decodeScreen(

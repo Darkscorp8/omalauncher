@@ -15,7 +15,6 @@
     <string name="home_temporary">Сделать временным</string>
     <string name="home_temporary_pin">Закрепить</string>
     <string name="home_temporary_dismiss">Скрыть</string>
-    <string name="home_temporary_show">Показать %1$s</string>
     <string name="home_temporary_choose">На сколько?</string>
     <string name="home_temporary_5m">5 минут</string>
     <string name="home_temporary_30m">30 минут</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Новый полноэкранный</string>
     <string name="agent_title_share">Общий доступ: %1$s</string>
     <string name="agent_title_shared">Передано агенту</string>
+    <string name="widgets_title">виджеты</string>
+    <string name="widgets_summary">установлено %1$d, на экране %2$d</string>
+    <string name="widgets_intro">Все виджеты, установленные на этом телефоне. Снятый с экрана виджет сохраняет значения, секреты и хранилище; удаление стирает его насовсем.</string>
+    <string name="widgets_tab_launcher">лаунчер</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">на странице %1$d</string>
+    <string name="widgets_in_stack">в стопке на странице %1$d</string>
+    <string name="widgets_for_a_while">на экране на время</string>
+    <string name="widgets_off_home">не на экране</string>
+    <string name="widgets_in_workspaces">ещё в: %1$s</string>
+    <string name="widgets_from_store">из магазина</string>
+    <string name="widgets_update">обновить</string>
+    <string name="widgets_place">на экран</string>
+    <string name="widgets_show_for_a_while">на время</string>
+    <string name="widgets_take_off">снять с экрана</string>
+    <string name="widgets_delete">удалить</string>
+    <string name="widgets_delete_title">Удалить %1$s?</string>
+    <string name="widgets_delete_message">Его файл, сохранённые значения, секреты, разрешения и хранилище будут удалены насовсем.</string>
+    <string name="widgets_android_add">добавить виджет Android</string>
+    <string name="widgets_android_none">на экране нет виджетов Android</string>
+    <string name="widgets_none">виджеты не установлены</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="home_temporary">Jadikan sementara</string>
     <string name="home_temporary_pin">Sematkan</string>
     <string name="home_temporary_dismiss">Tutup</string>
-    <string name="home_temporary_show">Tampilkan %1$s</string>
     <string name="home_temporary_choose">Berapa lama?</string>
     <string name="home_temporary_5m">5 menit</string>
     <string name="home_temporary_30m">30 menit</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Layar penuh baru</string>
     <string name="agent_title_share">Bagikan %1$s</string>
     <string name="agent_title_shared">Dibagikan ke agen</string>
+    <string name="widgets_title">widget</string>
+    <string name="widgets_summary">%1$d terpasang, %2$d di layar utama</string>
+    <string name="widgets_intro">Semua widget yang terpasang di ponsel ini. Mengambil widget dari layar utama tetap menyimpan nilai, rahasia, dan penyimpanannya; menghapus akan membuangnya selamanya.</string>
+    <string name="widgets_tab_launcher">peluncur</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">di halaman %1$d</string>
+    <string name="widgets_in_stack">dalam tumpukan di halaman %1$d</string>
+    <string name="widgets_for_a_while">di layar utama sementara</string>
+    <string name="widgets_off_home">tidak di layar utama</string>
+    <string name="widgets_in_workspaces">juga di %1$s</string>
+    <string name="widgets_from_store">dari toko</string>
+    <string name="widgets_update">perbarui</string>
+    <string name="widgets_place">taruh di layar utama</string>
+    <string name="widgets_show_for_a_while">sementara</string>
+    <string name="widgets_take_off">ambil dari layar utama</string>
+    <string name="widgets_delete">hapus</string>
+    <string name="widgets_delete_title">Hapus %1$s?</string>
+    <string name="widgets_delete_message">File, nilai tersimpan, rahasia, izin, dan penyimpanannya hilang selamanya.</string>
+    <string name="widgets_android_add">tambah widget Android</string>
+    <string name="widgets_android_none">tidak ada widget Android di layar utama</string>
+    <string name="widgets_none">tidak ada widget terpasang</string>
 </resources>

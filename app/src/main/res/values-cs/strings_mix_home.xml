@@ -39,7 +39,6 @@
     <string name="home_temporary">Dočasně zobrazit</string>
     <string name="home_temporary_pin">Připnout</string>
     <string name="home_temporary_dismiss">Zavřít</string>
-    <string name="home_temporary_show">Zobrazit %1$s</string>
     <string name="home_temporary_choose">Na jak dlouho?</string>
     <string name="home_temporary_5m">5 minut</string>
     <string name="home_temporary_30m">30 minut</string>
@@ -122,4 +121,25 @@
     <string name="drop_importing">importují se přetažené soubory…</string>
     <string name="drop_failed">přetažení se nepodařilo dokončit</string>
     <string name="home_terminal_expand">rozbalit</string>
+    <string name="widgets_title">widgety</string>
+    <string name="widgets_summary">nainstalováno %1$d, na ploše %2$d</string>
+    <string name="widgets_intro">Všechny widgety nainstalované v tomto telefonu. Sundáním z plochy si widget ponechá hodnoty, tajné údaje i úložiště; smazáním zmizí natrvalo.</string>
+    <string name="widgets_tab_launcher">launcher</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">na stránce %1$d</string>
+    <string name="widgets_in_stack">v balíčku na stránce %1$d</string>
+    <string name="widgets_for_a_while">na ploše na chvíli</string>
+    <string name="widgets_off_home">není na ploše</string>
+    <string name="widgets_in_workspaces">také v: %1$s</string>
+    <string name="widgets_from_store">z obchodu</string>
+    <string name="widgets_update">aktualizovat</string>
+    <string name="widgets_place">dát na plochu</string>
+    <string name="widgets_show_for_a_while">na chvíli</string>
+    <string name="widgets_take_off">sundat z plochy</string>
+    <string name="widgets_delete">smazat</string>
+    <string name="widgets_delete_title">Smazat %1$s?</string>
+    <string name="widgets_delete_message">Jeho soubor, uložené hodnoty, tajné údaje, oprávnění i úložiště zmizí natrvalo.</string>
+    <string name="widgets_android_add">přidat widget Androidu</string>
+    <string name="widgets_android_none">na ploše nejsou žádné widgety Androidu</string>
+    <string name="widgets_none">žádné nainstalované widgety</string>
 </resources>

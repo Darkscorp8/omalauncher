@@ -47,9 +47,13 @@ tiles = [
   (`component`, `profile`, `linux`, `shortcut`). The launcher writes them, so an app stays on home while it
   isn't installed. Version 1 kept them in the launcher's preferences, and a version 1 file is read with those
   until the launcher writes version 2.
-- A widget file left out of the file stays where it is, and a new file goes by
-  its `page:`, `order:` and `size:`. To take a widget off home, move its file to
-  `.removed/`.
+- A widget file left out of the file is off home: it stays installed, with its
+  values, secrets and storage, and settings › widgets (`launcher("widgets")`)
+  lists it to put back. A new file goes on home once, by its `page:`, `order:`
+  and `size:`; after that this file alone says whether it's on home. Files of
+  version 2 and older kept a widget left out where it was: the launcher reads
+  them that way and writes version 3 (mix 2). Moving a widget's file to
+  `.removed/` uninstalls it.
 - What couldn't be read is in `errors.txt` next to it, and on the phone's home.
   A file that doesn't parse changes nothing, and isn't saved over until it's fixed.
 
@@ -113,11 +117,11 @@ tiles = [
 ## Temporary tiles (mix 1)
 
 A widget can be on home for a while instead of for good. The owner makes a tile temporary from its edit bar
-("Make temporary") or shows a hidden widget again from the home menu, and picks how long: 5 minutes, 30 minutes,
+("Make temporary") or shows a widget that is off home from the widgets list (widgets in the home menu, or settings › widgets), and picks how long: 5 minutes, 30 minutes,
 2 hours, or until the widget says it is done. A temporary tile is not in layout.toml. It shows on the page the owner
 is on, in the first free space, and nothing else moves; with no free space it is offered with Pin and Dismiss, and
 still nothing moves. When its time is up, or the widget calls `launcher("done")`, the tile goes away and the widget
-stops running. Its files and saved values stay, and the owner can show it again. Pin keeps it: it takes its place in
+stops running. Its files and saved values stay, and the owner can show it again from settings › widgets. Pin keeps it: it takes its place in
 layout.toml, and Undo can take that back. A widget can't make itself temporary, and terminals and faces can't be
 temporary.
 

@@ -62,7 +62,6 @@ class TemporaryTiles(
         when {
             placed -> Standing.Permanent
             !readable -> Standing.Unknown
-            name !in entries -> Standing.Permanent
             else -> live(name)?.let { Standing.Shown(it.token) } ?: Standing.Hidden
         }
 

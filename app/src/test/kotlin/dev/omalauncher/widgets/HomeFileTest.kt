@@ -4,6 +4,7 @@ import dev.omalauncher.apps.ShortcutRef
 import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.theme.Toml
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,6 +41,13 @@ class HomeFileTest {
             is AndroidWidgetTile -> t
             is StackTile -> t.copy(tiles = t.tiles.map(::unsized))
         }
+
+    @Test fun aWidgetLeftOutStaysOnlyInFilesBeforeVersion3() {
+        val page = "[[page]]\ntiles = [ { widget = \"a.owl\" } ]\n"
+        assertTrue(HomeFile.decode(Toml.parse("version = 2\ncolumns = 6\n$page"), 6).leftOutWidgetsStay)
+        assertTrue(HomeFile.decode(Toml.parse("columns = 6\n$page"), 6).leftOutWidgetsStay)
+        assertFalse(HomeFile.decode(Toml.parse(Toml.write(HomeFile.encode(emptyMap(), layout), HomeFile.HEADER)), 6).leftOutWidgetsStay)
+    }
 
     @Test fun keepsKeysItDoesntKnow() {
         val table = Toml.parse("version = 1\nfuture = \"x\"\n[[page]]\nface = \"a.owl\"\n")

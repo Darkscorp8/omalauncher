@@ -15,7 +15,6 @@
     <string name="home_temporary">임시로 만들기</string>
     <string name="home_temporary_pin">고정</string>
     <string name="home_temporary_dismiss">닫기</string>
-    <string name="home_temporary_show">%1$s 표시</string>
     <string name="home_temporary_choose">얼마나 동안?</string>
     <string name="home_temporary_5m">5분</string>
     <string name="home_temporary_30m">30분</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">새 전체 화면</string>
     <string name="agent_title_share">%1$s 공유</string>
     <string name="agent_title_shared">에이전트에 공유됨</string>
+    <string name="widgets_title">위젯</string>
+    <string name="widgets_summary">%1$d개 설치됨, 홈에 %2$d개</string>
+    <string name="widgets_intro">이 휴대폰에 설치된 모든 위젯입니다. 홈에서 빼도 값, 비밀, 저장 공간은 남고, 삭제하면 완전히 사라집니다.</string>
+    <string name="widgets_tab_launcher">런처</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">%1$d페이지</string>
+    <string name="widgets_in_stack">%1$d페이지의 스택 안</string>
+    <string name="widgets_for_a_while">잠시 홈에 있음</string>
+    <string name="widgets_off_home">홈에 없음</string>
+    <string name="widgets_in_workspaces">%1$s에도 있음</string>
+    <string name="widgets_from_store">스토어에서</string>
+    <string name="widgets_update">업데이트</string>
+    <string name="widgets_place">홈에 놓기</string>
+    <string name="widgets_show_for_a_while">잠시</string>
+    <string name="widgets_take_off">홈에서 빼기</string>
+    <string name="widgets_delete">삭제</string>
+    <string name="widgets_delete_title">%1$s을(를) 삭제할까요?</string>
+    <string name="widgets_delete_message">파일, 저장된 값, 비밀, 권한, 저장 공간이 완전히 사라집니다.</string>
+    <string name="widgets_android_add">Android 위젯 추가</string>
+    <string name="widgets_android_none">홈에 Android 위젯이 없습니다</string>
+    <string name="widgets_none">설치된 위젯이 없습니다</string>
 </resources>

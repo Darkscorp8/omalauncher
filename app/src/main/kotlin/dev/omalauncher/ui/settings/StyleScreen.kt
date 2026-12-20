@@ -4,13 +4,13 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.omalauncher.linux.AgentPrompt
+import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1199,30 +1199,6 @@ private fun StyleOption(
         Segments(options, selected, onSelect)
     }
     if (selected < 0 && custom != null) OptionHint(stringResource(R.string.style_custom, custom), Modifier.padding(bottom = 4.dp))
-}
-
-@Composable
-internal fun Segments(
-    options: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-) {
-    Box(Modifier.horizontalScroll(rememberScrollState())) {
-        Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
-            options.forEachIndexed { i, option ->
-                val active = i == selected
-                BasicText(
-                    option,
-                    Modifier
-                        .background(if (active) Palette.accent else Color.Transparent)
-                        .clickable { onSelect(i) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
-                    softWrap = false,
-                )
-            }
-        }
-    }
 }
 
 @Composable

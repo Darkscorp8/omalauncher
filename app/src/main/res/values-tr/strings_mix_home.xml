@@ -15,7 +15,6 @@
     <string name="home_temporary">Geçici yap</string>
     <string name="home_temporary_pin">Sabitle</string>
     <string name="home_temporary_dismiss">Kapat</string>
-    <string name="home_temporary_show">%1$s göster</string>
     <string name="home_temporary_choose">Ne kadar süreyle?</string>
     <string name="home_temporary_5m">5 dakika</string>
     <string name="home_temporary_30m">30 dakika</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Yeni tam ekran</string>
     <string name="agent_title_share">%1$s paylaşımı</string>
     <string name="agent_title_shared">Ajana paylaşıldı</string>
+    <string name="widgets_title">widget\'lar</string>
+    <string name="widgets_summary">%1$d yüklü, %2$d ana ekranda</string>
+    <string name="widgets_intro">Bu telefonda yüklü tüm widget\'lar. Birini ana ekrandan kaldırmak değerlerini, sırlarını ve depolamasını korur; silmek onu tamamen kaldırır.</string>
+    <string name="widgets_tab_launcher">başlatıcı</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">%1$d. sayfada</string>
+    <string name="widgets_in_stack">%1$d. sayfadaki bir yığında</string>
+    <string name="widgets_for_a_while">bir süreliğine ana ekranda</string>
+    <string name="widgets_off_home">ana ekranda değil</string>
+    <string name="widgets_in_workspaces">ayrıca: %1$s</string>
+    <string name="widgets_from_store">mağazadan</string>
+    <string name="widgets_update">güncelle</string>
+    <string name="widgets_place">ana ekrana koy</string>
+    <string name="widgets_show_for_a_while">bir süreliğine</string>
+    <string name="widgets_take_off">ana ekrandan kaldır</string>
+    <string name="widgets_delete">sil</string>
+    <string name="widgets_delete_title">%1$s silinsin mi?</string>
+    <string name="widgets_delete_message">Dosyası, kayıtlı değerleri, sırları, izinleri ve depolaması tamamen silinir.</string>
+    <string name="widgets_android_add">Android widget\'ı ekle</string>
+    <string name="widgets_android_none">ana ekranda Android widget\'ı yok</string>
+    <string name="widgets_none">yüklü widget yok</string>
 </resources>

@@ -374,6 +374,14 @@ Files: `theme/HomeBackdrop.kt`, `theme/SystemWallpaper.kt`, `theme/WallpaperPick
 Tests: `HomeBackdropTest`, `SystemWallpaperTest`, `WallpaperPickTest`
 User docs: `defaults.toml` (`home.background`, wallpaper keys); `assets/widgets/docs/wallpapers.md` covers `wallpaper` files, not this setting
 
+### Widget catalog: installed and on home
+
+An installed widget is a file in `widgets/` with its identity; being on home is a reference to it from `home/layout.toml` (a page, a face page or a stack member). `WidgetEngine.isOffHome` is true for a home-kind widget with no reference and no live temporary lease: no instance runs, and its values, secrets, permissions and storage stay. A file the launcher has not offered yet (`WidgetIdentity.unoffered`, the record's `offered` flag, identity v2) goes on home once by its `page:`, then only the layout decides. `HomeStore.apply` hands the listed names to `WidgetEngine.settleUnreferenced`: a layout of version 3 takes unlisted widgets off home, one of version 2 or older keeps them where they were (`HomeFile.Decoded.leftOutWidgetsStay`), so old files and other workspaces' layouts read as before and are written as version 3. Home's remove, a removed page and a removed stack take widgets off (`dropFromHome`); terminals are deleted. Delete for good is `removeWidget`, from the catalog or the store. `ui/home/WidgetCatalog.kt` lists launcher widgets (where each is, other workspaces that list it, the store and its update) and the Android widgets placed on home; it opens with `launcher("widgets")` (`LauncherWord.Widgets`: home menu, settings › widgets, gestures). Android widgets have no catalog store of their own: their list is the system's providers (the picker), and taking one off home releases its binding as before.
+
+Files: `widgets/WidgetEngine.kt`, `widgets/HomeStore.kt`, `widgets/HomeFile.kt`, `widgets/WidgetIdentity.kt`, `widgets/TemporaryTiles.kt`, `ui/home/WidgetCatalog.kt`, `actions/LauncherWord.kt`
+Tests: `WidgetIdentityTest`, `HomeFileTest`, `TemporaryTilesTest`
+User docs: `assets/widgets/docs/home.md` (layout version 3), `assets/widgets/docs/handlers.md` (`launcher("widgets")`), `assets/widgets/docs/versions.md` (mix 2)
+
 ### Android widgets on home
 
 `widgets/android/AndroidWidgets.kt` owns the one `AppWidgetHost` and its `LauncherAppWidgetHostView`; `MainActivity` calls `startListening` and `stopListening`. A binding tries `bindAppWidgetIdIfAllowed` first and otherwise opens the system bind consent (`ACTION_APPWIDGET_BIND`). Binding ids live per device in `android-widgets.json` in `noBackupFilesDir` (`widgets/android/AndroidWidgetIds.kt`, Versioned). The portable layout holds only a placement id, provider and size. A `stack` tile (`ui/home/StackTile.kt`) holds any tiles, one active at a time, swiped vertically. Invariant: Android's binding ids never appear in `layout.toml`. A missing binding shows the missing-widget text (`home_android_widget_missing`) until set up again.

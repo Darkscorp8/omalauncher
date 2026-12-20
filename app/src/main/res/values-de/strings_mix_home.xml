@@ -15,7 +15,6 @@
     <string name="home_temporary">Vorübergehend machen</string>
     <string name="home_temporary_pin">Anheften</string>
     <string name="home_temporary_dismiss">Ausblenden</string>
-    <string name="home_temporary_show">%1$s zeigen</string>
     <string name="home_temporary_choose">Wie lange?</string>
     <string name="home_temporary_5m">5 minuten</string>
     <string name="home_temporary_30m">30 minuten</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Neues Vollbild</string>
     <string name="agent_title_share">%1$s teilen</string>
     <string name="agent_title_shared">Mit einem agenten geteilt</string>
+    <string name="widgets_title">widgets</string>
+    <string name="widgets_summary">%1$d installiert, %2$d auf home</string>
+    <string name="widgets_intro">Alle widgets, die auf diesem telefon installiert sind. Nimmst du eines von home, bleiben seine werte, geheimnisse und sein speicher erhalten; löschen entfernt es endgültig.</string>
+    <string name="widgets_tab_launcher">launcher</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">auf seite %1$d</string>
+    <string name="widgets_in_stack">in einem stapel auf seite %1$d</string>
+    <string name="widgets_for_a_while">eine weile auf home</string>
+    <string name="widgets_off_home">nicht auf home</string>
+    <string name="widgets_in_workspaces">auch in %1$s</string>
+    <string name="widgets_from_store">aus dem store</string>
+    <string name="widgets_update">aktualisieren</string>
+    <string name="widgets_place">auf home legen</string>
+    <string name="widgets_show_for_a_while">für eine weile</string>
+    <string name="widgets_take_off">von home nehmen</string>
+    <string name="widgets_delete">löschen</string>
+    <string name="widgets_delete_title">%1$s löschen?</string>
+    <string name="widgets_delete_message">Seine datei, gespeicherten werte, geheimnisse, berechtigungen und sein speicher sind dann endgültig weg.</string>
+    <string name="widgets_android_add">Android-widget hinzufügen</string>
+    <string name="widgets_android_none">keine Android-widgets auf home</string>
+    <string name="widgets_none">keine widgets installiert</string>
 </resources>

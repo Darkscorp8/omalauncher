@@ -15,7 +15,6 @@
     <string name="home_temporary">اجعلها مؤقتة</string>
     <string name="home_temporary_pin">تثبيت</string>
     <string name="home_temporary_dismiss">إخفاء</string>
-    <string name="home_temporary_show">عرض %1$s</string>
     <string name="home_temporary_choose">لأي مدة؟</string>
     <string name="home_temporary_5m">5 دقائق</string>
     <string name="home_temporary_30m">30 دقيقة</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">شاشة كاملة جديدة</string>
     <string name="agent_title_share">مشاركة %1$s</string>
     <string name="agent_title_shared">تمت المشاركة مع الوكيل</string>
+    <string name="widgets_title">الودجات</string>
+    <string name="widgets_summary">%1$d مثبتة، %2$d على الشاشة الرئيسية</string>
+    <string name="widgets_intro">كل الودجات المثبتة على هذا الهاتف. إزالة ودجة من الشاشة الرئيسية تُبقي قيمها وأسرارها وتخزينها؛ الحذف يزيلها نهائيًا.</string>
+    <string name="widgets_tab_launcher">المشغّل</string>
+    <string name="widgets_tab_android">أندرويد</string>
+    <string name="widgets_on_page">في الصفحة %1$d</string>
+    <string name="widgets_in_stack">في مكدّس في الصفحة %1$d</string>
+    <string name="widgets_for_a_while">على الشاشة الرئيسية لفترة</string>
+    <string name="widgets_off_home">ليست على الشاشة الرئيسية</string>
+    <string name="widgets_in_workspaces">أيضًا في %1$s</string>
+    <string name="widgets_from_store">من المتجر</string>
+    <string name="widgets_update">تحديث</string>
+    <string name="widgets_place">ضعها على الشاشة الرئيسية</string>
+    <string name="widgets_show_for_a_while">لفترة</string>
+    <string name="widgets_take_off">إزالة من الشاشة الرئيسية</string>
+    <string name="widgets_delete">حذف</string>
+    <string name="widgets_delete_title">حذف %1$s؟</string>
+    <string name="widgets_delete_message">سيُحذف ملفها وقيمها المحفوظة وأسرارها وأذوناتها وتخزينها نهائيًا.</string>
+    <string name="widgets_android_add">إضافة ودجة أندرويد</string>
+    <string name="widgets_android_none">لا توجد ودجات أندرويد على الشاشة الرئيسية</string>
+    <string name="widgets_none">لا توجد ودجات مثبتة</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="home_temporary">设为临时</string>
     <string name="home_temporary_pin">固定</string>
     <string name="home_temporary_dismiss">关闭</string>
-    <string name="home_temporary_show">显示%1$s</string>
     <string name="home_temporary_choose">显示多久？</string>
     <string name="home_temporary_5m">5 分钟</string>
     <string name="home_temporary_30m">30 分钟</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">新建全屏</string>
     <string name="agent_title_share">%1$s 分享</string>
     <string name="agent_title_shared">已分享给智能体</string>
+    <string name="widgets_title">小组件</string>
+    <string name="widgets_summary">已安装 %1$d 个，主屏幕上 %2$d 个</string>
+    <string name="widgets_intro">这部手机上安装的所有小组件。从主屏幕移除会保留它的值、密钥和存储；删除则会永久移除。</string>
+    <string name="widgets_tab_launcher">启动器</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">在第 %1$d 页</string>
+    <string name="widgets_in_stack">在第 %1$d 页的堆叠中</string>
+    <string name="widgets_for_a_while">暂时在主屏幕上</string>
+    <string name="widgets_off_home">不在主屏幕上</string>
+    <string name="widgets_in_workspaces">也在 %1$s</string>
+    <string name="widgets_from_store">来自商店</string>
+    <string name="widgets_update">更新</string>
+    <string name="widgets_place">放到主屏幕</string>
+    <string name="widgets_show_for_a_while">暂时</string>
+    <string name="widgets_take_off">从主屏幕移除</string>
+    <string name="widgets_delete">删除</string>
+    <string name="widgets_delete_title">要删除 %1$s 吗？</string>
+    <string name="widgets_delete_message">它的文件、已保存的值、密钥、权限和存储都会被永久删除。</string>
+    <string name="widgets_android_add">添加 Android 小组件</string>
+    <string name="widgets_android_none">主屏幕上没有 Android 小组件</string>
+    <string name="widgets_none">没有安装小组件</string>
 </resources>

@@ -15,7 +15,6 @@
     <string name="home_temporary">Hacer temporal</string>
     <string name="home_temporary_pin">Fijar</string>
     <string name="home_temporary_dismiss">Descartar</string>
-    <string name="home_temporary_show">Mostrar %1$s</string>
     <string name="home_temporary_choose">¿Durante cuánto tiempo?</string>
     <string name="home_temporary_5m">5 minutos</string>
     <string name="home_temporary_30m">30 minutos</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Nueva pantalla completa</string>
     <string name="agent_title_share">Compartir %1$s</string>
     <string name="agent_title_shared">Compartido con el agente</string>
+    <string name="widgets_title">widgets</string>
+    <string name="widgets_summary">%1$d instalados, %2$d en inicio</string>
+    <string name="widgets_intro">Todos los widgets instalados en este teléfono. Quitar uno de inicio conserva sus valores, secretos y almacenamiento; eliminarlo lo borra para siempre.</string>
+    <string name="widgets_tab_launcher">launcher</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">en la página %1$d</string>
+    <string name="widgets_in_stack">en una pila de la página %1$d</string>
+    <string name="widgets_for_a_while">en inicio por un tiempo</string>
+    <string name="widgets_off_home">no está en inicio</string>
+    <string name="widgets_in_workspaces">también en %1$s</string>
+    <string name="widgets_from_store">de la tienda</string>
+    <string name="widgets_update">actualizar</string>
+    <string name="widgets_place">poner en inicio</string>
+    <string name="widgets_show_for_a_while">por un tiempo</string>
+    <string name="widgets_take_off">quitar de inicio</string>
+    <string name="widgets_delete">eliminar</string>
+    <string name="widgets_delete_title">¿Eliminar %1$s?</string>
+    <string name="widgets_delete_message">Su archivo, valores guardados, secretos, permisos y almacenamiento se borran para siempre.</string>
+    <string name="widgets_android_add">añadir un widget de Android</string>
+    <string name="widgets_android_none">no hay widgets de Android en inicio</string>
+    <string name="widgets_none">no hay widgets instalados</string>
 </resources>

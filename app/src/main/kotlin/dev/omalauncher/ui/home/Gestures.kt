@@ -168,6 +168,7 @@ internal fun gestureText(
                     LauncherWord.Activity -> context.getString(R.string.activity_title)
                     LauncherWord.Lock -> context.getString(R.string.gestures_lock)
                     LauncherWord.Workspaces -> context.getString(R.string.home_workspaces)
+                    LauncherWord.Widgets -> context.getString(R.string.widgets_title)
                     is LauncherWord.Workspace -> word.id
                     is LauncherWord.Page -> context.getString(R.string.gestures_page_number, word.number)
                 }
@@ -497,6 +498,7 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
     return buildList {
         add(GestureChoice(GestureAction.NONE, stringResource(R.string.gestures_nothing)))
         addAll(panels)
+        add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Widgets.wire, stringResource(R.string.widgets_title)))
         add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspaces.wire, stringResource(R.string.home_workspaces)))
         for (ws in runtime.workspaces.list()) {
             add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspace(ws.id).wire, ws.name))

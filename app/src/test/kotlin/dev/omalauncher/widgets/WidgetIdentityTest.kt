@@ -2,6 +2,8 @@ package dev.omalauncher.widgets
 
 import android.content.ContextWrapper
 import dev.omalauncher.upgrade.Versioned
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -493,5 +495,25 @@ class WidgetIdentityTest {
         assertNull(layout.cell("a.owl"))
         assertEquals("{\"values\":\"x\"}", File(state, "$x.json").readText())
         assertTrue(identity().reconcile(listing()).orphaned.isEmpty())
+    }
+
+    @Test
+    fun aWidgetIsOfferedToHomeOnceAndARenameKeepsThat() {
+        owl("a.owl")
+        val identity = identity()
+        identity.reconcile(listing())
+        assertEquals(setOf("a.owl"), identity.unoffered())
+        identity.markOffered(setOf("a.owl"))
+        assertEquals(emptySet<String>(), identity().unoffered())
+    }
+
+    @Test
+    fun widgetsKnownBeforeOfferingWasRecordedCountAsOffered() {
+        store.writeText(Versioned.write(1, JSONObject().put("widgets", JSONArray().put(JSONObject().put("id", "x1").put("file", "a.owl")))))
+        owl("a.owl")
+        owl("b.owl")
+        val identity = identity()
+        identity.reconcile(listing())
+        assertEquals(setOf("b.owl"), identity.unoffered())
     }
 }

@@ -15,7 +15,6 @@
     <string name="home_temporary">Ustaw jako tymczasowy</string>
     <string name="home_temporary_pin">Przypnij</string>
     <string name="home_temporary_dismiss">Odrzuć</string>
-    <string name="home_temporary_show">Pokaż %1$s</string>
     <string name="home_temporary_choose">Na jak długo?</string>
     <string name="home_temporary_5m">5 minut</string>
     <string name="home_temporary_30m">30 minut</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Nowy pełny ekran</string>
     <string name="agent_title_share">Udostępnianie: %1$s</string>
     <string name="agent_title_shared">Udostępniono agentowi</string>
+    <string name="widgets_title">widżety</string>
+    <string name="widgets_summary">zainstalowane: %1$d, na ekranie głównym: %2$d</string>
+    <string name="widgets_intro">Wszystkie widżety zainstalowane w tym telefonie. Zdjęcie widżetu z ekranu głównego zachowuje jego wartości, sekrety i pamięć; usunięcie kasuje go na dobre.</string>
+    <string name="widgets_tab_launcher">launcher</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">na stronie %1$d</string>
+    <string name="widgets_in_stack">w stosie na stronie %1$d</string>
+    <string name="widgets_for_a_while">na ekranie głównym przez chwilę</string>
+    <string name="widgets_off_home">nie ma na ekranie głównym</string>
+    <string name="widgets_in_workspaces">także w: %1$s</string>
+    <string name="widgets_from_store">ze sklepu</string>
+    <string name="widgets_update">aktualizuj</string>
+    <string name="widgets_place">na ekran główny</string>
+    <string name="widgets_show_for_a_while">na chwilę</string>
+    <string name="widgets_take_off">zdejmij z ekranu</string>
+    <string name="widgets_delete">usuń</string>
+    <string name="widgets_delete_title">Usunąć %1$s?</string>
+    <string name="widgets_delete_message">Jego plik, zapisane wartości, sekrety, uprawnienia i pamięć znikną na dobre.</string>
+    <string name="widgets_android_add">dodaj widżet Androida</string>
+    <string name="widgets_android_none">brak widżetów Androida na ekranie głównym</string>
+    <string name="widgets_none">brak zainstalowanych widżetów</string>
 </resources>

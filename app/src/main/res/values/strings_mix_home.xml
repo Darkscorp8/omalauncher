@@ -15,7 +15,6 @@
     <string name="home_temporary">Make temporary</string>
     <string name="home_temporary_pin">Pin</string>
     <string name="home_temporary_dismiss">Dismiss</string>
-    <string name="home_temporary_show">Show %1$s</string>
     <string name="home_temporary_choose">For how long?</string>
     <string name="home_temporary_5m">5 minutes</string>
     <string name="home_temporary_30m">30 minutes</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">New face</string>
     <string name="agent_title_share">%1$s share</string>
     <string name="agent_title_shared">Shared to agent</string>
+    <string name="widgets_title">widgets</string>
+    <string name="widgets_summary">%1$d installed, %2$d on home</string>
+    <string name="widgets_intro">Every widget installed on this phone. Taking one off home keeps its values, secrets and storage; delete removes it for good.</string>
+    <string name="widgets_tab_launcher">launcher</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">on page %1$d</string>
+    <string name="widgets_in_stack">in a stack on page %1$d</string>
+    <string name="widgets_for_a_while">on home for a while</string>
+    <string name="widgets_off_home">not on home</string>
+    <string name="widgets_in_workspaces">also in %1$s</string>
+    <string name="widgets_from_store">from the store</string>
+    <string name="widgets_update">update</string>
+    <string name="widgets_place">put on home</string>
+    <string name="widgets_show_for_a_while">for a while</string>
+    <string name="widgets_take_off">take off home</string>
+    <string name="widgets_delete">delete</string>
+    <string name="widgets_delete_title">Delete %1$s?</string>
+    <string name="widgets_delete_message">Its file, saved values, secrets, permissions and storage go away for good.</string>
+    <string name="widgets_android_add">add an Android widget</string>
+    <string name="widgets_android_none">no Android widgets on home</string>
+    <string name="widgets_none">no widgets installed</string>
 </resources>

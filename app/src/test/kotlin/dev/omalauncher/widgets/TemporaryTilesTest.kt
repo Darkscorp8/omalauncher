@@ -183,7 +183,7 @@ class TemporaryTilesTest {
         val blocker = File(tmp.root, "blocked").apply { writeText("a file, not a folder") }
         val store = TemporaryTiles(File(blocker, TemporaryTiles.FILE_NAME), elapsed = { elapsed }, wall = { wall })
         assertFalse(store.show(name, TemporaryDuration.FIVE_MINUTES))
-        assertEquals(TemporaryTiles.Standing.Permanent, standing(store))
+        assertEquals(TemporaryTiles.Standing.Hidden, standing(store))
     }
 
     @Test
@@ -221,7 +221,7 @@ class TemporaryTilesTest {
         passTime(10 * 60_000L)
         assertEquals(TemporaryTiles.Standing.Permanent, standing(store, placed = true))
         assertEquals(TemporaryTiles.Standing.Permanent, standing(tiles(), placed = true))
-        assertEquals(TemporaryTiles.Standing.Permanent, standing(tiles(), placed = false))
+        assertEquals(TemporaryTiles.Standing.Hidden, standing(tiles(), placed = false))
     }
 
     @Test

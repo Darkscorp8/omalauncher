@@ -15,7 +15,6 @@
     <string name="home_temporary">一時的にする</string>
     <string name="home_temporary_pin">固定</string>
     <string name="home_temporary_dismiss">閉じる</string>
-    <string name="home_temporary_show">%1$s を表示</string>
     <string name="home_temporary_choose">どのくらいの間？</string>
     <string name="home_temporary_5m">5分</string>
     <string name="home_temporary_30m">30分</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">新しい全画面</string>
     <string name="agent_title_share">%1$s の共有</string>
     <string name="agent_title_shared">エージェントに共有しました</string>
+    <string name="widgets_title">ウィジェット</string>
+    <string name="widgets_summary">%1$d 個インストール済み、ホームに %2$d 個</string>
+    <string name="widgets_intro">このスマホにインストールされているすべてのウィジェット。ホームから外しても値・シークレット・ストレージは残ります。削除すると完全に消えます。</string>
+    <string name="widgets_tab_launcher">ランチャー</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">%1$d ページ</string>
+    <string name="widgets_in_stack">%1$d ページのスタック内</string>
+    <string name="widgets_for_a_while">しばらくホームに表示中</string>
+    <string name="widgets_off_home">ホームにはありません</string>
+    <string name="widgets_in_workspaces">%1$s にもあります</string>
+    <string name="widgets_from_store">ストアから</string>
+    <string name="widgets_update">更新</string>
+    <string name="widgets_place">ホームに置く</string>
+    <string name="widgets_show_for_a_while">しばらく</string>
+    <string name="widgets_take_off">ホームから外す</string>
+    <string name="widgets_delete">削除</string>
+    <string name="widgets_delete_title">%1$s を削除しますか？</string>
+    <string name="widgets_delete_message">ファイル、保存された値、シークレット、権限、ストレージが完全に消えます。</string>
+    <string name="widgets_android_add">Android ウィジェットを追加</string>
+    <string name="widgets_android_none">ホームに Android ウィジェットはありません</string>
+    <string name="widgets_none">インストール済みのウィジェットはありません</string>
 </resources>

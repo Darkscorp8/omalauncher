@@ -421,9 +421,66 @@ class WidgetEngine(
         stripPrefs.edit { putInt(if (vertical) STRIP_WIDTH else STRIP_HEIGHT, px) }
     }
 
-    private fun isHomeKind(spec: WidgetSpec) = spec.kind == OwlKind.Widget || spec.kind == OwlKind.Face
+    fun isHomeKind(spec: WidgetSpec) = spec.kind == OwlKind.Widget || spec.kind == OwlKind.Face
 
-    private fun standingOf(spec: WidgetSpec) = temporary.standing(spec.file.name, layout.page(spec.file.name, Screen.MAIN) != null)
+    private fun referenced(name: String) = layout.page(name, Screen.MAIN) != null || name in stackedWidgetNames()
+
+    private fun standingOf(spec: WidgetSpec) = temporary.standing(spec.file.name, referenced(spec.file.name))
+
+    fun isOffHome(spec: WidgetSpec) = isHomeKind(spec) && standingOf(spec) == TemporaryTiles.Standing.Hidden
+
+    fun offHome(): List<WidgetSpec> = specs.filter(::isOffHome)
+
+    fun isTerminal(spec: WidgetSpec) = spec.program?.terminal == true || spec.file.name.startsWith(TERMINAL_PREFIX)
+
+    fun dropFromHome(spec: WidgetSpec) {
+        if (isTerminal(spec)) removeWidget(spec) else takeOffHome(spec)
+    }
+
+    fun takeOffHome(spec: WidgetSpec) {
+        val name = spec.file.name
+        if (openScreen == name) openScreen = null
+        if (quickView == name) quickView = null
+        temporary.remove(name)
+        layout.remove(name)
+        changes.trySend(false)
+        home.changed()
+    }
+
+    fun placeOnHome(
+        spec: WidgetSpec,
+        page: Int = if (spec.isFace) newFacePage() else activePage,
+    ) {
+        val name = spec.file.name
+        temporary.pin(name)
+        placeOnPage(name, page)
+        changes.trySend(false)
+        home.changed()
+    }
+
+    fun settleUnreferenced(
+        listed: Set<String>,
+        leftOutStay: Boolean,
+    ) {
+        var changed = false
+        for (spec in specs) {
+            val name = spec.file.name
+            if (!isHomeKind(spec)) continue
+            if (name in listed) {
+                changed = temporary.pin(name) || changed
+                continue
+            }
+            if (layout.page(name, Screen.MAIN) != null) {
+                if (leftOutStay) continue
+                layout.remove(name)
+                changed = true
+            } else if (leftOutStay && !temporary.has(name)) {
+                layout.setPage(name, spec.page)
+                changed = true
+            }
+        }
+        if (changed) changes.trySend(false)
+    }
 
     fun onHome(spec: WidgetSpec) = isHomeKind(spec) && standingOf(spec) is TemporaryTiles.Standing.Permanent
 
@@ -518,6 +575,16 @@ class WidgetEngine(
 
     fun stackPageOf(fileName: String): Int? =
         stacks.firstOrNull { s -> s.members.any { it is WidgetItem && it.key == fileName } }?.page
+
+    fun homePageOf(spec: WidgetSpec): Int? = layout.page(spec.file.name, Screen.MAIN) ?: stackPageOf(spec.file.name)
+
+    fun placedAndroidWidgets(): List<Pair<AndroidWidgetItem, StackItem?>> =
+        androidWidgets.map { it to null } + stacks.flatMap { s -> s.members.filterIsInstance<AndroidWidgetItem>().map { it to s } }
+
+    fun takeOffHome(item: AndroidWidgetItem) {
+        val stack = stacks.firstOrNull { s -> s.members.any { it is AndroidWidgetItem && it.id == item.id } }
+        if (stack == null) removeAndroidWidget(item.id) else removeFromStack(stack.id, stack.members.indexOfFirst { it is AndroidWidgetItem && it.id == item.id })
+    }
 
     fun androidWidgetsOn(screen: Screen = layout.screen): List<AndroidWidgetItem> {
         if (screen == layout.screen) return androidWidgets
@@ -679,7 +746,7 @@ class WidgetEngine(
     private fun releaseMemberResources(member: HomeItem) {
         when (member) {
             is AndroidWidgetItem -> onAndroidWidgetRemoved(member.id)
-            is WidgetItem -> removeWidget(member.spec)
+            is WidgetItem -> if (isTerminal(member.spec)) removeWidget(member.spec) else changes.trySend(false)
             is Shortcut, is Folder -> shortcuts.remove(member.key)
             is StackItem -> member.members.forEach(::releaseMemberResources)
         }
@@ -792,7 +859,7 @@ class WidgetEngine(
         if (!loaded) return
         for (item in itemsOn(page)) {
             when (item) {
-                is WidgetItem -> removeWidget(item.spec)
+                is WidgetItem -> dropFromHome(item.spec)
                 is Shortcut, is Folder -> shortcuts.remove(item.key)
                 is AndroidWidgetItem -> {
                     androidWidgets.removeAll { it.id == item.id }
@@ -873,7 +940,7 @@ class WidgetEngine(
     fun isOwnWidget(spec: WidgetSpec): Boolean {
         val name = spec.file.name
         return name !in bundledFiles && !isAgentWidget(spec) && !name.startsWith(TERMINAL_PREFIX) && !name.startsWith(Shared.FILE_PREFIX) &&
-            markets.none { m -> m.installed.values.any { i -> i.files.any { it.file == name } } }
+            markets.none { it.installedFrom(name) }
     }
 
     @WorkerThread
@@ -969,8 +1036,7 @@ class WidgetEngine(
         return true
     }
 
-    fun canBeTemporary(spec: WidgetSpec): Boolean =
-        spec.kind == OwlKind.Widget && spec.program?.terminal == false && !spec.file.name.startsWith(TERMINAL_PREFIX)
+    fun canBeTemporary(spec: WidgetSpec): Boolean = spec.kind == OwlKind.Widget && spec.program != null && !isTerminal(spec)
 
     fun pinTemporary(
         spec: WidgetSpec,
@@ -991,7 +1057,6 @@ class WidgetEngine(
 
     fun temporaryItems(): List<WidgetItem> = specs.filter { it.kind == OwlKind.Widget && isShownTemporary(it) }.map(::WidgetItem)
 
-    fun hiddenTemporary(): List<WidgetSpec> = temporary.hidden().mapNotNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Widget } }
 
     private fun finishTemporary(
         name: String,
@@ -1500,6 +1565,17 @@ class WidgetEngine(
         }
     }
 
+    private suspend fun offerNew(parsed: List<WidgetSpec>) {
+        val unoffered = withContext(Dispatchers.IO) { identity.unoffered() }
+        val arrived = parsed.filter { it.file.name in unoffered }
+        if (arrived.isEmpty()) return
+        for (spec in arrived) {
+            val name = spec.file.name
+            if (isHomeKind(spec) && !referenced(name) && !temporary.has(name)) layout.setPage(name, spec.page)
+        }
+        withContext(Dispatchers.IO) { identity.markOffered(arrived.mapTo(HashSet()) { it.file.name }) }
+    }
+
     private fun obsoletePreviewFiles(): List<File> {
         if (!previewDir.isDirectory) return emptyList()
         val live = specs.mapTo(HashSet()) { it.file.name }
@@ -1593,6 +1669,7 @@ class WidgetEngine(
         val parsed = compiled.map { it.first }
         val kept = compiled.mapNotNull { (spec, k) -> k?.let { spec.file.name to it } }.toMap()
         temporary.reconcile()
+        offerNew(parsed)
         unsized.retainAll(parsed.mapTo(HashSet()) { it.file.name })
         for (spec in parsed) {
             val name = spec.file.name

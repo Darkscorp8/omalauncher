@@ -592,3 +592,27 @@ private fun Modifier.panelOutline(keepClearOf: WindowInsets): Modifier {
     val screen = LocalScreenShape.current
     return background(Palette.background, screen).screenBorder(LauncherStyle.panelBorderWidth, Palette.accent, screen).windowInsetsPadding(keepClearOf)
 }
+
+@Composable
+internal fun Segments(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Box(Modifier.horizontalScroll(rememberScrollState())) {
+        Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
+            options.forEachIndexed { i, option ->
+                val active = i == selected
+                BasicText(
+                    option,
+                    Modifier
+                        .background(if (active) Palette.accent else Color.Transparent)
+                        .clickable { onSelect(i) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}

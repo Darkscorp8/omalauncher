@@ -29,6 +29,7 @@ class WidgetIdentity(
         val orphanedAt: Long? = null,
         val renamedFrom: String? = null,
         val forgetPending: Boolean = false,
+        val offered: Boolean = false,
     )
 
     data class Move(
@@ -62,6 +63,24 @@ class WidgetIdentity(
     fun linkedId(file: String): String? {
         load()
         return records.firstOrNull { it.orphanedAt == null && it.file == file }?.id
+    }
+
+    @Synchronized
+    fun unoffered(): Set<String> {
+        load()
+        return records.filter { it.orphanedAt == null && !it.offered }.mapTo(HashSet()) { it.file }
+    }
+
+    @Synchronized
+    fun markOffered(files: Set<String>) {
+        load()
+        var changed = false
+        for (record in records.toList()) {
+            if (record.orphanedAt != null || record.offered || record.file !in files) continue
+            replace(record, record.copy(offered = true))
+            changed = true
+        }
+        if (changed) save()
     }
 
     @Synchronized
@@ -216,7 +235,7 @@ class WidgetIdentity(
         if (loaded) return
         loaded = true
         if (!store.isFile) return
-        val data = Versioned.readFile(store, VERSION)
+        val data = Versioned.readFile(store, VERSION, ::migrate)
         if (data == null) {
             Log.e(TAG, "the widget identities can't be read; kept as $UNREADABLE")
             store.renameTo(File(store.parentFile, UNREADABLE))
@@ -245,6 +264,7 @@ class WidgetIdentity(
                     r.orphanedAt?.let { put(ORPHANED_AT, it) }
                     r.renamedFrom?.let { put(RENAMED_FROM, it) }
                     if (r.forgetPending) put(FORGET_PENDING, true)
+                    if (r.offered) put(OFFERED, true)
                 },
             )
         }
@@ -265,12 +285,22 @@ class WidgetIdentity(
             o.optLong(ORPHANED_AT, -1).takeIf { it >= 0 },
             o.optString(RENAMED_FROM).takeIf { it.isNotEmpty() },
             o.optBoolean(FORGET_PENDING, false),
+            o.optBoolean(OFFERED, false),
         )
     }
 
+    private fun migrate(
+        from: Int,
+        data: Any,
+    ): Any =
+        when (from) {
+            1 -> (data as JSONObject).apply { optJSONArray(WIDGETS)?.let { for (i in 0 until it.length()) it.optJSONObject(i)?.put(OFFERED, true) } }
+            else -> error("no migration from v$from")
+        }
+
     companion object {
         const val FILE_NAME = "widget-identity.json"
-        const val VERSION = 1
+        const val VERSION = 2
         private const val UNREADABLE = "widget-identity.unreadable.json"
         private val LEGACY_STATE = Regex("""(.+\.owl)\.(?:json|secret)""")
         private const val WIDGETS = "widgets"
@@ -282,6 +312,7 @@ class WidgetIdentity(
         private const val ORPHANED_AT = "orphanedAt"
         private const val RENAMED_FROM = "renamedFrom"
         private const val FORGET_PENDING = "forgetPending"
+        private const val OFFERED = "offered"
         private const val TAG = "widget-identity"
     }
 }

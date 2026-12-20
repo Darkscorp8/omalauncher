@@ -56,6 +56,7 @@ import dev.omalauncher.theme.WallpaperPick
 import dev.omalauncher.theme.WallpaperPlace
 import dev.omalauncher.theme.lockFollowsHome
 import dev.omalauncher.theme.wallpaperOn
+import dev.omalauncher.ui.Segments
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono

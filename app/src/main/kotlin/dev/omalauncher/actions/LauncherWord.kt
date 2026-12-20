@@ -1,5 +1,18 @@
 package dev.omalauncher.actions
 
+import android.content.Context
+import android.content.Intent
+import dev.omalauncher.MainActivity
+import dev.omalauncher.ProcessTextActivity
+
+internal fun Context.runOnHome(word: LauncherWord) {
+    startActivity(
+        Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD, word.wire),
+    )
+}
+
 internal sealed interface LauncherWord {
     val wire: String
 
@@ -43,6 +56,10 @@ internal sealed interface LauncherWord {
         override val wire = "workspaces"
     }
 
+    data object Widgets : LauncherWord {
+        override val wire = "widgets"
+    }
+
     data class Workspace(
         val id: String,
     ) : LauncherWord {
@@ -68,6 +85,7 @@ internal sealed interface LauncherWord {
                 "activity" -> Activity
                 "lock" -> Lock
                 "workspaces" -> Workspaces
+                "widgets" -> Widgets
                 else ->
                     when {
                         word.startsWith("workspace:") -> word.removePrefix("workspace:").takeIf { it.isNotEmpty() }?.let(::Workspace)

@@ -46,7 +46,8 @@ object Versioned {
     fun readFile(
         file: File,
         current: Int,
-    ): JSONObject? = read(file.takeIf { it.exists() }?.readText(), current) as? JSONObject
+        migrate: (from: Int, data: Any) -> Any = { from, _ -> error("no migration from v$from") },
+    ): JSONObject? = read(file.takeIf { it.exists() }?.readText(), current, migrate) as? JSONObject
 
     fun writeFile(
         file: File,

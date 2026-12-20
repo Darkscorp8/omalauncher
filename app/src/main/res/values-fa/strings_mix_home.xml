@@ -15,7 +15,6 @@
     <string name="home_temporary">موقت کن</string>
     <string name="home_temporary_pin">سنجاق</string>
     <string name="home_temporary_dismiss">رد کردن</string>
-    <string name="home_temporary_show">نمایش %1$s</string>
     <string name="home_temporary_choose">برای چه مدتی؟</string>
     <string name="home_temporary_5m">۵ دقیقه</string>
     <string name="home_temporary_30m">۳۰ دقیقه</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">صفحه تمام‌صفحه جدید</string>
     <string name="agent_title_share">اشتراک %1$s</string>
     <string name="agent_title_shared">به عامل فرستاده شد</string>
+    <string name="widgets_title">ویجت‌ها</string>
+    <string name="widgets_summary">%1$d نصب‌شده، %2$d روی صفحهٔ اصلی</string>
+    <string name="widgets_intro">همهٔ ویجت‌های نصب‌شده روی این گوشی. برداشتن یک ویجت از صفحهٔ اصلی مقادیر، رازها و فضای ذخیره‌اش را نگه می‌دارد؛ حذف آن را برای همیشه پاک می‌کند.</string>
+    <string name="widgets_tab_launcher">لانچر</string>
+    <string name="widgets_tab_android">اندروید</string>
+    <string name="widgets_on_page">در صفحهٔ %1$d</string>
+    <string name="widgets_in_stack">در یک پشته در صفحهٔ %1$d</string>
+    <string name="widgets_for_a_while">مدتی روی صفحهٔ اصلی</string>
+    <string name="widgets_off_home">روی صفحهٔ اصلی نیست</string>
+    <string name="widgets_in_workspaces">همچنین در %1$s</string>
+    <string name="widgets_from_store">از فروشگاه</string>
+    <string name="widgets_update">به‌روزرسانی</string>
+    <string name="widgets_place">گذاشتن روی صفحهٔ اصلی</string>
+    <string name="widgets_show_for_a_while">برای مدتی</string>
+    <string name="widgets_take_off">برداشتن از صفحهٔ اصلی</string>
+    <string name="widgets_delete">حذف</string>
+    <string name="widgets_delete_title">%1$s حذف شود؟</string>
+    <string name="widgets_delete_message">فایل، مقادیر ذخیره‌شده، رازها، مجوزها و فضای ذخیره‌اش برای همیشه پاک می‌شوند.</string>
+    <string name="widgets_android_add">افزودن ویجت اندروید</string>
+    <string name="widgets_android_none">هیچ ویجت اندرویدی روی صفحهٔ اصلی نیست</string>
+    <string name="widgets_none">هیچ ویجتی نصب نیست</string>
 </resources>

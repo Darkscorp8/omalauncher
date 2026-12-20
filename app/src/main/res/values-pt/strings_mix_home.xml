@@ -15,7 +15,6 @@
     <string name="home_temporary">Tornar temporário</string>
     <string name="home_temporary_pin">Fixar</string>
     <string name="home_temporary_dismiss">Dispensar</string>
-    <string name="home_temporary_show">Mostrar %1$s</string>
     <string name="home_temporary_choose">Por quanto tempo?</string>
     <string name="home_temporary_5m">5 minutos</string>
     <string name="home_temporary_30m">30 minutos</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Nova tela cheia</string>
     <string name="agent_title_share">Compartilhamento de %1$s</string>
     <string name="agent_title_shared">Compartilhado com o agente</string>
+    <string name="widgets_title">widgets</string>
+    <string name="widgets_summary">%1$d instalados, %2$d na tela inicial</string>
+    <string name="widgets_intro">Todos os widgets instalados neste telefone. Tirar um da tela inicial mantém seus valores, segredos e armazenamento; excluir o remove de vez.</string>
+    <string name="widgets_tab_launcher">launcher</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">na página %1$d</string>
+    <string name="widgets_in_stack">numa pilha na página %1$d</string>
+    <string name="widgets_for_a_while">na tela inicial por um tempo</string>
+    <string name="widgets_off_home">fora da tela inicial</string>
+    <string name="widgets_in_workspaces">também em %1$s</string>
+    <string name="widgets_from_store">da loja</string>
+    <string name="widgets_update">atualizar</string>
+    <string name="widgets_place">pôr na tela inicial</string>
+    <string name="widgets_show_for_a_while">por um tempo</string>
+    <string name="widgets_take_off">tirar da tela inicial</string>
+    <string name="widgets_delete">excluir</string>
+    <string name="widgets_delete_title">Excluir %1$s?</string>
+    <string name="widgets_delete_message">O arquivo, os valores salvos, os segredos, as permissões e o armazenamento somem de vez.</string>
+    <string name="widgets_android_add">adicionar um widget do Android</string>
+    <string name="widgets_android_none">nenhum widget do Android na tela inicial</string>
+    <string name="widgets_none">nenhum widget instalado</string>
 </resources>

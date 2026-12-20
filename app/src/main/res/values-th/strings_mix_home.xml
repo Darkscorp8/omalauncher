@@ -39,7 +39,6 @@
     <string name="home_temporary">ทำให้ชั่วคราว</string>
     <string name="home_temporary_pin">ปักหมุด</string>
     <string name="home_temporary_dismiss">ปิด</string>
-    <string name="home_temporary_show">แสดง %1$s</string>
     <string name="home_temporary_choose">นานแค่ไหน?</string>
     <string name="home_temporary_5m">5 นาที</string>
     <string name="home_temporary_30m">30 นาที</string>
@@ -122,4 +121,25 @@
     <string name="drop_importing">กำลังนำเข้าไฟล์ที่วาง…</string>
     <string name="drop_failed">การวางไม่สำเร็จ</string>
     <string name="home_terminal_expand">ขยาย</string>
+    <string name="widgets_title">วิดเจ็ต</string>
+    <string name="widgets_summary">ติดตั้งแล้ว %1$d หน้าหลัก %2$d</string>
+    <string name="widgets_intro">วิดเจ็ตทั้งหมดที่ติดตั้งในโทรศัพท์นี้ การนำออกจากหน้าหลักจะเก็บค่า ความลับ และพื้นที่จัดเก็บไว้ ส่วนการลบจะลบออกถาวร</string>
+    <string name="widgets_tab_launcher">ลอนเชอร์</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">หน้า %1$d</string>
+    <string name="widgets_in_stack">ในสแตกที่หน้า %1$d</string>
+    <string name="widgets_for_a_while">อยู่บนหน้าหลักชั่วคราว</string>
+    <string name="widgets_off_home">ไม่ได้อยู่บนหน้าหลัก</string>
+    <string name="widgets_in_workspaces">อยู่ใน %1$s ด้วย</string>
+    <string name="widgets_from_store">จากร้านค้า</string>
+    <string name="widgets_update">อัปเดต</string>
+    <string name="widgets_place">วางบนหน้าหลัก</string>
+    <string name="widgets_show_for_a_while">ชั่วคราว</string>
+    <string name="widgets_take_off">นำออกจากหน้าหลัก</string>
+    <string name="widgets_delete">ลบ</string>
+    <string name="widgets_delete_title">ลบ %1$s ไหม</string>
+    <string name="widgets_delete_message">ไฟล์ ค่าที่บันทึก ความลับ สิทธิ์ และพื้นที่จัดเก็บของวิดเจ็ตจะหายไปถาวร</string>
+    <string name="widgets_android_add">เพิ่มวิดเจ็ต Android</string>
+    <string name="widgets_android_none">ไม่มีวิดเจ็ต Android บนหน้าหลัก</string>
+    <string name="widgets_none">ไม่มีวิดเจ็ตที่ติดตั้ง</string>
 </resources>

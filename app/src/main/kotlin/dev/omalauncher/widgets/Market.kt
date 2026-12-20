@@ -195,6 +195,10 @@ class Market(
 
     fun missingPages(e: CatalogEntry): Int = if (installedVersion(e) == null) 0 else pageFiles(e).count { !File(engine.dir, it).exists() }
 
+    fun installedFrom(file: String): Boolean = installed.values.any { i -> i.files.any { it.file == file } }
+
+    fun entryFor(file: String): CatalogEntry? = entries.firstOrNull { e -> installed[e.id]?.files?.any { it.file == file } == true }
+
     fun hasUpdate(e: CatalogEntry) = e.supported && installedVersion(e)?.let { Catalog.compareVersions(e.version, it.version) > 0 } == true
 
     val updates get() = entries.filter { hasUpdate(it) }

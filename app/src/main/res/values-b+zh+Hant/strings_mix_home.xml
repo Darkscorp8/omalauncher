@@ -39,7 +39,6 @@
     <string name="home_temporary">設為暫時顯示</string>
     <string name="home_temporary_pin">固定</string>
     <string name="home_temporary_dismiss">關閉</string>
-    <string name="home_temporary_show">顯示 %1$s</string>
     <string name="home_temporary_choose">要顯示多久？</string>
     <string name="home_temporary_5m">5 分鐘</string>
     <string name="home_temporary_30m">30 分鐘</string>
@@ -122,4 +121,25 @@
     <string name="drop_importing">正在匯入拖放的檔案…</string>
     <string name="drop_failed">無法完成拖放</string>
     <string name="home_terminal_expand">展開</string>
+    <string name="widgets_title">小工具</string>
+    <string name="widgets_summary">已安裝 %1$d 個，主畫面上 %2$d 個</string>
+    <string name="widgets_intro">這支手機上安裝的所有小工具。從主畫面移除時會保留它的值、密鑰和儲存空間；刪除則會永久移除。</string>
+    <string name="widgets_tab_launcher">啟動器</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">在第 %1$d 頁</string>
+    <string name="widgets_in_stack">在第 %1$d 頁的堆疊中</string>
+    <string name="widgets_for_a_while">暫時在主畫面上</string>
+    <string name="widgets_off_home">不在主畫面上</string>
+    <string name="widgets_in_workspaces">也在 %1$s</string>
+    <string name="widgets_from_store">來自商店</string>
+    <string name="widgets_update">更新</string>
+    <string name="widgets_place">放到主畫面</string>
+    <string name="widgets_show_for_a_while">暫時</string>
+    <string name="widgets_take_off">從主畫面移除</string>
+    <string name="widgets_delete">刪除</string>
+    <string name="widgets_delete_title">要刪除 %1$s 嗎？</string>
+    <string name="widgets_delete_message">它的檔案、已儲存的值、密鑰、權限和儲存空間都會永久移除。</string>
+    <string name="widgets_android_add">新增 Android 小工具</string>
+    <string name="widgets_android_none">主畫面上沒有 Android 小工具</string>
+    <string name="widgets_none">沒有安裝小工具</string>
 </resources>

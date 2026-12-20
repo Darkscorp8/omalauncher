@@ -34,7 +34,7 @@ object HomeAuthority {
         if (text == null) return if (tookOver) Start.Missing else Start.Fresh
         val table = runCatching { Toml.parse(text) }.getOrNull() ?: return if (tookOver) Start.Damaged else Start.Unreadable
         val version = (table[VERSION_KEY] as? Double)?.toInt() ?: 0
-        if (version >= HomeFile.VERSION || (tookOver && text.isBlank())) return Start.Current
+        if (version >= HomeFile.AUTHORITY_SINCE || (tookOver && text.isBlank())) return Start.Current
         return Start.Legacy(edited = sha256Hex(text.toByteArray()) != writtenHash)
     }
 

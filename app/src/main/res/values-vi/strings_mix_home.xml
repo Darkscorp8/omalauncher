@@ -15,7 +15,6 @@
     <string name="home_temporary">Đặt tạm thời</string>
     <string name="home_temporary_pin">Ghim</string>
     <string name="home_temporary_dismiss">Bỏ qua</string>
-    <string name="home_temporary_show">Hiện %1$s</string>
     <string name="home_temporary_choose">Trong bao lâu?</string>
     <string name="home_temporary_5m">5 phút</string>
     <string name="home_temporary_30m">30 phút</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Toàn màn hình mới</string>
     <string name="agent_title_share">Chia sẻ %1$s</string>
     <string name="agent_title_shared">Đã chia sẻ cho tác nhân</string>
+    <string name="widgets_title">tiện ích</string>
+    <string name="widgets_summary">đã cài %1$d, trên màn hình chính %2$d</string>
+    <string name="widgets_intro">Mọi tiện ích đã cài trên điện thoại này. Gỡ khỏi màn hình chính vẫn giữ giá trị, bí mật và bộ nhớ của nó; xóa sẽ loại bỏ vĩnh viễn.</string>
+    <string name="widgets_tab_launcher">trình khởi chạy</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">ở trang %1$d</string>
+    <string name="widgets_in_stack">trong một chồng ở trang %1$d</string>
+    <string name="widgets_for_a_while">tạm thời trên màn hình chính</string>
+    <string name="widgets_off_home">không ở màn hình chính</string>
+    <string name="widgets_in_workspaces">cũng có trong %1$s</string>
+    <string name="widgets_from_store">từ cửa hàng</string>
+    <string name="widgets_update">cập nhật</string>
+    <string name="widgets_place">đưa lên màn hình chính</string>
+    <string name="widgets_show_for_a_while">tạm thời</string>
+    <string name="widgets_take_off">gỡ khỏi màn hình chính</string>
+    <string name="widgets_delete">xóa</string>
+    <string name="widgets_delete_title">Xóa %1$s?</string>
+    <string name="widgets_delete_message">Tệp, giá trị đã lưu, bí mật, quyền và bộ nhớ của nó sẽ mất vĩnh viễn.</string>
+    <string name="widgets_android_add">thêm tiện ích Android</string>
+    <string name="widgets_android_none">không có tiện ích Android trên màn hình chính</string>
+    <string name="widgets_none">chưa cài tiện ích nào</string>
 </resources>

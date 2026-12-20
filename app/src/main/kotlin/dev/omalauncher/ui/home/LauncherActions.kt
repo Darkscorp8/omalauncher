@@ -24,6 +24,11 @@ internal class LauncherActions(
             LauncherWord.Activity -> state.show(SettingsPage.Activity)
             LauncherWord.Lock -> if (runtime.gestures.systemActionsOffered && !ScreenAgent.lock()) onServiceOff()
             LauncherWord.Workspaces -> state.show(SettingsPage.Workspaces)
+            LauncherWord.Widgets -> {
+                state.close()
+                state.closeScreens()
+                state.catalogOpen = true
+            }
             is LauncherWord.Workspace -> runtime.switchWorkspaceFromOwl(word.id)
             is LauncherWord.Page -> {
                 state.close()

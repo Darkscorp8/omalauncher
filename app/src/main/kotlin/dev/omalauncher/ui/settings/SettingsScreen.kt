@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.actions.LauncherWord
+import dev.omalauncher.actions.runOnHome
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.app.role.RoleManager
 import android.content.Intent
@@ -143,6 +145,11 @@ fun SettingsScreen(
             listOfNotNull(
                 SettingsRow(R.string.settings_style, runtime.themes.current?.title ?: stringResource(R.string.settings_style_subtitle), onStyle),
                 SettingsRow(R.string.settings_pages, pluralStringResource(R.plurals.settings_pages_subtitle, runtime.widgets.pages.size, runtime.widgets.pages.size), onPages),
+                runtime.widgets.specs.filter { runtime.widgets.isHomeKind(it) && !runtime.widgets.isTerminal(it) }.let { installed ->
+                    SettingsRow(R.string.widgets_title, stringResource(R.string.widgets_summary, installed.size, installed.count { !runtime.widgets.isOffHome(it) })) {
+                        context.runOnHome(LauncherWord.Widgets)
+                    }
+                },
                 SettingsRow(
                     R.string.settings_gestures,
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),

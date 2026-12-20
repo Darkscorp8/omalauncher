@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.actions.runOnHome
 import dev.omalauncher.actions.SelectedTextBinding
 import dev.omalauncher.actions.SelectedTextChoice
 import dev.omalauncher.actions.SelectedTextInput
@@ -71,13 +72,7 @@ class ProcessTextActivity : ComponentActivity() {
                 linuxAvailable = { runtime.isLinuxInstalled },
                 copyToClipboard = { copyText("selected_text", it) },
                 appendToFile = runtime::appendSelectedTextToFile,
-                runLauncher = { word ->
-                    startActivity(
-                        Intent(this, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                            .putExtra(EXTRA_LAUNCHER_WORD, word.wire),
-                    )
-                },
+                runLauncher = { word -> runOnHome(word) },
                 runAgent = { destination, inertPrompt ->
                     val agent =
                         destination.takeIf { it.isNotBlank() && it != "default" }

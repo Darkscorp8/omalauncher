@@ -384,6 +384,7 @@ private fun DesktopScreen(
 
     if (!panelShown) VoiceBubble(runtime, Modifier.safePadding())
     HomeMenu(runtime, state)
+    WidgetCatalog(runtime, state)
     AndroidWidgetPicker(runtime, state)
     PulledPanel(runtime, state)
     ThemesOverlay(runtime, state)

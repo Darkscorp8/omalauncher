@@ -308,7 +308,7 @@ internal fun HomeScreen(
     fun remove(item: HomeItem) {
         state.editing = null
         when (item) {
-            is WidgetItem -> engine.removeWidget(item.spec)
+            is WidgetItem -> engine.dropFromHome(item.spec)
             is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
             is AndroidWidgetItem -> engine.removeAndroidWidget(item.id)
             is StackItem -> engine.removeStack(item.id)

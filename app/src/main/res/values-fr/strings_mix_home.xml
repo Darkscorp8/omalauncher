@@ -15,7 +15,6 @@
     <string name="home_temporary">Rendre temporaire</string>
     <string name="home_temporary_pin">Épingler</string>
     <string name="home_temporary_dismiss">Ignorer</string>
-    <string name="home_temporary_show">Afficher %1$s</string>
     <string name="home_temporary_choose">Pendant combien de temps ?</string>
     <string name="home_temporary_5m">5 minutes</string>
     <string name="home_temporary_30m">30 minutes</string>
@@ -122,4 +121,25 @@
     <string name="agent_title_new_face">Nouveau plein écran</string>
     <string name="agent_title_share">Partage de %1$s</string>
     <string name="agent_title_shared">Partagé avec l\'agent</string>
+    <string name="widgets_title">widgets</string>
+    <string name="widgets_summary">%1$d installés, %2$d sur l\'accueil</string>
+    <string name="widgets_intro">Tous les widgets installés sur ce téléphone. Retirer un widget de l\'accueil conserve ses valeurs, ses secrets et son stockage ; le supprimer l\'efface définitivement.</string>
+    <string name="widgets_tab_launcher">lanceur</string>
+    <string name="widgets_tab_android">Android</string>
+    <string name="widgets_on_page">page %1$d</string>
+    <string name="widgets_in_stack">dans une pile, page %1$d</string>
+    <string name="widgets_for_a_while">sur l\'accueil pour un moment</string>
+    <string name="widgets_off_home">pas sur l\'accueil</string>
+    <string name="widgets_in_workspaces">aussi dans %1$s</string>
+    <string name="widgets_from_store">de la boutique</string>
+    <string name="widgets_update">mettre à jour</string>
+    <string name="widgets_place">mettre sur l\'accueil</string>
+    <string name="widgets_show_for_a_while">pour un moment</string>
+    <string name="widgets_take_off">retirer de l\'accueil</string>
+    <string name="widgets_delete">supprimer</string>
+    <string name="widgets_delete_title">Supprimer %1$s ?</string>
+    <string name="widgets_delete_message">Son fichier, ses valeurs enregistrées, ses secrets, ses autorisations et son stockage disparaissent définitivement.</string>
+    <string name="widgets_android_add">ajouter un widget Android</string>
+    <string name="widgets_android_none">aucun widget Android sur l\'accueil</string>
+    <string name="widgets_none">aucun widget installé</string>
 </resources>

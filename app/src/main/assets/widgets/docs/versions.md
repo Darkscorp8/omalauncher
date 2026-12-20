@@ -58,7 +58,7 @@ higher than the file needs only shuts out older launchers: a store widget at the
 
 A fork of the launcher can add to the language without taking a level number the project's own releases will use. Those
 additions sit on a second axis: `meta { owl: 32; mix: 1 }`. `mix: N` is the fork's addition level a file needs; this
-launcher has 1, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
+launcher has 2, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
 declares is an error that says `add meta { mix: N }`, and a launcher with a lower mix says "update the launcher".
 A launcher without the fork ignores `mix` and fails on the first name it doesn't know, so a file that needs mix
 runs only on the fork. The `owl` level of such a file is the highest upstream level it uses.
@@ -80,3 +80,5 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `notify({ ... })` object form, `notifyCancel(id)`, `on notify each` callback trigger, and `origin`/`logicalId`/`revision`/`destination`/scoped `data` on `android.notifications(all: true)` (see docs/handlers.md and docs/android.md);
   `android.connectivity` for event-driven network state, transports, metering, VPN and nullable Wi-Fi quality without polling (see docs/android.md);
   `launcher("workspaces")` and `launcher("workspace:<id>")` to open or switch workspaces (see docs/handlers.md)
+- **mix 2**: `launcher("widgets")`, which opens the list of installed widgets, and older launchers ignore it (see docs/handlers.md);
+  `home/layout.toml` version 3, where a widget left out of the file is off home but stays installed (see docs/home.md)
