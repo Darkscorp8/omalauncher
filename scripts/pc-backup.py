@@ -61,7 +61,7 @@ SECTIONS = [
     section("home-lock", "INCLUDE", ["home-lock.json"]),
     section("workspaces", "INCLUDE", ["workspaces"], ["workspaces/session-restore.json"]),
     section("workspaces-session", "SENSITIVE", ["workspaces/session-restore.json"]),
-    section("style", "INCLUDE", ["style"], ["style/defaults.toml"]),
+    section("style", "INCLUDE", ["style"], ["style/defaults.toml", "style/looks/builtin"]),
     section("style-defaults", "REBUILDABLE", ["style/defaults.toml"]),
     section("wallpaper-sync", "DEVICE_BOUND", ["wallpaper-sync.json"]),
     section("icon-overrides", "INCLUDE", ["icons/overrides.toml", "icons/images"]),

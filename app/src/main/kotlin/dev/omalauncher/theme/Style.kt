@@ -102,7 +102,8 @@ sealed class Setting<T>(
         key: String,
         doc: String,
         val noneAllowed: Boolean = false,
-    ) : Setting<String>(key, ColorSpec.THEME, doc) {
+        default: String = ColorSpec.THEME,
+    ) : Setting<String>(key, default, doc) {
         override fun decode(value: Any): String {
             val v = (value as? String)?.trim()?.lowercase()
             require(v != null && ColorSpec.isValid(v, noneAllowed)) {
@@ -140,19 +141,35 @@ object ColorSpec {
 @Immutable
 class Style(
     private val values: Map<String, Any?> = emptyMap(),
+    private val base: Style? = null,
 ) {
     @Suppress("UNCHECKED_CAST")
-    operator fun <T> get(setting: Setting<T>): T = if (setting.key in values) values[setting.key] as T else setting.default
+    operator fun <T> get(setting: Setting<T>): T {
+        var layer: Style? = this
+        while (layer != null) {
+            if (setting.key in layer.values) return layer.values[setting.key] as T
+            layer = layer.base
+        }
+        return setting.default
+    }
+
+    fun has(setting: Setting<*>) = setting.key in values
 
     fun <T> with(
         setting: Setting<T>,
         value: T,
-    ) = Style(values + (setting.key to value))
+    ) = Style(values + (setting.key to value), base)
 
     fun <T, S : Setting<T>> with(
         settings: List<S>,
         value: (S) -> T,
     ) = settings.fold(this) { acc, s -> acc.with(s, value(s)) }
+
+    fun without(settings: List<Setting<*>>) = Style(values - settings.map { it.key }.toSet(), base)
+
+    fun over(preset: Style) = Style(values, preset)
+
+    fun sameSettings(other: Style) = values == other.values
 
     fun <T : Any> common(settings: List<Setting<T>>): T? = settings.map { this[it] }.distinct().singleOrNull()
 
@@ -435,6 +452,135 @@ class Style(
                 listOf(INPUT_MODE_AUTO, INPUT_MODE_EXPLICIT),
                 "How Enter in the prompt bar handles non-app text: \"auto\" keeps Open or Ask; \"explicit\" sends to an agent only via @ mode.",
             )
+
+        val UI_LOOK =
+            Setting.Text(
+                "ui.look",
+                "theme",
+                "The look of the launcher's own UI, as a look's name: \"theme\" takes the current theme's omalauncher-look.toml when it has one, else \"omarchy\", which is the launcher as it always was. Any other name is looks/<name>.toml here, or one of the built-in looks in looks/builtin/. The look's keys apply under the ones written in this file.",
+            )
+        val UI_DENSITY =
+            Setting.Choice(
+                "ui.density",
+                "normal",
+                listOf("compact", "normal", "roomy"),
+                "How much room panels, menus and rows give their contents: \"compact\" is tighter, \"normal\" as it is, \"roomy\" more space around things.",
+            )
+        val UI_FONT =
+            Setting.Text(
+                "ui.font",
+                SAME,
+                "The font family of the text in panels and menus: \"same\" follows font; any installed family name, as for font, sets it apart from the widgets' font.",
+            )
+        val UI_TEXT_SCALE = Setting.Number("ui.text-scale", 1.0, 0.85..1.3, "How large the launcher's own text is, as a multiple of its size: 1 as it is, 1.3 larger, 0.85 smaller.")
+        val UI_CASE =
+            Setting.Choice(
+                "ui.case",
+                "as-written",
+                listOf("as-written", "lower"),
+                "How titles and labels are written: \"as-written\" as the launcher wrote them, \"lower\" in lower case, as Omarchy writes.",
+            )
+
+        val PANELS_STYLE =
+            Setting.Choice(
+                "panels.style",
+                "outline",
+                listOf("outline", "filled", "glass"),
+                "How panels (settings, style, the stores, overlays) are drawn: \"outline\" a frame on the background, \"filled\" a solid fill inside the frame, \"glass\" the wallpaper behind the panel blurred and tinted as widgets are.",
+            )
+        val PANELS_CORNERS = Setting.Number("panels.corners", 20.0, 0.0..40.0, "Corner radius of panels in dp, times corners.scale: 0 square, 20 as the launcher always drew them.")
+        val PANELS_BACKGROUND = Setting.Color("panels.background", "A panel's fill: \"theme\" is the theme's background.")
+        val PANELS_BORDER =
+            Setting.Color(
+                "panels.border",
+                "A panel's outline: \"accent\" is the theme's accent, \"theme\" its border color, \"none\" draws none.",
+                noneAllowed = true,
+                default = "accent",
+            )
+        val PANELS_FROST = Setting.Number("panels.frost", 0.0, 0.0..32.0, "How much the wallpaper behind a glass panel is blurred, in dp; 0 none. Only with panels.style \"glass\".")
+        val PANELS_DIM = Setting.Number("panels.dim", 0.9, 0.0..1.0, "How much the screen behind an overlay panel is covered: 0 none, 1 solid background.")
+
+        val BUTTONS_STYLE =
+            Setting.Choice(
+                "buttons.style",
+                "bracket",
+                listOf("bracket", "text", "outline", "filled", "tonal"),
+                "How buttons are drawn: \"bracket\" as [ label ] in text, as the launcher always drew them; \"text\" plain text; \"outline\" a frame; \"filled\" a solid accent fill; \"tonal\" a soft accent tint.",
+            )
+        val BUTTONS_CORNERS = Setting.Number("buttons.corners", 0.0, 0.0..999.0, "Corner radius of outlined, filled and tonal buttons in dp: 0 square, 999 a pill.")
+        val BUTTONS_ICONS = Setting.Flag("buttons.icons", false, "An icon before a button's label, where the button has one.")
+
+        val CHIPS_STYLE =
+            Setting.Choice(
+                "chips.style",
+                "outline",
+                listOf("outline", "tonal", "filled"),
+                "How chips (toggles and filters) are drawn: \"outline\" a frame; \"tonal\" a soft tint when on; \"filled\" a solid fill when on.",
+            )
+
+        val CONTROLS_CORNERS = Setting.Number("controls.corners", 12.0, 0.0..48.0, "Corner radius in dp, times corners.scale, of segmented choices, switches and steppers.")
+        val SWITCHES_STYLE =
+            Setting.Choice(
+                "switches.style",
+                "segments",
+                listOf("segments", "track"),
+                "How on/off switches are drawn: \"segments\" an on and an off segment; \"track\" a knob sliding on a track.",
+            )
+        val FIELDS_STYLE =
+            Setting.Choice(
+                "fields.style",
+                "filled",
+                listOf("underline", "filled", "outline"),
+                "How text fields are drawn: \"filled\" a solid fill, \"underline\" a line under the text, \"outline\" a frame.",
+            )
+        val FIELDS_CORNERS = Setting.Number("fields.corners", 24.0, 0.0..48.0, "Corner radius in dp, times corners.scale, of filled and outlined text fields.")
+
+        val GROUPS_STYLE =
+            Setting.Choice(
+                "groups.style",
+                "none",
+                listOf("none", "lines", "cards", "outlined"),
+                "How a group of rows is drawn: \"none\" no frame; \"lines\" a line above it; \"cards\" a filled card; \"outlined\" a frame.",
+            )
+        val GROUPS_CORNERS = Setting.Number("groups.corners", 12.0, 0.0..48.0, "Corner radius in dp, times corners.scale, of cards and outlined groups.")
+        val GROUPS_BACKGROUND = Setting.Color("groups.background", "A card's fill: \"theme\" is the theme's surface color.")
+        val ROWS_DIVIDERS = Setting.Flag("rows.dividers", false, "A thin line between the rows of a group.")
+
+        val MENUS_STYLE =
+            Setting.Choice(
+                "menus.style",
+                "list",
+                listOf("list", "sheet"),
+                "How menus are drawn: \"list\" a plain list; \"sheet\" a bottom sheet with icons and sections.",
+            )
+        val MENUS_CORNERS = Setting.Number("menus.corners", 16.0, 0.0..48.0, "Corner radius in dp, times corners.scale, of menus.")
+        val MENUS_BORDER =
+            Setting.Color(
+                "menus.border",
+                "A menu's outline: \"accent\" is the theme's accent, \"theme\" its border color, \"none\" draws none.",
+                noneAllowed = true,
+                default = "accent",
+            )
+
+        val MOTION_UI =
+            Setting.Choice(
+                "motion.ui",
+                "none",
+                listOf("none", "subtle", "normal"),
+                "How the launcher's own UI moves: \"none\" instantly; \"subtle\" short fades and a press feedback; \"normal\" panels slide in and out with the press feedback. Apps' own animations are animation.preset.",
+            )
+
+        val LOOK: List<Setting<*>> =
+            listOf(CORNER_SCALE, TILE_OPACITY, TILE_FROST, TILE_BORDER, TILE_BORDER_WIDTH, TILE_BORDER_FOCUSED, GAPS_IN, GAPS_OUT, SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, FONT, ICON_STYLE) +
+                STATUS_BAR.all + NAVIGATION_BAR.all +
+                listOf(
+                    UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
+                    PANELS_STYLE, PANELS_CORNERS, PANELS_BACKGROUND, PANELS_BORDER, PANELS_FROST, PANELS_DIM,
+                    BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS, CHIPS_STYLE,
+                    CONTROLS_CORNERS, SWITCHES_STYLE, FIELDS_STYLE, FIELDS_CORNERS,
+                    GROUPS_STYLE, GROUPS_CORNERS, GROUPS_BACKGROUND, ROWS_DIVIDERS,
+                    MENUS_STYLE, MENUS_CORNERS, MENUS_BORDER, MOTION_UI,
+                )
     }
 
     @Immutable
@@ -472,7 +618,20 @@ object StyleFile {
             listOf(THEME, BACKGROUND, WALLPAPER, LOCK_WALLPAPER, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, ANIMATION_PRESET, ANIMATION_SPEED, ANIMATION_BLUR, ANIMATION_RADIUS, ANIMATION_DIM, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_STYLE, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
-                listOf(CLIPBOARD_PRIMARY, GAMEPAD, EXTERNAL_DISPLAY, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE)
+                listOf(CLIPBOARD_PRIMARY, GAMEPAD, EXTERNAL_DISPLAY, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE) +
+                listOf(
+                    UI_LOOK, UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
+                    PANELS_STYLE, PANELS_CORNERS, PANELS_BACKGROUND, PANELS_BORDER, PANELS_FROST, PANELS_DIM,
+                    BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS,
+                    CHIPS_STYLE,
+                    CONTROLS_CORNERS,
+                    SWITCHES_STYLE,
+                    FIELDS_STYLE, FIELDS_CORNERS,
+                    GROUPS_STYLE, GROUPS_CORNERS, GROUPS_BACKGROUND,
+                    ROWS_DIVIDERS,
+                    MENUS_STYLE, MENUS_CORNERS, MENUS_BORDER,
+                    MOTION_UI,
+                )
         }
 
     private val byKey = ALL.associateBy { it.key }
@@ -511,7 +670,7 @@ object StyleFile {
             try {
                 values[key] = setting.decode(value)
             } catch (e: IllegalArgumentException) {
-                values[key] = previous[setting]
+                if (previous.has(setting)) values[key] = previous[setting]
                 problems += "$key: ${e.message}; keeping ${previous[setting]?.let(Toml::format) ?: "it unset"}"
             }
         }
@@ -525,7 +684,7 @@ object StyleFile {
         val out = LinkedHashMap<String, Any>()
         out[VERSION_KEY] = (table[VERSION_KEY] as? Double) ?: VERSION.toDouble()
         for ((k, v) in table) if (k != VERSION_KEY && k !in byKey) out[k] = v
-        for (setting in ALL) style[setting]?.takeIf { it != setting.default }?.let { out[setting.key] = it }
+        for (setting in ALL) if (style.has(setting)) style[setting]?.let { out[setting.key] = it }
         return out
     }
 
@@ -537,7 +696,9 @@ object StyleFile {
     fun defaultsText(): String =
         buildString {
             append("# Every setting style.toml takes, at its default. Copy what you want to change into\n")
-            append("# style.toml next to this file. The launcher rewrites this file on updates.\n\n")
+            append("# style.toml next to this file. The launcher rewrites this file on updates.\n")
+            append("# A look is a file in looks/ here, or in looks/builtin/ (the launcher's own). It sets the keys\n")
+            append("# marked below as look keys; style.toml's own values win over it, and ui.look picks the look.\n\n")
             append("$VERSION_KEY = $VERSION\n")
             var section = ""
             for (setting in ALL) {
@@ -549,6 +710,7 @@ object StyleFile {
                     append('\n')
                 }
                 append("# ").append(setting.doc).append('\n')
+                if (setting in Style.LOOK) append("# A look may set this.\n")
                 val name = setting.key.substringAfter('.')
                 val default = setting.default
                 if (default == null) append("# ").append(name).append(" = \"…\"\n") else append(name).append(" = ").append(Toml.format(default)).append('\n')

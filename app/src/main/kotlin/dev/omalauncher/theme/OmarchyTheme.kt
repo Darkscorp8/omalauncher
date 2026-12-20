@@ -97,9 +97,12 @@ class ThemeDirs(
             .mapNotNull { name -> runCatching { load(name)?.also { it.preview } }.onFailure { onError(name, it) }.getOrNull() }
             .sortedBy { it.name }
 
+    fun dirsOf(name: String): List<File> =
+        if (!isValidName(name)) emptyList() else listOf(File(builtIn, name), File(user, name)).filter { it.isDirectory && !it.isLink() }
+
     fun load(name: String): OmarchyTheme? {
         if (!isValidName(name)) return null
-        val dirs = listOf(File(builtIn, name), File(user, name)).filter { it.isDirectory && !it.isLink() }
+        val dirs = dirsOf(name)
         val colors = colors(dirs) ?: return null
         val own = File(user, name).takeIf { it in dirs }
         return OmarchyTheme(

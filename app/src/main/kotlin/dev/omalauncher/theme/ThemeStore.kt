@@ -542,13 +542,13 @@ class ThemeStore(
         private val DOWNLOAD_AGAIN_MS = listOf(5_000L, 15_000L, 60_000L, 300_000L, 900_000L, 3_600_000L)
         private const val RENDERED_BY = "rendered_by"
         private const val LAST_ANIMATED = "last_animated"
-        private const val DEFAULT_THEME = "tokyo-night"
+        internal const val DEFAULT_THEME = "tokyo-night"
 
         val changeListeners = CopyOnWriteArraySet<() -> Unit>()
 
         fun prefs(context: Context) = context.getSharedPreferences("themes", Context.MODE_PRIVATE)
 
-        private fun themeDirs(context: Context) =
+        internal fun themeDirs(context: Context) =
             ThemeDirs(
                 File(LauncherData.omarchyDir(context), "themes"),
                 LauncherData.userThemesDir(context),

@@ -288,11 +288,102 @@ class StyleTest {
         assertEquals(6.0, StyleFile.decode(emptyMap(), previous).style[Style.GAPS_IN], 0.0)
     }
 
-    @Test fun encodesOnlyWhatDiffersAndKeepsUnknownKeys() {
+    @Test fun encodesWhatIsSetEvenAtTheDefaultAndKeepsUnknownKeys() {
         val table = linkedMapOf<String, Any>("version" to 1.0, "future.thing" to "x", "widgets.gaps-in" to 8.0)
         val style = Style().with(Style.GAPS_IN, 6.0).with(Style.TILE_BORDER_WIDTH, 0.0).with(Style.THEME, "nord")
         val out = StyleFile.encode(table, style)
-        assertEquals(linkedMapOf<String, Any>("version" to 1.0, "future.thing" to "x", "theme" to "nord", "widgets.border-width" to 0.0), out)
+        assertEquals(
+            linkedMapOf<String, Any>("version" to 1.0, "future.thing" to "x", "theme" to "nord", "widgets.gaps-in" to 6.0, "widgets.border-width" to 0.0),
+            out,
+        )
+    }
+
+    @Test fun encodesNothingForKeysNeverSet() {
+        assertEquals(linkedMapOf<String, Any>("version" to 1.0), StyleFile.encode(emptyMap(), Style()))
+    }
+
+    @Test fun aKeySetToItsDefaultIsStillExplicitAfterAReload() {
+        val out = StyleFile.encode(emptyMap(), Style().with(Style.PANELS_CORNERS, 20.0))
+        val decoded = StyleFile.decode(out as Map<String, Any>)
+        assertTrue(decoded.style.has(Style.PANELS_CORNERS))
+        assertEquals(emptyList<String>(), decoded.problems)
+    }
+
+    @Test fun aPresetSetsLookKeysUnderTheUsersOwn() {
+        val preset = Style().with(Style.PANELS_CORNERS, 8.0).with(Style.MENUS_STYLE, "sheet")
+        val user = Style().with(Style.PANELS_CORNERS, 20.0)
+        val effective = user.over(preset)
+        assertEquals(20.0, effective[Style.PANELS_CORNERS], 0.0)
+        assertEquals("sheet", effective[Style.MENUS_STYLE])
+        assertEquals(8.0, Style().over(preset)[Style.PANELS_CORNERS], 0.0)
+        assertEquals("list", Style()[Style.MENUS_STYLE])
+    }
+
+    @Test fun editingAndResettingKeepThePresetUnderneath() {
+        val preset = Style().with(Style.PANELS_CORNERS, 8.0)
+        val edited = Style().over(preset).with(Style.GAPS_IN, 3.0)
+        assertEquals(8.0, edited[Style.PANELS_CORNERS], 0.0)
+        assertEquals(3.0, edited[Style.GAPS_IN], 0.0)
+        val reset = Style().with(Style.PANELS_CORNERS, 20.0).over(preset).without(listOf(Style.PANELS_CORNERS))
+        assertEquals(8.0, reset[Style.PANELS_CORNERS], 0.0)
+        assertFalse(reset.has(Style.PANELS_CORNERS))
+    }
+
+    @Test fun aKeyTakenBackToItsDefaultStillBeatsThePreset() {
+        val preset = Style().with(Style.PANELS_CORNERS, 8.0)
+        val user = Style().over(preset).with(Style.PANELS_CORNERS, 20.0)
+        val reloaded = StyleFile.decode(StyleFile.encode(emptyMap(), user) as Map<String, Any>).style.over(preset)
+        assertEquals(20.0, reloaded[Style.PANELS_CORNERS], 0.0)
+    }
+
+    @Test fun sameSettingsComparesWhatIsSetNotWhatItReads() {
+        assertTrue(Style().sameSettings(Style()))
+        assertFalse(Style().sameSettings(Style().with(Style.GAPS_IN, 6.0)))
+        assertTrue(Style().with(Style.GAPS_IN, 6.0) == Style())
+    }
+
+    @Test fun theLookDefaultsAreTodaysLook() {
+        val s = Style()
+        assertEquals("theme", s[Style.UI_LOOK])
+        assertEquals("normal", s[Style.UI_DENSITY])
+        assertEquals("same", s[Style.UI_FONT])
+        assertEquals(1.0, s[Style.UI_TEXT_SCALE], 0.0)
+        assertEquals("as-written", s[Style.UI_CASE])
+        assertEquals("outline", s[Style.PANELS_STYLE])
+        assertEquals(20.0, s[Style.PANELS_CORNERS], 0.0)
+        assertEquals(ColorSpec.THEME, s[Style.PANELS_BACKGROUND])
+        assertEquals("accent", s[Style.PANELS_BORDER])
+        assertEquals(0.0, s[Style.PANELS_FROST], 0.0)
+        assertEquals(0.9, s[Style.PANELS_DIM], 0.0)
+        assertEquals("bracket", s[Style.BUTTONS_STYLE])
+        assertEquals(0.0, s[Style.BUTTONS_CORNERS], 0.0)
+        assertFalse(s[Style.BUTTONS_ICONS])
+        assertEquals("outline", s[Style.CHIPS_STYLE])
+        assertEquals(12.0, s[Style.CONTROLS_CORNERS], 0.0)
+        assertEquals("segments", s[Style.SWITCHES_STYLE])
+        assertEquals("filled", s[Style.FIELDS_STYLE])
+        assertEquals(24.0, s[Style.FIELDS_CORNERS], 0.0)
+        assertEquals("none", s[Style.GROUPS_STYLE])
+        assertEquals(12.0, s[Style.GROUPS_CORNERS], 0.0)
+        assertEquals(ColorSpec.THEME, s[Style.GROUPS_BACKGROUND])
+        assertFalse(s[Style.ROWS_DIVIDERS])
+        assertEquals("list", s[Style.MENUS_STYLE])
+        assertEquals(16.0, s[Style.MENUS_CORNERS], 0.0)
+        assertEquals("accent", s[Style.MENUS_BORDER])
+        assertEquals("none", s[Style.MOTION_UI])
+    }
+
+    @Test fun everyLookKeyIsAStyleSettingWithADoc() {
+        assertTrue(Style.LOOK.all { it in StyleFile.ALL })
+        assertTrue(Style.LOOK.all { it.doc.isNotBlank() })
+        assertTrue(Style.UI_LOOK in StyleFile.ALL)
+        assertFalse(Style.UI_LOOK in Style.LOOK)
+    }
+
+    @Test fun theLookSectionsAreEachOneTableInDefaults() {
+        val look = listOf("ui", "panels", "buttons", "chips", "controls", "switches", "fields", "groups", "rows", "menus", "motion")
+        val headers = Regex("^\\[(\\w+)]$", RegexOption.MULTILINE).findAll(StyleFile.defaultsText()).map { it.groupValues[1] }.toList()
+        assertEquals(look, headers.filter { it in look })
     }
 
     @Test fun noChangeNoDifference() {

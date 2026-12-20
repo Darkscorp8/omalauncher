@@ -7,6 +7,11 @@ import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.SyncedFile
+import dev.omalauncher.widgets.runtime.watchFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 @MainThread
@@ -17,13 +22,17 @@ class StyleStore(
 
     private var table = LinkedHashMap<String, Any>()
 
+    private var user = Style()
+
+    private var preset = Style()
+
+    @Volatile private var presetFile: File? = null
+
     private val synced = SyncedFile(File(dir, FILE), File(dir, ERRORS), "the style") { Toml.write(table, StyleFile.HEADER) }
 
-    var style: Style
-        get() = LauncherStyle.style
-        private set(value) {
-            LauncherStyle.style = value
-        }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    val style: Style get() = LauncherStyle.style
 
     val errors get() = synced.errors
 
@@ -32,22 +41,24 @@ class StyleStore(
     init {
         val text = synced.open()
         if (text == null) {
-            style = importPrefs(context)
-            table = StyleFile.encode(table, style)
+            user = importPrefs(context)
+            table = StyleFile.encode(table, user)
             synced.create()
         } else {
             read(text)
         }
+        resolveLook()
         running = true
     }
 
     fun update(change: (Style) -> Style) {
-        val next = change(style)
-        if (next == style) return
-        val changed = next.changed(style)
+        val next = change(user)
+        if (next.sameSettings(user)) return
+        val changed = next.changed(user)
         synced.drop { problem -> changed.any { problem.startsWith("$it:") } }
-        style = next
+        user = next
         table = StyleFile.encode(table, next)
+        if (Style.UI_LOOK.key in changed || Style.THEME.key in changed) resolveLook() else publish()
         synced.save()
     }
 
@@ -55,15 +66,36 @@ class StyleStore(
 
     fun solved(problems: List<String>) = synced.drop { it in problems }
 
-    fun managed(): List<Managed> = listOf(Managed.text(File(dir, DEFAULTS), Policy.Owned) { StyleFile.defaultsText() })
+    fun managed(): List<Managed> =
+        listOf(Managed.text(File(dir, DEFAULTS), Policy.Owned) { StyleFile.defaultsText() }) +
+            context.assets.list(LookPresets.DIR).orEmpty().map { name ->
+                Managed.asset(context, "${LookPresets.DIR}/$name", File(dir, "${LookPresets.DIR}/${LookPresets.BUILT_IN_DIR}/$name"), Policy.Owned)
+            }
 
     fun start() {
         synced.start { text ->
             val old = style
             read(text)
+            resolveLook()
             if (text.isEmpty() && !synced.exists) synced.save()
             if (style != old) onExternalChange(old, style)
         }
+        scope.launch { watchFile { presetFile }.collect { resolveLook() } }
+    }
+
+    private fun resolveLook() {
+        val choice = user[Style.UI_LOOK]
+        val theme = user[Style.THEME] ?: ThemeStore.DEFAULT_THEME
+        val look = LookPresets.load(context, choice, theme)
+        preset = look.style
+        presetFile = LookPresets.watchedFile(context, choice, theme)
+        synced.drop(LookPresets::isProblem)
+        look.problems.forEach(synced::report)
+        publish()
+    }
+
+    private fun publish() {
+        LauncherStyle.style = user.over(preset)
     }
 
     /** A file that doesn't parse changes nothing but errors.txt, and isn't saved over. */
@@ -79,12 +111,12 @@ class StyleStore(
         synced.readable = true
         val old = StyleFile.versionOf(parsed)
         StyleFile.migrate(parsed)
-        val decoded = StyleFile.decode(parsed, style)
+        val decoded = StyleFile.decode(parsed, user)
         table = parsed
-        style = decoded.style
+        user = decoded.style
         synced.setProblems(decoded.problems)
         if (old < StyleFile.VERSION) {
-            table = StyleFile.encode(table, style)
+            table = StyleFile.encode(table, user)
             synced.save()
         }
     }
@@ -116,7 +148,7 @@ class StyleStore(
                 val framed = themes.getBoolean("framed_system_bars", false)
                 s = s.with(Style.STATUS_BAR.framed, framed).with(Style.NAVIGATION_BAR.framed, framed)
             }
-            s = s.with(Style.CORNER_SCALE, Corners.of(themes.getString("corners", null)).scale.toDouble())
+            themes.getString("corners", null)?.let { s = s.with(Style.CORNER_SCALE, Corners.of(it).scale.toDouble()) }
             launcher.getString("terminal_font", null)?.let { s = s.with(Style.TERMINAL_FONT, it) }
             s = importGestures(s, launcher.getString(OLD_SWIPE_UP, null))
             s = s.with(Style.TERMINAL_TEXT, TerminalText.of(launcher.getString("terminal_text", null)).em.toDouble())

@@ -1,13 +1,11 @@
 package dev.omalauncher.theme
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -158,18 +156,18 @@ object LauncherStyle {
 
     val borderWidth: Dp get() = style[Style.TILE_BORDER_WIDTH].toFloat().dp
 
-    val panelBorderWidth: Dp get() = style[Style.SCREEN_BORDER_WIDTH].toFloat().dp
+    val panelBorderWidth: Dp get() = UiLook.current.panelBorderWidth
 
-    val panelsWrapScreen: Boolean get() = style[Style.SCREEN_WRAP]
+    val panelsWrapScreen: Boolean get() = UiLook.current.panelsWrapScreen
 
     val focusWidth: Dp get() = maxOf(borderWidth, 2.dp)
 
-    val cornerScale get() = style[Style.CORNER_SCALE].toFloat()
+    val cornerScale get() = UiLook.current.cornerScale
 
     fun shape(
         radius: Dp = 16.dp,
         scale: Float = cornerScale,
-    ): Shape = if (scale == 0f) RectangleShape else RoundedCornerShape(radius * scale)
+    ): Shape = UiLook.current.shape(radius, scale)
 
     fun tileColor(look: TileLook): Color = color(look.background ?: ColorSpec.THEME, Palette.background)
 
@@ -197,7 +195,7 @@ object LauncherStyle {
             else -> color(spec, Palette.border)
         }
 
-    private fun color(
+    internal fun color(
         spec: String,
         theme: Color,
     ): Color =

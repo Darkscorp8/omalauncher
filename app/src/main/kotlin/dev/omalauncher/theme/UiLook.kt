@@ -1,0 +1,149 @@
+package dev.omalauncher.theme
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+enum class Density { Compact, Normal, Roomy }
+
+enum class LetterCase { AsWritten, Lower }
+
+enum class PanelStyle { Outline, Filled, Glass }
+
+enum class ButtonStyle { Bracket, Text, Outline, Filled, Tonal }
+
+enum class ChipStyle { Outline, Tonal, Filled }
+
+enum class SwitchStyle { Segments, Track }
+
+enum class FieldStyle { Underline, Filled, Outline }
+
+enum class GroupStyle { None, Lines, Cards, Outlined }
+
+enum class MenuStyle { List, Sheet }
+
+enum class Motion { None, Subtle, Normal }
+
+class UiLook(
+    private val style: Style,
+) {
+    val cornerScale: Float get() = style[Style.CORNER_SCALE].toFloat()
+
+    val panelBorderWidth: Dp get() = style[Style.SCREEN_BORDER_WIDTH].toFloat().dp
+
+    val panelsWrapScreen: Boolean get() = style[Style.SCREEN_WRAP]
+
+    fun shape(
+        radius: Dp,
+        scale: Float = cornerScale,
+    ): Shape = if (scale == 0f) RectangleShape else RoundedCornerShape(radius * scale)
+
+    val density: Density
+        get() =
+            when (style[Style.UI_DENSITY]) {
+                "compact" -> Density.Compact
+                "roomy" -> Density.Roomy
+                else -> Density.Normal
+            }
+
+    val fontFamily: String? get() = style[Style.UI_FONT].takeUnless { it == Style.SAME }
+
+    val textScale: Float get() = style[Style.UI_TEXT_SCALE].toFloat()
+
+    val letterCase: LetterCase get() = if (style[Style.UI_CASE] == "lower") LetterCase.Lower else LetterCase.AsWritten
+
+    val panelStyle: PanelStyle
+        get() =
+            when (style[Style.PANELS_STYLE]) {
+                "filled" -> PanelStyle.Filled
+                "glass" -> PanelStyle.Glass
+                else -> PanelStyle.Outline
+            }
+
+    val panelCorners: Dp get() = style[Style.PANELS_CORNERS].toFloat().dp
+
+    val panelBackground: Color get() = LauncherStyle.color(style[Style.PANELS_BACKGROUND], Palette.background)
+
+    val panelBorder: Color? get() = line(style[Style.PANELS_BORDER], Palette.accent)
+
+    val panelFrost: Dp get() = style[Style.PANELS_FROST].toFloat().dp
+
+    val panelDim: Float get() = style[Style.PANELS_DIM].toFloat()
+
+    val buttonStyle: ButtonStyle
+        get() =
+            when (style[Style.BUTTONS_STYLE]) {
+                "text" -> ButtonStyle.Text
+                "outline" -> ButtonStyle.Outline
+                "filled" -> ButtonStyle.Filled
+                "tonal" -> ButtonStyle.Tonal
+                else -> ButtonStyle.Bracket
+            }
+
+    val buttonCorners: Dp get() = style[Style.BUTTONS_CORNERS].toFloat().dp
+
+    val buttonIcons: Boolean get() = style[Style.BUTTONS_ICONS]
+
+    val chipStyle: ChipStyle
+        get() =
+            when (style[Style.CHIPS_STYLE]) {
+                "tonal" -> ChipStyle.Tonal
+                "filled" -> ChipStyle.Filled
+                else -> ChipStyle.Outline
+            }
+
+    val controlCorners: Dp get() = style[Style.CONTROLS_CORNERS].toFloat().dp
+
+    val switchStyle: SwitchStyle get() = if (style[Style.SWITCHES_STYLE] == "track") SwitchStyle.Track else SwitchStyle.Segments
+
+    val fieldStyle: FieldStyle
+        get() =
+            when (style[Style.FIELDS_STYLE]) {
+                "underline" -> FieldStyle.Underline
+                "outline" -> FieldStyle.Outline
+                else -> FieldStyle.Filled
+            }
+
+    val fieldCorners: Dp get() = style[Style.FIELDS_CORNERS].toFloat().dp
+
+    val groupStyle: GroupStyle
+        get() =
+            when (style[Style.GROUPS_STYLE]) {
+                "lines" -> GroupStyle.Lines
+                "cards" -> GroupStyle.Cards
+                "outlined" -> GroupStyle.Outlined
+                else -> GroupStyle.None
+            }
+
+    val groupCorners: Dp get() = style[Style.GROUPS_CORNERS].toFloat().dp
+
+    val groupBackground: Color get() = LauncherStyle.color(style[Style.GROUPS_BACKGROUND], Palette.surface)
+
+    val rowDividers: Boolean get() = style[Style.ROWS_DIVIDERS]
+
+    val menuStyle: MenuStyle get() = if (style[Style.MENUS_STYLE] == "sheet") MenuStyle.Sheet else MenuStyle.List
+
+    val menuCorners: Dp get() = style[Style.MENUS_CORNERS].toFloat().dp
+
+    val menuBorder: Color? get() = line(style[Style.MENUS_BORDER], Palette.accent)
+
+    val motion: Motion
+        get() =
+            when (style[Style.MOTION_UI]) {
+                "subtle" -> Motion.Subtle
+                "normal" -> Motion.Normal
+                else -> Motion.None
+            }
+
+    private fun line(
+        spec: String,
+        theme: Color,
+    ): Color? = if (spec == ColorSpec.NONE) null else LauncherStyle.color(spec, theme)
+
+    companion object {
+        val current: UiLook get() = UiLook(LauncherStyle.style)
+    }
+}

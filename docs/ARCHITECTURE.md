@@ -631,6 +631,14 @@ they cover, in `owl/src/test` or `app/src/test`.
   `strings_style.xml`, and a case in `StyleTest` for a new kind of value.
   The default keeps existing installs as they are. Renaming a key or changing
   what a value means takes a step in `StyleFile.MIGRATIONS`.
+- **A look key** (a setting a look preset may set): also in `Style.LOOK`, and read
+  through `UiLook` (`theme/UiLook.kt`), not as a raw `Style` lookup in a screen.
+  Its default is today's value, read from the code that draws it. Presets are
+  in "Looks" below.
+- **A look preset** (`looks/<name>.toml`, `looks/builtin/`, a theme's
+  `omalauncher-look.toml`): a file of look keys and `name`/`description`, read by
+  `theme/LookPresets.kt`. Its problems go to errors.txt as `looks…`. The built-in
+  `omarchy` look is empty, so it changes nothing.
 - **A stock widget** (`assets/widgets/*.owl`): these are `Seeded` files, so
   an edit reaches every install that hasn't changed its copy. Raise the
   `version` in its `meta { }` and keep its `strings { }` sets in every app language.
