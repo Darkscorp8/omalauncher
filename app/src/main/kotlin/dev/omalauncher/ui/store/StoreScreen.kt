@@ -343,13 +343,8 @@ private data class Listed(
     val market: Market,
     val e: CatalogEntry,
 ) {
-    val key get() = ListingKey(market.kind, e.id)
+    val key get() = "${market.kind.name}/${e.id}"
 }
-
-private data class ListingKey(
-    val kind: OwlKind,
-    val id: String,
-)
 
 @Composable
 private fun StoreList(
@@ -362,7 +357,7 @@ private fun StoreList(
     filter: StoreFilter,
     shelf: Shelf,
     ratingsOf: (Listed) -> Map<String, Double>,
-    selected: ListingKey?,
+    selected: String?,
     modifier: Modifier,
     onOpen: (Listed) -> Unit,
     onDismiss: () -> Unit,
