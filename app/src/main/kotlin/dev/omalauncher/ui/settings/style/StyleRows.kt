@@ -69,7 +69,8 @@ internal class StyleGroup(
 internal class StylePage(
     @StringRes val title: Int,
     val groups: List<StyleGroup>,
-    val families: Boolean = false,
+    val monospaceFamilies: Boolean = false,
+    val textFamilies: Boolean = false,
     val linuxOnly: Boolean = false,
 ) {
     val settings: List<Setting<*>> get() = groups.flatMap { group -> group.rows.flatMap { it.settings } }
@@ -82,8 +83,11 @@ internal fun StyleSubPage(
     onDismiss: () -> Unit,
 ) {
     OverlayPanel(stringResource(page.title), onDismiss, scrollsUnderBars = true) {
-        if (page.families) {
-            LaunchedEffect(Unit) { env.runtime.terminalFont.refreshFamilies() }
+        if (page.monospaceFamilies || page.textFamilies) {
+            LaunchedEffect(Unit) {
+                if (page.monospaceFamilies) env.runtime.terminalFont.refreshFamilies(monospace = true)
+                if (page.textFamilies) env.runtime.terminalFont.refreshFamilies(monospace = false)
+            }
         }
         val style = env.runtime.style.style
         LazyColumn(contentPadding = LocalPanelScrollEnd.current) {

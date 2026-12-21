@@ -29,7 +29,7 @@ object BackupContents {
     val leftOutFiles =
         setOf(
             DIR,
-            "arch", "tmp", "tmp-discarded", "xdg", "sys", "proc", "keymap.xkb", "bwrap-shim", "launcher-font",
+            "arch", "tmp", "tmp-discarded", "xdg", "sys", "proc", "keymap.xkb", "bwrap-shim", "launcher-font", "launcher-ui-font",
             "rootfs-steps.json", "setup-agents", "updates.json", "managed.json",
             "omarchy", "link", "voice", "voip-calls.json", "shader-guard.json", "announcements.json", "halloffame.txt",
             "workspaces", "home-history", "home-lock.json", "icons", "startup.json", "widget-power.json", "widget-revisions",

@@ -53,6 +53,12 @@ class WidgetLookTest {
     }
 
     @Test
+    fun uiFontNamesAnAndroidFamilyAsItIs() {
+        val look = UiLook(Style().with(Style.UI_FONT, "sans-serif"))
+        assertEquals(Str("sans-serif"), lookValue("uiFont", look))
+    }
+
+    @Test
     fun controlCornersIsTheDpTheKitDrawsWithCornersApplied() {
         val look = UiLook(Style().with(Style.CONTROLS_CORNERS, 20.0).with(Style.CORNER_SCALE, 0.5))
         assertEquals(Num(10.0), lookValue("controlCorners", look))

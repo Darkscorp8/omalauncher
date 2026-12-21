@@ -189,4 +189,4 @@ internal val TERMINAL_GROUPS =
         StyleGroup(null, listOf(sampleRow)),
     )
 
-internal val terminalPage = StylePage(R.string.style_terminal, TERMINAL_GROUPS, families = true, linuxOnly = true)
+internal val terminalPage = StylePage(R.string.style_terminal, TERMINAL_GROUPS, monospaceFamilies = true, linuxOnly = true)

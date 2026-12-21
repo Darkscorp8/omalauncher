@@ -42,5 +42,8 @@ border = "none"
 [widgets]
 border-width = 0.0
 
+[ui]
+font = "sans-serif"
+
 [motion]
 ui = "subtle"

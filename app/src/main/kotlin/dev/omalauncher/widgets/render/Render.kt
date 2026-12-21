@@ -160,6 +160,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.NerdSymbols
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
@@ -1647,6 +1648,7 @@ internal fun fontFamily(
         "sans" -> FontFamily.SansSerif
         "serif" -> FontFamily.Serif
         "icon" -> NerdSymbols
+        LauncherStyle.style[Style.UI_FONT] -> LauncherStyle.uiFont ?: LauncherStyle.font
         else -> if (inst.program.level >= 10) inst.font(name) ?: LauncherStyle.font else LauncherStyle.font
     }
 

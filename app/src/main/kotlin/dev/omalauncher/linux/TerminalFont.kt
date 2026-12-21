@@ -35,6 +35,9 @@ class TerminalFont(
     var families by mutableStateOf(listOf(family))
         private set
 
+    var textFamilies by mutableStateOf(emptyList<String>())
+        private set
+
     var size by mutableDoubleStateOf(DEFAULT_SIZE)
         private set
 
@@ -65,15 +68,16 @@ class TerminalFont(
         write()
     }
 
-    suspend fun refreshFamilies() {
+    suspend fun refreshFamilies(monospace: Boolean) {
+        val listing = if (monospace) LIST_MONOSPACE else LIST_TEXT
         val found =
             withContext(Dispatchers.IO) {
                 sortedSetOf<String>().also { found ->
-                    runCatching { proot.run(LIST_FAMILIES, GuestOwner.System(Subsystem.FONTS)) { it.trim().takeIf(::isTextFont)?.let(found::add) } }
+                    runCatching { proot.run(listing, GuestOwner.System(Subsystem.FONTS)) { it.trim().takeIf(::isTextFont)?.let(found::add) } }
                         .onFailure { Log.w(TAG, "can't list fonts", it) }
                 }
             }
-        families = (found + family).sorted()
+        if (monospace) families = (found + family).sorted() else textFamilies = found.toList()
     }
 
     fun optionFor(
@@ -141,7 +145,9 @@ class TerminalFont(
         const val PATH = "~/.local/state/omalauncher/foot-font.ini"
 
         /** omarchy-font-list's: one family per monospace font file. */
-        private const val LIST_FAMILIES = "fc-list :spacing=100 -f '%{family[0]}\\n'"
+        private const val LIST_MONOSPACE = "fc-list :spacing=100 -f '%{family[0]}\\n'"
+
+        private const val LIST_TEXT = "fc-list -f '%{family[0]}\\n'"
 
         /** foot's font-size-adjustment: what its Ctrl+= and Ctrl+- change the size by, in points. */
         const val STEP = 0.5

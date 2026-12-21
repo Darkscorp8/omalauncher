@@ -148,8 +148,9 @@ switches, groups, panels and text take:
 - `controlCorners`: the corner radius in dp of segmented choices, switches and steppers, already times `corners`, so it
   goes into `radius` as it is.
 - `uiFont`: `"same"` when the panels' font follows the launcher's font, else the name of the family the user picked.
-  `font` takes only a font of the widget's own (see Fonts), so a system family's name doesn't draw in a widget: `font:
-  uiFont` falls back to the launcher's mono for it. Use the name in what the widget says, not as a font.
+  `font: uiFont` draws the panels' font in the widget, whatever family it is: an Android family such as `sans-serif`
+  or `serif`, or a text family Linux has; with `"same"` it draws the launcher's font. A font of the widget's own (see
+  Fonts) is a file, so a family's name never means one of those.
 
 A widget that draws a button and a group of rows as the launcher does:
 

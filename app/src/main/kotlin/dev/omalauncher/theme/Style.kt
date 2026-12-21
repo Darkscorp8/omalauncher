@@ -470,7 +470,7 @@ class Style(
             Setting.Text(
                 "ui.font",
                 SAME,
-                "The font family of the text in panels and menus: \"same\" follows font; any installed family name, as for font, sets it apart from the widgets' font.",
+                "The font family of the text in panels and menus: \"same\" follows font; an Android family (\"sans-serif\", \"serif\", \"monospace\", ...) or any text family fc-list lists sets it apart from the widgets' font.",
             )
         val UI_TEXT_SCALE = Setting.Number("ui.text-scale", 1.0, 0.85..1.3, "How large the launcher's own text is, as a multiple of its size: 1 as it is, 1.3 larger, 0.85 smaller.")
         val UI_CASE =

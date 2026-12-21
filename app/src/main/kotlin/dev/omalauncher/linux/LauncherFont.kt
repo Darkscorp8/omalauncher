@@ -27,35 +27,50 @@ class LauncherFont(
     private val style: StyleStore,
     private val resources: Resources,
 ) {
-    private val cache = File(proot.filesDir, "launcher-font")
+    private val cache = File(proot.filesDir, CACHE)
+
+    private val uiCache = File(proot.filesDir, UI_CACHE)
 
     private val system: FontFamily by lazy {
-        SYSTEM_MONO.takeIf { File(it).isFile }?.let { withSymbols(listOf(Face(400, false, it)), guestPaths = false) } ?: FontFamily.Monospace
+        SYSTEM_MONO.takeIf { File(it).isFile }?.let { typeface(listOf(Face(400, false, it)), guestPaths = false, systemFallback = "monospace") }
+            ?: FontFamily.Monospace
     }
 
+    /**
+     * noto_symbols.ttf is Noto Sans Symbols 2's Miscellaneous Technical and Dingbats (U+2300–23FF, U+2700–27BF) without
+     * the characters that default to emoji, with Android monospace's ascent and descent (928/-244 of 1000); made with
+     * fontTools; SIL OFL 1.1. Compose's FontFamily picks a face by weight and never falls back per character, so it's
+     * one Android Typeface with fallbacks.
+     */
     private val symbols by lazy { listOf(single(R.font.noto_symbols), single(R.font.nerd_symbols)) }
 
     private var shown: List<Face>? = null
 
     fun restore() {
         val family = style.style[Style.FONT]
-        show(if (family == Style.SYSTEM_FONT) null else cached(family), null)
+        show(if (family == Style.SYSTEM_FONT) null else cached(family, cache), null)
     }
 
     suspend fun apply() {
         val family = style.style[Style.FONT]
         if (family == Style.SYSTEM_FONT) return show(null, null)
-        val faces = withContext(Dispatchers.IO) { cached(family) ?: find(family).also { save(family, it) } }
+        val faces = withContext(Dispatchers.IO) { cached(family, cache) ?: find(family, monospace = true).also { save(family, it, cache) } }
         if (faces == shown) return
-        val font = withContext(Dispatchers.IO) { load(faces) }
+        val font = withContext(Dispatchers.IO) { load(faces, monospace = true) }
         if (style.style[Style.FONT] == family) show(faces, font)
     }
 
     suspend fun applyUi() {
         val family = style.style[Style.UI_FONT]
         if (family == Style.SAME) return showUi(null)
-        val font = withContext(Dispatchers.IO) { load(cached(family) ?: find(family)) }
+        val font = withContext(Dispatchers.IO) { uiFamily(family) }
         if (style.style[Style.UI_FONT] == family) showUi(font)
+    }
+
+    private fun uiFamily(family: String): FontFamily? {
+        if (family in SYSTEM_FAMILIES) return build(symbols.first(), symbols.drop(1), systemFallback = family)
+        val faces = cached(family, uiCache) ?: find(family, monospace = false).also { save(family, it, uiCache) }
+        return load(faces, monospace = false)
     }
 
     private fun showUi(font: FontFamily?) {
@@ -66,7 +81,7 @@ class LauncherFont(
         faces: List<Face>?,
         font: FontFamily?,
     ) {
-        val built = font ?: faces?.let(::load)
+        val built = font ?: faces?.let { load(it, monospace = true) }
         LauncherStyle.font = built ?: system
         shown = faces.takeIf { built != null }
     }
@@ -74,6 +89,7 @@ class LauncherFont(
     fun forget() {
         show(null, null)
         cache.delete()
+        uiCache.delete()
         synchronized(loaded) { loaded.clear() }
     }
 
@@ -108,45 +124,67 @@ class LauncherFont(
         synchronized(loaded) {
             if (name in loaded) return loaded[name]
         }
-        return withContext(Dispatchers.IO) { load(cached(name) ?: find(name)) }.also {
+        return withContext(Dispatchers.IO) { load(cached(name, cache) ?: find(name, monospace = true), monospace = true) }.also {
             synchronized(loaded) { loaded[name] = it }
         }
     }
 
-    private fun find(family: String): List<Face> {
+    private fun find(
+        family: String,
+        monospace: Boolean,
+    ): List<Face> {
         val faces = mutableListOf<Face>()
-        runCatching { proot.run("fc-list -f '%{weight}\\t%{slant}\\t%{file}\\n' " + shellQuote(":spacing=100:family=" + escape(family)), GuestOwner.System(Subsystem.FONTS)) { line -> parse(line)?.let(faces::addAll) } }
+        runCatching { proot.run("fc-list -f '%{weight}\\t%{slant}\\t%{file}\\n' " + shellQuote(pattern(family, monospace)), GuestOwner.System(Subsystem.FONTS)) { line -> parse(line)?.let(faces::addAll) } }
             .onFailure { Log.w(TAG, "can't list $family's files", it) }
         return faces.distinctBy { it.weight to it.italic }
     }
 
-    private fun cached(family: String): List<Face>? {
-        val lines = runCatching { cache.readLines() }.getOrNull() ?: return null
-        if (lines.firstOrNull() != family) return null
-        val faces = lines.drop(1).mapNotNull(Face::decode)
-        return faces.takeIf { it.isNotEmpty() && it.all { face -> proot.guestFile(face.path)?.isFile == true } }
+    private fun cached(
+        family: String,
+        file: File,
+    ): List<Face>? {
+        val lines = runCatching { file.readLines() }.getOrNull() ?: return null
+        return cachedFaces(lines, family)?.takeIf { faces -> faces.all { proot.guestFile(it.path)?.isFile == true } }
     }
 
     private fun save(
         family: String,
         faces: List<Face>,
+        file: File,
     ) {
-        runCatching { cache.writeText((listOf(family) + faces.map(Face::encode)).joinToString("\n", postfix = "\n")) }
+        runCatching { file.writeText((listOf(family) + faces.map(Face::encode)).joinToString("\n", postfix = "\n")) }
             .onFailure { Log.w(TAG, "can't remember the font", it) }
     }
 
-    private fun load(faces: List<Face>): FontFamily? = withSymbols(faces, guestPaths = true)
+    private fun load(
+        faces: List<Face>,
+        monospace: Boolean,
+    ): FontFamily? = typeface(faces, guestPaths = true, systemFallback = if (monospace) "monospace" else "sans-serif")
 
-    /**
-     * noto_symbols.ttf is Noto Sans Symbols 2's Miscellaneous Technical and Dingbats (U+2300–23FF, U+2700–27BF) without
-     * the characters that default to emoji, with Android monospace's ascent and descent (928/-244 of 1000); made with
-     * fontTools; SIL OFL 1.1. Compose's FontFamily picks a face by weight and never falls back per character, so it's
-     * one Android Typeface with fallbacks.
-     */
-    private fun withSymbols(
+    private fun typeface(
         faces: List<Face>,
         guestPaths: Boolean,
-    ): FontFamily? {
+        systemFallback: String,
+    ): FontFamily? = faceFamily(faces, guestPaths)?.let { build(it, symbols, systemFallback) }
+
+    private fun build(
+        primary: android.graphics.fonts.FontFamily,
+        fallbacks: List<android.graphics.fonts.FontFamily>,
+        systemFallback: String,
+    ): FontFamily? =
+        runCatching {
+            val typeface =
+                Typeface.CustomFallbackBuilder(primary)
+                    .apply { fallbacks.forEach(::addCustomFallback) }
+                    .setSystemFallback(systemFallback)
+                    .build()
+            FontFamily(androidx.compose.ui.text.font.Typeface(typeface))
+        }.onFailure { Log.w(TAG, "can't build the font", it) }.getOrNull()
+
+    private fun faceFamily(
+        faces: List<Face>,
+        guestPaths: Boolean,
+    ): android.graphics.fonts.FontFamily? {
         val fonts =
             faces.mapNotNull { face ->
                 // Paths fontconfig in the guest gave, so read as the guest sees them.
@@ -161,15 +199,9 @@ class LauncherFont(
                 }.getOrNull()
             }
         if (fonts.isEmpty()) return null
-        return runCatching {
-            val family = android.graphics.fonts.FontFamily.Builder(fonts.first()).apply { fonts.drop(1).forEach(::addFont) }.build()
-            val typeface =
-                Typeface.CustomFallbackBuilder(family)
-                    .apply { symbols.forEach(::addCustomFallback) }
-                    .setSystemFallback("monospace")
-                    .build()
-            FontFamily(androidx.compose.ui.text.font.Typeface(typeface))
-        }.onFailure { Log.w(TAG, "can't build the font", it) }.getOrNull()
+        return runCatching { android.graphics.fonts.FontFamily.Builder(fonts.first()).apply { fonts.drop(1).forEach(::addFont) }.build() }
+            .onFailure { Log.w(TAG, "can't build the font", it) }
+            .getOrNull()
     }
 
     private fun single(font: Int) = android.graphics.fonts.FontFamily.Builder(Font.Builder(resources, font).build()).build()
@@ -192,6 +224,15 @@ class LauncherFont(
     companion object {
         private const val TAG = "launcher-font"
         private const val ESTIMATED_FONT_BYTES = 256L * 1024L
+
+        internal const val CACHE = "launcher-font"
+        internal const val UI_CACHE = "launcher-ui-font"
+
+        val SYSTEM_FAMILIES =
+            listOf(
+                "sans-serif", "sans-serif-thin", "sans-serif-light", "sans-serif-condensed", "sans-serif-condensed-light",
+                "sans-serif-medium", "sans-serif-black", "sans-serif-smallcaps", "serif", "monospace", "cursive",
+            )
 
         /** The file AOSP's fonts.xml names for "monospace". */
         private const val SYSTEM_MONO = "/system/fonts/DroidSansMono.ttf"
@@ -227,5 +268,15 @@ class LauncherFont(
 
         /** fontconfig's pattern syntax gives `\`, `-`, `:` and `,` meanings; a family name keeps them literal. */
         fun escape(family: String) = family.replace(Regex("[\\\\:,\\-]")) { "\\" + it.value }
+
+        fun pattern(
+            family: String,
+            monospace: Boolean,
+        ) = (if (monospace) ":spacing=100" else "") + ":family=" + escape(family)
+
+        fun cachedFaces(
+            lines: List<String>,
+            family: String,
+        ): List<Face>? = if (lines.firstOrNull() != family) null else lines.drop(1).mapNotNull(Face::decode).takeIf { it.isNotEmpty() }
     }
 }

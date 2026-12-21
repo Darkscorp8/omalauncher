@@ -2,7 +2,10 @@ package dev.omalauncher.linux
 
 import dev.omalauncher.linux.LauncherFont.Face
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LauncherFontTest {
@@ -34,5 +37,37 @@ class LauncherFontTest {
     @Test
     fun patternCharactersInANameStayLiteral() {
         assertEquals("Iosevka\\-Term\\, x\\:y", LauncherFont.escape("Iosevka-Term, x:y"))
+    }
+
+    @Test
+    fun onlyTheMainAndTerminalFontsAreLimitedToMonospace() {
+        assertEquals(":spacing=100:family=JetBrains Mono", LauncherFont.pattern("JetBrains Mono", monospace = true))
+        assertEquals(":family=DejaVu Sans", LauncherFont.pattern("DejaVu Sans", monospace = false))
+    }
+
+    @Test
+    fun androidsOwnFamiliesResolveWithoutLinux() {
+        assertTrue("sans-serif" in LauncherFont.SYSTEM_FAMILIES)
+        assertTrue("sans-serif-condensed" in LauncherFont.SYSTEM_FAMILIES)
+        assertTrue("serif" in LauncherFont.SYSTEM_FAMILIES)
+        assertTrue("monospace" in LauncherFont.SYSTEM_FAMILIES)
+        assertFalse("DejaVu Sans" in LauncherFont.SYSTEM_FAMILIES)
+    }
+
+    @Test
+    fun aCacheWrittenForTheMainFontStillReads() {
+        val lines = listOf("JetBrains Mono", "400\tfalse\t/usr/share/fonts/a.ttf", "700\tfalse\t/usr/share/fonts/b.ttf")
+        assertEquals(
+            listOf(Face(400, false, "/usr/share/fonts/a.ttf"), Face(700, false, "/usr/share/fonts/b.ttf")),
+            LauncherFont.cachedFaces(lines, "JetBrains Mono"),
+        )
+        assertNull(LauncherFont.cachedFaces(lines, "DejaVu Sans"))
+        assertNull(LauncherFont.cachedFaces(listOf("DejaVu Sans"), "DejaVu Sans"))
+    }
+
+    @Test
+    fun theUiFontHasItsOwnCacheFile() {
+        assertEquals("launcher-font", LauncherFont.CACHE)
+        assertNotEquals(LauncherFont.CACHE, LauncherFont.UI_CACHE)
     }
 }

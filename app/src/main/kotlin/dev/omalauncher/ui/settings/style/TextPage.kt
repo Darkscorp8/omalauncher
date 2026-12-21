@@ -3,6 +3,7 @@ package dev.omalauncher.ui.settings.style
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
+import dev.omalauncher.linux.LauncherFont
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.kit.PickerRow
@@ -37,7 +38,12 @@ internal val TEXT_GROUPS =
             listOf(
                 fontRow(R.string.style_font, Style.FONT, { env -> listOf(Style.SYSTEM_FONT) + env.runtime.terminalFont.families }, Style.SYSTEM_FONT to R.string.style_system_font)
                     .onlyWhen { _, linux -> linux },
-                fontRow(R.string.style_ui_font, Style.UI_FONT, { env -> listOf(Style.SAME) + env.runtime.terminalFont.families }, Style.SAME to R.string.style_same_font),
+                fontRow(
+                    R.string.style_ui_font,
+                    Style.UI_FONT,
+                    { env -> listOf(Style.SAME) + (LauncherFont.SYSTEM_FAMILIES + env.runtime.terminalFont.textFamilies).distinct() },
+                    Style.SAME to R.string.style_same_font,
+                ),
                 sliderRow(R.string.style_text_scale, Style.UI_TEXT_SCALE),
             ),
         ),
@@ -58,4 +64,4 @@ internal val TEXT_GROUPS =
         ),
     )
 
-internal val textPage = StylePage(R.string.style_text, TEXT_GROUPS, families = true)
+internal val textPage = StylePage(R.string.style_text, TEXT_GROUPS, monospaceFamilies = true, textFamilies = true)
