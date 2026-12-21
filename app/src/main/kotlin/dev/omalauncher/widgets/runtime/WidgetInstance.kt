@@ -47,6 +47,7 @@ import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.TileLook
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.widgets.render.EmbeddedTerminal
 import dev.omalauncher.widgets.render.EmbeddedBrowser
 import dev.omalauncher.theme.LauncherStyle
@@ -740,6 +741,7 @@ class WidgetInstance internal constructor(
 
     override fun tile(name: String): Value {
         if (name == "query") return Str(query())
+        lookValue(name, UiLook.current)?.let { return it }
         val look = look()
         val glass = look.glass ?: true
         val v =

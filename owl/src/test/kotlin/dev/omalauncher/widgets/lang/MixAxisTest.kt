@@ -50,6 +50,19 @@ class MixAxisTest {
     }
 
     @Test
+    fun theLaunchersOwnLookNeedsMix3() {
+        val name = "Text { text: buttonStyle }"
+        val msg = error("widget {\n meta { mix: 2 }\n $name\n}")
+        assertTrue(msg, msg.contains("buttonStyle needs mix 3: add meta { mix: 3 }"))
+        assertEquals(3, Compiler.compile("widget {\n meta { mix: 3 }\n $name\n}").mix)
+    }
+
+    @Test
+    fun everyLookNameIsOnMix3() {
+        assertEquals(LOOK.associateWith { 3 }, LOOK.associateWith { SINCE_MIX[it] })
+    }
+
+    @Test
     fun noFeatureIsOnBothAxes() {
         assertTrue(SINCE.keys.intersect(SINCE_MIX.keys).toString(), SINCE.keys.intersect(SINCE_MIX.keys).isEmpty())
         assertTrue(SINCE_MIX.values.all { it in 1..Compiler.MIX_LEVEL })

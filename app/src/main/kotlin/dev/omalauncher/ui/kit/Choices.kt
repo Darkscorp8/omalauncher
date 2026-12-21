@@ -77,7 +77,9 @@ import dev.omalauncher.ui.keyStepped
 import dev.omalauncher.ui.passesKeys
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToLong
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 
 private const val CHIP_TINT = 0.15f
@@ -405,58 +407,72 @@ fun Slider(
     value: Double,
     range: ClosedFloatingPointRange<Double>,
     onChange: (Double) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.height(UiLook.current.space(40.dp)),
     onDrag: (Double?) -> Unit = {},
+    step: Double? = null,
+    keys: Boolean = true,
+    color: () -> Color = { Palette.accent },
+    track: () -> Color = { Palette.surface },
 ) {
     val look = UiLook.current
     var dragged by remember { mutableStateOf<Double?>(null) }
     val shown = dragged ?: value
-    val accent = Palette.accent
-    val track = Palette.surface
+    val commit by rememberUpdatedState(onChange)
+    val report by rememberUpdatedState(onDrag)
     fun at(
         x: Float,
         width: Int,
     ): Double {
         val f = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-        return Math.round((range.start + f * (range.endInclusive - range.start)) * 100) / 100.0
+        return snapped(range.start + f * (range.endInclusive - range.start), range, step)
     }
 
     fun drop() {
-        dragged?.let(onChange)
+        dragged?.let(commit)
         dragged = null
-        onDrag(null)
+        report(null)
     }
     Box(
         modifier
-            .height(look.space(40.dp))
-            .keyStepped(vertical = false) { by, fine ->
-                val span = range.endInclusive - range.start
-                val v = Math.round((value + by * span / (if (fine) 100 else 20)).coerceIn(range.start, range.endInclusive) * 100) / 100.0
-                if (v == value) return@keyStepped false
-                onChange(v)
-                true
-            }.pointerInput(range) {
-                detectTapGestures { tap -> onChange(at(tap.x, size.width)) }
-            }.pointerInput(range) {
-                detectHorizontalDragGestures(onDragEnd = ::drop, onDragCancel = ::drop) { change, _ ->
+            .then(
+                if (keys) {
+                    Modifier.keyStepped(vertical = false) { by, fine ->
+                        val to = (value + by * (step ?: ((range.endInclusive - range.start) / if (fine) 100 else 20))).coerceIn(range)
+                        if (to == value) return@keyStepped false
+                        commit(to)
+                        true
+                    }
+                } else {
+                    Modifier
+                },
+            ).pointerInput(range, step) {
+                detectTapGestures { tap -> commit(at(tap.x, size.width)) }
+            }.pointerInput(range, step) {
+                detectHorizontalDragGestures(onDragEnd = { drop() }, onDragCancel = { drop() }) { change, _ ->
                     change.consume()
                     dragged = at(change.position.x, size.width)
-                    onDrag(dragged)
+                    report(dragged)
                 }
             }.drawBehind {
                 val f = ((shown - range.start) / (range.endInclusive - range.start)).toFloat().coerceIn(0f, 1f)
                 val line = 4.dp.toPx()
                 val thumbW = 10.dp.toPx()
-                val thumbH = 20.dp.toPx()
+                val thumbH = minOf(size.height, 20.dp.toPx())
                 val cy = size.height / 2
-                drawRect(track, Offset(0f, cy - line / 2), Size(size.width, line))
-                drawRect(accent, Offset(0f, cy - line / 2), Size(size.width * f, line))
-                drawRoundRect(accent, Offset((size.width - thumbW) * f, cy - thumbH / 2), Size(thumbW, thumbH), CornerRadius(3.dp.toPx() * look.cornerScale))
+                drawRect(track(), Offset(0f, cy - line / 2), Size(size.width, line))
+                drawRect(color(), Offset(0f, cy - line / 2), Size(size.width * f, line))
+                drawRoundRect(color(), Offset((size.width - thumbW) * f, cy - thumbH / 2), Size(thumbW, thumbH), CornerRadius(3.dp.toPx() * look.cornerScale))
             }.semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(shown.toFloat(), range.start.toFloat()..range.endInclusive.toFloat())
             },
-    ) {}
+    )
 }
+
+internal fun snapped(
+    v: Double,
+    range: ClosedFloatingPointRange<Double>,
+    step: Double?,
+): Double = if (step == null) v else (range.start + ((v - range.start) / step).roundToLong() * step).coerceIn(range)
 
 internal const val MAX_SEGMENT_ROWS = 2
 

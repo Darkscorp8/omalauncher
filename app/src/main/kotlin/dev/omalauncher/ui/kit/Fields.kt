@@ -18,13 +18,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.FieldStyle
@@ -38,7 +43,7 @@ import dev.omalauncher.ui.leavesUpDown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-enum class FieldFrame { Look, Dialog, Bare }
+enum class FieldFrame { Look, Dialog, Bare, Underline }
 
 @Composable
 fun SearchField(
@@ -113,28 +118,57 @@ fun TextField(
     val look = UiLook.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(requestFocus) { if (requestFocus) focus.requestFocus() }
-    val fontSize = look.textSize(textSize)
+    Field(
+        value = value,
+        onValueChange = onValueChange,
+        textStyle = Mono.copy(fontSize = look.textSize(textSize)),
+        placeholder = placeholder,
+        modifier = modifier.leavesUpDown().focusRequester(focus).fillMaxWidth(),
+        framing = framing,
+        singleLine = singleLine,
+        keyboardOptions = KeyboardOptions(imeAction = imeAction, autoCorrectEnabled = autoCorrect),
+        keyboardActions = KeyboardActions(onAny = { onAction?.invoke() }),
+        trailing = trailing,
+    )
+}
+
+@Composable
+fun Field(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    textStyle: TextStyle,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    framing: FieldFrame = FieldFrame.Look,
+    singleLine: Boolean = true,
+    maxLines: Int = 1,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val look = UiLook.current
+    var focused by remember { mutableStateOf(false) }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = singleLine,
-        textStyle = Mono.copy(fontSize = fontSize),
+        maxLines = maxLines,
+        textStyle = textStyle,
         cursorBrush = SolidColor(Palette.accent),
-        keyboardOptions = KeyboardOptions(imeAction = imeAction, autoCorrectEnabled = autoCorrect),
-        keyboardActions = KeyboardActions(onAny = { onAction?.invoke() }),
-        modifier =
-            modifier
-                .leavesUpDown()
-                .focusRequester(focus)
-                .fillMaxWidth()
-                .fieldDecoration(look, framing),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
+        onTextLayout = onTextLayout,
+        modifier = modifier.onFocusChanged { focused = it.isFocused }.fieldDecoration(look, framing, focused),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).padding(end = look.space(10.dp))) {
-                    if (value.text.isEmpty()) BasicText(placeholder, style = Mono.copy(color = Palette.muted, fontSize = fontSize))
+                Box(Modifier.weight(1f).then(if (trailing == null) Modifier else Modifier.padding(end = look.space(10.dp)))) {
+                    if (value.text.isEmpty()) BasicText(placeholder, style = textStyle.copy(color = Palette.muted), maxLines = maxLines)
                     inner()
                 }
-                trailing()
+                trailing?.invoke(this)
             }
         },
     )
@@ -143,24 +177,31 @@ fun TextField(
 private fun Modifier.fieldDecoration(
     look: UiLook,
     framing: FieldFrame,
+    focused: Boolean,
 ): Modifier =
     when (framing) {
         FieldFrame.Bare -> this
+        FieldFrame.Underline -> underline(look, focused)
         FieldFrame.Dialog ->
             frame(0.dp, Color.Transparent, look.dialogFieldBackground, radius = look.dialogFieldCorners)
                 .padding(horizontal = look.space(14.dp), vertical = look.space(12.dp))
         FieldFrame.Look ->
             when (look.fieldStyle) {
-                FieldStyle.Underline ->
-                    drawBehind {
-                        val w = 1.dp.toPx()
-                        drawLine(Palette.border, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
-                    }.padding(vertical = look.space(10.dp))
+                FieldStyle.Underline -> underline(look, focused)
                 FieldStyle.Filled ->
                     frame(0.dp, Color.Transparent, Palette.surface, radius = look.fieldCorners).padding(fieldPadding(look))
                 FieldStyle.Outline ->
                     frame(1.dp, Palette.border, radius = look.fieldCorners).padding(fieldPadding(look))
             }
+    }
+
+private fun Modifier.underline(
+    look: UiLook,
+    focused: Boolean,
+): Modifier =
+    padding(vertical = look.space(6.dp)).drawBehind {
+        val w = 1.dp.toPx()
+        drawRect(if (focused) Palette.accent else Palette.border, Offset(0f, size.height - w), Size(size.width, w))
     }
 
 private fun fieldPadding(look: UiLook) =

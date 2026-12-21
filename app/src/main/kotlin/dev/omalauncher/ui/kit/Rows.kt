@@ -223,15 +223,17 @@ fun SliderRow(
         Slider(
             value = dragged ?: value,
             range = range,
-            onChange = onChange,
-            modifier = Modifier.fillMaxWidth().padding(top = look.space(4.dp)),
+            onChange = { onChange(hundredths(it)) },
+            modifier = Modifier.fillMaxWidth().padding(top = look.space(4.dp)).height(look.space(40.dp)),
             onDrag = { now ->
-                dragged = now
-                onDrag(now)
+                dragged = now?.let(::hundredths)
+                onDrag(dragged)
             },
         )
     }
 }
+
+private fun hundredths(v: Double): Double = Math.round(v * 100) / 100.0
 
 @Composable
 fun PickerRow(

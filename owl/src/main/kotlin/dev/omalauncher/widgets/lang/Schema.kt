@@ -148,6 +148,9 @@ internal val SINCE =
         listOf("android.acceleration", "android.environment", "android.compass", "android.steps", "steps", "android.motion.spin").associateWith { 33 } +
         mapOf("pixelIcons" to 34)
 
+internal val LOOK =
+    setOf("buttonStyle", "chipStyle", "switchStyle", "groupStyle", "panelStyle", "density", "uiFont", "textScale", "controlCorners")
+
 internal val SINCE_MIX =
     mapOf(
         "android.capabilities" to 1,
@@ -187,7 +190,7 @@ internal val SINCE_MIX =
         "launcher(\"workspace:<id>\")" to 1,
         "tileBackground" to 2,
         "tileBorder" to 2,
-    )
+    ) + LOOK.associateWith { 3 }
 
 const val STORE_APP = "launcher:store"
 

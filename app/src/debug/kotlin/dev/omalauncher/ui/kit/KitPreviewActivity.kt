@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.text.input.TextFieldValue
 import dev.omalauncher.InstantActivity
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
@@ -272,6 +273,7 @@ private fun KitPreview() {
             TextField(look1, onValueChange = { look1 = it }, placeholder = "dialog framing", framing = FieldFrame.Dialog)
             TextField(look2, onValueChange = { look2 = it }, placeholder = "bare framing", framing = FieldFrame.Bare)
             SearchField(query, onChange = { query = it }, onGo = {}, placeholder = "search")
+            Field(TextFieldValue(look2), onValueChange = { look2 = it.text }, textStyle = Mono, placeholder = "underline field", framing = FieldFrame.Underline)
         }
         Section("Dialogs") {
             Wrap {

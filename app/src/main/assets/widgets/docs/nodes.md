@@ -133,6 +133,42 @@ The user can give one tile a look of its own (home.md, `look`): then `tileOpacit
 of the tile's glass and outline (the theme's background and the outline color unless its look sets them), so cards
 match it with `background: alpha(tileBackground, tileOpacity); borderColor: tileBorder`. They need `meta { mix: 2 }`.
 
+The launcher's own look, as settings › style has it in effect (the user's keys over the look preset), is read the same
+way, and needs `meta { mix: 3 }`. Each is a word or a number, and the values are the ones the launcher's buttons, chips,
+switches, groups, panels and text take:
+
+- `buttonStyle`: `"bracket"` (`[ label ]`), `"text"`, `"outline"`, `"filled"` or `"tonal"`.
+- `chipStyle`: `"outline"`, `"tonal"` or `"filled"`, how toggles and filters are drawn.
+- `switchStyle`: `"segments"` (an on and an off segment side by side) or `"track"` (a sliding switch).
+- `groupStyle`: `"none"`, `"lines"`, `"cards"` or `"outlined"`, how a group of rows is framed.
+- `panelStyle`: `"outline"`, `"filled"` or `"glass"`, how panels and dialogs are filled.
+- `density`: `"compact"`, `"normal"` or `"roomy"`, how much room things get.
+- `textScale`: a number from 0.85 to 1.3, the launcher's text size as a multiple of its own; 1 as it is.
+- `controlCorners`: the corner radius in dp of segmented choices, switches and steppers, already times `corners`, so it
+  goes into `radius` as it is.
+- `uiFont`: `"same"` when the panels' font follows the launcher's font, else the name of the family the user picked.
+  `font` takes only a font of the widget's own (see Fonts), so a system family's name doesn't draw in a widget: `font:
+  uiFont` falls back to the launcher's mono for it. Use the name in what the widget says, not as a font.
+
+A widget that draws a button and a group of rows as the launcher does:
+
+```
+widget {
+  meta { mix: 3 }
+  Column {
+    gap: 6 * textScale
+    Box {
+      padding: 8 * textScale
+      radius: controlCorners
+      border: 1
+      borderColor: muted
+      Text { text: "[ ${buttonStyle} ]"; fontSize: 14 * textScale }
+    }
+    Text { text: "${density} / ${groupStyle}"; style: small }
+  }
+}
+```
+
 ## Text in a Row
 
 Since owl 10 a Text in a Row or Flow is as wide as its text, like a Button: labels, chips and values sit side by

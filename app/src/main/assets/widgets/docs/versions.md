@@ -58,7 +58,7 @@ higher than the file needs only shuts out older launchers: a store widget at the
 
 A fork of the launcher can add to the language without taking a level number the project's own releases will use. Those
 additions sit on a second axis: `meta { owl: 32; mix: 1 }`. `mix: N` is the fork's addition level a file needs; this
-launcher has 2, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
+launcher has 3, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
 declares is an error that says `add meta { mix: N }`, and a launcher with a lower mix says "update the launcher".
 A launcher without the fork ignores `mix` and fails on the first name it doesn't know, so a file that needs mix
 runs only on the fork. The `owl` level of such a file is the highest upstream level it uses.
@@ -84,3 +84,5 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `home/layout.toml` version 3, where a widget left out of the file is off home but stays installed (see docs/home.md);
   `tileBackground` and `tileBorder`, the colors of the tile's own look, which also changes `tileOpacity`, `tileFrost`,
   `borderWidth` and `corners` for that tile (see docs/nodes.md and the tile's `look` in docs/home.md)
+- **mix 3**: `buttonStyle`, `chipStyle`, `switchStyle`, `groupStyle`, `panelStyle`, `density`, `uiFont`, `textScale` and
+  `controlCorners`, the launcher's own look (see docs/nodes.md, the look's values after `tileBorder`)

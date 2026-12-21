@@ -28,7 +28,7 @@ class Compiler private constructor(
 
         const val LEVEL = 34
 
-        const val MIX_LEVEL = 2
+        const val MIX_LEVEL = 3
 
         const val IDENTITY = "owl $LEVEL, mix $MIX_LEVEL"
         private const val MAX_ASSET_BYTES = 2 shl 20
@@ -3103,7 +3103,7 @@ class Compiler private constructor(
             fail("${e.name} is for faces with edge: true, which run under a camera cutout or navigation bar at the side", e.pos)
         }
         // Not reserved: widgets that already declare `rows` or `cols` keep their own.
-        if (e.name in TILE || e.name == LINUX) {
+        if (e.name in TILE || e.name in LOOK || e.name == LINUX) {
             since(e.name, e.pos)
             return Ev(null) { env -> env.host.tile(e.name) }
         }

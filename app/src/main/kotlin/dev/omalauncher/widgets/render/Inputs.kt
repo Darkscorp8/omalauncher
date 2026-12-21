@@ -2,15 +2,9 @@ package dev.omalauncher.widgets.render
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -22,48 +16,42 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.home.TileField
-import dev.omalauncher.ui.keyStepped
+import dev.omalauncher.ui.kit.Field
+import dev.omalauncher.ui.kit.FieldFrame
+import dev.omalauncher.ui.kit.Slider
 import dev.omalauncher.ui.leavesUpDown
-import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Str
+import dev.omalauncher.widgets.lang.textOrNull
 import dev.omalauncher.widgets.lang.num
 import kotlinx.coroutines.delay
-import kotlin.math.roundToLong
-import dev.omalauncher.widgets.lang.textOrNull
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 internal fun SliderNode(
@@ -92,71 +80,42 @@ internal fun SliderNode(
         }
     }
 
-    fun at(
-        x: Float,
-        width: Int,
-    ): Double {
-        val f = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-        val v = min + f * (max - min)
-        return if (step == null) v else (min + ((v - min) / step).roundToLong() * step).coerceIn(min, max)
-    }
-
     fun send(v: Double) {
-        if (sent[0] == v) return
         sent[0] = v
         onChange?.run(p.env, listOf(Num(v)))
     }
 
-    Spacer(
-        mod
-            .then(if (sized) Modifier else Modifier.fillMaxWidth())
-            .then(if (p.has("height") || p.has("size") || p.has("fill")) Modifier else Modifier.height(28.dp))
-            .then(
-                if (onChange == null) {
-                    Modifier
-                } else {
-                    Modifier.keyStepped(vertical = false) { by, fine ->
-                        val from = held ?: value ?: min
-                        val to = (from + by * (step ?: ((max - min) / if (fine) 100 else 20))).coerceIn(min, max)
-                        if (to == from) return@keyStepped false
-                        held = to
-                        send(to)
-                        true
-                    }
-                },
-            ).pointerInput(p.el, p.env, min, max, step) {
-                detectTapGestures { o ->
+    fun sendIfNew(v: Double) {
+        if (sent[0] != v) send(v)
+    }
+
+    Slider(
+        value = held ?: value ?: min,
+        range = min..max,
+        onChange = { v ->
+            held = v
+            if (touching) sendIfNew(v) else send(v)
+        },
+        modifier =
+            mod
+                .then(if (sized) Modifier else Modifier.fillMaxWidth())
+                .then(if (p.has("height") || p.has("size") || p.has("fill")) Modifier else Modifier.height(28.dp)),
+        onDrag = { now ->
+            if (now == null) {
+                touching = false
+            } else {
+                if (!touching) {
+                    touching = true
                     sent[0] = null
-                    held = at(o.x, size.width).also(::send)
                 }
-            }.pointerInput(p.el, p.env, min, max, step, live) {
-                detectHorizontalDragGestures(
-                    onDragStart = { o ->
-                        touching = true
-                        sent[0] = null
-                        held = at(o.x, size.width).also { if (live) send(it) }
-                    },
-                    onDragEnd = {
-                        touching = false
-                        held?.let(::send)
-                    },
-                    onDragCancel = { touching = false },
-                ) { change, _ ->
-                    change.consume()
-                    held = at(change.position.x, size.width).also { if (live) send(it) }
-                }
-            }.drawBehind {
-                val v = held ?: value ?: min
-                val f = ((v - min) / (max - min)).toFloat().coerceIn(0f, 1f)
-                val line = 4.dp.toPx()
-                val thumbW = 10.dp.toPx()
-                val thumbH = minOf(size.height, 20.dp.toPx())
-                val cy = size.height / 2
-                drawRect(track(), Offset(0f, cy - line / 2), Size(size.width, line))
-                drawRect(color(), Offset(0f, cy - line / 2), Size(size.width * f, line))
-                val r = CornerRadius(3.dp.toPx() * LauncherStyle.cornerScale)
-                drawRoundRect(color(), Offset((size.width - thumbW) * f, cy - thumbH / 2), Size(thumbW, thumbH), r)
-            },
+                held = now
+                if (live) sendIfNew(now)
+            }
+        },
+        step = step,
+        keys = onChange != null,
+        color = color,
+        track = track,
     )
 }
 
@@ -207,7 +166,6 @@ internal fun InputNode(
     var field by remember(p.inst, nodeKey) {
         nodeKey?.let { p.inst.inputState(it, given.orEmpty()) } ?: mutableStateOf(TextFieldValue(given.orEmpty()))
     }
-    var focused by remember { mutableStateOf(false) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val tiles = LocalHomeTiles.current
     val tile = remember(tiles, p.inst.focusGeneration) { tiles?.let { TileField(p.inst) { focus.clearFocus() } } }
@@ -227,9 +185,11 @@ internal fun InputNode(
     }
 
     key(multiLine) {
-        BasicTextField(
+        Field(
             value = field,
             onValueChange = ::edit,
+            textStyle = style.copy(color = color()),
+            placeholder = placeholder,
             modifier =
                 (if (sized) mod else mod.fillMaxWidth())
                     // Compose's BasicTextField consumes long-presses on Main before onLongPress can claim them (#454).
@@ -268,34 +228,21 @@ internal fun InputNode(
                     }
                     .focusRequester(requester)
                     .onFocusChanged {
-                        focused = it.isFocused
                         rowFocus?.invoke(it.isFocused)
-                        tile?.let { t -> if (focused) tiles?.focused(t) else tiles?.unfocused(t) }
+                        tile?.let { t -> if (it.isFocused) tiles?.focused(t) else tiles?.unfocused(t) }
                     }
-                    .drawBehind {
-                        if (!underline) return@drawBehind
-                        val w = 1.dp.toPx()
-                        drawRect(if (focused) Palette.accent else Palette.border, Offset(0f, size.height - w), Size(size.width, w))
-                    },
+                    .then(if (underline) Modifier else Modifier.padding(vertical = 6.dp)),
+            framing = if (underline) FieldFrame.Underline else FieldFrame.Bare,
             singleLine = !multiLine,
             maxLines = lines,
             onTextLayout = { layout = it },
-            textStyle = style.copy(color = color()),
-            cursorBrush = SolidColor(Palette.accent),
             keyboardOptions =
                 KeyboardOptions(
                     keyboardType = if (password) KeyboardType.Password else KeyboardType.Unspecified,
                     imeAction = if (onSubmit != null) ImeAction.Send else if (multiLine) ImeAction.Default else ImeAction.Done,
                 ),
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardActions =
-                KeyboardActions(onAny = { submit() }),
-            decorationBox = { inner ->
-                Box(Modifier.padding(vertical = 6.dp)) {
-                    if (field.text.isEmpty()) BasicText(placeholder, style = style, maxLines = lines, color = ColorProducer { Palette.muted })
-                    inner()
-                }
-            },
+            keyboardActions = KeyboardActions(onAny = { submit() }),
         )
     }
 }
