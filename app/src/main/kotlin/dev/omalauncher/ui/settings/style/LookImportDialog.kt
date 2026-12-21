@@ -29,7 +29,7 @@ fun LookImportDialog(
     onDone: () -> Unit,
 ) {
     val context = LocalContext.current
-    val looks by produceState(emptyList<LookChoice>(), runtime.themes.picked) { value = LookPresets.list(context, runtime.themes.picked) }
+    val looks by produceState(emptyList<LookChoice>(), runtime.themes.picked) { LookPresets.listing(context, runtime.themes.picked).collect { value = it } }
     val file = review.file
     if (file == null) {
         DialogWindow(onDone) {

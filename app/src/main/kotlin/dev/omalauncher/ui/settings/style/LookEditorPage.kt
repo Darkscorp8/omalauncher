@@ -161,7 +161,7 @@ private class PresetSave(
 private fun LookActions(runtime: Runtime) {
     val store = runtime.style
     val context = LocalContext.current
-    val looks by produceState(emptyList<LookChoice>(), runtime.themes.picked) { value = LookPresets.list(context, runtime.themes.picked) }
+    val looks by produceState(emptyList<LookChoice>(), runtime.themes.picked) { LookPresets.listing(context, runtime.themes.picked).collect { value = it } }
     var resetting by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var replacing by remember { mutableStateOf<PresetSave?>(null) }

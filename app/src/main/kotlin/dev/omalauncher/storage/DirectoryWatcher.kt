@@ -2,6 +2,9 @@ package dev.omalauncher.storage
 
 import android.os.FileObserver
 import android.util.Log
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import java.io.File
 
 class DirectoryWatcher(
@@ -102,6 +105,15 @@ class DirectoryWatcher(
         private const val SELF = FileObserver.DELETE_SELF or FileObserver.MOVE_SELF
     }
 }
+
+fun DirectoryWatcher.changes(
+    dir: File,
+    mask: Int,
+): Flow<Unit> =
+    callbackFlow {
+        val watching = watch(dir, mask) { _, _ -> trySend(Unit) }
+        awaitClose { watching.close() }
+    }
 
 private fun fileObserver(
     dir: File,

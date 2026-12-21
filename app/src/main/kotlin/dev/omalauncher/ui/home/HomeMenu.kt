@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -125,9 +126,8 @@ fun HomeMenu(
         themes.scrollToItem(pickedIndex())
     }
     val context = LocalContext.current
-    var looks by remember { mutableStateOf<List<LookChoice>>(emptyList()) }
-    LaunchedEffect(open) {
-        if (open) looks = LookPresets.list(context, runtime.themes.picked)
+    val looks by produceState(emptyList<LookChoice>(), open, runtime.themes.picked) {
+        if (open) LookPresets.listing(context, runtime.themes.picked).collect { value = it }
     }
     val engine = runtime.widgets
     val agent = runtime.agents.default

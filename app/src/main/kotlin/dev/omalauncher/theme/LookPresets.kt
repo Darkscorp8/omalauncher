@@ -1,11 +1,18 @@
 package dev.omalauncher.theme
 
 import android.content.Context
+import android.os.FileObserver
 import androidx.annotation.StringRes
 import dev.omalauncher.R
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.storage.changes
 import dev.omalauncher.system.assetText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -47,6 +54,8 @@ object LookPresets {
     private const val DESCRIPTION_KEY = "description"
     private val NAME = Regex("^[a-z0-9][a-z0-9._-]*$")
     private val KEYS = Style.LOOK.associateBy { it.key }
+    private const val LIST_CHANGES =
+        FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE or FileObserver.CREATE
 
     fun isProblem(problem: String) = problem.startsWith(PROBLEM_PREFIX)
 
@@ -75,6 +84,16 @@ object LookPresets {
                 theme = theme,
             )
         }
+
+    fun listing(
+        context: Context,
+        theme: String,
+    ): Flow<List<LookChoice>> =
+        DirectoryWatcher.shared
+            .changes(File(LauncherData.styleDir(context), DIR), LIST_CHANGES)
+            .onStart { emit(Unit) }
+            .conflate()
+            .map { list(context, theme) }
 
     fun listed(
         user: List<Pair<String, String>>,

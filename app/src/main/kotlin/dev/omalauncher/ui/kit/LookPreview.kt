@@ -50,7 +50,10 @@ internal fun PreviewBackdrop(
 }
 
 @Composable
-internal fun LookPreview(modifier: Modifier = Modifier) {
+internal fun LookPreview(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     val look = UiLook.current
     Box(modifier.fillMaxWidth().padding(look.space(8.dp))) {
         Surface(Modifier.fillMaxWidth()) {
@@ -66,17 +69,19 @@ internal fun LookPreview(modifier: Modifier = Modifier) {
                     Chip(stringResource(R.string.kit_off), selected = false, onClick = {})
                     Switch(true, {}, stringResource(R.string.kit_on), stringResource(R.string.kit_off))
                 }
-                Group {
-                    NavRow(stringResource(R.string.style_theme), onClick = {}, value = stringResource(R.string.kit_on))
-                    SwitchRow(
-                        label = stringResource(R.string.style_frosted_glass),
-                        checked = true,
-                        onCheckedChange = {},
-                        onLabel = stringResource(R.string.kit_on),
-                        offLabel = stringResource(R.string.kit_off),
-                    )
+                if (!compact) {
+                    Group {
+                        NavRow(stringResource(R.string.style_theme), onClick = {}, value = stringResource(R.string.kit_on))
+                        SwitchRow(
+                            label = stringResource(R.string.style_frosted_glass),
+                            checked = true,
+                            onCheckedChange = {},
+                            onLabel = stringResource(R.string.kit_on),
+                            offLabel = stringResource(R.string.kit_off),
+                        )
+                    }
+                    TextField(value = "", onValueChange = {}, placeholder = stringResource(R.string.style_look))
                 }
-                TextField(value = "", onValueChange = {}, placeholder = stringResource(R.string.style_look))
                 if (look.menuStyle == MenuStyle.Sheet) {
                     InlineActionSheet(
                         title = stringResource(R.string.style_look),

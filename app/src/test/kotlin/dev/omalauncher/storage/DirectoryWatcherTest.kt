@@ -1,11 +1,16 @@
 package dev.omalauncher.storage
 
 import android.os.FileObserver
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DirectoryWatcherTest {
     private class Started(
         val dir: File,
@@ -124,6 +129,25 @@ class DirectoryWatcherTest {
 
         assertEquals(listOf<String?>("market-c.owl"), heard)
     }
+
+    @Test
+    fun `changes emits for each event of the folder it asks for, and stops watching when collection ends`() =
+        runTest {
+            var heard = 0
+            val collector = launch { watcher.changes(dir, SOURCES).collect { heard++ } }
+            runCurrent()
+            assertEquals(1, live.size)
+
+            live.single().deliver(FileObserver.CLOSE_WRITE, "neon.toml")
+            live.single().deliver(FileObserver.MOVED_TO, "dusk.toml")
+            live.single().deliver(FileObserver.MODIFY, "ignored.toml")
+            runCurrent()
+            assertEquals(2, heard)
+
+            collector.cancel()
+            runCurrent()
+            assertTrue(live.isEmpty())
+        }
 
     @Test
     fun `different folders are watched apart`() {

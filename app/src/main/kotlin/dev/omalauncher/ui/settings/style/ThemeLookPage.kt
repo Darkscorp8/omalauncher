@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -44,11 +43,12 @@ import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.kit.Input
+import dev.omalauncher.ui.kit.LookPreview
 import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.NavRow
 import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.PickerRow
-import dev.omalauncher.ui.kit.Thumbnail
+import dev.omalauncher.ui.kit.PreviewBackdrop
 import dev.omalauncher.ui.kit.ThemeCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -112,13 +112,11 @@ private fun LookCard(env: StyleEnv) {
     val store = runtime.style
     val themes = runtime.themes
     val context = LocalContext.current
-    val looks by produceState(emptyList<LookChoice>(), themes.picked) { value = LookPresets.list(context, themes.picked) }
+    val looks by produceState(emptyList<LookChoice>(), themes.picked) { LookPresets.listing(context, themes.picked).collect { value = it } }
     val selected = LookPresets.selectedChoice(store.style[Style.UI_LOOK], looks)
     val current = looks.firstOrNull { it.choice == selected }
     Column(Modifier.fillMaxWidth()) {
-        themes.current?.let { theme ->
-            Thumbnail(theme.preview, selected = false, modifier = Modifier.width(120.dp).aspectRatio(16f / 10f), onClick = null)
-        }
+        PreviewBackdrop(runtime.themes.backdrop, Modifier.fillMaxWidth()) { LookPreview(Modifier.fillMaxWidth(), compact = true) }
         PickerRow(
             label = stringResource(R.string.style_look),
             value = current?.name ?: selected,
