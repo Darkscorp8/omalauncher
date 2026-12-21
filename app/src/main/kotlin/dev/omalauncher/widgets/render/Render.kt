@@ -160,6 +160,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.NerdSymbols
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.keyActivated
@@ -852,21 +853,8 @@ private fun Element(
             }
         }
         "Text" -> TextNode(p, mod, parent is RowScope && inst.program.level >= 10 || parent is ColumnScope && LocalHug.current)
-        "Button" -> {
-            val color = p.color("color") { Palette.accent }
-            val radius = p.float("radius", 8f * LauncherStyle.cornerScale)
-            Box(
-                mod
-                    .drawBehind {
-                        val w = 1.dp.toPx()
-                        val r = CornerRadius(radius().dp.toPx())
-                        drawRoundRect(color(), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), r, style = Stroke(w))
-                    }.padding(horizontal = 10.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(p.observe("text")?.text().orEmpty(), style = WidgetMono, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ColorProducer { color() })
-            }
-        }
+        "Button" -> if (p.has("variant")) ButtonVariantNode(p, mod) else BorderedButton(p, mod)
+        "Chip" -> ChipNode(p, mod)
         "Progress" -> {
             val value = p.float("value", 0f)
             val max = p.float("max", 100f)
@@ -1023,6 +1011,26 @@ private fun Element(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BorderedButton(
+    p: Props,
+    mod: Modifier,
+) {
+    val color = p.color("color") { Palette.accent }
+    val radius = p.float("radius", 8f * LauncherStyle.cornerScale)
+    Box(
+        mod
+            .drawBehind {
+                val w = 1.dp.toPx()
+                val r = CornerRadius(radius().dp.toPx())
+                drawRoundRect(color(), Offset(w / 2, w / 2), Size(size.width - w, size.height - w), r, style = Stroke(w))
+            }.padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(p.observe("text")?.text().orEmpty(), style = WidgetMono, maxLines = 1, overflow = TextOverflow.Ellipsis, color = ColorProducer { color() })
     }
 }
 
@@ -1265,7 +1273,7 @@ private fun handlers(
         }
         val presses = remember { MutableInteractionSource() }
         val ripple = LocalRipple.current && p.observe("ripple")?.truthy != false
-        if (ripple) m = m.ripple(presses, p.float("radius", if (el.kind == "Button" || p.has("border")) 8f * LauncherStyle.cornerScale else 0f))
+        if (ripple) m = m.ripple(presses, p.float("radius", rippleRadius(p)))
         m =
             m.pointerInput(el, p.env, long != null, parentTarget, ripple) {
                 detectTapGestures(
@@ -1508,6 +1516,15 @@ private suspend fun PressGestureScope.press(
 }
 
 private const val PRESS_DELAY_MS = 64L
+
+@Composable
+private fun rippleRadius(p: Props): Float =
+    when {
+        p.el.kind == "Chip" -> UiLook.current.chipCorners.value
+        p.el.kind == "Button" && p.has("variant") -> UiLook.current.buttonCorners.value
+        p.el.kind == "Button" || p.has("border") -> 8f * LauncherStyle.cornerScale
+        else -> 0f
+    }
 
 @Composable
 private fun keyPressed(

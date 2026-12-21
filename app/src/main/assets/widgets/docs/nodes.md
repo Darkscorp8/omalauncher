@@ -14,7 +14,8 @@ when lists reorder; over a map, `x` is each `{key, value}`), and `let x = ...` i
 | `Box` | stacks children on top of each other; `align: center/top/bottom/start/end/topStart/topEnd/bottomStart/bottomEnd` |
 | `Grid` | `columns` (2, from 1 to 12), `gap` (6), `lazy: true` (as Column's: scrolls, and builds the cells of a `for` right inside as they come into view, owl 11), `reverse` as Column's; children fill cells left to right |
 | `Text` | `text`, `style: huge/title/body/small/muted/label`, `color`, `fontSize`, `bold`, `italic`, `font: mono/sans/serif/icon` (`icon` draws the Nerd Font weather glyphs U+E300–E3E3, plus 󰄬 U+F012C and 󰅖 U+F0156) or since owl 10 a font of the widget's own (see Fonts), `align: start/center/end`, `maxLines` (`huge` and `title` are one line unless it says more), `minLines` (at least that many lines tall at any font size, so a row of labels keeps one height; a `height` in dp cuts text off when the phone's text is larger, owl 11); since owl 10 `fontWeight` (100 thin to 900 black; the font shows the nearest weight it has), `letterSpacing` (sp, negative to tighten) and `spans` (see Text in pieces) |
-| `Button` | `text`, `color`, `onTap` |
+| `Button` | `text`, `color`, `onTap`, and since mix 3 `variant: bracket`, `text`, `outline`, `filled` or `tonal` (see Buttons and chips below) |
+| `Chip` | a chip, since mix 3: `text`, `selected` (with it the chip is a toggle, and a screen reader says whether it's on), `variant: outline`, `tonal` or `filled` (see Buttons and chips below), `onTap` |
 | `Progress` | `value`, `max` (100), `color`, `track`. Full width and 8 dp high unless sized |
 | `Ring` | circular progress: `value`, `max` (1), `color`, `track`, `thickness` (6), `start`/`sweep` (degrees, 0 and 360; `start: 225; sweep: 270` makes a gauge). 64 dp unless sized |
 | `Sparkline` | `values` (a list, usually a `history`), `min` (0), `max`, `color`, `area: true` or a color, `thickness` (2). Full width and 48 dp high unless sized |
@@ -165,6 +166,46 @@ widget {
       Text { text: "[ ${buttonStyle} ]"; fontSize: 14 * textScale }
     }
     Text { text: "${density} / ${groupStyle}"; style: small }
+  }
+}
+```
+
+## Buttons and chips
+
+A `Button` with `variant` (mix 3) is drawn in the launcher's own button styles, in its `color` (the accent unless it
+says otherwise): `bracket` (`[ label ]`), `text` (no frame), `outline` (a line around it), `filled` (a solid fill with
+the text on it) or `tonal` (a faint fill). Without `variant` it's the plain bordered tap target it has always been.
+`variant: buttonStyle` takes the launcher's look, so the button follows settings › style.
+
+A `Chip` (mix 3) is a label you can tap, drawn as the launcher's chips are: `variant: outline` (the default), `tonal`
+or `filled`. `variant: chipStyle` takes the look's chips. With `selected` it's a toggle: the chip shows whether it's on,
+and `onTap` runs at each tap, so the widget sets `selected` itself from its state. A screen reader says it's a checkbox
+that's on or off. Its text is shown as it's written, as a Button's is.
+
+A `variant` takes the bare word from its list, or an expression such as `buttonStyle` or a quoted `"outline"`. A word
+from the Button's list isn't one of a Chip's, so `variant: bracket` on a Chip is an error.
+
+```owl
+widget {
+  meta { mix: 3 }
+  state taps = 0
+  Column {
+    gap: 6
+    Button { text: "outline"; variant: outline; onTap: taps = taps + 1 }
+    Button { text: "filled"; variant: filled; color: green; onTap: taps = taps + 1 }
+    Button { text: "look"; variant: buttonStyle; onTap: taps = taps + 1 }
+    Text { text: "taps: ${taps}"; style: small }
+  }
+}
+```
+
+```owl
+widget {
+  meta { mix: 3 }
+  state day = "mon"
+  Row {
+    gap: 6
+    for d in ["mon", "tue", "wed"] key d { Chip { text: d; selected: day == d; onTap: day = d } }
   }
 }
 ```

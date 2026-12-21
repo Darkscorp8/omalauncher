@@ -559,7 +559,7 @@ class Compiler private constructor(
         declaredMix = mixField?.let { constant(it.value, "meta values").num()?.toInt() ?: fail("mix: takes a number, like mix: 1", it.pos) } ?: 0
         if (declaredMix > MIX_LEVEL) fail("this widget needs mix $declaredMix; the launcher supports up to $MIX_LEVEL, so update the launcher", mixField!!.pos)
         if (body.animations.isNotEmpty()) fail("animate belongs inside a node", body.animations[0].pos)
-        if (ast.kind == OwlKind.Wallpaper) checkWallpaper(body)
+        if (ast.kind == OwlKind.Wallpaper) checkWallpaper(body, declaredMix)
         if (ast.kind == OwlKind.Widget || isFace) {
             for (h in body.handlers) if (h.name != "onTap") fail("a ${ast.kind.word} only takes onTap at the top level", h.pos)
         }
@@ -660,7 +660,7 @@ class Compiler private constructor(
                 }
                 is Decl.Component -> {
                     if (d.exported && !inModule) fail("'export' is only for library modules in components/", d.pos)
-                    if (d.name in currentComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
+                    if (d.name in currentComponents || builtInNode(d.name, declaredMix)) fail("'${d.name}' is already a node", d.pos)
                     val c = cache
                     if (c != null) {
                         val canonical = d.canonical()
@@ -896,7 +896,7 @@ class Compiler private constructor(
             val local = entry.localName
             when {
                 entry.name in mod.exported -> {
-                    if (local in KINDS) fail("'$local' is already a built-in node", entry.pos)
+                    if (builtInNode(local, declaredMix)) fail("'$local' is already a built-in node", entry.pos)
                     if (local in targetComponents) fail("'$local' is already imported or declared", entry.pos)
                     targetComponents[local] = mod.components[entry.name]!!
                     if (!inModule && cache != null) compDigests[local] = "${d.from}:${dependencies[d.from]}:${entry.name}"
@@ -987,7 +987,7 @@ class Compiler private constructor(
                         when (d) {
                             is Decl.Import -> importInto(d, modComponents, modFunctions)
                             is Decl.Component -> {
-                                if (d.name in modComponents || d.name in KINDS) fail("'${d.name}' is already a node", d.pos)
+                                if (d.name in modComponents || builtInNode(d.name, declaredMix)) fail("'${d.name}' is already a node", d.pos)
                                 if (d.exported) {
                                     since(EXPORT_COMPONENT, d.pos)
                                     exported += d.name
@@ -2049,7 +2049,12 @@ class Compiler private constructor(
         body.decls.firstOrNull()?.let { fail("declarations belong at the top of the widget", it.pos) }
         currentComponents[n.type]?.let { return use(n, it, scope) }
         if (inModule && (n.type == "Terminal" || n.type == "Browser")) fail("a library component can't use ${n.type}; keep it in the widget", n.pos)
-        val kind = KINDS[n.type] ?: fail("unknown node '${n.type}' (${(KINDS.keys + currentComponents.keys).joinToString()})", n.pos)
+        val kind =
+            KINDS[n.type]?.takeIf { builtInNode(n.type, declaredMix) } ?: fail(
+                SINCE_MIX[n.type]?.let { "${n.type} needs mix $it: add meta { mix: $it }" }
+                    ?: "unknown node '${n.type}' (${(KINDS.keys + currentComponents.keys).joinToString()})",
+                n.pos,
+            )
 
         val props = HashMap<String, Ev>()
         for (p in body.props) {
@@ -2081,7 +2086,8 @@ class Compiler private constructor(
             }
             if (p.name == "font") font(p.value, scope)
             if (p.name == "spans") spanFonts(p.value, scope)
-            props[p.name] = if (n.type == "Image" && p.name == "src") whole { prop(p, scope) } else prop(p, scope)
+            kind.enums[p.name]?.let { words -> refuseOtherNodesWord(n.type, p, words) }
+            props[p.name] = if (n.type == "Image" && p.name == "src") whole { prop(p, scope, kind.enums) } else prop(p, scope, kind.enums)
         }
         val handlers =
             body.handlers.associate { h ->
@@ -2228,16 +2234,28 @@ class Compiler private constructor(
     private fun enumOrNull(
         name: String,
         e: Expr,
+        nodeEnums: Map<String, Set<String>> = emptyMap(),
     ): Ev? {
-        val options = ENUMS[name] ?: return null
+        val options = nodeEnums[name] ?: ENUMS[name] ?: return null
         if (e is Expr.Name && e.name in options) return Ev.of(Str(e.name))
         return null
+    }
+
+    private fun refuseOtherNodesWord(
+        type: String,
+        p: Prop,
+        words: Set<String>,
+    ) {
+        val word = (p.value as? Expr.Name)?.name ?: return
+        if (word in words) return
+        if (KINDS.values.any { word in it.enums[p.name].orEmpty() }) fail("$type's ${p.name} is ${words.joinToString(", ")}; $word isn't one of them", p.pos)
     }
 
     private fun prop(
         p: Prop,
         scope: Scope,
-    ): Ev = enumOrNull(p.name, p.value)?.also { if (p.name == "radius") since(RADIUS_SCREEN, p.pos) } ?: ex(p.value, scope)
+        nodeEnums: Map<String, Set<String>> = emptyMap(),
+    ): Ev = enumOrNull(p.name, p.value, nodeEnums)?.also { if (p.name == "radius") since(RADIUS_SCREEN, p.pos) } ?: ex(p.value, scope)
 
     private var handlerName: String? = null
 

@@ -85,4 +85,6 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `tileBackground` and `tileBorder`, the colors of the tile's own look, which also changes `tileOpacity`, `tileFrost`,
   `borderWidth` and `corners` for that tile (see docs/nodes.md and the tile's `look` in docs/home.md)
 - **mix 3**: `buttonStyle`, `chipStyle`, `switchStyle`, `groupStyle`, `panelStyle`, `density`, `uiFont`, `textScale` and
-  `controlCorners`, the launcher's own look (see docs/nodes.md, the look's values after `tileBorder`)
+  `controlCorners`, the launcher's own look (see docs/nodes.md, the look's values after `tileBorder`); `variant` on a
+  Button (`bracket`, `text`, `outline`, `filled`, `tonal`, or `buttonStyle`), and the `Chip` node with `selected`,
+  `variant` (`outline`, `tonal`, `filled`, or `chipStyle`) and `onTap` (see docs/nodes.md, Buttons and chips)

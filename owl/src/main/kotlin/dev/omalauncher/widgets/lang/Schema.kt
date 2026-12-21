@@ -5,12 +5,21 @@ internal enum class Children { NONE, UI, DRAW }
 internal class Kind(
     val props: Set<String>,
     val children: Children,
+    val enums: Map<String, Set<String>> = emptyMap(),
 )
 
 internal class DrawOp(
     val arity: IntRange,
     val group: Boolean = false,
 )
+
+internal val BUTTON_VARIANTS = setOf("bracket", "text", "outline", "filled", "tonal")
+internal val CHIP_VARIANTS = setOf("outline", "tonal", "filled")
+
+internal fun builtInNode(
+    name: String,
+    mix: Int,
+): Boolean = KINDS.containsKey(name) && (SINCE_MIX[name] ?: 0) <= mix
 
 internal val KINDS: Map<String, Kind> =
     mapOf(
@@ -21,7 +30,8 @@ internal val KINDS: Map<String, Kind> =
         "Grid" to Kind(setOf("columns", "gap", "lazy", "reverse"), Children.UI),
         "Text" to Kind(setOf("text", "style", "color", "fontSize", "bold", "italic", "font", "align", "maxLines", "minLines", "spans", "fontWeight", "letterSpacing"), Children.NONE),
         "Image" to Kind(setOf("src", "fit", "tint", "label"), Children.NONE),
-        "Button" to Kind(setOf("text", "color"), Children.NONE),
+        "Button" to Kind(setOf("text", "color", "variant"), Children.NONE, mapOf("variant" to BUTTON_VARIANTS)),
+        "Chip" to Kind(setOf("text", "selected", "variant"), Children.NONE, mapOf("variant" to CHIP_VARIANTS)),
         "Progress" to Kind(setOf("value", "max", "color", "track"), Children.NONE),
         "Ring" to Kind(setOf("value", "max", "color", "track", "thickness", "start", "sweep"), Children.NONE),
         "Sparkline" to Kind(setOf("values", "min", "max", "color", "area", "thickness"), Children.NONE),
@@ -190,6 +200,8 @@ internal val SINCE_MIX =
         "launcher(\"workspace:<id>\")" to 1,
         "tileBackground" to 2,
         "tileBorder" to 2,
+        "Button.variant" to 3,
+        "Chip" to 3,
     ) + LOOK.associateWith { 3 }
 
 const val STORE_APP = "launcher:store"

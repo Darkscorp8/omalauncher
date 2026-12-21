@@ -54,7 +54,10 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -95,19 +98,41 @@ fun Chip(
     verbatim: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
+    ChipFace(label, selected, modifier, UiLook.current.chipStyle, toggle, verbatim, highlighted, leading, radius = null, onClick = onClick)
+}
+
+@Composable
+internal fun ChipFace(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    style: ChipStyle,
+    toggle: Boolean,
+    verbatim: Boolean,
+    highlighted: Boolean,
+    leading: (@Composable () -> Unit)?,
+    radius: Dp?,
+    onClick: (() -> Unit)?,
+) {
     val look = UiLook.current
-    val paint = chipPaint(look.chipStyle, selected)
+    val paint = chipPaint(style, selected)
     val source = remember { MutableInteractionSource() }
+    val corners = radius ?: look.chipCorners
+    val tap =
+        when {
+            onClick != null -> Modifier.pressMotion(source).chipTap(toggle, selected, source, onClick)
+            toggle -> Modifier.semantics { role = Role.Checkbox; toggleableState = ToggleableState(selected) }
+            else -> Modifier
+        }
     Row(
         modifier
-            .then(if (highlighted && !selected) Modifier.runningLine(Palette.accent, look.chipCorners) else Modifier)
+            .then(if (highlighted && !selected) Modifier.runningLine(Palette.accent, corners) else Modifier)
             .frame(
                 width = if (paint.border == null) 0.dp else 1.dp,
                 color = paint.border ?: Color.Transparent,
                 fill = paint.fill,
-                radius = look.chipCorners,
-            ).pressMotion(source)
-            .chipTap(toggle, selected, source, onClick)
+                radius = corners,
+            ).then(tap)
             .padding(horizontal = look.space(12.dp), vertical = look.space(6.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -58,6 +58,15 @@ class MixAxisTest {
     }
 
     @Test
+    fun aChipAndAButtonVariantNeedMix3() {
+        val chip = error("widget {\n meta { owl: ${Compiler.LEVEL} }\n Chip { text: \"a\" }\n}")
+        assertTrue(chip, chip.contains("Chip needs mix 3: add meta { mix: 3 }"))
+        val variant = error("widget {\n meta { mix: 2 }\n Button { text: \"a\"; variant: outline }\n}")
+        assertTrue(variant, variant.contains("Button.variant needs mix 3: add meta { mix: 3 }"))
+        assertEquals(3, Compiler.compile("widget {\n meta { mix: 3 }\n Chip { text: \"a\"; variant: tonal }\n}").mix)
+    }
+
+    @Test
     fun aProgramReportsTheLevelsOnBothAxesItNeeds() {
         val p = Compiler.compile("widget {\n meta { owl: ${Compiler.LEVEL}; mix: 3 }\n Text { text: buttonStyle }\n}")
         assertEquals(LevelNeeds(owl = 1, mix = 3), p.needs)

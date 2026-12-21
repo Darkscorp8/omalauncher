@@ -2083,6 +2083,39 @@ class LangTest {
         assertTrue(compileError("widget {\n Slider { value: 1 } }").contains("Slider needs owl 4"))
     }
 
+    @Test fun buttonVariantsAndChip() {
+        val p =
+            Compiler.compile(
+                "widget {\n meta { mix: 3 }\n state on = false\n" +
+                    " Button { text: \"a\"; variant: outline; onTap: on = true }\n" +
+                    " Button { text: \"b\"; variant: buttonStyle }\n" +
+                    " Button { text: \"c\" }\n" +
+                    " Chip { text: \"d\"; selected: on; onTap: on = false }\n" +
+                    " Chip { text: \"e\"; variant: tonal } }",
+            )
+        val outline = p.root[0] as WNode.Element
+        assertEquals(Str("outline"), outline.props["variant"]?.const)
+        assertNotNull(outline.handlers["onTap"])
+        assertNull((p.root[2] as WNode.Element).props["variant"])
+        val chip = p.root[3] as WNode.Element
+        assertEquals("Chip", chip.kind)
+        assertNotNull(chip.props["selected"])
+        assertNotNull(chip.handlers["onTap"])
+        assertEquals(Str("tonal"), (p.root[4] as WNode.Element).props["variant"]?.const)
+        assertEquals(3, p.mix)
+        assertTrue(compileError("widget {\n meta { mix: 3 }\n Button { text: \"a\"; variant: fancy } }").contains("unknown name 'fancy'"))
+        assertTrue(compileError("widget {\n meta { mix: 3 }\n Chip { text: \"a\"; variant: bracket } }").contains("Chip's variant is outline, tonal, filled; bracket isn't one of them"))
+        assertTrue(compileError("widget {\n meta { mix: 3 }\n Chip { text: \"a\"; variant: text } }").contains("Chip's variant is outline, tonal, filled; text isn't one of them"))
+        assertTrue(compileError("widget {\n meta { mix: 2 }\n Chip { text: \"a\" } }").contains("Chip needs mix 3"))
+        assertTrue(compileError("widget {\n meta { mix: 2 }\n Button { text: \"a\"; variant: outline } }").contains("Button.variant needs mix 3"))
+    }
+
+    @Test fun aNodeOfALaterMixIsAPlainNameInFilesThatDoNotDeclareIt() {
+        val p = Compiler.compile("widget {\n component Chip(l) { Text { text: l } }\n Chip { l: \"a\" } }")
+        assertEquals(0, p.mix)
+        assertTrue(compileError("widget {\n meta { mix: 3 }\n component Chip(l) { Text { text: l } }\n}").contains("'Chip' is already a node"))
+    }
+
     @Test fun screens() {
         val p =
             Compiler.compile(

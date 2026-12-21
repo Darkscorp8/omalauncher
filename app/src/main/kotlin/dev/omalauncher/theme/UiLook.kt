@@ -15,9 +15,29 @@ enum class LetterCase { AsWritten, Lower }
 
 enum class PanelStyle { Outline, Filled, Glass }
 
-enum class ButtonStyle { Bracket, Text, Outline, Filled, Tonal }
+enum class ButtonStyle {
+    Bracket,
+    Text,
+    Outline,
+    Filled,
+    Tonal,
+    ;
 
-enum class ChipStyle { Outline, Tonal, Filled }
+    companion object {
+        fun named(word: String?): ButtonStyle = entries.firstOrNull { it.name.lowercase() == word } ?: Bracket
+    }
+}
+
+enum class ChipStyle {
+    Outline,
+    Tonal,
+    Filled,
+    ;
+
+    companion object {
+        fun named(word: String?): ChipStyle = entries.firstOrNull { it.name.lowercase() == word } ?: Outline
+    }
+}
 
 enum class SwitchStyle { Segments, Track }
 
@@ -102,27 +122,13 @@ class UiLook(
 
     val dialogFieldBackground: Color get() = LauncherStyle.color(style[Style.DIALOGS_FIELD_BACKGROUND], Palette.background)
 
-    val buttonStyle: ButtonStyle
-        get() =
-            when (style[Style.BUTTONS_STYLE]) {
-                "text" -> ButtonStyle.Text
-                "outline" -> ButtonStyle.Outline
-                "filled" -> ButtonStyle.Filled
-                "tonal" -> ButtonStyle.Tonal
-                else -> ButtonStyle.Bracket
-            }
+    val buttonStyle: ButtonStyle get() = ButtonStyle.named(style[Style.BUTTONS_STYLE])
 
     val buttonCorners: Dp get() = style[Style.BUTTONS_CORNERS].toFloat().dp
 
     val buttonIcons: Boolean get() = style[Style.BUTTONS_ICONS]
 
-    val chipStyle: ChipStyle
-        get() =
-            when (style[Style.CHIPS_STYLE]) {
-                "tonal" -> ChipStyle.Tonal
-                "filled" -> ChipStyle.Filled
-                else -> ChipStyle.Outline
-            }
+    val chipStyle: ChipStyle get() = ChipStyle.named(style[Style.CHIPS_STYLE])
 
     val chipCorners: Dp get() = style[Style.CHIPS_CORNERS].toFloat().dp
 

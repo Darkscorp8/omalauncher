@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.ButtonStyle
 import dev.omalauncher.theme.Palette
@@ -55,32 +56,51 @@ fun Button(
     tint: Color? = null,
     verbatim: Boolean = false,
 ) {
+    ButtonFace(label, modifier, variant, UiLook.current.buttonStyle, icon, tint, verbatim, radius = null, onClick = onClick)
+}
+
+@Composable
+internal fun ButtonFace(
+    label: String,
+    modifier: Modifier,
+    variant: ButtonVariant,
+    style: ButtonStyle,
+    icon: String?,
+    tint: Color?,
+    verbatim: Boolean,
+    radius: Dp?,
+    onClick: (() -> Unit)?,
+) {
     val look = UiLook.current
     val color = tint ?: variant.role()
     val text = look.label(label, verbatim)
     val source = remember { MutableInteractionSource() }
-    if (look.buttonStyle == ButtonStyle.Bracket) {
+    val tap =
+        if (onClick == null) {
+            Modifier
+        } else {
+            Modifier.pressMotion(source).clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+        }
+    if (style == ButtonStyle.Bracket) {
         Box(
             modifier
-                .pressMotion(source)
-                .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+                .then(tap)
                 .padding(horizontal = look.space(8.dp), vertical = look.space(6.dp)),
         ) {
             BasicText("[ $text ]", style = Mono.copy(color = color, fontSize = look.textSize(TextSize.Body)))
         }
         return
     }
-    val painted = paint(look, variant, color)
+    val painted = paint(style, variant, color)
     Row(
         modifier
             .frame(
                 width = if (painted.border == null) 0.dp else 1.dp,
                 color = painted.border ?: Color.Transparent,
                 fill = painted.fill,
-                radius = look.buttonCorners,
+                radius = radius ?: look.buttonCorners,
                 corners = 1f,
-            ).pressMotion(source)
-            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+            ).then(tap)
             .padding(horizontal = look.space(14.dp), vertical = look.space(8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -193,14 +213,14 @@ private fun ButtonVariant.role(): Color =
     }
 
 private fun paint(
-    look: UiLook,
+    style: ButtonStyle,
     variant: ButtonVariant,
     color: Color,
 ): Painted {
     val strong = variant == ButtonVariant.Primary || variant == ButtonVariant.Danger || variant == ButtonVariant.Positive
     val quiet = variant == ButtonVariant.Text
     val clear = Color.Transparent
-    return when (look.buttonStyle) {
+    return when (style) {
         ButtonStyle.Bracket, ButtonStyle.Text -> Painted(clear, null, color)
         ButtonStyle.Outline ->
             Painted(
