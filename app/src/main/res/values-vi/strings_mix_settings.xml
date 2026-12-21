@@ -190,9 +190,9 @@
     <string name="traffic_cap_button">hạn mức: %1$s</string>
     <string name="diagnostics_linux_priority">ưu tiên: %1$s · tác vụ %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Đã bỏ qua</string>
-    <string name="jobs_mode_read_only">Chỉ đọc</string>
-    <string name="jobs_mode_ask">Hỏi trước mỗi thao tác</string>
-    <string name="jobs_mode_full">Làm mà không hỏi</string>
+    <string name="jobs_mode_read_only">chỉ đọc</string>
+    <string name="jobs_mode_ask">hỏi trước mỗi thao tác</string>
+    <string name="jobs_mode_full">làm mà không hỏi</string>
     <string name="jobs_exact_on">Báo thức chính xác: bật, việc đã lên lịch bắt đầu đúng giờ</string>
     <string name="jobs_exact_off">Báo thức chính xác: tắt, Android có thể bắt đầu việc đã lên lịch trễ vài phút</string>
     <string name="jobs_error_prompt_required">Nhập prompt trước.</string>

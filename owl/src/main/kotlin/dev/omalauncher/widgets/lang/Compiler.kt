@@ -774,13 +774,13 @@ class Compiler private constructor(
                 since(FACE_EDGE, p.pos)
                 ((p.value as? Expr.Lit)?.value as? Bool)?.v ?: fail("edge is true or false, not an expression", p.pos)
             } ?: false
-        finish(level)
-
+        val required = finish(level)
         return Program(
             name = ast.name ?: "widget",
             meta = meta,
             level = level,
             mix = declaredMix,
+            needs = required,
             rtl = level >= RTL_LEVEL && textsRtl,
             size = props["size"]?.let { cells(it) },
             statusBar = statusBar,
@@ -1018,10 +1018,11 @@ class Compiler private constructor(
         }
     }
 
-    private fun finish(level: Int) {
+    private fun finish(level: Int): LevelNeeds {
         needs?.let { (v, feature, pos) -> if (level < v) fail("$feature needs owl $v: add meta { owl: $v }", pos) }
         mixNeeds?.let { (v, feature, pos) -> if (declaredMix < v) fail("$feature needs mix $v: add meta { mix: $v }", pos) }
         webAt?.let { if (!browser) fail("web(...) steers this file's Browser, and it has none: add Browser { url: \"https://host/page\" }", it) }
+        return LevelNeeds(owl = needs?.first ?: 1, mix = mixNeeds?.first ?: 0)
     }
 
     private fun frameRate(p: Prop): Ev {
@@ -1078,12 +1079,13 @@ class Compiler private constructor(
         val back = backProp?.let { ex(it.value, root) }
         val onBack = onBackHandler?.let { handler(it, root) }
         val fps = body.props.firstOrNull { it.name == "fps" }?.let(::frameRate)
-        finish(level)
+        val required = finish(level)
         return Program(
             name = ast.name ?: "app",
             meta = meta,
             level = level,
             mix = declaredMix,
+            needs = required,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -1153,12 +1155,13 @@ class Compiler private constructor(
                 ((it.value as? Expr.Lit)?.value as? Bool)?.v ?: fail("keyboard is true or false, not an expression", it.pos)
             } ?: true
         val fps = body.props.firstOrNull { it.name == "fps" }?.let(::frameRate)
-        finish(level)
+        val required = finish(level)
         return Program(
             name = ast.name ?: "panel",
             meta = meta,
             level = level,
             mix = declaredMix,
+            needs = required,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -1211,12 +1214,13 @@ class Compiler private constructor(
         (screenAction ?: openScreen)?.let {
             fail("screen() and close() open and close a widget's screen { }; " + if (keys) "the key bar comes and goes with the keyboard" else "the strip stays on home", it)
         }
-        finish(level)
+        val required = finish(level)
         return Program(
             name = ast.name ?: ast.kind.word,
             meta = meta,
             level = level,
             mix = declaredMix,
+            needs = required,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -1254,12 +1258,13 @@ class Compiler private constructor(
         val background = props["background"]?.let { ex(it.value, root) }
         val padding = props["padding"]?.let { constant(it.value, "padding").num() } ?: 0.0
         val fps = props["fps"]?.let(::frameRate)
-        finish(level)
+        val required = finish(level)
         return Program(
             name = ast.name ?: ast.kind.word,
             meta = meta,
             level = level,
             mix = declaredMix,
+            needs = required,
             rtl = level >= RTL_LEVEL && textsRtl,
             padding = padding,
             background = background,

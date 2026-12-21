@@ -190,9 +190,9 @@
     <string name="traffic_cap_button">лимит: %1$s</string>
     <string name="diagnostics_linux_priority">приоритет: %1$s · задачи %2$d/%3$d · оболочки %4$d · ОС %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Пропущено</string>
-    <string name="jobs_mode_read_only">Только чтение</string>
+    <string name="jobs_mode_read_only">только чтение</string>
     <string name="jobs_mode_ask">спрашивает перед каждым действием</string>
-    <string name="jobs_mode_full">Действует без вопросов</string>
+    <string name="jobs_mode_full">действует без вопросов</string>
     <string name="jobs_exact_on">Точные будильники: вкл., задачи по расписанию начинаются вовремя</string>
     <string name="jobs_exact_off">Точные будильники: выкл., Android может запускать задачи по расписанию на несколько минут позже</string>
     <string name="jobs_error_prompt_required">Сначала введите запрос.</string>

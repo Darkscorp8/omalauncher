@@ -297,6 +297,74 @@ class ModuleTest {
         assertTrue(!copyPlan.updatedWidgetSrc!!.contains("import Meter"))
     }
 
+    @Test fun extractionWritesOnlyTheLevelsTheWidgetNeeds() {
+        val plain = """
+            widget "sys" {
+              component Line(key) {
+                Text { text: key }
+              }
+              component Meter(label) {
+                Row { Line { key: label } }
+              }
+              Column { Meter { label: "mem" } }
+            }
+        """.trimIndent()
+        val plan = ComponentExtractor.planExtraction(plain, "Meter", "sys")
+        assertTrue(plan.errors.joinToString(), plan.errors.isEmpty())
+        assertTrue(plan.updatedWidgetSrc!!, plan.updatedWidgetSrc!!.contains("meta { mix: 1 }"))
+        assertTrue(plan.updatedWidgetSrc!!, !plan.updatedWidgetSrc!!.contains("owl:"))
+    }
+
+    @Test fun extractionWritesMixThreeOnlyWhenTheComponentUsesALookName() {
+        val look = """
+            widget "sys" {
+              component Look(label) {
+                Row { Text { text: label }; Text { text: buttonStyle } }
+              }
+              Column { Look { label: "look" } }
+            }
+        """.trimIndent()
+        val plan = ComponentExtractor.planExtraction(look, "Look", "sys")
+        assertTrue(plan.errors.joinToString(), plan.errors.isEmpty())
+        assertTrue(plan.updatedWidgetSrc!!.contains("meta { mix: 3 }"))
+        assertTrue(!plan.updatedWidgetSrc!!.contains("owl:"))
+    }
+
+    @Test fun extractionWritesTheOwlLevelTheComponentNeeds() {
+        val frame = """
+            widget "sys" {
+              component Frame(label) {
+                Box { radius: screenRadius
+                  Text { text: label }
+                }
+              }
+              Column { Frame { label: "x" } }
+            }
+        """.trimIndent()
+        val plan = ComponentExtractor.planExtraction(frame, "Frame", "sys")
+        assertTrue(plan.errors.joinToString(), plan.errors.isEmpty())
+        assertTrue(plan.updatedWidgetSrc!!, plan.updatedWidgetSrc!!.contains("owl: 31"))
+        assertTrue(plan.updatedWidgetSrc!!, !plan.updatedWidgetSrc!!.contains("mix: 3"))
+    }
+
+    @Test fun extractionKeepsLevelsTheWidgetAlreadyDeclares() {
+        val declared = """
+            widget "sys" {
+              meta { owl: ${Compiler.LEVEL}; mix: ${Compiler.MIX_LEVEL} }
+              component Line(key) {
+                Text { text: key }
+              }
+              component Meter(label) {
+                Row { Line { key: label } }
+              }
+              Column { Meter { label: "mem" } }
+            }
+        """.trimIndent()
+        val plan = ComponentExtractor.planExtraction(declared, "Meter", "sys")
+        assertTrue(plan.errors.joinToString(), plan.errors.isEmpty())
+        assertTrue(plan.updatedWidgetSrc!!.contains("meta { owl: ${Compiler.LEVEL}; mix: ${Compiler.MIX_LEVEL} }"))
+    }
+
     @Test fun extractorRejectsCapturedStateAndSecretAndActions() {
         val feedWidget = """
             widget "w" {

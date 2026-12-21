@@ -251,7 +251,7 @@ private fun OwnThemeRow(store: ThemeStore) {
     }
     if (removing) {
         Confirm(
-            title = stringResource(R.string.style_remove_theme_title, current.title.lowercase()),
+            title = stringResource(R.string.style_remove_theme_title, current.title),
             message = stringResource(if (builtIn) R.string.style_remove_theme_builtin else R.string.style_remove_deleted),
             onDismiss = { removing = false },
             onConfirm = {

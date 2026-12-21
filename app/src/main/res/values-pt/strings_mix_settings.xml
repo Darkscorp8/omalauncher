@@ -190,9 +190,9 @@
     <string name="traffic_cap_button">limite: %1$s</string>
     <string name="diagnostics_linux_priority">prioridade: %1$s · tarefas %2$d/%3$d · shells %4$d · so %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Ignorado</string>
-    <string name="jobs_mode_read_only">Somente leitura</string>
-    <string name="jobs_mode_ask">Pergunta antes de cada ação</string>
-    <string name="jobs_mode_full">Age sem perguntar</string>
+    <string name="jobs_mode_read_only">somente leitura</string>
+    <string name="jobs_mode_ask">pergunta antes de cada ação</string>
+    <string name="jobs_mode_full">age sem perguntar</string>
     <string name="jobs_exact_on">Alarmes exatos: ativados, as tarefas agendadas começam na hora</string>
     <string name="jobs_exact_off">Alarmes exatos: desativados, o Android pode iniciar as tarefas agendadas alguns minutos depois</string>
     <string name="jobs_error_prompt_required">Escreva primeiro o prompt.</string>

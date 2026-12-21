@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tasks_state_skipped">Přeskočeno</string>
-    <string name="jobs_mode_read_only">Jen čtení</string>
-    <string name="jobs_mode_ask">Ptá se před každou akcí</string>
-    <string name="jobs_mode_full">Jedná bez ptaní</string>
+    <string name="jobs_mode_read_only">jen čtení</string>
+    <string name="jobs_mode_ask">ptá se před každou akcí</string>
+    <string name="jobs_mode_full">jedná bez ptaní</string>
     <string name="jobs_exact_on">Přesné budíky: zapnuto, naplánované úlohy začínají včas</string>
     <string name="jobs_exact_off">Přesné budíky: vypnuto, Android může spouštět naplánované úlohy o pár minut později</string>
     <string name="jobs_error_prompt_required">Nejdřív zadej prompt.</string>

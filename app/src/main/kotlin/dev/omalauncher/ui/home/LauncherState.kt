@@ -33,6 +33,7 @@ import dev.omalauncher.system.UiDestination
 import dev.omalauncher.system.UiSnapshot
 import dev.omalauncher.theme.LookReview
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.render.Backdrop
 
 class LauncherState {
     val drawer = Animatable(0f)
@@ -118,7 +119,7 @@ class LauncherState {
             editing == null &&
             homeEntry.requestFocus()
 
-    var wallpaperOffset by mutableFloatStateOf(0.5f)
+    var wallpaperOffset by mutableFloatStateOf(Backdrop.CENTERED)
 
     var barHeight by mutableIntStateOf(0)
 

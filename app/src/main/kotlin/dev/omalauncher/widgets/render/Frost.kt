@@ -9,13 +9,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.positionInWindow
@@ -48,7 +51,11 @@ import kotlin.math.roundToInt
 class Backdrop(
     val file: () -> File?,
     val offset: () -> Float,
-)
+) {
+    companion object {
+        const val CENTERED = 0.5f
+    }
+}
 
 val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
@@ -257,28 +264,94 @@ private class FrostNode(
     override fun ContentDrawScope.draw() {
         val coords = requireLayoutCoordinates()
         val pos = coords.positionInWindow()
-        val screen = coords.findRootCoordinates().size
-        val img = image
-        // As wallpaperCrop places the background, in floats.
-        val bw = img.width.toFloat()
-        val bh = img.height.toFloat()
-        val scale = max(screen.width / bw, screen.height / bh)
-        val srcW = screen.width / scale
-        val srcH = screen.height / scale
-        val travel = min(bw - srcW, srcW / 2)
-        val left = (bw - srcW - travel) / 2 + travel * backdrop.offset().coerceIn(0f, 1f)
-        val top = (bh - srcH) / 2
+        val placement = windowPlacement(image, backdrop, coords)
         val r = corner().dp.toPx()
         clip.reset()
         clip.addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
-        clipPath(clip) {
-            drawImage(
-                img,
-                dstOffset = IntOffset((-left * scale - pos.x).roundToInt(), (-top * scale - pos.y).roundToInt()),
-                dstSize = IntSize((bw * scale).roundToInt(), (bh * scale).roundToInt()),
-                filterQuality = FilterQuality.Low,
-            )
-        }
+        clipPath(clip) { drawWindowImage(image, placement, pos, FilterQuality.Low) }
         drawContent()
     }
+}
+
+fun Modifier.backdropImage(
+    image: ImageBitmap,
+    backdrop: Backdrop,
+): Modifier = then(BackdropImageElement(image, backdrop))
+
+private data class BackdropImageElement(
+    val image: ImageBitmap,
+    val backdrop: Backdrop,
+) : ModifierNodeElement<BackdropImageNode>() {
+    override fun create() = BackdropImageNode(image, backdrop)
+
+    override fun update(node: BackdropImageNode) {
+        node.image = image
+        node.backdrop = backdrop
+        node.invalidateDraw()
+    }
+}
+
+private class BackdropImageNode(
+    var image: ImageBitmap,
+    var backdrop: Backdrop,
+) : Modifier.Node(),
+    DrawModifierNode,
+    GlobalPositionAwareModifierNode {
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) = invalidateDraw()
+
+    override fun ContentDrawScope.draw() {
+        val coords = requireLayoutCoordinates()
+        val placement = windowPlacement(image, backdrop, coords)
+        clipRect { drawWindowImage(image, placement, coords.positionInWindow(), FilterQuality.Medium) }
+        drawContent()
+    }
+}
+
+private fun windowPlacement(
+    image: ImageBitmap,
+    backdrop: Backdrop,
+    coords: LayoutCoordinates,
+): BackdropPlacement {
+    val screen = coords.findRootCoordinates().size
+    return backdropPlacement(image.width.toFloat(), image.height.toFloat(), screen.width.toFloat(), screen.height.toFloat(), backdrop.offset())
+}
+
+private fun DrawScope.drawWindowImage(
+    image: ImageBitmap,
+    placement: BackdropPlacement,
+    windowPos: Offset,
+    quality: FilterQuality,
+) {
+    drawImage(
+        image,
+        dstOffset =
+            IntOffset(
+                (-placement.left * placement.scale - windowPos.x).roundToInt(),
+                (-placement.top * placement.scale - windowPos.y).roundToInt(),
+            ),
+        dstSize = IntSize((image.width * placement.scale).roundToInt(), (image.height * placement.scale).roundToInt()),
+        filterQuality = quality,
+    )
+}
+
+internal class BackdropPlacement(
+    val scale: Float,
+    val left: Float,
+    val top: Float,
+)
+
+internal fun backdropPlacement(
+    imageW: Float,
+    imageH: Float,
+    windowW: Float,
+    windowH: Float,
+    offset: Float,
+): BackdropPlacement {
+    val scale = max(windowW / imageW, windowH / imageH)
+    val srcW = windowW / scale
+    val srcH = windowH / scale
+    val travel = min(imageW - srcW, srcW / 2)
+    val left = (imageW - srcW - travel) / 2 + travel * offset.coerceIn(0f, 1f)
+    val top = (imageH - srcH) / 2
+    return BackdropPlacement(scale, left, top)
 }

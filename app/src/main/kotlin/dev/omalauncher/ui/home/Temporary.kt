@@ -35,7 +35,7 @@ fun TemporaryNoRoom(
         Text(stringResource(R.string.home_temporary_no_room, name), tone = TextTone.Muted, verbatim = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Button(stringResource(R.string.home_temporary_pin), onPin, variant = ButtonVariant.Primary)
-            Button(stringResource(R.string.home_temporary_dismiss), onDismiss, variant = ButtonVariant.Danger)
+            Button(stringResource(R.string.home_temporary_dismiss), onDismiss, variant = ButtonVariant.Secondary)
         }
     }
 }

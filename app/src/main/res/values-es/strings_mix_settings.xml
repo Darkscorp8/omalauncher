@@ -190,9 +190,9 @@
     <string name="traffic_cap_button">límite: %1$s</string>
     <string name="diagnostics_linux_priority">prioridad: %1$s · trabajos %2$d/%3$d · shells %4$d · so %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Omitido</string>
-    <string name="jobs_mode_read_only">Solo lectura</string>
-    <string name="jobs_mode_ask">Pregunta antes de cada acción</string>
-    <string name="jobs_mode_full">Actúa sin preguntar</string>
+    <string name="jobs_mode_read_only">solo lectura</string>
+    <string name="jobs_mode_ask">pregunta antes de cada acción</string>
+    <string name="jobs_mode_full">actúa sin preguntar</string>
     <string name="jobs_exact_on">Alarmas exactas: activadas, las tareas programadas empiezan a tiempo</string>
     <string name="jobs_exact_off">Alarmas exactas: desactivadas, Android puede iniciar las tareas programadas unos minutos tarde</string>
     <string name="jobs_error_prompt_required">Escribe primero el prompt.</string>

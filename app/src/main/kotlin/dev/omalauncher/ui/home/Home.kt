@@ -693,7 +693,7 @@ private fun PageInvite(
 
 @Composable
 internal fun createWithLabel(agent: String?): String =
-    agent?.let { stringResource(R.string.home_create_with, it.lowercase()) } ?: stringResource(R.string.home_create_with_an_agent)
+    agent?.let { stringResource(R.string.home_create_with, it) } ?: stringResource(R.string.home_create_with_an_agent)
 
 internal fun pagerPages(
     pages: List<Int>,

@@ -177,12 +177,19 @@ object ComponentExtractor {
             cursor = lineEnd
         }
         if (cursor < widgetSrc.length) nextWidgetBuilder.append(widgetSrc, cursor, widgetSrc.length)
-        val nextWidgetSrc = ensureMeta(ensureMeta(nextWidgetBuilder.toString(), "owl", Compiler.LEVEL), "mix", Compiler.MIX_LEVEL)
-
+        val rewrittenSrc = nextWidgetBuilder.toString()
         val checkResolver =
             ModuleResolver { name ->
                 if (name == moduleName) ResolvedModule(name, "components/$name.owl", nextModuleSrc) else resolver?.resolve(name)
             }
+        val newestLevelsSrc = ensureMeta(ensureMeta(rewrittenSrc, "owl", Compiler.LEVEL), "mix", Compiler.MIX_LEVEL)
+        val needs =
+            try {
+                Compiler.compile(newestLevelsSrc, modules = checkResolver).needs
+            } catch (e: CompileError) {
+                return ExtractionPlan(report, null, null, listOf(Source(newestLevelsSrc).format(e)))
+            }
+        val nextWidgetSrc = withNeededLevels(rewrittenSrc, needs)
         val compileError =
             try {
                 Compiler.compile(nextWidgetSrc, modules = checkResolver)
@@ -194,6 +201,14 @@ object ComponentExtractor {
             return ExtractionPlan(report, null, null, listOf(compileError))
         }
         return ExtractionPlan(report, nextWidgetSrc, nextModuleSrc, emptyList())
+    }
+
+    private fun withNeededLevels(
+        src: String,
+        needs: LevelNeeds,
+    ): String {
+        val withOwl = if (needs.owl > 1) ensureMeta(src, "owl", needs.owl) else src
+        return if (needs.mix > 0) ensureMeta(withOwl, "mix", needs.mix) else withOwl
     }
 
     fun planLocalCopy(

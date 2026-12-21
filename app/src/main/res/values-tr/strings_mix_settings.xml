@@ -190,9 +190,9 @@
     <string name="traffic_cap_button">sınır: %1$s</string>
     <string name="diagnostics_linux_priority">öncelik: %1$s · işler %2$d/%3$d · kabuklar %4$d · os %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Atlandı</string>
-    <string name="jobs_mode_read_only">Salt okunur</string>
-    <string name="jobs_mode_ask">Her işlemden önce sorar</string>
-    <string name="jobs_mode_full">Sormadan işlem yapar</string>
+    <string name="jobs_mode_read_only">salt okunur</string>
+    <string name="jobs_mode_ask">her işlemden önce sorar</string>
+    <string name="jobs_mode_full">sormadan işlem yapar</string>
     <string name="jobs_exact_on">Kesin alarmlar: açık, zamanlanmış işler vaktinde başlar</string>
     <string name="jobs_exact_off">Kesin alarmlar: kapalı, Android zamanlanmış işleri birkaç dakika geç başlatabilir</string>
     <string name="jobs_error_prompt_required">Önce istemi yaz.</string>

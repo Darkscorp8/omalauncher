@@ -46,6 +46,7 @@ import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.GuestRef
 import dev.omalauncher.system.TaskRecord
 import dev.omalauncher.system.TaskState
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -282,7 +283,7 @@ private fun ColumnScope.RunBody(
         RunHeader(
             rec = rec,
             title = runDisplayTitle(rec.title, jobTitle, runTitleKind(rec.jobId, rec.isTerminalConversation)).text(runGenericTitles()),
-            meta = runMetaText(rec, agentName, projectName, nowMs, locale),
+            meta = runMetaText(rec, agentName, projectName, nowMs),
             now = now,
         )
     } else {
@@ -506,11 +507,12 @@ private fun runMetaText(
     agentName: String?,
     projectName: String?,
     nowMs: Long,
-    locale: Locale,
-): String =
-    joinStatusParts(
-        listOf(agentName, projectName, stringResource(rec.mode.label()), runTimeText(rec.timeMark(), nowMs)),
-    ).lowercase(locale)
+): String {
+    val look = UiLook.current
+    return joinStatusParts(
+        listOf(agentName, projectName, look.label(stringResource(rec.mode.label())), look.label(runTimeText(rec.timeMark(), nowMs))),
+    )
+}
 
 @Composable
 private fun sectionLabel(

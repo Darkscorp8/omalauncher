@@ -21,6 +21,7 @@ import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.kit.Input
 import dev.omalauncher.ui.kit.LookPreview
 import dev.omalauncher.ui.kit.NavRow
+import dev.omalauncher.ui.kit.PreviewBackdrop
 
 private val PANEL_STYLES = mapOf("outline" to R.string.look_opt_outline, "filled" to R.string.look_opt_filled, "glass" to R.string.look_opt_glass)
 private val BUTTON_STYLES =
@@ -45,7 +46,11 @@ internal val LOOK_EDITOR_GROUPS =
     listOf(
         StyleGroup(
             R.string.style_preview,
-            listOf(StyleRow(emptyList(), Always) { LookPreview(Modifier.fillMaxWidth()) }),
+            listOf(
+                StyleRow(emptyList(), Always) { env ->
+                    PreviewBackdrop(env.runtime.themes.backdrop, Modifier.fillMaxWidth()) { LookPreview(Modifier.fillMaxWidth()) }
+                },
+            ),
         ),
         StyleGroup(null, listOf(StyleRow(emptyList(), Always) { env -> LookActions(env.runtime) })),
         StyleGroup(R.string.style_corners, listOf(lookPresets(R.string.style_corners, Style.CORNER_SCALE, CORNER_PRESETS))),

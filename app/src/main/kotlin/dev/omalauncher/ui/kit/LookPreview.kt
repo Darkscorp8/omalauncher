@@ -3,23 +3,56 @@ package dev.omalauncher.ui.kit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
+import dev.omalauncher.graphics.decodeForScreen
 import dev.omalauncher.theme.MenuStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
+import dev.omalauncher.widgets.render.Backdrop
+import dev.omalauncher.widgets.render.LocalBackdrop
+import dev.omalauncher.widgets.render.backdropImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@Composable
+internal fun PreviewBackdrop(
+    wallpaper: File?,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val context = LocalContext.current
+    val image by produceState<ImageBitmap?>(null, wallpaper, context) {
+        value = null
+        value = wallpaper?.let { withContext(Dispatchers.IO) { decodeForScreen(it, context)?.asImageBitmap() } }
+    }
+    val backdrop = remember(wallpaper) { Backdrop({ wallpaper }, { Backdrop.CENTERED }) }
+    val shown = image
+    Box(modifier.background(Palette.background).then(if (shown != null) Modifier.backdropImage(shown, backdrop) else Modifier)) {
+        CompositionLocalProvider(LocalBackdrop provides backdrop) { content() }
+    }
+}
 
 @Composable
 internal fun LookPreview(modifier: Modifier = Modifier) {
     val look = UiLook.current
-    Box(modifier.fillMaxWidth().background(Palette.background).padding(look.space(8.dp))) {
+    Box(modifier.fillMaxWidth().padding(look.space(8.dp))) {
         Surface(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(look.space(12.dp)), verticalArrangement = Arrangement.spacedBy(look.space(8.dp))) {
                 Row(horizontalArrangement = Arrangement.spacedBy(look.space(8.dp))) {

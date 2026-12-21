@@ -190,9 +190,9 @@
     <string name="traffic_cap_button">batas: %1$s</string>
     <string name="diagnostics_linux_priority">prioritas: %1$s · tugas %2$d/%3$d · shell %4$d · os %5$s (%6$d)</string>
     <string name="tasks_state_skipped">Dilewati</string>
-    <string name="jobs_mode_read_only">Hanya baca</string>
-    <string name="jobs_mode_ask">Bertanya sebelum setiap tindakan</string>
-    <string name="jobs_mode_full">Bertindak tanpa bertanya</string>
+    <string name="jobs_mode_read_only">hanya baca</string>
+    <string name="jobs_mode_ask">bertanya sebelum setiap tindakan</string>
+    <string name="jobs_mode_full">bertindak tanpa bertanya</string>
     <string name="jobs_exact_on">Alarm tepat: aktif, tugas terjadwal dimulai tepat waktu</string>
     <string name="jobs_exact_off">Alarm tepat: nonaktif, Android mungkin memulai tugas terjadwal beberapa menit terlambat</string>
     <string name="jobs_error_prompt_required">Masukkan prompt terlebih dulu.</string>

@@ -110,7 +110,7 @@ internal fun SetupScreen(runtime: Runtime) {
             ) {
                 Wordmark()
                 when {
-                    started -> ThemeDownloadProgress(themes.choices.firstOrNull { it.name == themes.picked }?.title?.lowercase() ?: themes.picked, error, onRetry = ::fetchTheme, onSkip = runtime::finishWelcome)
+                    started -> ThemeDownloadProgress(themes.choices.firstOrNull { it.name == themes.picked }?.title ?: themes.picked, error, onRetry = ::fetchTheme, onSkip = runtime::finishWelcome)
                     restoring -> RestoreInSetup(runtime) { restoring = false }
                     else -> Welcome(themes, pickedFocus, linux, { linux = !linux }, picked, onRestore = { restoring = true }) { bin -> picked = if (bin in picked) picked - bin else picked + bin }
                 }
@@ -490,7 +490,7 @@ internal fun ThemeStrip(
             Label(stringResource(R.string.linux_theme_label))
             Spacer(Modifier.weight(1f))
             BasicText(
-                list.firstOrNull { it.name == themes.picked }?.title?.lowercase().orEmpty(),
+                list.firstOrNull { it.name == themes.picked }?.title.orEmpty(),
                 style = Mono.copy(color = Subtle, fontSize = TextSize.Small),
             )
         }
@@ -535,7 +535,7 @@ private fun ThemeSwatch(
             .clickable(onClick = onClick)
             .padding(10.dp),
     ) {
-        BasicText(theme.title.lowercase(), style = Mono.copy(color = color("foreground"), fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(theme.title, style = Mono.copy(color = color("foreground"), fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (key in listOf("accent", "red", "yellow", "green", "magenta")) {

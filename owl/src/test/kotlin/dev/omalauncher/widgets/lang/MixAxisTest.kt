@@ -58,6 +58,13 @@ class MixAxisTest {
     }
 
     @Test
+    fun aProgramReportsTheLevelsOnBothAxesItNeeds() {
+        val p = Compiler.compile("widget {\n meta { owl: ${Compiler.LEVEL}; mix: 3 }\n Text { text: buttonStyle }\n}")
+        assertEquals(LevelNeeds(owl = 1, mix = 3), p.needs)
+        assertEquals(LevelNeeds(owl = 1, mix = 0), Compiler.compile("widget {\n Text { text: \"hi\" }\n}").needs)
+    }
+
+    @Test
     fun everyLookNameIsOnMix3() {
         assertEquals(LOOK.associateWith { 3 }, LOOK.associateWith { SINCE_MIX[it] })
     }
