@@ -25,7 +25,8 @@ import dev.omalauncher.system.ScreenApps
 import dev.omalauncher.system.registerNotExported
 import dev.omalauncher.ui.Overlay
 import dev.omalauncher.ui.voice.AnswerCard
-import dev.omalauncher.ui.voice.FloatingBubble
+import dev.omalauncher.ui.bubble.BubbleSurface
+import dev.omalauncher.ui.bubble.OverlayBubbles
 import dev.omalauncher.ui.voice.ScreenAskCard
 import dev.omalauncher.voice.VoiceSession
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +39,7 @@ import kotlinx.coroutines.withContext
 class ScreenAgent : AccessibilityService() {
     private val runtime get() = (application as? App)?.runtime
 
-    private val bubble by lazy { FloatingBubble(this) { runtime } }
+    private val bubbles by lazy { OverlayBubbles(this) { runtime } }
 
     private val answer by lazy { Overlay(this, Gravity.BOTTOM, wide = true) }
 
@@ -61,11 +62,11 @@ class ScreenAgent : AccessibilityService() {
                     return answered
                 }
 
-                override fun letThrough(area: RectF) = bubble.letThrough(area)
+                override fun letThrough(area: RectF) = bubbles.letThrough(area)
 
-                override fun touchable() = bubble.touchable()
+                override fun touchable() = bubbles.touchable()
 
-                override fun touched() = bubble.touched
+                override fun touched() = bubbles.touched
 
                 override fun asking() = card != null
 
@@ -119,7 +120,7 @@ class ScreenAgent : AccessibilityService() {
         scope.launch {
             app.awaitStarted()
             val voice = app.runtime.voice
-            launch { snapshotFlow { bubbleWanted(voice) }.collect { if (it) bubble.show() else bubble.hide() } }
+            launch { snapshotFlow { if (awake && overApp && !app.runtime.widgets.visible) app.runtime.bubbles.shown(BubbleSurface.OverApps) else emptyList() }.collect { bubbles.show(it) } }
             launch { snapshotFlow { awake && overApp && VoiceActivity.front == null && voice.unseen != null }.collect { if (it) showAnswer(voice) else answer.hide() } }
         }
     }
@@ -133,9 +134,6 @@ class ScreenAgent : AccessibilityService() {
                 }, onClose = voice::seen)
             }
         }
-
-    private fun bubbleWanted(voice: VoiceSession): Boolean =
-        awake && overApp && VoiceActivity.front == null && voice.homeBubble && voice.phase != VoiceSession.Phase.Off
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         access.changed()
@@ -151,7 +149,7 @@ class ScreenAgent : AccessibilityService() {
     @MainThread
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        bubble.turned()
+        bubbles.turned()
     }
 
     @MainThread
@@ -173,7 +171,7 @@ class ScreenAgent : AccessibilityService() {
         scope.cancel()
         main.removeCallbacks(lookAgain)
         main.removeCallbacks(noApp)
-        bubble.destroy()
+        bubbles.destroy()
         answer.destroy()
         cardFor?.reply?.complete(ScreenApps.Reply.None)
         card?.destroy()

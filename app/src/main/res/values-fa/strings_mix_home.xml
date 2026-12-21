@@ -153,4 +153,6 @@
     <string name="home_look_border">قاب</string>
     <string name="home_look_padding">فاصله داخلی</string>
     <string name="home_look_stack">دسته</string>
+    <string name="home_terminal_minimize">کوچک کردن</string>
+    <string name="home_terminal_peek">نمایش خروجی</string>
 </resources>

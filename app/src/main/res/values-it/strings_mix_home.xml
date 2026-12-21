@@ -153,4 +153,6 @@
     <string name="home_look_border">bordo</string>
     <string name="home_look_padding">margine interno</string>
     <string name="home_look_stack">pila</string>
+    <string name="home_terminal_minimize">riduci</string>
+    <string name="home_terminal_peek">mostra output</string>
 </resources>

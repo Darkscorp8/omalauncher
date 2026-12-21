@@ -153,4 +153,6 @@
     <string name="home_look_border">枠</string>
     <string name="home_look_padding">内側の余白</string>
     <string name="home_look_stack">重ね</string>
+    <string name="home_terminal_minimize">最小化</string>
+    <string name="home_terminal_peek">出力を表示</string>
 </resources>

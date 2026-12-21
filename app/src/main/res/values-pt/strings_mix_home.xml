@@ -153,4 +153,6 @@
     <string name="home_look_border">contorno</string>
     <string name="home_look_padding">margem interna</string>
     <string name="home_look_stack">pilha</string>
+    <string name="home_terminal_minimize">minimizar</string>
+    <string name="home_terminal_peek">mostrar saída</string>
 </resources>

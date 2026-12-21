@@ -153,4 +153,6 @@
     <string name="home_look_border">เส้นขอบ</string>
     <string name="home_look_padding">ระยะขอบใน</string>
     <string name="home_look_stack">สแต็ก</string>
+    <string name="home_terminal_minimize">ย่อ</string>
+    <string name="home_terminal_peek">แสดงผลลัพธ์</string>
 </resources>

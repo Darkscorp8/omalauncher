@@ -40,6 +40,7 @@ import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -240,25 +241,26 @@ class LinuxWindowActivity : InstantActivity() {
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (splash != null) LaunchSplash(terminal.name, ready, typed, splash, Modifier.background(Palette.background))
-                    TerminalWindowActions(
-                        modifier = Modifier.align(Alignment.BottomEnd),
-                        showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
-                        onKeyboard = { sink?.toggle() },
-                        returnToTile = { runtime.returnTerminalWindowToTile(terminal) },
-                        moveDisplayLabel =
-                            if (terminal.displayId != 0) {
-                                R.string.home_terminal_move_to_phone
-                            } else if (availableExternalDisplayId(this@LinuxWindowActivity) != null) {
-                                R.string.home_terminal_move_to_display
-                            } else {
-                                null
-                            },
-                        onMoveDisplay = {
-                            val target = if (terminal.displayId != 0) 0 else availableExternalDisplayId(this@LinuxWindowActivity)
-                            if (target != null) runtime.moveTerminalWindowToDisplay(terminal, target)
-                        },
-                    )
                 }
+                TerminalWindowActions(
+                    modifier = Modifier,
+                    showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
+                    onKeyboard = { sink?.toggle() },
+                    returnToTile = { runtime.returnTerminalWindowToTile(terminal) },
+                    returnLabel = R.string.home_terminal_minimize,
+                    moveDisplayLabel =
+                        if (terminal.displayId != 0) {
+                            R.string.home_terminal_move_to_phone
+                        } else if (availableExternalDisplayId(this@LinuxWindowActivity) != null) {
+                            R.string.home_terminal_move_to_display
+                        } else {
+                            null
+                        },
+                    onMoveDisplay = {
+                        val target = if (terminal.displayId != 0) 0 else availableExternalDisplayId(this@LinuxWindowActivity)
+                        if (target != null) runtime.moveTerminalWindowToDisplay(terminal, target)
+                    },
+                )
                 if (keyboard > 0) ExtraKeys(runtime, Modifier.background(Palette.background))
             }
         }
@@ -486,6 +488,9 @@ private fun AppWindow(
         val keyboardHeight = with(density) { keyboard.toDp() }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(keyboardHeight).background(Palette.background))
         Column(Modifier.fillMaxSize().padding(bottom = keyboardHeight)) {
+            val context = LocalContext.current
+            val tileTerm = runtime.terminals.sessionForWindow(window)
+            val extDisplay = availableExternalDisplayId(context)
             Box(
                 Modifier
                     .weight(1f)
@@ -494,34 +499,32 @@ private fun AppWindow(
             ) {
                 // Over the SurfaceView, which Compose's pointer input doesn't reach.
                 Box(Modifier.fillMaxSize().guestCursor(runtime.wm).linuxWindowInput(runtime.wm, window) { sink?.takeUnless { it.showing }?.show() })
-                val context = LocalContext.current
-                val tileTerm = runtime.terminals.sessionForWindow(window)
-                val extDisplay = availableExternalDisplayId(context)
-                TerminalWindowActions(
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                    showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
-                    onKeyboard = { sink?.toggle() },
-                    returnToTile =
-                        if (tileTerm != null && !tileTerm.originDetached) {
-                            { runtime.terminals.returnToTile(tileTerm) }
-                        } else {
-                            null
-                        },
-                    moveDisplayLabel =
-                        when {
-                            tileTerm == null -> null
-                            tileTerm.windowDisplayId != 0 -> R.string.home_terminal_move_to_phone
-                            extDisplay != null -> R.string.home_terminal_move_to_display
-                            else -> null
-                        },
-                    onMoveDisplay = {
-                        if (tileTerm != null) {
-                            val target = if (tileTerm.windowDisplayId != 0) 0 else availableExternalDisplayId(context)
-                            if (target != null) runtime.terminals.moveToDisplay(tileTerm, target)
-                        }
-                    },
-                )
             }
+            TerminalWindowActions(
+                modifier = Modifier.background(Palette.background),
+                showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
+                onKeyboard = { sink?.toggle() },
+                returnToTile =
+                    if (tileTerm != null && !tileTerm.originDetached) {
+                        { runtime.terminals.returnToTile(tileTerm) }
+                    } else {
+                        null
+                    },
+                returnLabel = R.string.home_terminal_return_to_tile,
+                moveDisplayLabel =
+                    when {
+                        tileTerm == null -> null
+                        tileTerm.windowDisplayId != 0 -> R.string.home_terminal_move_to_phone
+                        extDisplay != null -> R.string.home_terminal_move_to_display
+                        else -> null
+                    },
+                onMoveDisplay = {
+                    if (tileTerm != null) {
+                        val target = if (tileTerm.windowDisplayId != 0) 0 else availableExternalDisplayId(context)
+                        if (target != null) runtime.terminals.moveToDisplay(tileTerm, target)
+                    }
+                },
+            )
             // Only over a docked keyboard: a hardware keyboard's toolbar takes no height.
             if (keyboard > 0) ExtraKeys(runtime, Modifier.background(Palette.background))
         }
@@ -624,12 +627,14 @@ private fun TerminalWindowActions(
     showKeyboard: Boolean,
     onKeyboard: () -> Unit,
     returnToTile: (() -> Unit)?,
+    returnLabel: Int,
     moveDisplayLabel: Int?,
     onMoveDisplay: () -> Unit,
 ) {
     if (!showKeyboard && returnToTile == null && moveDisplayLabel == null) return
     Row(
-        modifier = modifier.padding(12.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (moveDisplayLabel != null) {
@@ -655,7 +660,7 @@ private fun TerminalWindowActions(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(stringResource(R.string.home_terminal_return_to_tile), style = Mono.copy(color = Palette.accent))
+                BasicText(stringResource(returnLabel), style = Mono.copy(color = Palette.accent))
             }
         }
         if (showKeyboard) {

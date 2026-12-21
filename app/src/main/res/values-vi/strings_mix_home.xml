@@ -153,4 +153,6 @@
     <string name="home_look_border">viền</string>
     <string name="home_look_padding">lề trong</string>
     <string name="home_look_stack">chồng</string>
+    <string name="home_terminal_minimize">thu nhỏ</string>
+    <string name="home_terminal_peek">hiện đầu ra</string>
 </resources>

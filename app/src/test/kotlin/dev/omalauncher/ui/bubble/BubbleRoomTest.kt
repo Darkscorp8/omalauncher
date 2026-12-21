@@ -1,4 +1,4 @@
-package dev.omalauncher.ui.voice
+package dev.omalauncher.ui.bubble
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

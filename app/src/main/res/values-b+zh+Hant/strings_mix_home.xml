@@ -153,4 +153,6 @@
     <string name="home_look_border">外框</string>
     <string name="home_look_padding">內距</string>
     <string name="home_look_stack">堆疊</string>
+    <string name="home_terminal_minimize">最小化</string>
+    <string name="home_terminal_peek">顯示輸出</string>
 </resources>

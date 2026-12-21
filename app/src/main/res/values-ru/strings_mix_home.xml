@@ -153,4 +153,6 @@
     <string name="home_look_border">рамка</string>
     <string name="home_look_padding">отступ</string>
     <string name="home_look_stack">стопка</string>
+    <string name="home_terminal_minimize">свернуть</string>
+    <string name="home_terminal_peek">показать вывод</string>
 </resources>

@@ -104,6 +104,9 @@ import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.SpeechCapability
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
+import dev.omalauncher.ui.bubble.Bubbles
+import dev.omalauncher.ui.home.TerminalBubbles
+import dev.omalauncher.ui.voice.VoiceBubbles
 import dev.omalauncher.ui.terminal.FontFilesCache
 import dev.omalauncher.ui.terminal.TerminalWindows
 import dev.omalauncher.terminal.TerminalBackend
@@ -231,6 +234,8 @@ class Runtime(
         dev.omalauncher.ui.terminal.GlyphAtlas.register(it)
     }
     val terminals = TerminalTiles(this)
+
+    val bubbles by lazy { Bubbles(listOf(VoiceBubbles(this), TerminalBubbles(this))) }
     val terminalFont = TerminalFont(proot, style)
     val launcherFont = LauncherFont(proot, style, context.resources).also {
         it.restore()
@@ -869,7 +874,7 @@ class Runtime(
 
     private val pendingWindowExpands = HashMap<String, PendingWindowExpand>()
 
-    private fun openHomeTask() {
+    fun openHomeTask() {
         val intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

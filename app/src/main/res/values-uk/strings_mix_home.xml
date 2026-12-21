@@ -153,4 +153,6 @@
     <string name="home_look_border">рамка</string>
     <string name="home_look_padding">відступ</string>
     <string name="home_look_stack">стос</string>
+    <string name="home_terminal_minimize">згорнути</string>
+    <string name="home_terminal_peek">показати вивід</string>
 </resources>

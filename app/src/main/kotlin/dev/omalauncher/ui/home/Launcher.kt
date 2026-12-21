@@ -59,6 +59,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.Dp
+import dev.omalauncher.ui.bubble.BubbleLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
@@ -388,7 +389,15 @@ private fun DesktopScreen(
         }
     }
 
-    if (!panelShown) VoiceBubble(runtime, Modifier.safePadding())
+    if (!panelShown) {
+        val terminals = runtime.terminals
+        BubbleLayer(
+            runtime.bubbles,
+            Modifier.safePadding(),
+            keepClear = if (terminals.extraKeysShown()) with(LocalDensity.current) { terminals.extraKeysHeight.toDp() } else 0.dp,
+        )
+    }
+    TerminalCloseConfirm(runtime.terminals)
     HomeMenu(runtime, state)
     WidgetCatalog(runtime, state)
     StackEditor(runtime, state)

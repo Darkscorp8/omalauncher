@@ -153,4 +153,6 @@
     <string name="home_look_border">rahmen</string>
     <string name="home_look_padding">innenabstand</string>
     <string name="home_look_stack">stapel</string>
+    <string name="home_terminal_minimize">minimieren</string>
+    <string name="home_terminal_peek">ausgabe zeigen</string>
 </resources>

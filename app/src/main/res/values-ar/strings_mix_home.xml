@@ -153,4 +153,6 @@
     <string name="home_look_border">الإطار</string>
     <string name="home_look_padding">الهامش الداخلي</string>
     <string name="home_look_stack">المكدس</string>
+    <string name="home_terminal_minimize">تصغير</string>
+    <string name="home_terminal_peek">عرض المخرجات</string>
 </resources>

@@ -561,8 +561,8 @@ commands only where it is (`BuildLimits.SCREEN`).
   up after two minutes.
   Reading the screen, opening an app and Android's own places (back, home,
   recents, notifications, quick settings) don't ask.
-- While a voice conversation runs, `ui/voice/FloatingBubble.kt` keeps its
-  orb over other apps. It is an accessibility overlay (`ui/Overlay.kt`);
+- While a voice conversation runs, its orb is a bubble (`ui/bubble/`), and
+  `ui/bubble/OverlayBubbles.kt` keeps it over other apps. It is an accessibility overlay (`ui/Overlay.kt`);
   those windows sit above the status bar, so Voice itself stays an activity
   started over the app. A screen command first sends Voice to the back, so
   the agent sees the app. When the user types rather than talks, the answer

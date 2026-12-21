@@ -153,4 +153,6 @@
     <string name="home_look_border">borde</string>
     <string name="home_look_padding">margen interior</string>
     <string name="home_look_stack">pila</string>
+    <string name="home_terminal_minimize">minimizar</string>
+    <string name="home_terminal_peek">mostrar salida</string>
 </resources>

@@ -3,7 +3,9 @@ package dev.omalauncher.ui.home
 import dev.omalauncher.widgets.render.EmbeddedTerminal
 import androidx.annotation.MainThread
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import dev.omalauncher.ui.extraKeysWanted
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -26,7 +28,6 @@ import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
@@ -131,6 +132,9 @@ class TerminalTiles(
     )
 
     val builtInTiles = mutableStateMapOf<String, dev.omalauncher.ui.terminal.TerminalWindows.Window>()
+    var peeking by mutableStateOf<String?>(null)
+
+    var closing by mutableStateOf<Pair<String, dev.omalauncher.ui.terminal.TerminalWindows.Window>?>(null)
     private val pendingBuiltInTransfers = HashMap<String, PendingBuiltInTileTransfer>()
 
     fun stageBuiltInTransfer(
@@ -193,6 +197,8 @@ class TerminalTiles(
         if (builtInTiles[tileId] === window) {
             deactivateIfActive(tileId, window)
             builtInTiles.remove(tileId)
+            if (peeking == tileId) peeking = null
+            if (closing?.first == tileId) closing = null
         }
     }
 
@@ -202,6 +208,13 @@ class TerminalTiles(
     ) {
         if (builtInTiles[tileId] !== window) return
         deactivateIfActive(tileId, window)
+    }
+
+    fun askToClose(
+        tileId: String,
+        window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
+    ) {
+        if (window.ended) closeBuiltIn(tileId, window) else closing = tileId to window
     }
 
     fun closeBuiltIn(
@@ -600,134 +613,107 @@ class TileField(
 )
 
 @Composable
-fun BuiltInTerminalTiles(
+internal fun TerminalTiles.extraKeysShown(): Boolean = (active != null || activeBuiltIn != null) && extraKeysWanted()
+
+@Composable
+fun BuiltInTerminalPeek(
     runtime: Runtime,
     tiles: TerminalTiles,
-    modifier: Modifier = Modifier,
+    tileId: String,
+    window: dev.omalauncher.ui.terminal.TerminalWindows.Window,
 ) {
-    val entries = tiles.builtInTiles.entries.toList()
-    if (entries.isEmpty()) return
     val font = runtime.terminalFont
     val theme = runtime.themes.current
     val opacity = LauncherStyle.style[dev.omalauncher.theme.Style.TERMINAL_OPACITY].toFloat()
     var faces by remember(font.family) { mutableStateOf<dev.omalauncher.ui.terminal.TerminalFaces?>(null) }
-    var closing by remember { mutableStateOf<Pair<String, dev.omalauncher.ui.terminal.TerminalWindows.Window>?>(null) }
     LaunchedEffect(font.family) { faces = runtime.terminalWindows.faces(font.family) }
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for ((tileId, window) in entries) {
-            androidx.compose.runtime.key(tileId) {
-                val active = tiles.activeBuiltIn?.let { it.first == tileId && it.second === window } == true
-                val pendingAttemptId = remember(tileId, window, window.hostGeneration) { tiles.pendingBuiltInAttemptId(tileId, window) }
-                DisposableEffect(tileId, window, pendingAttemptId) {
-                    onDispose {
-                        if (pendingAttemptId != null) {
-                            runtime.failBuiltInTileTransfer(tileId, window, pendingAttemptId)
-                        }
-                        if (tiles.activeBuiltIn?.first == tileId && tiles.activeBuiltIn?.second === window) {
-                            tiles.deactivate()
-                        }
-                    }
-                }
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .tile(active),
-                ) {
-                    ActionsRow(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        actions = {
-                            if (!window.ended) {
-                                TileAction(stringResource(R.string.home_terminal_expand), TextTone.Accent, Modifier.padding(start = 6.dp)) {
-                                    runtime.expandBuiltInTile(window)
-                                }
-                            }
-                            window.runId?.let { runId ->
-                                TileAction(stringResource(R.string.home_terminal_show_run), TextTone.Accent, Modifier.padding(start = 6.dp)) {
-                                    runtime.openRun(null, runId)
-                                }
-                            }
-                            TileAction(stringResource(R.string.home_terminal_close), TextTone.Danger, Modifier.padding(start = 6.dp)) {
-                                if (window.ended) tiles.closeBuiltIn(tileId, window) else closing = tileId to window
-                            }
-                        },
-                    ) {
-                        Text(window.name, tone = TextTone.Foreground, size = TextSize.Small, verbatim = true)
-                    }
-                    if (window.ended) {
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                stringResource(R.string.home_terminal_finished, window.agent?.name ?: window.name),
-                                align = TextAlign.Center,
-                                verbatim = true,
-                            )
-                        }
-                    } else {
-                        AndroidView(
-                            factory = { context ->
-                                dev.omalauncher.ui.terminal.NativeTerminalView(context).also { v ->
-                                    v.emPx = font.emPx(window.ownSize ?: font.size)
-                                    v.padPx = font.padPx
-                                    v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
-                                    v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
-                                    window.session?.let {
-                                        v.session = it
-                                        if (pendingAttemptId != null) {
-                                            v.whenAttached { runtime.acknowledgeBuiltInTileAttached(tileId, window, pendingAttemptId) }
-                                        }
-                                    }
-                                }
-                            },
-                            update = { v ->
-                                v.emPx = font.emPx(window.ownSize ?: font.size)
-                                v.padPx = font.padPx
-                                v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
-                                faces?.let { v.faces = it }
-                                if (v.session !== window.session) v.session = window.session
-                                if (v.session != null && pendingAttemptId != null) {
-                                    v.whenAttached { runtime.acknowledgeBuiltInTileAttached(tileId, window, pendingAttemptId) }
-                                }
-                                v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
-                            },
-                            onRelease = { v ->
-                                if (pendingAttemptId != null) {
-                                    runtime.failBuiltInTileTransfer(tileId, window, pendingAttemptId)
-                                }
-                                if (runtime.keyboard.target === v) runtime.keyboard.target = null
-                                v.session = null
-                            },
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                        )
-                    }
-                }
-            }
+    val active = tiles.activeBuiltIn?.let { it.first == tileId && it.second === window } == true
+    DisposableEffect(tileId, window) {
+        onDispose {
+            if (tiles.activeBuiltIn?.first == tileId && tiles.activeBuiltIn?.second === window) tiles.deactivate()
         }
     }
-    closing?.let { (tileId, window) ->
-        Confirm(
-            title = stringResource(R.string.home_terminal_close_title, window.name),
-            message = stringResource(R.string.home_terminal_close_message),
-            onDismiss = { closing = null },
-            onConfirm = {
-                closing = null
-                tiles.closeBuiltIn(tileId, window)
+    Column(Modifier.fillMaxSize().tile(active)) {
+        ActionsRow(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            actions = {
+                if (!window.ended) {
+                    TileAction(stringResource(R.string.home_terminal_expand), TextTone.Accent, Modifier.padding(start = 6.dp)) {
+                        runtime.expandBuiltInTile(window)
+                    }
+                }
+                window.runId?.let { runId ->
+                    TileAction(stringResource(R.string.home_terminal_show_run), TextTone.Accent, Modifier.padding(start = 6.dp)) {
+                        runtime.openRun(null, runId)
+                    }
+                }
+                TileAction(stringResource(R.string.home_terminal_close), TextTone.Danger, Modifier.padding(start = 6.dp)) {
+                    tiles.askToClose(tileId, window)
+                }
             },
-            confirm = stringResource(R.string.home_terminal_close),
-            danger = true,
-            verbatim = true,
-        )
+        ) {
+            Text(window.name, tone = TextTone.Foreground, size = TextSize.Small, verbatim = true)
+        }
+        if (window.ended) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.home_terminal_finished, window.agent?.name ?: window.name),
+                    align = TextAlign.Center,
+                    verbatim = true,
+                )
+            }
+        } else {
+            AndroidView(
+                factory = { context ->
+                    dev.omalauncher.ui.terminal.NativeTerminalView(context).also { v ->
+                        v.emPx = font.emPx(window.ownSize ?: font.size)
+                        v.padPx = font.padPx
+                        v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
+                        v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
+                        v.session = window.session
+                    }
+                },
+                update = { v ->
+                    v.emPx = font.emPx(window.ownSize ?: font.size)
+                    v.padPx = font.padPx
+                    v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
+                    faces?.let { v.faces = it }
+                    if (v.session !== window.session) v.session = window.session
+                    v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
+                },
+                onRelease = { v ->
+                    if (runtime.keyboard.target === v) runtime.keyboard.target = null
+                    v.session = null
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        }
     }
+}
+
+@Composable
+fun TerminalCloseConfirm(tiles: TerminalTiles) {
+    val (tileId, window) = tiles.closing ?: return
+    Confirm(
+        title = stringResource(R.string.home_terminal_close_title, window.name),
+        message = stringResource(R.string.home_terminal_close_message),
+        onDismiss = { tiles.closing = null },
+        onConfirm = {
+            tiles.closing = null
+            tiles.closeBuiltIn(tileId, window)
+        },
+        confirm = stringResource(R.string.home_terminal_close),
+        danger = true,
+        verbatim = true,
+    )
 }
 
 @Composable

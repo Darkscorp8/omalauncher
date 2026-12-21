@@ -153,4 +153,6 @@
     <string name="home_look_border">outline</string>
     <string name="home_look_padding">padding</string>
     <string name="home_look_stack">stack</string>
+    <string name="home_terminal_minimize">minimize</string>
+    <string name="home_terminal_peek">show output</string>
 </resources>

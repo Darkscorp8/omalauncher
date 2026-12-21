@@ -153,4 +153,6 @@
     <string name="home_look_border">garis tepi</string>
     <string name="home_look_padding">jarak dalam</string>
     <string name="home_look_stack">tumpukan</string>
+    <string name="home_terminal_minimize">perkecil</string>
+    <string name="home_terminal_peek">tampilkan keluaran</string>
 </resources>

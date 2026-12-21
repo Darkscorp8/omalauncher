@@ -36,6 +36,7 @@ import dev.omalauncher.theme.LookPresets
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.theme.newLookPrompt
+import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.holdsKeys
@@ -44,6 +45,8 @@ import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.IconButton
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.NavRow
 import dev.omalauncher.ui.kit.Scrim
 import dev.omalauncher.ui.kit.SectionHeader
@@ -132,6 +135,8 @@ fun HomeMenu(
     val engine = runtime.widgets
     val agent = runtime.agents.default
     val scope = rememberCoroutineScope()
+    var creating by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (!open) creating = false }
     val lock = engine.home.lock
     val canUndo = remember(open, lock.locked) { engine.home.canUndo }
     val canRedo = remember(open, lock.locked) { engine.home.canRedo }
@@ -205,24 +210,32 @@ fun HomeMenu(
                 )
             }
         }
-        SectionHeader(createWithLabel(agent?.name), verbatim = true)
-        FlowRow {
-            for (kind in creates) {
-                if (kind.entry !in shown) continue
-                val windowTitle = stringResource(kind.agentTitle)
-                Chip(
-                    label = stringResource(kind.label),
-                    selected = false,
-                    onClick = {
-                        state.homeMenuOpen = false
-                        runtime.whenLinux({ state.withAgent(runtime, windowTitle, kind.prompt) }, unavailable = { state.show(SettingsPage.Linux) })
-                    },
-                    toggle = false,
-                    leading = { Icon(kind.icon, null, Modifier.size(20.dp), tone = TextTone.Accent) },
-                )
-            }
-        }
         Group {
+            Box {
+                NavRow(
+                    label = createWithLabel(agent?.name),
+                    onClick = { creating = !creating },
+                    verbatim = true,
+                )
+                if (creating) {
+                    Menu(
+                        entries =
+                            creates.filter { it.entry in shown }.map { kind ->
+                                val windowTitle = stringResource(kind.agentTitle)
+                                MenuEntry.Item(
+                                    label = stringResource(kind.label),
+                                    onClick = {
+                                        state.homeMenuOpen = false
+                                        runtime.whenLinux({ state.withAgent(runtime, windowTitle, kind.prompt) }, unavailable = { state.show(SettingsPage.Linux) })
+                                    },
+                                    leading = { Icon(kind.icon, null, Modifier.size(20.dp), tone = TextTone.Accent) },
+                                )
+                            },
+                        onDismiss = { creating = false },
+                        position = BelowAnchorStart,
+                    )
+                }
+            }
             if (HomeMenuEntry.Workspaces in shown) {
                 NavRow(
                     label = stringResource(R.string.home_workspaces),

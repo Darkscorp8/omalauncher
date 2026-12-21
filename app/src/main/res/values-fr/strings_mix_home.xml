@@ -153,4 +153,6 @@
     <string name="home_look_border">contour</string>
     <string name="home_look_padding">marge intérieure</string>
     <string name="home_look_stack">pile</string>
+    <string name="home_terminal_minimize">réduire</string>
+    <string name="home_terminal_peek">afficher la sortie</string>
 </resources>

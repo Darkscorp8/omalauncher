@@ -153,4 +153,6 @@
     <string name="home_look_border">obrys</string>
     <string name="home_look_padding">odsazení</string>
     <string name="home_look_stack">skupina</string>
+    <string name="home_terminal_minimize">minimalizovat</string>
+    <string name="home_terminal_peek">zobrazit výstup</string>
 </resources>

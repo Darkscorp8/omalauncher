@@ -153,4 +153,6 @@
     <string name="home_look_border">keret</string>
     <string name="home_look_padding">belső margó</string>
     <string name="home_look_stack">köteg</string>
+    <string name="home_terminal_minimize">kis méret</string>
+    <string name="home_terminal_peek">kimenet mutatása</string>
 </resources>

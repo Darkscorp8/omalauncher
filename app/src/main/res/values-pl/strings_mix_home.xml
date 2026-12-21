@@ -153,4 +153,6 @@
     <string name="home_look_border">obramowanie</string>
     <string name="home_look_padding">odstęp wewnętrzny</string>
     <string name="home_look_stack">stos</string>
+    <string name="home_terminal_minimize">minimalizuj</string>
+    <string name="home_terminal_peek">pokaż wynik</string>
 </resources>

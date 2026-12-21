@@ -153,4 +153,6 @@
     <string name="home_look_border">çerçeve</string>
     <string name="home_look_padding">iç boşluk</string>
     <string name="home_look_stack">yığın</string>
+    <string name="home_terminal_minimize">küçült</string>
+    <string name="home_terminal_peek">çıktıyı göster</string>
 </resources>
