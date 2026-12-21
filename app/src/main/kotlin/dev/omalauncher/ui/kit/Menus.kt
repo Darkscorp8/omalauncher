@@ -125,10 +125,10 @@ fun MenuList(
     }
 }
 
-internal fun Modifier.menuPanel(minWidth: Dp): Modifier =
+internal fun Modifier.menuPanel(look: UiLook, minWidth: Dp): Modifier =
     width(IntrinsicSize.Max)
         .widthIn(min = minWidth)
-        .framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 16.dp)
+        .menuFrame(look)
         .padding(vertical = 6.dp)
 
 @Composable

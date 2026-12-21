@@ -129,6 +129,7 @@ import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Input
 import dev.omalauncher.ui.kit.MenuList
 import dev.omalauncher.ui.kit.MenuRowSize
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.kit.menuPanel
 import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.kit.Text
@@ -555,7 +556,7 @@ internal fun HomeScreen(
                             emptyList(),
                             { state.editing = null },
                             MenuRowSize(horizontal = 18.dp, vertical = 12.dp, text = TextSize.Item, glyph = TextSize.Item),
-                            Modifier.menuPanel(160.dp),
+                            Modifier.menuPanel(UiLook.current, 160.dp),
                         ) {
                             ShortcutRows(offered, menu, { state.editing = null }, TextSize.Item, rule = false)
                         }

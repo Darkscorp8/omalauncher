@@ -62,6 +62,7 @@ import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.MenuList
 import dev.omalauncher.ui.kit.MenuRowSize
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.kit.menuPanel
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.uiString
@@ -306,7 +307,7 @@ internal fun MenuPopup(
                     items.map { (label, action) -> MenuEntry.Item(label, action) },
                     onDismiss,
                     MenuRowSize(horizontal = 18.dp, vertical = 13.dp, text = TextSize.Item, glyph = TextSize.Item),
-                    Modifier.menuPanel(200.dp),
+                    Modifier.menuPanel(UiLook.current, 200.dp),
                 )
             }
         }
