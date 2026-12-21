@@ -83,4 +83,13 @@
     <string name="run_title_agent">智能体运行</string>
     <string name="run_prompt_label">给智能体的任务</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">外观</string>
+    <string name="agent_title_new_look">新建外观</string>
+    <string name="look_share">分享外观</string>
+    <string name="look_import">导入外观</string>
+    <string name="look_import_confirm">导入</string>
+    <string name="look_import_title">导入 %1$s？</string>
+    <string name="look_import_note">保存到你的外观中，并在此选用。</string>
+    <string name="look_import_replace">同名外观将被替换。</string>
+    <string name="look_import_refused_title">无法导入此外观</string>
 </resources>

@@ -83,4 +83,13 @@
     <string name="run_title_agent">execução do agente</string>
     <string name="run_prompt_label">tarefa para o agente</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">aparência</string>
+    <string name="agent_title_new_look">Nova aparência</string>
+    <string name="look_share">compartilhar aparência</string>
+    <string name="look_import">importar aparência</string>
+    <string name="look_import_confirm">importar</string>
+    <string name="look_import_title">importar %1$s?</string>
+    <string name="look_import_note">é salvo entre suas aparências e escolhido aqui.</string>
+    <string name="look_import_replace">uma aparência com este nome será substituída.</string>
+    <string name="look_import_refused_title">esta aparência não pode ser importada</string>
 </resources>

@@ -83,4 +83,13 @@
     <string name="run_title_agent">běh agenta</string>
     <string name="run_prompt_label">úkol pro agenta</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">vzhled</string>
+    <string name="agent_title_new_look">Nový vzhled</string>
+    <string name="look_share">sdílet vzhled</string>
+    <string name="look_import">importovat vzhled</string>
+    <string name="look_import_confirm">importovat</string>
+    <string name="look_import_title">importovat %1$s?</string>
+    <string name="look_import_note">uloží se mezi tvé vzhledy a vybere se.</string>
+    <string name="look_import_replace">vzhled s tímto názvem bude nahrazen.</string>
+    <string name="look_import_refused_title">tento vzhled nelze importovat</string>
 </resources>

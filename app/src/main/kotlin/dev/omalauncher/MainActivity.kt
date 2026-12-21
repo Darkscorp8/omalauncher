@@ -3,8 +3,9 @@ package dev.omalauncher
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.role.RoleManager
-import android.content.Intent
+import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.widgets.render.BrowserPages
 import dev.omalauncher.ui.ImagePicker
 import dev.omalauncher.ui.WidgetAsks
+import dev.omalauncher.theme.LookImports
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.KeyIndicated
@@ -132,6 +134,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && !fromHistory) {
             handleDebugExec(intent)
             handleSharedWidget(intent)
+            handleSharedLook(intent)
             handleLauncherWord(intent)
             handlePinnedLinuxApp(intent)
         }
@@ -241,6 +244,14 @@ class MainActivity : ComponentActivity() {
         state.shared = link
     }
 
+    private fun handleSharedLook(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT } ?: return
+        lifecycleScope.launch {
+            state.importedLook = withContext(Dispatchers.IO) { LookImports.read(this@MainActivity, uri) }
+        }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         val displayId = window.decorView.display?.displayId ?: 0
@@ -310,6 +321,7 @@ class MainActivity : ComponentActivity() {
         state.editing = null
         handleDebugExec(intent)
         handleSharedWidget(intent)
+        handleSharedLook(intent)
         handleLauncherWord(intent)
         handlePinnedLinuxApp(intent)
     }

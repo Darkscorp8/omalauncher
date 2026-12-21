@@ -83,4 +83,13 @@
     <string name="run_title_agent">代理執行</string>
     <string name="run_prompt_label">給代理的任務</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">外觀</string>
+    <string name="agent_title_new_look">新增外觀</string>
+    <string name="look_share">分享外觀</string>
+    <string name="look_import">匯入外觀</string>
+    <string name="look_import_confirm">匯入</string>
+    <string name="look_import_title">匯入 %1$s？</string>
+    <string name="look_import_note">儲存到你的外觀中，並在此選用。</string>
+    <string name="look_import_replace">同名外觀將被取代。</string>
+    <string name="look_import_refused_title">無法匯入此外觀</string>
 </resources>

@@ -1,0 +1,50 @@
+name = "pixel"
+description = "Square frames with thick accent borders, bracket buttons and pixel icons."
+
+[corners]
+scale = 0.0
+
+[icons]
+style = "pixel"
+
+[screens]
+border-width = 4.0
+
+[widgets]
+border-width = 4.0
+
+[panels]
+style = "outline"
+corners = 0
+border = "accent"
+
+[dialogs]
+corners = 0
+field-corners = 0
+
+[buttons]
+style = "bracket"
+corners = 0
+
+[chips]
+style = "outline"
+corners = 0
+
+[controls]
+corners = 0
+
+[switches]
+style = "segments"
+
+[fields]
+style = "outline"
+corners = 0
+
+[groups]
+style = "outlined"
+corners = 0
+
+[menus]
+style = "list"
+corners = 0
+border = "accent"

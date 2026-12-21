@@ -83,4 +83,13 @@
     <string name="run_title_agent">agent run</string>
     <string name="run_prompt_label">task for the agent</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">look</string>
+    <string name="agent_title_new_look">New look</string>
+    <string name="look_share">share look</string>
+    <string name="look_import">import look</string>
+    <string name="look_import_confirm">import</string>
+    <string name="look_import_title">import %1$s?</string>
+    <string name="look_import_note">it\'s saved in your looks and picked here.</string>
+    <string name="look_import_replace">a look with this name is replaced.</string>
+    <string name="look_import_refused_title">this look can\'t be imported</string>
 </resources>

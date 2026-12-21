@@ -104,6 +104,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.keysRoot
 import dev.omalauncher.ui.settings.SetupScreen
+import dev.omalauncher.ui.settings.style.LookImportDialog
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.SharedWidgetScreen
 import dev.omalauncher.graphics.drawWallpaper
@@ -483,6 +484,9 @@ private fun ThemesOverlay(
             onReview = { path -> state.withAgent(runtime, resources.getString(R.string.agent_title_review_widget)) { reviewSharedWidgetPrompt(path) } },
             onDismiss = { state.shared = null },
         )
+    }
+    state.importedLook?.let { review ->
+        LookImportDialog(runtime, review, onDone = { state.importedLook = null })
     }
     state.uninstalling?.let { (app, removal) ->
         UninstallLinuxDialog(app, removal, onDismiss = { state.uninstalling = null }) {

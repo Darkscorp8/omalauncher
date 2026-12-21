@@ -1,0 +1,46 @@
+name = "soft"
+description = "Rounded, filled panels and cards with no outlines, filled and tonal buttons."
+
+[corners]
+scale = 1.0
+
+[panels]
+style = "filled"
+corners = 24
+border = "none"
+
+[dialogs]
+corners = 24
+field-corners = 16
+
+[buttons]
+style = "filled"
+corners = 12
+
+[chips]
+style = "tonal"
+corners = 12
+
+[controls]
+corners = 12
+
+[switches]
+style = "track"
+
+[fields]
+style = "filled"
+corners = 16
+
+[groups]
+style = "cards"
+corners = 16
+
+[menus]
+corners = 16
+border = "none"
+
+[widgets]
+border-width = 0.0
+
+[motion]
+ui = "subtle"

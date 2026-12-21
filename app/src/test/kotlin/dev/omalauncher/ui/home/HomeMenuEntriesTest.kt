@@ -13,6 +13,7 @@ class HomeMenuEntriesTest {
             HomeMenuEntry.App,
             HomeMenuEntry.Panel,
             HomeMenuEntry.Wallpaper,
+            HomeMenuEntry.Look,
             HomeMenuEntry.Workspaces,
             HomeMenuEntry.Widgets,
             HomeMenuEntry.Lock,

@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings.style
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,9 +28,10 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
-import dev.omalauncher.theme.LookFrom
 import dev.omalauncher.theme.LookChoice
+import dev.omalauncher.theme.LookImports
 import dev.omalauncher.theme.LookPresets
+import dev.omalauncher.theme.LookReview
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.SystemProblem
 import dev.omalauncher.theme.SystemTarget
@@ -47,7 +50,9 @@ import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.PickerRow
 import dev.omalauncher.ui.kit.Thumbnail
 import dev.omalauncher.ui.kit.ThemeCard
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.settings.InstallStatus
 import dev.omalauncher.ui.settings.RescanThemes
 import dev.omalauncher.ui.settings.WallpaperSection
@@ -122,23 +127,29 @@ private fun LookCard(env: StyleEnv) {
                     MenuEntry.Item(
                         look.name,
                         onClick = { store.update { it.with(Style.UI_LOOK, look.choice) } },
-                        sublabel = stringResource(sourceLabel(look.from)),
+                        sublabel = stringResource(look.from.label),
                         current = look.choice == selected,
                         verbatim = true,
                     )
                 },
-            subtitle = current?.let { stringResource(sourceLabel(it.from)) },
+            subtitle = current?.let { stringResource(it.from.label) },
         )
         NavRow(stringResource(R.string.look_customize), onClick = { env.open(SettingsPage.StyleLookEditor) })
+        LookImportRow(runtime)
     }
 }
 
-private fun sourceLabel(from: LookFrom): Int =
-    when (from) {
-        LookFrom.THEME -> R.string.style_look_source_theme
-        LookFrom.BUILT_IN -> R.string.style_look_source_builtin
-        LookFrom.USER -> R.string.style_look_source_user
+@Composable
+private fun LookImportRow(runtime: Runtime) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var imported by remember { mutableStateOf<LookReview?>(null) }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { scope.launch { imported = withContext(Dispatchers.IO) { LookImports.read(context, it) } } }
     }
+    NavRow(stringResource(R.string.look_import), onClick = { open.launch(arrayOf("*/*")) }, chevron = false)
+    imported?.let { review -> LookImportDialog(runtime, review, onDone = { imported = null }) }
+}
 
 @Composable
 private fun InstallThemeRow(store: ThemeStore) {

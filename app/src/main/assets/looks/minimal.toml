@@ -1,0 +1,45 @@
+name = "minimal"
+description = "No outlines: lines between rows, text buttons, tight spacing."
+
+[screens]
+border-width = 0.0
+gaps-out = 2.0
+
+[widgets]
+border-width = 0.0
+gaps-in = 2.0
+gaps-out = 2.0
+
+[ui]
+density = "compact"
+
+[panels]
+style = "outline"
+corners = 0
+border = "none"
+
+[dialogs]
+corners = 4
+field-corners = 0
+
+[buttons]
+style = "text"
+
+[chips]
+style = "tonal"
+corners = 4
+
+[fields]
+style = "underline"
+
+[groups]
+style = "lines"
+corners = 0
+
+[rows]
+dividers = true
+
+[menus]
+style = "list"
+corners = 4
+border = "none"

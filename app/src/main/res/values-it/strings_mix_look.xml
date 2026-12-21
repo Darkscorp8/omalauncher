@@ -83,4 +83,13 @@
     <string name="run_title_agent">esecuzione dell\'agente</string>
     <string name="run_prompt_label">attività per l\'agente</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">aspetto</string>
+    <string name="agent_title_new_look">Nuovo aspetto</string>
+    <string name="look_share">condividi aspetto</string>
+    <string name="look_import">importa aspetto</string>
+    <string name="look_import_confirm">importa</string>
+    <string name="look_import_title">importare %1$s?</string>
+    <string name="look_import_note">viene salvato tra i tuoi aspetti e scelto qui.</string>
+    <string name="look_import_replace">un aspetto con questo nome viene sostituito.</string>
+    <string name="look_import_refused_title">questo aspetto non può essere importato</string>
 </resources>

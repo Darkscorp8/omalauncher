@@ -638,7 +638,10 @@ they cover, in `owl/src/test` or `app/src/test`.
 - **A look preset** (`looks/<name>.toml`, `looks/builtin/`, a theme's
   `omalauncher-look.toml`): a file of look keys and `name`/`description`, read by
   `theme/LookPresets.kt`. Its problems go to errors.txt as `looks…`. The built-in
-  `omarchy` look is empty, so it changes nothing.
+  `omarchy` look is empty, so it changes nothing; the other built-in looks are
+  listed under "Looks" in SUBSYSTEMS.md.
+  A look is also created by an agent, and shared or imported as
+  `<name>.omalook.toml`; see "Looks" in SUBSYSTEMS.md.
 - **A stock widget** (`assets/widgets/*.owl`): these are `Seeded` files, so
   an edit reaches every install that hasn't changed its copy. Raise the
   `version` in its `meta { }` and keep its `strings { }` sets in every app language.

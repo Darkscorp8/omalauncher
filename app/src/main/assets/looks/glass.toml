@@ -1,0 +1,53 @@
+name = "glass"
+description = "Frosted glass panels and widgets with light outlines and pill buttons."
+
+[corners]
+scale = 1.0
+
+[widgets]
+opacity = 0.7
+frost = true
+border = "theme"
+border-width = 1.0
+
+[screens]
+border-width = 1.0
+
+[panels]
+style = "glass"
+corners = 24
+border = "theme"
+frost = 16.0
+dim = 0.6
+
+[dialogs]
+corners = 24
+
+[buttons]
+style = "outline"
+corners = 999
+
+[chips]
+style = "outline"
+corners = 48
+
+[controls]
+corners = 24
+
+[switches]
+style = "track"
+
+[fields]
+style = "outline"
+corners = 24
+
+[groups]
+style = "outlined"
+corners = 20
+
+[menus]
+corners = 24
+border = "theme"
+
+[motion]
+ui = "subtle"

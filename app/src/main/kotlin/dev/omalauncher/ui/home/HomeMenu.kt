@@ -34,10 +34,12 @@ import dev.omalauncher.theme.LookChoice
 import dev.omalauncher.theme.LookPresets
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.UiLook
+import dev.omalauncher.theme.newLookPrompt
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.IconButton
@@ -63,6 +65,7 @@ internal enum class HomeMenuEntry {
     App,
     Panel,
     Wallpaper,
+    Look,
     Workspaces,
     Widgets,
     Lock,
@@ -83,6 +86,7 @@ internal fun homeMenuEntries(
         HomeMenuEntry.App,
         HomeMenuEntry.Panel,
         HomeMenuEntry.Wallpaper,
+        HomeMenuEntry.Look,
         HomeMenuEntry.Workspaces,
         HomeMenuEntry.Widgets,
         HomeMenuEntry.Lock,
@@ -144,6 +148,7 @@ fun HomeMenu(
             CreateKind(HomeMenuEntry.App, R.string.home_create_app, R.string.agent_title_new_app, Icons.App) { newOwlPrompt(OwlKind.App) },
             CreateKind(HomeMenuEntry.Panel, R.string.home_create_panel, R.string.agent_title_new_panel, Icons.Panel) { newOwlPrompt(OwlKind.Panel) },
             CreateKind(HomeMenuEntry.Wallpaper, R.string.home_create_wallpaper, R.string.agent_title_new_wallpaper, Icons.Image) { newOwlPrompt(OwlKind.Wallpaper) },
+            CreateKind(HomeMenuEntry.Look, R.string.home_create_look, R.string.agent_title_new_look, Icons.Tune, ::newLookPrompt),
         )
 
     fun pickTheme(theme: dev.omalauncher.theme.BundledTheme) {
@@ -279,6 +284,7 @@ fun HomeMenu(
                     )
                 }
             }
+            looks.firstOrNull { it.choice == selectedLook }?.let { Note(stringResource(it.from.label)) }
         }
         if (HomeMenuEntry.Customize in shown) {
             Group {

@@ -1,6 +1,8 @@
 package dev.omalauncher.theme
 
 import android.content.Context
+import androidx.annotation.StringRes
+import dev.omalauncher.R
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.assetText
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +19,13 @@ class LookPreset(
     val problems: List<String>,
 )
 
-enum class LookFrom { THEME, BUILT_IN, USER }
+enum class LookFrom(
+    @StringRes val label: Int,
+) {
+    THEME(R.string.style_look_source_theme),
+    BUILT_IN(R.string.style_look_source_builtin),
+    USER(R.string.style_look_source_user),
+}
 
 class LookChoice(
     val choice: String,
@@ -31,6 +39,8 @@ object LookPresets {
     const val THEME_FILE = "omalauncher-look.toml"
     const val THEME = "theme"
     const val OMARCHY = "omarchy"
+    const val SHARE_SUFFIX = ".omalook.toml"
+    private const val SHARE_FALLBACK = "look"
 
     private const val PROBLEM_PREFIX = "looks"
     private const val NAME_KEY = "name"
@@ -96,10 +106,16 @@ object LookPresets {
             .mapNotNull { file -> runCatching { file.readText() }.getOrNull()?.let { file.nameWithoutExtension to it } }
 
     private fun builtInFiles(context: Context): List<Pair<String, String>> =
-        context.assets.list(DIR).orEmpty()
+        builtInLooks(context.assets.list(DIR).orEmpty().toList()) { name -> runCatching { context.assetText("$DIR/$name") }.getOrNull() }
+
+    fun builtInLooks(
+        fileNames: List<String>,
+        read: (fileName: String) -> String?,
+    ): List<Pair<String, String>> =
+        fileNames
             .filter { it.endsWith(".toml") }
             .sorted()
-            .mapNotNull { name -> runCatching { context.assetText("$DIR/$name") }.getOrNull()?.let { name.removeSuffix(".toml") to it } }
+            .mapNotNull { name -> read(name)?.let { name.removeSuffix(".toml") to it } }
 
     fun watchedFile(
         context: Context,
@@ -164,15 +180,18 @@ object LookPresets {
         return name.takeIf { it.isNotEmpty() && it != THEME && NAME.matches(it) }
     }
 
+    fun shareFileName(name: String): String = (fileName(name) ?: SHARE_FALLBACK) + SHARE_SUFFIX
+
     fun encode(
         name: String,
         description: String,
         style: Style,
+        onlySet: Boolean = false,
     ): String {
         val table = LinkedHashMap<String, Any>()
         table[NAME_KEY] = name
         table[DESCRIPTION_KEY] = description
-        for (setting in Style.LOOK) style[setting]?.let { table[setting.key] = it }
+        for (setting in Style.LOOK) if (!onlySet || style.has(setting)) style[setting]?.let { table[setting.key] = it }
         return Toml.write(table)
     }
 

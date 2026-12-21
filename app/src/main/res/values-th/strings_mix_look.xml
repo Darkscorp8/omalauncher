@@ -83,4 +83,13 @@
     <string name="run_title_agent">การรันเอเจนต์</string>
     <string name="run_prompt_label">งานสำหรับเอเจนต์</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">รูปลักษณ์</string>
+    <string name="agent_title_new_look">รูปลักษณ์ใหม่</string>
+    <string name="look_share">แชร์รูปลักษณ์</string>
+    <string name="look_import">นำเข้ารูปลักษณ์</string>
+    <string name="look_import_confirm">นำเข้า</string>
+    <string name="look_import_title">นำเข้า %1$s ไหม</string>
+    <string name="look_import_note">บันทึกไว้ในรูปลักษณ์ของคุณและเลือกไว้ที่นี่</string>
+    <string name="look_import_replace">รูปลักษณ์ที่ชื่อเดียวกันจะถูกแทนที่</string>
+    <string name="look_import_refused_title">นำเข้ารูปลักษณ์นี้ไม่ได้</string>
 </resources>

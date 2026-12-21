@@ -1,6 +1,7 @@
 package dev.omalauncher.theme
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -183,5 +184,58 @@ class LookPresetsTest {
         assertEquals("soft", reset[Style.UI_LOOK])
         assertFalse(reset.has(Style.PANELS_CORNERS))
         assertFalse(reset.has(Style.TILE_OPACITY))
+    }
+
+    private val builtInDir = File("src/main/assets/looks")
+
+    private fun builtInPresets(): List<Pair<String, String>> = LookPresets.builtInLooks(builtInDir.list().orEmpty().toList()) { File(builtInDir, it).readText() }
+
+    private fun resolveBuiltIn(
+        presets: List<Pair<String, String>>,
+        choice: String,
+    ) = LookPresets.resolve(
+        choice,
+        "nord",
+        user = { null },
+        builtIn = { name -> presets.firstOrNull { it.first == name }?.let { named(name, it.second) } },
+        themed = { null },
+    )
+
+    @Test fun theBuiltInLooksAreTheFourShippedWithOmarchy() {
+        assertEquals(listOf("glass", "minimal", "omarchy", "pixel", "soft"), builtInPresets().map { it.first })
+    }
+
+    @Test fun everyBuiltInPresetDecodesCleanAndSetsOnlyLookKeys() {
+        val presets = builtInPresets()
+        for ((choice, text) in presets) {
+            val resolved = resolveBuiltIn(presets, choice)
+            assertEquals("$choice: problems", emptyList<String>(), resolved.problems)
+            val table = Toml.parse(text)
+            val notLookKeys = table.keys.filter { it != "name" && it != "description" && Style.LOOK.none { setting -> setting.key == it } }
+            assertEquals("$choice sets keys that aren't look keys", emptyList<String>(), notLookKeys)
+            assertFalse("$choice has no name", (table["name"] as? String).isNullOrBlank())
+            assertFalse("$choice has no description", (table["description"] as? String).isNullOrBlank())
+            if (choice != LookPresets.OMARCHY) assertNotEquals("$choice sets nothing", Style(), resolved.style)
+        }
+    }
+
+    @Test fun omarchyIsTheOnlyBuiltInPresetThatSetsNothing() {
+        val presets = builtInPresets()
+        val empty = presets.filter { resolveBuiltIn(presets, it.first).style == Style() }.map { it.first }
+        assertEquals(listOf(LookPresets.OMARCHY), empty)
+    }
+
+    @Test fun thePixelLookDrawsPixelIconsAndTheGlassLookGlassPanels() {
+        val presets = builtInPresets()
+        assertEquals("pixel", resolveBuiltIn(presets, "pixel").style[Style.ICON_STYLE])
+        assertEquals("glass", resolveBuiltIn(presets, "glass").style[Style.PANELS_STYLE])
+        assertEquals("filled", resolveBuiltIn(presets, "soft").style[Style.PANELS_STYLE])
+    }
+
+    @Test fun everyBuiltInPresetIsListedAndSelectable() {
+        val presets = builtInPresets()
+        val listed = LookPresets.listed(user = emptyList(), builtIn = presets, themed = null, theme = "nord")
+        assertEquals(presets.map { it.first }, listed.map { it.choice })
+        presets.forEach { (name, _) -> assertEquals(name, LookPresets.selectedChoice(name, listed)) }
     }
 }

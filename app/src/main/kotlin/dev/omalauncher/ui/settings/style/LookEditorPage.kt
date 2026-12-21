@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.system.shareTextFile
 import dev.omalauncher.theme.Corners
 import dev.omalauncher.theme.LookChoice
 import dev.omalauncher.theme.LookPresets
@@ -167,6 +168,15 @@ private fun LookActions(runtime: Runtime) {
 
     NavRow(stringResource(R.string.look_reset_preset), onClick = { resetting = true }, chevron = false)
     NavRow(stringResource(R.string.look_save_preset), onClick = { saving = true }, chevron = false)
+    NavRow(
+        stringResource(R.string.look_share),
+        onClick = {
+            val selected = LookPresets.selectedChoice(store.style[Style.UI_LOOK], looks)
+            val name = looks.firstOrNull { it.choice == selected }?.name ?: selected
+            context.shareTextFile(LookPresets.shareFileName(name), LookPresets.encode(name, LOOK_DESCRIPTION, store.style))
+        },
+        chevron = false,
+    )
     if (resetting) {
         Confirm(
             title = stringResource(R.string.look_reset_title),

@@ -36,6 +36,7 @@ import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.pacmanInstall
 import dev.omalauncher.linux.runJob
+import dev.omalauncher.theme.LookPresets
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Style
 import dev.omalauncher.voice.SpeechModelManifest
@@ -2482,6 +2483,10 @@ class WidgetEngine(
             spacing and borders, corners, the system bars' colors, the terminals' font) is ~/${StyleStore.GUEST_DIR}/${StyleStore.FILE}; ${StyleStore.DEFAULTS} next to it lists
             every setting with its default and range. Changes show within a second; ${StyleStore.ERRORS} there says what
             was ignored and why.
+
+            A look is a preset of how the launcher's UI is shaped: a file in ~/${StyleStore.GUEST_DIR}/${LookPresets.DIR}/<name>.toml,
+            picked with ui.look in ${StyleStore.FILE}. It sets only the keys ${StyleStore.DEFAULTS} marks as look keys; the launcher's
+            own examples are in ${LookPresets.DIR}/${LookPresets.BUILT_IN_DIR}/.
 
             Where everything on home is (pages in order, faces, widgets, Android widgets, stacks, pinned apps and folders, each tile's cell) is
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;

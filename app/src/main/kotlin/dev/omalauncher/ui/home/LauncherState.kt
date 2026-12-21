@@ -31,6 +31,7 @@ import dev.omalauncher.system.SurfaceKind
 import dev.omalauncher.system.TextSelectionSnapshot
 import dev.omalauncher.system.UiDestination
 import dev.omalauncher.system.UiSnapshot
+import dev.omalauncher.theme.LookReview
 import dev.omalauncher.widgets.WidgetEngine
 
 class LauncherState {
@@ -69,14 +70,17 @@ class LauncherState {
 
     var shared by mutableStateOf<String?>(null)
 
+    var importedLook by mutableStateOf<LookReview?>(null)
+
     var homeMenuOpen by mutableStateOf(false)
 
     val homeCovered: Boolean
-        get() = drawer.value > 0.99f || shared != null || sharing != null || pickingAndroidWidget || catalogOpen || stackEditing != null || lookEditing != null || stackTarget != null
+        get() = drawer.value > 0.99f || shared != null || importedLook != null || sharing != null || pickingAndroidWidget || catalogOpen || stackEditing != null || lookEditing != null || stackTarget != null
 
     fun closeScreens() {
         homeMenuOpen = false
         shared = null
+        importedLook = null
         sharing = null
         reviewing = null
         permissionsFor = null
@@ -100,6 +104,7 @@ class LauncherState {
             pulled == null &&
             !homeMenuOpen &&
             shared == null &&
+            importedLook == null &&
             sharing == null &&
             reviewing == null &&
             permissionsFor == null &&
@@ -126,7 +131,7 @@ class LauncherState {
     var statusBarAway by mutableStateOf(false)
 
     val fullScreen: Boolean
-        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && sharing == null && !pickingAndroidWidget
+        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && importedLook == null && sharing == null && !pickingAndroidWidget
 
     var currentPage by mutableIntStateOf(1)
 

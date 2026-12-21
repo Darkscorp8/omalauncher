@@ -83,4 +83,13 @@
     <string name="run_title_agent">запуск агента</string>
     <string name="run_prompt_label">задача для агента</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">вид</string>
+    <string name="agent_title_new_look">Новое оформление</string>
+    <string name="look_share">поделиться оформлением</string>
+    <string name="look_import">импорт оформления</string>
+    <string name="look_import_confirm">импорт</string>
+    <string name="look_import_title">импортировать %1$s?</string>
+    <string name="look_import_note">сохранится среди ваших оформлений и выберется здесь.</string>
+    <string name="look_import_replace">оформление с этим именем будет заменено.</string>
+    <string name="look_import_refused_title">это оформление нельзя импортировать</string>
 </resources>

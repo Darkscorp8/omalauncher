@@ -83,4 +83,13 @@
     <string name="run_title_agent">تشغيل الوكيل</string>
     <string name="run_prompt_label">المهمة للوكيل</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">المظهر</string>
+    <string name="agent_title_new_look">مظهر جديد</string>
+    <string name="look_share">مشاركة المظهر</string>
+    <string name="look_import">استيراد مظهر</string>
+    <string name="look_import_confirm">استيراد</string>
+    <string name="look_import_title">استيراد %1$s؟</string>
+    <string name="look_import_note">يُحفظ مع أنماطك ويُختار هنا.</string>
+    <string name="look_import_replace">يُستبدل المظهر الذي بهذا الاسم.</string>
+    <string name="look_import_refused_title">لا يمكن استيراد هذا المظهر</string>
 </resources>

@@ -83,4 +83,13 @@
     <string name="run_title_agent">agentenlauf</string>
     <string name="run_prompt_label">aufgabe für den agenten</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">aussehen</string>
+    <string name="agent_title_new_look">Neues Aussehen</string>
+    <string name="look_share">aussehen teilen</string>
+    <string name="look_import">aussehen importieren</string>
+    <string name="look_import_confirm">importieren</string>
+    <string name="look_import_title">%1$s importieren?</string>
+    <string name="look_import_note">wird gespeichert und hier gewählt.</string>
+    <string name="look_import_replace">ein aussehen mit diesem namen wird ersetzt.</string>
+    <string name="look_import_refused_title">dieses aussehen kann nicht importiert werden</string>
 </resources>

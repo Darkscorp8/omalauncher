@@ -83,4 +83,13 @@
     <string name="run_title_agent">에이전트 실행</string>
     <string name="run_prompt_label">에이전트에게 주는 작업</string>
     <string name="run_section_count">%1$s (%2$d)</string>
+    <string name="home_create_look">모양</string>
+    <string name="agent_title_new_look">새 모양</string>
+    <string name="look_share">모양 공유</string>
+    <string name="look_import">모양 가져오기</string>
+    <string name="look_import_confirm">가져오기</string>
+    <string name="look_import_title">%1$s을(를) 가져올까요?</string>
+    <string name="look_import_note">내 모양에 저장되고 여기서 선택됩니다.</string>
+    <string name="look_import_replace">이 이름의 모양은 바뀝니다.</string>
+    <string name="look_import_refused_title">이 모양은 가져올 수 없습니다</string>
 </resources>
