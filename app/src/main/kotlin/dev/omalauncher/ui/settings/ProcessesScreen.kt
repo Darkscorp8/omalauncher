@@ -33,7 +33,6 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Confirm
@@ -171,14 +170,11 @@ private fun ProcessGroupCard(
     onStopProcess: (GuestRef) -> Unit,
 ) {
     val label = group.label
-    Group(card = true, cardPadding = 12.dp) {
+    val open: (() -> Unit)? = if (label is GroupLabel.AgentRun) ({ onOpenRun(label.runId) }) else null
+    Group(card = true, cardPadding = 12.dp, onClick = open) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionsRow(actions = { Button(stringResource(R.string.processes_stop_all), onStopGroup, variant = ButtonVariant.Danger) }) {
-                BasicText(
-                    groupLabelText(label),
-                    style = Mono,
-                    modifier = if (label is GroupLabel.AgentRun) Modifier.clickable { onOpenRun(label.runId) } else Modifier,
-                )
+                BasicText(groupLabelText(label), style = Mono)
             }
             for (row in group.rows) {
                 ProcessRowItem(row) { onStopProcess(row.ref) }

@@ -11,56 +11,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.platform.LocalDensity
 import dev.omalauncher.apps.HomeTransitionPhase
 import dev.omalauncher.ui.EffectTier
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.Dp
 import dev.omalauncher.ui.bubble.BubbleLayer
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
@@ -102,8 +80,6 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.PanelGap
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.holdsKeys
-import dev.omalauncher.ui.keysRoot
 import dev.omalauncher.ui.settings.SetupScreen
 import dev.omalauncher.ui.settings.style.LookImportDialog
 import dev.omalauncher.ui.store.ShareWidgetScreen
@@ -111,17 +87,40 @@ import dev.omalauncher.ui.store.SharedWidgetScreen
 import dev.omalauncher.graphics.drawWallpaper
 import dev.omalauncher.apps.AppHandlers
 import dev.omalauncher.apps.AppHit
-import dev.omalauncher.apps.open
-import dev.omalauncher.apps.opensAnimated
 import dev.omalauncher.apps.shortcutMenu
-import dev.omalauncher.ui.kit.Button
-import dev.omalauncher.ui.kit.ButtonVariant
-import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
-import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiPlural
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.apps.open
+import dev.omalauncher.apps.opensAnimated
+import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.keysRoot
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.screenBackground
+import androidx.compose.foundation.background
 
 @Composable
 fun LauncherRoot(
@@ -436,7 +435,7 @@ private fun FileErrors(files: List<Pair<String, List<String>>>) {
                         .clickable { hidden = hidden + errors.map { "$name: $it" } }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Text(pluralStringResource(R.plurals.home_file_problems, errors.size, name, errors.size), tone = TextTone.Danger, verbatim = true)
+                    Text(uiPlural(R.plurals.home_file_problems, errors.size, name, errors.size), tone = TextTone.Danger, verbatim = true)
                     for (line in errors.take(MAX_ERRORS)) BasicText(line, style = Mono.copy(fontSize = TextSize.Small))
                     val more = errors.size - MAX_ERRORS
                     Text(

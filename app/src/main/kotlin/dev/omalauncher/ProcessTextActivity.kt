@@ -1,36 +1,26 @@
 package dev.omalauncher
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.actions.runOnHome
 import dev.omalauncher.actions.SelectedTextBinding
 import dev.omalauncher.actions.SelectedTextChoice
@@ -47,10 +37,20 @@ import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
-import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.ui.kit.framed
 
 class ProcessTextActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -179,7 +179,7 @@ class ProcessTextActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                stringResource(R.string.process_text_confirm_title, confirm.choice.binding.destination.ifBlank { confirm.choice.binding.label }),
+                                uiString(R.string.process_text_confirm_title, confirm.choice.binding.destination.ifBlank { confirm.choice.binding.label }),
                                 tone = TextTone.Accent,
                                 size = TextSize.Item,
                                 verbatim = true,

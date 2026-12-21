@@ -2,8 +2,6 @@ package dev.omalauncher.ui.home
 
 import dev.omalauncher.widgets.render.EmbeddedTerminal
 import androidx.annotation.MainThread
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import dev.omalauncher.ui.extraKeysWanted
 import androidx.compose.runtime.getValue
@@ -23,26 +21,19 @@ import dev.omalauncher.system.ResourceKind
 import dev.omalauncher.terminal.TerminalBackend
 import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.omalauncher.R
 import dev.omalauncher.wayland.XdgToplevel
@@ -52,8 +43,19 @@ import java.util.WeakHashMap
 import dev.omalauncher.widgets.render.EmbeddedBrowser
 import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Frame
+import dev.omalauncher.ui.kit.FrameFill
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.FrameShape
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 /**
  * Each tile runs its own foot with a unique app_id, and the window manager hands that toplevel to the tile. A WebView
@@ -665,7 +667,7 @@ fun BuiltInTerminalPeek(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(R.string.home_terminal_finished, window.agent?.name ?: window.name),
+                    uiString(R.string.home_terminal_finished, window.agent?.name ?: window.name),
                     align = TextAlign.Center,
                     verbatim = true,
                 )
@@ -723,12 +725,12 @@ private fun TileAction(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier
-            .background(Palette.overlay, CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+    Frame(
+        modifier.clickable(onClick = onClick),
+        line = FrameLine.None,
+        fill = FrameFill.Overlay,
+        shape = FrameShape.Circle,
     ) {
-        Text(label, tone = tone, size = TextSize.Small)
+        Text(label, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), tone = tone, size = TextSize.Small)
     }
 }

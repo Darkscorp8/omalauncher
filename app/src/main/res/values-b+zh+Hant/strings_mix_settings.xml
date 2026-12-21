@@ -347,7 +347,7 @@
     <string name="diagnostics_profiler_stop">停止</string>
     <string name="diagnostics_profiler_clear">清除</string>
     <string name="diagnostics_profiler_off">未擷取（預設）</string>
-    <string name="diagnostics_profiler_active">擷取中（剩餘 %1）</string>
+    <string name="diagnostics_profiler_active">擷取中（剩餘 %1$s）</string>
     <string name="diagnostics_profiler_none">尚無取樣</string>
     <string name="diagnostics_profiler_stale">擷取後已編輯；已捨棄行連結</string>
     <string name="diagnostics_memory_summary">精確 %1$d KB · 估計 %2$d KB · 上限 %3$d KB（餘量 %4$d KB）</string>

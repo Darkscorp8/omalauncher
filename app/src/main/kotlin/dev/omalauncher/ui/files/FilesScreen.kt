@@ -4,13 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,15 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import android.net.Uri
 import androidx.core.content.FileProvider
 import dev.omalauncher.storage.PhoneFolders
@@ -60,20 +51,28 @@ import dev.omalauncher.ui.ImageViewer
 import dev.omalauncher.ui.kit.Input
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
-import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.uiString
+import dev.omalauncher.ui.kit.uiPlural
 import dev.omalauncher.ui.PanelFrame
-import dev.omalauncher.ui.panelInsets
 import dev.omalauncher.ui.PanelIcon
 import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.PanelTitle
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.holdsKeys
-import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.settings.rememberAddPhoneFolder
-import dev.omalauncher.ui.takesPassedKeys
 import dev.omalauncher.storage.mimeOf
-import dev.omalauncher.system.inTasks
 import java.util.UUID
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.system.inTasks
+import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.panelInsets
+import dev.omalauncher.ui.passesKeys
+import dev.omalauncher.ui.takesPassedKeys
 
 @Composable
 fun FilesScreen(
@@ -447,13 +446,13 @@ fun FilesScreen(
         is FileDialog.Delete -> {
             val title =
                 if (d.paths.size == 1) {
-                    stringResource(R.string.files_delete_one, d.paths[0].substringAfterLast('/'))
+                    uiString(R.string.files_delete_one, d.paths[0].substringAfterLast('/'))
                 } else {
-                    pluralStringResource(R.plurals.files_delete_items, d.paths.size, d.paths.size)
+                    uiPlural(R.plurals.files_delete_items, d.paths.size, d.paths.size)
                 }
             Confirm(
                 title = title,
-                message = stringResource(R.string.files_delete_message),
+                message = uiString(R.string.files_delete_message),
                 onDismiss = { dialog = null },
                 onConfirm = {
                     dialog = null

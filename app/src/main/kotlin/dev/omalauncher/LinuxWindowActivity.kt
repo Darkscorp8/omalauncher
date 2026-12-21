@@ -88,6 +88,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.guestCursor
 import dev.omalauncher.ui.Mark
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.LaunchSplash
@@ -672,7 +673,7 @@ private fun TerminalWindowActions(
                     .clickable(onClick = onKeyboard),
                 contentAlignment = Alignment.Center,
             ) {
-                Mark("⌨", "keyboard", Palette.foreground)
+                Mark("⌨", "keyboard", TextTone.Foreground)
             }
         }
     }

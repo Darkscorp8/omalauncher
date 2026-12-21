@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -55,6 +54,7 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.voice.VoiceSession
+import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.Frame
@@ -90,7 +90,7 @@ private fun Hearing(
             verbatim = true,
         )
         Box(Modifier.size(40.dp).clip(LauncherStyle.shape(20.dp)).clickable(onClick = onErase), contentAlignment = Alignment.Center) {
-            Image(Icons.Close, stringResource(R.string.voice_erase), Modifier.size(18.dp), colorFilter = ColorFilter.tint(Palette.muted))
+            Icon(Icons.Close, stringResource(R.string.voice_erase), Modifier.size(18.dp), tone = TextTone.Muted)
         }
     }
 }
@@ -167,7 +167,7 @@ internal fun Attached(
     Box(
         Modifier.align(Alignment.TopEnd).size(24.dp).clip(LauncherStyle.shape(12.dp)).clickable(onClick = onRemove).padding(3.dp).clip(LauncherStyle.shape(9.dp)).background(Palette.background.copy(alpha = 0.7f)),
         contentAlignment = Alignment.Center,
-    ) { Image(Icons.Close, stringResource(R.string.voice_detach), Modifier.size(14.dp), colorFilter = ColorFilter.tint(Palette.foreground)) }
+    ) { Icon(Icons.Close, stringResource(R.string.voice_detach), Modifier.size(14.dp), tone = TextTone.Foreground) }
 }
 
 internal val ATTACHED = 56.dp

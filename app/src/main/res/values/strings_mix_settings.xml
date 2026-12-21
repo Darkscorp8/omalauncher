@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">stop</string>
     <string name="diagnostics_profiler_clear">clear</string>
     <string name="diagnostics_profiler_off">capture off (default)</string>
-    <string name="diagnostics_profiler_active">capturing (%1 left)</string>
+    <string name="diagnostics_profiler_active">capturing (%1$s left)</string>
     <string name="diagnostics_profiler_none">no samples yet</string>
     <string name="diagnostics_profiler_stale">edited since capture; line link discarded</string>
     <string name="diagnostics_memory_summary">exact %1$d KB · est %2$d KB · limit %3$d KB (headroom %4$d KB)</string>

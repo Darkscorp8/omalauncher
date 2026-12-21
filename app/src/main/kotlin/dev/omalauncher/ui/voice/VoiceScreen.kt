@@ -68,7 +68,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -117,6 +116,7 @@ import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.voice.VoiceSession.Phase
+import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.Button
@@ -313,7 +313,7 @@ fun VoiceScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(Palette.muted) }
+                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(TextTone.Muted) }
                     Column(Modifier.widthIn(max = CONVERSATION)) {
                         if (state is JobState.Working) Text("${stringResource(state.action)}…", tone = TextTone.Accent)
                         JobLog(state)
@@ -404,7 +404,7 @@ fun VoiceScreen(
                     fun AttachButton(modifier: Modifier = Modifier) =
                         Box(modifier) {
                             Box(Modifier.size(44.dp).clip(LauncherStyle.shape(22.dp)).clickable { attaching = true }, contentAlignment = Alignment.Center) {
-                                Image(Icons.Attach, stringResource(R.string.voice_attach), Modifier.size(22.dp), colorFilter = ColorFilter.tint(Palette.accent))
+                                Icon(Icons.Attach, stringResource(R.string.voice_attach), Modifier.size(22.dp), tone = TextTone.Accent)
                             }
                             if (attaching) {
                                 val hasClip = remember { context.getSystemService(ClipboardManager::class.java)?.hasPrimaryClip() == true }
@@ -434,7 +434,7 @@ fun VoiceScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             if (canHear) {
-                                Box(Modifier.size(44.dp).clip(LauncherStyle.shape(22.dp)).clickable { switchTyping() }, contentAlignment = Alignment.Center) { MicIcon(Palette.accent) }
+                                Box(Modifier.size(44.dp).clip(LauncherStyle.shape(22.dp)).clickable { switchTyping() }, contentAlignment = Alignment.Center) { MicIcon(TextTone.Accent) }
                             }
                             AttachButton()
                             val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item)
@@ -570,7 +570,7 @@ private fun TopIcon(
 ) = Box(
     Modifier.size(44.dp).clip(LauncherStyle.shape(22.dp)).clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
-) { Image(icon, label, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Palette.muted)) }
+) { Icon(icon, label, Modifier.size(24.dp), tone = TextTone.Muted) }
 
 @Composable
 private fun Missing(
@@ -580,7 +580,7 @@ private fun Missing(
     instead: Pair<String, () -> Unit>? = null,
     onAction: () -> Unit,
 ) = Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(Palette.muted) }
+    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(TextTone.Muted) }
     Text(text, Modifier.widthIn(max = 420.dp), align = TextAlign.Center)
     Row {
         Button(action, onAction, variant = ButtonVariant.Primary)

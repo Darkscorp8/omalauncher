@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.Locale
 
 class UiLookTest {
     @Test fun densityScalesSpaceAsItsThreeValues() {
@@ -28,6 +29,21 @@ class UiLookTest {
         assertEquals("/home/Me/Notes.md", lower.label("/home/Me/Notes.md", verbatim = true))
         assertEquals("edit tile", lower.label("Edit Tile", verbatim = false))
         assertEquals("Edit Tile", UiLook(Style()).label("Edit Tile", verbatim = true))
+    }
+
+    @Test fun aTemplateLowersItsWordsAndKeepsItsArgumentsAsWritten() {
+        assertEquals("delete /home/Me/Notes.md?", formatTemplate("Delete %1\$s?", true, arrayOf<Any>("/home/Me/Notes.md"), Locale.ROOT))
+        assertEquals("Delete /home/Me/Notes.md?", formatTemplate("Delete %1\$s?", false, arrayOf<Any>("/home/Me/Notes.md"), Locale.ROOT))
+    }
+
+    @Test fun aTemplateLowersAroundItsFormatSpecifiersWithoutChangingThem() {
+        assertEquals("name: NAME 3 items", formatTemplate("NAME: %1\$S %2\$d ITEMS", true, arrayOf<Any>("name", 3), Locale.ROOT))
+        assertEquals("done 50% sent X", formatTemplate("Done 50%% sent %1\$s", true, arrayOf<Any>("X"), Locale.ROOT))
+    }
+
+    @Test fun aTemplateWithoutArgumentsIsNotFormatted() {
+        assertEquals("edit tile 100%", formatTemplate("Edit Tile 100%", true, emptyArray<Any>(), Locale.ROOT))
+        assertEquals("Edit Tile 100%", formatTemplate("Edit Tile 100%", false, emptyArray<Any>(), Locale.ROOT))
     }
 
     @Test fun chipsDialogsAndSheetsDefaultToTodaysLook() {

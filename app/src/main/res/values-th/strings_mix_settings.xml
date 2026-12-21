@@ -347,7 +347,7 @@
     <string name="diagnostics_profiler_stop">หยุด</string>
     <string name="diagnostics_profiler_clear">ล้าง</string>
     <string name="diagnostics_profiler_off">ไม่บันทึก (ค่าเริ่มต้น)</string>
-    <string name="diagnostics_profiler_active">กำลังบันทึก (เหลือ %1)</string>
+    <string name="diagnostics_profiler_active">กำลังบันทึก (เหลือ %1$s)</string>
     <string name="diagnostics_profiler_none">ยังไม่มีตัวอย่าง</string>
     <string name="diagnostics_profiler_stale">แก้ไขหลังการบันทึก ลิงก์บรรทัดถูกละทิ้ง</string>
     <string name="diagnostics_memory_summary">จริง %1$d KB · ประมาณ %2$d KB · ขีดจำกัด %3$d KB (เหลือ %4$d KB)</string>

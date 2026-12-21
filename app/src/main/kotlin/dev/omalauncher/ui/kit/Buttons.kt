@@ -184,12 +184,12 @@ fun IconButton(
     ) {
         KitIcon(icon, tone.color())
         if (badge) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .size(8.dp)
-                    .background(Palette.red, CircleShape),
-            )
+            Frame(
+                Modifier.align(Alignment.TopEnd).size(8.dp),
+                line = FrameLine.None,
+                fill = FrameFill.Danger,
+                shape = FrameShape.Circle,
+            ) {}
         }
     }
 }

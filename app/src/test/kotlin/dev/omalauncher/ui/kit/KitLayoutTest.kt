@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.kit
 
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.theme.ButtonStyle
 import dev.omalauncher.theme.GroupStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,6 +34,17 @@ class KitLayoutTest {
         assertTrue(segmentsFallBack(widths, 20))
     }
 
+    @Test fun aProgressFillStaysOnItsTrack() {
+        assertEquals(0f, progressFill(-0.2f), 0f)
+        assertEquals(0.4f, progressFill(0.4f), 0f)
+        assertEquals(1f, progressFill(1.5f), 0f)
+    }
+
+    @Test fun aRowInsideACardIsAtLeastAFortyEightDpTouchTarget() {
+        assertEquals(48.dp, rowTouchMinHeight(cardRows = true))
+        assertTrue(rowTouchMinHeight(cardRows = false).value.isNaN())
+    }
+
     @Test fun aMenuWithACurrentEntryReservesTheMarkerColumn() {
         assertTrue(listOf(MenuEntry.Item("a", {}, current = true)).hasCurrent())
         assertFalse(listOf(MenuEntry.Item("a", {}), MenuEntry.Separator).hasCurrent())
@@ -58,5 +71,21 @@ class KitLayoutTest {
         assertEquals(GroupFrame.Card, groupFrame(GroupStyle.Cards, card = true))
         assertEquals(GroupFrame.Outlined, groupFrame(GroupStyle.Outlined, card = false))
         assertEquals(GroupFrame.Outlined, groupFrame(GroupStyle.Outlined, card = true))
+    }
+
+    @Test fun aCardGroupGivesItsRowsTheCardsPaddingOnlyWhenItsFrameTakesIt() {
+        assertTrue(rowsTakeCardPadding(card = true, frame = GroupFrame.Card))
+        assertTrue(rowsTakeCardPadding(card = true, frame = GroupFrame.Outlined))
+        assertFalse(rowsTakeCardPadding(card = true, frame = GroupFrame.Lines))
+        assertFalse(rowsTakeCardPadding(card = false, frame = GroupFrame.Card))
+        assertFalse(rowsTakeCardPadding(card = false, frame = GroupFrame.None))
+    }
+
+    @Test fun dialogButtonsAreSeparatedOnlyWhenTheStyleFramesThem() {
+        assertEquals(0.dp, dialogButtonGap(ButtonStyle.Bracket))
+        assertEquals(0.dp, dialogButtonGap(ButtonStyle.Text))
+        assertEquals(8.dp, dialogButtonGap(ButtonStyle.Outline))
+        assertEquals(8.dp, dialogButtonGap(ButtonStyle.Filled))
+        assertEquals(8.dp, dialogButtonGap(ButtonStyle.Tonal))
     }
 }

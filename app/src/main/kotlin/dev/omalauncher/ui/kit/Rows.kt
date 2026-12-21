@@ -1,18 +1,18 @@
 package dev.omalauncher.ui.kit
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,12 +21,10 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.TextAlignEnd
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -35,7 +33,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.GroupStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Toml
@@ -45,6 +42,14 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun Group(
@@ -54,6 +59,7 @@ fun Group(
     cardPadding: Dp = 14.dp,
     selected: Boolean? = null,
     verbatim: Boolean = false,
+    onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val look = UiLook.current
@@ -63,14 +69,24 @@ fun Group(
         } else {
             PaddingValues(horizontal = look.space(14.dp), vertical = look.space(6.dp))
         }
+    val frame = if (selected != null) GroupFrame.Outlined else groupFrame(look.groupStyle, card)
+    val cardRows = rowsTakeCardPadding(card, frame)
+    val gap = if (cardRows) look.space(8.dp) else 0.dp
+    val tap = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
     Column(modifier.fillMaxWidth()) {
         if (title != null) SectionHeader(title, verbatim = verbatim)
-        val frame = if (selected != null) GroupFrame.Outlined else groupFrame(look.groupStyle, card)
-        Column(look.groupModifier(frame, padding, selected).fillMaxWidth()) {
-            if (look.rowDividers) DividedRows(content) else content()
+        Column(
+            look.groupModifier(frame, padding, selected).then(tap).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            CompositionLocalProvider(LocalCardRows provides cardRows) {
+                if (look.rowDividers) DividedRows(gap, content) else content()
+            }
         }
     }
 }
+
+private val LocalCardRows = compositionLocalOf { false }
 
 @Composable
 fun SectionHeader(
@@ -98,7 +114,7 @@ fun NavRow(
 ) {
     val look = UiLook.current
     LabelRow(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
+        modifier.fillMaxWidth().rowTouch().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
         label = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
@@ -132,7 +148,7 @@ fun ValueRow(
 ) {
     val look = UiLook.current
     LabelRow(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
+        modifier.fillMaxWidth().rowTouch().clickable(role = Role.Button, onClick = onClick).rowPadding(look),
         label = { RowLabel(label, subtitle, subtitleTone, verbatim) },
         control = {
             WithReset(onReset) {
@@ -283,21 +299,6 @@ fun SegmentedRow(
 }
 
 @Composable
-internal fun Note(
-    text: String,
-    modifier: Modifier = Modifier,
-    danger: Boolean = false,
-    verbatim: Boolean = false,
-) {
-    val look = UiLook.current
-    BasicText(
-        look.label(text, verbatim),
-        modifier,
-        style = Mono.copy(color = if (danger) Palette.red else Palette.muted, fontSize = look.textSize(TextSize.Small)),
-    )
-}
-
-@Composable
 private fun WithReset(
     onReset: (() -> Unit)?,
     control: @Composable () -> Unit,
@@ -329,7 +330,7 @@ fun DisclosureRow(
     val look = UiLook.current
     Column(modifier.fillMaxWidth()) {
         LabelRow(
-            Modifier.fillMaxWidth().toggleable(value = expanded, role = Role.Button, onValueChange = { onToggle() }).rowPadding(look),
+            Modifier.fillMaxWidth().rowTouch().toggleable(value = expanded, role = Role.Button, onValueChange = { onToggle() }).rowPadding(look),
             label = { RowLabel(label, verbatim = verbatim) },
             control = { Symbol(if (expanded) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted) },
         )
@@ -349,8 +350,8 @@ fun InfoRow(
     content: (@Composable () -> Unit)? = null,
 ) {
     val look = UiLook.current
-    val tapped = if (onClick == null) modifier else modifier.clickable(role = Role.Button, onClick = onClick)
-    Column(tapped.fillMaxWidth().rowPadding(look), verticalArrangement = Arrangement.spacedBy(look.space(6.dp))) {
+    val tapped = if (onClick == null) modifier else modifier.rowTouch().clickable(role = Role.Button, onClick = onClick)
+    Column(tapped.fillMaxWidth().rowPadding(look), verticalArrangement = Arrangement.spacedBy(look.space(6.dp), Alignment.CenterVertically)) {
         if (actions == null) {
             RowLabel(title, detail, detailTone, verbatim)
         } else {
@@ -374,7 +375,11 @@ private fun RowLabel(
     }
 }
 
-private fun Modifier.rowPadding(look: UiLook): Modifier = padding(vertical = look.space(8.dp))
+@Composable
+private fun Modifier.rowPadding(look: UiLook): Modifier = if (LocalCardRows.current) this else padding(vertical = look.space(8.dp))
+
+@Composable
+private fun Modifier.rowTouch(): Modifier = defaultMinSize(minHeight = rowTouchMinHeight(LocalCardRows.current))
 
 internal fun UiLook.cardFill(): Modifier = Modifier.frame(0.dp, Color.Transparent, groupBackground, radius = groupCorners)
 
@@ -396,29 +401,38 @@ private fun UiLook.groupModifier(
     }
 
 @Composable
-fun Divider(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(1.dp).background(Palette.border))
+fun Divider(
+    modifier: Modifier = Modifier,
+    orientation: Orientation = Orientation.Horizontal,
+) {
+    val line = if (orientation == Orientation.Vertical) modifier.fillMaxHeight().width(1.dp) else modifier.fillMaxWidth().height(1.dp)
+    Box(line.background(Palette.border))
 }
 
 @Composable
-private fun DividedRows(content: @Composable () -> Unit) {
+private fun DividedRows(
+    gap: Dp,
+    content: @Composable () -> Unit,
+) {
     SubcomposeLayout { constraints ->
         val rows = subcompose("rows", content).map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val width = rows.maxOfOrNull { it.width } ?: 0
         val line = 1.dp.roundToPx()
+        val spacing = gap.roundToPx()
         val dividers =
             List(maxOf(rows.size - 1, 0)) { i ->
                 subcompose("divider$i") { Divider() }
                     .first()
                     .measure(Constraints.fixed(width, line))
             }
-        val totalHeight = rows.sumOf { it.height } + dividers.size * line
+        val totalHeight = rows.sumOf { it.height } + dividers.size * (line + 2 * spacing)
         layout(width, totalHeight) {
             var y = 0
             rows.forEachIndexed { i, row ->
                 if (i > 0) {
+                    y += spacing
                     dividers[i - 1].placeRelative(0, y)
-                    y += line
+                    y += line + spacing
                 }
                 row.placeRelative(0, y)
                 y += row.height
@@ -447,13 +461,13 @@ internal fun LabelRow(
         val labelPlaced = labelPart.first().measure(Constraints(maxWidth = width))
         val controlPlaced = controlPart.first().measure(Constraints(maxWidth = width))
         if (labelBeside(labelNatural, controlNatural, width, gap)) {
-            val height = maxOf(labelPlaced.height, controlPlaced.height)
+            val height = maxOf(labelPlaced.height, controlPlaced.height, constraints.minHeight)
             layout(width, height) {
                 labelPlaced.placeRelative(0, (height - labelPlaced.height) / 2)
                 controlPlaced.placeRelative(width - controlPlaced.width, (height - controlPlaced.height) / 2)
             }
         } else {
-            layout(width, labelPlaced.height + gap + controlPlaced.height) {
+            layout(width, maxOf(labelPlaced.height + gap + controlPlaced.height, constraints.minHeight)) {
                 labelPlaced.placeRelative(0, 0)
                 controlPlaced.placeRelative(0, labelPlaced.height + gap)
             }
@@ -462,6 +476,15 @@ internal fun LabelRow(
 }
 
 internal enum class GroupFrame { None, Lines, Outlined, Card }
+
+internal fun rowTouchMinHeight(cardRows: Boolean): Dp = if (cardRows) CARD_ROW_TOUCH else Dp.Unspecified
+
+private val CARD_ROW_TOUCH = 48.dp
+
+internal fun rowsTakeCardPadding(
+    card: Boolean,
+    frame: GroupFrame,
+): Boolean = card && (frame == GroupFrame.Card || frame == GroupFrame.Outlined)
 
 internal fun groupFrame(
     style: GroupStyle,

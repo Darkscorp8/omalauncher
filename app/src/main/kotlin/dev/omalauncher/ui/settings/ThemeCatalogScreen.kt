@@ -7,19 +7,12 @@ import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -37,18 +30,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.system.openUrl
 import dev.omalauncher.theme.CatalogDetails
 import dev.omalauncher.theme.CatalogTheme
 import dev.omalauncher.theme.OmarchyTheme
@@ -69,7 +58,6 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.ZoomableImage
 import dev.omalauncher.graphics.decodeForScreen
 import dev.omalauncher.graphics.Thumbnails
-import dev.omalauncher.ui.frame
 import dev.omalauncher.theme.hexColor
 import dev.omalauncher.ui.SearchField
 import dev.omalauncher.ui.kit.Button
@@ -80,12 +68,24 @@ import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.color
-import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.widgets.lang.matchScore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.system.openUrl
+import dev.omalauncher.ui.kit.framed
+import kotlinx.coroutines.launch
 
 /** The community themes on omarchy.org/themes. */
 @Composable
@@ -169,8 +169,8 @@ fun ThemeCatalogScreen(
                     InstallStatus(store)
                     when {
                         catalog.loading && catalog.entries.isEmpty() -> Text(stringResource(R.string.store_loading), tone = TextTone.Muted)
-                        catalog.error != null && catalog.entries.isEmpty() -> Text(catalog.error?.let { stringResource(R.string.store_theme_catalog_failed, it.text()) }.orEmpty(), tone = TextTone.Danger, verbatim = true)
-                        catalog.entries.isNotEmpty() && shown.isEmpty() -> Text(stringResource(R.string.store_no_match, query.trim()), tone = TextTone.Muted, verbatim = true)
+                        catalog.error != null && catalog.entries.isEmpty() -> Text(catalog.error?.let { uiString(R.string.store_theme_catalog_failed, it.text()) }.orEmpty(), tone = TextTone.Danger, verbatim = true)
+                        catalog.entries.isNotEmpty() && shown.isEmpty() -> Text(uiString(R.string.store_no_match, query.trim()), tone = TextTone.Muted, verbatim = true)
                     }
                 }
             }
@@ -310,7 +310,7 @@ private fun ThemeDetails(details: CatalogDetails?) {
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .then(if (terminal != null || details == null) Modifier.frame(1.dp, Palette.border, fill = background ?: Palette.surface, radius = 8.dp) else Modifier)
+            .then(if (terminal != null || details == null) Modifier.framed(line = FrameLine.Border, fill = background ?: Palette.surface, radius = 8.dp) else Modifier)
             .padding(6.dp)
             .height(14.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),

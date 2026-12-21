@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -34,7 +35,9 @@ import dev.omalauncher.system.copyText
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.SecureField
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import java.text.DateFormat
@@ -50,7 +53,7 @@ fun RestoreFlow(
     val state by run.state.collectAsState()
     val pick =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(run::pick) }
-    val passphrase = rememberTextFieldState()
+    val passphrase = remember { TextFieldState() }
     LaunchedEffect(Unit) { run.refresh() }
     Column(Modifier.fillMaxWidth()) {
         when (val s = state) {
@@ -63,7 +66,7 @@ fun RestoreFlow(
             is RestoreState.NeedsPassphrase -> {
                 Text(stringResource(R.string.backup_restore_passphrase))
                 Spacer(Modifier.height(6.dp))
-                PassphraseField(passphrase)
+                Group(card = true) { SecureField(passphrase, framing = FieldFrame.Bare) }
                 if (s.wrong) {
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.backup_restore_passphrase_wrong), tone = TextTone.Danger, size = TextSize.Small)

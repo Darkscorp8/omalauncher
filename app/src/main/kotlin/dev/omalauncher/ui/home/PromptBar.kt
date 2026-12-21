@@ -33,7 +33,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -72,7 +71,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -136,6 +134,7 @@ import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.color
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
@@ -730,7 +729,7 @@ private fun MicButton(
     Box(
         Modifier
             .size(PromptBarHeight)
-            .background(if (listening) Palette.red else Color.Transparent)
+            .framed(line = FrameLine.None, fill = if (listening) FrameFill.Danger else FrameFill.Clear, radius = 0.dp)
             .keyActivated({ tap() }, null, ring = true)
             .pointerInput(Unit) {
                 val slop = 64.dp.toPx()
@@ -772,11 +771,12 @@ private fun MicButton(
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { if (voice && !listening) VoiceIcon(Palette.foreground) else MicIcon(if (listening) Palette.background else Palette.foreground) }
+    ) { if (voice && !listening) VoiceIcon(TextTone.Foreground) else MicIcon(if (listening) TextTone.Background else TextTone.Foreground) }
 }
 
 @Composable
-internal fun VoiceIcon(color: Color) {
+internal fun VoiceIcon(tone: TextTone) {
+    val color = tone.color()
     if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("voice"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24f
@@ -788,7 +788,8 @@ internal fun VoiceIcon(color: Color) {
 }
 
 @Composable
-internal fun MicIcon(color: Color) {
+internal fun MicIcon(tone: TextTone) {
+    val color = tone.color()
     if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("mic"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24f

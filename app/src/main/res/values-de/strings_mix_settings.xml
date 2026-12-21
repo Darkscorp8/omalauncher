@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">stoppen</string>
     <string name="diagnostics_profiler_clear">leeren</string>
     <string name="diagnostics_profiler_off">erfassung aus (standard)</string>
-    <string name="diagnostics_profiler_active">erfassung läuft (noch %1)</string>
+    <string name="diagnostics_profiler_active">erfassung läuft (noch %1$s)</string>
     <string name="diagnostics_profiler_none">noch keine messwerte</string>
     <string name="diagnostics_profiler_stale">seit erfassung bearbeitet; zeilenlink verworfen</string>
     <string name="diagnostics_memory_summary">exakt %1$d KB · geschätzt %2$d KB · limit %3$d KB (reserve %4$d KB)</string>

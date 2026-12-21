@@ -5,30 +5,17 @@ import dev.omalauncher.widgets.WidgetEngine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,28 +24,40 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.widgets.WidgetHealth
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.lang.text
 import dev.omalauncher.widgets.render.WidgetContent
 import dev.omalauncher.widgets.render.WidgetScreen
-import androidx.compose.foundation.layout.fillMaxWidth
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.ui.BackTitle
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LocalScreenShape
-import dev.omalauncher.ui.screenBorder
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.tile
-import dev.omalauncher.ui.tileHover
 import dev.omalauncher.ui.kit.ActionChip
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.input.pointer.pointerInput
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.screenBorder
+import dev.omalauncher.ui.tile
+import dev.omalauncher.ui.tileHover
+import dev.omalauncher.widgets.lang.text
 
 @Composable
 internal fun WidgetTile(
@@ -96,7 +95,7 @@ internal fun WidgetTile(
             LauncherDirection {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(spec.name, tone = TextTone.Muted, verbatim = true)
-                Text(stringResource(R.string.home_widget_needs, needs.joinToString(", ")), verbatim = true)
+                Text(uiString(R.string.home_widget_needs, needs.joinToString(", ")), verbatim = true)
                 when (install) {
                     WidgetEngine.Install.Running -> Text(stringResource(R.string.home_installing), tone = TextTone.Accent)
                     is WidgetEngine.Install.Failed -> {

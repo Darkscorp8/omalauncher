@@ -44,7 +44,7 @@
     <string name="process_text_copy">sao chép</string>
     <string name="process_text_replace">thay thế</string>
     <string name="process_text_empty">chưa chọn văn bản</string>
-    <string name="process_text_confirm_title">gửi tới %1</string>
+    <string name="process_text_confirm_title">gửi tới %1$s</string>
     <string name="process_text_send">gửi</string>
     <string name="process_text_cancel">hủy</string>
     <string name="process_text_no_linux">hãy cài Linux trước</string>

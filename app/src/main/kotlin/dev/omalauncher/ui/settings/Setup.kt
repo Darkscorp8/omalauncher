@@ -68,10 +68,14 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.focusFromKey
 import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.kit.BlockButton
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Checkbox
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.ProgressBar
+import dev.omalauncher.ui.kit.ProgressTrack
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.framed
@@ -138,7 +142,7 @@ private fun Wordmark() {
         }
     }
     Spacer(Modifier.height(20.dp))
-    BasicText("◆ omalauncher", style = Mono.copy(color = Palette.accent, fontSize = 28.sp, fontWeight = FontWeight.Bold))
+    Text("◆ omalauncher", tone = TextTone.Accent, size = 28.sp, weight = FontWeight.Bold, verbatim = true)
 }
 
 @Composable
@@ -171,13 +175,10 @@ private fun Welcome(
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.linux_welcome_title), size = TextSize.Large)
             Spacer(Modifier.height(10.dp))
-            BasicText(
-                stringResource(R.string.linux_welcome_body),
-                style = Mono.copy(color = Subtle, lineHeight = 20.sp),
-            )
+            Text(stringResource(R.string.linux_welcome_body), tone = TextTone.Hint, lineHeight = 20.sp)
             Spacer(Modifier.height(16.dp))
             Button(stringResource(R.string.linux_restore_entry), onRestore, Modifier.passesKeys(), variant = ButtonVariant.Primary)
-            BasicText(stringResource(R.string.linux_restore_hint), style = Mono.copy(color = Subtle, fontSize = TextSize.Small))
+            Text(stringResource(R.string.linux_restore_hint), tone = TextTone.Hint, size = TextSize.Small)
         }
     }
     Spacer(Modifier.height(32.dp))
@@ -211,11 +212,7 @@ internal fun AgentPicker(
 ) {
     Column {
         Label(stringResource(R.string.linux_agents_label))
-        BasicText(
-            stringResource(R.string.linux_agents_hint),
-            Modifier.padding(top = 4.dp, bottom = 14.dp),
-            style = Mono.copy(color = Subtle, fontSize = TextSize.Small),
-        )
+        Text(stringResource(R.string.linux_agents_hint), Modifier.padding(top = 4.dp, bottom = 14.dp), tone = TextTone.Hint, size = TextSize.Small)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (agent in AGENTS) Choice(agent.name, stringResource(agent.description), agent.bin in picked) { onToggle(agent.bin) }
         }
@@ -228,11 +225,19 @@ private fun StartButton(
     onStart: () -> Unit,
 ) {
     Column {
-        PrimaryButton(stringResource(if (linux) R.string.linux_welcome_start_linux else R.string.linux_welcome_start), Modifier.passesKeys(), onStart)
-        BasicText(
+        BlockButton(
+            stringResource(if (linux) R.string.linux_welcome_start_linux else R.string.linux_welcome_start),
+            onStart,
+            Modifier.fillMaxWidth().passesKeys(),
+            variant = ButtonVariant.Primary,
+            filled = true,
+        )
+        Text(
             stringResource(if (linux) R.string.linux_welcome_start_linux_hint else R.string.linux_welcome_start_hint),
             Modifier.padding(top = 10.dp).fillMaxWidth(),
-            style = Mono.copy(color = Subtle, fontSize = TextSize.Small, lineHeight = 16.sp),
+            tone = TextTone.Hint,
+            size = TextSize.Small,
+            lineHeight = 16.sp,
         )
     }
 }
@@ -266,10 +271,12 @@ private fun ThemeDownloadProgress(
             Modifier.padding(top = 16.dp).clickable(onClick = onSkip),
             tone = TextTone.Accent,
         )
-        BasicText(
+        Text(
             stringResource(R.string.linux_welcome_skip_hint),
             Modifier.padding(top = 6.dp),
-            style = Mono.copy(color = Subtle, fontSize = TextSize.Small, lineHeight = 16.sp),
+            tone = TextTone.Hint,
+            size = TextSize.Small,
+            lineHeight = 16.sp,
         )
     }
 }
@@ -292,21 +299,10 @@ private fun Choice(
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, tone = if (on) TextTone.Foreground else TextTone.Subtle, verbatim = true)
-            BasicText(description, style = Mono.copy(color = Subtle, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(description, tone = TextTone.Hint, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(12.dp))
-        Check(on)
-    }
-}
-
-@Composable
-internal fun Check(on: Boolean) {
-    val fill by animateColorAsState(if (on) Palette.accent else Color.Transparent, label = "check")
-    Box(
-        Modifier.size(22.dp).frame(1.5.dp, if (on) Palette.accent else Palette.border, fill, radius = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (on) BasicText("✓", style = Mono.copy(color = Palette.background, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+        Checkbox(on)
     }
 }
 
@@ -374,11 +370,7 @@ internal fun LinuxProgress(
     }
     LogTail(log, expandedByDefault = failed != null)
     if (failed == null) {
-        BasicText(
-            stringResource(R.string.linux_progress_background),
-            Modifier.padding(top = 16.dp),
-            style = Mono.copy(color = Subtle, fontSize = TextSize.Small),
-        )
+        Text(stringResource(R.string.linux_progress_background), Modifier.padding(top = 16.dp), tone = TextTone.Hint, size = TextSize.Small)
     }
 }
 
@@ -401,33 +393,24 @@ private fun StageRow(
             }
         }
         Column(Modifier.weight(1f)) {
-            BasicText(
+            Text(
                 label,
-                style =
-                    Mono.copy(
-                        fontSize = TextSize.Body,
-                        color =
-                            when (status) {
-                                StageStatus.Pending -> Subtle
-                                StageStatus.Done -> Palette.foreground.copy(alpha = 0.7f)
-                                else -> Palette.foreground
-                            },
-                    ),
+                tone = if (status == StageStatus.Pending || status == StageStatus.Done) TextTone.Hint else TextTone.Foreground,
             )
             if (detail != null && status != StageStatus.Done) {
-                BasicText(
+                Text(
                     detail,
                     Modifier.padding(top = 4.dp),
-                    style = Mono.copy(color = if (status == StageStatus.Failed) Palette.red else Subtle, fontSize = TextSize.Small),
+                    tone = if (status == StageStatus.Failed) TextTone.Danger else TextTone.Hint,
+                    size = TextSize.Small,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    verbatim = true,
                 )
             }
             if (progress != null && status == StageStatus.Running) {
                 val shown by animateFloatAsState(progress.coerceIn(0f, 1f), label = "progress")
-                Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).background(Palette.surface)) {
-                    Box(Modifier.fillMaxWidth(shown).height(4.dp).background(Palette.accent))
-                }
+                ProgressBar(shown, Modifier.padding(top = 8.dp), track = ProgressTrack.Surface)
             }
         }
     }
@@ -443,7 +426,7 @@ private fun Spinner() {
             i = (i + 1) % frames.length
         }
     }
-    BasicText(frames[i].toString(), style = Mono.copy(color = Palette.accent, fontWeight = FontWeight.Bold))
+    Text(frames[i].toString(), tone = TextTone.Accent, weight = FontWeight.Bold, verbatim = true)
 }
 
 @Composable
@@ -467,7 +450,7 @@ private fun LogTail(
         }
         Spacer(Modifier.height(6.dp))
         for (line in log.takeLast(if (expanded) 40 else 3)) {
-            BasicText(line, style = Mono.copy(color = Subtle, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, tone = TextTone.Hint, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
         }
     }
 }
@@ -489,10 +472,7 @@ internal fun ThemeStrip(
         Row {
             Label(stringResource(R.string.linux_theme_label))
             Spacer(Modifier.weight(1f))
-            BasicText(
-                list.firstOrNull { it.name == themes.picked }?.title.orEmpty(),
-                style = Mono.copy(color = Subtle, fontSize = TextSize.Small),
-            )
+            Text(list.firstOrNull { it.name == themes.picked }?.title.orEmpty(), tone = TextTone.Hint, size = TextSize.Small, verbatim = true)
         }
         Spacer(Modifier.height(12.dp))
         val start = list.indexOfFirst { it.name == themes.picked }.coerceAtLeast(0)
@@ -584,9 +564,6 @@ private fun Appear(
         },
     ) { content() }
 }
-
-/** Some Omarchy themes' dim colors match their surfaces: white's dark_foreground is its lighter_background. */
-private val Subtle get() = Palette.foreground.copy(alpha = 0.6f)
 
 private val Gutter = 24.dp
 

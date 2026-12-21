@@ -3,11 +3,9 @@ package dev.omalauncher.ui.store
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,16 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -35,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
@@ -48,16 +40,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -66,7 +55,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.widgets.Market
@@ -89,26 +77,41 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.RefreshButton
 import dev.omalauncher.ui.SearchField
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.home.GestureAction
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.gestureText
-import dev.omalauncher.ui.keyScrolled
-import dev.omalauncher.ui.passesKeys
+import dev.omalauncher.ui.kit.BadgeTone
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Divider
 import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.Frame
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Group
-import dev.omalauncher.ui.kit.Tag
+import dev.omalauncher.ui.kit.StatusBadge
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
-import dev.omalauncher.ui.takesPassedKeys
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.widgets.lang.matchScore
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.ui.bleed
+import dev.omalauncher.ui.keyScrolled
+import dev.omalauncher.ui.passesKeys
+import dev.omalauncher.ui.takesPassedKeys
 
 @Composable
 fun StoreScreen(
@@ -220,7 +223,7 @@ fun StoreScreen(
                     wide ->
                         Row {
                             list(Modifier.weight(1f))
-                            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).fillMaxHeight().background(Palette.border))
+                            Divider(Modifier.padding(horizontal = 12.dp), orientation = Orientation.Vertical)
                             val pane = Modifier.width(paneWidth).fillMaxHeight()
                             if (picked != null) {
                                 showDetail(picked, pane)
@@ -462,7 +465,7 @@ private fun StoreList(
                         shown.isEmpty() && q.isEmpty() && filter.tab == FULL_SCREEN ->
                             faces?.error?.let { Text(it.resolve(), tone = TextTone.Danger, verbatim = true) }
                                 ?: Text(stringResource(R.string.store_loading), tone = TextTone.Muted)
-                        shown.isEmpty() && q.isNotEmpty() -> Text(stringResource(R.string.store_no_match, filter.query.trim()), tone = TextTone.Muted, verbatim = true)
+                        shown.isEmpty() && q.isNotEmpty() -> Text(uiString(R.string.store_no_match, filter.query.trim()), tone = TextTone.Muted, verbatim = true)
                     }
                 }
             }
@@ -711,7 +714,7 @@ private fun CardFrame(
     gap: Dp = 4.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) = Box(modifier) {
-    Group(card = true, cardPadding = padding, selected = selected, modifier = Modifier.clickable(onClick = onOpen)) {
+    Group(card = true, cardPadding = padding, selected = selected, onClick = onOpen) {
         Column(verticalArrangement = Arrangement.spacedBy(gap), content = content)
     }
 }
@@ -846,7 +849,7 @@ private fun AppRow(
     selected: Boolean,
     onOpen: () -> Unit,
     onOpenApp: (String) -> Unit,
-) = Group(card = true, cardPadding = 10.dp, selected = selected, modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+) = Group(card = true, cardPadding = 10.dp, selected = selected, onClick = onOpen) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         EntryIcon(market, e, AppRowIconSize)
         CardLabel(market, e, linux, stars, Modifier.weight(1f), shape = false, description = e.description)
@@ -858,7 +861,7 @@ private fun AppRow(
 }
 
 @Composable
-private fun NewBadge() = Tag(stringResource(R.string.store_badge_new))
+private fun NewBadge() = StatusBadge(stringResource(R.string.store_badge_new), tone = BadgeTone.Accent, outlined = true)
 
 @Composable
 private fun rankingName(id: String) = when (StoreRating.family(id)) {

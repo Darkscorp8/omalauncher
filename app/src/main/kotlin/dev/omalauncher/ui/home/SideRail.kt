@@ -50,7 +50,6 @@ import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.tile
 import dev.omalauncher.apps.AppHandlers
@@ -310,6 +309,6 @@ private fun PromptRail(
                     state.open()
                 },
             contentAlignment = Alignment.Center,
-        ) { if (opensVoice) VoiceIcon(Palette.foreground) else MicIcon(Palette.foreground) }
+        ) { if (opensVoice) VoiceIcon(TextTone.Foreground) else MicIcon(TextTone.Foreground) }
     }
 }

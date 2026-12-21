@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.LauncherStyle
@@ -54,20 +55,32 @@ fun BottomBar(
     }
 }
 
+enum class ProgressTrack { Muted, Surface, Border }
+
 @Composable
 fun ProgressBar(
     fraction: Float,
     modifier: Modifier = Modifier,
+    track: ProgressTrack = ProgressTrack.Muted,
 ) {
     Box(
         modifier
             .fillMaxWidth()
             .height(4.dp)
             .clip(LauncherStyle.shape(2.dp))
-            .background(Palette.muted.copy(alpha = TRACK_ALPHA)),
+            .background(track.color()),
     ) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Palette.accent))
+        Box(Modifier.fillMaxWidth(progressFill(fraction)).fillMaxHeight().background(Palette.accent))
     }
 }
 
-private const val TRACK_ALPHA = 0.25f
+internal fun progressFill(fraction: Float): Float = fraction.coerceIn(0f, 1f)
+
+private fun ProgressTrack.color(): Color =
+    when (this) {
+        ProgressTrack.Muted -> Palette.muted.copy(alpha = MUTED_TRACK_ALPHA)
+        ProgressTrack.Surface -> Palette.surface
+        ProgressTrack.Border -> Palette.border
+    }
+
+private const val MUTED_TRACK_ALPHA = 0.25f

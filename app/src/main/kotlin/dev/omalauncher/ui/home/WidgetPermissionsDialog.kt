@@ -3,19 +3,13 @@ package dev.omalauncher.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.CapabilityState
@@ -25,11 +19,18 @@ import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.Banner
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.widgets.WidgetOrigin
 import dev.omalauncher.widgets.WidgetPermission
 import dev.omalauncher.widgets.WidgetPermissions
 import dev.omalauncher.widgets.WidgetSpec
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun WidgetPermissionsDialog(
@@ -122,8 +123,8 @@ private fun PermissionRow(
         if (perm == WidgetPermission.NETWORK) {
             val detail =
                 when {
-                    dynamicOrigins -> stringResource(R.string.widgets_permissions_dynamic_origins)
-                    origins.isNotEmpty() -> stringResource(R.string.widgets_permissions_origins, origins.joinToString(", "))
+                    dynamicOrigins -> uiString(R.string.widgets_permissions_dynamic_origins)
+                    origins.isNotEmpty() -> uiString(R.string.widgets_permissions_origins, origins.joinToString(", "))
                     else -> null
                 }
             if (detail != null) {

@@ -3,21 +3,22 @@ package dev.omalauncher.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.DialogWindow
-import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.widgets.TemporaryDuration
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.ui.kit.screenBackground
 
 @Composable
 fun TemporaryNoRoom(
@@ -32,7 +33,7 @@ fun TemporaryNoRoom(
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(stringResource(R.string.home_temporary_no_room, name), tone = TextTone.Muted, verbatim = true)
+        Text(uiString(R.string.home_temporary_no_room, name), tone = TextTone.Muted, verbatim = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Button(stringResource(R.string.home_temporary_pin), onPin, variant = ButtonVariant.Primary)
             Button(stringResource(R.string.home_temporary_dismiss), onDismiss, variant = ButtonVariant.Secondary)

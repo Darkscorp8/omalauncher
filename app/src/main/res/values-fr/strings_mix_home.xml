@@ -44,7 +44,7 @@
     <string name="process_text_copy">copier</string>
     <string name="process_text_replace">remplacer</string>
     <string name="process_text_empty">aucun texte sélectionné</string>
-    <string name="process_text_confirm_title">envoyer à %1 ?</string>
+    <string name="process_text_confirm_title">envoyer à %1$s ?</string>
     <string name="process_text_send">envoyer</string>
     <string name="process_text_cancel">annuler</string>
     <string name="process_text_no_linux">installez Linux d\'abord</string>

@@ -68,7 +68,7 @@
     <string name="process_text_copy">másolás</string>
     <string name="process_text_replace">csere</string>
     <string name="process_text_empty">nincs kijelölt szöveg</string>
-    <string name="process_text_confirm_title">küldés ide: %1</string>
+    <string name="process_text_confirm_title">küldés ide: %1$s</string>
     <string name="process_text_send">küldés</string>
     <string name="process_text_cancel">mégse</string>
     <string name="process_text_no_linux">előbb telepítse a Linuxot</string>

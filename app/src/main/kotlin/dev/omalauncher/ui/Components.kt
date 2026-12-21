@@ -4,25 +4,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,14 +23,10 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -54,18 +40,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -77,13 +56,11 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import androidx.compose.ui.window.PopupPositionProvider
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.FrameFill
@@ -93,7 +70,6 @@ import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.color
-import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.Menu
 import dev.omalauncher.ui.kit.MenuEntry
@@ -103,10 +79,31 @@ import dev.omalauncher.ui.kit.Scrim
 import dev.omalauncher.ui.kit.SearchField as KitSearchField
 import dev.omalauncher.ui.kit.Segmented
 import dev.omalauncher.ui.kit.TextField
-import dev.omalauncher.ui.kit.cardFill
-import dev.omalauncher.ui.kit.screenPanel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.screenPanel
 
 @Composable
 fun OverlayPanel(
@@ -307,15 +304,6 @@ fun Modifier.bleed(gutter: Dp) =
         layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
     }
 
-fun Modifier.card(
-    padding: Dp = 14.dp,
-    onClick: (() -> Unit)? = null,
-): Modifier =
-    fillMaxWidth()
-        .then(UiLook.current.cardFill())
-        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        .padding(padding)
-
 /**
  * Compose can't lay out a line wider than about 16M px, which a 1 MB widget's one-line data string can be: lines are
  * cut at [MAX_CODE_LINE].
@@ -462,20 +450,6 @@ fun Mark(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = TextSize.Body,
 ) = Mark(text, pixel, tone.color(), modifier, fontSize)
-
-@Deprecated(
-    message = "Use dev.omalauncher.ui.kit.Button",
-    replaceWith = ReplaceWith("Button(label, onClick, modifier, tint = color)", "dev.omalauncher.ui.kit.Button"),
-)
-@Composable
-fun BracketAction(
-    label: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Button(label, onClick, modifier, tint = color)
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -15,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,7 +25,10 @@ import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.apps.initials
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun PinShortcutDialog(
@@ -48,7 +49,7 @@ internal fun PinShortcutDialog(
                 }
             Column {
                 BasicText(label, style = Mono.copy(fontSize = TextSize.Large), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                from?.let { Text(stringResource(R.string.store_pin_from, it), tone = TextTone.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true) }
+                from?.let { Text(uiString(R.string.store_pin_from, it), tone = TextTone.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true) }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

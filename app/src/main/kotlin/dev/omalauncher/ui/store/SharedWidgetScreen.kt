@@ -1,14 +1,12 @@
 package dev.omalauncher.ui.store
 
 import dev.omalauncher.ui.LocalPanelScrollEnd
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -34,13 +32,13 @@ import dev.omalauncher.widgets.market.Shared
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dev.omalauncher.ui.kit.Banner
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.CodeBlock
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Mark
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
@@ -86,12 +84,7 @@ fun SharedWidgetScreen(
                 if (shared.description.isNotEmpty()) Text(shared.description, size = TextSize.Body, verbatim = true)
             }
             Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.store_shared_warning),
-                Modifier.fillMaxWidth().background(Palette.red.copy(alpha = 0.12f)).padding(8.dp),
-                tone = TextTone.Danger,
-                size = TextSize.Small,
-            )
+            Banner(stringResource(R.string.store_shared_warning), tone = TextTone.Danger)
 
             when {
                 shared.error != null -> Text(shared.error.orEmpty(), tone = TextTone.Danger, size = TextSize.Small, verbatim = true)
@@ -134,7 +127,7 @@ fun SharedWidgetScreen(
                 Spacer(Modifier.height(4.dp))
                 for (risk in shared.risks) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Mark("⚠", "warning", Palette.red, fontSize = TextSize.Small)
+                        Mark("⚠", "warning", TextTone.Danger, fontSize = TextSize.Small)
                         Text(risk, tone = TextTone.Danger, size = TextSize.Small, verbatim = true)
                     }
                 }

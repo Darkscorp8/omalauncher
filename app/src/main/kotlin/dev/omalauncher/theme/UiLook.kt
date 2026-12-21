@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import androidx.compose.ui.unit.sp
 
 enum class Density { Compact, Normal, Roomy }
@@ -93,6 +94,12 @@ class UiLook(
         text: String,
         verbatim: Boolean = false,
     ): String = if (verbatim || letterCase == LetterCase.AsWritten) text else text.lowercase()
+
+    fun format(
+        template: String,
+        args: Array<out Any>,
+        locale: Locale,
+    ): String = formatTemplate(template, letterCase == LetterCase.Lower, args, locale)
 
     val glassOpacity: Float get() = style[Style.TILE_OPACITY].toFloat()
 
@@ -185,4 +192,26 @@ class UiLook(
     companion object {
         val current: UiLook get() = UiLook(LauncherStyle.style)
     }
+}
+
+private val FORMAT_SPECIFIER = Regex("""%(\d+\$)?[-#+ 0,(<]*\d*(\.\d+)?[tT]?[a-zA-Z%]""")
+
+internal fun formatTemplate(
+    template: String,
+    lower: Boolean,
+    args: Array<out Any>,
+    locale: Locale,
+): String {
+    val cased = if (lower) lowerOutsideSpecifiers(template) else template
+    return if (args.isEmpty()) cased else String.format(locale, cased, *args)
+}
+
+private fun lowerOutsideSpecifiers(template: String): String {
+    val out = StringBuilder()
+    var from = 0
+    for (match in FORMAT_SPECIFIER.findAll(template)) {
+        out.append(template.substring(from, match.range.first).lowercase()).append(match.value)
+        from = match.range.last + 1
+    }
+    return out.append(template.substring(from).lowercase()).toString()
 }

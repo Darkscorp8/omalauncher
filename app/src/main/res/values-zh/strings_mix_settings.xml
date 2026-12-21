@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">停止</string>
     <string name="diagnostics_profiler_clear">清除</string>
     <string name="diagnostics_profiler_off">捕获关闭（默认）</string>
-    <string name="diagnostics_profiler_active">正在捕获（剩余 %1）</string>
+    <string name="diagnostics_profiler_active">正在捕获（剩余 %1$s）</string>
     <string name="diagnostics_profiler_none">暂无样本</string>
     <string name="diagnostics_profiler_stale">捕获后已编辑；已丢弃行链接</string>
     <string name="diagnostics_memory_summary">精确 %1$d KB · 估算 %2$d KB · 上限 %3$d KB (余量 %4$d KB)</string>

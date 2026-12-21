@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">stop</string>
     <string name="diagnostics_profiler_clear">wyczyść</string>
     <string name="diagnostics_profiler_off">przechwytywanie wył. (domyślnie)</string>
-    <string name="diagnostics_profiler_active">przechwytywanie (pozostało %1)</string>
+    <string name="diagnostics_profiler_active">przechwytywanie (pozostało %1$s)</string>
     <string name="diagnostics_profiler_none">brak próbek</string>
     <string name="diagnostics_profiler_stale">edytowano po przechwyceniu; odrzucono link do wiersza</string>
     <string name="diagnostics_memory_summary">dokładnie %1$d KB · szac %2$d KB · limit %3$d KB (zapas %4$d KB)</string>

@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">durdur</string>
     <string name="diagnostics_profiler_clear">temizle</string>
     <string name="diagnostics_profiler_off">yakalama kapalı (varsayılan)</string>
-    <string name="diagnostics_profiler_active">yakalanıyor (%1 kaldı)</string>
+    <string name="diagnostics_profiler_active">yakalanıyor (%1$s kaldı)</string>
     <string name="diagnostics_profiler_none">henüz örnek yok</string>
     <string name="diagnostics_profiler_stale">yakalamadan sonra düzenlendi; satır bağlantısı atıldı</string>
     <string name="diagnostics_memory_summary">kesin %1$d KB · tahmini %2$d KB · sınır %3$d KB (pay %4$d KB)</string>

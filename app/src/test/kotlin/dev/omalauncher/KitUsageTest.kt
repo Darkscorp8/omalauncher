@@ -40,7 +40,35 @@ class KitUsageTest {
     fun countsEachRawBlock() {
         assertEquals(
             listOf(RawBlock.Bracket, RawBlock.Frame, RawBlock.Card, RawBlock.ChipOrSwitch),
-            KitUsage.usages("BracketAction(\nModifier.frame(\n.card(\nprivate fun StoreChip(\n", inUi = false).map { it.block },
+            KitUsage.usages("BracketAction(\nModifier.frame(\n.card(\nprivate fun StoreChip(\n) {\n    Box(Modifier.clip(CircleShape))\n}\n", inUi = false).map { it.block },
+        )
+    }
+
+    @Test
+    fun frameCountsOnlyOnModifierChains() {
+        assertEquals(
+            listOf(RawBlock.Frame, RawBlock.Frame, RawBlock.Frame),
+            KitUsage.usages(
+                "Modifier.frame(\nModifier\n    .padding(1.dp)\n    .frame(\nframost(x) { 1f }.frame(\n" +
+                    "base.frame(\nart.frame(0f)\nit.frame()\ngovernor.frame(x)\nfun Modifier.frame(\n",
+                inUi = false,
+            ).map { it.block },
+        )
+    }
+
+    @Test
+    fun privateChipsCountOnlyWhenTheyDrawTheirOwnFrame() {
+        assertEquals(
+            listOf(RawBlock.ChipOrSwitch, RawBlock.ChipOrSwitch),
+            KitUsage.usages(
+                "private fun StoreChip(\n    label: String,\n) {\n    Box(Modifier.background(Color.Red))\n}\n" +
+                    "private fun PillSwitch(on: Boolean) = Box(Modifier.clip(CircleShape))\n",
+                inUi = false,
+            ).map { it.block },
+        )
+        assertEquals(
+            emptyList<RawBlock>(),
+            KitUsage.usages("private fun CommunityChip(\n    label: String,\n) {\n    Chip(label, onClick)\n}\n", inUi = false).map { it.block },
         )
     }
 
@@ -110,11 +138,27 @@ object KitBaseline {
     }
 }
 
-enum class RawBlock(val label: String, val kit: String, val pattern: Regex, val inUiOnly: Boolean = false) {
+enum class RawBlock(
+    val label: String,
+    val kit: String,
+    val pattern: Regex,
+    val inUiOnly: Boolean = false,
+    val counts: (String, MatchResult) -> Boolean = { _, _ -> true },
+) {
     Bracket("BracketAction(", "Button (ui/kit/Buttons.kt)", Regex("""(?<!fun )BracketAction\(""")),
-    Frame(".frame(", "Surface (ui/kit/Surfaces.kt) for a panel, Group (ui/kit/Rows.kt) for rows", Regex("""(?<!fun Modifier)\.frame\(""")),
-    Card(".card(", "Group (ui/kit/Rows.kt)", Regex("""(?<!fun Modifier)\.card\(""")),
-    ChipOrSwitch("private fun ...Chip( or ...Switch(", "Chip or Switch (ui/kit/Choices.kt)", Regex("""private\s+fun\s+\w*(Chip|Switch)\(""")),
+    Frame(
+        ".frame(",
+        "Surface (ui/kit/Surfaces.kt) for a panel, Group (ui/kit/Rows.kt) for rows",
+        Regex("""(?<!fun Modifier)\.frame\("""),
+        counts = { text, match -> isModifierChain(text, match.range.first) },
+    ),
+    Card(".card(", "Group (ui/kit/Rows.kt)", Regex("""(?<!fun Modifier)\.card\("""), counts = { _, _ -> true }),
+    ChipOrSwitch(
+        "private fun ...Chip( or ...Switch( that draws its own frame, clip or background",
+        "Chip or Switch (ui/kit/Choices.kt)",
+        Regex("""private\s+fun\s+\w*(Chip|Switch)\("""),
+        counts = { text, match -> drawsItself(text, match.range.last) },
+    ),
     Palette("Palette.<role>", "the kit component that draws the element, or a kit role through UiLook and Palette", Regex("""\bPalette\.\w+"""), inUiOnly = true),
 }
 
@@ -140,9 +184,55 @@ object KitUsage {
     }
 
     fun usages(text: String, inUi: Boolean): List<Usage> =
-        text.lines().withIndex().flatMap { (index, line) ->
-            RawBlock.entries.filter { inUi || !it.inUiOnly }.flatMap { block ->
-                block.pattern.findAll(line).map { Usage(index + 1, block) }
-            }
+        RawBlock.entries.filter { inUi || !it.inUiOnly }.flatMap { block ->
+            block.pattern.findAll(text).filter { block.counts(text, it) }.map { Usage(lineOf(text, it.range.first), block) }
+        }.sortedBy { it.line }
+
+    private fun lineOf(text: String, offset: Int): Int = 1 + text.substring(0, offset).count { it == '\n' }
+}
+
+private fun isIdentifierChar(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c == '_'
+
+internal fun isModifierChain(text: String, dot: Int): Boolean {
+    var i = dot - 1
+    while (i >= 0 && text[i] in " \t\r\n") i--
+    if (i < 0) return false
+    if (text[i] == ')' || text[i] == '}') return true
+    val end = i + 1
+    while (i >= 0 && isIdentifierChar(text[i])) i--
+    return text.substring(i + 1, end).endsWith("odifier")
+}
+
+private val RAW_DRAWING = Regex("""\.(background|clip|border|frame)\(""")
+
+internal fun drawsItself(text: String, openParen: Int): Boolean {
+    var depth = 0
+    var i = openParen
+    while (i < text.length) {
+        if (text[i] == '(') depth++
+        if (text[i] == ')') {
+            depth--
+            if (depth == 0) break
         }
+        i++
+    }
+    val bodyStart = text.indexOfAny(charArrayOf('{', '='), i + 1)
+    if (bodyStart < 0) return false
+    val body =
+        if (text[bodyStart] == '=') {
+            text.substring(bodyStart, text.indexOf('\n', bodyStart).takeIf { it >= 0 } ?: text.length)
+        } else {
+            var braces = 0
+            var j = bodyStart
+            while (j < text.length) {
+                if (text[j] == '{') braces++
+                if (text[j] == '}') {
+                    braces--
+                    if (braces == 0) break
+                }
+                j++
+            }
+            text.substring(bodyStart, minOf(j + 1, text.length))
+        }
+    return RAW_DRAWING.containsMatchIn(body)
 }

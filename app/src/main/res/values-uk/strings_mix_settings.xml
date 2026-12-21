@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">стоп</string>
     <string name="diagnostics_profiler_clear">очистити</string>
     <string name="diagnostics_profiler_off">захоплення вимкнено (за замовчуванням)</string>
-    <string name="diagnostics_profiler_active">захоплення (залишилось %1)</string>
+    <string name="diagnostics_profiler_active">захоплення (залишилось %1$s)</string>
     <string name="diagnostics_profiler_none">ще немає зразків</string>
     <string name="diagnostics_profiler_stale">змінено після захоплення; посилання на рядок відкинуто</string>
     <string name="diagnostics_memory_summary">точно %1$d КБ · оцінка %2$d КБ · ліміт %3$d КБ (резерв %4$d КБ)</string>

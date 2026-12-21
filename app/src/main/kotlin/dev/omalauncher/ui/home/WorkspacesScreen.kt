@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,16 +22,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextField
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.Mono
@@ -99,17 +100,13 @@ internal fun WorkspacesScreen(
             }
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BasicTextField(
+                TextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    singleLine = true,
-                    textStyle = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body),
-                    cursorBrush = SolidColor(Palette.accent),
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .framed(line = FrameLine.Muted, fill = FrameFill.Background, radius = 8.dp)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f),
+                    textSize = TextSize.Body,
+                    imeAction = ImeAction.Default,
+                    framing = FieldFrame.Framed(FrameLine.Muted, FrameFill.Background, radius = 8.dp),
                 )
                 Button(stringResource(R.string.workspaces_new_from_current), variant = ButtonVariant.Primary, onClick = {
                     val res = store.createFromCurrent(newName, currentText, runtime.currentHomePage())
@@ -147,17 +144,13 @@ internal fun WorkspacesScreen(
 
                     if (renameTarget?.id == ws.id) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BasicTextField(
+                            TextField(
                                 value = renameText,
                                 onValueChange = { renameText = it },
-                                singleLine = true,
-                                textStyle = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body),
-                                cursorBrush = SolidColor(Palette.accent),
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .framed(line = FrameLine.Accent, fill = FrameFill.Background, radius = 8.dp)
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                modifier = Modifier.weight(1f),
+                                textSize = TextSize.Body,
+                                imeAction = ImeAction.Default,
+                                framing = FieldFrame.Framed(FrameLine.Accent, FrameFill.Background, radius = 8.dp),
                             )
                             Button(stringResource(R.string.workspaces_rename), variant = ButtonVariant.Primary, onClick = {
                                 store.rename(ws.id, renameText).onSuccess {
@@ -227,17 +220,12 @@ internal fun WorkspacesScreen(
 
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.workspaces_rules_title), tone = TextTone.Muted, size = TextSize.Small)
-            BasicTextField(
+            TextField(
                 value = ruleTarget,
                 onValueChange = { ruleTarget = it },
-                singleLine = true,
-                textStyle = Mono.copy(color = Palette.foreground, fontSize = TextSize.Body),
-                cursorBrush = SolidColor(Palette.accent),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .framed(line = FrameLine.Muted, fill = FrameFill.Background, radius = 8.dp)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                textSize = TextSize.Body,
+                imeAction = ImeAction.Default,
+                framing = FieldFrame.Framed(FrameLine.Muted, FrameFill.Background, radius = 8.dp),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(stringResource(R.string.workspaces_rule_add_display), variant = ButtonVariant.Primary, onClick = {

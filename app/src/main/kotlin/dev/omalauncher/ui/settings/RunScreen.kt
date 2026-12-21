@@ -311,7 +311,7 @@ private fun ColumnScope.RunBody(
 
     if (node == null) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            message?.let { Note(stringResource(it), danger = true) }
+            message?.let { Note(stringResource(it), tone = TextTone.Danger) }
             actions.unavailable.values.distinct().forEach { reason -> Note(stringResource(reason.label())) }
         }
         if (bar.primary != null || bar.icons.isNotEmpty()) {

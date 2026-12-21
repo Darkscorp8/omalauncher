@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">dừng</string>
     <string name="diagnostics_profiler_clear">xóa</string>
     <string name="diagnostics_profiler_off">tắt ghi (mặc định)</string>
-    <string name="diagnostics_profiler_active">đang ghi (còn %1)</string>
+    <string name="diagnostics_profiler_active">đang ghi (còn %1$s)</string>
     <string name="diagnostics_profiler_none">chưa có mẫu nào</string>
     <string name="diagnostics_profiler_stale">đã sửa sau khi ghi; đã hủy liên kết dòng</string>
     <string name="diagnostics_memory_summary">chính xác %1$d KB · ước tính %2$d KB · giới hạn %3$d KB (dự phòng %4$d KB)</string>

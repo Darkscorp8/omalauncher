@@ -36,6 +36,7 @@ import dev.omalauncher.ui.kit.Confirm
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.InfoRow
 import dev.omalauncher.ui.kit.Note
+import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -170,7 +171,7 @@ private fun TaskEditor(
         if (confirmFull) {
             Group(card = true, cardPadding = 8.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Note(stringResource(R.string.jobs_full_confirm), danger = true)
+                    Note(stringResource(R.string.jobs_full_confirm), tone = TextTone.Danger)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(stringResource(R.string.jobs_approve), {
                             edit = edit.edit(edit.draft.copy(mode = JobMode.FULL))
@@ -217,7 +218,7 @@ private fun TaskEditor(
             onPick = { edit = edit.edit(edit.draft.copy(exact = it)) },
         )
 
-        error?.let { Note(stringResource(it.label()), danger = true) }
+        error?.let { Note(stringResource(it.label()), tone = TextTone.Danger) }
         if (stored != null && edit.changedElsewhere(stored)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Note(stringResource(R.string.tasks_changed_elsewhere))

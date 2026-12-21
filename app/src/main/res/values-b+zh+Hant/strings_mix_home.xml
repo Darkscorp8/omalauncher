@@ -68,7 +68,7 @@
     <string name="process_text_copy">複製</string>
     <string name="process_text_replace">取代</string>
     <string name="process_text_empty">未選取文字</string>
-    <string name="process_text_confirm_title">傳送至 %1</string>
+    <string name="process_text_confirm_title">傳送至 %1$s</string>
     <string name="process_text_send">傳送</string>
     <string name="process_text_cancel">取消</string>
     <string name="process_text_no_linux">請先安裝 Linux</string>

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -134,7 +133,7 @@ private fun MenuEntries(
     for (entry in entries) {
         when (entry) {
             is MenuEntry.Item -> MenuRow(entry, markerColumn, onDismiss, selectedFocus.takeIf { entry.current }, rows)
-            MenuEntry.Separator -> Box(Modifier.fillMaxWidth().padding(vertical = UiLook.current.space(4.dp)).height(1.dp).background(Palette.border))
+            MenuEntry.Separator -> Divider(Modifier.padding(vertical = UiLook.current.space(4.dp)))
         }
     }
 }

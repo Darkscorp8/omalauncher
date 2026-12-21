@@ -1,11 +1,9 @@
 package dev.omalauncher.ui.voice
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +20,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -35,7 +32,6 @@ import dev.omalauncher.SettingsPage
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.ChoicePopup
-import dev.omalauncher.ui.DialogFrame
 import dev.omalauncher.ui.ScreenAccessRow
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.voice.InstalledSpeechModels
@@ -47,6 +43,7 @@ import dev.omalauncher.voice.SpeechModelSearch
 import dev.omalauncher.voice.SpeechModels
 import dev.omalauncher.voice.SupertonicModel
 import dev.omalauncher.voice.VoiceSession
+import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.Button
@@ -57,6 +54,9 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun VoiceSettings(
@@ -108,7 +108,7 @@ internal fun VoiceSettings(
         sample()
     }
 
-    DialogFrame(onDismiss) {
+    DialogWindow(onDismiss) {
         Text(stringResource(R.string.voice_voice), tone = TextTone.Accent, size = TextSize.Title)
 
         var pickLanguage by remember { mutableStateOf(false) }

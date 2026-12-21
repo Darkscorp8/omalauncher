@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">ferma</string>
     <string name="diagnostics_profiler_clear">pulisci</string>
     <string name="diagnostics_profiler_off">acquisizione spenta (predefinito)</string>
-    <string name="diagnostics_profiler_active">acquisizione (%1 rimasti)</string>
+    <string name="diagnostics_profiler_active">acquisizione (%1$s rimasti)</string>
     <string name="diagnostics_profiler_none">nessun campione ancora</string>
     <string name="diagnostics_profiler_stale">modificato dopo l\'acquisizione; link alla riga scartato</string>
     <string name="diagnostics_memory_summary">esatto %1$d KB · stima %2$d KB · limite %3$d KB (margine %4$d KB)</string>

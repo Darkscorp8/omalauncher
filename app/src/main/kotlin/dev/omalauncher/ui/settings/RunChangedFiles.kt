@@ -68,7 +68,7 @@ internal fun ChangedFilesContent(
                 verbatim = true,
             )
             if (staged.conflicts.isNotEmpty()) {
-                Note(stringResource(R.string.activity_staged_conflict, staged.conflicts.joinToString()), danger = true, verbatim = true)
+                Note(stringResource(R.string.activity_staged_conflict, staged.conflicts.joinToString()), tone = TextTone.Danger, verbatim = true)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(stringResource(R.string.activity_apply_changes), onApply, variant = ButtonVariant.Positive)

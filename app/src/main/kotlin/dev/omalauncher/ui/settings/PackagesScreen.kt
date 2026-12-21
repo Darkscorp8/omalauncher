@@ -37,6 +37,7 @@ import dev.omalauncher.linux.MissingApp
 import dev.omalauncher.linux.Package
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Checkbox
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -48,7 +49,6 @@ import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
 import dev.omalauncher.linux.PROTECTED_PACKAGES
 import dev.omalauncher.ui.SearchField
 import dev.omalauncher.ui.passesKeys
@@ -149,7 +149,7 @@ private fun MissingAppsCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Check(app in picked)
+                    Checkbox(app in picked)
                     BasicText(app.name, Modifier.weight(1f), style = Mono)
                     if (app.fromAur) BasicText(AUR, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                 }

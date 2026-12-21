@@ -49,6 +49,7 @@ import dev.omalauncher.ui.kit.NavRow
 import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.PickerRow
 import dev.omalauncher.ui.kit.PreviewBackdrop
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.ThemeCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -198,7 +199,7 @@ private fun DownloadPrompt(
         when (state) {
             is ThemeDownload.Running -> Note(stringResource(R.string.style_downloading, state.megabytes))
             is ThemeDownload.Failed -> {
-                Note(stringResource(R.string.style_failed, state.message), danger = true, verbatim = true)
+                Note(stringResource(R.string.style_failed, state.message), tone = TextTone.Danger, verbatim = true)
                 Button(stringResource(R.string.style_retry), onDownload, variant = ButtonVariant.Primary)
             }
             ThemeDownload.Idle -> Button(stringResource(R.string.style_download_themes), onDownload, variant = ButtonVariant.Primary)

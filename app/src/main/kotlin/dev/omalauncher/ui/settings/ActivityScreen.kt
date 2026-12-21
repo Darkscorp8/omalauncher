@@ -1,25 +1,20 @@
 package dev.omalauncher.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.ConsentDecision
@@ -31,12 +26,19 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun ActivityScreen(
@@ -61,16 +63,16 @@ fun ActivityScreen(
                 Text(stringResource(R.string.activity_empty), tone = TextTone.Muted, size = TextSize.Small)
             } else {
                 if (waiting.isNotEmpty()) {
-                    Text(stringResource(R.string.activity_section_waiting), tone = TextTone.Muted, size = TextSize.Small)
+                    SectionHeader(stringResource(R.string.activity_section_waiting))
                     waiting.forEach { task -> TaskCard(runtime, task) }
                 }
                 if (running.isNotEmpty()) {
-                    Text(stringResource(R.string.activity_section_running), tone = TextTone.Muted, size = TextSize.Small)
+                    SectionHeader(stringResource(R.string.activity_section_running))
                     running.forEach { task -> TaskCard(runtime, task) }
                 }
                 if (recent.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.activity_section_recent), tone = TextTone.Muted, size = TextSize.Small)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        SectionHeader(stringResource(R.string.activity_section_recent))
                         Button(stringResource(R.string.activity_clear_finished), {
                             runtime.taskCenter.clearFinished()
                         }, variant = ButtonVariant.Text)
@@ -80,8 +82,8 @@ fun ActivityScreen(
             }
 
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.activity_section_consent), tone = TextTone.Muted, size = TextSize.Small)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                SectionHeader(stringResource(R.string.activity_section_consent))
                 if (grants.isNotEmpty()) {
                     Button(stringResource(R.string.activity_grants_clear), {
                         runtime.bridgeConsent.revokeAll()
@@ -115,7 +117,7 @@ fun ActivityScreen(
                 }
             }
 
-            Text(stringResource(R.string.activity_section_automation), tone = TextTone.Muted, size = TextSize.Small)
+            SectionHeader(stringResource(R.string.activity_section_automation))
             Group(card = true, cardPadding = 26.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.activity_automation_desc), tone = TextTone.Muted, size = TextSize.Small)
@@ -143,14 +145,14 @@ fun ActivityScreen(
             }
 
             if (runtime.agents.installed.isNotEmpty()) {
-                Text(stringResource(R.string.activity_mcp_title), tone = TextTone.Muted, size = TextSize.Small)
+                SectionHeader(stringResource(R.string.activity_mcp_title))
                 Group(card = true, cardPadding = 26.dp) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(stringResource(R.string.activity_mcp_connect), {
                             mcpResult = runtime.mcpConnector.connectInstalled()
                         }, variant = ButtonVariant.Primary)
                         mcpResult?.let { list ->
-                            Text(stringResource(R.string.activity_mcp_connected, list.joinToString()), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                            Text(uiString(R.string.activity_mcp_connected, list.joinToString()), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.kit
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -23,14 +24,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
@@ -58,12 +57,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.omalauncher.theme.ChipStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.SwitchStyle
@@ -358,6 +359,22 @@ fun Switch(
 }
 
 @Composable
+fun Checkbox(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val fill by animateColorAsState(if (checked) Palette.accent else Color.Transparent, label = "checkbox")
+    Box(
+        modifier.size(CHECKBOX_SIZE).frame(1.5.dp, if (checked) Palette.accent else Palette.border, fill, radius = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) BasicText("✓", style = Mono.copy(color = Palette.background, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+    }
+}
+
+private val CHECKBOX_SIZE = 22.dp
+
+@Composable
 private fun Track(
     on: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -377,7 +394,12 @@ private fun Track(
             .padding(look.space(3.dp)),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(look.space(16.dp)).clip(CircleShape).background(if (on) Palette.onAccent else Palette.foreground)) {}
+        Frame(
+            Modifier.size(look.space(16.dp)),
+            line = FrameLine.None,
+            fill = if (on) Palette.onAccent else Palette.foreground,
+            shape = FrameShape.Circle,
+        ) {}
     }
 }
 

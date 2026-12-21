@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +79,9 @@ fun Scrim(
 
 enum class FrameLine { None, Border, Faint, Muted, Accent, Danger }
 
-enum class FrameFill { Clear, Surface, Background, Glass, Overlay, Tint, Accent }
+enum class FrameFill { Clear, Surface, Background, Glass, Overlay, Tint, Accent, Danger }
+
+enum class FrameShape { Rounded, Circle }
 
 @Composable
 fun Frame(
@@ -89,10 +92,27 @@ fun Frame(
     fill: FrameFill = FrameFill.Clear,
     fillAlpha: Float = 1f,
     lineAlpha: Float = 1f,
+    shape: FrameShape = FrameShape.Rounded,
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier.framed(line, width, fill, radius, fillAlpha, lineAlpha), contentAlignment, content = content)
+    Box(modifier.framed(line, width, fill, radius, fillAlpha, lineAlpha, shape), contentAlignment, content = content)
+}
+
+@Composable
+fun Frame(
+    modifier: Modifier = Modifier,
+    radius: Dp = 12.dp,
+    line: FrameLine = FrameLine.Border,
+    width: Dp = 1.dp,
+    fill: Color,
+    fillAlpha: Float = 1f,
+    lineAlpha: Float = 1f,
+    shape: FrameShape = FrameShape.Rounded,
+    contentAlignment: Alignment = Alignment.TopStart,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier.framed(line, width, fill, radius, fillAlpha, lineAlpha, shape), contentAlignment, content = content)
 }
 
 fun Modifier.framed(
@@ -102,14 +122,25 @@ fun Modifier.framed(
     radius: Dp = 12.dp,
     fillAlpha: Float = 1f,
     lineAlpha: Float = 1f,
+    shape: FrameShape = FrameShape.Rounded,
+): Modifier = framed(line, width, fill.color(), radius, fillAlpha, lineAlpha, shape)
+
+fun Modifier.framed(
+    line: FrameLine = FrameLine.Border,
+    width: Dp = 1.dp,
+    fill: Color,
+    radius: Dp = 12.dp,
+    fillAlpha: Float = 1f,
+    lineAlpha: Float = 1f,
+    shape: FrameShape = FrameShape.Rounded,
 ): Modifier {
     val lineColor = line.color()
-    val fillColor = fill.color()
+    val clipShape = if (shape == FrameShape.Circle) CircleShape else LauncherStyle.shape(radius)
     return frame(
         width = if (line == FrameLine.None) 0.dp else width,
         color = lineColor.copy(alpha = lineColor.alpha * lineAlpha),
-        fill = fillColor.copy(alpha = fillColor.alpha * fillAlpha),
-        radius = radius,
+        fill = fill.copy(alpha = fill.alpha * fillAlpha),
+        shape = clipShape,
     )
 }
 
@@ -144,6 +175,7 @@ private fun FrameFill.color(): Color =
         FrameFill.Overlay -> Palette.overlay
         FrameFill.Tint -> Palette.accent.copy(alpha = TONAL_ALPHA)
         FrameFill.Accent -> Palette.accent
+        FrameFill.Danger -> Palette.red
     }
 
 @Composable

@@ -44,7 +44,7 @@
     <string name="process_text_copy">salin</string>
     <string name="process_text_replace">ganti</string>
     <string name="process_text_empty">tidak ada teks dipilih</string>
-    <string name="process_text_confirm_title">kirim ke %1</string>
+    <string name="process_text_confirm_title">kirim ke %1$s</string>
     <string name="process_text_send">kirim</string>
     <string name="process_text_cancel">batal</string>
     <string name="process_text_no_linux">pasang Linux dulu</string>

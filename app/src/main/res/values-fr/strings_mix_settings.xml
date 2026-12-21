@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">arrêter</string>
     <string name="diagnostics_profiler_clear">effacer</string>
     <string name="diagnostics_profiler_off">capture désactivée (par défaut)</string>
-    <string name="diagnostics_profiler_active">capture en cours (%1 restantes)</string>
+    <string name="diagnostics_profiler_active">capture en cours (%1$s restantes)</string>
     <string name="diagnostics_profiler_none">aucun échantillon pour l\'instant</string>
     <string name="diagnostics_profiler_stale">modifié depuis la capture ; lien de ligne ignoré</string>
     <string name="diagnostics_memory_summary">exact %1$d KB · est %2$d KB · limite %3$d KB (marge %4$d KB)</string>

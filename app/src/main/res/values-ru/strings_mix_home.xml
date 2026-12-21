@@ -44,7 +44,7 @@
     <string name="process_text_copy">копировать</string>
     <string name="process_text_replace">заменить</string>
     <string name="process_text_empty">текст не выбран</string>
-    <string name="process_text_confirm_title">отправить в %1</string>
+    <string name="process_text_confirm_title">отправить в %1$s</string>
     <string name="process_text_send">отправить</string>
     <string name="process_text_cancel">отмена</string>
     <string name="process_text_no_linux">сначала установите Linux</string>

@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">停止</string>
     <string name="diagnostics_profiler_clear">クリア</string>
     <string name="diagnostics_profiler_off">キャプチャオフ (既定)</string>
-    <string name="diagnostics_profiler_active">キャプチャ中 (残り %1)</string>
+    <string name="diagnostics_profiler_active">キャプチャ中 (残り %1$s)</string>
     <string name="diagnostics_profiler_none">サンプルはまだありません</string>
     <string name="diagnostics_profiler_stale">キャプチャ後に編集済み・行リンク破棄</string>
     <string name="diagnostics_memory_summary">実測 %1$d KB · 推定 %2$d KB · 上限 %3$d KB (余裕 %4$d KB)</string>

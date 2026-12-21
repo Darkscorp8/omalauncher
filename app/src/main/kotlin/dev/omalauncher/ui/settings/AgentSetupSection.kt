@@ -41,6 +41,7 @@ import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.StatusBadge
 import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 import kotlinx.coroutines.Dispatchers
@@ -288,7 +289,7 @@ private fun AlwaysAllowedBlock(
             )
         }
         if (notSaved) {
-            Note(stringResource(R.string.always_not_saved), danger = true)
+            Note(stringResource(R.string.always_not_saved), tone = TextTone.Danger)
         }
         if (grants.isEmpty()) {
             Note(stringResource(R.string.always_empty))

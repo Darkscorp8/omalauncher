@@ -44,7 +44,7 @@
     <string name="process_text_copy">کپی</string>
     <string name="process_text_replace">جایگزینی</string>
     <string name="process_text_empty">متنی انتخاب نشده</string>
-    <string name="process_text_confirm_title">ارسال به %1؟</string>
+    <string name="process_text_confirm_title">ارسال به %1$s؟</string>
     <string name="process_text_send">ارسال</string>
     <string name="process_text_cancel">لغو</string>
     <string name="process_text_no_linux">ابتدا لینوکس را نصب کنید</string>

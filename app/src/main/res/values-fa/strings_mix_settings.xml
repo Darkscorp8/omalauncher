@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">توقف</string>
     <string name="diagnostics_profiler_clear">پاک کردن</string>
     <string name="diagnostics_profiler_off">ضبط خاموش (پیش‌فرض)</string>
-    <string name="diagnostics_profiler_active">در حال ضبط (%1 ثانیه مانده)</string>
+    <string name="diagnostics_profiler_active">در حال ضبط (%1$s ثانیه مانده)</string>
     <string name="diagnostics_profiler_none">هنوز نمونه‌ای نیست</string>
     <string name="diagnostics_profiler_stale">پس از ضبط ویرایش شده؛ پیوند خط حذف شد</string>
     <string name="diagnostics_memory_summary">دقیق %1$d KB · تخمینی %2$d KB · حد %3$d KB (ذخیره %4$d KB)</string>

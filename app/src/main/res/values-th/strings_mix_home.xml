@@ -68,7 +68,7 @@
     <string name="process_text_copy">คัดลอก</string>
     <string name="process_text_replace">แทนที่</string>
     <string name="process_text_empty">ยังไม่ได้เลือกข้อความ</string>
-    <string name="process_text_confirm_title">ส่งไปยัง %1</string>
+    <string name="process_text_confirm_title">ส่งไปยัง %1$s</string>
     <string name="process_text_send">ส่ง</string>
     <string name="process_text_cancel">ยกเลิก</string>
     <string name="process_text_no_linux">ติดตั้ง Linux ก่อน</string>

@@ -3,14 +3,11 @@ package dev.omalauncher.ui.settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import dev.omalauncher.App
 import dev.omalauncher.R
@@ -35,18 +31,20 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.card
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 @Composable
 fun CrashesScreen(onDismiss: () -> Unit) {
@@ -63,7 +61,7 @@ fun CrashesScreen(onDismiss: () -> Unit) {
             if (reports.isEmpty()) Text(stringResource(R.string.crashes_none), tone = TextTone.Muted, size = TextSize.Small)
             for (report in reports) {
                 val expanded = open == report.file
-                Group(modifier = Modifier.clickable { open = if (expanded) null else report.file }, card = true) {
+                Group(card = true, onClick = { open = if (expanded) null else report.file }) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(crashTime(report.atMs) + " · " + stringResource(report.kind.label()), size = TextSize.Item)
                         BasicText(report.headline, style = small, maxLines = if (expanded) Int.MAX_VALUE else 2)

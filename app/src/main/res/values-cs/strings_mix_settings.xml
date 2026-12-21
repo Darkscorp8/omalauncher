@@ -347,7 +347,7 @@
     <string name="diagnostics_profiler_stop">zastavit</string>
     <string name="diagnostics_profiler_clear">vymazat</string>
     <string name="diagnostics_profiler_off">záznam vypnutý (výchozí)</string>
-    <string name="diagnostics_profiler_active">zaznamenává (zbývá %1)</string>
+    <string name="diagnostics_profiler_active">zaznamenává (zbývá %1$s)</string>
     <string name="diagnostics_profiler_none">zatím žádné vzorky</string>
     <string name="diagnostics_profiler_stale">upraveno od záznamu; odkaz na řádek zrušen</string>
     <string name="diagnostics_memory_summary">přesně %1$d KB · odhad %2$d KB · limit %3$d KB (rezerva %4$d KB)</string>

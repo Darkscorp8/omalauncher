@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">hentikan</string>
     <string name="diagnostics_profiler_clear">hapus</string>
     <string name="diagnostics_profiler_off">tangkapan mati (bawaan)</string>
-    <string name="diagnostics_profiler_active">merekam (%1 tersisa)</string>
+    <string name="diagnostics_profiler_active">merekam (%1$s tersisa)</string>
     <string name="diagnostics_profiler_none">belum ada sampel</string>
     <string name="diagnostics_profiler_stale">diedit sejak tangkapan; tautan baris dibuang</string>
     <string name="diagnostics_memory_summary">pasti %1$d KB · perkiraan %2$d KB · batas %3$d KB (cadangan %4$d KB)</string>

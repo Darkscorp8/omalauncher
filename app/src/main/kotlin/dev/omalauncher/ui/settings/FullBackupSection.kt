@@ -4,23 +4,18 @@ import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicSecureTextField
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,12 +24,14 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.backup.Area
 import dev.omalauncher.backup.BackupState
 import dev.omalauncher.backup.Omission
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.ProgressBar
+import dev.omalauncher.ui.kit.ProgressTrack
+import dev.omalauncher.ui.kit.SecureField
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import java.time.LocalDate
@@ -44,8 +41,8 @@ fun FullBackupSection(runtime: Runtime) {
     val context = LocalContext.current
     val run = runtime.backups
     val state by run.state.collectAsState()
-    val passphrase = rememberTextFieldState()
-    val again = rememberTextFieldState()
+    val passphrase = remember { TextFieldState() }
+    val again = remember { TextFieldState() }
     val save =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ARCHIVE_TYPE)) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -63,11 +60,11 @@ fun FullBackupSection(runtime: Runtime) {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.backup_passphrase_label))
             Spacer(Modifier.height(4.dp))
-            PassphraseField(passphrase)
+            Group(card = true) { SecureField(passphrase, framing = FieldFrame.Bare) }
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.backup_passphrase_again))
             Spacer(Modifier.height(4.dp))
-            PassphraseField(again)
+            Group(card = true) { SecureField(again, framing = FieldFrame.Bare) }
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(if (mismatch) R.string.backup_passphrase_mismatch else R.string.backup_passphrase_hint),
@@ -95,7 +92,7 @@ fun FullBackupSection(runtime: Runtime) {
                     }
                 Text(stage, size = TextSize.Item)
                 Spacer(Modifier.height(6.dp))
-                Progress(if (s.total > 0) s.done.toFloat() / s.total else 0f)
+                ProgressBar(if (s.total > 0) s.done.toFloat() / s.total else 0f, track = ProgressTrack.Border)
                 Button(stringResource(R.string.backup_cancel), { run.cancel() }, variant = ButtonVariant.Danger)
             }
             is BackupState.Done -> Summary(s)
@@ -112,26 +109,6 @@ fun FullBackupSection(runtime: Runtime) {
 }
 
 private const val ARCHIVE_TYPE = "application/octet-stream"
-
-@Composable
-internal fun PassphraseField(state: TextFieldState) {
-    Group(card = true) {
-        BasicSecureTextField(
-            state = state,
-            textStyle = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item),
-            cursorBrush = SolidColor(Palette.accent),
-            textObfuscationMode = TextObfuscationMode.Hidden,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-internal fun Progress(fraction: Float) {
-    Box(Modifier.fillMaxWidth().height(4.dp).background(Palette.border)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).background(Palette.accent))
-    }
-}
 
 @Composable
 private fun Summary(done: BackupState.Done) {

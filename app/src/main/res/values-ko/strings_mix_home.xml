@@ -44,7 +44,7 @@
     <string name="process_text_copy">복사</string>
     <string name="process_text_replace">바꾸기</string>
     <string name="process_text_empty">선택된 텍스트 없음</string>
-    <string name="process_text_confirm_title">%1 보낼까요?</string>
+    <string name="process_text_confirm_title">%1$s 보낼까요?</string>
     <string name="process_text_send">보내기</string>
     <string name="process_text_cancel">취소</string>
     <string name="process_text_no_linux">먼저 Linux를 설치하세요</string>

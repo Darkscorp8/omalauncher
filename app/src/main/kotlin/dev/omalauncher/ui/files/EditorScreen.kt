@@ -15,30 +15,19 @@ import dev.omalauncher.system.DropTargetKind
 import dev.omalauncher.system.DropTargetSpec
 import dev.omalauncher.system.withDragGrant
 import dev.omalauncher.ui.DropPreviewDialog
-import dev.omalauncher.ui.androidDropTarget
-import dev.omalauncher.ui.dropTargetHighlight
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -60,10 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.translate
@@ -81,16 +68,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.GuestFs
 import dev.omalauncher.linux.shellQuote
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.FrameWidth
@@ -103,8 +86,7 @@ import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.Input
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
-import dev.omalauncher.ui.kit.framed
-import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.KeyGap
 import dev.omalauncher.ui.KeyRowHeight
@@ -113,7 +95,6 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelFrame
 import dev.omalauncher.ui.PanelGap
-import dev.omalauncher.ui.panelInsets
 import dev.omalauncher.ui.PanelIcon
 import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.PanelTitle
@@ -122,7 +103,26 @@ import dev.omalauncher.ui.RepeatingKeyCap
 import dev.omalauncher.ui.SectionLabel
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
+import dev.omalauncher.ui.androidDropTarget
+import dev.omalauncher.ui.dropTargetHighlight
 import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.screenBackground
+import dev.omalauncher.ui.panelInsets
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 internal class EditorPrefs(
     context: Context,
@@ -510,7 +510,7 @@ private fun EditorBody(
     if (confirmClose) {
         val saveFocus = remember { FocusRequester() }
         DialogWindow(onDismiss = { confirmClose = false }, start = saveFocus) {
-            Text(stringResource(R.string.editor_save_confirm, name), size = TextSize.Title, verbatim = true)
+            Text(uiString(R.string.editor_save_confirm, name), size = TextSize.Title, verbatim = true)
             Text(stringResource(R.string.editor_save_confirm_message), tone = TextTone.Muted)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Button(stringResource(R.string.editor_discard), onClick = {

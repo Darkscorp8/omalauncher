@@ -23,9 +23,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.omalauncher.R
+import dev.omalauncher.theme.ButtonStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.LauncherDirection
@@ -136,6 +138,12 @@ private fun DialogTitle(
     BasicText(look.label(text, verbatim), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Title)))
 }
 
+internal fun dialogButtonGap(style: ButtonStyle): Dp =
+    when (style) {
+        ButtonStyle.Bracket, ButtonStyle.Text -> 0.dp
+        ButtonStyle.Outline, ButtonStyle.Filled, ButtonStyle.Tonal -> 8.dp
+    }
+
 @Composable
 private fun DialogActions(
     cancel: String,
@@ -145,9 +153,10 @@ private fun DialogActions(
     tint: Color?,
     onConfirm: () -> Unit,
 ) {
+    val look = UiLook.current
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.spacedBy(look.space(dialogButtonGap(look.buttonStyle)), Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Button(cancel, onCancel, variant = ButtonVariant.Text)

@@ -190,6 +190,7 @@ internal fun InputNode(
             onValueChange = ::edit,
             textStyle = style.copy(color = color()),
             placeholder = placeholder,
+            verbatim = true,
             modifier =
                 (if (sized) mod else mod.fillMaxWidth())
                     // Compose's BasicTextField consumes long-presses on Main before onLongPress can claim them (#454).

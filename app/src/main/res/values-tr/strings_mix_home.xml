@@ -44,7 +44,7 @@
     <string name="process_text_copy">kopyala</string>
     <string name="process_text_replace">değiştir</string>
     <string name="process_text_empty">metin seçilmedi</string>
-    <string name="process_text_confirm_title">%1 hedefine gönderilsin mi?</string>
+    <string name="process_text_confirm_title">%1$s hedefine gönderilsin mi?</string>
     <string name="process_text_send">gönder</string>
     <string name="process_text_cancel">iptal</string>
     <string name="process_text_no_linux">önce Linux\'u kur</string>

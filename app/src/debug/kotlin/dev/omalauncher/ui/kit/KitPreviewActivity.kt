@@ -2,6 +2,8 @@ package dev.omalauncher.ui.kit
 
 import android.os.Bundle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,8 +28,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.text.input.TextFieldValue
 import dev.omalauncher.InstantActivity
@@ -37,6 +44,7 @@ import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.R
 
 class KitPreviewActivity : InstantActivity() {
     override fun create(savedInstanceState: Bundle?) {
@@ -66,7 +74,13 @@ private fun KitPreview() {
     var look0 by remember { mutableStateOf("") }
     var look1 by remember { mutableStateOf("") }
     var look2 by remember { mutableStateOf("") }
+    var look3 by remember { mutableStateOf("") }
+    var look4 by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
+    var checkboxOn by remember { mutableStateOf(true) }
+    val secret = rememberTextFieldState()
+    val secretDialog = rememberTextFieldState()
+    val secretBare = rememberTextFieldState()
     val menuPosition: PopupPositionProvider = BelowAnchorStart
     val entries =
         listOf(
@@ -132,7 +146,14 @@ private fun KitPreview() {
             Text("positive", tone = TextTone.Positive)
             Text("warning", tone = TextTone.Warning)
             Text("danger", tone = TextTone.Danger)
+            Text("hint", tone = TextTone.Hint)
+            Text("bold, 20 sp line height", weight = FontWeight.Bold, lineHeight = 20.sp)
+            Frame(Modifier.fillMaxWidth(), line = FrameLine.None, fill = FrameFill.Accent, radius = 8.dp) {
+                Text("background on accent", Modifier.padding(8.dp), tone = TextTone.Background)
+            }
             Text("/home/me/Notes.md (data, verbatim)", verbatim = true)
+            Text(uiString(R.string.files_delete_one, "/home/me/Notes.md"), tone = TextTone.Muted, verbatim = true)
+            Text(uiPlural(R.plurals.files_delete_items, 3, 3), tone = TextTone.Muted, verbatim = true)
         }
         Section("Frame") {
             Frame(Modifier.fillMaxWidth()) { Caption("frame outline") }
@@ -140,21 +161,31 @@ private fun KitPreview() {
             Frame(Modifier.fillMaxWidth(), line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background) { Caption("accent 2 dp, background") }
             Frame(Modifier.fillMaxWidth(), line = FrameLine.Accent, fill = FrameFill.Tint, radius = 8.dp) { Caption("accent tint") }
             Frame(Modifier.fillMaxWidth(), line = FrameLine.Danger, fill = FrameFill.Background, fillAlpha = 0.8f, radius = 16.dp) { Caption("danger, background at 80%") }
+            Frame(Modifier.fillMaxWidth(), line = FrameLine.Border, fill = Palette.named("magenta") ?: Palette.accent, radius = 8.dp) {
+                Caption("fill from data (a theme colour)")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Frame(Modifier.size(28.dp), line = FrameLine.None, fill = FrameFill.Danger, shape = FrameShape.Circle) {}
+                Frame(Modifier.size(28.dp), line = FrameLine.Accent, fill = FrameFill.Overlay, shape = FrameShape.Circle) {}
+            }
         }
         Section("Icon") {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Edit, "edit", Modifier.size(20.dp), tone = TextTone.Accent)
                 Icon(Icons.Close, "close", Modifier.size(20.dp), tone = TextTone.Danger)
                 Icon(Icons.Refresh, "refresh", Modifier.size(20.dp))
+                Icon(Icons.Refresh, "refresh", Modifier.size(20.dp), tone = TextTone.Muted)
             }
         }
         Section("ProgressBar") {
             ProgressBar(0.4f)
+            ProgressBar(0.4f, track = ProgressTrack.Surface)
+            ProgressBar(0.4f, track = ProgressTrack.Border)
         }
-        Section("Tag") {
-            Wrap {
-                Tag("tag")
-                Tag("tag warning", tone = BadgeTone.Warning)
+        Section("Checkbox") {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Checkbox(checked = checkboxOn, modifier = Modifier.clickable { checkboxOn = !checkboxOn })
+                Checkbox(checked = false)
             }
         }
         Section("IconButton") {
@@ -171,6 +202,16 @@ private fun KitPreview() {
                 StatusBadge("warning", tone = BadgeTone.Warning)
                 StatusBadge("danger", tone = BadgeTone.Danger)
             }
+            Wrap {
+                StatusBadge("outlined", outlined = true)
+                StatusBadge("outlined accent", tone = BadgeTone.Accent, outlined = true)
+                StatusBadge("outlined warning", tone = BadgeTone.Warning, outlined = true)
+            }
+        }
+        Section("Note") {
+            Note("muted note")
+            Note("accent note", tone = TextTone.Accent)
+            Note("danger note", tone = TextTone.Danger)
         }
         Section("Banner") {
             Banner("accent band")
@@ -178,6 +219,11 @@ private fun KitPreview() {
         }
         Section("Divider") {
             Divider(Modifier.padding(vertical = 4.dp))
+            Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("left")
+                Divider(Modifier.padding(horizontal = 8.dp), orientation = Orientation.Vertical)
+                Text("right")
+            }
         }
         Section("Chip") {
             Wrap {
@@ -218,7 +264,9 @@ private fun KitPreview() {
         Section("Group and rows") {
             Group(card = true, cardPadding = 12.dp) {
                 NavRow("card row", onClick = {}, value = "value")
+                NavRow("second card row", onClick = {}, chevron = false)
             }
+            Group(card = true, cardPadding = 12.dp, onClick = {}) { Caption("tappable card") }
             Group("group with title") {
                 SwitchRow("switch row", checked = switchOn, onCheckedChange = { switchOn = it }, onLabel = "on", offLabel = "off", subtitle = "subtitle")
                 NavRow("nav row", onClick = {}, value = "value")
@@ -272,8 +320,13 @@ private fun KitPreview() {
             TextField(look0, onValueChange = { look0 = it }, placeholder = "look framing", framing = FieldFrame.Look)
             TextField(look1, onValueChange = { look1 = it }, placeholder = "dialog framing", framing = FieldFrame.Dialog)
             TextField(look2, onValueChange = { look2 = it }, placeholder = "bare framing", framing = FieldFrame.Bare)
+            TextField(look3, onValueChange = { look3 = it }, framing = FieldFrame.Framed(FrameLine.Muted, FrameFill.Background, radius = 8.dp))
+            TextField(look4, onValueChange = { look4 = it }, framing = FieldFrame.Framed(FrameLine.Accent, FrameFill.Background, radius = 8.dp))
             SearchField(query, onChange = { query = it }, onGo = {}, placeholder = "search")
             Field(TextFieldValue(look2), onValueChange = { look2 = it.text }, textStyle = Mono, placeholder = "underline field", framing = FieldFrame.Underline)
+            SecureField(secret, placeholder = "password", framing = FieldFrame.Look)
+            SecureField(secretDialog, placeholder = "password in a dialog", framing = FieldFrame.Dialog, textSize = TextSize.Large)
+            SecureField(secretBare, framing = FieldFrame.Bare)
         }
         Section("Dialogs") {
             Wrap {

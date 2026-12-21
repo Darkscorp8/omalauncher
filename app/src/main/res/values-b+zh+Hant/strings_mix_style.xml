@@ -42,7 +42,7 @@
     <string name="gestures_gesture_nothing">此手勢不執行任何動作</string>
     <string name="gestures_quick_view">快速檢視：%1$s</string>
     <string name="style_terminal_opacity">終端機不透明度</string>
-    <string name="style_terminal_opacity_hint">終端機的背景；低於 100% 時會透出桌布。程式指定的文字與顏色仍保持不透明</string>
+    <string name="style_terminal_opacity_hint">終端機的背景；低於最大值時會透出桌布。程式指定的文字與顏色仍保持不透明</string>
     <string name="style_primary_selection">主要選取</string>
     <string name="style_primary_selection_hint">在 Linux 視窗或終端機中選取的文字，可用滑鼠中鍵貼上；Android 剪貼簿不會改變</string>
     <string name="style_gamepad">遊戲手把</string>

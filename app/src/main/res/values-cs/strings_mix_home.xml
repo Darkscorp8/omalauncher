@@ -68,7 +68,7 @@
     <string name="process_text_copy">kopírovat</string>
     <string name="process_text_replace">nahradit</string>
     <string name="process_text_empty">není vybrán žádný text</string>
-    <string name="process_text_confirm_title">odeslat do %1</string>
+    <string name="process_text_confirm_title">odeslat do %1$s</string>
     <string name="process_text_send">odeslat</string>
     <string name="process_text_cancel">zrušit</string>
     <string name="process_text_no_linux">nejdřív nainstalujte linux</string>

@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +32,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.theme.FieldStyle
@@ -43,7 +49,21 @@ import dev.omalauncher.ui.leavesUpDown
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-enum class FieldFrame { Look, Dialog, Bare, Underline }
+sealed interface FieldFrame {
+    data object Look : FieldFrame
+
+    data object Dialog : FieldFrame
+
+    data object Bare : FieldFrame
+
+    data object Underline : FieldFrame
+
+    data class Framed(
+        val line: FrameLine,
+        val fill: FrameFill,
+        val radius: Dp,
+    ) : FieldFrame
+}
 
 @Composable
 fun SearchField(
@@ -68,7 +88,7 @@ fun SearchField(
 fun TextField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String,
+    placeholder: String? = null,
     modifier: Modifier = Modifier,
     textSize: TextUnit = TextSize.Item,
     imeAction: ImeAction = ImeAction.Done,
@@ -104,7 +124,7 @@ fun TextField(
 fun TextField(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    placeholder: String,
+    placeholder: String? = null,
     modifier: Modifier = Modifier,
     textSize: TextUnit = TextSize.Item,
     imeAction: ImeAction = ImeAction.Done,
@@ -133,11 +153,40 @@ fun TextField(
 }
 
 @Composable
+fun SecureField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    textSize: TextUnit = TextSize.Item,
+    imeAction: ImeAction = ImeAction.Default,
+    onAction: (() -> Unit)? = null,
+    framing: FieldFrame = FieldFrame.Look,
+) {
+    val look = UiLook.current
+    var focused by remember { mutableStateOf(false) }
+    BasicSecureTextField(
+        state = state,
+        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.fieldDecoration(look, framing, focused),
+        textStyle = Mono.copy(color = Palette.foreground, fontSize = look.textSize(textSize)),
+        cursorBrush = SolidColor(Palette.accent),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = imeAction),
+        onKeyboardAction = onAction?.let { action -> KeyboardActionHandler { action() } },
+        textObfuscationMode = TextObfuscationMode.Hidden,
+        decorator = { inner ->
+            Box {
+                if (placeholder != null && state.text.isEmpty()) Text(placeholder, tone = TextTone.Muted, size = textSize)
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
 fun Field(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
     textStyle: TextStyle,
-    placeholder: String,
+    placeholder: String? = null,
     modifier: Modifier = Modifier,
     framing: FieldFrame = FieldFrame.Look,
     singleLine: Boolean = true,
@@ -147,6 +196,7 @@ fun Field(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onTextLayout: (TextLayoutResult) -> Unit = {},
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    verbatim: Boolean = false,
 ) {
     val look = UiLook.current
     var focused by remember { mutableStateOf(false) }
@@ -165,7 +215,9 @@ fun Field(
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).then(if (trailing == null) Modifier else Modifier.padding(end = look.space(10.dp)))) {
-                    if (value.text.isEmpty()) BasicText(placeholder, style = textStyle.copy(color = Palette.muted), maxLines = maxLines)
+                    if (value.text.isEmpty() && placeholder != null) {
+                        BasicText(look.label(placeholder, verbatim), style = textStyle.copy(color = Palette.muted), maxLines = maxLines)
+                    }
                     inner()
                 }
                 trailing?.invoke(this)
@@ -185,6 +237,9 @@ private fun Modifier.fieldDecoration(
         FieldFrame.Dialog ->
             frame(0.dp, Color.Transparent, look.dialogFieldBackground, radius = look.dialogFieldCorners)
                 .padding(horizontal = look.space(14.dp), vertical = look.space(12.dp))
+        is FieldFrame.Framed ->
+            framed(line = framing.line, fill = framing.fill, radius = framing.radius)
+                .padding(horizontal = look.space(10.dp), vertical = look.space(8.dp))
         FieldFrame.Look ->
             when (look.fieldStyle) {
                 FieldStyle.Underline -> underline(look, focused)

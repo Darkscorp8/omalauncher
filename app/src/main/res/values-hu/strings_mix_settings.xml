@@ -347,7 +347,7 @@
     <string name="diagnostics_profiler_stop">leállítás</string>
     <string name="diagnostics_profiler_clear">törlés</string>
     <string name="diagnostics_profiler_off">rögzítés ki (alapértelmezett)</string>
-    <string name="diagnostics_profiler_active">rögzítés (%1 hátra)</string>
+    <string name="diagnostics_profiler_active">rögzítés (%1$s hátra)</string>
     <string name="diagnostics_profiler_none">még nincs minta</string>
     <string name="diagnostics_profiler_stale">rögzítés óta módosítva; a sorhivatkozás eldobva</string>
     <string name="diagnostics_memory_summary">pontos %1$d KB · becsült %2$d KB · korlát %3$d KB (tartalék %4$d KB)</string>

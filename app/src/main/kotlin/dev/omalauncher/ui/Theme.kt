@@ -10,6 +10,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -34,8 +35,14 @@ fun Modifier.frame(
     fill: Color = Color.Transparent,
     radius: Dp = 16.dp,
     corners: Float = LauncherStyle.cornerScale,
+): Modifier = frame(width, color, fill, LauncherStyle.shape(radius, corners))
+
+fun Modifier.frame(
+    width: Dp,
+    color: Color,
+    fill: Color,
+    shape: Shape,
 ): Modifier {
-    val shape = LauncherStyle.shape(radius, corners)
     // 0.dp is Compose's hairline, which border() still draws.
     return clip(shape).background(fill, shape).then(if (width > 0.dp) Modifier.border(width, color, shape) else Modifier)
 }

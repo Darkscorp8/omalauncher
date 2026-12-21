@@ -20,6 +20,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Note
+import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.voice.SubagentStatus
 
 @Composable
@@ -74,7 +75,7 @@ private fun SubagentRow(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         BasicText(node.label ?: stringResource(R.string.run_subagent_untitled), style = Mono.copy(fontSize = TextSize.Small))
-        Note(subagentStatusLine(node, nowMs), danger = node.status == SubagentStatus.FAILED)
+        Note(subagentStatusLine(node, nowMs), tone = if (node.status == SubagentStatus.FAILED) TextTone.Danger else TextTone.Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (node.opensScreen) {
                 Button(stringResource(R.string.run_subagent_open), { onOpen(node.id) }, variant = ButtonVariant.Primary)

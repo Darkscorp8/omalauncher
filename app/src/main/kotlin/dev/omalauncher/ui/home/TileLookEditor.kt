@@ -35,9 +35,10 @@ import dev.omalauncher.ui.LocalTileLook
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.LabelRow
 import dev.omalauncher.ui.kit.RowLabel
 import dev.omalauncher.ui.kit.SegmentedRow
@@ -159,7 +160,12 @@ private fun LookColor(
                 Box(
                     Modifier
                         .size(28.dp)
-                        .frame(if (picked) 2.dp else 1.dp, if (picked) Palette.accent else Palette.border, Palette.named(color) ?: Color.Transparent, radius = 8.dp)
+                        .framed(
+                            line = if (picked) FrameLine.Accent else FrameLine.Border,
+                            width = if (picked) 2.dp else 1.dp,
+                            fill = Palette.named(color) ?: Color.Transparent,
+                            radius = 8.dp,
+                        )
                         .semantics { contentDescription = color }
                         .clickable { onChange(color) },
                 )

@@ -57,7 +57,7 @@
     <string name="diagnostics_profiler_stop">стоп</string>
     <string name="diagnostics_profiler_clear">очистить</string>
     <string name="diagnostics_profiler_off">захват выключен (по умолчанию)</string>
-    <string name="diagnostics_profiler_active">захват (осталось %1)</string>
+    <string name="diagnostics_profiler_active">захват (осталось %1$s)</string>
     <string name="diagnostics_profiler_none">пока нет сэмплов</string>
     <string name="diagnostics_profiler_stale">изменено после захвата; ссылка на строку сброшена</string>
     <string name="diagnostics_memory_summary">точно %1$d КБ · оценка %2$d КБ · лимит %3$d КБ (резерв %4$d КБ)</string>
