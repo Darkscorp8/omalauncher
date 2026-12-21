@@ -1,6 +1,9 @@
 package dev.omalauncher.system
 
+import android.content.Context
+import androidx.annotation.StringRes
 import dev.omalauncher.BuildConfig
+import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.LinuxState
@@ -15,14 +18,42 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
+sealed interface DiagText {
+    data class Raw(
+        val text: String,
+    ) : DiagText
+
+    data class Res(
+        @StringRes val id: Int,
+        val args: List<Any>,
+    ) : DiagText
+}
+
+fun diagText(
+    @StringRes id: Int,
+    vararg args: Any,
+): DiagText = DiagText.Res(id, args.toList())
+
+fun DiagText.resolve(context: Context): String =
+    when (this) {
+        is DiagText.Raw -> text
+        is DiagText.Res ->
+            if (args.isEmpty()) {
+                context.getString(id)
+            } else {
+                context.getString(id, *args.map { if (it is DiagText) it.resolve(context) else it }.toTypedArray())
+            }
+    }
+
 enum class DiagnosticStatus(
     val severity: Int,
+    @StringRes val label: Int,
 ) {
-    OK(0),
-    STOPPED(1),
-    UNAVAILABLE(1),
-    WARNING(2),
-    ERROR(3),
+    OK(0, R.string.diagnostics_status_ok),
+    STOPPED(1, R.string.diagnostics_status_stopped),
+    UNAVAILABLE(1, R.string.diagnostics_status_unavailable),
+    WARNING(2, R.string.diagnostics_status_warning),
+    ERROR(3, R.string.diagnostics_status_error),
 }
 
 enum class DiagnosticArea(
@@ -53,8 +84,8 @@ data class RecoveryOption(
     val id: String,
     val kind: RecoveryActionKind,
     val target: String? = null,
-    val label: String,
-    val consequence: String,
+    val label: DiagText,
+    val consequence: DiagText,
     val requiresConfirmation: Boolean,
 )
 
@@ -63,18 +94,18 @@ data class DiagnosticFinding(
     val area: DiagnosticArea,
     val status: DiagnosticStatus,
     val timestampMs: Long,
-    val summary: String,
-    val evidence: List<String>,
-    val impact: String,
-    val nextAction: String? = null,
+    val summary: DiagText,
+    val evidence: List<DiagText>,
+    val impact: DiagText,
+    val nextAction: DiagText? = null,
     val recovery: List<RecoveryOption> = emptyList(),
     val dismissible: Boolean = false,
 )
 
 data class DeepProbeResult(
     val status: DiagnosticStatus,
-    val summary: String,
-    val evidence: List<String> = emptyList(),
+    val summary: DiagText,
+    val evidence: List<DiagText> = emptyList(),
     val durationMs: Long = 0L,
     val timedOut: Boolean = false,
     val cancelled: Boolean = false,
@@ -231,24 +262,24 @@ fun buildLocalReport(
                     area = DiagnosticArea.ROOTFS,
                     status = DiagnosticStatus.ERROR,
                     timestampMs = ts,
-                    summary = "Linux setup failed",
-                    evidence = listOfNotNull(input.linuxFailedStage?.let { "Stage: $it" }, input.linuxFailedMessage),
-                    impact = "Linux apps and guest widgets cannot run.",
-                    nextAction = "Retry Linux setup or open Linux settings.",
+                    summary = diagText(R.string.diagnostics_linux_setup_failed),
+                    evidence = listOfNotNull(input.linuxFailedStage?.let { diagText(R.string.diagnostics_linux_setup_stage, it) }, input.linuxFailedMessage?.let { DiagText.Raw(it) }),
+                    impact = diagText(R.string.diagnostics_linux_setup_failed_impact),
+                    nextAction = diagText(R.string.diagnostics_linux_setup_failed_next),
                     recovery =
                         listOf(
                             RecoveryOption(
                                 id = "retry-linux-setup",
                                 kind = RecoveryActionKind.RETRY_SETUP_STEP,
-                                label = "Retry setup",
-                                consequence = "Retries incomplete Linux setup steps without deleting existing files.",
+                                label = diagText(R.string.diagnostics_retry_setup),
+                                consequence = diagText(R.string.diagnostics_retry_setup_consequence),
                                 requiresConfirmation = true,
                             ),
                             RecoveryOption(
                                 id = "open-linux-settings",
                                 kind = RecoveryActionKind.OPEN_LINUX_SETTINGS,
-                                label = "Open Linux settings",
-                                consequence = "Opens Linux settings.",
+                                label = diagText(R.string.diagnostics_open_linux_settings),
+                                consequence = diagText(R.string.diagnostics_open_linux_settings_consequence),
                                 requiresConfirmation = false,
                             ),
                         ),
@@ -259,17 +290,17 @@ fun buildLocalReport(
                     area = DiagnosticArea.ROOTFS,
                     status = DiagnosticStatus.UNAVAILABLE,
                     timestampMs = ts,
-                    summary = "Linux is not installed",
-                    evidence = listOf("Rootfs not present"),
-                    impact = "Linux apps and guest-backed widgets stay unavailable.",
-                    nextAction = "Install Linux in settings if needed.",
+                    summary = diagText(R.string.diagnostics_rootfs_not_installed),
+                    evidence = listOf(diagText(R.string.diagnostics_rootfs_not_present)),
+                    impact = diagText(R.string.diagnostics_rootfs_not_installed_impact),
+                    nextAction = diagText(R.string.diagnostics_rootfs_not_installed_next),
                     recovery =
                         listOf(
                             RecoveryOption(
                                 id = "open-linux-settings",
                                 kind = RecoveryActionKind.OPEN_LINUX_SETTINGS,
-                                label = "Open Linux settings",
-                                consequence = "Opens Linux settings.",
+                                label = diagText(R.string.diagnostics_open_linux_settings),
+                                consequence = diagText(R.string.diagnostics_open_linux_settings_consequence),
                                 requiresConfirmation = false,
                             ),
                         ),
@@ -280,17 +311,17 @@ fun buildLocalReport(
                     area = DiagnosticArea.ROOTFS,
                     status = DiagnosticStatus.STOPPED,
                     timestampMs = ts,
-                    summary = "Linux is intentionally stopped",
-                    evidence = listOf("Stopped by user"),
-                    impact = "Guest apps and guest widgets stay paused until started.",
-                    nextAction = "Start Linux in settings when needed.",
+                    summary = diagText(R.string.diagnostics_linux_stopped),
+                    evidence = listOf(diagText(R.string.diagnostics_stopped_by_user)),
+                    impact = diagText(R.string.diagnostics_linux_stopped_impact),
+                    nextAction = diagText(R.string.diagnostics_linux_stopped_next),
                     recovery =
                         listOf(
                             RecoveryOption(
                                 id = "open-linux-settings",
                                 kind = RecoveryActionKind.OPEN_LINUX_SETTINGS,
-                                label = "Open Linux settings",
-                                consequence = "Opens Linux settings.",
+                                label = diagText(R.string.diagnostics_open_linux_settings),
+                                consequence = diagText(R.string.diagnostics_open_linux_settings_consequence),
                                 requiresConfirmation = false,
                             ),
                         ),
@@ -301,9 +332,9 @@ fun buildLocalReport(
                     area = DiagnosticArea.ROOTFS,
                     status = DiagnosticStatus.OK,
                     timestampMs = ts,
-                    summary = "Linux rootfs is ready",
-                    evidence = listOf(if (input.linuxRunning) "Guest active" else "On-demand ready"),
-                    impact = "None.",
+                    summary = diagText(R.string.diagnostics_rootfs_ready),
+                    evidence = listOf(if (input.linuxRunning) diagText(R.string.diagnostics_guest_active) else diagText(R.string.diagnostics_on_demand_ready)),
+                    impact = diagText(R.string.diagnostics_none),
                 )
         }
     findings += rootfsFinding
@@ -315,17 +346,17 @@ fun buildLocalReport(
                 area = DiagnosticArea.SETUP,
                 status = DiagnosticStatus.ERROR,
                 timestampMs = ts,
-                summary = "Setup step failed",
-                evidence = listOfNotNull(input.setupBacklogError),
-                impact = "Pending Linux configuration steps did not finish.",
-                nextAction = "Retry incomplete setup steps.",
+                summary = diagText(R.string.diagnostics_setup_step_failed),
+                evidence = listOfNotNull(input.setupBacklogError?.let { DiagText.Raw(it) }),
+                impact = diagText(R.string.diagnostics_setup_step_failed_impact),
+                nextAction = diagText(R.string.diagnostics_retry_incomplete_next),
                 recovery =
                     listOf(
                         RecoveryOption(
                             id = "retry-setup-backlog",
                             kind = RecoveryActionKind.RETRY_SETUP_STEP,
-                            label = "Retry setup step",
-                            consequence = "Runs pending setup steps without resetting the rootfs.",
+                            label = diagText(R.string.diagnostics_retry_setup_step),
+                            consequence = diagText(R.string.diagnostics_retry_setup_step_consequence),
                             requiresConfirmation = true,
                         ),
                     ),
@@ -337,17 +368,17 @@ fun buildLocalReport(
                 area = DiagnosticArea.SETUP,
                 status = DiagnosticStatus.WARNING,
                 timestampMs = ts,
-                summary = "Setup is incomplete",
-                evidence = listOf("Setup journal incomplete"),
-                impact = "Some packages or configurations may be missing.",
-                nextAction = "Retry incomplete setup steps.",
+                summary = diagText(R.string.diagnostics_setup_incomplete),
+                evidence = listOf(diagText(R.string.diagnostics_setup_journal_incomplete)),
+                impact = diagText(R.string.diagnostics_setup_incomplete_impact),
+                nextAction = diagText(R.string.diagnostics_retry_incomplete_next),
                 recovery =
                     listOf(
                         RecoveryOption(
                             id = "retry-setup-incomplete",
                             kind = RecoveryActionKind.RETRY_SETUP_STEP,
-                            label = "Retry setup step",
-                            consequence = "Runs pending setup steps without resetting the rootfs.",
+                            label = diagText(R.string.diagnostics_retry_setup_step),
+                            consequence = diagText(R.string.diagnostics_retry_setup_step_consequence),
                             requiresConfirmation = true,
                         ),
                     ),
@@ -363,17 +394,17 @@ fun buildLocalReport(
                         area = DiagnosticArea.PACKAGES,
                         status = DiagnosticStatus.ERROR,
                         timestampMs = ts,
-                        summary = "Package metadata is missing",
-                        evidence = listOf("Local pacman database directory is missing or empty"),
-                        impact = "Package updates and integrity checks cannot verify installed packages.",
-                        nextAction = "Open Linux settings to inspect or repair installation.",
+                        summary = diagText(R.string.diagnostics_package_metadata_missing),
+                        evidence = listOf(diagText(R.string.diagnostics_pacman_database_missing)),
+                        impact = diagText(R.string.diagnostics_package_metadata_impact),
+                        nextAction = diagText(R.string.diagnostics_package_metadata_next),
                         recovery =
                             listOf(
                                 RecoveryOption(
                                     id = "open-linux-settings-pkg",
                                     kind = RecoveryActionKind.OPEN_LINUX_SETTINGS,
-                                    label = "Open Linux settings",
-                                    consequence = "Opens Linux settings.",
+                                    label = diagText(R.string.diagnostics_open_linux_settings),
+                                    consequence = diagText(R.string.diagnostics_open_linux_settings_consequence),
                                     requiresConfirmation = false,
                                 ),
                             ),
@@ -385,10 +416,10 @@ fun buildLocalReport(
                         area = DiagnosticArea.PACKAGES,
                         status = DiagnosticStatus.WARNING,
                         timestampMs = ts,
-                        summary = "Package manager lock file is present",
-                        evidence = listOf("Pacman db.lck exists while no update job is running"),
-                        impact = "Future package updates may be blocked until the lock is cleared manually.",
-                        nextAction = "Verify no package command is running before removing the lock manually.",
+                        summary = diagText(R.string.diagnostics_package_lock_present),
+                        evidence = listOf(diagText(R.string.diagnostics_pacman_lock_evidence)),
+                        impact = diagText(R.string.diagnostics_package_lock_impact),
+                        nextAction = diagText(R.string.diagnostics_package_lock_next),
                         dismissible = true,
                     )
         }
@@ -403,10 +434,10 @@ fun buildLocalReport(
                     area = DiagnosticArea.STORAGE,
                     status = DiagnosticStatus.ERROR,
                     timestampMs = ts,
-                    summary = "Insufficient free storage",
-                    evidence = listOf("${freeMb} MB free"),
-                    impact = "Updates, backups, and Linux installs may fail.",
-                    nextAction = "Free storage space on the device.",
+                    summary = diagText(R.string.diagnostics_storage_insufficient),
+                    evidence = listOf(diagText(R.string.diagnostics_free_mb, freeMb)),
+                    impact = diagText(R.string.diagnostics_storage_insufficient_impact),
+                    nextAction = diagText(R.string.diagnostics_storage_insufficient_next),
                 )
         input.freeSpaceBytes < LOW_SPACE_WARN_BYTES ->
             findings +=
@@ -415,10 +446,10 @@ fun buildLocalReport(
                     area = DiagnosticArea.STORAGE,
                     status = DiagnosticStatus.WARNING,
                     timestampMs = ts,
-                    summary = "Low free storage",
-                    evidence = listOf("${freeMb} MB free"),
-                    impact = "Large system updates may run out of space.",
-                    nextAction = "Free storage space before running updates.",
+                    summary = diagText(R.string.diagnostics_storage_low),
+                    evidence = listOf(diagText(R.string.diagnostics_free_mb, freeMb)),
+                    impact = diagText(R.string.diagnostics_storage_low_impact),
+                    nextAction = diagText(R.string.diagnostics_storage_low_next),
                     dismissible = true,
                 )
     }
@@ -430,17 +461,17 @@ fun buildLocalReport(
                 area = DiagnosticArea.SERVICES,
                 status = DiagnosticStatus.ERROR,
                 timestampMs = ts,
-                summary = "Guest bridge failed",
-                evidence = listOf("Bridge unavailable while Linux is active"),
-                impact = "Notifications, clipboard, or device sync with Linux may not work.",
-                nextAction = "Restart Linux from settings.",
+                summary = diagText(R.string.diagnostics_bridge_failed),
+                evidence = listOf(diagText(R.string.diagnostics_bridge_unavailable)),
+                impact = diagText(R.string.diagnostics_bridge_failed_impact),
+                nextAction = diagText(R.string.diagnostics_bridge_failed_next),
                 recovery =
                     listOf(
                         RecoveryOption(
                             id = "open-linux-settings-bridge",
                             kind = RecoveryActionKind.OPEN_LINUX_SETTINGS,
-                            label = "Open Linux settings",
-                            consequence = "Opens Linux settings.",
+                            label = diagText(R.string.diagnostics_open_linux_settings),
+                            consequence = diagText(R.string.diagnostics_open_linux_settings_consequence),
                             requiresConfirmation = false,
                         ),
                     ),
@@ -453,10 +484,10 @@ fun buildLocalReport(
                 area = DiagnosticArea.SERVICES,
                 status = DiagnosticStatus.WARNING,
                 timestampMs = ts,
-                summary = "Stale Linux window tasks detected",
-                evidence = listOf("${input.staleWindowCount} stale window(s)"),
-                impact = "Recents may show closed Linux windows.",
-                nextAction = "Return to Home to sweep stale window tasks.",
+                summary = diagText(R.string.diagnostics_stale_windows),
+                evidence = listOf(diagText(R.string.diagnostics_stale_windows_evidence, input.staleWindowCount)),
+                impact = diagText(R.string.diagnostics_stale_windows_impact),
+                nextAction = diagText(R.string.diagnostics_stale_windows_next),
                 dismissible = true,
             )
     }
@@ -468,17 +499,17 @@ fun buildLocalReport(
                 area = DiagnosticArea.TASKS,
                 status = if (input.failedTaskCount > 0) DiagnosticStatus.ERROR else DiagnosticStatus.WARNING,
                 timestampMs = ts,
-                summary = "Tasks failed or were interrupted",
-                evidence = listOf("${input.failedTaskCount} failed, ${input.interruptedTaskCount} interrupted"),
-                impact = "Background operations did not complete.",
-                nextAction = "Review failed or interrupted tasks in Activity.",
+                summary = diagText(R.string.diagnostics_tasks_interrupted),
+                evidence = listOf(diagText(R.string.diagnostics_tasks_counts, input.failedTaskCount, input.interruptedTaskCount)),
+                impact = diagText(R.string.diagnostics_tasks_impact),
+                nextAction = diagText(R.string.diagnostics_tasks_next),
                 recovery =
                     listOf(
                         RecoveryOption(
                             id = "open-activity",
                             kind = RecoveryActionKind.OPEN_ACTIVITY,
-                            label = "Open Activity",
-                            consequence = "Opens the Activity task center.",
+                            label = diagText(R.string.diagnostics_open_activity),
+                            consequence = diagText(R.string.diagnostics_open_activity_consequence),
                             requiresConfirmation = false,
                         ),
                     ),
@@ -487,10 +518,11 @@ fun buildLocalReport(
     }
 
     for (widget in input.widgets) {
-        val status =
+        val (status, healthLabel) =
             when (widget.health) {
-                WidgetHealth.BROKEN, WidgetHealth.QUARANTINED -> DiagnosticStatus.ERROR
-                WidgetHealth.STALE -> DiagnosticStatus.WARNING
+                WidgetHealth.BROKEN -> DiagnosticStatus.ERROR to R.string.diagnostics_widget_health_broken
+                WidgetHealth.QUARANTINED -> DiagnosticStatus.ERROR to R.string.diagnostics_widget_health_quarantined
+                WidgetHealth.STALE -> DiagnosticStatus.WARNING to R.string.diagnostics_widget_health_stale
                 WidgetHealth.RUNNING -> continue
             }
         val options = mutableListOf<RecoveryOption>()
@@ -500,8 +532,8 @@ fun buildLocalReport(
                     id = "isolate-${widget.fileName}",
                     kind = RecoveryActionKind.ISOLATE_WIDGET,
                     target = widget.fileName,
-                    label = "Isolate widget",
-                    consequence = "Quarantines ${widget.fileName} and stops it from running until released.",
+                    label = diagText(R.string.diagnostics_isolate_widget),
+                    consequence = diagText(R.string.diagnostics_isolate_widget_consequence, widget.fileName),
                     requiresConfirmation = true,
                 )
         }
@@ -511,8 +543,8 @@ fun buildLocalReport(
                     id = "restore-${widget.fileName}",
                     kind = RecoveryActionKind.RESTORE_WIDGET_REVISION,
                     target = widget.fileName,
-                    label = "Restore last working version",
-                    consequence = "Replaces ${widget.fileName} with its previous verified revision.",
+                    label = diagText(R.string.diagnostics_restore_widget),
+                    consequence = diagText(R.string.diagnostics_restore_widget_consequence, widget.fileName),
                     requiresConfirmation = true,
                 )
         }
@@ -522,25 +554,25 @@ fun buildLocalReport(
                 area = DiagnosticArea.WIDGETS,
                 status = status,
                 timestampMs = ts,
-                summary = "Widget issue: ${widget.fileName} (${widget.health.name.lowercase()})",
-                evidence = listOfNotNull(widget.errorSummary),
+                summary = diagText(R.string.diagnostics_widget_issue, widget.fileName, diagText(healthLabel)),
+                evidence = listOfNotNull(widget.errorSummary?.let { DiagText.Raw(it) }),
                 impact =
                     if (widget.health == WidgetHealth.QUARANTINED) {
-                        "Widget is quarantined and frozen."
+                        diagText(R.string.diagnostics_widget_quarantined_impact)
                     } else {
-                        "Widget failed to compile or run properly."
+                        diagText(R.string.diagnostics_widget_failed_impact)
                     },
-                nextAction = "Isolate the widget or restore a verified revision.",
+                nextAction = diagText(R.string.diagnostics_widget_next),
                 recovery = options,
             )
     }
 
     if (input.overdueResources > 0 || input.heldRuns > 0 || (input.memoryBudgetBytes > 0 && input.memoryUsedBytes > input.memoryBudgetBytes)) {
-        val evidence = mutableListOf<String>()
-        if (input.overdueResources > 0) evidence += "${input.overdueResources} overdue resource lease(s)"
-        if (input.heldRuns > 0) evidence += "${input.heldRuns} held widget run(s)"
+        val evidence = mutableListOf<DiagText>()
+        if (input.overdueResources > 0) evidence += diagText(R.string.diagnostics_overdue_leases, input.overdueResources)
+        if (input.heldRuns > 0) evidence += diagText(R.string.diagnostics_held_runs, input.heldRuns)
         if (input.memoryBudgetBytes > 0 && input.memoryUsedBytes > input.memoryBudgetBytes) {
-            evidence += "Memory over budget (${input.memoryUsedBytes / BYTES_PER_MB} / ${input.memoryBudgetBytes / BYTES_PER_MB} MB)"
+            evidence += diagText(R.string.diagnostics_memory_over_budget, input.memoryUsedBytes / BYTES_PER_MB, input.memoryBudgetBytes / BYTES_PER_MB)
         }
         findings +=
             DiagnosticFinding(
@@ -548,10 +580,10 @@ fun buildLocalReport(
                 area = DiagnosticArea.BUDGETS,
                 status = DiagnosticStatus.WARNING,
                 timestampMs = ts,
-                summary = "Resource or memory budget pressure",
+                summary = diagText(R.string.diagnostics_budget_pressure),
                 evidence = evidence,
-                impact = "Background widget refreshes may be deferred or trimmed.",
-                nextAction = "Reduce active widgets or pause heavy widgets.",
+                impact = diagText(R.string.diagnostics_budget_impact),
+                nextAction = diagText(R.string.diagnostics_budget_next),
                 dismissible = true,
             )
     }
@@ -564,9 +596,9 @@ fun buildLocalReport(
                     area = DiagnosticArea.GPU,
                     status = DiagnosticStatus.UNAVAILABLE,
                     timestampMs = ts,
-                    summary = "Hardware GPU driver unavailable",
-                    evidence = listOf("No supported GPU device node"),
-                    impact = "Linux apps render in software.",
+                    summary = diagText(R.string.diagnostics_gpu_unsupported),
+                    evidence = listOf(diagText(R.string.diagnostics_gpu_no_device)),
+                    impact = diagText(R.string.diagnostics_gpu_software_impact),
                 )
             !input.gpuWanted ->
                 DiagnosticFinding(
@@ -574,9 +606,9 @@ fun buildLocalReport(
                     area = DiagnosticArea.GPU,
                     status = DiagnosticStatus.STOPPED,
                     timestampMs = ts,
-                    summary = "GPU acceleration is turned off",
-                    evidence = listOf("Software rendering selected"),
-                    impact = "None.",
+                    summary = diagText(R.string.diagnostics_gpu_off),
+                    evidence = listOf(diagText(R.string.diagnostics_software_rendering_selected)),
+                    impact = diagText(R.string.diagnostics_none),
                 )
             !input.gpuActive ->
                 DiagnosticFinding(
@@ -584,17 +616,17 @@ fun buildLocalReport(
                     area = DiagnosticArea.GPU,
                     status = DiagnosticStatus.WARNING,
                     timestampMs = ts,
-                    summary = "GPU probe failed; using software rendering",
-                    evidence = listOf("GPU wanted but inactive"),
-                    impact = "Linux graphical apps use llvmpipe.",
-                    nextAction = "Retry GPU check in Linux settings.",
+                    summary = diagText(R.string.diagnostics_gpu_fallback),
+                    evidence = listOf(diagText(R.string.diagnostics_gpu_wanted_inactive)),
+                    impact = diagText(R.string.diagnostics_gpu_fallback_impact),
+                    nextAction = diagText(R.string.diagnostics_gpu_fallback_next),
                     recovery =
                         listOf(
                             RecoveryOption(
                                 id = "open-linux-settings-gpu",
                                 kind = RecoveryActionKind.OPEN_LINUX_SETTINGS,
-                                label = "Open Linux settings",
-                                consequence = "Opens Linux settings.",
+                                label = diagText(R.string.diagnostics_open_linux_settings),
+                                consequence = diagText(R.string.diagnostics_open_linux_settings_consequence),
                                 requiresConfirmation = false,
                             ),
                         ),
@@ -606,9 +638,9 @@ fun buildLocalReport(
                     area = DiagnosticArea.GPU,
                     status = DiagnosticStatus.OK,
                     timestampMs = ts,
-                    summary = "GPU acceleration is active",
-                    evidence = listOf("Hardware Vulkan/Zink active"),
-                    impact = "None.",
+                    summary = diagText(R.string.diagnostics_gpu_active),
+                    evidence = listOf(diagText(R.string.diagnostics_gpu_active_evidence)),
+                    impact = diagText(R.string.diagnostics_none),
                 )
         }
     findings += gpuFinding
@@ -620,17 +652,17 @@ fun buildLocalReport(
                 area = DiagnosticArea.PERMISSIONS,
                 status = DiagnosticStatus.WARNING,
                 timestampMs = ts,
-                summary = "Some permissions are denied",
-                evidence = input.deniedCapabilities.map { "Denied: $it" },
-                impact = "Features or widgets needing those permissions stay unavailable.",
-                nextAction = "Open permission settings to grant access if desired.",
+                summary = diagText(R.string.diagnostics_permissions_denied),
+                evidence = input.deniedCapabilities.map { diagText(R.string.diagnostics_permission_denied_item, it) },
+                impact = diagText(R.string.diagnostics_permissions_impact),
+                nextAction = diagText(R.string.diagnostics_permissions_next),
                 recovery =
                     listOf(
                         RecoveryOption(
                             id = "open-permissions",
                             kind = RecoveryActionKind.OPEN_PERMISSIONS,
-                            label = "Open permissions",
-                            consequence = "Opens launcher permission settings.",
+                            label = diagText(R.string.diagnostics_open_permissions),
+                            consequence = diagText(R.string.diagnostics_open_permissions_consequence),
                             requiresConfirmation = false,
                         ),
                     ),
@@ -652,13 +684,13 @@ suspend fun runDeepProbe(
     if (!installed) {
         return DeepProbeResult(
             status = DiagnosticStatus.UNAVAILABLE,
-            summary = "Deep check skipped: Linux is not installed",
+            summary = diagText(R.string.diagnostics_probe_skipped_not_installed),
         )
     }
     if (stopped) {
         return DeepProbeResult(
             status = DiagnosticStatus.STOPPED,
-            summary = "Deep check skipped: Linux is stopped",
+            summary = diagText(R.string.diagnostics_probe_skipped_stopped),
         )
     }
     val start = clockMs()
@@ -668,15 +700,15 @@ suspend fun runDeepProbe(
     } catch (_: TimeoutCancellationException) {
         DeepProbeResult(
             status = DiagnosticStatus.UNAVAILABLE,
-            summary = "Deep check timed out",
-            evidence = listOf("Exceeded ${timeoutMs} ms limit"),
+            summary = diagText(R.string.diagnostics_probe_timed_out),
+            evidence = listOf(diagText(R.string.diagnostics_probe_timeout_evidence, timeoutMs)),
             durationMs = (clockMs() - start).coerceAtLeast(0L),
             timedOut = true,
         )
     } catch (_: CancellationException) {
         DeepProbeResult(
             status = DiagnosticStatus.UNAVAILABLE,
-            summary = "Deep check cancelled",
+            summary = diagText(R.string.diagnostics_probe_cancelled),
             durationMs = (clockMs() - start).coerceAtLeast(0L),
             cancelled = true,
         )
@@ -702,7 +734,7 @@ data class RecoveryOutcome(
     val succeeded: Boolean,
     val verified: Boolean,
     val stoppedAfterFailure: Boolean,
-    val message: String,
+    val message: DiagText,
 )
 
 class RecoveryExecutor(
@@ -719,7 +751,7 @@ class RecoveryExecutor(
                 succeeded = false,
                 verified = false,
                 stoppedAfterFailure = true,
-                message = "Stopped after previous failed retry.",
+                message = diagText(R.string.diagnostics_recovery_stopped),
             )
         }
         val ok =
@@ -738,7 +770,7 @@ class RecoveryExecutor(
                 succeeded = false,
                 verified = false,
                 stoppedAfterFailure = option.requiresConfirmation,
-                message = "${option.label} failed.",
+                message = diagText(R.string.diagnostics_recovery_failed, option.label),
             )
         }
         return RecoveryOutcome(
@@ -746,7 +778,7 @@ class RecoveryExecutor(
             succeeded = true,
             verified = true,
             stoppedAfterFailure = false,
-            message = "${option.label} verified.",
+            message = diagText(R.string.diagnostics_recovery_verified, option.label),
         )
     }
 }

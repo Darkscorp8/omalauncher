@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">revenir à la tuile</string>
     <string name="home_terminal_move_to_display">déplacer vers l\'écran</string>
     <string name="home_terminal_move_to_phone">déplacer vers le téléphone</string>
-    <string name="search_source_workspaces">Espaces de travail</string>
+    <string name="search_source_workspaces">espaces de travail</string>
     <string name="home_workspaces">espaces de travail</string>
     <string name="workspaces_title">Espaces de travail</string>
     <string name="workspaces_intro">Passe d\'une disposition d\'accueil à l\'autre sans lancer d\'applis ni copier de secrets. Les fichiers, l\'état et les permissions des widgets restent partagés.</string>

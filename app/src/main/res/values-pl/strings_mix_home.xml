@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">wróć do kafelka</string>
     <string name="home_terminal_move_to_display">przenieś na ekran</string>
     <string name="home_terminal_move_to_phone">przenieś na telefon</string>
-    <string name="search_source_workspaces">Obszary robocze</string>
+    <string name="search_source_workspaces">obszary robocze</string>
     <string name="home_workspaces">obszary robocze</string>
     <string name="workspaces_title">Obszary robocze</string>
     <string name="workspaces_intro">Przełączaj niezależne układy ekranu głównego bez uruchamiania aplikacji i kopiowania sekretów. Pliki, stan i uprawnienia widżetów pozostają wspólne.</string>

@@ -69,6 +69,12 @@ class StyleTest {
         assertEquals(Style(), decoded.style)
     }
 
+    @Test fun defaultsFileWritesEachTableHeaderOnce() {
+        val headers = Regex("(?m)^\\[(.+)]$").findAll(StyleFile.defaultsText()).map { it.groupValues[1] }.toList()
+        assertTrue(headers.size > 1)
+        assertEquals(headers.distinct(), headers)
+    }
+
     @Test fun badValuesKeepThePreviousOne() {
         val previous = Style().with(Style.GAPS_IN, 10.0)
         val t = linkedMapOf<String, Any>("widgets.gaps-in" to 99.0, "corners.scale" to "round", "status-bar.background" to "acent", "home.tiles" to true)

@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">kembali ke ubin</string>
     <string name="home_terminal_move_to_display">pindah ke layar</string>
     <string name="home_terminal_move_to_phone">pindah ke ponsel</string>
-    <string name="search_source_workspaces">Ruang kerja</string>
+    <string name="search_source_workspaces">ruang kerja</string>
     <string name="home_workspaces">ruang kerja</string>
     <string name="workspaces_title">Ruang kerja</string>
     <string name="workspaces_intro">Beralih antar tata letak beranda terpisah tanpa membuka aplikasi atau menyalin rahasia. Berkas, status, dan izin widget tetap berbagi.</string>

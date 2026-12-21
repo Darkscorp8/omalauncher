@@ -68,4 +68,6 @@
     <string name="linux_guest_priority_mode_adaptive">تطبیقی</string>
     <string name="linux_guest_priority_mode_scheduling">زمان‌بندی</string>
     <string name="linux_guest_priority_mode_off">خاموش</string>
+    <string name="linux_size_gb">%1$.1f GB</string>
+    <string name="linux_size_mb">%1$d MB</string>
 </resources>

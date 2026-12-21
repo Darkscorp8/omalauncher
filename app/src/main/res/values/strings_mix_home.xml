@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">return to tile</string>
     <string name="home_terminal_move_to_display">move to display</string>
     <string name="home_terminal_move_to_phone">move to phone</string>
-    <string name="search_source_workspaces">Workspaces</string>
+    <string name="search_source_workspaces">workspaces</string>
     <string name="home_workspaces">workspaces</string>
     <string name="workspaces_title">Workspaces</string>
     <string name="workspaces_intro">Switch between independent home layouts without launching apps or copying secrets. Widget files, widget state and permissions stay shared.</string>

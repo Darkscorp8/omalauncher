@@ -297,6 +297,7 @@ internal fun PromptBar(
             mode = dev.omalauncher.jobs.JobMode.ASK,
             stageChanges = validatedProject != null,
             attachments = attachments,
+            title = dev.omalauncher.jobs.JobSpec.titleFromPrompt(p),
         )
         clearAttachments(deleteFiles = true)
         clearBar()

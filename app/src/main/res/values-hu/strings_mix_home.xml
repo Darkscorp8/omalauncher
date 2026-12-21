@@ -80,7 +80,7 @@
     <string name="home_terminal_return_to_tile">vissza csempébe</string>
     <string name="home_terminal_move_to_display">áthelyezés kijelzőre</string>
     <string name="home_terminal_move_to_phone">áthelyezés a telefonra</string>
-    <string name="search_source_workspaces">Munkaterületek</string>
+    <string name="search_source_workspaces">munkaterületek</string>
     <string name="home_workspaces">munkaterületek</string>
     <string name="workspaces_title">Munkaterületek</string>
     <string name="workspaces_intro">Váltás független kezdőképernyő-elrendezések között alkalmazások indítása vagy titkok másolása nélkül. A widget-fájlok, a widgetek állapota és az engedélyek közösek maradnak.</string>

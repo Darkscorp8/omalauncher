@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">вернуть на плитку</string>
     <string name="home_terminal_move_to_display">перенести на экран</string>
     <string name="home_terminal_move_to_phone">перенести на телефон</string>
-    <string name="search_source_workspaces">Рабочие пространства</string>
+    <string name="search_source_workspaces">рабочие пространства</string>
     <string name="home_workspaces">рабочие пространства</string>
     <string name="workspaces_title">Рабочие пространства</string>
     <string name="workspaces_intro">Переключайтесь между независимыми макетами рабочего стола без запуска приложений и копирования секретов. Файлы, состояние и права виджетов общие.</string>

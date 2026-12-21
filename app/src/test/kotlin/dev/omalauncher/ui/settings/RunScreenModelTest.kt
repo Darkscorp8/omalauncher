@@ -90,15 +90,6 @@ class RunScreenModelTest {
     }
 
     @Test
-    fun theTitleIsTheTaskTitleOrThePromptsFirstLine() {
-        assertEquals("Nightly", runTitle("Nightly", "prompt line", "run"))
-        assertEquals("first line", runTitle(null, "\n  first line  \nsecond", "run"))
-        assertEquals("first line", runTitle("  ", "first line\nsecond", "run"))
-        assertEquals("run", runTitle(null, "  \n ", "run"))
-        assertEquals("run", runTitle(null, null, "run"))
-    }
-
-    @Test
     fun theStatusLineSkipsMissingParts() {
         assertEquals("Claude · omalauncher · asks · waiting", joinStatusParts(listOf("Claude", "omalauncher", "asks", "waiting")))
         assertEquals("Claude · asks", joinStatusParts(listOf("Claude", null, " asks ", "")))
@@ -310,10 +301,10 @@ class RunScreenModelTest {
     }
 
     @Test
-    fun aRunWithoutATitleShowsTheTaskTitleThenTheFirstPromptLine() {
+    fun aRunWithoutATitleShowsTheTaskTitleAndNeverItsPrompt() {
         val prompt = run("a", prompt = "\n  first line \nsecond")
         assertEquals("Task", runListTitle(prompt, jobTitle = null, taskTitle = "Task", generic = genericTitles))
-        assertEquals("first line", runListTitle(prompt, jobTitle = null, taskTitle = null, generic = genericTitles))
+        assertEquals("agent run", runListTitle(prompt, jobTitle = null, taskTitle = null, generic = genericTitles))
     }
 
     @Test

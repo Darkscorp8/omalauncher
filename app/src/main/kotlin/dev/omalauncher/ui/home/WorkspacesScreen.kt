@@ -80,7 +80,7 @@ internal fun WorkspacesScreen(
             Text(stringResource(R.string.workspaces_intro), tone = TextTone.Muted, size = TextSize.Small)
 
             errorMessage?.let { msg ->
-                Text(msg, tone = TextTone.Accent, size = TextSize.Small, verbatim = true)
+                Text(msg, tone = TextTone.Danger, size = TextSize.Small, verbatim = true)
             }
 
             if (manualOverride) {

@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">voltar ao bloco</string>
     <string name="home_terminal_move_to_display">mover para a tela</string>
     <string name="home_terminal_move_to_phone">mover para o telefone</string>
-    <string name="search_source_workspaces">Espaços de trabalho</string>
+    <string name="search_source_workspaces">espaços de trabalho</string>
     <string name="home_workspaces">espaços de trabalho</string>
     <string name="workspaces_title">Espaços de trabalho</string>
     <string name="workspaces_intro">Alterne entre layouts independentes sem abrir apps ou copiar segredos. Arquivos, estado e permissões de widgets continuam compartilhados.</string>

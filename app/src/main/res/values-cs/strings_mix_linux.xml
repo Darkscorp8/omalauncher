@@ -66,4 +66,6 @@
     <string name="linux_guest_priority_mode_adaptive">adaptivní</string>
     <string name="linux_guest_priority_mode_scheduling">plánování</string>
     <string name="linux_guest_priority_mode_off">vypnuto</string>
+    <string name="linux_size_gb">%1$.1f GB</string>
+    <string name="linux_size_mb">%1$d MB</string>
 </resources>

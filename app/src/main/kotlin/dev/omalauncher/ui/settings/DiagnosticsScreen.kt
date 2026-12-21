@@ -36,6 +36,7 @@ import dev.omalauncher.linux.GuestPriorityPolicy
 import dev.omalauncher.linux.OsPrioritySupport
 import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.system.DeepProbeResult
+import dev.omalauncher.system.DiagText
 import dev.omalauncher.system.DiagnosticDismissals
 import dev.omalauncher.system.DiagnosticStatus
 import dev.omalauncher.system.DiagnosticsInterval
@@ -48,6 +49,8 @@ import dev.omalauncher.system.ShareableDiagnosticsReport
 import dev.omalauncher.system.buildLocalReport
 import dev.omalauncher.system.captureDiagnosticInput
 import dev.omalauncher.system.captureDiagnostics
+import dev.omalauncher.system.diagText
+import dev.omalauncher.system.resolve
 import dev.omalauncher.system.runDeepProbe
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Mono
@@ -92,7 +95,7 @@ fun DiagnosticsScreen(
     var deepProbe by remember { mutableStateOf<DeepProbeResult?>(null) }
     var deepProbeJob by remember { mutableStateOf<Job?>(null) }
     var pendingConfirm by remember { mutableStateOf<RecoveryOption?>(null) }
-    var recoveryMessage by remember { mutableStateOf<String?>(null) }
+    var recoveryMessage by remember { mutableStateOf<DiagText?>(null) }
     var showExportPreview by remember { mutableStateOf(false) }
     var exportSections by remember { mutableStateOf(ShareableDiagnosticsReport.ExportSection.entries.toSet()) }
     var pendingShareFile by remember { mutableStateOf<File?>(null) }
@@ -264,12 +267,12 @@ fun DiagnosticsScreen(
                                                         val lines = proc.inputStream.bufferedReader().readLines()
                                                         val code = proc.waitFor()
                                                         if (code == 0) {
-                                                            DeepProbeResult(DiagnosticStatus.OK, "Guest package check passed")
+                                                            DeepProbeResult(DiagnosticStatus.OK, diagText(R.string.diagnostics_probe_packages_passed))
                                                         } else {
                                                             DeepProbeResult(
                                                                 DiagnosticStatus.WARNING,
-                                                                "Guest package check returned $code",
-                                                                lines.filter { it.isNotBlank() }.take(3),
+                                                                diagText(R.string.diagnostics_probe_packages_returned, code),
+                                                                lines.filter { it.isNotBlank() }.take(3).map { DiagText.Raw(it) },
                                                             )
                                                         }
                                                     }
@@ -285,23 +288,23 @@ fun DiagnosticsScreen(
                             )
                         }
                         recoveryMessage?.let { msg ->
-                            BasicText(msg, style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                            BasicText(msg.resolve(context), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
                         }
                         deepProbe?.let { probe ->
                             BasicText(
-                                "${probe.status.name}: ${probe.summary} (${probe.durationMs} ms)",
+                                stringResource(R.string.diagnostics_probe_line, stringResource(probe.status.label), probe.summary.resolve(context), probe.durationMs),
                                 style = Mono.copy(color = statusColor(probe.status), fontSize = TextSize.Small),
                             )
                         }
                         for (finding in report.findings) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 BasicText(
-                                    "[${finding.status.name}] ${finding.summary}",
+                                    stringResource(R.string.diagnostics_finding_line, stringResource(finding.status.label), finding.summary.resolve(context)),
                                     style = Mono.copy(color = statusColor(finding.status), fontSize = TextSize.Small),
                                 )
                                 if (finding.evidence.isNotEmpty()) {
                                     Text(
-                                        finding.evidence.joinToString("; "),
+                                        finding.evidence.joinToString("; ") { it.resolve(context) },
                                         tone = TextTone.Muted,
                                         size = TextSize.Small,
                                         verbatim = true,
@@ -309,13 +312,13 @@ fun DiagnosticsScreen(
                                 }
                                 if (finding.status != DiagnosticStatus.OK) {
                                     Text(
-                                        stringResource(R.string.diagnostics_impact_label, finding.impact),
+                                        stringResource(R.string.diagnostics_impact_label, finding.impact.resolve(context)),
                                         tone = TextTone.Muted,
                                         size = TextSize.Small,
                                     )
                                     finding.nextAction?.let { next ->
                                         Text(
-                                            stringResource(R.string.diagnostics_next_label, next),
+                                            stringResource(R.string.diagnostics_next_label, next.resolve(context)),
                                             tone = TextTone.Muted,
                                             size = TextSize.Small,
                                         )
@@ -324,7 +327,7 @@ fun DiagnosticsScreen(
                                 if (finding.recovery.isNotEmpty() || finding.dismissible) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         for (option in finding.recovery) {
-                                            Button(option.label, {
+                                            Button(option.label.resolve(context), {
                                                 if (option.requiresConfirmation) {
                                                     pendingConfirm = option
                                                 } else {
@@ -700,7 +703,7 @@ fun DiagnosticsScreen(
         pendingConfirm?.let { option ->
             Confirm(
                 title = stringResource(R.string.diagnostics_confirm_title),
-                message = option.consequence,
+                message = option.consequence.resolve(context),
                 confirm = stringResource(R.string.diagnostics_confirm_apply),
                 onDismiss = { pendingConfirm = null },
                 onConfirm = {

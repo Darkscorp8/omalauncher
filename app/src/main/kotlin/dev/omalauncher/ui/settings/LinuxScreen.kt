@@ -136,7 +136,7 @@ private fun Installed(runtime: Runtime) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.linux_arch), size = TextSize.Item)
                 Text(
-                    stringResource(R.string.linux_installed_size, size?.let(::formatSize) ?: stringResource(R.string.linux_measuring)),
+                    stringResource(R.string.linux_installed_size, size?.let { formatSize(it) } ?: stringResource(R.string.linux_measuring)),
                     tone = TextTone.Muted,
                     size = TextSize.Small,
                 )
@@ -628,5 +628,7 @@ private fun diskUsage(dir: File): Long {
     return total
 }
 
+@Composable
 private fun formatSize(bytes: Long): String =
-    if (bytes >= 1L shl 30) "%.1f GB".format(bytes / (1L shl 30).toDouble()) else "${bytes shr 20} MB"
+    if (bytes >= 1L shl 30) stringResource(R.string.linux_size_gb, bytes / (1L shl 30).toDouble())
+    else stringResource(R.string.linux_size_mb, bytes shr 20)

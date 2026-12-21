@@ -1,5 +1,6 @@
 package dev.omalauncher.system
 
+import dev.omalauncher.R
 import dev.omalauncher.widgets.WidgetHealth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -91,13 +92,21 @@ class GuidedDiagnosticsTest {
     }
 
     @Test
+    fun aWidgetFindingNamesItsFileAndItsHealthAsText() {
+        val widget = WidgetDiagnosticItem("broken.owl", WidgetHealth.BROKEN, null, canRestoreRevision = false)
+        val finding = buildLocalReport(baseInput(widgets = listOf(widget))).findings.first { it.id == "widget-broken.owl" }
+        assertEquals(DiagnosticStatus.ERROR, finding.status)
+        assertEquals(diagText(R.string.diagnostics_widget_issue, "broken.owl", diagText(R.string.diagnostics_widget_health_broken)), finding.summary)
+    }
+
+    @Test
     fun deepProbeNeverStartsStoppedGuestAndHandlesTimeoutAndCancellation() =
         runBlocking {
             var probeCalled = false
             val stopped =
                 runDeepProbe(installed = true, stopped = true) {
                     probeCalled = true
-                    DeepProbeResult(DiagnosticStatus.OK, "ran")
+                    DeepProbeResult(DiagnosticStatus.OK, DiagText.Raw("ran"))
                 }
             assertFalse(probeCalled)
             assertEquals(DiagnosticStatus.STOPPED, stopped.status)
@@ -105,7 +114,7 @@ class GuidedDiagnosticsTest {
             val timedOut =
                 runDeepProbe(installed = true, stopped = false, timeoutMs = 20L) {
                     delay(200L)
-                    DeepProbeResult(DiagnosticStatus.OK, "late")
+                    DeepProbeResult(DiagnosticStatus.OK, DiagText.Raw("late"))
                 }
             assertTrue(timedOut.timedOut)
             assertEquals(DiagnosticStatus.UNAVAILABLE, timedOut.status)
@@ -118,7 +127,7 @@ class GuidedDiagnosticsTest {
                         runDeepProbe(installed = true, stopped = false, timeoutMs = 5_000L) {
                             gate.complete(Unit)
                             delay(5_000L)
-                            DeepProbeResult(DiagnosticStatus.OK, "done")
+                            DeepProbeResult(DiagnosticStatus.OK, DiagText.Raw("done"))
                         }
                 }
             gate.await()

@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">zur kachel zurück</string>
     <string name="home_terminal_move_to_display">auf display verschieben</string>
     <string name="home_terminal_move_to_phone">aufs telefon verschieben</string>
-    <string name="search_source_workspaces">Arbeitsbereiche</string>
+    <string name="search_source_workspaces">arbeitsbereiche</string>
     <string name="home_workspaces">arbeitsbereiche</string>
     <string name="workspaces_title">Arbeitsbereiche</string>
     <string name="workspaces_intro">wechsle zwischen unabhängigen startbildschirm-layouts, ohne apps zu starten oder geheimnisse zu kopieren. widget-dateien, zustand und berechtigungen bleiben geteilt.</string>

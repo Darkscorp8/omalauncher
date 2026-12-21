@@ -80,7 +80,7 @@
     <string name="home_terminal_return_to_tile">vrátit do dlaždice</string>
     <string name="home_terminal_move_to_display">přesunout na displej</string>
     <string name="home_terminal_move_to_phone">přesunout do telefonu</string>
-    <string name="search_source_workspaces">Pracovní prostory</string>
+    <string name="search_source_workspaces">pracovní prostory</string>
     <string name="home_workspaces">pracovní prostory</string>
     <string name="workspaces_title">Pracovní prostory</string>
     <string name="workspaces_intro">Přepínejte mezi nezávislými rozloženími plochy bez spouštění aplikací a kopírování tajných údajů. Soubory widgetů, jejich stav a oprávnění zůstávají sdílené.</string>

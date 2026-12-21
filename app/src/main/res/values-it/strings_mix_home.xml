@@ -56,7 +56,7 @@
     <string name="home_terminal_return_to_tile">torna al riquadro</string>
     <string name="home_terminal_move_to_display">sposta sullo schermo</string>
     <string name="home_terminal_move_to_phone">sposta sul telefono</string>
-    <string name="search_source_workspaces">Spazi di lavoro</string>
+    <string name="search_source_workspaces">spazi di lavoro</string>
     <string name="home_workspaces">spazi di lavoro</string>
     <string name="workspaces_title">Spazi di lavoro</string>
     <string name="workspaces_intro">Passa tra layout home indipendenti senza avviare app o copiare segreti. File, stato e permessi dei widget restano condivisi.</string>

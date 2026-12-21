@@ -81,15 +81,6 @@ internal fun runChain(
 
 internal fun instructionsOf(chain: List<RunRecord>): List<RunTimelineEvent> = chain.flatMap { run -> run.timeline.filter { it.kind == INSTRUCTION_EVENT } }
 
-internal fun runTitle(
-    taskTitle: String?,
-    prompt: String?,
-    fallback: String,
-): String =
-    taskTitle?.trim()?.takeIf { it.isNotEmpty() }
-        ?: prompt?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }
-        ?: fallback
-
 internal enum class RunTitleKind { JOB, CONVERSATION, AGENT_RUN }
 
 internal fun runTitleKind(
@@ -137,11 +128,7 @@ internal fun runListTitle(
     jobTitle: String?,
     taskTitle: String?,
     generic: Map<RunTitleKind, String>,
-): String =
-    when (val display = runDisplayTitle(run.title, jobTitle, runTitleKind(run.jobId, run.isTerminalConversation))) {
-        is RunDisplayTitle.Given -> display.text
-        is RunDisplayTitle.Generic -> runTitle(taskTitle, run.prompt, generic.getValue(display.kind))
-    }
+): String = runDisplayTitle(run.title, jobTitle ?: taskTitle, runTitleKind(run.jobId, run.isTerminalConversation)).text(generic)
 
 internal fun runStatusTone(status: RunStatus): BadgeTone =
     when (status) {
