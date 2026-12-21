@@ -30,6 +30,7 @@ import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.runtime.ConnectivityState
 
@@ -86,9 +87,10 @@ fun TrafficScreen(
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(category.labelRes()), size = TextSize.Item)
                         Text(
-                            stringResource(R.string.traffic_usage_line, TrafficUnits.formatBytes(usage.usedBytes), usage.requests.toInt()),
+                            uiString(R.string.traffic_usage_line, TrafficUnits.formatBytes(usage.usedBytes), usage.requests.toInt()),
                             tone = TextTone.Muted,
                             size = TextSize.Small,
+                            verbatim = true,
                         )
                         if (category == TrafficCategory.WIDGETS && usage.sharedAvoidedRequests > 0L) {
                             Text(
@@ -101,14 +103,15 @@ fun TrafficScreen(
                                 size = TextSize.Small,
                             )
                         }
-                        val noLimit = stringResource(R.string.traffic_no_limit)
+                        val noLimit = uiString(R.string.traffic_no_limit)
                         val capText = policy.capBytes?.let(TrafficUnits::formatBytes) ?: noLimit
                         val warnText = policy.warnBytes?.let(TrafficUnits::formatBytes) ?: noLimit
-                        val periodText = stringResource(policy.resetPeriod.labelRes())
+                        val periodText = uiString(policy.resetPeriod.labelRes())
                         Text(
-                            stringResource(R.string.traffic_cap_line, capText, warnText, periodText),
+                            uiString(R.string.traffic_cap_line, capText, warnText, periodText),
                             tone = TextTone.Muted,
                             size = TextSize.Small,
+                            verbatim = true,
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (mode in TrafficMode.entries) {

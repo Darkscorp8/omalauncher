@@ -75,7 +75,7 @@ import dev.omalauncher.ui.PanelGap
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.RefreshButton
-import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.SearchField
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.home.GestureAction
 import dev.omalauncher.ui.home.Gestures

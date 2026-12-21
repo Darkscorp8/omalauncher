@@ -59,7 +59,7 @@ import dev.omalauncher.ui.ZoomableImage
 import dev.omalauncher.graphics.decodeForScreen
 import dev.omalauncher.graphics.Thumbnails
 import dev.omalauncher.theme.hexColor
-import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.SearchField
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Chip

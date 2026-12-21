@@ -49,7 +49,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
 import dev.omalauncher.ui.BelowAnchorEnd
-import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
@@ -60,8 +59,11 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -488,6 +490,7 @@ internal class GestureChoice(
     val value: String,
     val label: String,
     val offered: Boolean = true,
+    val verbatim: Boolean = false,
 )
 
 @Composable
@@ -495,7 +498,10 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
     val gestures = runtime.gestures
     val offered = gestures.systemActionsOffered
     val panels =
-        runtime.widgets.panels().map { GestureChoice(it.file.name, runtime.panelName(it).let { name -> if (it.program == null) stringResource(R.string.gestures_has_errors, name) else name }) }
+        runtime.widgets.panels().map { panel ->
+            val name = runtime.panelName(panel)
+            GestureChoice(panel.file.name, if (panel.program == null) uiString(R.string.gestures_has_errors, name) else name, verbatim = true)
+        }
     return buildList {
         add(GestureChoice(GestureAction.NONE, stringResource(R.string.gestures_nothing)))
         addAll(panels)
@@ -509,7 +515,7 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
             add(GestureChoice(action.wire, stringResource(systemActionLabel(action)), offered))
         }
         for (spec in runtime.widgets.specs) {
-            if (runtime.widgets.offersQuickView(spec)) add(GestureChoice(GestureAction.QUICK + spec.file.name, stringResource(R.string.gestures_quick_view, runtime.panelName(spec))))
+            if (runtime.widgets.offersQuickView(spec)) add(GestureChoice(GestureAction.QUICK + spec.file.name, uiString(R.string.gestures_quick_view, runtime.panelName(spec)), verbatim = true))
         }
         for (bound in runtime.boundAppActions.list()) {
             if (runtime.isBoundAppActionAvailable(bound.id)) {
@@ -573,15 +579,21 @@ private fun GestureRow(
                     Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
                 }
                 if (open) {
-                    ChoicePopup(
-                        choices,
-                        picked,
-                        BelowAnchorEnd,
+                    Menu(
+                        entries =
+                            choices.map { choice ->
+                                MenuEntry.Item(
+                                    label = choice.label,
+                                    onClick = { onPick(choice.value) },
+                                    sublabel = if (choice.offered) null else reason,
+                                    current = choice == picked,
+                                    enabled = choice.offered,
+                                    verbatim = choice.verbatim,
+                                )
+                            },
                         onDismiss = { open = false },
-                        onPick = { onPick(it.value) },
-                        label = { it.label },
-                        enabled = { it.offered },
-                        sublabel = { if (it.offered) null else reason },
+                        position = BelowAnchorEnd,
+                        markerColumn = true,
                     )
                 }
             }

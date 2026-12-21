@@ -54,7 +54,7 @@ import dev.omalauncher.theme.WallpaperPick
 import dev.omalauncher.theme.WallpaperPlace
 import dev.omalauncher.theme.lockFollowsHome
 import dev.omalauncher.theme.wallpaperOn
-import dev.omalauncher.ui.Segments
+import dev.omalauncher.ui.kit.Segmented
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Confirm
@@ -141,7 +141,7 @@ internal fun WallpaperSection(
             )
         }
     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-        Segments(labels, kinds.indexOf(kind)) { i ->
+        Segmented(labels, kinds.indexOf(kind), onSelect = { i ->
             when (kinds[i]) {
                 WallpaperKind.LikeHome -> {
                     store.lockLikeHome()
@@ -151,7 +151,7 @@ internal fun WallpaperSection(
                 WallpaperKind.Animated ->
                     if (kind != WallpaperKind.Animated) choose(WallpaperPick.Animated((animated.firstOrNull { it.file.name == store.lastAnimated } ?: animated.first()).file.name))
             }
-        }
+        })
     }
     when (kind) {
         WallpaperKind.LikeHome -> Unit

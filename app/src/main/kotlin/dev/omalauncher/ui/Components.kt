@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
@@ -42,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.Layout
@@ -66,19 +63,10 @@ import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Icon
-import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.color
-import dev.omalauncher.ui.kit.FieldFrame
-import dev.omalauncher.ui.kit.Menu
-import dev.omalauncher.ui.kit.MenuEntry
-import dev.omalauncher.ui.kit.MenuList
-import dev.omalauncher.ui.kit.MenuRowSize
 import dev.omalauncher.ui.kit.Scrim
-import dev.omalauncher.ui.kit.SearchField as KitSearchField
-import dev.omalauncher.ui.kit.Segmented
-import dev.omalauncher.ui.kit.TextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.animateFloat
@@ -185,50 +173,10 @@ fun PanelFrame(
 val LocalPanelScrollEnd = compositionLocalOf { PaddingValues() }
 
 @Composable
-fun PanelTitle(text: String) = Text(text, tone = TextTone.Accent, size = TextSize.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-
-@Deprecated(
-    message = "Use dev.omalauncher.ui.kit.SearchField",
-    replaceWith = ReplaceWith("SearchField(query, onChange, onGo, placeholder)", "dev.omalauncher.ui.kit.SearchField"),
-)
-@Composable
-fun SearchField(
-    query: String,
-    onChange: (String) -> Unit,
-    onGo: () -> Unit,
-    placeholder: String,
-) {
-    KitSearchField(query, onChange, onGo, placeholder)
-}
-
-@Deprecated(
-    message = "Use dev.omalauncher.ui.kit.TextField with framing = FieldFrame.Bare",
-    replaceWith = ReplaceWith(
-        "TextField(value, onValueChange, hint, textSize = TextSize.Title, imeAction = ImeAction.Search, autoCorrect = autoCorrect, onAction = onSearch, framing = FieldFrame.Bare, requestFocus = true)",
-        "dev.omalauncher.ui.kit.TextField",
-        "dev.omalauncher.ui.kit.FieldFrame",
-    ),
-)
-@Composable
-fun PanelSearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    hint: String,
-    onSearch: () -> Unit = {},
-    autoCorrect: Boolean? = null,
-) {
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = hint,
-        textSize = TextSize.Title,
-        imeAction = ImeAction.Search,
-        autoCorrect = autoCorrect,
-        onAction = onSearch,
-        framing = FieldFrame.Bare,
-        requestFocus = true,
-    )
-}
+fun PanelTitle(
+    text: String,
+    verbatim: Boolean = false,
+) = Text(text, tone = TextTone.Accent, size = TextSize.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = verbatim)
 
 val LocalPanelBack = compositionLocalOf<(() -> Unit)?> { null }
 
@@ -337,65 +285,6 @@ private class BelowAnchor(
         (anchorBounds.bottom + 8).coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0)),
     )
 }
-
-@Deprecated(
-    message = "Use dev.omalauncher.ui.kit.Menu with MenuEntry.Item",
-    replaceWith = ReplaceWith(
-        "Menu(options.map { MenuEntry.Item(label(it), onClick = { onPick(it) }, current = it == selected) }, onDismiss, position, markerColumn = true)",
-        "dev.omalauncher.ui.kit.Menu",
-        "dev.omalauncher.ui.kit.MenuEntry",
-    ),
-)
-@Composable
-fun <T> ChoicePopup(
-    options: List<T>,
-    selected: T?,
-    position: PopupPositionProvider,
-    onDismiss: () -> Unit,
-    onPick: (T) -> Unit,
-    label: (T) -> String,
-    minWidth: Dp = 180.dp,
-    sublabel: ((T) -> String?)? = null,
-    enabled: (T) -> Boolean = { true },
-    icon: ((T) -> ImageBitmap?)? = null,
-    verbatim: Boolean = false,
-    footer: @Composable ColumnScope.() -> Unit = {},
-) {
-    Menu(
-        entries =
-            options.map { option ->
-                MenuEntry.Item(
-                    label = label(option),
-                    onClick = { onPick(option) },
-                    sublabel = sublabel?.invoke(option),
-                    current = option == selected,
-                    enabled = enabled(option),
-                    leading = icon?.let { picture -> menuPicture(picture(option)) },
-                    verbatim = verbatim,
-                )
-            },
-        onDismiss = onDismiss,
-        position = position,
-        minWidth = minWidth,
-        markerColumn = true,
-        footer = footer,
-    )
-}
-
-private fun menuPicture(picture: ImageBitmap?): @Composable () -> Unit = { MenuPicture(picture) }
-
-@Composable
-private fun MenuPicture(picture: ImageBitmap?) {
-    Box(Modifier.size(24.dp)) {
-        picture?.let { Icon(it, null, Modifier.size(24.dp), tone = if (LauncherStyle.monochromeIcons) TextTone.Accent else null) }
-    }
-}
-
-@Composable
-fun SectionLabel(
-    text: String,
-    modifier: Modifier = Modifier,
-) = SectionHeader(text, modifier)
 
 @Composable
 fun Symbol(
@@ -522,48 +411,4 @@ fun JobLog(
     }
 }
 
-@Deprecated(
-    message = "Use dev.omalauncher.ui.kit.MenuList",
-    replaceWith =
-        ReplaceWith(
-            "MenuList(items.map { MenuEntry.Item(it.first, it.second) }, onDismiss, MenuRowSize(horizontal = 18.dp, vertical = itemPadding, text = TextSize.Item, glyph = TextSize.Item), Modifier.width(IntrinsicSize.Max).widthIn(min = minWidth).framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 16.dp).padding(vertical = 6.dp), top)",
-            "dev.omalauncher.ui.kit.MenuList",
-            "dev.omalauncher.ui.kit.MenuEntry",
-            "dev.omalauncher.ui.kit.MenuRowSize",
-        ),
-)
-@Composable
-fun MenuItems(
-    items: List<Pair<String, () -> Unit>>,
-    onDismiss: () -> Unit,
-    minWidth: Dp,
-    itemPadding: Dp,
-    top: @Composable ColumnScope.() -> Unit = {},
-) {
-    MenuList(
-        items.map { (label, action) -> MenuEntry.Item(label, action) },
-        onDismiss,
-        MenuRowSize(horizontal = 18.dp, vertical = itemPadding, text = TextSize.Item, glyph = TextSize.Item),
-        Modifier
-            .width(IntrinsicSize.Max)
-            .widthIn(min = minWidth)
-            .framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 16.dp)
-            .padding(vertical = 6.dp),
-        top,
-    )
-}
-
 fun Modifier.panelInsets(): Modifier = if (LauncherStyle.panelsWrapScreen) this else safeDrawingPadding().padding(PanelGap)
-
-@Deprecated(
-    message = "Use dev.omalauncher.ui.kit.Segmented",
-    replaceWith = ReplaceWith("Segmented(options, selected, onSelect)", "dev.omalauncher.ui.kit.Segmented"),
-)
-@Composable
-internal fun Segments(
-    options: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-) {
-    Segmented(options, selected, onSelect)
-}

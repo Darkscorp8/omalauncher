@@ -31,7 +31,6 @@ import dev.omalauncher.ScreenAgent
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.ui.BelowAnchorStart
-import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.ScreenAccessRow
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.voice.InstalledSpeechModels
@@ -44,6 +43,8 @@ import dev.omalauncher.voice.SpeechModels
 import dev.omalauncher.voice.SupertonicModel
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.Button
@@ -116,14 +117,19 @@ internal fun VoiceSettings(
             Box {
                 Pick(if (language == null) stringResource(R.string.voice_language_launcher, AppLanguage.name(launcher.language)) else AppLanguage.name(language), verbatim = true) { pickLanguage = true }
                 if (pickLanguage) {
-                    ChoicePopup(
-                        options = listOf<String?>(null) + languages,
-                        selected = language,
-                        position = BelowAnchorStart,
+                    Menu(
+                        entries =
+                            (listOf<String?>(null) + languages).map { option ->
+                                MenuEntry.Item(
+                                    label = option?.let(AppLanguage::name) ?: resources.getString(R.string.voice_language_launcher, AppLanguage.name(launcher.language)),
+                                    onClick = { use(language = option, voice = null) },
+                                    current = option == language,
+                                    verbatim = true,
+                                )
+                            },
                         onDismiss = { pickLanguage = false },
-                        onPick = { use(language = it, voice = null) },
-                        label = { it?.let(AppLanguage::name) ?: resources.getString(R.string.voice_language_launcher, AppLanguage.name(launcher.language)) },
-                        verbatim = true,
+                        position = BelowAnchorStart,
+                        markerColumn = true,
                     )
                 }
             }
@@ -182,15 +188,20 @@ internal fun VoiceSettings(
                 Box {
                     Pick(current?.let { labels[it.name] } ?: default, verbatim = true) { pickVoice = true }
                     if (pickVoice) {
-                        ChoicePopup(
-                            options = listOf<android.speech.tts.Voice?>(null) + voices,
-                            selected = current,
-                            position = BelowAnchorStart,
+                        Menu(
+                            entries =
+                                (listOf<android.speech.tts.Voice?>(null) + voices).map { option ->
+                                    MenuEntry.Item(
+                                        label = option?.let { labels[it.name] } ?: default,
+                                        onClick = { use(voice = option?.name) },
+                                        sublabel = option?.name.orEmpty(),
+                                        current = option == current,
+                                        verbatim = true,
+                                    )
+                                },
                             onDismiss = { pickVoice = false },
-                            onPick = { use(voice = it?.name) },
-                            label = { v -> v?.let { labels[it.name] } ?: default },
-                            verbatim = true,
-                            sublabel = { v -> v?.name.orEmpty() },
+                            position = BelowAnchorStart,
+                            markerColumn = true,
                         )
                     }
                 }
@@ -236,17 +247,22 @@ private fun Recognition(
                 Box {
                     Pick(active?.label?.invoke(context) ?: phone, verbatim = true) { picking = true }
                     if (picking) {
-                        ChoicePopup(
-                            options = listOf<SpeechModel?>(null) + eligible,
-                            selected = active,
-                            position = BelowAnchorStart,
+                        Menu(
+                            entries =
+                                (listOf<SpeechModel?>(null) + eligible).map { option ->
+                                    MenuEntry.Item(
+                                        label = option?.label?.invoke(context) ?: phone,
+                                        onClick = {
+                                            SpeechModels.setPreferred(context, locale, option?.id ?: SpeechModels.PHONE_RECOGNIZER, models)
+                                            selectionVersion++
+                                        },
+                                        current = option == active,
+                                        verbatim = true,
+                                    )
+                                },
                             onDismiss = { picking = false },
-                            onPick = { picked ->
-                                SpeechModels.setPreferred(context, locale, picked?.id ?: SpeechModels.PHONE_RECOGNIZER, models)
-                                selectionVersion++
-                            },
-                            label = { it?.label?.invoke(context) ?: phone },
-                            verbatim = true,
+                            position = BelowAnchorStart,
+                            markerColumn = true,
                         )
                     }
                 }
@@ -402,13 +418,18 @@ private fun OnDevice(
                 Box {
                     Pick(if (on) own else phone) { picking = true }
                     if (picking) {
-                        ChoicePopup(
-                            options = listOf(true, false),
-                            selected = on,
-                            position = BelowAnchorStart,
+                        Menu(
+                            entries =
+                                listOf(true, false).map { option ->
+                                    MenuEntry.Item(
+                                        label = if (option) own else phone,
+                                        onClick = { files.setOn(context, option) },
+                                        current = option == on,
+                                    )
+                                },
                             onDismiss = { picking = false },
-                            onPick = { files.setOn(context, it) },
-                            label = { if (it) own else phone },
+                            position = BelowAnchorStart,
+                            markerColumn = true,
                         )
                     }
                 }
@@ -456,14 +477,19 @@ private fun SupertonicVoice(
         Box {
             Pick(current?.let(::label) ?: default) { picking = true }
             if (picking) {
-                ChoicePopup(
-                    options = listOf<Int?>(null) + (0 until SupertonicModel.VOICES),
-                    selected = current,
-                    position = BelowAnchorStart,
+                Menu(
+                    entries =
+                        (listOf<Int?>(null) + (0 until SupertonicModel.VOICES)).map { option ->
+                            MenuEntry.Item(
+                                label = option?.let(::label) ?: default,
+                                onClick = { onPick(option?.let(SupertonicModel::voiceName)) },
+                                current = option == current,
+                                verbatim = true,
+                            )
+                        },
                     onDismiss = { picking = false },
-                    onPick = { onPick(it?.let(SupertonicModel::voiceName)) },
-                    label = { it?.let(::label) ?: default },
-                    verbatim = true,
+                    position = BelowAnchorStart,
+                    markerColumn = true,
                 )
             }
         }

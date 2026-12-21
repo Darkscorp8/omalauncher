@@ -70,6 +70,7 @@ import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.kit.uiString
 
 @Composable
 fun FolderTile(
@@ -81,7 +82,7 @@ fun FolderTile(
     onTap: () -> Unit,
     dot: Boolean = false,
 ) {
-    val spoken = folder.name?.let { stringResource(R.string.home_folder_named, it) } ?: stringResource(R.string.home_folder)
+    val spoken = folder.name?.let { uiString(R.string.home_folder_named, it) } ?: stringResource(R.string.home_folder)
     BoxWithConstraints(
         modifier
             .tileFrame(focused)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +43,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.MenuStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
@@ -122,6 +125,12 @@ fun MenuList(
     }
 }
 
+internal fun Modifier.menuPanel(minWidth: Dp): Modifier =
+    width(IntrinsicSize.Max)
+        .widthIn(min = minWidth)
+        .framed(line = FrameLine.Accent, width = 2.dp, fill = FrameFill.Background, radius = 16.dp)
+        .padding(vertical = 6.dp)
+
 @Composable
 private fun MenuEntries(
     entries: List<MenuEntry>,
@@ -178,6 +187,13 @@ private fun MenuRow(
             BasicText(look.label(item.label, item.verbatim), style = text)
             item.sublabel?.let { BasicText(look.label(it, item.verbatim), style = Mono.copy(color = Palette.muted, fontSize = look.textSize(TextSize.Small))) }
         }
+    }
+}
+
+@Composable
+internal fun MenuPicture(picture: ImageBitmap?) {
+    Box(Modifier.size(24.dp)) {
+        picture?.let { Icon(it, null, Modifier.size(24.dp), tone = if (LauncherStyle.monochromeIcons) TextTone.Accent else null) }
     }
 }
 

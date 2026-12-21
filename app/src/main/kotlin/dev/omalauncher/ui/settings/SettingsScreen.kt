@@ -56,6 +56,8 @@ import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -68,7 +70,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.BelowAnchorEnd
-import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.Mono
@@ -216,7 +217,14 @@ private fun languageRow(): SettingsRow {
     val phone = stringResource(R.string.settings_language_phone)
     val label = { tag: String? -> tag?.let(AppLanguage::offeredName) ?: phone }
     return SettingsRow(R.string.settings_language, label(picked)) {}.apply {
-        menu = { close -> ChoicePopup(listOf(null) + AppLanguage.supported, picked, BelowAnchorEnd, onDismiss = close, onPick = { AppLanguage.pick(context, it) }, label = label) }
+        menu = { close ->
+            Menu(
+                entries = (listOf(null) + AppLanguage.supported).map { tag -> MenuEntry.Item(label(tag), onClick = { AppLanguage.pick(context, tag) }, current = tag == picked) },
+                onDismiss = close,
+                position = BelowAnchorEnd,
+                markerColumn = true,
+            )
+        }
     }
 }
 
@@ -224,7 +232,14 @@ private fun languageRow(): SettingsRow {
 private fun widgetPowerRow(power: WidgetPowerSettings): SettingsRow {
     val explained = PowerChoice.entries.associateWith { stringResource(it.explanation) }
     return SettingsRow(R.string.settings_widget_power, explained.getValue(power.choice)) {}.apply {
-        menu = { close -> ChoicePopup(PowerChoice.entries, power.choice, BelowAnchorEnd, onDismiss = close, onPick = power::choose, label = { explained.getValue(it) }) }
+        menu = { close ->
+            Menu(
+                entries = PowerChoice.entries.map { choice -> MenuEntry.Item(explained.getValue(choice), onClick = { power.choose(choice) }, current = choice == power.choice) },
+                onDismiss = close,
+                position = BelowAnchorEnd,
+                markerColumn = true,
+            )
+        }
     }
 }
 

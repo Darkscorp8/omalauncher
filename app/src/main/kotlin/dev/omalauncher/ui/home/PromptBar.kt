@@ -119,7 +119,6 @@ import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.ColorFilter
 import dev.omalauncher.system.hasPermission
-import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.ClearTextButton
 import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.Glyph
@@ -130,6 +129,9 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Divider
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
+import dev.omalauncher.ui.kit.MenuPicture
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Text
@@ -850,28 +852,36 @@ private fun AgentsMenu(
 ) {
     val store = runtime.agents
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
-    ChoicePopup(
-        store.installed,
-        store.installed.firstOrNull { it.bin == store.default?.bin },
-        remember(gap) { AboveAnchor(gap) },
+    val selected = store.installed.firstOrNull { it.bin == store.default?.bin }
+    Menu(
+        entries =
+            store.installed.map { agent ->
+                val picture = runtime.linuxApps.icon(AGENT_ENTRY + agent.bin, LauncherStyle.monochromeIcons)
+                MenuEntry.Item(
+                    label = agent.name,
+                    onClick = { store.choose(agent) },
+                    sublabel = agent.bin,
+                    current = agent == selected,
+                    leading = { MenuPicture(picture) },
+                    verbatim = true,
+                )
+            },
         onDismiss = onDismiss,
-        onPick = store::choose,
-        label = { it.name },
-        verbatim = true,
+        position = remember(gap) { AboveAnchor(gap) },
         minWidth = 200.dp,
-        sublabel = { it.bin },
-        icon = { runtime.linuxApps.icon(AGENT_ENTRY + it.bin, LauncherStyle.monochromeIcons) },
-    ) {
-        Divider(Modifier.padding(vertical = 4.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clickable {
-                    onDismiss()
-                    onManage()
-                }.padding(horizontal = 10.dp, vertical = 10.dp),
-        ) { Text(stringResource(R.string.prompt_manage_agents), tone = TextTone.Muted) }
-    }
+        markerColumn = true,
+        footer = {
+            Divider(Modifier.padding(vertical = 4.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        onDismiss()
+                        onManage()
+                    }.padding(horizontal = 10.dp, vertical = 10.dp),
+            ) { Text(stringResource(R.string.prompt_manage_agents), tone = TextTone.Muted) }
+        },
+    )
 }
 
 private class AboveAnchor(

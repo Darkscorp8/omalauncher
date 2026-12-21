@@ -49,7 +49,6 @@ import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.PanelPadding
@@ -60,7 +59,12 @@ import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Icon
+import dev.omalauncher.ui.kit.MenuEntry
+import dev.omalauncher.ui.kit.MenuList
+import dev.omalauncher.ui.kit.MenuRowSize
+import dev.omalauncher.ui.kit.menuPanel
 import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.TextSize
@@ -268,7 +272,7 @@ internal fun TransferBar(
 ) {
     BottomBar(modifier) {
         Text(
-            stringResource(R.string.files_transfer_progress, progress.done, progress.total, progress.current.orEmpty()),
+            uiString(R.string.files_transfer_progress, progress.done, progress.total, progress.current.orEmpty()),
             Modifier.weight(1f).padding(start = 6.dp),
             tone = TextTone.Muted,
             maxLines = 1,
@@ -296,6 +300,15 @@ internal fun MenuPopup(
     alignment: Alignment = Alignment.TopEnd,
 ) {
     Popup(alignment = alignment, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-        LauncherDirection { Box(Modifier.holdsKeys()) { MenuItems(items, onDismiss, minWidth = 200.dp, itemPadding = 13.dp) } }
+        LauncherDirection {
+            Box(Modifier.holdsKeys()) {
+                MenuList(
+                    items.map { (label, action) -> MenuEntry.Item(label, action) },
+                    onDismiss,
+                    MenuRowSize(horizontal = 18.dp, vertical = 13.dp, text = TextSize.Item, glyph = TextSize.Item),
+                    Modifier.menuPanel(200.dp),
+                )
+            }
+        }
     }
 }

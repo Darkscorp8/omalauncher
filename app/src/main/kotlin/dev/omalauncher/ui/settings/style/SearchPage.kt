@@ -20,7 +20,7 @@ import dev.omalauncher.search.SearchUrls
 import dev.omalauncher.system.hasPermission
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
-import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.SearchField
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.Note

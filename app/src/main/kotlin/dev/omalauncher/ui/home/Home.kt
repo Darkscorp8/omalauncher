@@ -113,7 +113,6 @@ import dev.omalauncher.ui.ExtraKeysHeight
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
@@ -128,6 +127,9 @@ import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Input
+import dev.omalauncher.ui.kit.MenuList
+import dev.omalauncher.ui.kit.MenuRowSize
+import dev.omalauncher.ui.kit.menuPanel
 import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -549,7 +551,12 @@ internal fun HomeScreen(
                     }
                 if (offered != null) LauncherDirection { Column {
                     if (menu != null && offered.isNotEmpty()) {
-                        MenuItems(emptyList(), { state.editing = null }, minWidth = 160.dp, itemPadding = 12.dp) {
+                        MenuList(
+                            emptyList(),
+                            { state.editing = null },
+                            MenuRowSize(horizontal = 18.dp, vertical = 12.dp, text = TextSize.Item, glyph = TextSize.Item),
+                            Modifier.menuPanel(160.dp),
+                        ) {
                             ShortcutRows(offered, menu, { state.editing = null }, TextSize.Item, rule = false)
                         }
                         Spacer(Modifier.height(6.dp))

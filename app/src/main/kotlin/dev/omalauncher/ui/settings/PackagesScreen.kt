@@ -50,7 +50,7 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.linux.PROTECTED_PACKAGES
-import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.SearchField
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 

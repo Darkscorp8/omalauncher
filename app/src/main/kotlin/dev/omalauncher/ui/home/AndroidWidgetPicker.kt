@@ -48,7 +48,7 @@ import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
-import dev.omalauncher.ui.SearchField
+import dev.omalauncher.ui.kit.SearchField
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.widgets.android.AndroidWidgetProvider
 import kotlinx.coroutines.Dispatchers

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,11 +81,14 @@ import dev.omalauncher.ui.FrameWidth
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.DialogWindow
+import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.Input
+import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextField
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.Icons
@@ -96,11 +100,9 @@ import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.PanelFrame
 import dev.omalauncher.ui.PanelGap
 import dev.omalauncher.ui.PanelIcon
-import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.PanelTitle
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.RepeatingKeyCap
-import dev.omalauncher.ui.SectionLabel
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.extraKeysWanted
 import androidx.compose.foundation.clickable
@@ -310,19 +312,23 @@ private fun EditorBody(
             modifier = Modifier.weight(1f),
             title = {
                 if (q != null) {
-                    PanelSearchField(
+                    TextField(
                         value = q,
                         onValueChange = {
                             query = it
                             match = match?.let { m -> TextRange(m.start) }
                             find()
                         },
-                        hint = stringResource(R.string.editor_find_hint),
-                        onSearch = { find() },
+                        placeholder = stringResource(R.string.editor_find_hint),
+                        textSize = TextSize.Title,
+                        imeAction = ImeAction.Search,
                         autoCorrect = false,
+                        onAction = { find() },
+                        framing = FieldFrame.Bare,
+                        requestFocus = true,
                     )
                 } else {
-                    PanelTitle(if (dirty) stringResource(R.string.editor_title_unsaved, name) else name)
+                    PanelTitle(if (dirty) uiString(R.string.editor_title_unsaved, name) else name, verbatim = true)
                 }
             },
             actions = {
@@ -700,7 +706,7 @@ fun EditorHome(
             },
             contentWidth = ReadingWidth,
         ) {
-            SectionLabel(stringResource(R.string.editor_recent))
+            SectionHeader(stringResource(R.string.editor_recent))
             if (recent.isEmpty()) {
                 Text(stringResource(R.string.editor_recent_empty), Modifier.padding(vertical = 8.dp), tone = TextTone.Muted)
             }

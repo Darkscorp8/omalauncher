@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -55,9 +56,11 @@ import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.ui.kit.uiPlural
 import dev.omalauncher.ui.PanelFrame
 import dev.omalauncher.ui.PanelIcon
-import dev.omalauncher.ui.PanelSearchField
 import dev.omalauncher.ui.PanelTitle
 import dev.omalauncher.ui.ReadingWidth
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.FieldFrame
+import dev.omalauncher.ui.kit.TextField
 import dev.omalauncher.ui.settings.rememberAddPhoneFolder
 import dev.omalauncher.storage.mimeOf
 import java.util.UUID
@@ -275,7 +278,16 @@ fun FilesScreen(
             title = {
                 when {
                     selected.isNotEmpty() -> PanelTitle(stringResource(R.string.files_selected, selected.size))
-                    q != null -> PanelSearchField(q, { query = it }, stringResource(R.string.files_filter_hint))
+                    q != null ->
+                        TextField(
+                            q,
+                            { query = it },
+                            placeholder = stringResource(R.string.files_filter_hint),
+                            textSize = TextSize.Title,
+                            imeAction = ImeAction.Search,
+                            framing = FieldFrame.Bare,
+                            requestFocus = true,
+                        )
                     else ->
                         PanelTitle(
                             when (path) {

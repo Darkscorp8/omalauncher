@@ -104,7 +104,6 @@ import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.BelowAnchorStart
-import dev.omalauncher.ui.ChoicePopup
 import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.Mono
@@ -116,6 +115,8 @@ import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.voice.VoiceSession.Phase
+import dev.omalauncher.ui.kit.Menu
+import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.Icon
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -254,29 +255,34 @@ fun VoiceScreen(
                     if (picking) {
                         val install = stringResource(R.string.agents_install)
                         val installingNow = stringResource(R.string.linux_job_installing) + "…"
-                        ChoicePopup(
-                            options = options,
-                            selected = installing ?: session.agent,
-                            position = BelowAnchorStart,
+                        val selected = installing ?: session.agent
+                        Menu(
+                            entries =
+                                options.map { agent ->
+                                    MenuEntry.Item(
+                                        label = agent.name,
+                                        onClick = {
+                                            speaker.stop()
+                                            if (agent in installed) {
+                                                session.switchTo(agent)
+                                            } else {
+                                                speech.cancel()
+                                                session.install(agent)
+                                            }
+                                        },
+                                        sublabel =
+                                            when {
+                                                agent in installed -> null
+                                                runtime.agents.states[agent.bin] is JobState.Working -> installingNow
+                                                else -> install
+                                            },
+                                        current = agent == selected,
+                                    )
+                                },
                             onDismiss = { picking = false },
-                            onPick = {
-                                speaker.stop()
-                                if (it in installed) {
-                                    session.switchTo(it)
-                                } else {
-                                    speech.cancel()
-                                    session.install(it)
-                                }
-                            },
-                            label = { it.name },
+                            position = BelowAnchorStart,
                             minWidth = 160.dp,
-                            sublabel = { agent ->
-                                when {
-                                    agent in installed -> null
-                                    runtime.agents.states[agent.bin] is JobState.Working -> installingNow
-                                    else -> install
-                                }
-                            },
+                            markerColumn = true,
                         )
                     }
                 }
@@ -410,20 +416,24 @@ fun VoiceScreen(
                                 val hasClip = remember { context.getSystemService(ClipboardManager::class.java)?.hasPrimaryClip() == true }
                                 val picture = stringResource(R.string.voice_attach_picture)
                                 val pasteLabel = stringResource(R.string.voice_attach_paste)
-                                ChoicePopup(
-                                    options = listOfNotNull(picture, pasteLabel.takeIf { hasClip }),
-                                    selected = null,
-                                    position = BelowAnchorStart,
+                                Menu(
+                                    entries =
+                                        listOfNotNull(picture, pasteLabel.takeIf { hasClip }).map { option ->
+                                            MenuEntry.Item(
+                                                label = option,
+                                                onClick = {
+                                                    if (option == picture) {
+                                                        pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                                    } else {
+                                                        paste()
+                                                    }
+                                                },
+                                            )
+                                        },
                                     onDismiss = { attaching = false },
-                                    onPick = {
-                                        if (it == picture) {
-                                            pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                        } else {
-                                            paste()
-                                        }
-                                    },
-                                    label = { it },
+                                    position = BelowAnchorStart,
                                     minWidth = 140.dp,
+                                    markerColumn = true,
                                 )
                             }
                         }

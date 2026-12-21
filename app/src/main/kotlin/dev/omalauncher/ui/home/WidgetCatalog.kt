@@ -29,7 +29,7 @@ import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.Segments
+import dev.omalauncher.ui.kit.Segmented
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
@@ -60,7 +60,7 @@ internal fun WidgetCatalog(
         contentWidth = ReadingWidth,
         scrollsUnderBars = true,
     ) {
-        Segments(listOf(stringResource(R.string.widgets_tab_launcher), stringResource(R.string.widgets_tab_android)), tab) { tab = it }
+        Segmented(listOf(stringResource(R.string.widgets_tab_launcher), stringResource(R.string.widgets_tab_android)), tab, onSelect = { tab = it })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (tab == 0) LauncherTab(runtime, state, locked) else AndroidTab(runtime, state, locked)
         }
