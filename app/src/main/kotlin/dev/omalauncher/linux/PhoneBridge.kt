@@ -8,6 +8,7 @@ import dev.omalauncher.BuildConfig
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.Conflict
 import dev.omalauncher.storage.ConflictCause
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.storage.IncomingSide
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.storage.PhoneFolders
@@ -95,7 +96,7 @@ class PhoneBridge(
     private val jobCoordinator: (() -> dev.omalauncher.jobs.JobCoordinator)? = null,
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
-    private var observer: FileObserver? = null
+    private var observer: AutoCloseable? = null
 
     fun managed(): List<Managed> {
         val bin = File(proot.rootfs, "usr/local/bin")
@@ -114,17 +115,12 @@ class PhoneBridge(
         inbox.mkdirs()
         inbox.listFiles()?.forEach { it.delete() }
         observer =
-            object : FileObserver(inbox, CLOSE_WRITE or MOVED_TO) {
-                override fun onEvent(
-                    event: Int,
-                    path: String?,
-                ) {
-                    if (path == null || !path.endsWith(".req") || '/' in path) return
-                    val id = path.removeSuffix(".req")
-                    runCatching { File(inbox, "$id.ack").createNewFile() }
-                    scope.launch { receive(id) }
-                }
-            }.also { it.startWatching() }
+            DirectoryWatcher.shared.watch(inbox, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                if (path == null || !path.endsWith(".req") || '/' in path) return@watch
+                val id = path.removeSuffix(".req")
+                runCatching { File(inbox, "$id.ack").createNewFile() }
+                scope.launch { receive(id) }
+            }
     }
 
     private suspend fun receive(id: String) {

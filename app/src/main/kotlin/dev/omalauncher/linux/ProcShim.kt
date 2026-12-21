@@ -2,6 +2,7 @@ package dev.omalauncher.linux
 
 import android.os.FileObserver
 import android.os.SystemClock
+import dev.omalauncher.storage.DirectoryWatcher
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.Locale
@@ -62,26 +63,17 @@ class ProcShim(
      */
     private val files = HashMap<String, RandomAccessFile>()
 
-    /** Held here: a FileObserver that is collected stops watching. */
-    private var reads: FileObserver? = null
-
     fun start() {
         if (started || binds.isEmpty()) return
         started = true
-        reads =
-            // ACCESS too: a reader that keeps the file open, like top, opens it only once.
-            object : FileObserver(dir, OPEN or ACCESS) {
-                override fun onEvent(
-                    event: Int,
-                    path: String?,
-                ) {
-                    if (path != "stat") return
-                    val now = SystemClock.uptimeMillis()
-                    val idle = !reading(now, lastRead)
-                    lastRead = now
-                    if (idle) synchronized(lock) { lock.notify() }
-                }
-            }.apply { startWatching() }
+        // ACCESS too: a reader that keeps the file open, like top, opens it only once.
+        DirectoryWatcher.shared.watch(dir, FileObserver.OPEN or FileObserver.ACCESS) { _, path ->
+            if (path != "stat") return@watch
+            val now = SystemClock.uptimeMillis()
+            val idle = !reading(now, lastRead)
+            lastRead = now
+            if (idle) synchronized(lock) { lock.notify() }
+        }
         thread(name = "proc-shim", isDaemon = true) {
             while (true) {
                 synchronized(lock) { while (!active) lock.wait() }

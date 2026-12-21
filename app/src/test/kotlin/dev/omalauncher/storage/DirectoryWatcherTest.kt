@@ -1,0 +1,140 @@
+package dev.omalauncher.storage
+
+import android.os.FileObserver
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class DirectoryWatcherTest {
+    private class Started(
+        val dir: File,
+        val mask: Int,
+        val deliver: (Int, String?) -> Unit,
+    ) {
+        var stopped = false
+    }
+
+    private val started = ArrayList<Started>()
+
+    private val watcher =
+        DirectoryWatcher { dir, mask, deliver ->
+            val s = Started(dir, mask, deliver)
+            started += s
+            DirectoryWatcher.Observation { s.stopped = true }
+        }
+
+    private val live get() = started.filter { !it.stopped }
+
+    private val dir = File("build/watched")
+
+    @Test
+    fun `two watchers of one folder both hear its changes`() {
+        val launcher = ArrayList<String?>()
+        val reader = ArrayList<String?>()
+        watcher.watch(dir, SOURCES) { _, name -> launcher += name }
+        watcher.watch(dir, READS) { _, name -> reader += name }
+
+        assertEquals(1, live.size)
+        live.single().deliver(FileObserver.CLOSE_WRITE, "market-a.owl")
+
+        assertEquals(listOf("market-a.owl"), launcher)
+        assertEquals(listOf("market-a.owl"), reader)
+    }
+
+    @Test
+    fun `one folder is watched once, for what all its watchers ask`() {
+        watcher.watch(dir, SOURCES) { _, _ -> }
+        watcher.watch(dir, READS) { _, _ -> }
+
+        assertEquals(1, live.size)
+        assertEquals(SOURCES or READS, live.single().mask and (SOURCES or READS))
+    }
+
+    @Test
+    fun `a watcher hears only the events it asked for`() {
+        val launcher = ArrayList<String?>()
+        val reader = ArrayList<String?>()
+        watcher.watch(dir, SOURCES) { _, name -> launcher += name }
+        watcher.watch(dir, READS) { _, name -> reader += name }
+
+        live.single().deliver(FileObserver.MODIFY, "notes.txt")
+
+        assertEquals(emptyList<String?>(), launcher)
+        assertEquals(listOf<String?>("notes.txt"), reader)
+    }
+
+    @Test
+    fun `one watcher stopping leaves the other watching`() {
+        val launcher = ArrayList<String?>()
+        watcher.watch(dir, SOURCES) { _, name -> launcher += name }
+        val reader = watcher.watch(dir, READS) { _, _ -> }
+
+        reader.close()
+        live.single().deliver(FileObserver.MOVED_TO, "market-b.owl")
+
+        assertEquals(1, live.size)
+        assertEquals(listOf<String?>("market-b.owl"), launcher)
+    }
+
+    @Test
+    fun `the last watcher stopping stops watching the folder`() {
+        val a = watcher.watch(dir, SOURCES) { _, _ -> }
+        val b = watcher.watch(dir, READS) { _, _ -> }
+
+        a.close()
+        b.close()
+        b.close()
+
+        assertTrue(live.isEmpty())
+    }
+
+    @Test
+    fun `an observation that was replaced delivers nothing`() {
+        val heard = ArrayList<String?>()
+        watcher.watch(dir, FileObserver.CLOSE_WRITE) { _, name -> heard += name }
+        val first = live.single()
+        watcher.watch(dir, FileObserver.MODIFY) { _, _ -> }
+
+        first.deliver(FileObserver.CLOSE_WRITE, "late.owl")
+
+        assertEquals(emptyList<String?>(), heard)
+    }
+
+    @Test
+    fun `a folder deleted and made again is watched again by the next watcher`() {
+        val heard = ArrayList<String?>()
+        watcher.watch(dir, SOURCES) { _, name -> heard += name }
+        live.single().deliver(FileObserver.DELETE_SELF, null)
+        assertTrue(live.isEmpty())
+
+        watcher.watch(dir, READS) { _, _ -> }
+        live.single().deliver(FileObserver.CREATE, "again.owl")
+
+        assertEquals(listOf<String?>("again.owl"), heard)
+    }
+
+    @Test
+    fun `one watcher failing doesn't keep the event from the others`() {
+        val heard = ArrayList<String?>()
+        watcher.watch(dir, SOURCES) { _, _ -> error("broken") }
+        watcher.watch(dir, SOURCES) { _, name -> heard += name }
+
+        live.single().deliver(FileObserver.CLOSE_WRITE, "market-c.owl")
+
+        assertEquals(listOf<String?>("market-c.owl"), heard)
+    }
+
+    @Test
+    fun `different folders are watched apart`() {
+        watcher.watch(File(dir, "a"), SOURCES) { _, _ -> }
+        watcher.watch(File(dir, "b"), SOURCES) { _, _ -> }
+
+        assertEquals(2, live.size)
+    }
+
+    private companion object {
+        const val SOURCES = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE or FileObserver.CREATE
+        const val READS = SOURCES or FileObserver.MODIFY
+    }
+}

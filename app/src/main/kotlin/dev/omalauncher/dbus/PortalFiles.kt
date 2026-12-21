@@ -2,6 +2,7 @@ package dev.omalauncher.dbus
 
 import android.os.FileObserver
 import android.util.Log
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.system.copyUpTo
 import java.io.File
 import java.io.IOException
@@ -70,7 +71,7 @@ class PortalFiles(
         val destination: PortalSaveDestination,
         val initialMeta: PortalSaveMeta?,
         val closed: AtomicBoolean = AtomicBoolean(false),
-        var observer: FileObserver? = null,
+        var observer: AutoCloseable? = null,
     )
 
     private val saveSessions = ConcurrentHashMap<String, SaveSession>()
@@ -139,19 +140,12 @@ class PortalFiles(
                 initialMeta = runCatching { destination.readMeta() }.getOrNull(),
             )
         if (watchSaveFile) {
-            val observer =
-                object : FileObserver(reqDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path == safeName && stagingFile.isFile && stagingFile.length() > 0L) {
-                            flushSave(safeId)
-                        }
+            session.observer =
+                runCatching {
+                    DirectoryWatcher.shared.watch(reqDir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                        if (path == safeName && stagingFile.isFile && stagingFile.length() > 0L) flushSave(safeId)
                     }
-                }
-            session.observer = observer
-            runCatching { observer.startWatching() }
+                }.getOrNull()
         }
         saveSessions[safeId] = session
         return "$guestRoot/$safeId/$safeName"
@@ -162,7 +156,7 @@ class PortalFiles(
         val session = saveSessions[safeId] ?: return PortalSaveFlushResult.NotFound
         if (!session.stagingFile.isFile) {
             saveSessions.remove(safeId)
-            session.observer?.stopWatching()
+            session.observer?.close()
             return PortalSaveFlushResult.NotFound
         }
         if (session.stagingFile.length() > maxFileBytes) {
@@ -173,13 +167,13 @@ class PortalFiles(
         val initialMod = session.initialMeta?.lastModified
         val currentMod = currentMeta?.lastModified
         if (initialMod != null && currentMod != null && currentMod != initialMod) {
-            session.observer?.stopWatching()
+            session.observer?.close()
             saveSessions.remove(safeId)
             onSaveIssue(session.stagingFile, true)
             return PortalSaveFlushResult.Conflict(session.stagingFile)
         }
         val ok = runCatching { session.destination.writeFrom(session.stagingFile) }.getOrDefault(false)
-        session.observer?.stopWatching()
+        session.observer?.close()
         saveSessions.remove(safeId)
         return if (ok) {
             session.stagingFile.parentFile?.deleteRecursively()
@@ -193,14 +187,14 @@ class PortalFiles(
     fun cancelSave(requestId: String) {
         val safeId = sanitizeSegment(requestId)
         val session = saveSessions.remove(safeId) ?: return
-        session.observer?.stopWatching()
+        session.observer?.close()
         session.stagingFile.parentFile?.deleteRecursively()
     }
 
     fun closeAll() {
         val ids = saveSessions.keys.toList()
         ids.forEach { id ->
-            saveSessions.remove(id)?.observer?.stopWatching()
+            saveSessions.remove(id)?.observer?.close()
         }
     }
 

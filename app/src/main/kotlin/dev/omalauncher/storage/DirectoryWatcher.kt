@@ -1,0 +1,120 @@
+package dev.omalauncher.storage
+
+import android.os.FileObserver
+import android.util.Log
+import java.io.File
+
+class DirectoryWatcher(
+    private val observe: (dir: File, mask: Int, deliver: (event: Int, name: String?) -> Unit) -> Observation,
+) {
+    fun interface Observation {
+        fun stop()
+    }
+
+    fun interface Listener {
+        fun onEvent(
+            event: Int,
+            name: String?,
+        )
+    }
+
+    private class Subscriber(
+        val mask: Int,
+        val listener: Listener,
+    )
+
+    private class Watched(
+        val dir: File,
+    ) {
+        val subscribers = ArrayList<Subscriber>()
+        var mask = 0
+        var generation = 0
+        var observation: Observation? = null
+    }
+
+    private val watched = HashMap<String, Watched>()
+
+    fun watch(
+        dir: File,
+        mask: Int,
+        listener: Listener,
+    ): AutoCloseable {
+        val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+        val subscriber = Subscriber(mask, listener)
+        synchronized(watched) {
+            val w = watched.getOrPut(key) { Watched(File(key)) }
+            w.subscribers += subscriber
+            if (w.observation == null || w.mask or mask != w.mask) restart(w, w.mask or mask)
+        }
+        return AutoCloseable { release(key, subscriber) }
+    }
+
+    private fun release(
+        key: String,
+        subscriber: Subscriber,
+    ) {
+        synchronized(watched) {
+            val w = watched[key] ?: return
+            if (!w.subscribers.remove(subscriber) || w.subscribers.isNotEmpty()) return
+            stop(w)
+            watched.remove(key)
+        }
+    }
+
+    private fun restart(
+        w: Watched,
+        mask: Int,
+    ) {
+        stop(w)
+        w.mask = mask
+        val generation = w.generation
+        w.observation = observe(w.dir, mask or SELF) { event, name -> dispatch(w, generation, event, name) }
+    }
+
+    private fun stop(w: Watched) {
+        w.observation?.stop()
+        w.observation = null
+        w.generation++
+    }
+
+    private fun dispatch(
+        w: Watched,
+        generation: Int,
+        event: Int,
+        name: String?,
+    ) {
+        val targets =
+            synchronized(watched) {
+                if (w.generation != generation) return
+                if (event and SELF != 0) stop(w)
+                w.subscribers.filter { it.mask and event != 0 }
+            }
+        for (s in targets) {
+            runCatching { s.listener.onEvent(event, name) }.onFailure { Log.e(TAG, "a watcher of ${w.dir.name} failed", it) }
+        }
+    }
+
+    companion object {
+        val shared = DirectoryWatcher(::fileObserver)
+
+        private const val TAG = "DirectoryWatcher"
+
+        private const val SELF = FileObserver.DELETE_SELF or FileObserver.MOVE_SELF
+    }
+}
+
+private fun fileObserver(
+    dir: File,
+    mask: Int,
+    deliver: (event: Int, name: String?) -> Unit,
+): DirectoryWatcher.Observation {
+    val observer =
+        object : FileObserver(dir, mask) {
+            override fun onEvent(
+                event: Int,
+                path: String?,
+            ) = deliver(event, path)
+        }
+    observer.startWatching()
+    return DirectoryWatcher.Observation(observer::stopWatching)
+}

@@ -7,6 +7,7 @@ import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.compilerIdentity
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.ConfigTransaction
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.widgets.lang.sha256Hex
 import android.content.ComponentCallbacks2
 import android.content.Context
@@ -1390,18 +1391,6 @@ class WidgetEngine(
     private var language = textsLanguage()
     val currentLanguage: String get() = language
 
-    @Suppress("unused") // Held so it isn't collected, which would stop the events.
-    private var observer: FileObserver? = null
-
-    @Suppress("unused")
-    private var componentsObserver: FileObserver? = null
-
-    @Suppress("unused") // The same, for preview requests.
-    private var checkObserver: FileObserver? = null
-
-    @Suppress("unused") // The same, for owl-send.
-    private var inboxObserver: FileObserver? = null
-
     fun start() {
         runtime.memory.registerPool(
             object : MemoryPool {
@@ -1475,58 +1464,33 @@ class WidgetEngine(
                 runCatching { recovery.revisions.revalidate() }.onFailure { Log.w("widgets", "the source revisions were not checked", it) }
             }
             // owl-check asks for a new preview by writing the file's hash to <file>.want, and takes the preview that's there once that's gone.
-            checkObserver =
-                object : FileObserver(checkDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".themes") && BuildConfig.DEBUG) {
-                            val file = File(checkDir, path)
-                            val screens = runCatching { file.readLines() }.getOrDefault(emptyList()).map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
-                            file.delete()
-                            scope.launch { previewThemes(path.removeSuffix(".themes"), screens) }
-                            return
-                        }
-                        if (path == null || !path.endsWith(".want")) return
-                        val want = File(checkDir, path)
-                        val hash = runCatching { want.readText().trim() }.getOrNull()
-                        val name = path.removeSuffix(".want")
-                        scope.launch {
-                            home.settle()
-                            if (hash != null && hashes[name] == hash) renewPreview(name, hash)
-                            withContext(Dispatchers.IO) { want.delete() }
-                        }
-                    }
-                }.also { it.startWatching() }
+            DirectoryWatcher.shared.watch(checkDir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                if (path != null && path.endsWith(".themes") && BuildConfig.DEBUG) {
+                    val file = File(checkDir, path)
+                    val screens = runCatching { file.readLines() }.getOrDefault(emptyList()).map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+                    file.delete()
+                    scope.launch { previewThemes(path.removeSuffix(".themes"), screens) }
+                    return@watch
+                }
+                if (path == null || !path.endsWith(".want")) return@watch
+                val want = File(checkDir, path)
+                val hash = runCatching { want.readText().trim() }.getOrNull()
+                val name = path.removeSuffix(".want")
+                scope.launch {
+                    home.settle()
+                    if (hash != null && hashes[name] == hash) renewPreview(name, hash)
+                    withContext(Dispatchers.IO) { want.delete() }
+                }
+            }
             launch { for (name in previewQueue) preview(name) }
-            inboxObserver =
-                object : FileObserver(inboxDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
-                    }
-                }.also { it.startWatching() }
-            observer =
-                object : FileObserver(dir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".owl")) changes.trySend(true)
-                    }
-                }.also { it.startWatching() }
-            componentsObserver =
-                object : FileObserver(componentsDir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".owl")) changes.trySend(true)
-                    }
-                }.also { it.startWatching() }
+            DirectoryWatcher.shared.watch(inboxDir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
+                if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
+            }
+            for (sources in listOf(dir, componentsDir)) {
+                DirectoryWatcher.shared.watch(sources, SOURCE_CHANGES) { _, path ->
+                    if (path != null && path.endsWith(".owl")) changes.trySend(true)
+                }
+            }
             launch {
                 snapshotFlow { loaded }.first { it }
                 snapshotFlow { runtime.style.style[Style.COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.MAIN).values.toList()) }
@@ -2371,6 +2335,8 @@ class WidgetEngine(
         private const val STILL_AFTER_MS = 1_000L
 
         private const val TERMINAL_ASSET = "45-terminal.owl"
+
+        private const val SOURCE_CHANGES = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE or FileObserver.CREATE
 
         const val DRAWER = "drawer.owl"
 

@@ -3,6 +3,7 @@ package dev.omalauncher.jobs
 import android.os.FileObserver
 import android.util.Log
 import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
@@ -257,7 +258,7 @@ class JobStore(
     private var backgroundRunsMigrationPending = false
     private val runIndex: MutableMap<String, MutableMap<String, RunRecord>> by lazy { loadRunIndex() }
 
-    private var observer: FileObserver? = null
+    private var observer: AutoCloseable? = null
     var onApprovalNeeded: ((JobSpec) -> Unit)? = null
     var onChanged: (() -> Unit)? = null
 
@@ -275,23 +276,14 @@ class JobStore(
     fun startWatching() {
         if (observer != null) return
         val mask = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.DELETE or FileObserver.MOVED_FROM
-        @Suppress("DEPRECATION")
-        val obs =
-            object : FileObserver(jobsDir.path, mask) {
-                override fun onEvent(
-                    event: Int,
-                    path: String?,
-                ) {
-                    if (path == null || path.startsWith(".")) return
-                    if (path.endsWith(".toml")) reload()
-                }
+        observer =
+            DirectoryWatcher.shared.watch(jobsDir, mask) { _, path ->
+                if (path != null && !path.startsWith(".") && path.endsWith(".toml")) reload()
             }
-        obs.startWatching()
-        observer = obs
     }
 
     fun stopWatching() {
-        observer?.stopWatching()
+        observer?.close()
         observer = null
     }
 

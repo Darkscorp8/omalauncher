@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets.runtime
 
 import android.os.FileObserver
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.system.readUpTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -23,27 +24,19 @@ fun watchFile(file: File): Flow<String> = watchFile { file }
 fun watchFile(locate: () -> File?): Flow<String> =
     callbackFlow {
         val changed = Channel<Unit>(Channel.CONFLATED)
-        var observer: FileObserver? = null
+        var observer: AutoCloseable? = null
         var watched: File? = null
 
         fun watch(file: File?) {
             if (observer != null && watched == file && file?.parentFile?.isDirectory == true) return
-            observer?.stopWatching()
+            observer?.close()
             observer = null
             watched = null
             val dir = file?.parentFile ?: return
             if (!dir.isDirectory) return
             val name = file.name
             val mask = FileObserver.CLOSE_WRITE or FileObserver.MODIFY or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.CREATE or FileObserver.DELETE
-            observer =
-                object : FileObserver(dir, mask) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path == name) changed.trySend(Unit)
-                    }
-                }.also { it.startWatching() }
+            observer = DirectoryWatcher.shared.watch(dir, mask) { _, path -> if (path == name) changed.trySend(Unit) }
             watched = file
         }
 
@@ -65,7 +58,7 @@ fun watchFile(locate: () -> File?): Flow<String> =
             }
         awaitClose {
             loop.cancel()
-            observer?.stopWatching()
+            observer?.close()
         }
     }.flowOn(Dispatchers.IO).distinctUntilChanged()
 

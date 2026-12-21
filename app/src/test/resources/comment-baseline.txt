@@ -49,7 +49,7 @@
 11 app/src/main/kotlin/dev/omalauncher/linux/OpenBridge.kt
 5 app/src/main/kotlin/dev/omalauncher/linux/Pacman.kt
 15 app/src/main/kotlin/dev/omalauncher/linux/PhoneBridge.kt
-14 app/src/main/kotlin/dev/omalauncher/linux/ProcShim.kt
+13 app/src/main/kotlin/dev/omalauncher/linux/ProcShim.kt
 11 app/src/main/kotlin/dev/omalauncher/linux/ProcessTree.kt
 46 app/src/main/kotlin/dev/omalauncher/linux/Proot.kt
 10 app/src/main/kotlin/dev/omalauncher/linux/SessionBus.kt
@@ -160,7 +160,7 @@
 6 app/src/main/kotlin/dev/omalauncher/widgets/HomeFile.kt
 2 app/src/main/kotlin/dev/omalauncher/widgets/HomeStore.kt
 9 app/src/main/kotlin/dev/omalauncher/widgets/Market.kt
-39 app/src/main/kotlin/dev/omalauncher/widgets/WidgetEngine.kt
+36 app/src/main/kotlin/dev/omalauncher/widgets/WidgetEngine.kt
 5 app/src/main/kotlin/dev/omalauncher/widgets/WidgetLayout.kt
 4 app/src/main/kotlin/dev/omalauncher/widgets/WidgetPrompts.kt
 25 app/src/main/kotlin/dev/omalauncher/widgets/WidgetServices.kt
