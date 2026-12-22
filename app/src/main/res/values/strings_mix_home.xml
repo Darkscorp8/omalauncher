@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">waiting for you</string>
     <string name="home_terminal_repeat">run again</string>
     <string name="home_terminal_shell">open shell</string>
+    <string name="home_folder_together">open side by side</string>
+    <string name="home_folder_apart">open as a folder</string>
 </resources>

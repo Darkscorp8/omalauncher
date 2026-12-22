@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">sizi bekliyor</string>
     <string name="home_terminal_repeat">yeniden çalıştır</string>
     <string name="home_terminal_shell">kabuğu aç</string>
+    <string name="home_folder_together">yan yana aç</string>
+    <string name="home_folder_apart">klasör olarak aç</string>
 </resources>

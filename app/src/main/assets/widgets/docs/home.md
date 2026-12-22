@@ -33,6 +33,7 @@ tiles = [
   open; `home.home-page` in ../style/style.toml picks another (0 is the face
   left of page 1).
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
+  A folder of two Android apps with `together = true` opens both side by side in a split screen when it is tapped (Android 12L and newer; not for work profile or Linux apps).
   Apps and folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead. How many rows fit depends on the phone: `owl-check <a widget on home>`
   says the grid, as `on a grid of 6x11` (columns x rows).

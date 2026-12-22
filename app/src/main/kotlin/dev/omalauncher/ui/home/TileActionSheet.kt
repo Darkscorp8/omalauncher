@@ -10,6 +10,7 @@ import dev.omalauncher.ui.Icons
 import dev.omalauncher.ui.kit.InlineActionSheet
 import dev.omalauncher.ui.kit.SheetItem
 import dev.omalauncher.widgets.AndroidWidgetItem
+import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.StackItem
@@ -55,6 +56,8 @@ internal fun tileFacts(
         quickView = spec?.let(engine::canQuickView) ?: false,
         configurable = (item as? AndroidWidgetItem)?.let { runtime.androidWidgets.canConfigure(it.id) } ?: false,
         look = engine.canHaveLook(item),
+        pair = runtime.pairOf(item) != null,
+        together = (item as? Folder)?.together ?: false,
     )
 }
 
@@ -78,23 +81,23 @@ internal fun TileActionSheet(
     val items =
         buildList<SheetItem> {
             for (action in sheet.quick) {
-                add(SheetItem.Icon(action.icon(facts.paused), stringResource(action.label(facts.paused)), onClick = { onAction(action) }))
+                add(SheetItem.Icon(action.icon(facts), stringResource(action.label(facts)), onClick = { onAction(action) }))
             }
             for (action in sheet.rows) {
-                add(SheetItem.Action(stringResource(action.label(facts.paused)), { onAction(action) }, icon = action.icon(facts.paused)))
+                add(SheetItem.Action(stringResource(action.label(facts)), { onAction(action) }, icon = action.icon(facts)))
             }
             for (action in sheet.maintenance) {
-                add(SheetItem.Action(stringResource(action.label(facts.paused)), { onAction(action) }, collapsed = true, icon = action.icon(facts.paused)))
+                add(SheetItem.Action(stringResource(action.label(facts)), { onAction(action) }, collapsed = true, icon = action.icon(facts)))
             }
             for (action in sheet.remove) {
-                add(SheetItem.Action(stringResource(action.label(facts.paused)), { onAction(action) }, danger = true, icon = action.icon(facts.paused)))
+                add(SheetItem.Action(stringResource(action.label(facts)), { onAction(action) }, danger = true, icon = action.icon(facts)))
             }
         }
     InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true, top = top)
 }
 
 @Composable
-private fun TileAction.icon(paused: Boolean): Painter =
+private fun TileAction.icon(facts: TileFacts): Painter =
     when (this) {
         TileAction.Edit -> Icons.Edit
         TileAction.EditByVoice -> Icons.Voice
@@ -108,7 +111,8 @@ private fun TileAction.icon(paused: Boolean): Painter =
         TileAction.QuickViewFull -> Icons.Fullscreen
         TileAction.Share -> Icons.Share
         TileAction.Configure -> Icons.Tune
-        TileAction.TogglePause -> if (paused) Icons.Play else Icons.Pause
+        TileAction.Together -> if (facts.together) Icons.Folder else Icons.Panel
+        TileAction.TogglePause -> if (facts.paused) Icons.Play else Icons.Pause
         TileAction.Usage -> Icons.Usage
         TileAction.Permissions -> Icons.Shield
         TileAction.ColdReload -> Icons.Restart

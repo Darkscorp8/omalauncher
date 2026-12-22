@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -139,6 +140,8 @@ import dev.omalauncher.wayland.GuestImages
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.render.ShaderGuard
+import dev.omalauncher.widgets.Folder
+import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.runtime.SystemPanels
@@ -161,9 +164,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -1828,6 +1833,20 @@ class Runtime(
         if (shortcut.isStore) openAppStore()
     }
 
+    fun pairOf(item: HomeItem): Pair<Shortcut, Shortcut>? = (item as? Folder)?.pair?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2 }
+
+    fun openTogether(
+        first: Shortcut,
+        second: Shortcut,
+    ) {
+        val beside = second.component ?: return open(first)
+        open(first)
+        scope.launch {
+            withTimeoutOrNull(FIRST_APP_SHOWS_MS) { snapshotFlow { widgets.visible }.first { !it } }
+            androidApps.openBeside(beside)
+        }
+    }
+
     fun runBoundAppAction(opaqueId: String): Boolean {
         val bound = boundAppActions.get(opaqueId) ?: return false
         return androidApps.openIfAvailable(dev.omalauncher.apps.ShortcutRef(bound.packageName, bound.shortcutId), bound.profile)
@@ -2231,5 +2250,6 @@ class Runtime(
         private const val TAG = "runtime"
         private const val SETUP_DONE = "setup_done"
         private const val LINUX_STOPPED = "linux_stopped"
+        private const val FIRST_APP_SHOWS_MS = 3_000L
     }
 }

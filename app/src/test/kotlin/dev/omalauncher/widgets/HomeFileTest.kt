@@ -20,7 +20,7 @@ class HomeFileTest {
                         WidgetTile("50-memory.owl", Cell(0, 0, 3, 4)),
                         AppTile("org.mozilla.firefox", Cell(3, 0, 1, 1)),
                         FolderTile("Work", listOf("com.slack", "linux:foot"), Cell(4, 0, 1, 1)),
-                        FolderTile(null, listOf("a", "b"), Cell(5, 0, 1, 1)),
+                        FolderTile(null, listOf("a", "b"), Cell(5, 0, 1, 1), together = true),
                     ),
                 ),
                 TilePage(listOf(WidgetTile("60-owl.owl", Cell(0, 0, 6, 3)))),
@@ -42,6 +42,16 @@ class HomeFileTest {
             is AndroidWidgetTile -> t
             is StackTile -> t.copy(tiles = t.tiles.map(::unsized))
         }
+
+    @Test fun aFolderSaysWhetherItsTwoAppsOpenTogether() {
+        fun decoded(extra: String) = HomeFile.decode(Toml.parse("version = 3\ncolumns = 6\n[[page]]\ntiles = [ { folder = \"pair\", apps = [\"a\", \"b\"]$extra } ]\n"), 6)
+
+        fun together(extra: String) = ((decoded(extra).layout.pages.single() as TilePage).tiles.single() as FolderTile).together
+        assertTrue(together(", together = true"))
+        assertFalse(together(""))
+        assertFalse(together(", together = 1"))
+        assertEquals(listOf(true, false), listOf(", together = 1", ", together = true").map { e -> decoded(e).problems.any { "together takes true or false" in it } })
+    }
 
     @Test fun aWidgetLeftOutStaysOnlyInFilesBeforeVersion3() {
         val page = "[[page]]\ntiles = [ { widget = \"a.owl\" } ]\n"

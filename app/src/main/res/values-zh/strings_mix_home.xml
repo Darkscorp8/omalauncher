@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">正在等你</string>
     <string name="home_terminal_repeat">重新运行</string>
     <string name="home_terminal_shell">打开 shell</string>
+    <string name="home_folder_together">并排打开</string>
+    <string name="home_folder_apart">作为文件夹打开</string>
 </resources>

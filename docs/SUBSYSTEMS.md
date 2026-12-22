@@ -464,6 +464,14 @@ Files: `system/ShareTargets.kt`, `system/NativeEntryPoints.kt`, `ShareInActivity
 Tests: `ShareTargetsTest`
 User docs: none
 
+### App pairs
+
+A folder of two Android apps can open both side by side: `FolderEntry.together`, `together = true` on the folder's tile in layout.toml, set from the folder's edit bar. `Runtime.openTogether` opens the first app and, once home is covered, the second with `FLAG_ACTIVITY_LAUNCH_ADJACENT`, which splits a full-screen app's screen on Android 12L+. `Folder.pair` is null for anything Android can't open that way (work profile, Linux and owl apps, more or fewer than two), and the folder then opens as a folder.
+
+Files: `widgets/HomeItems.kt`, `widgets/HomeFile.kt`, `Runtime.kt`, `apps/AndroidApps.kt`, `ui/home/TileActions.kt`
+Tests: `HomeFileTest`, `TileActionsTest`
+User docs: `assets/widgets/docs/home.md`
+
 ### Archived apps
 
 Android 15+ can remove an app and keep its icon and data. `apps/AppArchive.kt` asks for it (Android confirms with the user) and tells which apps can be: `AndroidApp.archivable` is Android's own answer, asked while the list loads, and false for system apps and other profiles. An archived app stays in the list with `archived` set, and opening it through `LauncherApps` makes its store bring it back.

@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">czeka na ciebie</string>
     <string name="home_terminal_repeat">uruchom ponownie</string>
     <string name="home_terminal_shell">otwórz powłokę</string>
+    <string name="home_folder_together">otwórz obok siebie</string>
+    <string name="home_folder_apart">otwórz jako folder</string>
 </resources>

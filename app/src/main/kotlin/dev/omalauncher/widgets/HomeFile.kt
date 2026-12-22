@@ -23,6 +23,7 @@ data class FolderTile(
     val name: String?,
     val apps: List<String>,
     override val cell: Cell? = null,
+    val together: Boolean = false,
 ) : Tile
 
 data class AndroidWidgetTile(
@@ -78,6 +79,7 @@ object HomeFile {
     private const val PAGE = "page"
     private const val ITEM = "item"
     private const val LOOK = "look"
+    private const val TOGETHER = "together"
 
     private fun columnsKey(screen: Screen) = if (screen == Screen.MAIN) COLUMNS else "${screen.key}.$COLUMNS"
 
@@ -96,6 +98,7 @@ object HomeFile {
         |# ../style/style.toml sets the grid). Moving things on the phone rewrites this file, and home
         |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" }, { folder = "name", apps = [...] },
         |# { androidwidget = "id", provider = "pkg/class" } or { stack = "id", tiles = [...] }, at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
+        |# A folder of two Android apps with together = true opens both side by side.
         |# A widget, Android widget or stack may have a look = { glass, background, opacity, frost, border, border-width,
         |# shape, corners, padding }, its own glass; what it leaves out follows settings › style.
         |# A widget file left out is off home but stays installed (settings › widgets lists it), and a new
@@ -170,7 +173,7 @@ object HomeFile {
                         when (item) {
                             is WidgetItem -> WidgetTile(item.key, cell, lookOf(item.key))
                             is Shortcut -> AppTile(fileKey(item.key), cell)
-                            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell)
+                            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, cell, item.together)
                             is AndroidWidgetItem ->
                                 AndroidWidgetTile(
                                     id = item.id,
@@ -202,7 +205,7 @@ object HomeFile {
         when (item) {
             is WidgetItem -> WidgetTile(item.key)
             is Shortcut -> AppTile(fileKey(item.key))
-            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) })
+            is Folder -> FolderTile(item.name, item.apps.map { fileKey(it.key) }, together = item.together)
             is AndroidWidgetItem ->
                 AndroidWidgetTile(
                     id = item.id,
@@ -370,7 +373,10 @@ object HomeFile {
                 out["h"] = c.h.toDouble()
             }
         }
-        if (tile is FolderTile) out["apps"] = tile.apps
+        if (tile is FolderTile) {
+            out["apps"] = tile.apps
+            if (tile.together) out[TOGETHER] = true
+        }
         val look =
             when (tile) {
                 is WidgetTile -> tile.look
@@ -467,7 +473,7 @@ object HomeFile {
             setOf(kind, "x", "y", "w", "h") +
                 (if (lookable && !inStack) setOf(LOOK) else emptySet()) +
                 when (kind) {
-                    "folder" -> setOf("apps")
+                    "folder" -> setOf("apps", TOGETHER)
                     "androidwidget" -> setOf("provider", "profile", "label")
                     "stack" -> setOf("tiles", "active")
                     else -> emptySet()
@@ -525,7 +531,9 @@ object HomeFile {
             else -> {
                 val apps = (t["apps"] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()
                 if (t["apps"] !is List<*> || apps.size != (t["apps"] as List<*>).size) problems += "$where: apps takes a list of apps in quotes"
-                FolderTile(name.trim().ifEmpty { null }, apps, cell)
+                val together = t[TOGETHER]
+                if (together != null && together !is Boolean) problems += "$where: together takes true or false"
+                FolderTile(name.trim().ifEmpty { null }, apps, cell, together == true)
             }
         }
     }

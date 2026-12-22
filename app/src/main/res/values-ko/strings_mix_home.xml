@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">응답 대기 중</string>
     <string name="home_terminal_repeat">다시 실행</string>
     <string name="home_terminal_shell">셸 열기</string>
+    <string name="home_folder_together">나란히 열기</string>
+    <string name="home_folder_apart">폴더로 열기</string>
 </resources>

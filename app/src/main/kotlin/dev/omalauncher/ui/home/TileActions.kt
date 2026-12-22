@@ -25,6 +25,7 @@ internal enum class TileAction {
     QuickViewFull,
     Share,
     Configure,
+    Together,
     TogglePause,
     Usage,
     Permissions,
@@ -47,6 +48,8 @@ internal data class TileFacts(
     val quickView: Boolean = false,
     val configurable: Boolean = false,
     val look: Boolean = false,
+    val pair: Boolean = false,
+    val together: Boolean = false,
 )
 
 internal data class TileSheet(
@@ -78,6 +81,7 @@ internal fun tileSheet(facts: TileFacts): TileSheet {
             if (facts.spec && facts.screen) add(if (facts.quickView) TileAction.QuickView else TileAction.QuickViewFull)
             if (facts.spec && !facts.agent) add(TileAction.Share)
             if (facts.configurable) add(TileAction.Configure)
+            if (facts.pair) add(TileAction.Together)
         }
     val maintenance =
         if (facts.spec) {
@@ -88,7 +92,7 @@ internal fun tileSheet(facts: TileFacts): TileSheet {
     return TileSheet(quick, rows, maintenance, listOf(TileAction.Remove))
 }
 
-internal fun TileAction.label(paused: Boolean): Int =
+internal fun TileAction.label(facts: TileFacts): Int =
     when (this) {
         TileAction.Edit -> R.string.home_edit
         TileAction.EditByVoice -> R.string.home_edit_by_voice
@@ -102,7 +106,8 @@ internal fun TileAction.label(paused: Boolean): Int =
         TileAction.QuickViewFull -> R.string.home_quick_view_full
         TileAction.Share -> R.string.home_share
         TileAction.Configure -> R.string.home_android_widget_configure
-        TileAction.TogglePause -> if (paused) R.string.home_widget_resume else R.string.home_widget_pause
+        TileAction.Together -> if (facts.together) R.string.home_folder_apart else R.string.home_folder_together
+        TileAction.TogglePause -> if (facts.paused) R.string.home_widget_resume else R.string.home_widget_pause
         TileAction.Usage -> R.string.home_widget_usage
         TileAction.Permissions -> R.string.home_widget_permissions
         TileAction.ColdReload -> R.string.home_widget_reload

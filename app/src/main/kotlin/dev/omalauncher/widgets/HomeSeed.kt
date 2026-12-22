@@ -172,7 +172,7 @@ class HomeSeed(
                                     val folder = "folder:" + first.key
                                     if (!taken.add(folder)) continue
                                     place(folder, page, tile.cell, pages, cells)
-                                    folders += FolderEntry(folder, page, tile.name)
+                                    folders += FolderEntry(folder, page, tile.name, together = tile.together)
                                     for (member in members) {
                                         taken += member.key
                                         items += SeedItem(member, page, folder)
@@ -201,7 +201,7 @@ class HomeSeed(
                                                     val first = members.firstOrNull() ?: continue
                                                     val folder = "folder:" + first.key
                                                     if (!taken.add(folder)) continue
-                                                    folders += FolderEntry(folder, page, sub.name, stack = key)
+                                                    folders += FolderEntry(folder, page, sub.name, stack = key, together = sub.together)
                                                     for (member in members) {
                                                         taken += member.key
                                                         items += SeedItem(member, page, folder, stack = key)

@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">čeká na vás</string>
     <string name="home_terminal_repeat">spustit znovu</string>
     <string name="home_terminal_shell">otevřít shell</string>
+    <string name="home_folder_together">otevřít vedle sebe</string>
+    <string name="home_folder_apart">otevřít jako složku</string>
 </resources>

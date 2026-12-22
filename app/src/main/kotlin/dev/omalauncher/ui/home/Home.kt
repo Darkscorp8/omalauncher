@@ -393,6 +393,11 @@ internal fun HomeScreen(
                     state.editing = null
                     state.onConfigureAndroidWidget(it)
                 }
+            TileAction.Together ->
+                (item as? Folder)?.let {
+                    state.editing = null
+                    engine.shortcuts.openTogether(it.key, !it.together)
+                }
             TileAction.TogglePause ->
                 spec?.let { runtime.widgets.setRefreshesPaused(it, it.file.name !in runtime.widgets.power.paused) }
             TileAction.Usage ->
@@ -788,7 +793,12 @@ private fun HomeTile(
                     runtime.open(item)
                 }
             }
-            is Folder -> { -> if (!stackInert) arrange.folder = item.key }
+            is Folder -> { ->
+                if (!stackInert) {
+                    val pair = if (item.together) runtime.pairOf(item) else null
+                    if (pair != null) runtime.openTogether(pair.first, pair.second) else arrange.folder = item.key
+                }
+            }
             is AndroidWidgetItem, is StackItem -> { -> }
         }
     var keyed by remember(item.key) { mutableStateOf(false) }

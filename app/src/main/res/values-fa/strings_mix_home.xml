@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">منتظر شماست</string>
     <string name="home_terminal_repeat">اجرای دوباره</string>
     <string name="home_terminal_shell">باز کردن پوسته</string>
+    <string name="home_folder_together">باز کردن کنار هم</string>
+    <string name="home_folder_apart">باز کردن به‌صورت پوشه</string>
 </resources>

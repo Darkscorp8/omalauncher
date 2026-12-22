@@ -582,6 +582,15 @@ class AndroidAppCatalog(
         }.onFailure { Log.w(TAG, "cannot open $component in $user", it) }
     }
 
+    fun openBeside(component: ComponentName) {
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+        runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "cannot open $component beside another app", it) }
+    }
+
     fun open(shortcut: AndroidShortcut) = open(shortcut.ref, shortcut.user)
 
     fun open(

@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">чекає на вас</string>
     <string name="home_terminal_repeat">повторити</string>
     <string name="home_terminal_shell">відкрити оболонку</string>
+    <string name="home_folder_together">відкривати поруч</string>
+    <string name="home_folder_apart">відкривати як папку</string>
 </resources>

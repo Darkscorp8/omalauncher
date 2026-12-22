@@ -414,7 +414,7 @@ class HomeStore(
                                 val folder = first?.let { known[it] }?.folder ?: ("folder:" + System.currentTimeMillis().toString(36) + "-$i-$j")
                                 val members = tile.apps.mapNotNull { app(it, page, folder, at) }
                                 if (members.isEmpty()) return@forEachIndexed
-                                folders += FolderEntry(folder, page, tile.name)
+                                folders += FolderEntry(folder, page, tile.name, together = tile.together)
                                 key = folder
                                 size = 1 to 1
                             }
@@ -447,8 +447,8 @@ class HomeStore(
                                                 val folderMembers = sub.apps.mapNotNull { app(it, page, folder, subAt, stack = tile.id) }
                                                 if (folderMembers.isEmpty()) null
                                                 else {
-                                                    folders += FolderEntry(folder, page, sub.name, stack = tile.id)
-                                                    Folder(folder, page, folderMembers, sub.name)
+                                                    folders += FolderEntry(folder, page, sub.name, stack = tile.id, together = sub.together)
+                                                    Folder(folder, page, folderMembers, sub.name, sub.together)
                                                 }
                                             }
                                             is AndroidWidgetTile -> androidWidget(sub, page, subAt)

@@ -17,6 +17,9 @@ class TileActionsTest {
         voice: Boolean = false,
         configurable: Boolean = false,
         look: Boolean = false,
+        paused: Boolean = false,
+        pair: Boolean = false,
+        together: Boolean = false,
     ) = TileFacts(
         kind = kind,
         title = "clock",
@@ -31,9 +34,19 @@ class TileActionsTest {
         quickView = quickView,
         configurable = configurable,
         look = look,
+        paused = paused,
+        pair = pair,
+        together = together,
     )
 
     private fun TileSheet.everything() = quick + rows + maintenance + remove
+
+    @Test fun onlyAFolderOfTwoAppsOffersToOpenThemTogether() {
+        assertTrue(TileAction.Together !in tileSheet(facts(TileKind.App)).everything())
+        assertTrue(TileAction.Together in tileSheet(facts(TileKind.App, pair = true)).rows)
+        assertEquals(R.string.home_folder_together, TileAction.Together.label(facts(TileKind.App, pair = true)))
+        assertEquals(R.string.home_folder_apart, TileAction.Together.label(facts(TileKind.App, pair = true, together = true)))
+    }
 
     @Test fun aWidgetOffersEveryActionItsConditionsAllow() {
         val sheet =
@@ -141,8 +154,8 @@ class TileActionsTest {
     }
 
     @Test fun thePauseActionReadsResumeWhenTheRefreshesArePaused() {
-        assertEquals(R.string.home_widget_pause, TileAction.TogglePause.label(paused = false))
-        assertEquals(R.string.home_widget_resume, TileAction.TogglePause.label(paused = true))
+        assertEquals(R.string.home_widget_pause, TileAction.TogglePause.label(facts(TileKind.Widget)))
+        assertEquals(R.string.home_widget_resume, TileAction.TogglePause.label(facts(TileKind.Widget, paused = true)))
     }
 
     @Test fun everyActionOfEveryKindIsOfferedAtMostOnce() {

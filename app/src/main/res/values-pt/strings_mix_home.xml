@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">à sua espera</string>
     <string name="home_terminal_repeat">executar de novo</string>
     <string name="home_terminal_shell">abrir shell</string>
+    <string name="home_folder_together">abrir lado a lado</string>
+    <string name="home_folder_apart">abrir como pasta</string>
 </resources>

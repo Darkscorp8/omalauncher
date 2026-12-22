@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">بانتظارك</string>
     <string name="home_terminal_repeat">تشغيل مجددًا</string>
     <string name="home_terminal_shell">فتح الصدفة</string>
+    <string name="home_folder_together">فتح جنبًا إلى جنب</string>
+    <string name="home_folder_apart">فتح كمجلد</string>
 </resources>

@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">rád vár</string>
     <string name="home_terminal_repeat">futtatás újra</string>
     <string name="home_terminal_shell">shell megnyitása</string>
+    <string name="home_folder_together">megnyitás egymás mellett</string>
+    <string name="home_folder_apart">megnyitás mappaként</string>
 </resources>

@@ -166,4 +166,6 @@
     <string name="home_terminal_waiting">กำลังรอคุณ</string>
     <string name="home_terminal_repeat">รันอีกครั้ง</string>
     <string name="home_terminal_shell">เปิดเชลล์</string>
+    <string name="home_folder_together">เปิดเคียงข้างกัน</string>
+    <string name="home_folder_apart">เปิดเป็นโฟลเดอร์</string>
 </resources>

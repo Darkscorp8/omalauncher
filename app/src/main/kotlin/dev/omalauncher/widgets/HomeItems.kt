@@ -97,6 +97,8 @@ data class Shortcut(
 
     val isStore get() = key == STORE_APP
 
+    val opensBeside get() = component != null && profile == null
+
     fun launchKey(): String? =
         when {
             component != null -> "a:" + dev.omalauncher.apps.androidAppKey(component, profile)
@@ -112,10 +114,13 @@ data class Folder(
     override val page: Int,
     val apps: List<Shortcut>,
     val name: String? = null,
+    val together: Boolean = false,
 ) : HomeItem {
     override val size get() = 1 to 1
     override val minSize get() = 1 to 1
     override val resizable get() = false
+
+    val pair: Pair<Shortcut, Shortcut>? get() = apps.takeIf { it.size == 2 && it.all(Shortcut::opensBeside) }?.let { (first, second) -> first to second }
 }
 
 data class FolderEntry(
@@ -123,6 +128,7 @@ data class FolderEntry(
     val page: Int,
     val name: String? = null,
     val stack: String? = null,
+    val together: Boolean = false,
 )
 
 class Shortcuts(
@@ -140,11 +146,11 @@ class Shortcuts(
     }
 
     fun onGrid(screen: Screen = layout.screen): List<HomeItem> {
-        if (screen == Screen.MAIN) return items.filter { it.folder == null && it.stack == null } + folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name) }
+        if (screen == Screen.MAIN) return items.filter { it.folder == null && it.stack == null } + folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name, f.together) }
         // Compose: reading it makes a page chosen on this screen recompute home's items.
         layout.pageStamp
         return items.filter { it.folder == null && it.stack == null }.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
-            folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name) }
+            folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name, f.together) }
     }
 
     fun group(
@@ -188,10 +194,20 @@ class Shortcuts(
     fun rename(
         key: String,
         name: String,
+    ) = change(key) { it.copy(name = name.trim().ifEmpty { null }) }
+
+    fun openTogether(
+        key: String,
+        together: Boolean,
+    ) = change(key) { it.copy(together = together) }
+
+    private fun change(
+        key: String,
+        to: (FolderEntry) -> FolderEntry,
     ) {
         val i = folderEntries.indexOfFirst { it.key == key }
         if (i < 0) return
-        folderEntries[i] = folderEntries[i].copy(name = name.trim().ifEmpty { null })
+        folderEntries[i] = to(folderEntries[i])
         save()
     }
 
