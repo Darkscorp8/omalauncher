@@ -90,5 +90,5 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `variant` (`outline`, `tonal`, `filled`, or `chipStyle`) and `onTap` (see docs/nodes.md, Buttons and chips)
 - **mix 4**: the `Switch`, `Section` and `Group` nodes, the launcher's own controls (see docs/nodes.md, Switches and
   groups); `import ... from "launcher/search"` and `"launcher/apps"`, the parts of the stock drawer and strip every widget
-  can use and you can replace (see docs/declarations.md, The launcher's modules); the launcher word
-  `voice`
+  can use and you can replace (see docs/declarations.md, The launcher's modules); `appAction("archive", a.key)` and
+  `archived` on the apps of `android.drawer`; the launcher word `voice`

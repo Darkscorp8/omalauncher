@@ -68,6 +68,8 @@ data class AndroidApp(
     /** Android can't uninstall a preinstalled app that wasn't updated in place, only disable it. */
     val system: Boolean = false,
     val clone: Boolean = false,
+    val archived: Boolean = false,
+    val archivable: Boolean = false,
 ) {
     /** Stable across restarts and unique across profiles; icons, usage and pinned apps go by it. */
     val key get() = androidAppKey(component, profile)
@@ -466,7 +468,7 @@ class AndroidAppCatalog(
                             .onFailure { Log.w(TAG, "cannot list the apps of $packageName in $user", it) }
                             .getOrNull()
                             ?.filter { it.componentName.packageName != context.packageName }
-                            ?.map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
+                            ?.map { it to androidApp(it, profile, clone) }
                     val shortcuts = if (canList && !paused) pinnedShortcuts(user, profile, clone, packageName) else null
                     Listing(PackageUser(packageName, user), activities, shortcuts)
                 }
@@ -515,6 +517,30 @@ class AndroidAppCatalog(
         val shortcuts: List<Pair<ShortcutInfo, AndroidShortcut>>?,
     )
 
+    private val archive = AppArchive(context)
+
+    fun archive(app: AndroidApp) = archive.archive(app.component.packageName)
+
+    @WorkerThread
+    private fun androidApp(
+        info: LauncherActivityInfo,
+        profile: Long?,
+        clone: Boolean,
+    ): AndroidApp {
+        val system = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
+        val archived = AppArchive.archived(info)
+        return AndroidApp(
+            label = info.label.toString(),
+            component = info.componentName,
+            user = info.user,
+            profile = profile,
+            system = system,
+            clone = clone,
+            archived = archived,
+            archivable = profile == null && !system && !archived && archive.canArchive(info.componentName.packageName),
+        )
+    }
+
     /** The system may ask for the work PIN before it turns work apps back on. */
     fun open(app: AndroidApp) = open(app.component, app.user)
 
@@ -540,7 +566,8 @@ class AndroidAppCatalog(
         val options = openAnimation.options(transition)
         val sourceBounds = openAnimation.sourceBoundsRect(transition)
         runCatching {
-            if (user == Process.myUserHandle()) {
+            val archived = apps.any { it.archived && it.component == component && it.user == user }
+            if (user == Process.myUserHandle() && !archived) {
                 // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
                 context.startActivity(
                     Intent(Intent.ACTION_MAIN)
@@ -785,7 +812,7 @@ class AndroidAppCatalog(
                                         .getOrDefault(emptyList())
                                         .filter { it.componentName.packageName != context.packageName }
                                         .also { if (user == me) check(it.isNotEmpty()) { "Android listed no apps" } }
-                                        .map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
+                                        .map { it to androidApp(it, profile, clone) }
                                 }
                                 .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
                         }

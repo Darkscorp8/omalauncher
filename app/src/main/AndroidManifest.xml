@@ -595,6 +595,10 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".apps.AppArchiveReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".system.NotificationTapActivity"
             android:excludeFromRecents="true"

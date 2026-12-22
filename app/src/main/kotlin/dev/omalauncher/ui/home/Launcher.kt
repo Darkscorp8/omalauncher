@@ -272,6 +272,7 @@ private fun DesktopScreen(
                     runtime.androidApps.openInfo(app)
                 },
                 uninstall = { app -> runtime.androidApps.uninstall(app) },
+                archive = { app -> runtime.androidApps.archive(app) },
                 uninstallLinux = { app, removal -> state.uninstalling = app to removal },
                 remove = { shortcut ->
                     runtime.androidApps.remove(shortcut)

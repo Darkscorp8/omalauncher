@@ -462,6 +462,14 @@ Files: `system/ShareTargets.kt`, `system/NativeEntryPoints.kt`, `ShareInActivity
 Tests: `ShareTargetsTest`
 User docs: none
 
+### Archived apps
+
+Android 15+ can remove an app and keep its icon and data. `apps/AppArchive.kt` asks for it (Android confirms with the user) and tells which apps can be: `AndroidApp.archivable` is Android's own answer, asked while the list loads, and false for system apps and other profiles. An archived app stays in the list with `archived` set, and opening it through `LauncherApps` makes its store bring it back.
+
+Files: `apps/AppArchive.kt`, `apps/AndroidApps.kt`, `apps/AppHits.kt`
+Tests: `AppActionsTest`
+User docs: `assets/widgets/docs/handlers.md` (`appAction`), `android.md` (`android.drawer`)
+
 ### Linux documents in the document picker
 Android's document picker can browse folders the user chose from the Linux guest. `storage/LinuxDocumentsProvider.kt` is the `DocumentsProvider` (authority `${applicationId}.documents`, `MANAGE_DOCUMENTS`, declared in `AndroidManifest.xml`). `storage/LinuxDocuments.kt` decides what is visible: only folders the user enabled (suggested: Downloads, Documents, Pictures, Projects), and read-only until set writable; disabling clears writable. Paths are walked with `NOFOLLOW_LINKS`, leaves opened with `O_NOFOLLOW`, and hard links (`st_nlink > 1`) refused. Writes are staged and committed only if the folder is still enabled, writable and at the same generation. Config is `linux-documents.json` (device-bound in backup). Test: `LinuxDocumentsTest`.
 

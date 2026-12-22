@@ -793,6 +793,7 @@ class WidgetServices(
                 "paused" to bool(hit.paused(runtime)),
                 "hasIcon" to bool(appHasIcon(runtime, hit.key, mono)),
                 "initials" to Str(initials(hit.label)),
+                "archived" to bool(hit is AppHit.Android && hit.app.archived),
                 "actions" to Lst(hit.actionWords(voice = voice).map(::Str)),
                 "score" to Num(Math.round(runtime.usage.score(hit.key) * 10.0) / 10.0),
                 "last" to (runtime.usage.last(hit.key)?.let { Num((it / 1000).toDouble()) } ?: Null),

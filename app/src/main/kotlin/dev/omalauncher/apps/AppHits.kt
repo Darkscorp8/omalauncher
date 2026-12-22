@@ -80,6 +80,7 @@ internal class AppHandlers(
     val pin: (AppHit) -> Unit,
     val info: (AndroidApp) -> Unit,
     val uninstall: (AndroidApp) -> Unit,
+    val archive: (AndroidApp) -> Unit,
     val uninstallLinux: (LinuxApp, AppRemoval) -> Unit,
     val remove: (AndroidShortcut) -> Unit,
     val shortcuts: (AndroidApp) -> ShortcutMenu,
@@ -108,6 +109,11 @@ internal val AppHit.profileKind: String?
             else -> null
         }
 
+internal fun androidActionWords(
+    system: Boolean,
+    archivable: Boolean,
+): List<String> = listOfNotNull("pin", "info", if (archivable) "archive" else null, if (system) null else "uninstall")
+
 internal fun AppHit.actionWords(voice: Boolean = true): List<String> =
     when (this) {
         is AppHit.Linux ->
@@ -120,7 +126,7 @@ internal fun AppHit.actionWords(voice: Boolean = true): List<String> =
                 },
             )
         is AppHit.Owl -> listOfNotNull("pin", "edit", if (voice) "voice" else null, "share", "remove")
-        is AppHit.Android -> listOfNotNull("pin", "info", if (app.system) null else "uninstall")
+        is AppHit.Android -> androidActionWords(app.system, app.archivable)
         is AppHit.Shortcut -> listOf("pin", "remove")
         is AppHit.Store -> listOf("pin")
     }
@@ -134,6 +140,7 @@ internal fun AppHit.act(
     when (word) {
         "pin" -> handlers.pin(this)
         "info" -> (this as? AppHit.Android)?.let { handlers.info(it.app) }
+        "archive" -> (this as? AppHit.Android)?.let { handlers.archive(it.app) }
         "uninstall" ->
             when (this) {
                 is AppHit.Android -> handlers.uninstall(app)

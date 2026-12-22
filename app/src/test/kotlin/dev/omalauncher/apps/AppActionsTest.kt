@@ -24,6 +24,7 @@ class AppActionsTest {
         pin = { pinned += it.key },
         info = {},
         uninstall = {},
+        archive = {},
         uninstallLinux = { app, _ -> uninstalled += app.id },
         remove = {},
         shortcuts = { error("no shortcuts") },
@@ -69,6 +70,12 @@ class AppActionsTest {
         assertEquals(listOf("pin", "remove"), entry.actionWords())
         entry.act("remove", handlers)
         assertEquals(listOf("btop", "btop"), uninstalled)
+    }
+
+    @Test fun anAppIsArchivedOnlyWhenAndroidCanBringItBack() {
+        assertEquals(listOf("pin", "info", "uninstall"), androidActionWords(system = false, archivable = false))
+        assertEquals(listOf("pin", "info", "archive", "uninstall"), androidActionWords(system = false, archivable = true))
+        assertEquals(listOf("pin", "info"), androidActionWords(system = true, archivable = false))
     }
 
     @Test fun voicePromptNamesTheWholePath() {
