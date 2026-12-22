@@ -73,6 +73,8 @@ fun Style.wallpaperOn(place: WallpaperPlace): WallpaperPick {
     }
 }
 
+val Style.screensaver: WallpaperPick get() = this[Style.SCREENSAVER]?.let(WallpaperPick::Animated) ?: wallpaperOn(WallpaperPlace.Home)
+
 fun Style.withWallpaper(
     place: WallpaperPlace,
     pick: WallpaperPick,
@@ -123,17 +125,20 @@ fun wallpaperProblems(
                 is WallpaperPick.Image -> pick.name?.takeUnless(hasImage)?.let { "\"$it\" is neither an .owl file nor one of $theme's backgrounds; showing the image home has" }
             }
         }?.let { "${Style.LOCK_WALLPAPER.key}: $it" },
+        style[Style.SCREENSAVER]?.let { name -> fileProblem(name, files[name], "the screen saver", WidgetEngine.SCREENSAVER_KINDS, "a wallpaper, widget or face") }?.let { "${Style.SCREENSAVER.key}: $it" },
     )
 
 private fun fileProblem(
     name: String,
     file: WallpaperFile?,
     place: String,
+    kinds: Set<OwlKind> = setOf(OwlKind.Wallpaper),
+    kindsNamed: String = "a wallpaper \"name\" { }",
 ): String? =
     when {
         file == null -> "there's no $name in ~/${WidgetEngine.GUEST_DIR}; $place shows the background"
         !file.compiles -> "$name doesn't compile, owl-check $name says why; $place keeps the last version that did, or shows the background"
-        file.kind != OwlKind.Wallpaper -> "$name isn't a wallpaper \"name\" { } file; $place shows the background"
+        file.kind !in kinds -> "$name isn't $kindsNamed file; $place shows the background"
         else -> null
     }
 

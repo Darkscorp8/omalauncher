@@ -60,7 +60,7 @@ class OwlAppActivity : InstantActivity() {
 
     override fun onStart() {
         super.onStart()
-        name?.let(runtime.widgets::appStarted)
+        name?.let(runtime.widgets::windowShown)
         runtime.screenStarted()
     }
 
@@ -76,7 +76,7 @@ class OwlAppActivity : InstantActivity() {
 
     override fun onStop() {
         super.onStop()
-        name?.let(runtime.widgets::appStopped)
+        name?.let(runtime.widgets::windowHidden)
         runtime.screenStopped()
     }
 

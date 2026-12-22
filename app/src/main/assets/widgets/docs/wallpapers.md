@@ -48,6 +48,11 @@ wallpaper = "wallpaper-embers.owl"       # home; without this line it shows the 
 lock-wallpaper = "wallpaper-embers.owl"  # the lock screen; without this line it shows what home does
 ```
 
+`screensaver = "wallpaper-embers.owl"` on another such line is what Android's screen saver shows while the phone charges or
+sits in a dock. It also takes a widget or a face; a widget is drawn large on black and moves every minute, so it doesn't burn
+into the screen. Without the line it shows the wallpaper home has. The user chooses the launcher as the screen saver once, in
+settings › style › wallpaper.
+
 Ask which of the two a new one is for, and keep what the other shows: without a `lock-wallpaper` line the lock screen
 changes along with home, so when only home should change, write the line with what it shows now. What else these lines do:
 

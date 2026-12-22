@@ -95,4 +95,8 @@
     <string name="look_layout">เค้าโครง</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">โปรแกรมรักษาหน้าจอ</string>
+    <string name="style_screensaver_shows">แสดง</string>
+    <string name="style_screensaver_hint">ขณะชาร์จโทรศัพท์หรือวางบนแท่น วิดเจ็ตจะแสดงขนาดใหญ่บนพื้นดำและขยับทุกนาที</string>
+    <string name="style_screensaver_android">เลือก omalauncher เป็นโปรแกรมรักษาหน้าจอ</string>
 </resources>

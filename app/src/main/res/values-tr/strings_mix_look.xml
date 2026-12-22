@@ -95,4 +95,8 @@
     <string name="look_layout">düzen</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">ekran koruyucu</string>
+    <string name="style_screensaver_shows">gösterilen</string>
+    <string name="style_screensaver_hint">telefon şarj olurken veya yuvadayken. widget siyah üzerine büyük çizilir ve her dakika yer değiştirir.</string>
+    <string name="style_screensaver_android">ekran koruyucu olarak omalauncher\'ı seç</string>
 </resources>

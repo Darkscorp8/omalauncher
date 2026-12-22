@@ -95,4 +95,8 @@
     <string name="look_layout">چیدمان</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">محافظ صفحه</string>
+    <string name="style_screensaver_shows">نمایش می‌دهد</string>
+    <string name="style_screensaver_hint">هنگام شارژ یا قرار داشتن گوشی در داک. ابزارک بزرگ روی زمینهٔ سیاه کشیده می‌شود و هر دقیقه جابه‌جا می‌شود.</string>
+    <string name="style_screensaver_android">انتخاب omalauncher به‌عنوان محافظ صفحه</string>
 </resources>

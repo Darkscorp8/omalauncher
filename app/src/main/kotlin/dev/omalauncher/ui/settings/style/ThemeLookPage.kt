@@ -39,6 +39,7 @@ import dev.omalauncher.theme.SystemProblem
 import dev.omalauncher.theme.SystemTarget
 import dev.omalauncher.theme.ThemeDirs
 import dev.omalauncher.theme.ThemeDownload
+import dev.omalauncher.system.openScreensaverSettings
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.ui.PanelPadding
 import dev.omalauncher.ui.bleed
@@ -96,6 +97,7 @@ internal val LOOK_GROUPS =
                 },
             ),
         ),
+        StyleGroup(R.string.style_screensaver, listOf(StyleRow(listOf(Style.SCREENSAVER), Always) { env -> ScreensaverRows(env.runtime) })),
         StyleGroup(
             null,
             listOf(
@@ -105,6 +107,26 @@ internal val LOOK_GROUPS =
             ),
         ),
     )
+
+@Composable
+private fun ScreensaverRows(runtime: Runtime) {
+    val store = runtime.style
+    val context = LocalContext.current
+    val choices = runtime.widgets.screensavers()
+    val picked = store.style[Style.SCREENSAVER]
+    val likeHome = stringResource(R.string.style_wallpaper_like_home)
+
+    fun pick(file: String?) = store.update { it.with(Style.SCREENSAVER, file) }
+    PickerRow(
+        label = stringResource(R.string.style_screensaver_shows),
+        value = if (picked == null) likeHome else choices.firstOrNull { it.file.name == picked }?.name ?: picked,
+        entries =
+            listOf(MenuEntry.Item(likeHome, onClick = { pick(null) }, current = picked == null)) +
+                choices.map { spec -> MenuEntry.Item(spec.name, onClick = { pick(spec.file.name) }, current = spec.file.name == picked, verbatim = true) },
+        subtitle = stringResource(R.string.style_screensaver_hint),
+    )
+    NavRow(stringResource(R.string.style_screensaver_android), onClick = { context.openScreensaverSettings() })
+}
 
 internal val lookPage = StylePage(R.string.style_page_look, LOOK_GROUPS)
 

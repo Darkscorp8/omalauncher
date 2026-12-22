@@ -95,4 +95,8 @@
     <string name="look_layout">distribución</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">salvapantallas</string>
+    <string name="style_screensaver_shows">muestra</string>
+    <string name="style_screensaver_hint">mientras el teléfono se carga o está en una base. un widget se dibuja grande sobre negro y se mueve cada minuto.</string>
+    <string name="style_screensaver_android">elegir omalauncher como salvapantallas</string>
 </resources>

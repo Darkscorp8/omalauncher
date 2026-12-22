@@ -95,4 +95,8 @@
     <string name="look_layout">disposition</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">écran de veille</string>
+    <string name="style_screensaver_shows">affiche</string>
+    <string name="style_screensaver_hint">pendant que le téléphone se recharge ou est sur une station. un widget est dessiné en grand sur fond noir et se déplace chaque minute.</string>
+    <string name="style_screensaver_android">choisir omalauncher comme écran de veille</string>
 </resources>

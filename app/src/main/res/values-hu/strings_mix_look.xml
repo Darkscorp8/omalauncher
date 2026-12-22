@@ -95,4 +95,8 @@
     <string name="look_layout">elrendezés</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">képernyővédő</string>
+    <string name="style_screensaver_shows">ezt mutatja</string>
+    <string name="style_screensaver_hint">amíg a telefon töltődik vagy dokkolóban van. a widget nagyban, fekete háttéren látszik, és percenként elmozdul.</string>
+    <string name="style_screensaver_android">az omalauncher beállítása képernyővédőnek</string>
 </resources>

@@ -95,4 +95,8 @@
     <string name="look_layout">layout</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">bildschirmschoner</string>
+    <string name="style_screensaver_shows">zeigt</string>
+    <string name="style_screensaver_hint">während das telefon lädt oder in einem dock steckt. ein widget erscheint groß auf schwarz und wandert jede minute.</string>
+    <string name="style_screensaver_android">omalauncher als bildschirmschoner wählen</string>
 </resources>

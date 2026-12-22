@@ -366,15 +366,15 @@ class WidgetEngine(
         return instances[name]?.takeIf { it.program.kind == OwlKind.App }?.let { spec to it }
     }
 
-    private val shownApps = mutableStateMapOf<String, Int>()
+    private val ownWindows = mutableStateMapOf<String, Int>()
 
-    fun appStarted(name: String) {
-        shownApps[name] = (shownApps[name] ?: 0) + 1
+    fun windowShown(name: String) {
+        ownWindows[name] = (ownWindows[name] ?: 0) + 1
     }
 
-    fun appStopped(name: String) {
-        val n = (shownApps[name] ?: 0) - 1
-        if (n > 0) shownApps[name] = n else shownApps.remove(name)
+    fun windowHidden(name: String) {
+        val n = (ownWindows[name] ?: 0) - 1
+        if (n > 0) ownWindows[name] = n else ownWindows.remove(name)
     }
 
     val appCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -1191,7 +1191,7 @@ class WidgetEngine(
 
     /** Android keeps the Recents card of an app in the background until it's opened again. */
     private fun dropAppTasks(names: Set<String>) {
-        val hidden = names.filter { (shownApps[it] ?: 0) == 0 }
+        val hidden = names.filter { (ownWindows[it] ?: 0) == 0 }
         if (hidden.isEmpty()) return
         scope.launch(Dispatchers.IO) {
             runCatching {
@@ -1280,6 +1280,8 @@ class WidgetEngine(
     fun instance(spec: WidgetSpec): WidgetInstance? = instances[spec.file.name]?.takeIf { it.program === spec.program }
 
     fun wallpapers(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.Wallpaper && it.program != null }
+
+    fun screensavers(): List<WidgetSpec> = specs.filter { it.kind in SCREENSAVER_KINDS && it.program != null && !waitsForLinux(it) }.sortedBy { it.kind != OwlKind.Wallpaper }
 
     class Wallpaper(
         val file: String,
@@ -1912,14 +1914,13 @@ class WidgetEngine(
         }
         val inst = instance(spec)!!
         if (!onHome(spec)) return previewView(spec, inst, hash)
-        val cells = tileCells(spec)
-        val (w, h) = if (spec.isFace) layout.pagePx(context.resources.displayMetrics) else layout.tilePx(cells, context.resources.displayMetrics)
+        val shape = tileShape(spec)
         previewing += name
         val loaded = loadedOf(inst)
         var screen: String? = null
         val ok =
             try {
-                previews.render(spec, inst, shownCells(cells), w, h, File(previewDir, "$name.png"), loaded).also {
+                previews.render(spec, inst, shape.cells, shape.widthPx, shape.heightPx, File(previewDir, "$name.png"), loaded).also {
                     if (it && program.screen != null) {
                         val dm = context.resources.displayMetrics
                         if (previews.renderScreen(spec, inst, dm.widthPixels, dm.heightPixels, File(previewDir, "$name.screen.png"), loaded)) {
@@ -1931,7 +1932,7 @@ class WidgetEngine(
                 previewing.remove(name)
             }
         if (hashes[name] != hash || name in queued) return
-        val line = if (ok) shownCells(cells).let { (c, r) -> "preview $hash ${c}x$r ${w}x$h" } else "preview-skipped $hash rendering failed"
+        val line = if (ok) shape.cells.let { (c, r) -> "preview $hash ${c}x$r ${shape.widthPx}x${shape.heightPx}" } else "preview-skipped $hash rendering failed"
         val home = if (spec.isFace) null else layout.cell(name)?.let { listOfNotNull("home $hash ${it.x} ${it.y} ${it.w} ${it.h}", layout.grid?.let { (cols, rows) -> "$cols $rows" }).joinToString(" ") }
         writeCheck(spec.file, hash, "ok", listOfNotNull(line, screen, home).joinToString("\n"))
     }
@@ -1939,6 +1940,18 @@ class WidgetEngine(
     private fun tileCells(spec: WidgetSpec) = (if (spec.isFace) layout.grid ?: (layout.columns to 12) else null) ?: layout.cell(spec.file.name)?.let { it.w to it.h } ?: spec.size?.let { (w, h) -> w.coerceIn(1, layout.columns) to h.coerceAtLeast(1) } ?: (3 to 3)
 
     private fun shownCells(cells: Pair<Int, Int>) = if (layout.turned) cells.second to cells.first else cells
+
+    class TileShape(
+        val cells: Pair<Int, Int>,
+        val widthPx: Int,
+        val heightPx: Int,
+    )
+
+    fun tileShape(spec: WidgetSpec): TileShape {
+        val cells = tileCells(spec)
+        val (w, h) = if (spec.isFace) layout.pagePx(context.resources.displayMetrics) else layout.tilePx(cells, context.resources.displayMetrics)
+        return TileShape(shownCells(cells), w, h)
+    }
 
     private fun loadedOf(inst: WidgetInstance): suspend () -> Unit = { snapshotFlow { inst.loaded() }.first { it } }
 
@@ -2038,7 +2051,7 @@ class WidgetEngine(
 
     private fun assignments(screen: String) = SCREEN_STATE.findAll(screen).map { it.groupValues[1] to it.groupValues[2].trim() }.toList()
 
-    private fun foregroundOf(name: String) = (shownApps[name] ?: 0) > 0 || openScreen == name || quickView == name || name in shownPanels
+    private fun foregroundOf(name: String) = (ownWindows[name] ?: 0) > 0 || openScreen == name || quickView == name || name in shownPanels
 
     private fun priorityOf(name: String): WorkPriority {
         val spec = specs.firstOrNull { it.file.name == name } ?: return WorkPriority.DEFERRABLE
@@ -2054,7 +2067,7 @@ class WidgetEngine(
     private fun isLive(spec: WidgetSpec): Boolean {
         if (!missing[spec.file.name].isNullOrEmpty()) return false
         if (spec.file.name in previewing) return true
-        if ((shownApps[spec.file.name] ?: 0) > 0) return true
+        if ((ownWindows[spec.file.name] ?: 0) > 0) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
         if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
@@ -2364,6 +2377,8 @@ class WidgetEngine(
             }
 
     companion object {
+        val SCREENSAVER_KINDS = setOf(OwlKind.Wallpaper, OwlKind.Widget, OwlKind.Face)
+
         private val SCREEN_STATE = Regex("""(\w+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]+)""")
 
         private const val SCREEN_SETTLE_MS = 3_000L

@@ -95,4 +95,8 @@
     <string name="look_layout">layout</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">screen saver</string>
+    <string name="style_screensaver_shows">shows</string>
+    <string name="style_screensaver_hint">while the phone charges or sits in a dock. a widget is drawn large on black and moves every minute.</string>
+    <string name="style_screensaver_android">choose omalauncher as the screen saver</string>
 </resources>

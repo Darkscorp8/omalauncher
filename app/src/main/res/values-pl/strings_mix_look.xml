@@ -95,4 +95,8 @@
     <string name="look_layout">układ</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">wygaszacz ekranu</string>
+    <string name="style_screensaver_shows">pokazuje</string>
+    <string name="style_screensaver_hint">gdy telefon się ładuje lub jest w stacji. widżet jest rysowany duży na czarnym tle i przesuwa się co minutę.</string>
+    <string name="style_screensaver_android">wybierz omalauncher jako wygaszacz</string>
 </resources>

@@ -95,4 +95,8 @@
     <string name="look_layout">компонування</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">заставка</string>
+    <string name="style_screensaver_shows">показує</string>
+    <string name="style_screensaver_hint">поки телефон заряджається або стоїть у док-станції. віджет малюється великим на чорному й зсувається щохвилини.</string>
+    <string name="style_screensaver_android">вибрати omalauncher заставкою</string>
 </resources>

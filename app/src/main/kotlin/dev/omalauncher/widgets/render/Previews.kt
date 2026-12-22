@@ -15,6 +15,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.Display
 import android.view.ViewGroup
+import android.view.Window
 import androidx.annotation.MainThread
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -37,11 +38,9 @@ import dev.omalauncher.ui.home.LocalOffscreen
 import dev.omalauncher.ui.home.OwlAppWindow
 import dev.omalauncher.ui.home.PanelPreview
 import dev.omalauncher.ui.home.WidgetScreenPanel
-import dev.omalauncher.widgets.WidgetHealth
 import dev.omalauncher.widgets.lang.OwlKind
-import dev.omalauncher.ui.home.WidgetRecovery
 import dev.omalauncher.widgets.render.WallpaperContent
-import dev.omalauncher.ui.home.WidgetTile
+import dev.omalauncher.ui.home.QuietTile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.Dispatchers
@@ -66,27 +65,7 @@ internal class Previews(
         ready: suspend () -> Unit,
     ): Boolean =
         draw(spec, widthPx, heightPx, listOf(Shot(out)), ready) {
-            WidgetTile(
-                spec = spec,
-                instance = instance,
-                cells = cells,
-                focused = false,
-                modifier = Modifier.fillMaxSize(),
-                onTap = {},
-                needs = emptyList(),
-                install = null,
-                onInstall = {},
-                onFix = {},
-                recovery = WidgetRecovery(
-                    health = WidgetHealth.RUNNING,
-                    restorable = false,
-                    edit = {},
-                    retry = {},
-                    restore = {},
-                    disable = {},
-                    tryOnce = {},
-                ),
-            )
+            QuietTile(spec, instance, cells, Modifier.fillMaxSize())
         }
 
     suspend fun renderScreen(
@@ -277,7 +256,26 @@ internal class OffscreenOwner :
     fun destroy() {
         registry.currentState = Lifecycle.State.DESTROYED
     }
+
+    fun adopt(window: Window?) {
+        window?.decorView?.let {
+            it.setViewTreeLifecycleOwner(this)
+            it.setViewTreeSavedStateRegistryOwner(this)
+        }
+    }
 }
+
+@MainThread
+internal fun hostedView(
+    context: Context,
+    owner: OffscreenOwner,
+    content: @Composable () -> Unit,
+): ComposeView =
+    ComposeView(context).apply {
+        setViewTreeLifecycleOwner(owner)
+        setViewTreeSavedStateRegistryOwner(owner)
+        setContent { CompositionLocalProvider(LocalOffscreen provides true) { LauncherDirection { content() } } }
+    }
 
 @MainThread
 internal fun offscreenWindow(
@@ -288,14 +286,7 @@ internal fun offscreenWindow(
 ): Presentation =
     Presentation(context, display).apply {
         window?.setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
-        val view =
-            ComposeView(this.context).apply {
-                setContent { CompositionLocalProvider(LocalOffscreen provides true) { LauncherDirection { content() } } }
-            }
-        setContentView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        window?.decorView?.let {
-            it.setViewTreeLifecycleOwner(owner)
-            it.setViewTreeSavedStateRegistryOwner(owner)
-        }
+        setContentView(hostedView(this.context, owner, content), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        owner.adopt(window)
         show()
     }

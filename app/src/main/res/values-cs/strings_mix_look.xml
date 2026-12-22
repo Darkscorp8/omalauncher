@@ -95,4 +95,8 @@
     <string name="look_layout">rozložení</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">spořič obrazovky</string>
+    <string name="style_screensaver_shows">zobrazuje</string>
+    <string name="style_screensaver_hint">když se telefon nabíjí nebo je v doku. widget se kreslí velký na černé a každou minutu se posune.</string>
+    <string name="style_screensaver_android">vybrat omalauncher jako spořič</string>
 </resources>

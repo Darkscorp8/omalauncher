@@ -381,6 +381,8 @@ User docs: `defaults.toml` only (`animation.*`, `home.app-animation`)
 
 Files: `theme/HomeBackdrop.kt`, `theme/SystemWallpaper.kt`, `theme/WallpaperPick.kt`, `theme/OmarchyWallpaperService.kt`, `ui/home/Launcher.kt`
 Tests: `HomeBackdropTest`, `SystemWallpaperTest`, `WallpaperPickTest`
+The screen saver: `theme/ScreensaverService.kt` is Android's `DreamService`, and `widgets/render/ScreensaverContent.kt` draws what `Style.screensaver` picks (an animated wallpaper, a widget or a face; unset, home's wallpaper) with the engine's running instance, not a copy: `WidgetEngine.windowShown` keeps it live while home is away, as for an owl app's window. A widget keeps its size in dp from home (`WidgetEngine.tileShape`) and is scaled as a layer, so home's layout is unchanged afterwards. Tests: `ScreensaverTest`, `WallpaperPickTest`.
+
 User docs: `defaults.toml` (`home.background`, wallpaper keys); `assets/widgets/docs/wallpapers.md` covers `wallpaper` files, not this setting
 
 ### Looks: layers and presets

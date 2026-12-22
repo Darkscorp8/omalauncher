@@ -95,4 +95,8 @@
     <string name="look_layout">布局</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">屏幕保护</string>
+    <string name="style_screensaver_shows">显示</string>
+    <string name="style_screensaver_hint">手机充电或放在底座上时显示。小部件以大尺寸画在黑色背景上，每分钟移动一次。</string>
+    <string name="style_screensaver_android">选择 omalauncher 作为屏幕保护</string>
 </resources>

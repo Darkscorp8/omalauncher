@@ -130,6 +130,26 @@ internal fun WidgetTile(
     }
 }
 
+@Composable
+internal fun QuietTile(
+    spec: WidgetSpec,
+    instance: WidgetInstance,
+    cells: Pair<Int, Int>,
+    modifier: Modifier,
+) = WidgetTile(
+    spec = spec,
+    instance = instance,
+    cells = cells,
+    focused = false,
+    modifier = modifier,
+    onTap = {},
+    needs = emptyList(),
+    install = null,
+    onInstall = {},
+    onFix = {},
+    recovery = WidgetRecovery(health = WidgetHealth.RUNNING, restorable = false, edit = {}, retry = {}, restore = {}, disable = {}, tryOnce = {}),
+)
+
 internal class WidgetRecovery(
     val health: WidgetHealth,
     val restorable: Boolean,

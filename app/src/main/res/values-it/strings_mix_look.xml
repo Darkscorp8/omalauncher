@@ -95,4 +95,8 @@
     <string name="look_layout">disposizione</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">salvaschermo</string>
+    <string name="style_screensaver_shows">mostra</string>
+    <string name="style_screensaver_hint">mentre il telefono si ricarica o è in una base. un widget è disegnato in grande sul nero e si sposta ogni minuto.</string>
+    <string name="style_screensaver_android">scegli omalauncher come salvaschermo</string>
 </resources>

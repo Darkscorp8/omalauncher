@@ -95,4 +95,8 @@
     <string name="look_layout">レイアウト</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">スクリーンセーバー</string>
+    <string name="style_screensaver_shows">表示内容</string>
+    <string name="style_screensaver_hint">充電中やドックに置いている間に表示します。ウィジェットは黒い背景に大きく描かれ、1分ごとに動きます。</string>
+    <string name="style_screensaver_android">omalauncher をスクリーンセーバーに選ぶ</string>
 </resources>

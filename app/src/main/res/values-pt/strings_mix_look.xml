@@ -95,4 +95,8 @@
     <string name="look_layout">disposição</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">protetor de tela</string>
+    <string name="style_screensaver_shows">mostra</string>
+    <string name="style_screensaver_hint">enquanto o telefone carrega ou está em uma base. um widget é desenhado grande sobre preto e se move a cada minuto.</string>
+    <string name="style_screensaver_android">escolher o omalauncher como protetor de tela</string>
 </resources>

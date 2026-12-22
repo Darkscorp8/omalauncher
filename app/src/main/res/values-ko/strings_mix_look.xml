@@ -95,4 +95,8 @@
     <string name="look_layout">레이아웃</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">화면 보호기</string>
+    <string name="style_screensaver_shows">표시 내용</string>
+    <string name="style_screensaver_hint">휴대전화를 충전하거나 도크에 둔 동안 표시됩니다. 위젯은 검은 배경에 크게 그려지고 1분마다 움직입니다.</string>
+    <string name="style_screensaver_android">omalauncher를 화면 보호기로 선택</string>
 </resources>

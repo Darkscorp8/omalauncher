@@ -95,4 +95,8 @@
     <string name="look_layout">版面配置</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">螢幕保護程式</string>
+    <string name="style_screensaver_shows">顯示</string>
+    <string name="style_screensaver_hint">手機充電或放在底座上時顯示。小工具以大尺寸畫在黑色背景上，每分鐘移動一次。</string>
+    <string name="style_screensaver_android">選擇 omalauncher 作為螢幕保護程式</string>
 </resources>

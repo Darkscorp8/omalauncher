@@ -28,6 +28,22 @@ class WallpaperPickTest {
         assertEquals(image, own.wallpaperOn(Lock))
     }
 
+    @Test fun theScreenSaverFollowsHomeUntilItHasItsOwn() {
+        assertEquals(image, Style().screensaver)
+        val style = Style().withWallpaper(Home, eye)
+        assertEquals(eye, style.screensaver)
+        assertEquals(WallpaperPick.Animated("10-today.owl"), style.with(Style.SCREENSAVER, "10-today.owl").screensaver)
+    }
+
+    @Test fun theScreenSaverTakesAWidgetButNotAnApp() {
+        val files = mapOf("10-today.owl" to WallpaperFile(OwlKind.Widget, true), "notes.owl" to WallpaperFile(OwlKind.App, true))
+
+        fun problems(name: String) = wallpaperProblems(Style().with(Style.SCREENSAVER, name), "nord", files) { true }
+        assertEquals(emptyList<String>(), problems("10-today.owl"))
+        assertEquals(listOf("screensaver: notes.owl isn't a wallpaper, widget or face file; the screen saver shows the background"), problems("notes.owl"))
+        assertEquals(1, problems("gone.owl").size)
+    }
+
     @Test fun anImageOnHomeAndAnAnimationOnTheLockScreen() {
         val style = Style().withWallpaper(Lock, eye).withWallpaper(Home, WallpaperPick.Image("2-dusk.jpg"))
         assertEquals("2-dusk.jpg", style[Style.BACKGROUND])

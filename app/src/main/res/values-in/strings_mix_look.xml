@@ -95,4 +95,8 @@
     <string name="look_layout">tata letak</string>
     <string name="look_layout_metro">metro</string>
     <string name="look_layout_pixel">pixel</string>
+    <string name="style_screensaver">screen saver</string>
+    <string name="style_screensaver_shows">menampilkan</string>
+    <string name="style_screensaver_hint">saat ponsel mengisi daya atau berada di dok. widget digambar besar di atas hitam dan berpindah setiap menit.</string>
+    <string name="style_screensaver_android">pilih omalauncher sebagai screen saver</string>
 </resources>
