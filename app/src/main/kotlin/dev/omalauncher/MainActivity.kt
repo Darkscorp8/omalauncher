@@ -479,22 +479,7 @@ class MainActivity : ComponentActivity() {
         provider: dev.omalauncher.widgets.android.AndroidWidgetProvider,
         page: Int,
     ) {
-        val placementId = "aw-" + java.util.UUID.randomUUID().toString().take(8)
-        val appWidgetId = runtime.androidWidgets.allocateId()
-        val pending =
-            dev.omalauncher.widgets.android.PendingAndroidWidgetBind(
-                placementId = placementId,
-                appWidgetId = appWidgetId,
-                provider = provider.provider,
-                profile = provider.profile,
-                label = provider.label,
-                page = page,
-                size = provider.defaultSize,
-                minSize = provider.minSize,
-                resizable = provider.resizable,
-                isRebind = false,
-            )
-        continueAndroidWidgetBind(pending)
+        continueAndroidWidgetBind(runtime.androidWidgets.newPlacement(provider, page))
     }
 
     private fun rebindAndroidWidget(item: dev.omalauncher.widgets.AndroidWidgetItem) {
@@ -539,34 +524,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun finishAndroidWidgetBind(pending: dev.omalauncher.widgets.android.PendingAndroidWidgetBind) {
-        runtime.androidWidgets.commitBind(pending.placementId, pending.appWidgetId, pending.provider, pending.profile)
+        val androidWidgets = runtime.androidWidgets
+        androidWidgets.commitBind(pending.placementId, pending.appWidgetId, pending.provider, pending.profile)
         if (!pending.isRebind) {
             val widgets = runtime.widgets
-            val item =
-                dev.omalauncher.widgets.AndroidWidgetItem(
-                    id = pending.placementId,
-                    provider = pending.provider,
-                    profile = pending.profile,
-                    label = pending.label,
-                    page = pending.page,
-                    size = pending.size,
-                    minSize = pending.minSize,
-                    resizable = pending.resizable,
-                )
-            val page =
-                if (widgets.layout.claim(item, widgets.itemsOn(pending.page))) {
-                    pending.page
-                } else {
-                    val free =
-                        widgets.pages.firstOrNull { it > pending.page && widgets.layout.claim(item, widgets.itemsOn(it)) }
-                            ?: ((widgets.pages.maxOrNull() ?: 1) + 1)
-                    if (widgets.layout.cell(item.key) == null) {
-                        val cols = widgets.layout.columns
-                        widgets.layout.set(item.key, dev.omalauncher.widgets.Cell(0, 0, pending.size.first.coerceIn(1, cols), pending.size.second.coerceIn(1, 6)))
-                    }
-                    free
-                }
-            val placedItem = item.copy(page = page)
+            val placedItem = androidWidgets.findRoom(pending)
             val stackTarget = state.pendingStackTarget
             state.pendingStackTarget = null
             if (stackTarget != null) {
@@ -576,9 +538,8 @@ class MainActivity : ComponentActivity() {
                     widgets.stackItems(stackTarget, placedItem)
                 }
             } else {
-                val cell = widgets.layout.cell(placedItem.key) ?: dev.omalauncher.widgets.Cell(0, 0, pending.size.first, pending.size.second)
-                widgets.addAndroidWidget(placedItem, cell)
-                if (page != pending.page) state.requestedPage = page
+                androidWidgets.addToHome(placedItem)
+                if (placedItem.page != pending.page) state.requestedPage = placedItem.page
             }
         }
         pendingAndroidWidget = null

@@ -23,8 +23,11 @@ import android.widget.RemoteViews
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.AndroidWidgetSizing
+import dev.omalauncher.widgets.Cell
 import dev.omalauncher.widgets.WidgetEngine
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -262,6 +265,8 @@ class AndroidWidgets(
         profile: Long?,
     ): AndroidWidgetProvider? = installed(provider, profile)?.let { describe(it, profile, engine.layout.columns) }
 
+    fun describe(info: AppWidgetProviderInfo): AndroidWidgetProvider = describe(info, profileSerial(info.profile), engine.layout.columns)
+
     private fun describe(
         info: AppWidgetProviderInfo,
         profile: Long?,
@@ -376,6 +381,45 @@ class AndroidWidgets(
         ids.removePending(appWidgetId)
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
+
+    fun newPlacement(
+        widget: AndroidWidgetProvider,
+        page: Int,
+    ) = PendingAndroidWidgetBind(
+        placementId = "aw-" + UUID.randomUUID().toString().take(8),
+        appWidgetId = allocateId(),
+        provider = widget.provider,
+        profile = widget.profile,
+        label = widget.label,
+        page = page,
+        size = widget.defaultSize,
+        minSize = widget.minSize,
+        resizable = widget.resizable,
+        isRebind = false,
+    )
+
+    fun findRoom(pending: PendingAndroidWidgetBind): AndroidWidgetItem {
+        val layout = engine.layout
+        val item =
+            AndroidWidgetItem(
+                id = pending.placementId,
+                provider = pending.provider,
+                profile = pending.profile,
+                label = pending.label,
+                page = pending.page,
+                size = pending.size,
+                minSize = pending.minSize,
+                resizable = pending.resizable,
+            )
+        val free = layout.pageWithRoom(item, engine.pages, engine::itemsOn) ?: return item
+        if (free == pending.page) return item
+        if (layout.cell(item.key) == null) {
+            layout.set(item.key, Cell(0, 0, pending.size.first.coerceIn(1, layout.columns), pending.size.second.coerceIn(1, 6)))
+        }
+        return item.copy(page = free)
+    }
+
+    fun addToHome(item: AndroidWidgetItem) = engine.addAndroidWidget(item, engine.layout.cell(item.key))
 
     private fun removePlacement(placementId: String) {
         val removed = ids.unbind(placementId) ?: return

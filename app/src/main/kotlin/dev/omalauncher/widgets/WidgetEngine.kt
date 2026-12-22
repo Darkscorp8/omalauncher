@@ -646,11 +646,11 @@ class WidgetEngine(
 
     fun addAndroidWidget(
         item: AndroidWidgetItem,
-        cell: Cell,
+        cell: Cell?,
     ) {
         androidWidgets += item
         layout.setPage(item.key, item.page)
-        layout.set(item.key, cell)
+        cell?.let { layout.set(item.key, it) }
         layout.save()
         home.changed()
     }

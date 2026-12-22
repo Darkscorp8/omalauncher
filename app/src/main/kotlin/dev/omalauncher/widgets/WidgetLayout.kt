@@ -295,6 +295,16 @@ class WidgetLayout(
         return true
     }
 
+    fun pageWithRoom(
+        item: HomeItem,
+        pages: List<Int>,
+        itemsOn: (Int) -> List<HomeItem>,
+    ): Int? {
+        if (grid == null) return null
+        if (claim(item, itemsOn(item.page))) return item.page
+        return pages.firstOrNull { it > item.page && claim(item, itemsOn(it)) } ?: ((pages.maxOrNull() ?: 1) + 1)
+    }
+
     fun temporarySpots(
         temporary: List<HomeItem>,
         items: List<HomeItem>,

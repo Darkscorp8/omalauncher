@@ -38,11 +38,12 @@ internal fun AndroidWidgetPreview(
     widgets: AndroidWidgets,
     provider: AndroidWidgetProvider,
     modifier: Modifier = Modifier,
+    sample: RemoteViews? = null,
 ) {
     val context = LocalContext.current
-    val shown by produceState<Shown?>(null, provider.provider, provider.profile) {
+    val shown by produceState<Shown?>(null, provider.provider, provider.profile, sample) {
         value =
-            withContext(Dispatchers.IO) {
+            sample?.let { Shown.Live(it) } ?: withContext(Dispatchers.IO) {
                 when (val picture = widgets.pictureOf(provider)) {
                     is WidgetPicture.Views -> Shown.Live(picture.views)
                     WidgetPicture.Layout -> Shown.Live(null)
