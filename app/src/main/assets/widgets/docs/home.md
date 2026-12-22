@@ -42,7 +42,7 @@ tiles = [
   the widgets list; whatever it leaves out follows settings › style. `glass` (false: no backdrop, frost or outline,
   only the focus frame; a widget has glass and an Android widget hasn't, until its look says so), `background` and
   `border` (`"theme"`, a theme color like `accent` or `color4`, or `"#rrggbb"`), `opacity` (0 to 1), `frost` (true or
-  false), `border-width` (dp, 0 to 8), `shape` (`"rounded"`, `"capsule"`, `"leaf-left"`, `"leaf-right"`, `"drop-left"` or `"drop-right"`), `corners` (a multiplier like `corners.scale`, 0 to 2) and `padding` (dp
+  false), `border-width` (dp, 0 to 8), `shape` (`"rounded"`, `"none"`, `"capsule"`, `"leaf-left"`, `"leaf-right"`, `"drop-left"` or `"drop-right"`), `corners` (a multiplier like `corners.scale`, 0 to 2) and `padding` (dp
   between the glass's edge and the content, 0 to 24). A stack's look is every tile's in it; a tile inside a stack
   has none of its own. A widget reads its tile's look as `tileOpacity`, `tileFrost`, `borderWidth`, `corners`,
   `tileBackground` and `tileBorder` (see docs/nodes.md).

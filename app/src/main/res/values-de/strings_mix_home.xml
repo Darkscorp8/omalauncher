@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">blatt, rechts</string>
     <string name="home_look_shape_drop_left">tropfen, links</string>
     <string name="home_look_shape_drop_right">tropfen, rechts</string>
+    <string name="home_look_shape_none">keine form</string>
 </resources>

@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">листок, праворуч</string>
     <string name="home_look_shape_drop_left">крапля, ліворуч</string>
     <string name="home_look_shape_drop_right">крапля, праворуч</string>
+    <string name="home_look_shape_none">без форми</string>
 </resources>

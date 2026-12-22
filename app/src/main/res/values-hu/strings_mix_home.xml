@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">levél, jobb</string>
     <string name="home_look_shape_drop_left">csepp, bal</string>
     <string name="home_look_shape_drop_right">csepp, jobb</string>
+    <string name="home_look_shape_none">nincs forma</string>
 </resources>

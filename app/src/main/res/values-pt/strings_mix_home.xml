@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">folha, direita</string>
     <string name="home_look_shape_drop_left">gota, esquerda</string>
     <string name="home_look_shape_drop_right">gota, direita</string>
+    <string name="home_look_shape_none">sem forma</string>
 </resources>

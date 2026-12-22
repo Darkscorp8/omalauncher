@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">leaf, right</string>
     <string name="home_look_shape_drop_left">drop, left</string>
     <string name="home_look_shape_drop_right">drop, right</string>
+    <string name="home_look_shape_none">no shape</string>
 </resources>

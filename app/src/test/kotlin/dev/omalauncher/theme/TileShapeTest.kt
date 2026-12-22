@@ -2,6 +2,7 @@ package dev.omalauncher.theme
 
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,12 @@ class TileShapeTest {
         assertEquals(24.dp, TileShape.Rounded.smallestCorner(24.dp, 1f, 200.dp, 100.dp))
         assertEquals(50.dp, TileShape.Capsule.smallestCorner(24.dp, 1f, 200.dp, 100.dp))
         assertEquals(12.dp, TileShape.LeafRight.smallestCorner(24.dp, 1f, 200.dp, 100.dp))
+    }
+
+    @Test
+    fun withoutAShapeNothingIsCutAndAWidgetKeepsItsOwnCorner() {
+        assertEquals(RectangleShape, TileShape.None.outline(24.dp, 1f))
+        assertEquals(24.dp, TileShape.None.smallestCorner(24.dp, 0.5f, 200.dp, 100.dp))
     }
 
     @Test

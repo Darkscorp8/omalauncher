@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">feuille, à droite</string>
     <string name="home_look_shape_drop_left">goutte, à gauche</string>
     <string name="home_look_shape_drop_right">goutte, à droite</string>
+    <string name="home_look_shape_none">sans forme</string>
 </resources>

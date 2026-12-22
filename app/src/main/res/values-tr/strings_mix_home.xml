@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">yaprak, sağ</string>
     <string name="home_look_shape_drop_left">damla, sol</string>
     <string name="home_look_shape_drop_right">damla, sağ</string>
+    <string name="home_look_shape_none">şekilsiz</string>
 </resources>

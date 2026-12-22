@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">daun, kanan</string>
     <string name="home_look_shape_drop_left">tetes, kiri</string>
     <string name="home_look_shape_drop_right">tetes, kanan</string>
+    <string name="home_look_shape_none">tanpa bentuk</string>
 </resources>

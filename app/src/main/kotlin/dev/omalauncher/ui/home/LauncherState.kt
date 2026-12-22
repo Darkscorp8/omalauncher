@@ -68,6 +68,8 @@ class LauncherState {
     var catalogOpen by mutableStateOf(false)
     var stackTarget by mutableStateOf<dev.omalauncher.widgets.HomeItem?>(null)
     var lookEditing by mutableStateOf<String?>(null)
+
+    internal var lookTile by mutableStateOf<TileMirror?>(null)
     var pendingStackTarget by mutableStateOf<dev.omalauncher.widgets.HomeItem?>(null)
 
     var onAddAndroidWidget: (dev.omalauncher.widgets.android.AndroidWidgetProvider, Int) -> Unit = { _, _ -> }

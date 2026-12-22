@@ -15,6 +15,7 @@ enum class TileShape(
     private val corners: List<Dp> = emptyList(),
 ) {
     Rounded("rounded", R.string.home_look_shape_rounded),
+    None("none", R.string.home_look_shape_none),
     Capsule("capsule", R.string.home_look_shape_capsule),
     LeafLeft("leaf-left", R.string.home_look_shape_leaf_left, listOf(SHARP, FULL, SHARP, FULL)),
     LeafRight("leaf-right", R.string.home_look_shape_leaf_right, listOf(FULL, SHARP, FULL, SHARP)),
@@ -28,7 +29,7 @@ enum class TileShape(
     ): Shape =
         when {
             this == Capsule -> RoundedCornerShape(50)
-            scale == 0f -> RectangleShape
+            this == None || scale == 0f -> RectangleShape
             this == Rounded -> RoundedCornerShape(radius * scale)
             else -> corners.map { it * scale }.let { (topLeft, topRight, bottomRight, bottomLeft) -> AbsoluteRoundedCornerShape(topLeft, topRight, bottomRight, bottomLeft) }
         }
@@ -41,6 +42,7 @@ enum class TileShape(
     ): Dp =
         when (this) {
             Capsule -> minOf(width, height) / 2
+            None -> radius
             Rounded -> radius * scale
             else -> corners.min() * scale
         }

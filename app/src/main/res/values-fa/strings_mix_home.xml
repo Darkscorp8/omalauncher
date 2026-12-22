@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">برگ، راست</string>
     <string name="home_look_shape_drop_left">قطره، چپ</string>
     <string name="home_look_shape_drop_right">قطره، راست</string>
+    <string name="home_look_shape_none">بدون شکل</string>
 </resources>

@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">list, vpravo</string>
     <string name="home_look_shape_drop_left">kapka, vlevo</string>
     <string name="home_look_shape_drop_right">kapka, vpravo</string>
+    <string name="home_look_shape_none">bez tvaru</string>
 </resources>

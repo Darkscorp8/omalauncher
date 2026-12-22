@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">lá, phải</string>
     <string name="home_look_shape_drop_left">giọt, trái</string>
     <string name="home_look_shape_drop_right">giọt, phải</string>
+    <string name="home_look_shape_none">không có hình dạng</string>
 </resources>

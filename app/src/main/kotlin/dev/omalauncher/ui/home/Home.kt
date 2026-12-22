@@ -803,7 +803,7 @@ private fun HomeTile(
     }
     val inside = remember(item.key) { FocusRequester() }
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
-    val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
+    val tile = placed.mirroredForLook(state, item.key).passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
     val arranging = state.editing == item.key
     val highlighted = keyed || (selected && !(arranging && item.resizable))
     CompositionLocalProvider(LocalTileLook provides engine.lookOf(item.key)) {

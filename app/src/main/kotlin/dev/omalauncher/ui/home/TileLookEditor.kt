@@ -20,6 +20,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +46,7 @@ import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.LabelRow
+import dev.omalauncher.ui.kit.PreviewBackdrop
 import dev.omalauncher.ui.kit.RowLabel
 import dev.omalauncher.ui.kit.SegmentedRow
 import dev.omalauncher.ui.kit.SliderRow
@@ -67,6 +70,7 @@ internal fun TileLookEditor(
     val engine = runtime.widgets
     val item = engine.pages.flatMap(engine::itemsOn).firstOrNull { it.key == key }?.takeIf(engine::canHaveLook)
     LaunchedEffect(item == null) { if (item == null) state.lookEditing = null }
+    LaunchedEffect(key) { item?.let { state.restoredPage = it.page } }
     if (item == null) return
     BackHandler { state.lookEditing = null }
     val look = engine.layout.look(key)
@@ -79,12 +83,8 @@ internal fun TileLookEditor(
         contentWidth = ReadingWidth,
         scrollsUnderBars = true,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CompositionLocalProvider(LocalTileLook provides look) {
-                Box(Modifier.fillMaxWidth().height(72.dp).tile(glassByDefault = item !is AndroidWidgetItem), contentAlignment = Alignment.Center) {
-                    Text(name, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
-                }
-            }
+        LookedAtTile(runtime, state.lookTile, item, name, look)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.home_look_intro), Modifier.padding(vertical = 8.dp), tone = TextTone.Muted, size = TextSize.Small)
             LookFlag(stringResource(R.string.home_look_glass), look.glass) { set(look.copy(glass = it)) }
             LookColor(stringResource(R.string.home_look_background), look.background) { set(look.copy(background = it)) }
@@ -125,6 +125,31 @@ internal fun TileLookEditor(
 }
 
 @Composable
+private fun LookedAtTile(
+    runtime: Runtime,
+    mirror: TileMirror?,
+    item: HomeItem,
+    name: String,
+    look: TileLook,
+) {
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    PreviewBackdrop(
+        runtime.themes.backdrop,
+        Modifier.fillMaxWidth().height(minOf(PREVIEW_HEIGHT, window * PREVIEW_SHARE)).semantics { contentDescription = name },
+    ) {
+        if (mirror != null) {
+            MirroredTile(mirror, Modifier.padding(12.dp))
+        } else {
+            CompositionLocalProvider(LocalTileLook provides look) {
+                Box(Modifier.align(Alignment.Center).padding(12.dp).fillMaxWidth().height(72.dp).tile(glassByDefault = item !is AndroidWidgetItem), contentAlignment = Alignment.Center) {
+                    Text(name, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun tileName(item: HomeItem): String =
     when (item) {
         is WidgetItem -> item.spec.name
@@ -157,9 +182,11 @@ private fun LookShape(
     onChange: (String?) -> Unit,
 ) {
     LabelRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), label = { RowLabel(stringResource(R.string.home_look_shape)) }) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (shape in TileShape.entries) {
-                val picked = shape == TileShape.of(value)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Button(stringResource(R.string.home_look_as_style), { onChange(null) }, variant = if (value == null) ButtonVariant.Primary else ButtonVariant.Text)
+            Button(stringResource(TileShape.None.label), { onChange(TileShape.None.id) }, variant = if (value == TileShape.None.id) ButtonVariant.Primary else ButtonVariant.Text)
+            for (shape in TileShape.entries - TileShape.None) {
+                val picked = shape.id == value
                 val name = stringResource(shape.label)
                 Box(
                     Modifier
@@ -170,7 +197,7 @@ private fun LookShape(
                             fill = if (picked) FrameFill.Tint else FrameFill.Surface,
                             outline = shape.outline(12.dp, 0.75f),
                         )
-                        .selectable(picked, role = Role.RadioButton) { onChange(shape.id.takeIf { shape != TileShape.Rounded }) }
+                        .selectable(picked, role = Role.RadioButton) { onChange(shape.id) }
                         .semantics { contentDescription = name },
                 )
             }
@@ -206,5 +233,9 @@ private fun LookColor(
         }
     }
 }
+
+private val PREVIEW_HEIGHT = 220.dp
+
+private const val PREVIEW_SHARE = 0.3f
 
 private val SWATCHES = listOf("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "blue", "magenta")

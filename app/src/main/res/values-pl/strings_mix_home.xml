@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">liść, w prawo</string>
     <string name="home_look_shape_drop_left">kropla, w lewo</string>
     <string name="home_look_shape_drop_right">kropla, w prawo</string>
+    <string name="home_look_shape_none">bez kształtu</string>
 </resources>

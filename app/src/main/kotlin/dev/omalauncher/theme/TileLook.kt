@@ -25,7 +25,7 @@ data class TileLook(
         val FROST = Setting.Flag("frost", false, "The wallpaper behind the tile blurred; without it widgets.frost.")
         val BORDER = Setting.Color("border", "The outline's color: \"theme\" is the theme's border color; without it widgets.border.")
         val BORDER_WIDTH = Setting.Number("border-width", Style.TILE_BORDER_WIDTH.default, Style.TILE_BORDER_WIDTH.range, "How thick the outline is, in dp; without it widgets.border-width.")
-        val SHAPE = Setting.Choice("shape", TileShape.Rounded.id, TileShape.entries.map { it.id }, "The tile's outline: rounded, a capsule, a leaf with two sharper corners opposite each other, or a drop with one.")
+        val SHAPE = Setting.Choice("shape", TileShape.Rounded.id, TileShape.entries.map { it.id }, "The tile's outline: rounded, none (nothing is cut, an Android widget keeps the shape it draws), a capsule, a leaf with two sharper corners opposite each other, or a drop with one.")
         val CORNERS = Setting.Number("corners", Style.CORNER_SCALE.default, Style.CORNER_SCALE.range, "The corners as a multiplier, 0 square to 2; without it corners.scale.")
         val PADDING = Setting.Number("padding", 0.0, 0.0..24.0, "Space in dp between the glass's edge and what the tile shows.")
 

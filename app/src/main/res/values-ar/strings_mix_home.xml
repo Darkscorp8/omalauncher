@@ -160,4 +160,5 @@
     <string name="home_look_shape_leaf_right">ورقة، يمين</string>
     <string name="home_look_shape_drop_left">قطرة، يسار</string>
     <string name="home_look_shape_drop_right">قطرة، يمين</string>
+    <string name="home_look_shape_none">بلا شكل</string>
 </resources>
