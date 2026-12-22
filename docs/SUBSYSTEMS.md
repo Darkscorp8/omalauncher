@@ -454,6 +454,14 @@ A file shared from Android can be copied into the guest and opened in a Linux ap
 Files: `ShareInActivity.kt`, `linux/LinuxApps.kt`, `app/src/main/AndroidManifest.xml`
 User docs: README.md (line 80 and lines 105-108)
 
+### Sharing straight to an agent or a project
+
+`system/ShareTargets.kt` picks what Android's share sheet offers by name: the selected project, the two changed last and two agents, the default one first. `Runtime` publishes them as long-lived shortcuts through `LauncherShortcuts`, the one owner of the launcher's shortcuts (Linux apps and terminal bubbles too). `res/xml/shortcuts.xml` ties them to the `ShareToAgent` alias, and `ShareInActivity` reads the shortcut's id back into a `ShareTarget`; without one the share goes to the selected project as before. Nothing is offered without an installed agent.
+
+Files: `system/ShareTargets.kt`, `system/NativeEntryPoints.kt`, `ShareInActivity.kt`, `res/xml/shortcuts.xml`
+Tests: `ShareTargetsTest`
+User docs: none
+
 ### Linux documents in the document picker
 Android's document picker can browse folders the user chose from the Linux guest. `storage/LinuxDocumentsProvider.kt` is the `DocumentsProvider` (authority `${applicationId}.documents`, `MANAGE_DOCUMENTS`, declared in `AndroidManifest.xml`). `storage/LinuxDocuments.kt` decides what is visible: only folders the user enabled (suggested: Downloads, Documents, Pictures, Projects), and read-only until set writable; disabling clears writable. Paths are walked with `NOFOLLOW_LINKS`, leaves opened with `O_NOFOLLOW`, and hard links (`st_nlink > 1`) refused. Writes are staged and committed only if the folder is still enabled, writable and at the same generation. Config is `linux-documents.json` (device-bound in backup). Test: `LinuxDocumentsTest`.
 

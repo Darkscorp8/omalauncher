@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -39,6 +40,7 @@ import dev.omalauncher.storage.IncomingFile
 import dev.omalauncher.storage.IncomingSide
 import dev.omalauncher.storage.LocalSide
 import dev.omalauncher.system.AppLanguage
+import dev.omalauncher.system.ShareTarget
 import dev.omalauncher.system.postLinuxNotification
 import dev.omalauncher.storage.mimeOf
 import dev.omalauncher.theme.LauncherStyle
@@ -169,8 +171,15 @@ class ShareInActivity : ComponentActivity() {
                 Toast.makeText(this@ShareInActivity, R.string.share_in_failed, Toast.LENGTH_LONG).show()
                 finish()
             } else if (intent.component?.className?.endsWith(".ShareToAgent") == true) {
-                val project = runtime.projectStore.selected()
-                val agentBin = runtime.projectStore.resolveAgentFor(project?.id, null, runtime.agents.default?.bin.orEmpty())
+                val target = ShareTarget.of(runCatching { intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID) }.getOrNull())
+                target?.let { getSystemService(ShortcutManager::class.java)?.reportShortcutUsed(it.shortcutId) }
+                val project =
+                    when (target) {
+                        is ShareTarget.ToProject -> runtime.projectStore.find(target.id)
+                        is ShareTarget.ToAgent -> null
+                        null -> runtime.projectStore.selected()
+                    }
+                val agentBin = runtime.projectStore.resolveAgentFor(project?.id, (target as? ShareTarget.ToAgent)?.bin, runtime.agents.default?.bin.orEmpty())
                 val agent = runtime.agents.installed.firstOrNull { it.bin == agentBin } ?: runtime.agents.default
                 if (agent == null) {
                     Toast.makeText(this@ShareInActivity, R.string.share_in_saved, Toast.LENGTH_SHORT).show()

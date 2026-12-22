@@ -10,4 +10,8 @@
             android:targetPackage="dev.omalauncher"
             android:targetClass="dev.omalauncher.SafeModeActivity" />
     </shortcut>
+    <share-target android:targetClass="dev.omalauncher.ShareToAgent">
+        <data android:mimeType="*/*" />
+        <category android:name="dev.omalauncher.category.SHARE_TO_AGENT" />
+    </share-target>
 </shortcuts>

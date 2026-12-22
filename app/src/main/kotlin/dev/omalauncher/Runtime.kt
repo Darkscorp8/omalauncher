@@ -159,6 +159,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
@@ -208,6 +209,8 @@ import dev.omalauncher.system.LauncherShortcuts
 import dev.omalauncher.system.MemoryBudget
 import dev.omalauncher.system.NotifyBubble
 import dev.omalauncher.system.SystemBubbleSupport
+import dev.omalauncher.system.shareTargets
+import dev.omalauncher.system.shortcut
 import dev.omalauncher.system.systemBubbleSupport
 import dev.omalauncher.system.ResourceLedger
 import dev.omalauncher.system.InMemoryDrafts
@@ -769,6 +772,23 @@ class Runtime(
         dev.omalauncher.system.LauncherShortcuts.publish(context)
         // Saved, so removing Linux later doesn't bring the first-run screen back.
         if (launcherReady) prefs.edit { putBoolean(SETUP_DONE, true) }
+        scope.launch(Dispatchers.Main) {
+            combine(
+                projectStore.projects,
+                projectStore.selectedProjectId,
+                snapshotFlow { if (bootstrap.wanted) agents.installed to agents.default else emptyList<Agent>() to null },
+                snapshotFlow { linuxApps.icons },
+            ) { projects, selected, (installed, default), _ -> shareTargets(projects, selected, installed, default) }
+                .collect { targets ->
+                    LauncherShortcuts.publishShares(
+                        context,
+                        targets.mapIndexed { rank, target ->
+                            val agent = agents.installed.firstOrNull { it.bin == target.agent }
+                            target.shortcut(context, rank, agent?.let { iconNamed(it.name) }?.asAndroidBitmap())
+                        },
+                    )
+                }
+        }
         // Android's share sheet lists Linux only while it's installed; ShareInActivity's alias starts off
         scope.launch {
             bootstrap.state.collect { state ->

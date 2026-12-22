@@ -97,6 +97,17 @@ class RunJobReceiver : BroadcastReceiver() {
 
 object LauncherShortcuts {
     private val conversations = LinkedHashMap<String, ShortcutInfo>()
+    private var shares = emptyList<ShortcutInfo>()
+    private var linux = emptyList<Pair<LinuxApp, Bitmap?>>()
+
+    @Synchronized
+    fun publishShares(
+        context: Context,
+        shortcuts: List<ShortcutInfo>,
+    ) {
+        shares = shortcuts
+        publish(context, linux)
+    }
 
     @Synchronized
     fun addConversation(
@@ -127,6 +138,7 @@ object LauncherShortcuts {
         context: Context,
         linuxApps: List<Pair<LinuxApp, Bitmap?>> = emptyList(),
     ) {
+        linux = linuxApps
         val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
         val activityShortcut =
             ShortcutInfo.Builder(context, "activity")
@@ -148,7 +160,7 @@ object LauncherShortcuts {
                         .putExtra(EXTRA_LAUNCHER_ACTION, "agents"),
                 )
                 .build()
-        val limit = (mgr.maxShortcutCountPerActivity - 2 - conversations.size).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
+        val limit = (mgr.maxShortcutCountPerActivity - 2 - conversations.size - shares.size).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
         val pinnedShortcuts =
             linuxApps.take(limit).map { (app, bitmap) ->
                 val icon = bitmap?.let(Icon::createWithBitmap) ?: Icon.createWithResource(context, R.drawable.ic_notification)
@@ -162,6 +174,6 @@ object LauncherShortcuts {
                     )
                     .build()
             }
-        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) + conversations.values + pinnedShortcuts }
+        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) + conversations.values + shares + pinnedShortcuts }
     }
 }
