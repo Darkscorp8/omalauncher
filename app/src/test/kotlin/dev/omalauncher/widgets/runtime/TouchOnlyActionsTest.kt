@@ -102,7 +102,7 @@ class TouchOnlyActionsTest {
                 WidgetInstance(
                     Compiler.compile(
                         "widget \"t\" {\n meta { owl: 17 }\n source said = android.speech\n" +
-                            " on said.final { if value { typeText(value) } }\n Text { text: 1 } }",
+                            " state watching = false\n on said.final first { watching = true; if value { typeText(value) } }\n Text { text: 1 } }",
                     ),
                     services,
                     { errors += it },
@@ -116,9 +116,8 @@ class TouchOnlyActionsTest {
             }
             w.start(scope, DueTimer(scope), active = { true }, refreshing = { true })
             try {
-                val slot = w.program.globals.indexOfFirst { it.name == "said" }
-                withTimeout(5000) { while (w.read(slot) != speech("")) delay(5) }
-                delay(200)
+                val watching = w.program.globals.indexOfFirst { it.name == "watching" }
+                withTimeout(5000) { while (!w.read(watching).truthy) delay(5) }
                 heard = "ls"
                 said.value = speech("ls")
                 withTimeout(5000) { while (acted.isEmpty()) delay(5) }
