@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.setValue
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.Dispatchers
 import dev.omalauncher.Runtime
 import dev.omalauncher.SettingsPage
@@ -139,7 +141,15 @@ class LauncherState {
 
     var restoredPage by mutableStateOf<Int?>(null)
 
-    var query by mutableStateOf("")
+    var prompt by mutableStateOf(TextFieldValue())
+
+    private val promptText by derivedStateOf { prompt.text }
+
+    var query: String
+        get() = promptText
+        set(value) {
+            prompt = TextFieldValue(value, TextRange(value.length))
+        }
 
     var targetOverride by mutableStateOf<PromptTarget?>(null)
 
@@ -153,11 +163,8 @@ class LauncherState {
 
     fun resetPrompt() {
         query = ""
-        querySelection = null
         targetOverride = null
     }
-
-    var querySelection by mutableStateOf<TextRange?>(null)
 
     var drawerScrollAnchor by mutableStateOf<ScrollAnchor?>(null)
 
@@ -320,7 +327,7 @@ class LauncherState {
         val focusTarget = scopeId?.let { focusRegistry?.existingScope(it)?.activeTarget }
         val selection =
             if (dest == UiDestination.DRAWER) {
-                querySelection?.let { TextSelectionSnapshot(it.start, it.end) }
+                prompt.selection.let { TextSelectionSnapshot(it.start, it.end) }
             } else {
                 null
             }
@@ -356,8 +363,7 @@ class LauncherState {
                 }
             }
             is RestoredDestination.Drawer -> {
-                query = resolved.query
-                querySelection = resolved.selection?.let { TextRange(it.start, it.end) }
+                prompt = TextFieldValue(resolved.query, resolved.selection?.let { TextRange(it.start, it.end) } ?: TextRange(resolved.query.length))
                 drawerScrollAnchor = resolved.scroll
                 scope.launch {
                     drawer.snapTo(1f)

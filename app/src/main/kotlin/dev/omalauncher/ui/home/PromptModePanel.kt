@@ -203,7 +203,6 @@ internal fun rememberModeEntries(
             PromptDispatch.suggestions(mode, query, saved).map { item ->
                 ModeEntry(item.id, item.payload, label) {
                     state.query = item.payload
-                    state.querySelection = null
                 }
             }
         }
@@ -251,7 +250,6 @@ private fun siteEntries(
     return SearchTargets.startingWith(query, store.targets).take(4).map { site ->
         ModeEntry("site:${site.id}", site.name, "!${site.codes.first()}") {
             state.query = site.codes.first() + " "
-            state.querySelection = null
         }
     }
 }

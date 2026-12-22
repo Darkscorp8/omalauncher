@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import androidx.compose.ui.text.input.TextFieldValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,8 +27,7 @@ class DrawerGestureTest {
             LauncherStyle.style = previous.with(Style.SEARCH_INPUT_MODE, Style.INPUT_MODE_WEB)
             val state = LauncherState()
             assertEquals(PromptTarget.Drawer, state.promptTarget)
-            state.query = "Москва"
-            state.querySelection = TextRange(2)
+            state.prompt = TextFieldValue("Москва", TextRange(2))
             assertTrue(state.showsDrawerResults)
             assertEquals("Москва", state.panelQuery)
             for (target in InputModeKind.entries + PromptTarget.Background) {
@@ -36,16 +36,27 @@ class DrawerGestureTest {
                 assertFalse(state.showsDrawerResults)
                 assertEquals("", state.panelQuery)
                 assertEquals("Москва", state.query)
-                assertEquals(TextRange(2), state.querySelection)
+                assertEquals(TextRange(2), state.prompt.selection)
             }
             state.targetOverride = InputModeKind.TERMINAL
             state.resetPrompt()
             assertEquals(PromptTarget.Drawer, state.promptTarget)
             assertEquals("", state.query)
-            assertEquals(null, state.querySelection)
+            assertEquals(TextFieldValue(), state.prompt)
         } finally {
             LauncherStyle.style = previous
         }
+    }
+
+    @Test
+    fun theWordBeingTypedStaysMarkedForTheKeyboardUntilTheTextIsReplaced() {
+        val state = LauncherState()
+        val typing = TextFieldValue("пог", TextRange(3), composition = TextRange(0, 3))
+        state.prompt = typing
+        assertEquals("пог", state.query)
+        assertEquals(typing, state.prompt)
+        state.query = "погода"
+        assertEquals(TextFieldValue("погода", TextRange(6)), state.prompt)
     }
 
     @Test

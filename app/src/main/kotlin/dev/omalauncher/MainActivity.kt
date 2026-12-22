@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.widgets.render.BrowserPages
 import dev.omalauncher.ui.ImagePicker
@@ -142,8 +143,7 @@ class MainActivity : ComponentActivity() {
             state.pendingRestore = runtime.uiRestoration.load()
             if (state.pendingRestore?.destination != UiDestination.DRAWER) {
                 runtime.drafts.peekPromptDraft()?.let { draft ->
-                    state.query = draft.text
-                    state.querySelection = TextRange(draft.selectionStart, draft.selectionEnd)
+                    state.prompt = TextFieldValue(draft.text, TextRange(draft.selectionStart, draft.selectionEnd))
                 }
             }
         }
@@ -191,12 +191,8 @@ class MainActivity : ComponentActivity() {
         if (!runtime.launcherReady) return
         runtime.uiRestoration.save(state.snapshot(runtime.widgets, runtime.focus, window.decorView))
         if (state.drawer.value <= 0.01f && state.query.isNotEmpty()) {
-            val sel = state.querySelection
-            runtime.drafts.savePromptDraft(
-                state.query,
-                sel?.start ?: state.query.length,
-                sel?.end ?: state.query.length,
-            )
+            val prompt = state.prompt
+            runtime.drafts.savePromptDraft(prompt.text, prompt.selection.start, prompt.selection.end)
         }
     }
 
@@ -305,7 +301,6 @@ class MainActivity : ComponentActivity() {
             runtime.uiRestoration.clear()
             runtime.drafts.clearPromptDraft()
             state.query = ""
-            state.querySelection = null
             runtime.terminals.deactivate()
             currentFocus?.let {
                 getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)

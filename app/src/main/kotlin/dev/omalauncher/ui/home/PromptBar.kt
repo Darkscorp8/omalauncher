@@ -656,14 +656,8 @@ internal fun PromptBar(
                     Symbol(if (choosingTarget) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
                 }
                 val shown = if (listening) speech.text else text
-                val selection = state.querySelection ?: TextRange(shown.length)
-                val fieldValue =
-                    TextFieldValue(
-                        text = shown,
-                        selection = TextRange(selection.start.coerceIn(0, shown.length), selection.end.coerceIn(0, shown.length)),
-                    )
                 BasicTextField(
-                    value = fieldValue,
+                    value = if (listening) TextFieldValue(shown, TextRange(shown.length)) else state.prompt,
                     onValueChange = {
                         if (!listening) {
                             val (nextMode, nextText) =
@@ -673,8 +667,7 @@ internal fun PromptBar(
                                 clearConfirmedJob()
                             }
                             if (nextMode != null) state.targetOverride = nextMode
-                            state.query = nextText
-                            state.querySelection = if (nextMode != mode) TextRange(nextText.length) else it.selection
+                            if (nextText == it.text) state.prompt = it else state.query = nextText
                         }
                         speech.error = null
                     },
@@ -752,7 +745,6 @@ internal fun PromptBar(
                 if (text.isNotEmpty() && !listening) {
                     ClearTextButton {
                         state.query = ""
-                        state.querySelection = null
                         clearConfirmedJob()
                     }
                     if (actionable && text.isNotBlank()) {
@@ -834,7 +826,6 @@ internal fun PromptBar(
                             if (droppedText.isNotEmpty()) {
                                 clearConfirmedJob()
                                 state.query = droppedText
-                                state.querySelection = TextRange(droppedText.length)
                                 runtime.drafts.savePromptDraft(droppedText, droppedText.length, droppedText.length)
                                 focus.requestFocus()
                             }
