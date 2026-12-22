@@ -296,7 +296,7 @@ User docs: README.md "Keyboard and gamepad"; `assets/widgets/docs/keybar.md`; `h
 
 ### Input routing
 
-`InputRouter` (`ui/InputRouting.kt`) decides which surface receives each key and pointer sequence (`routeKey`, `beginPointer`, `updatePointer`, `endPointer`). `MainActivity`, `LinuxWindowActivity` and `InstantActivity` call it instead of deciding among themselves. It releases held keys and buttons on `onDeviceRemoved`, `onFocusLost` and `onTransfer`. Invariant: one input yields one action or one guest key. Platform-reserved keys (per `KeyboardBridge` in `ui/Keyboard.kt`) and IME text composition stay on their native paths.
+`InputRouter` (`ui/InputRouting.kt`) decides which surface receives each key and pointer sequence (`routeKey`, `beginPointer`, `updatePointer`, `endPointer`). `MainActivity`, `LinuxWindowActivity` and `InstantActivity` call it instead of deciding among themselves. It releases held keys and buttons on `onDeviceRemoved`, `onFocusLost` and `onTransfer`. Invariant: one input yields one action or one guest key. Platform-reserved keys (per `KeyboardBridge` in `ui/Keyboard.kt`) and IME text composition stay on their native paths. The word a keyboard app is still composing goes to the terminal letter by letter, and a correction or a picked suggestion backspaces over the part that differs (`ui/LiveText.kt`, `LiveTextTest`); Chinese, Japanese and Korean wait for the pick, and the built-in terminal draws them at the cursor meanwhile.
 
 Files: `ui/InputRouting.kt`, `ui/Keyboard.kt`, `MainActivity.kt`, `LinuxWindowActivity.kt`, `InstantActivity.kt`
 Tests: `InputRoutingTest`, `TerminalKeyboardTest`

@@ -397,7 +397,7 @@ class Style(
                 false,
                 "Select text in a Linux window or the built-in terminal to copy it to the primary selection, and middle-click to paste it there. The Android clipboard isn't changed by a selection; false turns this off.",
             )
-        val TERMINAL_SUGGESTIONS = Setting.Flag("terminal.keyboard-suggestions", true,"The terminals' input as a normal text field, so the keyboard can suggest words and clipboard items, glide-type and dictate; false hides these but passes raw keys. Text reaches the terminal a word at a time. Takes effect when the keyboard next opens.")
+        val TERMINAL_SUGGESTIONS = Setting.Flag("terminal.keyboard-suggestions", true,"The terminals' input as a normal text field, so the keyboard can suggest words and clipboard items, glide-type and dictate; false hides these but passes raw keys. Letters appear as you type and a picked suggestion replaces the word; Chinese, Japanese and Korean appear once picked. Takes effect when the keyboard next opens.")
 
         val TERMINAL_SPLASH =
             Setting.Picks(

@@ -65,6 +65,7 @@ class KeyboardBridge(
     var target: KeyTarget? = null
         set(value) {
             if (value === field) return
+            flush()
             releaseHeld()
             field = value
         }
@@ -215,7 +216,7 @@ class KeyboardBridge(
 
     fun clearLatches() = sticky.forEach { it.latch = Latch.Off }
 
-    private fun latched() = sticky.any { it.latch != Latch.Off }
+    fun latched() = sticky.any { it.latch != Latch.Off }
 
     private inline fun withLatched(block: () -> Unit) {
         val held = sticky.filter { it.latch != Latch.Off }
@@ -316,11 +317,32 @@ class KeyboardSink(
             bridge.composing(value)
         }
 
+    private val live = LiveText(backspace = { bridge.tap(Keys.KEY_BACKSPACE) }, type = bridge::type)
+
+    private fun compose(text: CharSequence) {
+        if (cjk) {
+            composing = text
+            return
+        }
+        val combination = text.isNotEmpty() && bridge.latched()
+        live.show(text)
+        if (combination) {
+            live.settle()
+            post { imm().restartInput(this) }
+        }
+    }
+
+    private fun commit(text: CharSequence) {
+        composing = ""
+        live.show(text)
+        live.settle()
+    }
+
+    private fun finishComposing() = commit(if (composing.isNotEmpty()) composing else live.shown)
+
     private val flushComposing: () -> Unit = {
-        val text = composing
-        if (text.isNotEmpty()) {
-            composing = ""
-            bridge.type(text)
+        if (composing.isNotEmpty() || live.shown.isNotEmpty()) {
+            finishComposing()
             imm().restartInput(this)
         }
     }
@@ -383,13 +405,12 @@ class KeyboardSink(
                 text: CharSequence,
                 newCursorPosition: Int,
             ): Boolean {
-                composing = text
+                compose(text)
                 return true
             }
 
             override fun finishComposingText(): Boolean {
-                bridge.type(composing)
-                composing = ""
+                finishComposing()
                 return true
             }
 
@@ -397,8 +418,7 @@ class KeyboardSink(
                 text: CharSequence,
                 newCursorPosition: Int,
             ): Boolean {
-                composing = ""
-                bridge.type(text)
+                commit(text)
                 return true
             }
 
@@ -423,6 +443,7 @@ class KeyboardSink(
                 textAttribute: TextAttribute?,
             ): Boolean {
                 composing = ""
+                live.settle()
                 repeat(end - start) { bridge.tap(Keys.KEY_BACKSPACE) }
                 bridge.type(text)
                 return true
