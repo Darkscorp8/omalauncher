@@ -140,4 +140,12 @@
     <string name="search_app_any">volba androidu</string>
     <string name="search_app_code">krátký kód pro !</string>
     <string name="search_app_refused">%1$s text nepřijala</string>
+    <string name="style_terminal_bubbles">minimalizované terminály</string>
+    <string name="style_terminal_bubbles_own">vlastní bublina</string>
+    <string name="style_terminal_bubbles_system">od Androidu</string>
+    <string name="style_terminal_bubbles_hint">co z terminálu udělá tlačítko minimalizace. Vypnuto tlačítko skryje: terminál pak zůstane v posledních aplikacích.</string>
+    <string name="style_terminal_bubbles_unsupported">tento Android pro to bubliny nemá, použijí se proto vlastní.</string>
+    <string name="style_terminal_bubbles_no_notifications">bubliny Androidu vycházejí z oznámení a ta jsou pro launcher vypnutá. Do té doby se použijí vlastní.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android zatím launcheru nedovoluje zobrazit všechny bubliny. Do té doby se použijí vlastní.</string>
+    <string name="style_terminal_bubbles_allow">povolit v nastavení Androidu</string>
 </resources>

@@ -140,4 +140,12 @@
     <string name="search_app_any">на выбор android</string>
     <string name="search_app_code">короткий код для !</string>
     <string name="search_app_refused">%1$s не принимает этот текст</string>
+    <string name="style_terminal_bubbles">свёрнутые терминалы</string>
+    <string name="style_terminal_bubbles_own">свой пузырь</string>
+    <string name="style_terminal_bubbles_system">системный</string>
+    <string name="style_terminal_bubbles_hint">во что кнопка «свернуть» превращает терминал. Если выключить, кнопки не будет: терминал останется в недавних.</string>
+    <string name="style_terminal_bubbles_unsupported">в этой версии Android таких пузырей нет, поэтому используются свои.</string>
+    <string name="style_terminal_bubbles_no_notifications">системные пузыри строятся из уведомлений, а они для лаунчера выключены. Пока используются свои.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android пока не разрешает лаунчеру показывать все пузыри. До тех пор используются свои.</string>
+    <string name="style_terminal_bubbles_allow">разрешить в настройках Android</string>
 </resources>

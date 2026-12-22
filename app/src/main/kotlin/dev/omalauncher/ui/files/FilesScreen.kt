@@ -76,6 +76,7 @@ import dev.omalauncher.ui.kit.screenBackground
 import dev.omalauncher.ui.panelInsets
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
+import dev.omalauncher.terminal.WhenDone
 
 @Composable
 fun FilesScreen(
@@ -311,7 +312,7 @@ fun FilesScreen(
                                     (stringResource(R.string.files_new_folder) to { dialog = FileDialog.NewFolder }).takeIf { !atPhoneFolders },
                                     (stringResource(R.string.files_add_phone_folder) to addFolder).takeIf { fs.isPhone(path) },
                                     stringResource(if (showHidden) R.string.files_hide_hidden else R.string.files_show_hidden) to { showHidden = !showHidden },
-                                    (stringResource(R.string.files_open_terminal) to { runtime.terminal("cd ${shellQuote(path)} && exec bash", "Terminal") }).takeIf { !fs.isPhone(path) },
+                                    (stringResource(R.string.files_open_terminal) to { runtime.terminal("cd ${shellQuote(path)} && exec bash", "Terminal", whenDone = WhenDone.CLOSE) }).takeIf { !fs.isPhone(path) },
                                 ),
                                 onDismiss = { menuOpen = false },
                             )

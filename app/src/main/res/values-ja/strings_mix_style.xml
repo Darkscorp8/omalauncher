@@ -140,4 +140,12 @@
     <string name="search_app_any">android に任せる</string>
     <string name="search_app_code">! の短いコード</string>
     <string name="search_app_refused">%1$s は文字を受け取りませんでした</string>
+    <string name="style_terminal_bubbles">最小化した端末</string>
+    <string name="style_terminal_bubbles_own">独自バブル</string>
+    <string name="style_terminal_bubbles_system">Android のもの</string>
+    <string name="style_terminal_bubbles_hint">最小化ボタンで端末がどうなるか。オフにするとボタンが消え、端末は最近使ったアプリに残ります。</string>
+    <string name="style_terminal_bubbles_unsupported">この Android には対応するバブルがないため、ランチャー独自のものを使います。</string>
+    <string name="style_terminal_bubbles_no_notifications">Android のバブルは通知から作られますが、ランチャーの通知はオフです。それまでは独自のものを使います。</string>
+    <string name="style_terminal_bubbles_not_allowed">Android はまだランチャーにすべてのバブルの表示を許可していません。それまでは独自のものを使います。</string>
+    <string name="style_terminal_bubbles_allow">Android の設定で許可</string>
 </resources>

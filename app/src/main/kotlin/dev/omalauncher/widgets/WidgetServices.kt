@@ -54,6 +54,7 @@ import dev.omalauncher.linux.GuestShell
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.ShellPool
 import dev.omalauncher.linux.ShellResult
+import dev.omalauncher.terminal.WhenDone
 import dev.omalauncher.widgets.runtime.SecretBox
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.resume
@@ -918,7 +919,7 @@ class WidgetServices(
             }
         }
         when (name) {
-            "terminal" -> runtime.terminal("$arg; exec bash", args.getOrNull(1)?.toString() ?: arg.substringBefore(' '))
+            "terminal" -> runtime.terminal(arg, args.getOrNull(1)?.toString() ?: arg.substringBefore(' '), whenDone = WhenDone.KEEP)
             "app" -> runtime.launchApp(arg, GuestOwner.AppWindow(arg.substringBefore(' ')))
             "url" -> if (!context.openUrl(arg)) Toast.makeText(context, context.getString(R.string.widgets_no_app_opens, arg), Toast.LENGTH_SHORT).show()
             "launcher" -> launcherAction?.invoke(arg)

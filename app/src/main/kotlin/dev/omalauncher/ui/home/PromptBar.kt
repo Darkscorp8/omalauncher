@@ -158,6 +158,7 @@ import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.kit.promptSurface
 import dev.omalauncher.ui.kit.glassLight
+import dev.omalauncher.terminal.WhenDone
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.apps.recentApps
 import dev.omalauncher.ui.rememberPixelPainter
@@ -335,7 +336,7 @@ internal fun PromptBar(
         val c = cmd.trim()
         if (c.isEmpty()) return
         if (!linux) return offerLinux()
-        runtime.terminal("$c; exec bash", c.substringBefore(' '))
+        runtime.terminal(c, c.substringBefore(' '), whenDone = WhenDone.KEEP)
         clearBar()
     }
 

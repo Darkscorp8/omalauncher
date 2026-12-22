@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">крапля, ліворуч</string>
     <string name="home_look_shape_drop_right">крапля, праворуч</string>
     <string name="home_look_shape_none">без форми</string>
+    <string name="home_terminal_ended">завершено</string>
+    <string name="home_terminal_ended_code">завершено, код %1$d</string>
+    <string name="home_terminal_waiting">чекає на вас</string>
+    <string name="home_terminal_repeat">повторити</string>
+    <string name="home_terminal_shell">відкрити оболонку</string>
 </resources>

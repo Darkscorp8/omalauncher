@@ -55,6 +55,49 @@ class TaskCenterTest {
         )
 
     @Test
+    fun aTaskTheUserIsLookingAtStopsAskingAndLeavesNoNotificationOnceItEnds() {
+        val center = TaskCenter(clock = { 1_000L })
+        val backend = FakeNotifyBackend()
+        val notifier = TaskNotifier(center, NotifyHub(), backend, strings)
+        center.addListener { tasks, evicted -> notifier.sync(tasks, evicted) }
+        val task = TaskRecord(id = "t", kind = TaskKind.TERMINAL, title = "codex", state = TaskState.WAITING_FOR_USER, startedAtMs = 1_000L)
+
+        center.upsert(task)
+        assertEquals(TaskNotifier.CHANNEL_ATTENTION, backend.posted.values.single().channel)
+        center.upsert(task.copy(seen = true))
+        assertEquals(TaskNotifier.CHANNEL_ONGOING, backend.posted.values.single().channel)
+        assertTrue(backend.posted.values.single().silent)
+        assertEquals(TaskNotifier.CHANNEL_ATTENTION, notifier.buildRequest(task.copy(seen = true), reminder = true).channel)
+        center.upsert(task.copy(state = TaskState.DONE, seen = true))
+        assertTrue(backend.posted.isEmpty())
+    }
+
+    @Test
+    fun aRunningTaskAsksToBeALiveUpdateAndSaysHowFarItIs() {
+        val notifier = TaskNotifier(TaskCenter(), NotifyHub(), FakeNotifyBackend(), strings)
+        val task = TaskRecord(id = "t", kind = TaskKind.TRANSFER, title = "copy", state = TaskState.RUNNING, progress = TaskProgress.Fraction(2, 5), startedAtMs = 1L)
+        val running = notifier.buildRequest(task)
+        assertTrue(running.promote && running.ongoing)
+        assertEquals("40%", running.shortText)
+        assertFalse(notifier.buildRequest(task.copy(state = TaskState.DONE)).promote)
+    }
+
+    @Test
+    fun aBubbledTaskIsAConversationAndItsBubbleCanGoWithoutTheNotification() {
+        var gone = 0
+        val hub = NotifyHub()
+        val backend = FakeNotifyBackend()
+        val bubble = NotifyBubble("terminal:w1", "codex", "omarchy://terminal/w1", { error("unused") }, { gone++ })
+        val notifier = TaskNotifier(TaskCenter(), hub, backend, strings)
+        val request = notifier.buildRequest(TaskRecord(id = "t", kind = TaskKind.TERMINAL, title = "codex", state = TaskState.RUNNING, startedAtMs = 1L, bubble = bubble))
+        assertTrue(request.style is NotifyStyle.Conversation)
+        val id = hub.post(backend, request)!!
+        hub.dispatchBubbleGone(id)
+        assertEquals(1, gone)
+        assertTrue(id in backend.posted)
+    }
+
+    @Test
     fun taskLifecycleAndNotificationsAcrossStates() {
         var now = 1_000L
         val center = TaskCenter(clock = { now })

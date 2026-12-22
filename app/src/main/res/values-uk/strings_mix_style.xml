@@ -140,4 +140,12 @@
     <string name="search_app_any">на вибір android</string>
     <string name="search_app_code">короткий код для !</string>
     <string name="search_app_refused">%1$s не приймає цей текст</string>
+    <string name="style_terminal_bubbles">згорнуті термінали</string>
+    <string name="style_terminal_bubbles_own">власна бульбашка</string>
+    <string name="style_terminal_bubbles_system">системна</string>
+    <string name="style_terminal_bubbles_hint">на що кнопка «згорнути» перетворює термінал. Якщо вимкнути, кнопки не буде: термінал лишиться в недавніх.</string>
+    <string name="style_terminal_bubbles_unsupported">у цій версії Android таких бульбашок немає, тож використовуються власні.</string>
+    <string name="style_terminal_bubbles_no_notifications">системні бульбашки будуються зі сповіщень, а вони для лаунчера вимкнені. Поки що використовуються власні.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android поки не дозволяє лаунчеру показувати всі бульбашки. До того часу використовуються власні.</string>
+    <string name="style_terminal_bubbles_allow">дозволити в налаштуваннях Android</string>
 </resources>

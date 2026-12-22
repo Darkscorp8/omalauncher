@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">goutte, à gauche</string>
     <string name="home_look_shape_drop_right">goutte, à droite</string>
     <string name="home_look_shape_none">sans forme</string>
+    <string name="home_terminal_ended">terminé</string>
+    <string name="home_terminal_ended_code">terminé avec le code %1$d</string>
+    <string name="home_terminal_waiting">vous attend</string>
+    <string name="home_terminal_repeat">relancer</string>
+    <string name="home_terminal_shell">ouvrir le shell</string>
 </resources>

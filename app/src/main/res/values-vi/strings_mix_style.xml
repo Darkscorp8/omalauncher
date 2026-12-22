@@ -140,4 +140,12 @@
     <string name="search_app_any">android tự chọn</string>
     <string name="search_app_code">mã ngắn cho !</string>
     <string name="search_app_refused">%1$s không nhận văn bản</string>
+    <string name="style_terminal_bubbles">terminal thu nhỏ</string>
+    <string name="style_terminal_bubbles_own">bong bóng riêng</string>
+    <string name="style_terminal_bubbles_system">của Android</string>
+    <string name="style_terminal_bubbles_hint">nút thu nhỏ biến terminal thành gì. Tắt sẽ ẩn nút: terminal vẫn nằm trong ứng dụng gần đây.</string>
+    <string name="style_terminal_bubbles_unsupported">Android này không có bong bóng cho việc này nên dùng bong bóng của trình khởi chạy.</string>
+    <string name="style_terminal_bubbles_no_notifications">bong bóng của Android lấy từ thông báo, vốn đang tắt cho trình khởi chạy. Cho đến lúc đó sẽ dùng bong bóng riêng.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android chưa cho phép trình khởi chạy hiện mọi bong bóng. Cho đến lúc đó sẽ dùng bong bóng riêng.</string>
+    <string name="style_terminal_bubbles_allow">cho phép trong cài đặt Android</string>
 </resources>

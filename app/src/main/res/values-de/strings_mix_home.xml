@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">tropfen, links</string>
     <string name="home_look_shape_drop_right">tropfen, rechts</string>
     <string name="home_look_shape_none">keine form</string>
+    <string name="home_terminal_ended">beendet</string>
+    <string name="home_terminal_ended_code">beendet mit code %1$d</string>
+    <string name="home_terminal_waiting">wartet auf dich</string>
+    <string name="home_terminal_repeat">erneut ausführen</string>
+    <string name="home_terminal_shell">shell öffnen</string>
 </resources>

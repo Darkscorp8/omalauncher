@@ -140,4 +140,12 @@
     <string name="search_app_any">az android választása</string>
     <string name="search_app_code">rövid kód a !-hez</string>
     <string name="search_app_refused">a(z) %1$s nem fogadta el a szöveget</string>
+    <string name="style_terminal_bubbles">kis méretű terminálok</string>
+    <string name="style_terminal_bubbles_own">saját buborék</string>
+    <string name="style_terminal_bubbles_system">androidos</string>
+    <string name="style_terminal_bubbles_hint">mivé alakítja a terminált a kis méret gomb. Kikapcsolva a gomb eltűnik: a terminál a legutóbbiak között marad.</string>
+    <string name="style_terminal_bubbles_unsupported">ezen az Androidon ehhez nincs buborék, ezért az indító sajátja jelenik meg.</string>
+    <string name="style_terminal_bubbles_no_notifications">az Android buborékjai értesítésekből jönnek, ezek az indítónál ki vannak kapcsolva. Addig a sajátja jelenik meg.</string>
+    <string name="style_terminal_bubbles_not_allowed">az Android még nem engedi az indítónak az összes buborék megjelenítését. Addig a sajátja jelenik meg.</string>
+    <string name="style_terminal_bubbles_allow">engedélyezés az Android beállításaiban</string>
 </resources>

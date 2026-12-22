@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">물방울, 왼쪽</string>
     <string name="home_look_shape_drop_right">물방울, 오른쪽</string>
     <string name="home_look_shape_none">모양 없음</string>
+    <string name="home_terminal_ended">종료됨</string>
+    <string name="home_terminal_ended_code">코드 %1$d(으)로 종료됨</string>
+    <string name="home_terminal_waiting">응답 대기 중</string>
+    <string name="home_terminal_repeat">다시 실행</string>
+    <string name="home_terminal_shell">셸 열기</string>
 </resources>

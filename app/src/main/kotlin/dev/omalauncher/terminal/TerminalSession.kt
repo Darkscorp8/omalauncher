@@ -19,6 +19,7 @@ class TerminalSession(
     @Volatile var onOutput: () -> Unit = {},
     private val onExit: (Int) -> Unit = {},
     @Volatile var onInput: () -> Unit = {},
+    private val onSignal: (VtEvent) -> Unit = {},
 ) : AutoCloseable {
     @Volatile var onEvent: (VtEvent) -> Unit = {}
 
@@ -74,8 +75,11 @@ class TerminalSession(
             val n = PtyNative.read(fd, wakeRead, buf)
             if (n <= 0) break
             val left = vt.write(buf, n)
-            if (left and Vt.REPLIES != 0) vt.replies()?.let(::send)
-            if (left and Vt.EVENTS != 0) for (e in vt.events()) onEvent(e)
+            if (left and Vt.REPLIES != 0) vt.replies()?.let(::answer)
+            if (left and Vt.EVENTS != 0) for (e in vt.events()) {
+                onSignal(e)
+                onEvent(e)
+            }
             hasOutput = true
             onOutput()
         }
@@ -98,6 +102,11 @@ class TerminalSession(
     fun send(bytes: ByteArray): Boolean {
         if (!open) return false
         onInput()
+        return answer(bytes)
+    }
+
+    private fun answer(bytes: ByteArray): Boolean {
+        if (!open) return false
         outbox.put(bytes)
         return true
     }
@@ -114,7 +123,7 @@ class TerminalSession(
     fun paste(text: String) = vt.paste(text)?.let(::send) ?: false
 
     /** Grok asks for focus reports. */
-    fun focus(gained: Boolean) = vt.focus(gained)?.let(::send) ?: false
+    fun focus(gained: Boolean) = vt.focus(gained)?.let(::answer) ?: false
 
     /** The program gets SIGWINCH. */
     fun resize(
@@ -156,10 +165,11 @@ class TerminalSession(
             onOutput: () -> Unit = {},
             onExit: (Int) -> Unit = {},
             onInput: () -> Unit = {},
+            onSignal: (VtEvent) -> Unit = {},
         ): TerminalSession {
             if (!TerminalLibrary.available) throw IOException("no built-in terminal in this build")
             val (argv, env) = proot.ptyCommand(guestScript(command))
-            return TerminalSession(argv, env, proot.filesDir.path, cols, rows, cellWidth, cellHeight, false, onOutput, onExit, onInput)
+            return TerminalSession(argv, env, proot.filesDir.path, cols, rows, cellWidth, cellHeight, false, onOutput, onExit, onInput, onSignal)
                 .also { proot.registerPty(it.pid, owner) }
         }
 

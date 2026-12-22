@@ -140,4 +140,12 @@
     <string name="search_app_any">ให้ android เลือก</string>
     <string name="search_app_code">รหัสสั้นสำหรับ !</string>
     <string name="search_app_refused">%1$s ไม่รับข้อความ</string>
+    <string name="style_terminal_bubbles">เทอร์มินัลที่ย่อไว้</string>
+    <string name="style_terminal_bubbles_own">บับเบิลของแอป</string>
+    <string name="style_terminal_bubbles_system">ของ Android</string>
+    <string name="style_terminal_bubbles_hint">ปุ่มย่อจะเปลี่ยนเทอร์มินัลเป็นอะไร ปิดไว้จะซ่อนปุ่ม และเทอร์มินัลจะอยู่ในแอปล่าสุด</string>
+    <string name="style_terminal_bubbles_unsupported">Android รุ่นนี้ไม่มีบับเบิลสำหรับสิ่งนี้ จึงใช้ของตัวเปิดแอปแทน</string>
+    <string name="style_terminal_bubbles_no_notifications">บับเบิลของ Android มาจากการแจ้งเตือน ซึ่งปิดอยู่สำหรับตัวเปิดแอป ระหว่างนี้จะใช้ของตัวเอง</string>
+    <string name="style_terminal_bubbles_not_allowed">Android ยังไม่อนุญาตให้ตัวเปิดแอปแสดงบับเบิลทั้งหมด ระหว่างนี้จะใช้ของตัวเอง</string>
+    <string name="style_terminal_bubbles_allow">อนุญาตในการตั้งค่า Android</string>
 </resources>

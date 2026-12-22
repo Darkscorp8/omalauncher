@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.terminal
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
@@ -7,15 +8,20 @@ import androidx.annotation.WorkerThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.omalauncher.R
 import dev.omalauncher.linux.Agent
 import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestPriorityController
 import dev.omalauncher.linux.Proot
+import dev.omalauncher.system.NotifyBubble
 import dev.omalauncher.terminal.TerminalBackend
 import dev.omalauncher.terminal.TerminalHandoff
 import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.terminal.TerminalSession
+import dev.omalauncher.terminal.TerminalStatus
 import dev.omalauncher.terminal.TransferTicket
+import dev.omalauncher.terminal.VtEvent
+import dev.omalauncher.terminal.WhenDone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -23,6 +29,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+fun terminalEndedText(
+    context: Context,
+    exitCode: Int,
+): String =
+    if (exitCode == 0) context.getString(R.string.home_terminal_ended) else context.getString(R.string.home_terminal_ended_code, exitCode)
 
 /** Android may make an activity again while it's in Recents: a window outlives that. */
 @MainThread
@@ -36,6 +48,7 @@ class TerminalWindows internal constructor(
         cellHeight: Int,
         onExit: (Int) -> Unit,
         onInput: () -> Unit,
+        onSignal: (VtEvent) -> Unit,
     ) -> TerminalSession,
     private val faces: FacesByFamily<TerminalFaces>,
     private val guestPriority: GuestPriorityController? = null,
@@ -44,12 +57,38 @@ class TerminalWindows internal constructor(
 ) {
     class Window internal constructor(
         val id: String,
-        val command: String?,
+        command: String?,
         val name: String,
         val agent: Agent?,
         val ownSize: Double?,
+        whenDone: WhenDone,
         val handoffId: String? = null,
     ) {
+        var command: String? = command
+            internal set
+
+        var whenDone: WhenDone = whenDone
+            internal set
+
+        var status by mutableStateOf<TerminalStatus>(TerminalStatus.Working)
+            internal set
+
+        var kept by mutableStateOf(false)
+            internal set
+
+        var seen = false
+            internal set
+
+        var minimized by mutableStateOf(false)
+            internal set
+
+        var bubble: NotifyBubble? = null
+            internal set
+
+        internal var looked = false
+
+        val signalsWaiting: Boolean get() = agent != null && whenDone != WhenDone.CLOSE
+
         var session: TerminalSession? = null
             internal set
 
@@ -79,7 +118,18 @@ class TerminalWindows internal constructor(
             internal set
     }
 
+    data class Snapshot(
+        val window: Window,
+        val status: TerminalStatus,
+        val seen: Boolean,
+        val minimized: Boolean = false,
+        val bubble: NotifyBubble? = null,
+    )
+
     private val open = LinkedHashMap<String, Window>()
+    private val openStates = MutableStateFlow<List<Snapshot>>(emptyList())
+
+    val states: StateFlow<List<Snapshot>> = openStates.asStateFlow()
     private val openWindows = MutableStateFlow<List<Window>>(emptyList())
 
     val windows: StateFlow<List<Window>> = openWindows.asStateFlow()
@@ -93,10 +143,13 @@ class TerminalWindows internal constructor(
         name: String,
         agent: Agent?,
         ownSize: Double?,
+        whenDone: WhenDone = if (command == null) WhenDone.CLOSE else WhenDone.KEEP_FAILED,
+        runId: String? = null,
     ): Window {
         val id = "$process-${next++}"
         val record = handoff?.register(TerminalBackend.BUILT_IN, name, ownSize, TerminalHost.Window(id, displayId = 0))
-        return Window(id, command, name, agent, ownSize, record?.id).also {
+        return Window(id, command, name, agent, ownSize, whenDone, record?.id).also {
+            it.runId = runId
             if (record != null) it.hostGeneration = record.generation
             open[it.id] = it
             publishOpen()
@@ -125,8 +178,64 @@ class TerminalWindows internal constructor(
                 guestPriority?.clearTerminalInput("term-win:${window.id}")
                 post { end(window, code) }
             },
-            { guestPriority?.noteTerminalInput("term-win:${window.id}") },
+            {
+                guestPriority?.noteTerminalInput("term-win:${window.id}")
+                if (window.status is TerminalStatus.Waiting) post { answered(window) }
+            },
+            { event -> post { signalled(window, event) } },
         ).also { window.session = it }
+
+    fun look(
+        window: Window,
+        looking: Boolean,
+    ) {
+        window.looked = looking
+        if (!looking || window.seen) return
+        window.seen = true
+        publishOpen()
+    }
+
+    private fun signalled(
+        window: Window,
+        event: VtEvent,
+    ) {
+        if (!window.signalsWaiting || window.ended) return
+        when (event) {
+            VtEvent.Bell -> if (window.status !is TerminalStatus.Waiting) change(window, TerminalStatus.Waiting(null))
+            is VtEvent.Notify -> change(window, TerminalStatus.Waiting(event.body.ifBlank { event.title }.ifBlank { null }))
+            is VtEvent.Copy -> Unit
+        }
+    }
+
+    private fun answered(window: Window) {
+        if (window.status is TerminalStatus.Waiting) change(window, TerminalStatus.Working)
+    }
+
+    private fun change(
+        window: Window,
+        status: TerminalStatus,
+    ) {
+        if (window.status == status) return
+        window.status = status
+        window.seen = window.looked
+        publishOpen()
+    }
+
+    fun restart(
+        window: Window,
+        command: String?,
+        whenDone: WhenDone,
+    ) {
+        if (!window.ended || open[window.id] !== window) return
+        window.session?.close()
+        window.session = null
+        window.command = command
+        window.whenDone = whenDone
+        window.ended = false
+        window.kept = false
+        window.handoffId?.let { handoff?.revive(it) }
+        change(window, TerminalStatus.Working)
+    }
 
     /** Hangs its terminal up, as closing foot's window does. */
     fun close(window: Window) {
@@ -148,9 +257,13 @@ class TerminalWindows internal constructor(
         generation: Long,
     ): Boolean {
         val hid = window.handoffId
-        if (hid != null && handoff != null && !handoff.shouldCloseOnHostDestroy(hid, TerminalHost.Window(window.id, displayId), generation)) {
-            return false
-        }
+        val hosted =
+            when {
+                window.ended -> window.hostGeneration == generation
+                hid == null || handoff == null -> true
+                else -> handoff.shouldCloseOnHostDestroy(hid, TerminalHost.Window(window.id, displayId), generation)
+            }
+        if (!hosted) return false
         close(window)
         return true
     }
@@ -198,6 +311,38 @@ class TerminalWindows internal constructor(
         return true
     }
 
+    fun minimize(
+        window: Window,
+        bubble: NotifyBubble,
+    ): Boolean {
+        val store = handoff ?: return false
+        val ticket = window.handoffId?.let { store.beginTransfer(it, TerminalHost.Bubble(window.id)) } ?: return false
+        window.hostGeneration = store.commitTransfer(ticket)?.generation ?: return false
+        window.minimized = true
+        window.bubble = bubble
+        publishOpen()
+        return true
+    }
+
+    fun bubbleGone(window: Window) {
+        if (window.bubble == null) return
+        window.bubble = null
+        publishOpen()
+    }
+
+    fun restore(window: Window): Boolean {
+        if (window.ended) {
+            window.hostGeneration++
+        } else {
+            val ticket = beginDisplayMove(window, targetDisplayId = 0) { true } ?: return false
+            if (!commitDisplayMove(window, ticket)) return false
+        }
+        window.minimized = false
+        window.bubble = null
+        publishOpen()
+        return true
+    }
+
     fun rollbackDisplayMove(ticket: TransferTicket) {
         handoff?.rollbackTransfer(ticket)
     }
@@ -208,11 +353,16 @@ class TerminalWindows internal constructor(
     ) {
         if (window.ended) return
         window.ended = true
-        open.remove(window.id)
-        publishOpen()
+        window.kept = !window.closedByUser && window.whenDone.keeps(exitCode)
+        if (window.kept) {
+            change(window, TerminalStatus.Ended(exitCode))
+        } else {
+            open.remove(window.id)
+            publishOpen()
+        }
         window.handoffId?.let { handoff?.markExited(it) }
         gone(window, exitCode.takeUnless { window.closedByUser })
-        window.session?.close()
+        if (!window.kept) window.session?.close()
         window.onEnd?.invoke()
     }
 
@@ -227,6 +377,7 @@ class TerminalWindows internal constructor(
 
     private fun publishOpen() {
         openWindows.value = open.values.toList()
+        openStates.value = open.values.map { Snapshot(it, it.status, it.seen, it.minimized, it.bubble) }
     }
 
     suspend fun faces(family: String): TerminalFaces = faces.get(family)
@@ -245,8 +396,8 @@ class TerminalWindows internal constructor(
             handoff: TerminalHandoff?,
         ): TerminalWindows =
             TerminalWindows(
-                startSession = { owner, command, cols, rows, cellWidth, cellHeight, onExit, onInput ->
-                    TerminalSession.guest(proot, owner, command, cols, rows, cellWidth, cellHeight, onExit = onExit, onInput = onInput)
+                startSession = { owner, command, cols, rows, cellWidth, cellHeight, onExit, onInput, onSignal ->
+                    TerminalSession.guest(proot, owner, command, cols, rows, cellWidth, cellHeight, onExit = onExit, onInput = onInput, onSignal = onSignal)
                 },
                 faces = FacesByFamily(scope, Dispatchers.IO) { family -> loadFaces(proot, fontFiles, scope, family) },
                 guestPriority = guestPriority,

@@ -140,4 +140,12 @@
     <string name="search_app_any">la elección de android</string>
     <string name="search_app_code">código corto para !</string>
     <string name="search_app_refused">%1$s no aceptó el texto</string>
+    <string name="style_terminal_bubbles">terminales minimizados</string>
+    <string name="style_terminal_bubbles_own">burbuja propia</string>
+    <string name="style_terminal_bubbles_system">de Android</string>
+    <string name="style_terminal_bubbles_hint">en qué convierte un terminal el botón de minimizar. Desactivado oculta el botón: el terminal queda en recientes.</string>
+    <string name="style_terminal_bubbles_unsupported">este Android no tiene burbujas para esto, así que se usan las del launcher.</string>
+    <string name="style_terminal_bubbles_no_notifications">las burbujas de Android salen de las notificaciones, que están desactivadas para el launcher. Hasta entonces se usan las propias.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android aún no permite al launcher mostrar todas sus burbujas. Hasta entonces se usan las propias.</string>
+    <string name="style_terminal_bubbles_allow">permitir en los ajustes de Android</string>
 </resources>

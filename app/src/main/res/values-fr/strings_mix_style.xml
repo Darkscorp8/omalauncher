@@ -140,4 +140,12 @@
     <string name="search_app_any">le choix d’android</string>
     <string name="search_app_code">code court pour !</string>
     <string name="search_app_refused">%1$s n’a pas accepté le texte</string>
+    <string name="style_terminal_bubbles">terminaux réduits</string>
+    <string name="style_terminal_bubbles_own">bulle maison</string>
+    <string name="style_terminal_bubbles_system">d\'Android</string>
+    <string name="style_terminal_bubbles_hint">ce que le bouton réduire fait d\'un terminal. Désactivé masque le bouton : le terminal reste alors dans les récents.</string>
+    <string name="style_terminal_bubbles_unsupported">cet Android n\'a pas de bulles pour cela, celles du lanceur sont donc utilisées.</string>
+    <string name="style_terminal_bubbles_no_notifications">les bulles d\'Android viennent des notifications, désactivées pour le lanceur. En attendant, les siennes sont utilisées.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android n\'autorise pas encore le lanceur à afficher toutes ses bulles. En attendant, les siennes sont utilisées.</string>
+    <string name="style_terminal_bubbles_allow">autoriser dans les réglages d\'Android</string>
 </resources>

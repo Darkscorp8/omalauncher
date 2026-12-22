@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">giọt, trái</string>
     <string name="home_look_shape_drop_right">giọt, phải</string>
     <string name="home_look_shape_none">không có hình dạng</string>
+    <string name="home_terminal_ended">đã kết thúc</string>
+    <string name="home_terminal_ended_code">đã kết thúc với mã %1$d</string>
+    <string name="home_terminal_waiting">đang chờ bạn</string>
+    <string name="home_terminal_repeat">chạy lại</string>
+    <string name="home_terminal_shell">mở shell</string>
 </resources>

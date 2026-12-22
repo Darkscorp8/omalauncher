@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">damla, sol</string>
     <string name="home_look_shape_drop_right">damla, sağ</string>
     <string name="home_look_shape_none">şekilsiz</string>
+    <string name="home_terminal_ended">tamamlandı</string>
+    <string name="home_terminal_ended_code">%1$d koduyla tamamlandı</string>
+    <string name="home_terminal_waiting">sizi bekliyor</string>
+    <string name="home_terminal_repeat">yeniden çalıştır</string>
+    <string name="home_terminal_shell">kabuğu aç</string>
 </resources>

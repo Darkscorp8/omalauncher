@@ -140,4 +140,12 @@
     <string name="search_app_any">اختيار أندرويد</string>
     <string name="search_app_code">رمز قصير بعد !</string>
     <string name="search_app_refused">لم يقبل %1$s النص</string>
+    <string name="style_terminal_bubbles">الطرفيات المصغّرة</string>
+    <string name="style_terminal_bubbles_own">فقاعة خاصة</string>
+    <string name="style_terminal_bubbles_system">من Android</string>
+    <string name="style_terminal_bubbles_hint">ما يصنعه زر التصغير من الطرفية. الإيقاف يخفي الزر، فتبقى الطرفية ضمن التطبيقات الأخيرة.</string>
+    <string name="style_terminal_bubbles_unsupported">لا يوفر إصدار Android هذا فقاعات لذلك، لذا تُستخدم فقاعات المشغّل.</string>
+    <string name="style_terminal_bubbles_no_notifications">فقاعات Android تأتي من الإشعارات، وهي متوقفة للمشغّل. تُستخدم فقاعاته حتى ذلك الحين.</string>
+    <string name="style_terminal_bubbles_not_allowed">لا يسمح Android للمشغّل بعد بعرض كل فقاعاته. تُستخدم فقاعاته الخاصة حتى ذلك الحين.</string>
+    <string name="style_terminal_bubbles_allow">السماح في إعدادات Android</string>
 </resources>

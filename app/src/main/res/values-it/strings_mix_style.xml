@@ -140,4 +140,12 @@
     <string name="search_app_any">la scelta di android</string>
     <string name="search_app_code">codice breve per !</string>
     <string name="search_app_refused">%1$s non ha accettato il testo</string>
+    <string name="style_terminal_bubbles">terminali ridotti</string>
+    <string name="style_terminal_bubbles_own">bolla propria</string>
+    <string name="style_terminal_bubbles_system">di Android</string>
+    <string name="style_terminal_bubbles_hint">in cosa il pulsante riduci trasforma un terminale. Disattivato nasconde il pulsante: il terminale resta nei recenti.</string>
+    <string name="style_terminal_bubbles_unsupported">questo Android non ha bolle per questo, quindi si usano quelle del launcher.</string>
+    <string name="style_terminal_bubbles_no_notifications">le bolle di Android nascono dalle notifiche, disattivate per il launcher. Fino ad allora si usano le proprie.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android non permette ancora al launcher di mostrare tutte le bolle. Fino ad allora si usano le proprie.</string>
+    <string name="style_terminal_bubbles_allow">consenti nelle impostazioni di Android</string>
 </resources>

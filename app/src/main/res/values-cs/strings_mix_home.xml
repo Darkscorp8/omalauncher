@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">kapka, vlevo</string>
     <string name="home_look_shape_drop_right">kapka, vpravo</string>
     <string name="home_look_shape_none">bez tvaru</string>
+    <string name="home_terminal_ended">dokončeno</string>
+    <string name="home_terminal_ended_code">skončilo s kódem %1$d</string>
+    <string name="home_terminal_waiting">čeká na vás</string>
+    <string name="home_terminal_repeat">spustit znovu</string>
+    <string name="home_terminal_shell">otevřít shell</string>
 </resources>

@@ -108,7 +108,10 @@ import dev.omalauncher.ui.bubble.Bubbles
 import dev.omalauncher.ui.home.TerminalBubbles
 import dev.omalauncher.ui.voice.VoiceBubbles
 import dev.omalauncher.ui.terminal.FontFilesCache
+import dev.omalauncher.ui.terminal.TerminalTasks
 import dev.omalauncher.ui.terminal.TerminalWindows
+import dev.omalauncher.terminal.WhenDone
+import dev.omalauncher.ui.terminal.terminalEndedText
 import dev.omalauncher.terminal.TerminalBackend
 import dev.omalauncher.terminal.TerminalHandoff
 import dev.omalauncher.terminal.TerminalHost
@@ -201,7 +204,11 @@ import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.storage.PhoneSide
 import dev.omalauncher.storage.Transfer
 import dev.omalauncher.storage.TransferJournal
+import dev.omalauncher.system.LauncherShortcuts
 import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.NotifyBubble
+import dev.omalauncher.system.SystemBubbleSupport
+import dev.omalauncher.system.systemBubbleSupport
 import dev.omalauncher.system.ResourceLedger
 import dev.omalauncher.system.InMemoryDrafts
 import dev.omalauncher.system.UiSnapshotStore
@@ -750,6 +757,15 @@ class Runtime(
             onOpenVoice = ::openVoice,
             onOpenBackup = { openSettings(SettingsPage.Backup) },
         ).start()
+        val terminalTasks =
+            TerminalTasks(
+                center = taskCenter,
+                open = ::openTerminalWindow,
+                stop = { stopTerminal(it.id) },
+                bubbleClosed = { LauncherShortcuts.removeConversation(context, it) },
+                endedText = { code -> terminalEndedText(context, code) },
+            )
+        scope.launch(Dispatchers.Main) { terminalWindows.states.collect(terminalTasks::sync) }
         dev.omalauncher.system.LauncherShortcuts.publish(context)
         // Saved, so removing Linux later doesn't bring the first-run screen back.
         if (launcherReady) prefs.edit { putBoolean(SETUP_DONE, true) }
@@ -1307,6 +1323,7 @@ class Runtime(
                         when (fallbackHost) {
                             is TerminalHost.Tile -> terminals.returnToTile(term)
                             is TerminalHost.Window -> terminals.moveToDisplay(term, fallbackHost.displayId)
+                            is TerminalHost.Bubble -> Unit
                         }
                     }
                     TerminalBackend.BUILT_IN -> {
@@ -1314,6 +1331,7 @@ class Runtime(
                         when (fallbackHost) {
                             is TerminalHost.Tile -> returnTerminalWindowToTile(win, fallbackHost.tileId)
                             is TerminalHost.Window -> moveTerminalWindowToDisplay(win, fallbackHost.displayId)
+                            is TerminalHost.Bubble -> Unit
                         }
                     }
                 }
@@ -1445,7 +1463,7 @@ class Runtime(
                     if (agent != null && sessionId != null && resumeCmd != null) {
                         resumeAgentConversation(agent, p, sessionId, resumeCmd, p.name)
                     } else {
-                        terminal("cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL", p.name, agent)
+                        terminal("cd ${shellQuote(p.workdir)} && exec ${'$'}SHELL", p.name, agent, whenDone = WhenDone.CLOSE)
                     }
                 }
                 dev.omalauncher.widgets.RestoreItemKind.APP -> {
@@ -1647,20 +1665,48 @@ class Runtime(
         name: String,
         agent: Agent? = null,
         builtIn: Boolean = builtInTerminal,
+        whenDone: WhenDone = if (command == null) WhenDone.CLOSE else WhenDone.KEEP_FAILED,
     ) {
-        openTerminal(command, name, agent, builtIn)
+        val runs = if (command == null || whenDone == WhenDone.CLOSE) null else agent ?: agentRunBy(command, name)
+        if (command == null || runs == null) {
+            openTerminal(command, name, agent, builtIn, whenDone)
+            return
+        }
+        whenLinux(
+            run = {
+                val conversation =
+                    jobRunner.openConversation(
+                        source = RunSource.MANUAL,
+                        agentBin = runs.bin,
+                        projectId = null,
+                        workdir = null,
+                        prompt = "",
+                        mode = JobMode.ASK,
+                        sessionId = null,
+                    )
+                showConversation(conversation, command, name, runs, builtIn, whenDone)
+            },
+            unavailable = { openSettings(SettingsPage.Linux) },
+        )
     }
+
+    private fun agentRunBy(
+        command: String,
+        name: String,
+    ): Agent? = AGENTS.firstOrNull { it.name == name || it.bin == command.trim().substringBefore(' ') }
 
     private fun openTerminal(
         command: String?,
         name: String,
         agent: Agent?,
         builtIn: Boolean,
+        whenDone: WhenDone,
+        runId: String? = null,
         onExit: () -> Unit = {},
     ): TerminalWindows.Window? {
         if (!linux) {
             whenLinux(
-                run = { openTerminal(command, name, agent, builtIn, onExit) },
+                run = { openTerminal(command, name, agent, builtIn, whenDone, runId, onExit) },
                 unavailable = {
                     openSettings(SettingsPage.Linux)
                     onExit()
@@ -1671,7 +1717,7 @@ class Runtime(
         }
         if (builtIn) {
             val runs = agent ?: AGENTS.firstOrNull { it.name == name }
-            val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command))
+            val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command), whenDone, runId)
             openWindowTask(name, runs, "omarchy://${TerminalWindows.HOST}/${window.id}")
             return window
         }
@@ -1679,7 +1725,7 @@ class Runtime(
         val appId = "omarchy." + slug.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
         launchedNames[appId] = name
         if (agent != null) launchedAgents[appId] = agent
-        val args = command?.let { " -e bash -c " + shellQuote(it) }.orEmpty()
+        val args = command?.let { " -e bash -c " + shellQuote(if (whenDone == WhenDone.KEEP) "$it; exec bash" else it) }.orEmpty()
         launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args", GuestOwner.AppWindow("foot"), onExit)
         return null
     }
@@ -1712,10 +1758,11 @@ class Runtime(
         command: String,
         name: String,
         agent: Agent,
+        builtIn: Boolean = builtInTerminal,
+        whenDone: WhenDone = WhenDone.KEEP_FAILED,
     ) {
-        openTerminal(command, name, agent, builtInTerminal, onExit = { conversation.terminalEnded(null) })?.let { window ->
+        openTerminal(command, name, agent, builtIn, whenDone, conversation.runId, onExit = { conversation.terminalEnded(null) })?.let { window ->
             conversation.attachTerminal(window.id)
-            window.runId = conversation.runId
             window.onGone = { exitCode -> conversation.terminalEnded(exitCode) }
         }
     }
@@ -1833,6 +1880,10 @@ class Runtime(
 
     private fun bringToFront(window: XdgToplevel): Boolean {
         val handle = wm.handleOf(window) ?: return false
+        return bringToFront(handle)
+    }
+
+    private fun bringToFront(handle: String): Boolean {
         val task =
             context.getSystemService(ActivityManager::class.java).appTasks.firstOrNull {
                 runCatching { it.taskInfo?.baseIntent?.data?.lastPathSegment }.getOrNull() == handle
@@ -2012,7 +2063,56 @@ class Runtime(
         }
     }
 
-    fun openTerminalWindow(window: TerminalWindows.Window) = openWindowTask(window.name, window.agent, "omarchy://${TerminalWindows.HOST}/${window.id}")
+    fun terminalMinimizer(window: TerminalWindows.Window): (() -> Unit)? =
+        when {
+            window.ended || window.minimized -> null
+            style.style[Style.TERMINAL_BUBBLES] == Style.TERMINAL_BUBBLES_OFF -> null
+            else -> ({ minimizeTerminalWindow(window) })
+        }
+
+    private fun minimizeTerminalWindow(window: TerminalWindows.Window) {
+        val system = style.style[Style.TERMINAL_BUBBLES] == Style.TERMINAL_BUBBLES_SYSTEM && systemBubbleSupport(context) == SystemBubbleSupport.READY
+        if (!system || window.session == null || !bubbleTerminalWindow(window)) returnTerminalWindowToTile(window)
+    }
+
+    private fun bubbleTerminalWindow(window: TerminalWindows.Window): Boolean {
+        val bubble =
+            NotifyBubble(
+                shortcutId = "terminal:${window.id}",
+                label = window.name,
+                uri = terminalUri(window),
+                icon = {
+                    iconNamed(window.agent?.name ?: window.name)?.asAndroidBitmap()
+                        ?: taskIcon(window.name, Palette.background.toArgb(), Palette.accent.toArgb())
+                },
+                onGone = { terminalWindows.bubbleGone(window) },
+            )
+        val shown = window.onEnd
+        if (!terminalWindows.minimize(window, bubble)) return false
+        shown?.invoke()
+        return true
+    }
+
+    fun restoreTerminalWindow(window: TerminalWindows.Window) {
+        val shown = window.onEnd
+        if (!terminalWindows.restore(window)) return
+        openWindowTask(window.name, window.agent, terminalUri(window))
+        shown?.invoke()
+    }
+
+    private fun terminalUri(window: TerminalWindows.Window) = "omarchy://${TerminalWindows.HOST}/${window.id}"
+
+    fun openTerminalWindow(window: TerminalWindows.Window) {
+        if (window.minimized) return restoreTerminalWindow(window)
+        val tileId = terminals.builtInTiles.entries.firstOrNull { it.value === window }?.key
+        when {
+            tileId == null -> if (!bringToFront(window.id)) openWindowTask(window.name, window.agent, "omarchy://${TerminalWindows.HOST}/${window.id}")
+            !expandBuiltInTile(window) -> {
+                terminals.peeking = tileId
+                openHomeTask()
+            }
+        }
+    }
 
     fun openAppStore() = openSettings(SettingsPage.AppStore, widgets.activePage)
 

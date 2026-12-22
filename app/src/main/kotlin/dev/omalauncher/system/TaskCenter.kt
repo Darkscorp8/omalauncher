@@ -17,6 +17,7 @@ enum class TaskKind(
     BACKUP("backup"),
     RESTORE("restore"),
     AGENT_RUN("agent-run"),
+    TERMINAL("terminal"),
     VOICE("voice"),
     OTHER("other"),
     ;
@@ -91,6 +92,8 @@ data class TaskRecord(
     val agentLine: String? = null,
     val prompt: String? = null,
     val request: String? = null,
+    val seen: Boolean = false,
+    val bubble: NotifyBubble? = null,
 )
 
 data class TaskCallbacks(

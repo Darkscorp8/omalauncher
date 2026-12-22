@@ -140,4 +140,12 @@
     <string name="search_app_any">androids wahl</string>
     <string name="search_app_code">kurzer code für !</string>
     <string name="search_app_refused">%1$s hat den text nicht angenommen</string>
+    <string name="style_terminal_bubbles">minimierte terminals</string>
+    <string name="style_terminal_bubbles_own">eigene blase</string>
+    <string name="style_terminal_bubbles_system">von Android</string>
+    <string name="style_terminal_bubbles_hint">was die minimieren-taste aus einem terminal macht. Aus blendet die taste aus: ein terminal bleibt dann in den letzten apps.</string>
+    <string name="style_terminal_bubbles_unsupported">dieses Android hat dafür keine blasen, daher werden die eigenen des launchers verwendet.</string>
+    <string name="style_terminal_bubbles_no_notifications">die blasen von Android kommen aus benachrichtigungen, und die sind für den launcher aus. Bis dahin werden die eigenen verwendet.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android lässt den launcher noch nicht alle blasen zeigen. Bis dahin werden die eigenen verwendet.</string>
+    <string name="style_terminal_bubbles_allow">in den Android-einstellungen erlauben</string>
 </resources>

@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">csepp, bal</string>
     <string name="home_look_shape_drop_right">csepp, jobb</string>
     <string name="home_look_shape_none">nincs forma</string>
+    <string name="home_terminal_ended">befejeződött</string>
+    <string name="home_terminal_ended_code">befejeződött, kód: %1$d</string>
+    <string name="home_terminal_waiting">rád vár</string>
+    <string name="home_terminal_repeat">futtatás újra</string>
+    <string name="home_terminal_shell">shell megnyitása</string>
 </resources>

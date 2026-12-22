@@ -631,7 +631,9 @@ fun BuiltInTerminalPeek(
     LaunchedEffect(font.family) { faces = runtime.terminalWindows.faces(font.family) }
     val active = tiles.activeBuiltIn?.let { it.first == tileId && it.second === window } == true
     DisposableEffect(tileId, window) {
+        runtime.terminalWindows.look(window, true)
         onDispose {
+            runtime.terminalWindows.look(window, false)
             if (tiles.activeBuiltIn?.first == tileId && tiles.activeBuiltIn?.second === window) tiles.deactivate()
         }
     }
@@ -679,6 +681,7 @@ fun BuiltInTerminalPeek(
                         v.emPx = font.emPx(window.ownSize ?: font.size)
                         v.padPx = font.padPx
                         v.colors = dev.omalauncher.ui.terminal.TerminalColors.from(theme?.colors.orEmpty(), opacity)
+                        v.postsNotifications = !window.signalsWaiting
                         v.onTap = { tiles.activateBuiltIn(tileId, window, v) }
                         v.session = window.session
                     }

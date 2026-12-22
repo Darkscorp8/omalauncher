@@ -140,4 +140,12 @@
     <string name="search_app_any">انتخاب اندروید</string>
     <string name="search_app_code">کد کوتاه برای !</string>
     <string name="search_app_refused">%1$s متن را نپذیرفت</string>
+    <string name="style_terminal_bubbles">پایانه‌های کوچک‌شده</string>
+    <string name="style_terminal_bubbles_own">حباب خودی</string>
+    <string name="style_terminal_bubbles_system">اندروید</string>
+    <string name="style_terminal_bubbles_hint">دکمه کوچک‌کردن پایانه را به چه چیزی تبدیل می‌کند. خاموش دکمه را پنهان می‌کند و پایانه در برنامه‌های اخیر می‌ماند.</string>
+    <string name="style_terminal_bubbles_unsupported">این اندروید برای این کار حباب ندارد، پس حباب‌های خود لانچر به کار می‌روند.</string>
+    <string name="style_terminal_bubbles_no_notifications">حباب‌های اندروید از اعلان‌ها می‌آیند که برای لانچر خاموش‌اند. تا آن زمان حباب‌های خودش به کار می‌روند.</string>
+    <string name="style_terminal_bubbles_not_allowed">اندروید هنوز به لانچر اجازه نمی‌دهد همه حباب‌هایش را نشان دهد. تا آن زمان حباب‌های خودش به کار می‌روند.</string>
+    <string name="style_terminal_bubbles_allow">اجازه در تنظیمات اندروید</string>
 </resources>

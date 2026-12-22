@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">drop, left</string>
     <string name="home_look_shape_drop_right">drop, right</string>
     <string name="home_look_shape_none">no shape</string>
+    <string name="home_terminal_ended">finished</string>
+    <string name="home_terminal_ended_code">finished with code %1$d</string>
+    <string name="home_terminal_waiting">waiting for you</string>
+    <string name="home_terminal_repeat">run again</string>
+    <string name="home_terminal_shell">open shell</string>
 </resources>

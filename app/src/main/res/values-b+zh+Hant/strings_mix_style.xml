@@ -140,4 +140,12 @@
     <string name="search_app_any">由 android 決定</string>
     <string name="search_app_code">! 的短代碼</string>
     <string name="search_app_refused">%1$s 沒有接受這段文字</string>
+    <string name="style_terminal_bubbles">最小化的終端機</string>
+    <string name="style_terminal_bubbles_own">內建泡泡</string>
+    <string name="style_terminal_bubbles_system">Android 泡泡</string>
+    <string name="style_terminal_bubbles_hint">最小化按鈕把終端機變成什麼。關閉會隱藏該按鈕：終端機則留在最近使用的應用程式中。</string>
+    <string name="style_terminal_bubbles_unsupported">此 Android 版本不支援這種泡泡，因此使用啟動器內建的。</string>
+    <string name="style_terminal_bubbles_no_notifications">Android 泡泡來自通知，而啟動器的通知已關閉。在此之前使用內建的。</string>
+    <string name="style_terminal_bubbles_not_allowed">Android 尚未允許啟動器顯示所有泡泡。在此之前使用內建的。</string>
+    <string name="style_terminal_bubbles_allow">在 Android 設定中允許</string>
 </resources>

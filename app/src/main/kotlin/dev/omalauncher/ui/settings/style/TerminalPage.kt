@@ -16,14 +16,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.R
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.TerminalText
+import dev.omalauncher.system.SystemBubbleSupport
+import dev.omalauncher.system.systemBubbleSettings
+import dev.omalauncher.system.systemBubbleSupport
 import dev.omalauncher.terminal.TerminalLibrary
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
@@ -34,9 +39,11 @@ import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.FullScreenDialog
 import dev.omalauncher.ui.kit.MenuEntry
+import dev.omalauncher.ui.kit.NavRow
 import dev.omalauncher.ui.kit.Note
 import dev.omalauncher.ui.kit.PickTile
 import dev.omalauncher.ui.kit.PickerRow
+import dev.omalauncher.ui.kit.SegmentedRow
 import dev.omalauncher.ui.kit.TerminalSample
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.SplashLoop
@@ -120,6 +127,45 @@ private val builtInRow =
 private val splashRow =
     StyleRow(listOf(Style.TERMINAL_SPLASH), { style, _ -> TerminalLibrary.available && style[Style.TERMINAL_BUILT_IN] }) { env -> SplashRow(env) }
 
+@Composable
+private fun BubblesPicker(env: StyleEnv) {
+    val context = LocalContext.current
+    val store = env.runtime.style
+    val options = Style.TERMINAL_BUBBLES.options
+    val picked = store.style[Style.TERMINAL_BUBBLES]
+    var support by remember { mutableStateOf(systemBubbleSupport(context)) }
+    LifecycleResumeEffect(Unit) {
+        support = systemBubbleSupport(context)
+        onPauseOrDispose {}
+    }
+    val missing = support.takeIf { picked == Style.TERMINAL_BUBBLES_SYSTEM && it != SystemBubbleSupport.READY }
+    val why =
+        when (missing) {
+            SystemBubbleSupport.UNSUPPORTED -> stringResource(R.string.style_terminal_bubbles_unsupported)
+            SystemBubbleSupport.NO_NOTIFICATIONS -> stringResource(R.string.style_terminal_bubbles_no_notifications)
+            SystemBubbleSupport.NOT_ALLOWED -> stringResource(R.string.style_terminal_bubbles_not_allowed)
+            SystemBubbleSupport.READY, null -> null
+        }
+    SegmentedRow(
+        label = stringResource(R.string.style_terminal_bubbles),
+        options =
+            listOf(
+                stringResource(R.string.style_terminal_bubbles_own),
+                stringResource(R.string.style_terminal_bubbles_system),
+                stringResource(R.string.style_off),
+            ),
+        selected = options.indexOf(picked),
+        onSelect = { i -> store.update { it.with(Style.TERMINAL_BUBBLES, options[i]) } },
+        subtitle = hints(stringResource(R.string.style_terminal_bubbles_hint), why),
+    )
+    if (missing != null && missing != SystemBubbleSupport.UNSUPPORTED) {
+        NavRow(stringResource(R.string.style_terminal_bubbles_allow), { runCatching { context.startActivity(systemBubbleSettings(context, missing)) } })
+    }
+}
+
+private val bubblesRow =
+    StyleRow(listOf(Style.TERMINAL_BUBBLES), { style, _ -> TerminalLibrary.available && style[Style.TERMINAL_BUILT_IN] }) { env -> BubblesPicker(env) }
+
 private val sampleRow = StyleRow(emptyList(), Always) { env -> TerminalSampleRow(env) }
 
 internal val TERMINAL_GROUPS =
@@ -129,6 +175,7 @@ internal val TERMINAL_GROUPS =
             listOf(
                 builtInRow,
                 splashRow,
+                bubblesRow,
                 fontRow(R.string.style_font, Style.TERMINAL_FONT, { env -> env.runtime.terminalFont.families }, hint = R.string.style_terminal_hint),
                 presetRow(
                     R.string.style_text,

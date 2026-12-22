@@ -83,7 +83,7 @@ class TaskNotifier(
         }
         val activeCount = tasks.count { it.state.isActive && !isKindMuted(it.kind) }
         tasks.forEach { task ->
-            if (isKindMuted(task.kind)) {
+            if (isKindMuted(task.kind) || (task.seen && task.state.isTerminal)) {
                 cancelTaskNotification(task.id)
             } else {
                 postOrUpdate(task)
@@ -180,7 +180,12 @@ class TaskNotifier(
         val (channel, channelName, urgency) =
             when (task.state) {
                 TaskState.QUEUED, TaskState.RUNNING -> Triple(CHANNEL_ONGOING, strings.channelOngoing, NotifyUrgency.LOW)
-                TaskState.WAITING_FOR_USER -> Triple(CHANNEL_ATTENTION, strings.channelAttention, NotifyUrgency.HIGH)
+                TaskState.WAITING_FOR_USER ->
+                    if (task.seen && !reminder) {
+                        Triple(CHANNEL_ONGOING, strings.channelOngoing, NotifyUrgency.LOW)
+                    } else {
+                        Triple(CHANNEL_ATTENTION, strings.channelAttention, NotifyUrgency.HIGH)
+                    }
                 TaskState.DONE, TaskState.FAILED, TaskState.CANCELLED, TaskState.INTERRUPTED ->
                     Triple(CHANNEL_DONE, strings.channelDone, NotifyUrgency.NORMAL)
             }
@@ -199,6 +204,10 @@ class TaskNotifier(
         val shownText = if (reminder) strings.reminderText(bodyText) else bodyText
         val style =
             when {
+                task.bubble != null ->
+                    NotifyStyle.Conversation(
+                        messages = listOf(NotifyStyle.ConversationMessage(task.bubble.label, shownText, task.startedAtMs)),
+                    )
                 task.messages.isNotEmpty() ->
                     NotifyStyle.Conversation(
                         messages = task.messages.map { NotifyStyle.ConversationMessage(it.sender, it.text, it.timeMs, it.isSelf) },
@@ -227,7 +236,7 @@ class TaskNotifier(
                 add(NotifyAction(id = ACTION_STOP, label = strings.stopLabel))
             }
             if (none { it.id == ACTION_OPEN }) {
-                add(NotifyAction(id = ACTION_OPEN, label = strings.openLabel, launcherWord = "activity"))
+                add(NotifyAction(id = ACTION_OPEN, label = strings.openLabel, launcherWord = "activity", opensScreen = true))
             }
         }
         val ongoing = task.state.isActive
@@ -242,8 +251,8 @@ class TaskNotifier(
             producer = producer,
             style = style,
             ongoing = ongoing,
-            silent = ongoing && task.state != TaskState.WAITING_FOR_USER,
-            onlyAlertOnce = ongoing && task.state != TaskState.WAITING_FOR_USER,
+            silent = channel == CHANNEL_ONGOING,
+            onlyAlertOnce = channel == CHANNEL_ONGOING,
             autoCancel = !ongoing,
             subText = stateLabel,
             category = if (task.state.isActive) Notification.CATEGORY_PROGRESS else Notification.CATEGORY_STATUS,
@@ -261,6 +270,9 @@ class TaskNotifier(
             onReply = { actionId, text, _ ->
                 center.reply(task.id, actionId, text)
             },
+            promote = ongoing,
+            shortText = (task.progress as? TaskProgress.Fraction)?.takeIf { ongoing && it.total > 0 }?.let { "${it.current * 100 / it.total}%" },
+            bubble = task.bubble,
         )
     }
 
@@ -272,8 +284,10 @@ class TaskNotifier(
             append(task.state.wire).append('|')
             append(task.title).append('|')
             append(req.text).append('|')
+            append(req.channel).append('|')
             append(task.progress).append('|')
             append(task.actions.joinToString(",") { "${it.id}:${it.label}:${it.reply}" }).append('|')
+            append(task.bubble?.shortcutId).append('|')
             append(task.messages.size).append('|')
             append(task.runLate)
         }

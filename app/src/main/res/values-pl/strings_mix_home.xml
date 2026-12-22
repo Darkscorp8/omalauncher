@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">kropla, w lewo</string>
     <string name="home_look_shape_drop_right">kropla, w prawo</string>
     <string name="home_look_shape_none">bez kształtu</string>
+    <string name="home_terminal_ended">zakończono</string>
+    <string name="home_terminal_ended_code">zakończono z kodem %1$d</string>
+    <string name="home_terminal_waiting">czeka na ciebie</string>
+    <string name="home_terminal_repeat">uruchom ponownie</string>
+    <string name="home_terminal_shell">otwórz powłokę</string>
 </resources>

@@ -142,4 +142,12 @@
     <string name="search_app_any">android\'s choice</string>
     <string name="search_app_code">short code for !</string>
     <string name="search_app_refused">%1$s didn\'t take the text</string>
+    <string name="style_terminal_bubbles">minimized terminals</string>
+    <string name="style_terminal_bubbles_own">own bubble</string>
+    <string name="style_terminal_bubbles_system">Android\'s</string>
+    <string name="style_terminal_bubbles_hint">what the minimize button makes of a terminal. Off hides the button: a terminal then stays in recents.</string>
+    <string name="style_terminal_bubbles_unsupported">this Android has no bubbles for this, so the launcher\'s own are used.</string>
+    <string name="style_terminal_bubbles_no_notifications">Android\'s bubbles come from notifications, which are off for the launcher. Its own are used until then.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android doesn\'t let the launcher show all its bubbles yet. Its own are used until then.</string>
+    <string name="style_terminal_bubbles_allow">allow in Android\'s settings</string>
 </resources>

@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">قطرة، يسار</string>
     <string name="home_look_shape_drop_right">قطرة، يمين</string>
     <string name="home_look_shape_none">بلا شكل</string>
+    <string name="home_terminal_ended">انتهى</string>
+    <string name="home_terminal_ended_code">انتهى بالرمز %1$d</string>
+    <string name="home_terminal_waiting">بانتظارك</string>
+    <string name="home_terminal_repeat">تشغيل مجددًا</string>
+    <string name="home_terminal_shell">فتح الصدفة</string>
 </resources>

@@ -61,7 +61,7 @@ answer comes later; a secret goes only into a request, so it can't be in a block
 
 | action | does |
 |---|---|
-| `terminal("btop")` | opens the command in a terminal window; `terminal(cmd, "title")` |
+| `terminal("btop")` | opens the command in a terminal window that stays with its output when the command ends; `terminal(cmd, "title")` |
 | `app("gtk3-demo")` | starts a graphical Linux app |
 | `run("cmd")` | runs in the background (on its own shell, never retried), then refreshes this widget. It's stopped after 30 s |
 | `x = run("cmd")` | the same, and puts the command's output into the state `x` when it finishes |

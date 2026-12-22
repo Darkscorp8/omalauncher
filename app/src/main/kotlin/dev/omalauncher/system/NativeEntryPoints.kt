@@ -96,6 +96,33 @@ class RunJobReceiver : BroadcastReceiver() {
 }
 
 object LauncherShortcuts {
+    private val conversations = LinkedHashMap<String, ShortcutInfo>()
+
+    @Synchronized
+    fun addConversation(
+        context: Context,
+        shortcut: ShortcutInfo,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (conversations.put(shortcut.id, shortcut) != null) return
+        val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
+        runCatching { mgr.pushDynamicShortcut(shortcut) }
+    }
+
+    @Synchronized
+    fun removeConversation(
+        context: Context,
+        id: String,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || conversations.remove(id) == null) return
+        val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
+        runCatching {
+            mgr.removeDynamicShortcuts(listOf(id))
+            mgr.removeLongLivedShortcuts(listOf(id))
+        }
+    }
+
+    @Synchronized
     fun publish(
         context: Context,
         linuxApps: List<Pair<LinuxApp, Bitmap?>> = emptyList(),
@@ -121,7 +148,7 @@ object LauncherShortcuts {
                         .putExtra(EXTRA_LAUNCHER_ACTION, "agents"),
                 )
                 .build()
-        val limit = (mgr.maxShortcutCountPerActivity - 2).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
+        val limit = (mgr.maxShortcutCountPerActivity - 2 - conversations.size).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
         val pinnedShortcuts =
             linuxApps.take(limit).map { (app, bitmap) ->
                 val icon = bitmap?.let(Icon::createWithBitmap) ?: Icon.createWithResource(context, R.drawable.ic_notification)
@@ -135,6 +162,6 @@ object LauncherShortcuts {
                     )
                     .build()
             }
-        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) + pinnedShortcuts }
+        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) + conversations.values + pinnedShortcuts }
     }
 }

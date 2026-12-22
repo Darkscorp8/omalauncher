@@ -140,4 +140,12 @@
     <string name="search_app_any">pilihan android</string>
     <string name="search_app_code">kode singkat untuk !</string>
     <string name="search_app_refused">%1$s tidak menerima teksnya</string>
+    <string name="style_terminal_bubbles">terminal yang diperkecil</string>
+    <string name="style_terminal_bubbles_own">gelembung sendiri</string>
+    <string name="style_terminal_bubbles_system">milik Android</string>
+    <string name="style_terminal_bubbles_hint">apa yang dibuat tombol perkecil dari terminal. Nonaktif menyembunyikan tombol: terminal tetap ada di aplikasi terbaru.</string>
+    <string name="style_terminal_bubbles_unsupported">Android ini tidak punya gelembung untuk ini, jadi milik peluncur yang dipakai.</string>
+    <string name="style_terminal_bubbles_no_notifications">gelembung Android berasal dari notifikasi, yang nonaktif untuk peluncur. Sampai saat itu, miliknya sendiri yang dipakai.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android belum mengizinkan peluncur menampilkan semua gelembungnya. Sampai saat itu, miliknya sendiri yang dipakai.</string>
+    <string name="style_terminal_bubbles_allow">izinkan di setelan Android</string>
 </resources>

@@ -12,6 +12,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Bundle
+import androidx.annotation.RequiresApi
 import dev.omalauncher.MainActivity
 import dev.omalauncher.ProcessTextActivity
 import dev.omalauncher.R
@@ -149,6 +151,7 @@ data class NotifyAction(
     val choices: List<String> = emptyList(),
     val inputKey: String? = null,
     val semantic: String? = null,
+    val opensScreen: Boolean = false,
 )
 
 data class NotifyRequest(
@@ -180,6 +183,9 @@ data class NotifyRequest(
     val summaryText: String? = null,
     val category: String? = null,
     val onReply: ((actionId: String, text: String, inputKey: String?) -> Unit)? = null,
+    val promote: Boolean = false,
+    val shortText: String? = null,
+    val bubble: NotifyBubble? = null,
 )
 
 enum class ChannelState {
@@ -217,6 +223,7 @@ class NotifyHub {
         val onAction: ((String) -> Unit)?,
         val onDismiss: (() -> Unit)?,
         val onReply: ((String, String, String?) -> Unit)?,
+        val onBubbleGone: (() -> Unit)?,
     )
 
     private val lock = Any()
@@ -262,8 +269,8 @@ class NotifyHub {
                     keyToId[effectiveKey] = chosen
                     idToKey[chosen] = effectiveKey
                 }
-                if (scopedRequest.onTap != null || scopedRequest.onAction != null || scopedRequest.onDismiss != null || scopedRequest.onReply != null) {
-                    callbacks[chosen] = Callbacks(scopedRequest.autoCancel, scopedRequest.onTap, scopedRequest.onAction, scopedRequest.onDismiss, scopedRequest.onReply)
+                if (scopedRequest.onTap != null || scopedRequest.onAction != null || scopedRequest.onDismiss != null || scopedRequest.onReply != null || scopedRequest.bubble != null) {
+                    callbacks[chosen] = Callbacks(scopedRequest.autoCancel, scopedRequest.onTap, scopedRequest.onAction, scopedRequest.onDismiss, scopedRequest.onReply, scopedRequest.bubble?.onGone)
                 } else {
                     callbacks.remove(chosen)
                 }
@@ -323,7 +330,7 @@ class NotifyHub {
         id: Int,
         actionId: String,
         autoCancel: Boolean,
-    ) {
+    ): Boolean {
         val cb =
             synchronized(lock) {
                 val entry = callbacks[id]
@@ -332,6 +339,7 @@ class NotifyHub {
             }
         if (autoCancel) backend.cancel(id)
         cb?.invoke(actionId)
+        return cb != null
     }
 
     fun dispatchReply(
@@ -352,13 +360,19 @@ class NotifyHub {
         cb?.invoke(actionId, replyText, inputKey)
     }
 
-    fun dispatchTap(id: Int) {
+    fun dispatchTap(id: Int): Boolean {
         val cb =
             synchronized(lock) {
                 val entry = callbacks[id]
                 if (entry == null || entry.autoCancel) removeLocked(id)
                 entry?.onTap
             }
+        cb?.invoke()
+        return cb != null
+    }
+
+    fun dispatchBubbleGone(id: Int) {
+        val cb = synchronized(lock) { callbacks[id]?.onBubbleGone }
         cb?.invoke()
     }
 
@@ -425,13 +439,10 @@ internal class AndroidNotifyBackend(
         val tapIntent =
             request.tapTarget
                 ?: if (request.onTap != null) {
-                    PendingIntent.getBroadcast(
+                    PendingIntent.getActivity(
                         context,
                         NotificationIds.nextRequestCode(),
-                        Intent(context, NotificationActionReceiver::class.java).apply {
-                            action = NotificationActionReceiver.ACTION_TAP
-                            putExtra(NotificationActionReceiver.EXTRA_NOTIFY_ID, id)
-                        },
+                        NotificationTapActivity.tap(context, id),
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     )
                 } else {
@@ -476,6 +487,13 @@ internal class AndroidNotifyBackend(
             val hasInput = act.reply || act.choices.isNotEmpty()
             val pi =
                 when {
+                    act.opensScreen ->
+                        PendingIntent.getActivity(
+                            context,
+                            NotificationIds.nextRequestCode(),
+                            NotificationTapActivity.action(context, id, act, request.autoCancel),
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
                     act.launcherWord != null ->
                         PendingIntent.getActivity(
                             context,
@@ -529,7 +547,46 @@ internal class AndroidNotifyBackend(
             }
             builder.addAction(actionBuilder.build())
         }
+        if (Build.VERSION.SDK_INT >= 36 && request.promote) {
+            builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+            if (request.shortText != null) builder.setShortCriticalText(request.shortText)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && request.bubble != null) applyBubble(builder, id, request.bubble)
         nm.notify(id, builder.build())
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun applyBubble(
+        builder: Notification.Builder,
+        id: Int,
+        bubble: NotifyBubble,
+    ) {
+        LauncherShortcuts.addConversation(context, bubble.shortcut(context))
+        val open =
+            PendingIntent.getActivity(
+                context,
+                0,
+                bubble.intent(context),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val gone =
+            PendingIntent.getBroadcast(
+                context,
+                NotificationIds.nextRequestCode(),
+                Intent(context, NotificationActionReceiver::class.java)
+                    .setAction(NotificationActionReceiver.ACTION_BUBBLE_GONE)
+                    .putExtra(NotificationActionReceiver.EXTRA_NOTIFY_ID, id),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        builder
+            .setShortcutId(bubble.shortcutId)
+            .setBubbleMetadata(
+                Notification.BubbleMetadata
+                    .Builder(open, Icon.createWithBitmap(bubble.icon()))
+                    .setDesiredHeight(BUBBLE_HEIGHT_DP)
+                    .setDeleteIntent(gone)
+                    .build(),
+            )
     }
 
     private fun applyStyle(
@@ -593,6 +650,10 @@ internal class AndroidNotifyBackend(
 
     companion object {
         private const val MAX_ANDROID_ACTIONS = 3
+        private const val BUBBLE_HEIGHT_DP = 640
+
+        /** Android 16.0 reads this extra; the builder method for it came later. */
+        private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     }
 }
 
@@ -619,7 +680,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 val replyText = results?.getCharSequence(inputKey)?.toString() ?: return
                 Notify.hub.dispatchReply(backend, id, actionId, replyText, inputKey, autoCancel)
             }
-            ACTION_TAP -> Notify.hub.dispatchTap(id)
+            ACTION_BUBBLE_GONE -> Notify.hub.dispatchBubbleGone(id)
             ACTION_DISMISS -> Notify.hub.dispatchDismiss(id)
         }
     }
@@ -627,8 +688,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_INVOKE = "dev.omalauncher.NOTIFY_ACTION"
         const val ACTION_REPLY = "dev.omalauncher.NOTIFY_REPLY"
-        const val ACTION_TAP = "dev.omalauncher.NOTIFY_TAP"
         const val ACTION_DISMISS = "dev.omalauncher.NOTIFY_DISMISS"
+        const val ACTION_BUBBLE_GONE = "dev.omalauncher.NOTIFY_BUBBLE_GONE"
         const val EXTRA_NOTIFY_ID = "notify_id"
         const val EXTRA_ACTION_ID = "action_id"
         const val EXTRA_INPUT_KEY = "input_key"

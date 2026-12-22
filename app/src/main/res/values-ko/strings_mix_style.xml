@@ -140,4 +140,12 @@
     <string name="search_app_any">android가 선택</string>
     <string name="search_app_code">!용 짧은 코드</string>
     <string name="search_app_refused">%1$s에서 텍스트를 받지 않았습니다</string>
+    <string name="style_terminal_bubbles">최소화한 터미널</string>
+    <string name="style_terminal_bubbles_own">자체 버블</string>
+    <string name="style_terminal_bubbles_system">Android 버블</string>
+    <string name="style_terminal_bubbles_hint">최소화 버튼이 터미널을 무엇으로 바꿀지 정합니다. 끄면 버튼이 숨겨지고 터미널은 최근 앱에 남습니다.</string>
+    <string name="style_terminal_bubbles_unsupported">이 Android에는 해당 버블이 없어 런처의 자체 버블을 사용합니다.</string>
+    <string name="style_terminal_bubbles_no_notifications">Android 버블은 알림에서 만들어지는데 런처 알림이 꺼져 있습니다. 그때까지 자체 버블을 사용합니다.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android가 아직 런처의 모든 버블 표시를 허용하지 않습니다. 그때까지 자체 버블을 사용합니다.</string>
+    <string name="style_terminal_bubbles_allow">Android 설정에서 허용</string>
 </resources>

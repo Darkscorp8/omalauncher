@@ -373,6 +373,16 @@ class Style(
                 0.0..1.0,
                 "The launcher's own terminal's background: 1 is opaque; below 1 the window behind the terminal shows through where the background is. Text and colors set by programs stay opaque.",
             )
+        const val TERMINAL_BUBBLES_OWN = "own"
+        const val TERMINAL_BUBBLES_SYSTEM = "system"
+        const val TERMINAL_BUBBLES_OFF = "off"
+        val TERMINAL_BUBBLES =
+            Setting.Choice(
+                "terminal.bubbles",
+                TERMINAL_BUBBLES_OWN,
+                listOf(TERMINAL_BUBBLES_OWN, TERMINAL_BUBBLES_SYSTEM, TERMINAL_BUBBLES_OFF),
+                "What minimizing the launcher's own terminal makes: \"own\" the launcher's bubble, \"system\" Android's bubble (Android 12+, once Android allows the launcher all bubbles; the launcher's own until then), \"off\" no minimize button.",
+            )
         const val GAMEPAD_OFF = "off"
         const val GAMEPAD_KEYBOARD = "keyboard"
         val GAMEPAD =
@@ -662,7 +672,7 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, WALLPAPER, LOCK_WALLPAPER, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, ANIMATION_PRESET, ANIMATION_SPEED, ANIMATION_BLUR, ANIMATION_RADIUS, ANIMATION_DIM, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_STYLE, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_BUBBLES, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
                 listOf(CLIPBOARD_PRIMARY, GAMEPAD, EXTERNAL_DISPLAY, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_AI_ENGINE, SEARCH_INPUT_MODE, SEARCH_APPS, SEARCH_APPS_OFF) +
                 listOf(
                     UI_LOOK, UI_LAYOUT, UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,

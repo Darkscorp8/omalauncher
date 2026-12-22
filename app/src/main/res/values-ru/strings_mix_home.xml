@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">капля, влево</string>
     <string name="home_look_shape_drop_right">капля, вправо</string>
     <string name="home_look_shape_none">без формы</string>
+    <string name="home_terminal_ended">завершено</string>
+    <string name="home_terminal_ended_code">завершено, код %1$d</string>
+    <string name="home_terminal_waiting">ждёт вас</string>
+    <string name="home_terminal_repeat">повторить</string>
+    <string name="home_terminal_shell">открыть оболочку</string>
 </resources>

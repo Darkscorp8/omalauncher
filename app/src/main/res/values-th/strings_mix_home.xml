@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">หยดน้ำ ซ้าย</string>
     <string name="home_look_shape_drop_right">หยดน้ำ ขวา</string>
     <string name="home_look_shape_none">ไม่มีรูปทรง</string>
+    <string name="home_terminal_ended">เสร็จสิ้น</string>
+    <string name="home_terminal_ended_code">สิ้นสุดด้วยรหัส %1$d</string>
+    <string name="home_terminal_waiting">กำลังรอคุณ</string>
+    <string name="home_terminal_repeat">รันอีกครั้ง</string>
+    <string name="home_terminal_shell">เปิดเชลล์</string>
 </resources>

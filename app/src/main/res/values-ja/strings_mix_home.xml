@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">しずく、左</string>
     <string name="home_look_shape_drop_right">しずく、右</string>
     <string name="home_look_shape_none">形なし</string>
+    <string name="home_terminal_ended">終了しました</string>
+    <string name="home_terminal_ended_code">コード %1$d で終了しました</string>
+    <string name="home_terminal_waiting">あなたを待っています</string>
+    <string name="home_terminal_repeat">再実行</string>
+    <string name="home_terminal_shell">シェルを開く</string>
 </resources>

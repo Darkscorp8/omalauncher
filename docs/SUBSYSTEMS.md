@@ -408,9 +408,21 @@ User docs: `assets/widgets/docs/home.md` (`androidwidget` and `stack` tile field
 
 `ui/bubble/` is the one mechanism for anything that floats at a screen edge: the voice orb (`ui/voice/VoiceBubbles.kt`) and minimized built-in terminals (`ui/home/TerminalBubbles.kt`). A `BubbleSource` lists its bubbles per surface and builds each one's face, tap, hold, drop and optional panel; `Runtime.bubbles` holds the sources and where each bubble was left. `BubbleLayer` draws them on home while the launcher shows, `OverlayBubbles` (driven by `ScreenAgent`) over other apps otherwise. Both hosts share `BubbleTouch` (tap, hold, drag, cancel), `BubbleRoom` (edges, the bin) and `stack` (bubbles on one edge never cover each other). Invariant: a bubble is drawn by one host at a time, a drop on the bin is the source's to decide (a live terminal asks first), and a new kind of floating thing is a new `BubbleSource`, not a new host.
 
-Files: `ui/bubble/BubbleRoom.kt`, `ui/bubble/BubbleTouch.kt`, `ui/bubble/Bubbles.kt`, `ui/bubble/BubbleLayer.kt`, `ui/bubble/OverlayBubbles.kt`, `ui/voice/VoiceBubbles.kt`, `ui/home/TerminalBubbles.kt`
-Tests: `BubbleRoomTest`, `BubbleStackTest`, `BubbleTouchTest`, `TerminalMarkTest`
+`terminal.bubbles` picks what minimizing makes: `own` (the above), `system` or `off` (no minimize button). A system bubble is not a second notification: the terminal's task notification (see Terminal status) carries a `NotifyBubble`, so it becomes a conversation with a long-lived shortcut (`LauncherShortcuts.addConversation`) and Android draws the bubble, whose content is another `LinuxWindowActivity`. `systemBubbleSupport` asks for Android 12+, notifications on and all bubbles allowed; anything less uses the launcher's own bubble and settings › style › terminal says why. Dismissing the bubble leaves the terminal running behind its notification.
+
+Files: `system/SystemBubbles.kt`, `ui/bubble/BubbleRoom.kt`, `ui/bubble/BubbleTouch.kt`, `ui/bubble/Bubbles.kt`, `ui/bubble/BubbleLayer.kt`, `ui/bubble/OverlayBubbles.kt`, `ui/voice/VoiceBubbles.kt`, `ui/home/TerminalBubbles.kt`
+Tests: `BubbleRoomTest`, `BubbleStackTest`, `BubbleTouchTest`, `TerminalMarkTest`, `SystemBubblesTest`
 User docs: none
+
+### Terminal status: working, waiting for you, finished
+
+`TerminalWindows` owns the status of every built-in terminal window (`TerminalStatus`) and publishes it in `states`. It listens to the session, not to the view: an agent's bell, OSC 9 or OSC 777 means Waiting, the user's input (not the terminal's own replies) ends that, and the exit code gives Ended. `WhenDone` decides what the end does: a plain shell closes, a command closes on 0 and keeps its window and output on a failure, a command whose output is the point (the prompt bar, a widget's `terminal(...)`) keeps it always. A kept window shows its code with run again, open shell and close. `ui/terminal/TerminalTasks.kt` turns the states into `TaskCenter` records, so activity, notifications, reminders and Recents say the same thing; a window with a run uses the run's task id. `Runtime.terminal` records any agent it starts as a run, whoever asked. Invariant: one event, one notification (the view posts one only for windows without a status), and a window the user is looking at doesn't ask again.
+
+Active tasks ask Android 16+ to be live updates (`NotifyRequest.promote`); where Android or the maker of the phone declines, they are the ordinary notifications they were. Taps go through `system/NotificationTapActivity.kt`.
+
+Files: `terminal/TerminalStatus.kt`, `ui/terminal/TerminalWindows.kt`, `ui/terminal/TerminalTasks.kt`, `system/TaskNotifier.kt`, `system/NotificationTapActivity.kt`, `LinuxWindowActivity.kt`
+Tests: `TerminalWindowsTest`, `TerminalTasksTest`, `TaskCenterTest`
+User docs: `assets/widgets/docs/handlers.md` (`terminal(...)`)
 
 ### Terminal handoff: moving a live terminal
 

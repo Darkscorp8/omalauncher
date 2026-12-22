@@ -17,6 +17,10 @@ sealed interface TerminalHost {
         val displayId: Int = 0,
         val splitScreen: Boolean = false,
     ) : TerminalHost
+
+    data class Bubble(
+        val windowId: String,
+    ) : TerminalHost
 }
 
 data class TerminalSessionRecord(
@@ -277,6 +281,13 @@ class TerminalHandoff(
                 )
             true
         }
+
+    fun revive(id: String) {
+        synchronized(lock) {
+            val (store, record) = findRecord(id) ?: return
+            store[id] = record.copy(alive = true)
+        }
+    }
 
     fun close(id: String) {
         synchronized(lock) {

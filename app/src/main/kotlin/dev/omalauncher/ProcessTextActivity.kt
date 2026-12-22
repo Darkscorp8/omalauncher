@@ -52,6 +52,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.terminal.WhenDone
 
 class ProcessTextActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -91,7 +92,7 @@ class ProcessTextActivity : ComponentActivity() {
                 runLinuxCommand = { command, inertInput ->
                     if (!runtime.isLinuxInstalled) return@SelectedTextRouter false
                     val quoted = "'" + inertInput.replace("'", "'\\''") + "'"
-                    runtime.terminal("printf %s $quoted | $command", command.substringBefore(' '))
+                    runtime.terminal("printf %s $quoted | $command", command.substringBefore(' '), whenDone = WhenDone.KEEP)
                     true
                 },
                 runAppAction = runtime::runBoundAppAction,

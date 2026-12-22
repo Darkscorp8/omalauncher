@@ -140,4 +140,12 @@
     <string name="search_app_any">android seçsin</string>
     <string name="search_app_code">! için kısa kod</string>
     <string name="search_app_refused">%1$s metni almadı</string>
+    <string name="style_terminal_bubbles">simge durumundaki uçbirimler</string>
+    <string name="style_terminal_bubbles_own">kendi baloncuğu</string>
+    <string name="style_terminal_bubbles_system">Android\'in</string>
+    <string name="style_terminal_bubbles_hint">küçült düğmesinin bir uçbirimi neye çevireceği. Kapalıyken düğme gizlenir: uçbirim son uygulamalarda kalır.</string>
+    <string name="style_terminal_bubbles_unsupported">bu Android sürümünde bunun için baloncuk yok, bu yüzden başlatıcının kendisininki kullanılır.</string>
+    <string name="style_terminal_bubbles_no_notifications">Android\'in baloncukları bildirimlerden gelir, başlatıcı için bildirimler kapalı. O zamana kadar kendisininki kullanılır.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android başlatıcının tüm baloncuklarını göstermesine henüz izin vermiyor. O zamana kadar kendisininki kullanılır.</string>
+    <string name="style_terminal_bubbles_allow">Android ayarlarında izin ver</string>
 </resources>

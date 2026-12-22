@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,13 +89,19 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.guestCursor
 import dev.omalauncher.ui.Mark
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.linuxWindowInput
 import dev.omalauncher.ui.terminal.AsciiArt
 import dev.omalauncher.ui.terminal.LaunchSplash
 import dev.omalauncher.ui.terminal.NativeTerminalView
 import dev.omalauncher.ui.terminal.TerminalColors
+import dev.omalauncher.terminal.TerminalStatus
 import dev.omalauncher.ui.terminal.TerminalWindows
+import dev.omalauncher.terminal.WhenDone
+import dev.omalauncher.ui.terminal.terminalEndedText
 import dev.omalauncher.wayland.FrameStats
 import dev.omalauncher.wayland.WindowRenderer
 import dev.omalauncher.wayland.XdgToplevel
@@ -113,7 +120,7 @@ class LinuxWindowActivity : InstantActivity() {
     private var expandAttemptId: Long? = null
 
     private var facesLoaded = false
-    private val closeWhenEnded = { closeInstantly() }
+    private val closeWhenEnded: () -> Unit = { if (terminal?.kept != true) closeInstantly() }
 
     override fun create(savedInstanceState: Bundle?) {
         openOverPrevious { runtime.linuxWindowShown.tryEmit(Unit) }
@@ -170,7 +177,7 @@ class LinuxWindowActivity : InstantActivity() {
         }
         setInstantContent {
             LeftToRight { TerminalWindow(terminal) }
-            PredictiveLeaveBack { backInstantly() }
+            PredictiveLeaveBack(enabled = !terminal.minimized) { backInstantly() }
             val theme = runtime.themes.current
             val opacity = LauncherStyle.style[Style.TERMINAL_OPACITY].toFloat()
             LaunchedEffect(theme, opacity) { terminalView?.colors = TerminalColors.from(theme?.colors.orEmpty(), opacity) }
@@ -189,7 +196,13 @@ class LinuxWindowActivity : InstantActivity() {
                 }
             }
             val appIcon = runtime.iconNamed(terminal.agent?.name ?: terminal.name)
-            LaunchedEffect(appIcon, Palette.accent) { describeTask(terminal.name, appIcon?.asAndroidBitmap()) }
+            val label =
+                when (terminal.status) {
+                    TerminalStatus.Working -> terminal.name
+                    is TerminalStatus.Waiting -> "${terminal.name} · ${stringResource(R.string.home_terminal_waiting)}"
+                    is TerminalStatus.Ended -> "${terminal.name} · ${stringResource(R.string.home_terminal_ended)}"
+                }
+            LaunchedEffect(label, appIcon, Palette.accent) { describeTask(label, appIcon?.asAndroidBitmap()) }
         }
     }
 
@@ -218,6 +231,7 @@ class LinuxWindowActivity : InstantActivity() {
                                 val font = runtime.terminalFont
                                 v.emPx = font.emPx(terminal.ownSize ?: font.size)
                                 v.padPx = font.padPx
+                                v.postsNotifications = !terminal.signalsWaiting
                                 v.colors = TerminalColors.from(runtime.themes.current?.colors.orEmpty(), LauncherStyle.style[Style.TERMINAL_OPACITY].toFloat())
                                 v.onZoom = { font.zoomed(it) }
                                 v.onTap = { sink?.takeUnless { it.showing }?.show() }
@@ -243,14 +257,24 @@ class LinuxWindowActivity : InstantActivity() {
                     )
                     if (splash != null) LaunchSplash(terminal.name, ready, typed, splash, Modifier.background(Palette.background))
                 }
+                (terminal.status as? TerminalStatus.Ended)?.let { ended ->
+                    TerminalEndedBar(
+                        text = terminalEndedText(this@LinuxWindowActivity, ended.exitCode),
+                        onRepeat = if (terminal.runId == null) ({ restartTerminal(terminal.command, terminal.whenDone) }) else null,
+                        onShell = { restartTerminal(null, WhenDone.CLOSE) },
+                        onClose = { closeTerminal(terminal) },
+                    )
+                }
                 TerminalWindowActions(
                     modifier = Modifier,
                     showKeyboard = LauncherStyle.style[Style.KEYBOARD_BUTTON],
                     onKeyboard = { sink?.toggle() },
-                    returnToTile = { runtime.returnTerminalWindowToTile(terminal) },
-                    returnLabel = R.string.home_terminal_minimize,
+                    returnToTile = if (terminal.minimized) ({ runtime.restoreTerminalWindow(terminal) }) else runtime.terminalMinimizer(terminal),
+                    returnLabel = if (terminal.minimized) R.string.home_terminal_expand else R.string.home_terminal_minimize,
                     moveDisplayLabel =
-                        if (terminal.displayId != 0) {
+                        if (terminal.ended || terminal.minimized) {
+                            null
+                        } else if (terminal.displayId != 0) {
                             R.string.home_terminal_move_to_phone
                         } else if (availableExternalDisplayId(this@LinuxWindowActivity) != null) {
                             R.string.home_terminal_move_to_display
@@ -280,6 +304,22 @@ class LinuxWindowActivity : InstantActivity() {
             }
     }
 
+    private fun closeTerminal(terminal: TerminalWindows.Window) {
+        runtime.terminalWindows.close(terminal)
+        closeInstantly()
+    }
+
+    private fun restartTerminal(
+        command: String?,
+        whenDone: WhenDone,
+    ) {
+        val terminal = terminal ?: return
+        val v = terminalView ?: return
+        runtime.terminalWindows.restart(terminal, command, whenDone)
+        v.session = null
+        startTerminal(v)
+    }
+
     private fun takeKeyboard() {
         val v = terminalView ?: return
         runtime.focus.claimKeyboard(getWindow().decorView)
@@ -299,6 +339,7 @@ class LinuxWindowActivity : InstantActivity() {
             runtime.inputRouter.onFocusLost(decor)
             runtime.focus.releaseWindowFocus(decor)
         }
+        terminal?.let { runtime.terminalWindows.look(it, hasFocus) }
         val v = terminalView ?: return
         if (hasFocus) {
             takeKeyboard()
@@ -375,12 +416,10 @@ class LinuxWindowActivity : InstantActivity() {
                             true
                         }
                         KeyEvent.KEYCODE_W ->
-                            if (terminal != null) {
-                                if (event.repeatCount == 0) closeInstantly()
+                            terminal?.let {
+                                if (event.repeatCount == 0) closeTerminal(it)
                                 true
-                            } else {
-                                false
-                            }
+                            } ?: false
                         else -> false
                     }
                 },
@@ -620,6 +659,23 @@ private fun FrameStatsText(
         modifier.background(Palette.background),
         style = Mono.copy(color = Palette.foreground),
     )
+}
+
+@Composable
+private fun TerminalEndedBar(
+    text: String,
+    onRepeat: (() -> Unit)?,
+    onShell: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().background(Palette.background).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, tone = TextTone.Muted, verbatim = true)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onRepeat != null) Button(stringResource(R.string.home_terminal_repeat), onRepeat, variant = ButtonVariant.Primary)
+            Button(stringResource(R.string.home_terminal_shell), onShell)
+            Button(stringResource(R.string.home_terminal_close), onClose)
+        }
+    }
 }
 
 @Composable

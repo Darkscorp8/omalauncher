@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">水滴，左</string>
     <string name="home_look_shape_drop_right">水滴，右</string>
     <string name="home_look_shape_none">无形状</string>
+    <string name="home_terminal_ended">已结束</string>
+    <string name="home_terminal_ended_code">已结束，代码 %1$d</string>
+    <string name="home_terminal_waiting">正在等你</string>
+    <string name="home_terminal_repeat">重新运行</string>
+    <string name="home_terminal_shell">打开 shell</string>
 </resources>

@@ -161,4 +161,9 @@
     <string name="home_look_shape_drop_left">قطره، چپ</string>
     <string name="home_look_shape_drop_right">قطره، راست</string>
     <string name="home_look_shape_none">بدون شکل</string>
+    <string name="home_terminal_ended">پایان یافت</string>
+    <string name="home_terminal_ended_code">با کد %1$d پایان یافت</string>
+    <string name="home_terminal_waiting">منتظر شماست</string>
+    <string name="home_terminal_repeat">اجرای دوباره</string>
+    <string name="home_terminal_shell">باز کردن پوسته</string>
 </resources>

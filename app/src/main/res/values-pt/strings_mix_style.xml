@@ -140,4 +140,12 @@
     <string name="search_app_any">escolha do android</string>
     <string name="search_app_code">código curto para !</string>
     <string name="search_app_refused">%1$s não aceitou o texto</string>
+    <string name="style_terminal_bubbles">terminais minimizados</string>
+    <string name="style_terminal_bubbles_own">bolha própria</string>
+    <string name="style_terminal_bubbles_system">do Android</string>
+    <string name="style_terminal_bubbles_hint">em que o botão minimizar transforma um terminal. Desativado oculta o botão: o terminal fica nos recentes.</string>
+    <string name="style_terminal_bubbles_unsupported">este Android não tem bolhas para isto, por isso são usadas as do launcher.</string>
+    <string name="style_terminal_bubbles_no_notifications">as bolhas do Android vêm das notificações, desativadas para o launcher. Até lá são usadas as próprias.</string>
+    <string name="style_terminal_bubbles_not_allowed">o Android ainda não deixa o launcher mostrar todas as bolhas. Até lá são usadas as próprias.</string>
+    <string name="style_terminal_bubbles_allow">permitir nas definições do Android</string>
 </resources>

@@ -140,4 +140,12 @@
     <string name="search_app_any">由 android 决定</string>
     <string name="search_app_code">! 的短代码</string>
     <string name="search_app_refused">%1$s 没有接受这段文字</string>
+    <string name="style_terminal_bubbles">最小化的终端</string>
+    <string name="style_terminal_bubbles_own">自带气泡</string>
+    <string name="style_terminal_bubbles_system">Android 气泡</string>
+    <string name="style_terminal_bubbles_hint">最小化按钮把终端变成什么。关闭会隐藏该按钮：终端则留在最近任务中。</string>
+    <string name="style_terminal_bubbles_unsupported">此 Android 版本不支持这种气泡，因此使用启动器自带的。</string>
+    <string name="style_terminal_bubbles_no_notifications">Android 气泡来自通知，而启动器的通知已关闭。在此之前使用自带的。</string>
+    <string name="style_terminal_bubbles_not_allowed">Android 尚未允许启动器显示所有气泡。在此之前使用自带的。</string>
+    <string name="style_terminal_bubbles_allow">在 Android 设置中允许</string>
 </resources>

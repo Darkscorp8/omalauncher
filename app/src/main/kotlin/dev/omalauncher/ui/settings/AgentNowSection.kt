@@ -95,7 +95,7 @@ private fun WaitingRunRow(
     val agent = run?.let { r -> AGENTS.firstOrNull { it.bin == r.agent }?.name } ?: task.agentLine
     val project = run?.projectId?.let { runtime.projectStore.find(it)?.name }
     val mark = run?.timeMark() ?: RunTimeMark.Since(task.startedAtMs)
-    val open: () -> Unit = { if (run != null) runtime.openRun(run.jobId, run.runId) else runtime.taskCenter.open(task.id) }
+    val open: () -> Unit = { if (run != null && !run.isTerminalConversation) runtime.openRun(run.jobId, run.runId) else runtime.taskCenter.open(task.id) }
     Group(card = true, onClick = open) {
         InfoRow(
             title = title,

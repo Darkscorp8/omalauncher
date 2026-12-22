@@ -140,4 +140,12 @@
     <string name="search_app_any">wybór androida</string>
     <string name="search_app_code">krótki kod do !</string>
     <string name="search_app_refused">%1$s nie przyjęła tekstu</string>
+    <string name="style_terminal_bubbles">zminimalizowane terminale</string>
+    <string name="style_terminal_bubbles_own">własny dymek</string>
+    <string name="style_terminal_bubbles_system">Androida</string>
+    <string name="style_terminal_bubbles_hint">w co przycisk minimalizacji zmienia terminal. Wyłączone ukrywa przycisk: terminal zostaje wtedy w ostatnich aplikacjach.</string>
+    <string name="style_terminal_bubbles_unsupported">ten Android nie ma do tego dymków, więc używane są własne launchera.</string>
+    <string name="style_terminal_bubbles_no_notifications">dymki Androida powstają z powiadomień, a te są dla launchera wyłączone. Do tego czasu używane są własne.</string>
+    <string name="style_terminal_bubbles_not_allowed">Android nie pozwala jeszcze launcherowi pokazywać wszystkich dymków. Do tego czasu używane są własne.</string>
+    <string name="style_terminal_bubbles_allow">zezwól w ustawieniach Androida</string>
 </resources>

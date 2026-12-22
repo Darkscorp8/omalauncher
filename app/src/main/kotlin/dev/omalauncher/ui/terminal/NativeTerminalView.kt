@@ -155,6 +155,8 @@ class NativeTerminalView(
 
     internal var onInput: () -> Unit = {}
 
+    internal var postsNotifications = true
+
     private var hadContent = false
 
     var cellWidth = 1
@@ -787,7 +789,7 @@ class NativeTerminalView(
             VtEvent.Bell -> performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             is VtEvent.Copy -> clipboard()?.setPrimaryClip(ClipData.newPlainText(null, e.text))
             // Claude Code's "needs your attention": a notification only when this terminal isn't in front.
-            is VtEvent.Notify -> if (!hasWindowFocus() && e.title.isNotBlank()) context.postLinuxNotification(e.title, e.body.takeIf { it.isNotBlank() })
+            is VtEvent.Notify -> if (postsNotifications && !hasWindowFocus() && e.title.isNotBlank()) context.postLinuxNotification(e.title, e.body.takeIf { it.isNotBlank() })
         }
     }
 
