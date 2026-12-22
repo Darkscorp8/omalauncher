@@ -14,9 +14,10 @@ swipe-up = "my-drawer.owl"     # drawer.owl by default; "none" leaves the swipe 
 swipe-down = "controls.owl"    # "none" by default: nothing until one is picked
 double-tap = "voice.owl"       # "none" by default; "lock" locks the screen (GitHub and F-Droid builds)
 two-finger-up = "launcher:drawer"  # "none" by default; also two-finger-down, two-finger-tap, pinch-in and pinch-out
+assistant = "launcher:voice"   # the phone's assistant gesture, once the launcher is Android's digital assistant
 ```
 
-Besides a panel, a gesture can run a launcher word (`launcher:drawer`, `launcher:settings`, ...), `lock`, or one of
+Besides a panel, a gesture can run a launcher word (`launcher:drawer`, `launcher:settings`, `launcher:voice`, ...), `lock`, or one of
 `shade` (the notification shade), `quick-settings`, `recents` and `power` (the power menu). The last five need the
 screen lock accessibility service, on in settings › gestures and only in the GitHub and F-Droid builds; without it
 they do nothing, and settings says so. Two-finger gestures and pinches start only with a second finger, and a single

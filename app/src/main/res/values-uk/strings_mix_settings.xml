@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s не вдалося.</string>
     <string name="diagnostics_recovery_verified">%1$s перевірено.</string>
     <string name="activity_op_apps">список застосунків</string>
+    <string name="gestures_assistant">жест помічника</string>
+    <string name="gestures_assistant_on">лаунчер призначено помічником телефону: це робить довге натискання живлення чи «додому» або жест із кута.</string>
+    <string name="gestures_assistant_off">запрацює, коли ви призначите лаунчер цифровим помічником Android.</string>
+    <string name="gestures_assistant_choose">вибрати помічника</string>
 </resources>

@@ -60,6 +60,10 @@ internal sealed interface LauncherWord {
         override val wire = "widgets"
     }
 
+    data object Voice : LauncherWord {
+        override val wire = "voice"
+    }
+
     data class Workspace(
         val id: String,
     ) : LauncherWord {
@@ -86,6 +90,7 @@ internal sealed interface LauncherWord {
                 "lock" -> Lock
                 "workspaces" -> Workspaces
                 "widgets" -> Widgets
+                "voice" -> Voice
                 else ->
                     when {
                         word.startsWith("workspace:") -> word.removePrefix("workspace:").takeIf { it.isNotEmpty() }?.let(::Workspace)

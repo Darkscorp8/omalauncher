@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s gagal.</string>
     <string name="diagnostics_recovery_verified">%1$s terverifikasi.</string>
     <string name="activity_op_apps">daftar aplikasi</string>
+    <string name="gestures_assistant">gestur asisten</string>
+    <string name="gestures_assistant_on">peluncur adalah asisten ponsel ini: tekan lama daya atau beranda, atau usap dari sudut, menjalankan ini.</string>
+    <string name="gestures_assistant_off">berfungsi setelah peluncur dijadikan asisten digital Android.</string>
+    <string name="gestures_assistant_choose">pilih asisten</string>
 </resources>

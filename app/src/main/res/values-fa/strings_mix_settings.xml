@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s ناموفق بود.</string>
     <string name="diagnostics_recovery_verified">%1$s تأیید شد.</string>
     <string name="activity_op_apps">فهرست برنامه‌ها</string>
+    <string name="gestures_assistant">اشاره دستیار</string>
+    <string name="gestures_assistant_on">لانچر دستیار این گوشی است: فشار طولانی روی دکمه روشن/خاموش یا خانه، یا کشیدن از گوشه، این کار را می‌کند.</string>
+    <string name="gestures_assistant_off">وقتی لانچر را دستیار دیجیتال اندروید کنید کار می‌کند.</string>
+    <string name="gestures_assistant_choose">انتخاب دستیار</string>
 </resources>

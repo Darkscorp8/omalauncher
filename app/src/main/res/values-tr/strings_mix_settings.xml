@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s başarısız.</string>
     <string name="diagnostics_recovery_verified">%1$s doğrulandı.</string>
     <string name="activity_op_apps">uygulamaları listele</string>
+    <string name="gestures_assistant">asistan hareketi</string>
+    <string name="gestures_assistant_on">başlatıcı bu telefonun asistanı: güç veya ana ekrana uzun basmak ya da köşeden kaydırmak bunu yapar.</string>
+    <string name="gestures_assistant_off">başlatıcıyı Android\'in dijital asistanı yapınca çalışır.</string>
+    <string name="gestures_assistant_choose">asistanı seç</string>
 </resources>

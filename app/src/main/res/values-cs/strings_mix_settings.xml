@@ -603,4 +603,8 @@
     <string name="diagnostics_recovery_failed">%1$s selhalo.</string>
     <string name="diagnostics_recovery_verified">%1$s ověřeno.</string>
     <string name="activity_op_apps">vypsat aplikace</string>
+    <string name="gestures_assistant">gesto asistenta</string>
+    <string name="gestures_assistant_on">launcher je asistentem tohoto telefonu: dlouhé stisknutí napájení nebo domů, či přejetí z rohu, udělá toto.</string>
+    <string name="gestures_assistant_off">funguje, až launcher nastavíte jako digitálního asistenta Androidu.</string>
+    <string name="gestures_assistant_choose">vybrat asistenta</string>
 </resources>

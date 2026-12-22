@@ -603,4 +603,8 @@
     <string name="diagnostics_recovery_failed">%1$s sikertelen.</string>
     <string name="diagnostics_recovery_verified">%1$s ellenőrizve.</string>
     <string name="activity_op_apps">appok listázása</string>
+    <string name="gestures_assistant">asszisztens kézmozdulat</string>
+    <string name="gestures_assistant_on">az indító a telefon asszisztense: a bekapcsoló- vagy kezdőgomb hosszú megnyomása, illetve sarokból húzás ezt teszi.</string>
+    <string name="gestures_assistant_off">akkor működik, ha az indítót teszed az Android digitális asszisztensévé.</string>
+    <string name="gestures_assistant_choose">asszisztens kiválasztása</string>
 </resources>

@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s thất bại.</string>
     <string name="diagnostics_recovery_verified">%1$s đã xác minh.</string>
     <string name="activity_op_apps">liệt kê ứng dụng</string>
+    <string name="gestures_assistant">cử chỉ trợ lý</string>
+    <string name="gestures_assistant_on">trình khởi chạy là trợ lý của điện thoại này: nhấn giữ nút nguồn hoặc màn hình chính, hoặc vuốt từ góc, sẽ làm việc này.</string>
+    <string name="gestures_assistant_off">hoạt động khi bạn đặt trình khởi chạy làm trợ lý kỹ thuật số của Android.</string>
+    <string name="gestures_assistant_choose">chọn trợ lý</string>
 </resources>

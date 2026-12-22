@@ -603,4 +603,8 @@
     <string name="diagnostics_recovery_failed">%1$s 失敗。</string>
     <string name="diagnostics_recovery_verified">已驗證 %1$s。</string>
     <string name="activity_op_apps">列出應用程式</string>
+    <string name="gestures_assistant">助理手勢</string>
+    <string name="gestures_assistant_on">啟動器是這支手機的助理：長按電源鍵或主畫面鍵，或從角落滑動，會執行此操作。</string>
+    <string name="gestures_assistant_off">將啟動器設為 Android 數位助理後生效。</string>
+    <string name="gestures_assistant_choose">選擇助理</string>
 </resources>

@@ -29,6 +29,7 @@ internal class LauncherActions(
                 state.closeScreens()
                 state.catalogOpen = true
             }
+            LauncherWord.Voice -> runtime.whenLinux(run = runtime::openVoice)
             is LauncherWord.Workspace -> runtime.switchWorkspaceFromOwl(word.id)
             is LauncherWord.Page -> {
                 state.close()

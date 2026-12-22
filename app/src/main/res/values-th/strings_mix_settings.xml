@@ -603,4 +603,8 @@
     <string name="diagnostics_recovery_failed">%1$s ล้มเหลว</string>
     <string name="diagnostics_recovery_verified">ตรวจสอบ %1$s แล้ว</string>
     <string name="activity_op_apps">แสดงรายการแอป</string>
+    <string name="gestures_assistant">ท่าทางผู้ช่วย</string>
+    <string name="gestures_assistant_on">ตัวเปิดแอปเป็นผู้ช่วยของโทรศัพท์นี้: กดปุ่มเปิดปิดหรือโฮมค้าง หรือปัดจากมุม จะทำสิ่งนี้</string>
+    <string name="gestures_assistant_off">ใช้ได้เมื่อตั้งตัวเปิดแอปเป็นผู้ช่วยดิจิทัลของ Android</string>
+    <string name="gestures_assistant_choose">เลือกผู้ช่วย</string>
 </resources>

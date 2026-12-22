@@ -210,7 +210,7 @@ internal fun rememberModeEntries(
 }
 
 private val ACTION_WORDS =
-    listOf("settings", "style", "agents", "store", "store:apps", "linux", "drawer", "activity", "workspaces", "widgets", "lock", "page:1", "page:2")
+    listOf("settings", "style", "agents", "store", "store:apps", "linux", "drawer", "activity", "workspaces", "widgets", "voice", "lock", "page:1", "page:2")
 
 private fun actionEntries(
     query: String,

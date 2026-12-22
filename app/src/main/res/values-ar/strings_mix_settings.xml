@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">فشل %1$s.</string>
     <string name="diagnostics_recovery_verified">تم التحقق من %1$s.</string>
     <string name="activity_op_apps">سرد التطبيقات</string>
+    <string name="gestures_assistant">إيماءة المساعد</string>
+    <string name="gestures_assistant_on">المشغّل هو مساعد هذا الهاتف: الضغط المطوّل على زر التشغيل أو الرئيسية، أو السحب من الزاوية، ينفّذ هذا.</string>
+    <string name="gestures_assistant_off">يعمل بعد جعل المشغّل المساعد الرقمي في Android.</string>
+    <string name="gestures_assistant_choose">اختيار المساعد</string>
 </resources>

@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">Échec de %1$s.</string>
     <string name="diagnostics_recovery_verified">%1$s vérifié.</string>
     <string name="activity_op_apps">lister les applis</string>
+    <string name="gestures_assistant">geste de l\'assistant</string>
+    <string name="gestures_assistant_on">le lanceur est l\'assistant de ce téléphone : un appui long sur marche/arrêt ou accueil, ou un balayage depuis un coin, fait ceci.</string>
+    <string name="gestures_assistant_off">fonctionne une fois le lanceur défini comme assistant numérique d\'Android.</string>
+    <string name="gestures_assistant_choose">choisir l\'assistant</string>
 </resources>

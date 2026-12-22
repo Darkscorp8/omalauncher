@@ -29,7 +29,7 @@ class StylePagesTest {
     private val noRow: List<Setting<*>> =
         listOf(
             Style.SWIPE_UP, Style.SWIPE_DOWN, Style.DOUBLE_TAP, Style.TWO_FINGER_UP, Style.TWO_FINGER_DOWN, Style.TWO_FINGER_TAP,
-            Style.PINCH_IN, Style.PINCH_OUT,
+            Style.PINCH_IN, Style.PINCH_OUT, Style.ASSISTANT,
         )
 
     private fun pagesOf(): Map<String, List<Int>> =

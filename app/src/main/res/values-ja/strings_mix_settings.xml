@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s が失敗しました。</string>
     <string name="diagnostics_recovery_verified">%1$s を確認しました。</string>
     <string name="activity_op_apps">アプリの一覧</string>
+    <string name="gestures_assistant">アシスタントのジェスチャー</string>
+    <string name="gestures_assistant_on">ランチャーがこの端末のアシスタントです。電源またはホームの長押し、角からのスワイプでこれを実行します。</string>
+    <string name="gestures_assistant_off">ランチャーを Android のデジタルアシスタントにすると使えます。</string>
+    <string name="gestures_assistant_choose">アシスタントを選ぶ</string>
 </resources>

@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s nie powiodło się.</string>
     <string name="diagnostics_recovery_verified">%1$s zweryfikowano.</string>
     <string name="activity_op_apps">lista aplikacji</string>
+    <string name="gestures_assistant">gest asystenta</string>
+    <string name="gestures_assistant_on">launcher jest asystentem tego telefonu: długie naciśnięcie zasilania lub ekranu głównego albo przesunięcie z rogu robi to.</string>
+    <string name="gestures_assistant_off">działa, gdy ustawisz launcher jako cyfrowego asystenta Androida.</string>
+    <string name="gestures_assistant_choose">wybierz asystenta</string>
 </resources>

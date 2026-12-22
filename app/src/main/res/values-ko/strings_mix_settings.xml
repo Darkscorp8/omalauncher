@@ -604,4 +604,8 @@
     <string name="diagnostics_recovery_failed">%1$s 실패.</string>
     <string name="diagnostics_recovery_verified">%1$s 확인됨.</string>
     <string name="activity_op_apps">앱 목록</string>
+    <string name="gestures_assistant">어시스턴트 제스처</string>
+    <string name="gestures_assistant_on">런처가 이 휴대전화의 어시스턴트입니다. 전원이나 홈을 길게 누르거나 모서리에서 밀면 실행됩니다.</string>
+    <string name="gestures_assistant_off">런처를 Android 디지털 어시스턴트로 지정하면 작동합니다.</string>
+    <string name="gestures_assistant_choose">어시스턴트 선택</string>
 </resources>

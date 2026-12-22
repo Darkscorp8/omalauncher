@@ -289,7 +289,9 @@ User docs: `docs/screens.md` (quick view, lines 42-43), `examples/85-quick.owl`.
 
 Home's swipes, double tap, two-finger slides and pinches each take an action string from `gestures.*` in style.toml. `GestureAction.of` parses it: `none`, `lock`, a panel file name, `launcher:<word>`, `quick:<file>`, `action:<id>`, or a system action (`shade`, `quick-settings`, `recents`, `power`). `LauncherActions` runs the `launcher(...)` words for widgets and gestures alike. System actions go through the `ScreenAgent` accessibility service (the one agents use the screen with), which the play build does not declare, so there they show as unavailable. Resolve the string at use, not at parse. Enable a system action only when `ScreenAgent.declared` says so, never by flavor.
 
-Files: `ui/home/Gestures.kt`, `ui/home/GestureAction.kt`, `ui/home/LauncherActions.kt`, `ui/home/DoubleTaps.kt`, `ui/home/TwoFingers.kt`, `ScreenAgent.kt`, `system/SystemActions.kt`, `theme/Style.kt`
+The phone's assistant gesture is one more slot, `gestures.assistant`. `AssistActivity` handles `ACTION_ASSIST`, which is all Android asks of a candidate for the assistant role; the user picks the launcher on Android's page (`system/Assistant.kt`). It runs the slot's action: voice at once, anything else on home. The intent names the slot, never an action, so another app can only do what the user chose.
+
+Files: `ui/home/Gestures.kt`, `ui/home/GestureAction.kt`, `ui/home/LauncherActions.kt`, `ui/home/DoubleTaps.kt`, `ui/home/TwoFingers.kt`, `ScreenAgent.kt`, `system/SystemActions.kt`, `system/Assistant.kt`, `AssistActivity.kt`, `theme/Style.kt`
 User docs: `assets/widgets/docs/panels.md` (gesture settings, two-finger keys), `handlers.md` (`launcher(...)` words), `defaults.toml` (setting text from `theme/Style.kt`)
 
 ### Keyboard, pointer, clipboard and displays

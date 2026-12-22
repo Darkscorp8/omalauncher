@@ -27,9 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.omalauncher.system.Assistant
 import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
@@ -90,6 +93,7 @@ enum class GestureSlot(
     TWO_FINGER_TAP(Style.TWO_FINGER_TAP, R.string.gestures_two_finger_tap, R.string.gestures_gesture_nothing),
     PINCH_IN(Style.PINCH_IN, R.string.gestures_pinch_in, R.string.gestures_gesture_nothing),
     PINCH_OUT(Style.PINCH_OUT, R.string.gestures_pinch_out, R.string.gestures_gesture_nothing),
+    ASSISTANT(Style.ASSISTANT, R.string.gestures_assistant, R.string.gestures_gesture_nothing),
 }
 
 /** Kept in style.toml, so agents can set them too. */
@@ -178,6 +182,7 @@ internal fun gestureText(
                     LauncherWord.Lock -> context.getString(R.string.gestures_lock)
                     LauncherWord.Workspaces -> context.getString(R.string.home_workspaces)
                     LauncherWord.Widgets -> context.getString(R.string.widgets_title)
+                    LauncherWord.Voice -> context.getString(R.string.activity_voice)
                     is LauncherWord.Workspace -> word.id
                     is LauncherWord.Page -> context.getString(R.string.gestures_page_number, word.number)
                 }
@@ -391,12 +396,13 @@ fun GesturesScreen(
 ) {
     val gestures = runtime.gestures
     val choices = gestureChoices(runtime)
+    val slots = GestureSlot.entries.filter { it != GestureSlot.ASSISTANT || Assistant.offered(gestures.context) }
     var pickingForSlot by remember { mutableStateOf<GestureSlot?>(null) }
     var rebindId by remember { mutableStateOf<String?>(null) }
     val service = gestures.systemActionsOffered && GestureSlot.entries.any { GestureAction.of(gestures[it]).needsService }
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            for ((index, slot) in GestureSlot.entries.withIndex()) {
+            for ((index, slot) in slots.withIndex()) {
                 if (index > 0) Spacer(Modifier.height(8.dp))
                 val current = gestures[slot]
                 val unlisted = runtime.gestureLabel(current).takeIf { GestureAction.of(current) !is GestureAction.Panel }
@@ -418,6 +424,7 @@ fun GesturesScreen(
                     }
                 }
                 EditPanel(runtime, current, onAgent, onShare)
+                if (slot == GestureSlot.ASSISTANT) AssistantNote()
             }
             if (service) {
                 ScreenAccessRow(
@@ -515,6 +522,7 @@ private fun gestureChoices(runtime: Runtime): List<GestureChoice> {
         add(GestureChoice(GestureAction.NONE, stringResource(R.string.gestures_nothing)))
         addAll(panels)
         add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Widgets.wire, stringResource(R.string.widgets_title)))
+        add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Voice.wire, stringResource(R.string.activity_voice)))
         add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspaces.wire, stringResource(R.string.home_workspaces)))
         for (ws in runtime.workspaces.list()) {
             add(GestureChoice(GestureAction.LAUNCHER + LauncherWord.Workspace(ws.id).wire, ws.name))
@@ -559,6 +567,24 @@ private fun PanelAction(
     onClick: () -> Unit,
 ) {
     Button(label, onClick, variant = ButtonVariant.Secondary)
+}
+
+@Composable
+private fun AssistantNote() {
+    val context = LocalContext.current
+    var held by remember { mutableStateOf(Assistant.held(context)) }
+    LifecycleResumeEffect(Unit) {
+        held = Assistant.held(context)
+        onPauseOrDispose {}
+    }
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(if (held) R.string.gestures_assistant_on else R.string.gestures_assistant_off),
+            tone = if (held) TextTone.Positive else TextTone.Muted,
+            size = TextSize.Small,
+        )
+        PanelAction(stringResource(R.string.gestures_assistant_choose)) { runCatching { context.startActivity(Assistant.settings()) } }
+    }
 }
 
 @Composable

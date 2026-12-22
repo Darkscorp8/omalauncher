@@ -50,6 +50,9 @@ import dev.omalauncher.ui.keyPressed
 import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
 import dev.omalauncher.ui.movesFocus
+import dev.omalauncher.ui.home.GestureAction
+import dev.omalauncher.ui.home.GestureSlot
+import dev.omalauncher.ui.home.LauncherActions
 import dev.omalauncher.ui.home.homePageIn
 import dev.omalauncher.ui.home.panelOf
 import dev.omalauncher.theme.LauncherStyle
@@ -131,12 +134,13 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || hasLauncherWord(intent) || hasPinnedLinuxApp(intent))
+        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || hasLauncherWord(intent) || gestureSlot(intent) != null || hasPinnedLinuxApp(intent))
         if (savedInstanceState == null && !fromHistory) {
             handleDebugExec(intent)
             handleSharedWidget(intent)
             handleSharedLook(intent)
             handleLauncherWord(intent)
+            handleGesture(intent)
             handlePinnedLinuxApp(intent)
         }
         if (!explicitLaunch) {
@@ -318,6 +322,7 @@ class MainActivity : ComponentActivity() {
         handleSharedWidget(intent)
         handleSharedLook(intent)
         handleLauncherWord(intent)
+        handleGesture(intent)
         handlePinnedLinuxApp(intent)
     }
 
@@ -346,6 +351,14 @@ class MainActivity : ComponentActivity() {
         runCatching {
             intent?.getStringExtra(ProcessTextActivity.EXTRA_LAUNCHER_WORD) ?: intent?.getStringExtra(dev.omalauncher.system.EXTRA_LAUNCHER_ACTION)
         }.getOrNull() != null
+
+    private fun gestureSlot(intent: Intent?): GestureSlot? =
+        runCatching { intent?.getStringExtra(EXTRA_GESTURE) }.getOrNull()?.let { name -> GestureSlot.entries.firstOrNull { it.name == name } }
+
+    private fun handleGesture(intent: Intent?) {
+        val slot = gestureSlot(intent) ?: return
+        LauncherActions(runtime, state).gesture(GestureAction.of(runtime.gestures[slot])) { state.show(SettingsPage.Gestures) }?.invoke()
+    }
 
     private fun handleLauncherWord(intent: Intent?) {
         val raw =
@@ -545,8 +558,17 @@ class MainActivity : ComponentActivity() {
         pendingAndroidWidget = null
     }
 
-    private companion object {
+    companion object {
         private const val REQUEST_CONFIGURE_WIDGET = 1001
+        private const val EXTRA_GESTURE = "dev.omalauncher.extra.GESTURE"
+
+        fun gesture(
+            context: Context,
+            slot: GestureSlot,
+        ): Intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_GESTURE, slot.name)
     }
 
     private fun shortcut(keyCode: Int): Boolean {
