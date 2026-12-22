@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">launcher jest asystentem tego telefonu: długie naciśnięcie zasilania lub ekranu głównego albo przesunięcie z rogu robi to.</string>
     <string name="gestures_assistant_off">działa, gdy ustawisz launcher jako cyfrowego asystenta Androida.</string>
     <string name="gestures_assistant_choose">wybierz asystenta</string>
+    <string name="privacy_title">prywatność</string>
+    <string name="privacy_subtitle">ukryte aplikacje i to, co wymaga odcisku palca</string>
+    <string name="privacy_confirm">pytaj o odcisk palca lub blokadę ekranu</string>
+    <string name="privacy_agents">gdy na coś pozwalam agentowi</string>
+    <string name="privacy_agents_hint">polecenia, zadania, obsługa aplikacji i dostęp do telefonu. odmowa nigdy nie pyta.</string>
+    <string name="privacy_hidden">ukryte aplikacje</string>
+    <string name="privacy_hidden_hint">zanim otworzy się lista poniżej. aplikację ukryjesz z menu po przytrzymaniu w szufladzie.</string>
+    <string name="privacy_no_lock">najpierw ustaw blokadę ekranu w androidzie.</string>
+    <string name="privacy_hidden_open">pokaż listę</string>
+    <string name="privacy_hidden_none">brak ukrytych aplikacji</string>
+    <string name="privacy_open">otwórz</string>
+    <string name="privacy_show_again">przestań ukrywać</string>
+    <string name="privacy_app_hidden">%1$s ukryto. znajdziesz ją w ustawienia › prywatność</string>
+    <string name="identity_prompt">potwierdź, że to ty</string>
 </resources>

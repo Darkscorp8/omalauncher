@@ -3,6 +3,7 @@ package dev.omalauncher.ui.home
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import dev.omalauncher.linux.ComputerLink
@@ -160,6 +162,7 @@ private fun DesktopScreen(
     actions: LauncherActions,
 ) {
     val resources = LocalResources.current
+    val context = LocalContext.current
     runtime.currentHomePage = { state.currentPage }
     runtime.onWorkspacePageRestored = { page -> state.requestedPage = page }
     var restoreItems by remember {
@@ -273,6 +276,10 @@ private fun DesktopScreen(
                 },
                 uninstall = { app -> runtime.androidApps.uninstall(app) },
                 archive = { app -> runtime.androidApps.archive(app) },
+                hide = { app ->
+                    runtime.androidApps.hidden.hide(app.key)
+                    Toast.makeText(context, resources.getString(R.string.privacy_app_hidden, app.label), Toast.LENGTH_LONG).show()
+                },
                 uninstallLinux = { app, removal -> state.uninstalling = app to removal },
                 remove = { shortcut ->
                     runtime.androidApps.remove(shortcut)

@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">المشغّل هو مساعد هذا الهاتف: الضغط المطوّل على زر التشغيل أو الرئيسية، أو السحب من الزاوية، ينفّذ هذا.</string>
     <string name="gestures_assistant_off">يعمل بعد جعل المشغّل المساعد الرقمي في Android.</string>
     <string name="gestures_assistant_choose">اختيار المساعد</string>
+    <string name="privacy_title">الخصوصية</string>
+    <string name="privacy_subtitle">التطبيقات المخفية، وما يطلب بصمتك</string>
+    <string name="privacy_confirm">اطلب البصمة أو قفل الشاشة</string>
+    <string name="privacy_agents">عندما أسمح للوكيل بشيء</string>
+    <string name="privacy_agents_hint">الأوامر والمهام واستخدام تطبيق والوصول إلى الهاتف. الرفض لا يطلب شيئًا.</string>
+    <string name="privacy_hidden">التطبيقات المخفية</string>
+    <string name="privacy_hidden_hint">قبل فتح القائمة أدناه. أخفِ تطبيقًا من قائمة الضغط المطوّل في الدرج.</string>
+    <string name="privacy_no_lock">عيّن قفل الشاشة في أندرويد أولًا.</string>
+    <string name="privacy_hidden_open">عرض القائمة</string>
+    <string name="privacy_hidden_none">لا توجد تطبيقات مخفية</string>
+    <string name="privacy_open">فتح</string>
+    <string name="privacy_show_again">إلغاء الإخفاء</string>
+    <string name="privacy_app_hidden">تم إخفاء %1$s. تجده في الإعدادات › الخصوصية</string>
+    <string name="identity_prompt">أكّد أنه أنت</string>
 </resources>

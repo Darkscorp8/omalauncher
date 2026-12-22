@@ -253,6 +253,15 @@ class AndroidAppCatalog(
     /** Android shows pinned shortcuts only to the default home app. */
     val shortcuts = mutableStateListOf<AndroidShortcut>()
 
+    val hidden = HiddenApps.of(context)
+
+    val shownApps: List<AndroidApp> by derivedStateOf { apps.filter { it !in hidden } }
+
+    val shownShortcuts: List<AndroidShortcut> by derivedStateOf {
+        val away = apps.filter { it in hidden }.mapTo(HashSet()) { it.component.packageName to it.profile }
+        shortcuts.filter { (it.ref.packageName to it.profile) !in away }
+    }
+
     val icons = mutableStateMapOf<String, ImageBitmap>()
 
     val masks = mutableStateMapOf<String, ImageBitmap>()

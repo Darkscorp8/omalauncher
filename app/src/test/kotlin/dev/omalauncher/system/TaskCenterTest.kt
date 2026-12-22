@@ -98,6 +98,61 @@ class TaskCenterTest {
     }
 
     @Test
+    fun allowingFromANotificationOpensAScreenOnlyWhenTheUserMustProveWhoTheyAre() {
+        fun opens(asks: Boolean): Map<String, Boolean> {
+            val center = TaskCenter(clock = { 1_000L })
+            val backend = FakeNotifyBackend()
+            val notifier = TaskNotifier(center, NotifyHub(), backend, strings, asksWhoApproves = { asks })
+            center.addListener { tasks, evicted -> notifier.sync(tasks, evicted) }
+            center.upsert(
+                TaskRecord(
+                    id = "ask",
+                    kind = TaskKind.OTHER,
+                    title = "An agent asks",
+                    state = TaskState.WAITING_FOR_USER,
+                    startedAtMs = 1_000L,
+                    actions = listOf(TaskAction("allow", "Allow", approves = true), TaskAction("deny", "Deny")),
+                ),
+            )
+            return backend.posted.values.single().actions.filter { it.id != TaskNotifier.ACTION_OPEN }.associate { it.id to it.opensScreen }
+        }
+        assertEquals(mapOf("allow" to false, "deny" to false), opens(asks = false))
+        assertEquals(mapOf("allow" to true, "deny" to false), opens(asks = true))
+    }
+
+    @Test
+    fun allowingWaitsForTheConfirmationAndHoldsOnlyForTheRequestItWasGivenTo() {
+        val confirmations = ArrayDeque<() -> Unit>()
+        val center = TaskCenter(clock = { 1_000L }, whenConfirmed = { confirmations += it })
+        val done = mutableListOf<String>()
+        val ask =
+            TaskRecord(
+                id = "run",
+                kind = TaskKind.AGENT_RUN,
+                title = "An agent asks",
+                state = TaskState.WAITING_FOR_USER,
+                startedAtMs = 1_000L,
+                request = "list files",
+                actions = listOf(TaskAction("allow", "Allow", approves = true), TaskAction("deny", "Deny")),
+            )
+        center.upsert(ask, TaskCallbacks(onAction = { done += it }))
+
+        assertTrue(center.performAction("run", "allow"))
+        assertEquals(emptyList<String>(), done)
+        confirmations.removeFirst()()
+        assertEquals(listOf("allow"), done)
+
+        assertTrue(center.performAction("run", "allow"))
+        center.update("run") { it.copy(request = "delete files") }
+        confirmations.removeFirst()()
+        assertEquals(listOf("allow"), done)
+
+        assertTrue(center.performAction("run", "deny"))
+        assertEquals(listOf("allow", "deny"), done)
+        assertTrue(confirmations.isEmpty())
+    }
+
+    @Test
     fun taskLifecycleAndNotificationsAcrossStates() {
         var now = 1_000L
         val center = TaskCenter(clock = { now })

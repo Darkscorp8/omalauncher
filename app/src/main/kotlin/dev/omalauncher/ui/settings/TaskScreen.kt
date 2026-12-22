@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.system.Guard
 import dev.omalauncher.Runtime
 import dev.omalauncher.jobs.JobEntry
 import dev.omalauncher.jobs.JobSpec
@@ -259,6 +260,7 @@ private fun TaskActions(
     val scope = rememberCoroutineScope()
     fun approve() {
         scope.launch {
+            if (!runtime.identity.passes(Guard.AGENTS)) return@launch
             val agentBin = runtime.jobRunner.resolveAgent(spec.agent)?.bin ?: spec.agent
             val approved =
                 withContext(Dispatchers.IO) { runtime.jobStore.approve(spec.id, agentBin, spec.mode, expectedDigest = JobToml.digest(spec)) }

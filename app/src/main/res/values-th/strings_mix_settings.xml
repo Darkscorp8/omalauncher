@@ -607,4 +607,18 @@
     <string name="gestures_assistant_on">ตัวเปิดแอปเป็นผู้ช่วยของโทรศัพท์นี้: กดปุ่มเปิดปิดหรือโฮมค้าง หรือปัดจากมุม จะทำสิ่งนี้</string>
     <string name="gestures_assistant_off">ใช้ได้เมื่อตั้งตัวเปิดแอปเป็นผู้ช่วยดิจิทัลของ Android</string>
     <string name="gestures_assistant_choose">เลือกผู้ช่วย</string>
+    <string name="privacy_title">ความเป็นส่วนตัว</string>
+    <string name="privacy_subtitle">แอปที่ซ่อนและสิ่งที่ต้องใช้ลายนิ้วมือ</string>
+    <string name="privacy_confirm">ขอลายนิ้วมือหรือการล็อกหน้าจอ</string>
+    <string name="privacy_agents">เมื่อฉันอนุญาตบางอย่างให้เอเจนต์</string>
+    <string name="privacy_agents_hint">คำสั่ง งาน การใช้แอป และการเข้าถึงโทรศัพท์ การปฏิเสธจะไม่ถาม</string>
+    <string name="privacy_hidden">แอปที่ซ่อน</string>
+    <string name="privacy_hidden_hint">ก่อนเปิดรายการด้านล่าง ซ่อนแอปได้จากเมนูกดค้างในลิ้นชัก</string>
+    <string name="privacy_no_lock">ตั้งการล็อกหน้าจอใน android ก่อน</string>
+    <string name="privacy_hidden_open">แสดงรายการ</string>
+    <string name="privacy_hidden_none">ไม่มีแอปที่ซ่อน</string>
+    <string name="privacy_open">เปิด</string>
+    <string name="privacy_show_again">เลิกซ่อน</string>
+    <string name="privacy_app_hidden">ซ่อน %1$s แล้ว ดูได้ที่ การตั้งค่า › ความเป็นส่วนตัว</string>
+    <string name="identity_prompt">ยืนยันว่าเป็นคุณ</string>
 </resources>

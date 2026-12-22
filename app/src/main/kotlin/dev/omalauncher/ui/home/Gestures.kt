@@ -470,7 +470,7 @@ private fun AppActionPickerDialog(
     onPick: (dev.omalauncher.apps.AndroidApp, dev.omalauncher.apps.OfferedShortcut) -> Unit,
 ) {
     var selectedApp by remember { mutableStateOf<dev.omalauncher.apps.AndroidApp?>(null) }
-    val apps = remember { runtime.androidApps.apps.filterNot { runtime.androidApps.paused(it.profile) } }
+    val apps = remember { runtime.androidApps.shownApps.filterNot { runtime.androidApps.paused(it.profile) } }
     OverlayPanel(stringResource(R.string.gestures_pick_action), { if (selectedApp != null) selectedApp = null else onDismiss() }, contentWidth = ReadingWidth) {
         val currentApp = selectedApp
         if (currentApp == null) {

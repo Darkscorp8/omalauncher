@@ -464,6 +464,16 @@ Files: `system/ShareTargets.kt`, `system/NativeEntryPoints.kt`, `ShareInActivity
 Tests: `ShareTargetsTest`
 User docs: none
 
+### Confirming it's the user, and hidden apps
+
+`system/Identity.kt` keeps which `Guard`s ask for the phone's fingerprint or screen lock: allowing an agent something, and opening the list of hidden apps. Both are off until the user turns them on in settings › privacy, and turning one on or off asks too. They live in the `identity` preferences, not in style.toml, which agents can edit. `Identity.passes` is the one question every approval goes through: `VoiceSession.allow`, the task screen, `ScreenApps`, and `TaskCenter`, which asks before any action marked `TaskAction.approves` and then runs it only if the task still asks the same thing. Refusing never asks. `IdentityActivity` holds Android's prompt, because Android shows it only for an app on screen; a notification's allow button then opens a screen, as Android 12+ starts none from a broadcast. A phone with no screen lock can't ask, so nothing is guarded there.
+
+`apps/HiddenApps.kt` keeps the keys of the apps the user hid. `AndroidAppCatalog.shownApps` and `shownShortcuts` are what the drawer, search, pickers, recent apps, `android.apps` and the guest see; `apps` stays whole, for icons and for tiles the user has on home. It hides an app, it doesn't lock it: Android's own settings and other launchers still show it.
+
+Files: `system/Identity.kt`, `system/IdentityActivity.kt`, `apps/HiddenApps.kt`, `ui/settings/PrivacyScreen.kt`
+Tests: `IdentityTest`, `HiddenAppsTest`, `TaskCenterTest`, `AppActionsTest`
+User docs: `assets/widgets/docs/handlers.md` (`appAction`)
+
 ### App pairs
 
 A folder of two Android apps can open both side by side: `FolderEntry.together`, `together = true` on the folder's tile in layout.toml, set from the folder's edit bar. `Runtime.openTogether` opens the first app and, once home is covered, the second with `FLAG_ACTIVITY_LAUNCH_ADJACENT`, which splits a full-screen app's screen on Android 12L+. `Folder.pair` is null for anything Android can't open that way (work profile, Linux and owl apps, more or fewer than two), and the folder then opens as a folder.

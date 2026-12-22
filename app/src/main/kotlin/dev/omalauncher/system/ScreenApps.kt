@@ -41,6 +41,7 @@ class AppGrants(
 
 class ScreenApps(
     context: Context,
+    private val confirm: suspend () -> Boolean,
 ) : ScreenConsent {
     enum class Reply { No, Allow, Always, None }
 
@@ -66,6 +67,7 @@ class ScreenApps(
             withContext(Dispatchers.Main) { ScreenAgent.asked(ask) }
             if (reply == Reply.No) return@withLock ScreenAnswer.No
             if (reply == Reply.None) return@withLock ScreenAnswer.Unanswered
+            if (!confirm()) return@withLock ScreenAnswer.No
             grants.allow(app.pkg, forever = reply == Reply.Always)
             if (reply == Reply.Always) prefs.edit { putStringSet(ALWAYS, grants.always.toSet()) }
             ScreenAnswer.Yes

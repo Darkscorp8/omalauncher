@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">trình khởi chạy là trợ lý của điện thoại này: nhấn giữ nút nguồn hoặc màn hình chính, hoặc vuốt từ góc, sẽ làm việc này.</string>
     <string name="gestures_assistant_off">hoạt động khi bạn đặt trình khởi chạy làm trợ lý kỹ thuật số của Android.</string>
     <string name="gestures_assistant_choose">chọn trợ lý</string>
+    <string name="privacy_title">quyền riêng tư</string>
+    <string name="privacy_subtitle">ứng dụng ẩn và những gì cần vân tay</string>
+    <string name="privacy_confirm">yêu cầu vân tay hoặc khóa màn hình</string>
+    <string name="privacy_agents">khi tôi cho phép tác nhân làm gì đó</string>
+    <string name="privacy_agents_hint">lệnh, tác vụ, dùng ứng dụng và truy cập điện thoại. từ chối thì không bao giờ hỏi.</string>
+    <string name="privacy_hidden">ứng dụng ẩn</string>
+    <string name="privacy_hidden_hint">trước khi mở danh sách bên dưới. ẩn ứng dụng từ menu nhấn giữ trong ngăn ứng dụng.</string>
+    <string name="privacy_no_lock">hãy đặt khóa màn hình trong android trước.</string>
+    <string name="privacy_hidden_open">hiện danh sách</string>
+    <string name="privacy_hidden_none">không có ứng dụng ẩn</string>
+    <string name="privacy_open">mở</string>
+    <string name="privacy_show_again">ngừng ẩn</string>
+    <string name="privacy_app_hidden">đã ẩn %1$s. tìm trong cài đặt › quyền riêng tư</string>
+    <string name="identity_prompt">xác nhận đó là bạn</string>
 </resources>

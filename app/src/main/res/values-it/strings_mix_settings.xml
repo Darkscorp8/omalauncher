@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">il launcher è l\'assistente di questo telefono: una pressione lunga su accensione o home, o uno scorrimento da un angolo, fa questo.</string>
     <string name="gestures_assistant_off">funziona quando rendi il launcher l\'assistente digitale di Android.</string>
     <string name="gestures_assistant_choose">scegli l\'assistente</string>
+    <string name="privacy_title">privacy</string>
+    <string name="privacy_subtitle">app nascoste e cosa chiede l\'impronta</string>
+    <string name="privacy_confirm">chiedi impronta o blocco schermo</string>
+    <string name="privacy_agents">quando permetto qualcosa a un agente</string>
+    <string name="privacy_agents_hint">comandi, attività, uso di un\'app e accesso al telefono. rifiutare non chiede mai.</string>
+    <string name="privacy_hidden">app nascoste</string>
+    <string name="privacy_hidden_hint">prima di aprire l\'elenco qui sotto. nascondi un\'app dal menu a pressione lunga nel cassetto.</string>
+    <string name="privacy_no_lock">imposta prima un blocco schermo in android.</string>
+    <string name="privacy_hidden_open">mostra l\'elenco</string>
+    <string name="privacy_hidden_none">nessuna app nascosta</string>
+    <string name="privacy_open">apri</string>
+    <string name="privacy_show_again">non nascondere più</string>
+    <string name="privacy_app_hidden">%1$s è nascosta. la trovi in impostazioni › privacy</string>
+    <string name="identity_prompt">conferma che sei tu</string>
 </resources>

@@ -607,4 +607,18 @@
     <string name="gestures_assistant_on">az indító a telefon asszisztense: a bekapcsoló- vagy kezdőgomb hosszú megnyomása, illetve sarokból húzás ezt teszi.</string>
     <string name="gestures_assistant_off">akkor működik, ha az indítót teszed az Android digitális asszisztensévé.</string>
     <string name="gestures_assistant_choose">asszisztens kiválasztása</string>
+    <string name="privacy_title">adatvédelem</string>
+    <string name="privacy_subtitle">rejtett alkalmazások, és mihez kell az ujjlenyomatod</string>
+    <string name="privacy_confirm">ujjlenyomat vagy képernyőzár kérése</string>
+    <string name="privacy_agents">amikor engedélyezek valamit egy ügynöknek</string>
+    <string name="privacy_agents_hint">parancsok, feladatok, alkalmazás kezelése és hozzáférés a telefonhoz. az elutasítás sosem kérdez.</string>
+    <string name="privacy_hidden">rejtett alkalmazások</string>
+    <string name="privacy_hidden_hint">mielőtt megnyílik az alábbi lista. alkalmazást a fiókban, hosszan nyomva rejthetsz el.</string>
+    <string name="privacy_no_lock">előbb állíts be képernyőzárat az androidban.</string>
+    <string name="privacy_hidden_open">lista megjelenítése</string>
+    <string name="privacy_hidden_none">nincs rejtett alkalmazás</string>
+    <string name="privacy_open">megnyitás</string>
+    <string name="privacy_show_again">elrejtés megszüntetése</string>
+    <string name="privacy_app_hidden">%1$s el van rejtve. itt találod: beállítások › adatvédelem</string>
+    <string name="identity_prompt">erősítsd meg, hogy te vagy az</string>
 </resources>

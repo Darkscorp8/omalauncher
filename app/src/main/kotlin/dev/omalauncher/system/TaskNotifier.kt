@@ -51,6 +51,7 @@ class TaskNotifier(
     private val strings: TaskNotifierStrings,
     private val delayed: DelayedActions = ExecutorDelayedActions,
     private val onOpenActivity: (() -> Unit)? = null,
+    private val asksWhoApproves: () -> Boolean = { false },
 ) {
     private val lock = Any()
     private val postedSignatures = HashMap<String, String>()
@@ -229,6 +230,7 @@ class TaskNotifier(
                         reply = act.reply,
                         replyLabel = act.replyLabel,
                         choices = act.choices,
+                        opensScreen = act.approves && asksWhoApproves(),
                     ),
                 )
             }

@@ -107,7 +107,7 @@ private fun TargetDialog(
         if (!valid) return@produceState
         delay(LINK_PAUSE_MS)
         val link = SearchTargets.fill(url.trim(), "a")
-        val apps = runtime.androidApps.apps.filter { it.profile == null }.distinctBy { it.component.packageName }
+        val apps = runtime.androidApps.shownApps.filter { it.profile == null }.distinctBy { it.component.packageName }
         value =
             withContext(Dispatchers.IO) {
                 val links = AppLinks(context)

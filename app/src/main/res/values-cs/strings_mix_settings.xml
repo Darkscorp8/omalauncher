@@ -607,4 +607,18 @@
     <string name="gestures_assistant_on">launcher je asistentem tohoto telefonu: dlouhé stisknutí napájení nebo domů, či přejetí z rohu, udělá toto.</string>
     <string name="gestures_assistant_off">funguje, až launcher nastavíte jako digitálního asistenta Androidu.</string>
     <string name="gestures_assistant_choose">vybrat asistenta</string>
+    <string name="privacy_title">soukromí</string>
+    <string name="privacy_subtitle">skryté aplikace a co si vyžádá váš otisk</string>
+    <string name="privacy_confirm">žádat otisk nebo zámek obrazovky</string>
+    <string name="privacy_agents">když agentovi něco povolím</string>
+    <string name="privacy_agents_hint">příkazy, úlohy, ovládání aplikace a přístup k telefonu. odmítnutí se nikdy neptá.</string>
+    <string name="privacy_hidden">skryté aplikace</string>
+    <string name="privacy_hidden_hint">než se otevře seznam níže. aplikaci skryjete z nabídky po podržení v seznamu aplikací.</string>
+    <string name="privacy_no_lock">nejdřív v androidu nastavte zámek obrazovky.</string>
+    <string name="privacy_hidden_open">zobrazit seznam</string>
+    <string name="privacy_hidden_none">žádné skryté aplikace</string>
+    <string name="privacy_open">otevřít</string>
+    <string name="privacy_show_again">přestat skrývat</string>
+    <string name="privacy_app_hidden">%1$s je skrytá. najdete ji v nastavení › soukromí</string>
+    <string name="identity_prompt">potvrďte, že jste to vy</string>
 </resources>

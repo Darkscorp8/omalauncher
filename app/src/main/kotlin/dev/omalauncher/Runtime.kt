@@ -68,6 +68,8 @@ import dev.omalauncher.linux.MissingApps
 import dev.omalauncher.linux.OpenBridge
 import dev.omalauncher.linux.PhoneBridge
 import dev.omalauncher.linux.ScreenCommands
+import dev.omalauncher.system.Guard
+import dev.omalauncher.system.Identity
 import dev.omalauncher.system.ScreenApps
 import dev.omalauncher.linux.ComputerLink
 import dev.omalauncher.linux.DeviceSync
@@ -156,6 +158,7 @@ import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.NotificationDots
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -366,7 +369,8 @@ class Runtime(
 
     val boundAppActions = BoundAppActions(File(context.filesDir, BoundAppActions.FILE_NAME))
 
-    val searchTargets = SearchTargetStore(context, style, { androidApps.apps }, usage)
+    val identity = Identity.of(context)
+    val searchTargets = SearchTargetStore(context, style, { androidApps.shownApps }, usage)
 
     var webSearch: ((String) -> Unit)? = null
 
@@ -386,7 +390,7 @@ class Runtime(
             sources = listOf(
                 TargetSearchSource(searchTargets),
                 AppActionsSearchSource(
-                    apps = { androidApps.apps },
+                    apps = { androidApps.shownApps },
                     isPaused = androidApps::paused,
                     canListShortcuts = { androidApps.listsShortcuts },
                     loadOffered = androidApps::offered,
@@ -419,7 +423,10 @@ class Runtime(
             dev.omalauncher.storage.LinuxDocumentsProvider.notifyRootsAndRevoke(context, oldDocs)
         }
 
-    val taskCenter = dev.omalauncher.system.TaskCenter()
+    val taskCenter =
+        dev.omalauncher.system.TaskCenter(
+            whenConfirmed = { approve -> scope.launch(start = CoroutineStart.UNDISPATCHED) { if (identity.passes(Guard.AGENTS)) approve() } },
+        )
 
     val projectStore by lazy {
         dev.omalauncher.jobs.ProjectStore(
@@ -519,6 +526,7 @@ class Runtime(
 
     private val taskNotifier by lazy {
         dev.omalauncher.system.TaskNotifier(
+            asksWhoApproves = { identity.guards(Guard.AGENTS) },
             center = taskCenter,
             hub = dev.omalauncher.system.Notify.hub,
             backend = dev.omalauncher.system.AndroidNotifyBackend(context.applicationContext),
@@ -546,7 +554,7 @@ class Runtime(
     val backup by lazy { Backup(context, proot, pacman) }
 
     /** `omalauncher` in the guest; `phone` is its old name. */
-    val screenApps by lazy { ScreenApps(context) }
+    val screenApps by lazy { ScreenApps(context) { identity.passes(Guard.AGENTS) } }
 
     private val screenCommands by lazy {
         ScreenCommands(ScreenAgent.declared(context), { ScreenAgent.control }, screenApps, save = { path, png ->
@@ -556,7 +564,7 @@ class Runtime(
         })
     }
 
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, steps, { widgets.airpods }, { widgets.surroundings }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, { screenCommands }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }, { androidApps.apps }) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, steps, { widgets.airpods }, { widgets.surroundings }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, { screenCommands }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }, { androidApps.shownApps }) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -568,7 +576,7 @@ class Runtime(
 
     val speaker = Speaker(context)
 
-    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, jobRunner, jobStore, alwaysAllow, projectStore) }
+    private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, jobRunner, jobStore, alwaysAllow, projectStore) { identity.passes(Guard.AGENTS) } }
     val voice by voiceSession
 
     init {
@@ -717,7 +725,7 @@ class Runtime(
                     startedAtMs = System.currentTimeMillis(),
                     actions =
                         listOf(
-                            dev.omalauncher.system.TaskAction("approve", context.getString(R.string.jobs_approve)),
+                            dev.omalauncher.system.TaskAction("approve", context.getString(R.string.jobs_approve), approves = true),
                             dev.omalauncher.system.TaskAction("delete", context.getString(R.string.jobs_delete)),
                         ),
                 ),

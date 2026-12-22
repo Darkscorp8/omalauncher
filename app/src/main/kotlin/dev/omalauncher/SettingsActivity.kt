@@ -145,4 +145,6 @@ enum class SettingsPage {
     Processes,
 
     Crashes,
+
+    Privacy,
 }

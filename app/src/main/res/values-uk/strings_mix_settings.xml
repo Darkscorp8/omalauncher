@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">лаунчер призначено помічником телефону: це робить довге натискання живлення чи «додому» або жест із кута.</string>
     <string name="gestures_assistant_off">запрацює, коли ви призначите лаунчер цифровим помічником Android.</string>
     <string name="gestures_assistant_choose">вибрати помічника</string>
+    <string name="privacy_title">приватність</string>
+    <string name="privacy_subtitle">приховані додатки й що просить відбиток</string>
+    <string name="privacy_confirm">питати відбиток або блокування екрана</string>
+    <string name="privacy_agents">коли я щось дозволяю агенту</string>
+    <string name="privacy_agents_hint">команди, завдання, керування додатком і доступ до телефону. відмова ніколи не питає.</string>
+    <string name="privacy_hidden">приховані додатки</string>
+    <string name="privacy_hidden_hint">перед відкриттям списку нижче. приховати додаток можна в меню довгого натискання у списку додатків.</string>
+    <string name="privacy_no_lock">спершу ввімкніть блокування екрана в android.</string>
+    <string name="privacy_hidden_open">показати список</string>
+    <string name="privacy_hidden_none">прихованих додатків немає</string>
+    <string name="privacy_open">відкрити</string>
+    <string name="privacy_show_again">більше не приховувати</string>
+    <string name="privacy_app_hidden">%1$s приховано. шукайте в налаштування › приватність</string>
+    <string name="identity_prompt">підтвердьте, що це ви</string>
 </resources>

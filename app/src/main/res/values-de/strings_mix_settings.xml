@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">der launcher ist der assistent dieses telefons: langes drücken auf ein/aus oder home oder ein wisch aus einer ecke macht das.</string>
     <string name="gestures_assistant_off">geht, sobald du den launcher zum digitalen assistenten von Android machst.</string>
     <string name="gestures_assistant_choose">assistenten wählen</string>
+    <string name="privacy_title">privatsphäre</string>
+    <string name="privacy_subtitle">ausgeblendete apps und was nach deinem fingerabdruck fragt</string>
+    <string name="privacy_confirm">nach fingerabdruck oder displaysperre fragen</string>
+    <string name="privacy_agents">wenn ich einem agenten etwas erlaube</string>
+    <string name="privacy_agents_hint">befehle, aufgaben, das bedienen einer app und zugriff aufs telefon. ablehnen fragt nie.</string>
+    <string name="privacy_hidden">ausgeblendete apps</string>
+    <string name="privacy_hidden_hint">bevor sich die liste unten öffnet. eine app blendest du über ihr menü beim langen drücken im drawer aus.</string>
+    <string name="privacy_no_lock">richte zuerst in android eine displaysperre ein.</string>
+    <string name="privacy_hidden_open">liste anzeigen</string>
+    <string name="privacy_hidden_none">keine ausgeblendeten apps</string>
+    <string name="privacy_open">öffnen</string>
+    <string name="privacy_show_again">wieder anzeigen</string>
+    <string name="privacy_app_hidden">%1$s ist ausgeblendet. du findest sie unter einstellungen › privatsphäre</string>
+    <string name="identity_prompt">bestätige, dass du es bist</string>
 </resources>

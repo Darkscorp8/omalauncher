@@ -634,7 +634,7 @@ class WidgetServices(
             hardware +
                 mapOf(
                     "theme" to (runtime.themes.current?.title?.let(::Str) ?: Null),
-                    "apps" to Num(runtime.androidApps.apps.size.toDouble()),
+                    "apps" to Num(runtime.androidApps.shownApps.size.toDouble()),
                 ),
         )
     }
@@ -682,7 +682,7 @@ class WidgetServices(
 
     private fun apps(): Value =
         Lst(
-            runtime.androidApps.apps.take(Builtins.MAX_LIST).map { app ->
+            runtime.androidApps.shownApps.take(Builtins.MAX_LIST).map { app ->
                 val kind = profileKind(app.profile)
                 val usage = "a:" + app.key
                 Obj(
@@ -822,8 +822,8 @@ class WidgetServices(
         val apps = runtime.androidApps
         val hits =
             runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + linuxHits(runtime) +
-                apps.shortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { !it.work }.map { AppHit.Android(it) } +
-                apps.shortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { it.work }.map { AppHit.Android(it) }
+                apps.shownShortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.shownApps.filter { !it.work }.map { AppHit.Android(it) } +
+                apps.shownShortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.shownApps.filter { it.work }.map { AppHit.Android(it) }
         val voice = runtime.voice.canTalk
         val list = hits.take(Builtins.MAX_LIST).map { appValue(it, voice, LauncherStyle.monochromeDrawer) }
         val work = if (apps.workProfiles.isEmpty()) Null else Obj(mapOf("paused" to bool(apps.workProfiles.any { apps.paused(it) })))

@@ -1380,9 +1380,9 @@ class JobRunner(
                             )
                         else ->
                             listOf(
-                                TaskAction(id = ACTION_ALLOW, label = strings.allowLabel),
-                                TaskAction(id = ACTION_ALWAYS, label = strings.alwaysAllowLabel),
-                                TaskAction(id = ACTION_ALLOW_ALL, label = strings.allowAllLabel),
+                                TaskAction(id = ACTION_ALLOW, label = strings.allowLabel, approves = true),
+                                TaskAction(id = ACTION_ALWAYS, label = strings.alwaysAllowLabel, approves = true),
+                                TaskAction(id = ACTION_ALLOW_ALL, label = strings.allowAllLabel, approves = true),
                                 TaskAction(id = ACTION_DENY, label = strings.denyLabel),
                             )
                     }

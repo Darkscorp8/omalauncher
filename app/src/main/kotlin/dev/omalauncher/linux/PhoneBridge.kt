@@ -530,6 +530,7 @@ class PhoneBridge(
                     dev.omalauncher.system.TaskAction(
                         id = "allow",
                         label = context.getString(dev.omalauncher.R.string.voice_allow),
+                        approves = true,
                     ),
                     dev.omalauncher.system.TaskAction(
                         id = "deny",
@@ -673,7 +674,7 @@ class PhoneBridge(
                                 detail = question,
                                 startedAtMs = System.currentTimeMillis(),
                                 actions = listOf(
-                                    dev.omalauncher.system.TaskAction("allow", "Allow"),
+                                    dev.omalauncher.system.TaskAction("allow", "Allow", approves = true),
                                     dev.omalauncher.system.TaskAction("deny", "Deny"),
                                 ),
                             ),
@@ -733,7 +734,7 @@ class PhoneBridge(
                             startedAtMs = System.currentTimeMillis(),
                             actions =
                                 listOf(
-                                    dev.omalauncher.system.TaskAction(ACTION_ALLOW, context.getString(R.string.voice_allow)),
+                                    dev.omalauncher.system.TaskAction(ACTION_ALLOW, context.getString(R.string.voice_allow), approves = true),
                                     dev.omalauncher.system.TaskAction(ACTION_DENY, context.getString(R.string.voice_deny)),
                                 ),
                         ),

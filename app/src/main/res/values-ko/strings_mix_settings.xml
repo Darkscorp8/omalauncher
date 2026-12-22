@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">런처가 이 휴대전화의 어시스턴트입니다. 전원이나 홈을 길게 누르거나 모서리에서 밀면 실행됩니다.</string>
     <string name="gestures_assistant_off">런처를 Android 디지털 어시스턴트로 지정하면 작동합니다.</string>
     <string name="gestures_assistant_choose">어시스턴트 선택</string>
+    <string name="privacy_title">개인정보 보호</string>
+    <string name="privacy_subtitle">숨긴 앱과 지문을 요구하는 항목</string>
+    <string name="privacy_confirm">지문 또는 화면 잠금 요구</string>
+    <string name="privacy_agents">에이전트에게 허용할 때</string>
+    <string name="privacy_agents_hint">명령, 작업, 앱 사용, 휴대전화 접근. 거부할 때는 묻지 않습니다.</string>
+    <string name="privacy_hidden">숨긴 앱</string>
+    <string name="privacy_hidden_hint">아래 목록을 열기 전에 묻습니다. 앱 서랍에서 길게 눌러 앱을 숨기세요.</string>
+    <string name="privacy_no_lock">먼저 Android에서 화면 잠금을 설정하세요.</string>
+    <string name="privacy_hidden_open">목록 보기</string>
+    <string name="privacy_hidden_none">숨긴 앱 없음</string>
+    <string name="privacy_open">열기</string>
+    <string name="privacy_show_again">숨김 해제</string>
+    <string name="privacy_app_hidden">%1$s 앱을 숨겼습니다. 설정 › 개인정보 보호에서 찾으세요</string>
+    <string name="identity_prompt">본인 확인</string>
 </resources>

@@ -72,8 +72,8 @@ internal sealed interface AppHit {
 internal fun linuxHits(runtime: Runtime): List<AppHit.Linux> = runtime.linuxApps.let { linux -> linux.apps.map { AppHit.Linux(it, linux.removals[it.id]) } }
 
 internal fun allApps(runtime: Runtime): List<AppHit> =
-    runtime.widgets.apps().map { AppHit.Owl(it) } + linuxHits(runtime) + runtime.androidApps.apps.map { AppHit.Android(it) } +
-        runtime.androidApps.shortcuts.map { AppHit.Shortcut(it) }
+    runtime.widgets.apps().map { AppHit.Owl(it) } + linuxHits(runtime) + runtime.androidApps.shownApps.map { AppHit.Android(it) } +
+        runtime.androidApps.shownShortcuts.map { AppHit.Shortcut(it) }
 
 internal class AppHandlers(
     val launch: (AppHit) -> Unit,
@@ -81,6 +81,7 @@ internal class AppHandlers(
     val info: (AndroidApp) -> Unit,
     val uninstall: (AndroidApp) -> Unit,
     val archive: (AndroidApp) -> Unit,
+    val hide: (AndroidApp) -> Unit,
     val uninstallLinux: (LinuxApp, AppRemoval) -> Unit,
     val remove: (AndroidShortcut) -> Unit,
     val shortcuts: (AndroidApp) -> ShortcutMenu,
@@ -112,7 +113,7 @@ internal val AppHit.profileKind: String?
 internal fun androidActionWords(
     system: Boolean,
     archivable: Boolean,
-): List<String> = listOfNotNull("pin", "info", if (archivable) "archive" else null, if (system) null else "uninstall")
+): List<String> = listOfNotNull("pin", "info", "hide", if (archivable) "archive" else null, if (system) null else "uninstall")
 
 internal fun AppHit.actionWords(voice: Boolean = true): List<String> =
     when (this) {
@@ -140,6 +141,7 @@ internal fun AppHit.act(
     when (word) {
         "pin" -> handlers.pin(this)
         "info" -> (this as? AppHit.Android)?.let { handlers.info(it.app) }
+        "hide" -> (this as? AppHit.Android)?.let { handlers.hide(it.app) }
         "archive" -> (this as? AppHit.Android)?.let { handlers.archive(it.app) }
         "uninstall" ->
             when (this) {
@@ -226,8 +228,8 @@ internal fun recentApps(
         .mapNotNull { key ->
             val id = key.substringAfter(':')
             when (key.substringBefore(':')) {
-                "a" -> android.byKey[id]?.let(AppHit::Android)
-                "s" -> android.shortcuts.lastOrNull { it.key == id }?.let(AppHit::Shortcut)
+                "a" -> android.byKey[id]?.takeIf { it !in android.hidden }?.let(AppHit::Android)
+                "s" -> android.shownShortcuts.lastOrNull { it.key == id }?.let(AppHit::Shortcut)
                 "l" -> runtime.linuxApps.apps.lastOrNull { it.id == id }?.let { AppHit.Linux(it, runtime.linuxApps.removals[id]) }
                 "o" -> owl.lastOrNull { it.file.name == id }?.let(AppHit::Owl)
                 else -> null

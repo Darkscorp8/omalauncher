@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">peluncur adalah asisten ponsel ini: tekan lama daya atau beranda, atau usap dari sudut, menjalankan ini.</string>
     <string name="gestures_assistant_off">berfungsi setelah peluncur dijadikan asisten digital Android.</string>
     <string name="gestures_assistant_choose">pilih asisten</string>
+    <string name="privacy_title">privasi</string>
+    <string name="privacy_subtitle">aplikasi tersembunyi, dan apa yang meminta sidik jari</string>
+    <string name="privacy_confirm">minta sidik jari atau kunci layar</string>
+    <string name="privacy_agents">saat saya mengizinkan sesuatu ke agen</string>
+    <string name="privacy_agents_hint">perintah, tugas, memakai aplikasi, dan akses ke ponsel. menolak tidak pernah meminta.</string>
+    <string name="privacy_hidden">aplikasi tersembunyi</string>
+    <string name="privacy_hidden_hint">sebelum daftar di bawah terbuka. sembunyikan aplikasi dari menu tekan lama di laci.</string>
+    <string name="privacy_no_lock">atur kunci layar di android dulu.</string>
+    <string name="privacy_hidden_open">tampilkan daftar</string>
+    <string name="privacy_hidden_none">tidak ada aplikasi tersembunyi</string>
+    <string name="privacy_open">buka</string>
+    <string name="privacy_show_again">berhenti menyembunyikan</string>
+    <string name="privacy_app_hidden">%1$s disembunyikan. temukan di setelan › privasi</string>
+    <string name="identity_prompt">konfirmasi bahwa ini anda</string>
 </resources>

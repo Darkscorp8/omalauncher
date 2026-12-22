@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">启动器是本机的助理：长按电源键或主屏幕键，或从角落滑动，会执行此操作。</string>
     <string name="gestures_assistant_off">将启动器设为 Android 数字助理后生效。</string>
     <string name="gestures_assistant_choose">选择助理</string>
+    <string name="privacy_title">隐私</string>
+    <string name="privacy_subtitle">隐藏的应用，以及哪些操作需要指纹</string>
+    <string name="privacy_confirm">要求指纹或屏幕锁</string>
+    <string name="privacy_agents">当我允许智能体执行操作时</string>
+    <string name="privacy_agents_hint">命令、任务、操作应用和访问手机。拒绝时从不询问。</string>
+    <string name="privacy_hidden">隐藏的应用</string>
+    <string name="privacy_hidden_hint">打开下方列表之前。在应用抽屉中长按应用即可隐藏。</string>
+    <string name="privacy_no_lock">请先在 Android 中设置屏幕锁。</string>
+    <string name="privacy_hidden_open">显示列表</string>
+    <string name="privacy_hidden_none">没有隐藏的应用</string>
+    <string name="privacy_open">打开</string>
+    <string name="privacy_show_again">取消隐藏</string>
+    <string name="privacy_app_hidden">%1$s 已隐藏。可在 设置 › 隐私 中找到</string>
+    <string name="identity_prompt">确认是你本人</string>
 </resources>

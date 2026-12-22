@@ -37,6 +37,7 @@ import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.wayland.GuestImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -56,6 +57,7 @@ class VoiceSession(
     private val jobStore: JobStore,
     private val alwaysAllow: AlwaysAllowStore,
     private val projectStore: ProjectStore? = null,
+    private val confirm: suspend () -> Boolean = { true },
 ) {
     enum class Phase { Off, Starting, Idle, Thinking, Working, Approval }
 
@@ -419,8 +421,8 @@ class VoiceSession(
             saveTranscript()
             when {
                 a.choices != null -> reply(a.id, said)
-                YesNo.ALWAYS.containsMatchIn(said) -> answer(a.id, true, always = true)
-                YesNo.YES.containsMatchIn(said) -> answer(a.id, true)
+                YesNo.ALWAYS.containsMatchIn(said) -> allow(a.id, always = true)
+                YesNo.YES.containsMatchIn(said) -> allow(a.id)
                 YesNo.NO.matches(said) -> answer(a.id, false)
                 else -> answer(a.id, false, instead = said)
             }
@@ -503,6 +505,15 @@ class VoiceSession(
         scheduleIdleStop()
     }
 
+    fun allow(
+        id: String,
+        always: Boolean = false,
+    ) = confirmed { answer(id, true, always) }
+
+    private fun confirmed(then: () -> Unit) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { if (confirm()) then() }
+    }
+
     fun answer(
         id: String,
         allow: Boolean,
@@ -542,7 +553,9 @@ class VoiceSession(
         approvals.firstOrNull()?.let(::announce)
     }
 
-    fun approveEverything(on: Boolean) {
+    fun approveEverything(on: Boolean) = if (on) confirmed { switchApproveAll(true) } else switchApproveAll(false)
+
+    private fun switchApproveAll(on: Boolean) {
         approveAll = on
         saveSettings()
         transcript += Entry("note", if (on) str(R.string.voice_note_allow_all, name) else str(R.string.voice_note_ask_again))

@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">le lanceur est l\'assistant de ce téléphone : un appui long sur marche/arrêt ou accueil, ou un balayage depuis un coin, fait ceci.</string>
     <string name="gestures_assistant_off">fonctionne une fois le lanceur défini comme assistant numérique d\'Android.</string>
     <string name="gestures_assistant_choose">choisir l\'assistant</string>
+    <string name="privacy_title">confidentialité</string>
+    <string name="privacy_subtitle">applis masquées, et ce qui demande votre empreinte</string>
+    <string name="privacy_confirm">demander l\'empreinte ou le verrouillage</string>
+    <string name="privacy_agents">quand j\'autorise un agent</string>
+    <string name="privacy_agents_hint">commandes, tâches, utilisation d\'une appli et accès au téléphone. refuser ne demande jamais.</string>
+    <string name="privacy_hidden">applis masquées</string>
+    <string name="privacy_hidden_hint">avant d\'ouvrir la liste ci-dessous. masquez une appli depuis son menu d\'appui long dans le tiroir.</string>
+    <string name="privacy_no_lock">définissez d\'abord un verrouillage d\'écran dans android.</string>
+    <string name="privacy_hidden_open">afficher la liste</string>
+    <string name="privacy_hidden_none">aucune appli masquée</string>
+    <string name="privacy_open">ouvrir</string>
+    <string name="privacy_show_again">ne plus masquer</string>
+    <string name="privacy_app_hidden">%1$s est masquée. retrouvez-la dans paramètres › confidentialité</string>
+    <string name="identity_prompt">confirmez votre identité</string>
 </resources>

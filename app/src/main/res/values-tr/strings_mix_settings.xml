@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">başlatıcı bu telefonun asistanı: güç veya ana ekrana uzun basmak ya da köşeden kaydırmak bunu yapar.</string>
     <string name="gestures_assistant_off">başlatıcıyı Android\'in dijital asistanı yapınca çalışır.</string>
     <string name="gestures_assistant_choose">asistanı seç</string>
+    <string name="privacy_title">gizlilik</string>
+    <string name="privacy_subtitle">gizli uygulamalar ve parmak izi isteyenler</string>
+    <string name="privacy_confirm">parmak izi veya ekran kilidi iste</string>
+    <string name="privacy_agents">bir ajana izin verdiğimde</string>
+    <string name="privacy_agents_hint">komutlar, görevler, uygulama kullanımı ve telefona erişim. reddetmek asla sormaz.</string>
+    <string name="privacy_hidden">gizli uygulamalar</string>
+    <string name="privacy_hidden_hint">aşağıdaki liste açılmadan önce. bir uygulamayı çekmecedeki uzun basma menüsünden gizleyin.</string>
+    <string name="privacy_no_lock">önce android\'de ekran kilidi ayarlayın.</string>
+    <string name="privacy_hidden_open">listeyi göster</string>
+    <string name="privacy_hidden_none">gizli uygulama yok</string>
+    <string name="privacy_open">aç</string>
+    <string name="privacy_show_again">gizlemeyi bırak</string>
+    <string name="privacy_app_hidden">%1$s gizlendi. ayarlar › gizlilik altında bulun</string>
+    <string name="identity_prompt">siz olduğunuzu doğrulayın</string>
 </resources>

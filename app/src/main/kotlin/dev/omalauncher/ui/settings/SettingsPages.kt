@@ -130,6 +130,7 @@ private fun SettingsPage(
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
                 onDiagnostics = { stack.push(SettingsPage.Diagnostics) },
                 onCrashes = { stack.push(SettingsPage.Crashes) },
+                onPrivacy = { stack.push(SettingsPage.Privacy) },
                 onActivity = { stack.push(SettingsPage.Activity) },
                 onTraffic = { stack.push(SettingsPage.Traffic) },
             )
@@ -143,6 +144,7 @@ private fun SettingsPage(
             )
         SettingsPage.Activity -> ActivityScreen(runtime, onDismiss = close)
         SettingsPage.Crashes -> CrashesScreen(onDismiss = close)
+        SettingsPage.Privacy -> PrivacyScreen(runtime, onDismiss = close)
         SettingsPage.Run ->
             RunScreen(runtime, jobId = args[SettingsArg.JOB], runId = args[SettingsArg.RUN].orEmpty(), nodeId = args[SettingsArg.NODE], onDismiss = close)
         SettingsPage.Task -> TaskScreen(runtime, jobId = args[SettingsArg.JOB], onDismiss = close)

@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">لانچر دستیار این گوشی است: فشار طولانی روی دکمه روشن/خاموش یا خانه، یا کشیدن از گوشه، این کار را می‌کند.</string>
     <string name="gestures_assistant_off">وقتی لانچر را دستیار دیجیتال اندروید کنید کار می‌کند.</string>
     <string name="gestures_assistant_choose">انتخاب دستیار</string>
+    <string name="privacy_title">حریم خصوصی</string>
+    <string name="privacy_subtitle">برنامه‌های پنهان و آنچه اثر انگشت می‌خواهد</string>
+    <string name="privacy_confirm">درخواست اثر انگشت یا قفل صفحه</string>
+    <string name="privacy_agents">وقتی به عامل اجازه‌ای می‌دهم</string>
+    <string name="privacy_agents_hint">فرمان‌ها، کارها، استفاده از برنامه و دسترسی به گوشی. رد کردن هرگز نمی‌پرسد.</string>
+    <string name="privacy_hidden">برنامه‌های پنهان</string>
+    <string name="privacy_hidden_hint">پیش از باز شدن فهرست زیر. برنامه را از منوی لمس طولانی در کشو پنهان کنید.</string>
+    <string name="privacy_no_lock">نخست در اندروید قفل صفحه بگذارید.</string>
+    <string name="privacy_hidden_open">نمایش فهرست</string>
+    <string name="privacy_hidden_none">برنامهٔ پنهانی نیست</string>
+    <string name="privacy_open">باز کردن</string>
+    <string name="privacy_show_again">پایان پنهان‌سازی</string>
+    <string name="privacy_app_hidden">%1$s پنهان شد. آن را در تنظیمات › حریم خصوصی بیابید</string>
+    <string name="identity_prompt">تأیید کنید که خودتان هستید</string>
 </resources>

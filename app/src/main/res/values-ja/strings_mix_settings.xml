@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">ランチャーがこの端末のアシスタントです。電源またはホームの長押し、角からのスワイプでこれを実行します。</string>
     <string name="gestures_assistant_off">ランチャーを Android のデジタルアシスタントにすると使えます。</string>
     <string name="gestures_assistant_choose">アシスタントを選ぶ</string>
+    <string name="privacy_title">プライバシー</string>
+    <string name="privacy_subtitle">非表示のアプリと、指紋を求める操作</string>
+    <string name="privacy_confirm">指紋か画面ロックを求める</string>
+    <string name="privacy_agents">エージェントに許可するとき</string>
+    <string name="privacy_agents_hint">コマンド、タスク、アプリの操作、スマホへのアクセス。拒否では求めません。</string>
+    <string name="privacy_hidden">非表示のアプリ</string>
+    <string name="privacy_hidden_hint">下のリストを開く前に求めます。アプリはドロワーの長押しメニューから非表示にできます。</string>
+    <string name="privacy_no_lock">先に Android で画面ロックを設定してください。</string>
+    <string name="privacy_hidden_open">リストを表示</string>
+    <string name="privacy_hidden_none">非表示のアプリはありません</string>
+    <string name="privacy_open">開く</string>
+    <string name="privacy_show_again">再表示する</string>
+    <string name="privacy_app_hidden">%1$s を非表示にしました。設定 › プライバシー にあります</string>
+    <string name="identity_prompt">本人確認</string>
 </resources>

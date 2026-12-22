@@ -608,4 +608,18 @@
     <string name="gestures_assistant_on">лаунчер назначен помощником телефона: это делает долгое нажатие питания или «домой» либо жест из угла.</string>
     <string name="gestures_assistant_off">заработает, когда вы назначите лаунчер цифровым помощником Android.</string>
     <string name="gestures_assistant_choose">выбрать помощника</string>
+    <string name="privacy_title">приватность</string>
+    <string name="privacy_subtitle">скрытые приложения и что просит отпечаток</string>
+    <string name="privacy_confirm">спрашивать отпечаток или блокировку экрана</string>
+    <string name="privacy_agents">когда я что-то разрешаю агенту</string>
+    <string name="privacy_agents_hint">команды, задания, управление приложением и доступ к телефону. отказ никогда не спрашивает.</string>
+    <string name="privacy_hidden">скрытые приложения</string>
+    <string name="privacy_hidden_hint">перед открытием списка ниже. скрыть приложение можно в меню по долгому нажатию в списке приложений.</string>
+    <string name="privacy_no_lock">сначала включите блокировку экрана в android.</string>
+    <string name="privacy_hidden_open">показать список</string>
+    <string name="privacy_hidden_none">скрытых приложений нет</string>
+    <string name="privacy_open">открыть</string>
+    <string name="privacy_show_again">больше не скрывать</string>
+    <string name="privacy_app_hidden">%1$s скрыто. ищите в настройки › приватность</string>
+    <string name="identity_prompt">подтвердите, что это вы</string>
 </resources>

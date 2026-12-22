@@ -63,6 +63,7 @@ data class TaskAction(
     val reply: Boolean = false,
     val replyLabel: String? = null,
     val choices: List<String> = emptyList(),
+    val approves: Boolean = false,
 )
 
 data class TaskMessage(
@@ -138,6 +139,7 @@ class ServiceOwners {
 class TaskCenter(
     private val clock: () -> Long = System::currentTimeMillis,
     private val maxRecent: Int = 50,
+    private val whenConfirmed: (approve: () -> Unit) -> Unit = { it() },
 ) {
     private val lock = Any()
     private val records = LinkedHashMap<String, TaskRecord>()
@@ -258,15 +260,16 @@ class TaskCenter(
         id: String,
         actionId: String,
     ): Boolean {
-        val cb =
-            synchronized(lock) {
-                val current = records[id] ?: return false
-                if (current.actions.none { it.id == actionId }) return false
-                callbacksMap[id]?.onAction
-            } ?: return false
-        cb(actionId)
+        val asked = task(id) ?: return false
+        val action = asked.actions.firstOrNull { it.id == actionId } ?: return false
+        val callback = synchronized(lock) { callbacksMap[id]?.onAction } ?: return false
+        if (action.approves) whenConfirmed { if (task(id)?.asksSameAs(asked) == true) callback(actionId) } else callback(actionId)
         return true
     }
+
+    private fun task(id: String): TaskRecord? = synchronized(lock) { records[id] }
+
+    private fun TaskRecord.asksSameAs(other: TaskRecord) = actions == other.actions && request == other.request && detail == other.detail
 
     fun reply(
         id: String,
