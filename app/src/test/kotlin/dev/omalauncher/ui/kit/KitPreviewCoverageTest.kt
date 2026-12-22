@@ -11,7 +11,7 @@ class KitPreviewCoverageTest {
     @Test
     fun everyPublicKitComposableIsInThePreview() {
         val text = preview.readText()
-        val missing = publicComposables().filter { name -> name !in drawnInside && !Regex("""\b$name\(""").containsMatchIn(text) }
+        val missing = publicComposables().filter { name -> name !in drawnInside && !Regex("""\b$name(\(| \{)""").containsMatchIn(text) }
         assertTrue(MESSAGE + missing.joinToString("\n") { "  $it" }, missing.isEmpty())
     }
 

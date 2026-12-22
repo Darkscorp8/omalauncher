@@ -140,10 +140,6 @@
     <string name="widgets_android_add">додати віджет Android</string>
     <string name="widgets_android_none">на екрані немає віджетів Android</string>
     <string name="widgets_none">віджети не встановлено</string>
-    <string name="home_stack_edit">змінити стос</string>
-    <string name="home_stack_edit_intro">гортайте стос убік, щоб перебирати його плитки в цьому порядку</string>
-    <string name="home_stack_shown">показується першою</string>
-    <string name="home_stack_show">показувати першою</string>
     <string name="home_look">вигляд</string>
     <string name="home_look_title">вигляд: %1$s</string>
     <string name="home_look_intro">змінюється лише ця плитка; те, що залишено «як у стилі», слідує налаштуванням › стиль</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">стос</string>
     <string name="home_terminal_minimize">згорнути</string>
     <string name="home_terminal_peek">показати вивід</string>
+    <string name="home_stack_earlier">перемістити раніше</string>
+    <string name="home_stack_later">перемістити пізніше</string>
+    <string name="home_look_shape">форма</string>
+    <string name="home_look_shape_rounded">заокруглена</string>
+    <string name="home_look_shape_capsule">капсула</string>
+    <string name="home_look_shape_leaf_left">листок, ліворуч</string>
+    <string name="home_look_shape_leaf_right">листок, праворуч</string>
+    <string name="home_look_shape_drop_left">крапля, ліворуч</string>
+    <string name="home_look_shape_drop_right">крапля, праворуч</string>
 </resources>

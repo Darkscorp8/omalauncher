@@ -140,10 +140,6 @@
     <string name="widgets_android_add">Android-widget hozzáadása</string>
     <string name="widgets_android_none">nincs Android-widget a kezdőképernyőn</string>
     <string name="widgets_none">nincs telepített widget</string>
-    <string name="home_stack_edit">köteg szerkesztése</string>
-    <string name="home_stack_edit_intro">húzd oldalra a kötegen, hogy ebben a sorrendben lapozz a csempéi között</string>
-    <string name="home_stack_shown">ez látszik először</string>
-    <string name="home_stack_show">mutasd először</string>
     <string name="home_look">megjelenés</string>
     <string name="home_look_title">%1$s megjelenése</string>
     <string name="home_look_intro">csak ez a csempe változik; ami a stílus szerint marad, a beállítások › stílust követi</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">köteg</string>
     <string name="home_terminal_minimize">kis méret</string>
     <string name="home_terminal_peek">kimenet mutatása</string>
+    <string name="home_stack_earlier">előrébb</string>
+    <string name="home_stack_later">hátrébb</string>
+    <string name="home_look_shape">forma</string>
+    <string name="home_look_shape_rounded">lekerekített</string>
+    <string name="home_look_shape_capsule">kapszula</string>
+    <string name="home_look_shape_leaf_left">levél, bal</string>
+    <string name="home_look_shape_leaf_right">levél, jobb</string>
+    <string name="home_look_shape_drop_left">csepp, bal</string>
+    <string name="home_look_shape_drop_right">csepp, jobb</string>
 </resources>

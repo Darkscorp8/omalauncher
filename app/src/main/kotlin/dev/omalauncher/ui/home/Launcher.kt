@@ -400,7 +400,6 @@ private fun DesktopScreen(
     TerminalCloseConfirm(runtime.terminals)
     HomeMenu(runtime, state)
     WidgetCatalog(runtime, state)
-    StackEditor(runtime, state)
     TileLookEditor(runtime, state)
     AndroidWidgetPicker(runtime, state)
     PulledPanel(runtime, state)

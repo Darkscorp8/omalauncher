@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.view.WindowManager
 import java.text.DateFormat
@@ -87,7 +88,7 @@ fun LinkComputerScreen(
                     Text(stringResource(R.string.link_what), tone = TextTone.Muted, size = TextSize.Body)
                     Text(stringResource(R.string.link_compare, invite.name), tone = TextTone.Danger, size = TextSize.Body, verbatim = true)
                     Text(invite.code, tone = TextTone.Accent, size = TextSize.Title, verbatim = true)
-                    Row {
+                    ButtonRow {
                         Button(stringResource(R.string.link_confirm), {
                             if (LocalNetwork.missing(context)) askLocalNetwork() else linkIt()
                         }, variant = ButtonVariant.Primary)

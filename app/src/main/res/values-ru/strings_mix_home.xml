@@ -140,10 +140,6 @@
     <string name="widgets_android_add">добавить виджет Android</string>
     <string name="widgets_android_none">на экране нет виджетов Android</string>
     <string name="widgets_none">виджеты не установлены</string>
-    <string name="home_stack_edit">изменить стопку</string>
-    <string name="home_stack_edit_intro">листайте стопку вбок, чтобы перебирать её плитки в этом порядке</string>
-    <string name="home_stack_shown">показывается первой</string>
-    <string name="home_stack_show">показывать первой</string>
     <string name="home_look">вид</string>
     <string name="home_look_title">вид: %1$s</string>
     <string name="home_look_intro">меняется только эта плитка; то, что оставлено «как в стиле», следует настройкам › стиль</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">стопка</string>
     <string name="home_terminal_minimize">свернуть</string>
     <string name="home_terminal_peek">показать вывод</string>
+    <string name="home_stack_earlier">переместить раньше</string>
+    <string name="home_stack_later">переместить позже</string>
+    <string name="home_look_shape">форма</string>
+    <string name="home_look_shape_rounded">скруглённая</string>
+    <string name="home_look_shape_capsule">капсула</string>
+    <string name="home_look_shape_leaf_left">лист, влево</string>
+    <string name="home_look_shape_leaf_right">лист, вправо</string>
+    <string name="home_look_shape_drop_left">капля, влево</string>
+    <string name="home_look_shape_drop_right">капля, вправо</string>
 </resources>

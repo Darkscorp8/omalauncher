@@ -140,10 +140,6 @@
     <string name="widgets_android_add">tambah widget Android</string>
     <string name="widgets_android_none">tidak ada widget Android di layar utama</string>
     <string name="widgets_none">tidak ada widget terpasang</string>
-    <string name="home_stack_edit">ubah tumpukan</string>
-    <string name="home_stack_edit_intro">geser ke samping pada tumpukan untuk melihat ubinnya dalam urutan ini</string>
-    <string name="home_stack_shown">ditampilkan pertama</string>
-    <string name="home_stack_show">tampilkan pertama</string>
     <string name="home_look">tampilan</string>
     <string name="home_look_title">tampilan %1$s</string>
     <string name="home_look_intro">hanya ubin ini yang berubah; yang tetap seperti gaya mengikuti pengaturan › gaya</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">tumpukan</string>
     <string name="home_terminal_minimize">perkecil</string>
     <string name="home_terminal_peek">tampilkan keluaran</string>
+    <string name="home_stack_earlier">pindah ke lebih awal</string>
+    <string name="home_stack_later">pindah ke lebih akhir</string>
+    <string name="home_look_shape">bentuk</string>
+    <string name="home_look_shape_rounded">membulat</string>
+    <string name="home_look_shape_capsule">kapsul</string>
+    <string name="home_look_shape_leaf_left">daun, kiri</string>
+    <string name="home_look_shape_leaf_right">daun, kanan</string>
+    <string name="home_look_shape_drop_left">tetes, kiri</string>
+    <string name="home_look_shape_drop_right">tetes, kanan</string>
 </resources>

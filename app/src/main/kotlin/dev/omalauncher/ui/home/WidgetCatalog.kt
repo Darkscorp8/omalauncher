@@ -2,7 +2,10 @@ package dev.omalauncher.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +20,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -34,6 +39,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.FileImage
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -41,6 +47,7 @@ import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.StackItem
 import dev.omalauncher.widgets.WidgetSpec
+import dev.omalauncher.widgets.android.AndroidWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -93,7 +100,9 @@ private fun LauncherTab(
                 market?.let { stringResource(R.string.widgets_from_store) },
                 elsewhere[name]?.let { stringResource(R.string.widgets_in_workspaces, it.joinToString(", ")) },
             )
-        Group(card = true) {
+        val picture = engine.previewOf(spec)
+        val drawn by produceState(false, picture) { value = withContext(Dispatchers.IO) { picture.isFile } }
+        Pictured(if (drawn) { { FileImage(picture, it, ContentScale.Fit) } } else null) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ActionsRow(
                     actions = {
@@ -165,7 +174,10 @@ private fun AndroidWidgetCard(
     locked: Boolean,
 ) {
     val label = item.label ?: item.provider.shortClassName.removePrefix(".")
-    Group(card = true) {
+    val provider by produceState<AndroidWidgetProvider?>(null, item.provider, item.profile) {
+        value = withContext(Dispatchers.IO) { runtime.androidWidgets.provider(item.provider, item.profile) }
+    }
+    Pictured(provider?.let { widget -> { AndroidWidgetPreview(runtime.androidWidgets, widget, it) } }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ActionsRow(
                 actions = {
@@ -188,7 +200,7 @@ private fun AndroidWidgetCard(
                 Text(label, tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
             }
             Text(
-                listOf(item.provider.packageName, if (stack != null) stringResource(R.string.widgets_in_stack, stack.page) else stringResource(R.string.widgets_on_page, item.page)).joinToString(" · "),
+                listOf(provider?.appLabel ?: item.provider.packageName, if (stack != null) stringResource(R.string.widgets_in_stack, stack.page) else stringResource(R.string.widgets_on_page, item.page)).joinToString(" · "),
                 tone = TextTone.Muted,
                 size = TextSize.Small,
                 verbatim = true,
@@ -196,6 +208,19 @@ private fun AndroidWidgetCard(
         }
     }
 }
+
+@Composable
+private fun Pictured(
+    picture: (@Composable (Modifier) -> Unit)?,
+    content: @Composable () -> Unit,
+) = Group(card = true) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        picture?.invoke(Modifier.size(PictureSize))
+        Box(Modifier.weight(1f)) { content() }
+    }
+}
+
+private val PictureSize = 88.dp
 
 private fun otherWorkspaces(runtime: Runtime): Map<String, List<String>> {
     val active = runtime.workspaces.active().id

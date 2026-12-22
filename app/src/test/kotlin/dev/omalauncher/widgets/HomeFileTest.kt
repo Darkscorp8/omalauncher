@@ -51,7 +51,7 @@ class HomeFileTest {
     }
 
     @Test fun aTilesLookIsWrittenOnTheTileAndReadBack() {
-        val look = TileLook(glass = true, background = "#112233", opacity = 0.4, frost = true, border = "accent", borderWidth = 1.0, corners = 0.5, padding = 8.0)
+        val look = TileLook(glass = true, background = "#112233", opacity = 0.4, frost = true, border = "accent", borderWidth = 1.0, shape = "leaf-left", corners = 0.5, padding = 8.0)
         val withLook =
             HomeLayout(
                 6,

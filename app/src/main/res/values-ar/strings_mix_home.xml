@@ -140,10 +140,6 @@
     <string name="widgets_android_add">إضافة ودجة أندرويد</string>
     <string name="widgets_android_none">لا توجد ودجات أندرويد على الشاشة الرئيسية</string>
     <string name="widgets_none">لا توجد ودجات مثبتة</string>
-    <string name="home_stack_edit">تعديل المكدس</string>
-    <string name="home_stack_edit_intro">اسحب أفقيًا على المكدس للتنقل بين عناصره بهذا الترتيب</string>
-    <string name="home_stack_shown">يظهر أولًا</string>
-    <string name="home_stack_show">اعرضه أولًا</string>
     <string name="home_look">المظهر</string>
     <string name="home_look_title">مظهر %1$s</string>
     <string name="home_look_intro">يتغير هذا العنصر فقط؛ وما يبقى كما في النمط يتبع الإعدادات › النمط</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">المكدس</string>
     <string name="home_terminal_minimize">تصغير</string>
     <string name="home_terminal_peek">عرض المخرجات</string>
+    <string name="home_stack_earlier">نقل إلى الأمام</string>
+    <string name="home_stack_later">نقل إلى الخلف</string>
+    <string name="home_look_shape">الشكل</string>
+    <string name="home_look_shape_rounded">مستدير الزوايا</string>
+    <string name="home_look_shape_capsule">كبسولة</string>
+    <string name="home_look_shape_leaf_left">ورقة، يسار</string>
+    <string name="home_look_shape_leaf_right">ورقة، يمين</string>
+    <string name="home_look_shape_drop_left">قطرة، يسار</string>
+    <string name="home_look_shape_drop_right">قطرة، يمين</string>
 </resources>

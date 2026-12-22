@@ -62,7 +62,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -81,6 +83,7 @@ import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.TileLook
 import dev.omalauncher.ui.DropZones
 import dev.omalauncher.ui.LocalDropZones
 import dev.omalauncher.ui.androidDropTarget
@@ -326,6 +329,7 @@ internal fun HomeGrid(
     onReorder: (Shortcut, String?) -> Unit,
     onRenameFolder: (Folder, String) -> Unit,
     onDropAppToFolder: (Folder, dev.omalauncher.system.DropItem.AppIcon) -> Unit = { _, _ -> },
+    lookOf: (HomeItem) -> TileLook,
     modifier: Modifier = Modifier,
     room: Dp = 0.dp,
     turned: Boolean = false,
@@ -819,7 +823,7 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().then(curl.slot(slot)).focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, { inSight || it in made }, layout, g, arrange, selected, tile, actions, quick, preview, onNoRoom, feed, invite, onDropAppToFolder)
+                                    TiledPage(page, itemsOn(page), temporaryOn(page), noRoom, { inSight || it in made }, layout, g, arrange, selected, tile, actions, quick, preview, onNoRoom, feed, invite, onDropAppToFolder, lookOf)
                                 }
                             }
                         }
@@ -920,6 +924,7 @@ private fun TiledPage(
     feed: @Composable (Int) -> Unit,
     invite: @Composable () -> Unit,
     onDropAppToFolder: (Folder, dev.omalauncher.system.DropItem.AppIcon) -> Unit,
+    lookOf: (HomeItem) -> TileLook,
 ) {
     val density = LocalDensity.current
     val carried = arrange.carry?.item?.key
@@ -1028,13 +1033,12 @@ private fun TiledPage(
             val r = grid.rect(sel, selCell)
             val handle = with(density) { 14.dp.roundToPx() }
             if (sel.resizable) {
+                val outline = outlineOf(sel, lookOf(sel))
                 Canvas(Modifier.fillMaxSize().zIndex(2f)) {
-                    drawRect(
-                        Palette.accent,
-                        topLeft = Offset(r.left.toFloat(), r.top.toFloat()),
-                        size = androidx.compose.ui.geometry.Size(r.width.toFloat(), r.height.toFloat()),
-                        style = Stroke(3.dp.toPx()),
-                    )
+                    translate(r.left.toFloat(), r.top.toFloat()) {
+                        val size = androidx.compose.ui.geometry.Size(r.width.toFloat(), r.height.toFloat())
+                        drawOutline(outline.createOutline(size, layoutDirection, this), Palette.accent, style = Stroke(3.dp.toPx()))
+                    }
                     for (p in listOf(
                         Offset(r.center.x.toFloat(), r.top.toFloat()),
                         Offset(r.center.x.toFloat(), r.bottom.toFloat()),

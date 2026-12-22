@@ -178,6 +178,8 @@ class WidgetEngine(
 
     private val previewDir get() = File(dir, ".preview")
 
+    fun previewOf(spec: WidgetSpec): File = File(previewDir, "${spec.file.name}.png")
+
     private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val retrying = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     @Volatile

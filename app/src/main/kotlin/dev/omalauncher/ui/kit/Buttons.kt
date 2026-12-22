@@ -6,7 +6,12 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -58,6 +63,27 @@ fun Button(
 ) {
     ButtonFace(label, modifier, variant, UiLook.current.buttonStyle, icon, tint, verbatim, radius = null, onClick = onClick)
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ButtonRow(
+    modifier: Modifier = Modifier,
+    align: Alignment.Horizontal = Alignment.Start,
+    content: @Composable FlowRowScope.() -> Unit,
+) {
+    val gap = UiLook.current.buttonGap()
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(gap, align),
+        verticalArrangement = Arrangement.spacedBy(gap),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+internal fun UiLook.buttonGap(): Dp = if (buttonStyle == ButtonStyle.Bracket) 0.dp else space(8.dp)
+
+internal fun Modifier.bracketsFlush(look: UiLook): Modifier = if (look.buttonStyle == ButtonStyle.Bracket) offset(x = -look.space(8.dp)) else this
 
 @Composable
 internal fun ButtonFace(

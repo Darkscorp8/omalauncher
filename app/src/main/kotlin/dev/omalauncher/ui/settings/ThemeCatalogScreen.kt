@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.LocalPanelScrollEnd
@@ -250,7 +251,7 @@ private fun ColumnScope.ThemePreview(
             }
         Text(note, Modifier.padding(bottom = 8.dp), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
         Button(stringResource(R.string.store_theme_github), { context.openUrl("https://${theme.repo.label}") }, variant = ButtonVariant.Text)
         when {
             store.installing is ThemeInstall.Running || (installed != null && installed.name == store.current?.name) -> {}

@@ -127,6 +127,13 @@ private fun KitPreview() {
                 Button("icon", {}, icon = Glyph.Check)
             }
         }
+        Section("ButtonRow") {
+            ButtonRow {
+                Button("one", {})
+                Button("two", {})
+                Button("three", {}, variant = ButtonVariant.Text)
+            }
+        }
         Section("PlainButton and BlockButton") {
             Wrap {
                 PlainButton("plain accent", {}, tone = TextTone.Accent)

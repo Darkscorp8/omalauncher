@@ -140,10 +140,6 @@
     <string name="widgets_android_add">ajouter un widget Android</string>
     <string name="widgets_android_none">aucun widget Android sur l\'accueil</string>
     <string name="widgets_none">aucun widget installé</string>
-    <string name="home_stack_edit">modifier la pile</string>
-    <string name="home_stack_edit_intro">balaie la pile sur le côté pour parcourir ses tuiles dans cet ordre</string>
-    <string name="home_stack_shown">affichée en premier</string>
-    <string name="home_stack_show">afficher en premier</string>
     <string name="home_look">apparence</string>
     <string name="home_look_title">apparence de %1$s</string>
     <string name="home_look_intro">seule cette tuile change ; ce qui reste comme dans le style suit réglages › style</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">pile</string>
     <string name="home_terminal_minimize">réduire</string>
     <string name="home_terminal_peek">afficher la sortie</string>
+    <string name="home_stack_earlier">déplacer avant</string>
+    <string name="home_stack_later">déplacer après</string>
+    <string name="home_look_shape">forme</string>
+    <string name="home_look_shape_rounded">arrondie</string>
+    <string name="home_look_shape_capsule">capsule</string>
+    <string name="home_look_shape_leaf_left">feuille, à gauche</string>
+    <string name="home_look_shape_leaf_right">feuille, à droite</string>
+    <string name="home_look_shape_drop_left">goutte, à gauche</string>
+    <string name="home_look_shape_drop_right">goutte, à droite</string>
 </resources>

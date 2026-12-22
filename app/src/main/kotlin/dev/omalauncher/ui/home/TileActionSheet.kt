@@ -43,7 +43,7 @@ internal fun tileFacts(
                 is Shortcut -> item.label
                 else -> null
             },
-        size = item.size.takeUnless { kind == TileKind.App },
+        size = (engine.layout.cell(item.key)?.let { it.w to it.h } ?: item.size).takeUnless { kind == TileKind.App },
         file = (item as? WidgetItem)?.spec?.file?.name,
         spec = spec != null,
         agent = spec?.let(engine::isAgentWidget) ?: false,
@@ -63,6 +63,7 @@ internal fun TileActionSheet(
     facts: TileFacts,
     onAction: (TileAction) -> Unit,
     onClose: () -> Unit,
+    top: (@Composable () -> Unit)? = null,
 ) {
     val sheet = remember(facts) { tileSheet(facts) }
     val kind = stringResource(facts.kindLabel())
@@ -89,7 +90,7 @@ internal fun TileActionSheet(
                 add(SheetItem.Action(stringResource(action.label(facts.paused)), { onAction(action) }, danger = true, icon = action.icon(facts.paused)))
             }
         }
-    InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true)
+    InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true, top = top)
 }
 
 @Composable
@@ -100,7 +101,6 @@ private fun TileAction.icon(paused: Boolean): Painter =
         TileAction.Rename -> Icons.Title
         TileAction.Look -> Icons.Palette
         TileAction.Stack -> Icons.Layers
-        TileAction.EditStack -> Icons.Edit
         TileAction.PinTemporary -> Icons.Pin
         TileAction.DismissTemporary -> Icons.Close
         TileAction.MakeTemporary -> Icons.Timer

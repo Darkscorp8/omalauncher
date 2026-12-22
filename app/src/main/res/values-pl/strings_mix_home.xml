@@ -140,10 +140,6 @@
     <string name="widgets_android_add">dodaj widżet Androida</string>
     <string name="widgets_android_none">brak widżetów Androida na ekranie głównym</string>
     <string name="widgets_none">brak zainstalowanych widżetów</string>
-    <string name="home_stack_edit">edytuj stos</string>
-    <string name="home_stack_edit_intro">przesuń stos w bok, aby przejść przez jego kafelki w tej kolejności</string>
-    <string name="home_stack_shown">widoczny jako pierwszy</string>
-    <string name="home_stack_show">pokaż jako pierwszy</string>
     <string name="home_look">wygląd</string>
     <string name="home_look_title">wygląd: %1$s</string>
     <string name="home_look_intro">zmienia się tylko ten kafelek; to, co zostaje jak w stylu, podąża za ustawieniami › styl</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">stos</string>
     <string name="home_terminal_minimize">minimalizuj</string>
     <string name="home_terminal_peek">pokaż wynik</string>
+    <string name="home_stack_earlier">przesuń wcześniej</string>
+    <string name="home_stack_later">przesuń później</string>
+    <string name="home_look_shape">kształt</string>
+    <string name="home_look_shape_rounded">zaokrąglony</string>
+    <string name="home_look_shape_capsule">kapsułka</string>
+    <string name="home_look_shape_leaf_left">liść, w lewo</string>
+    <string name="home_look_shape_leaf_right">liść, w prawo</string>
+    <string name="home_look_shape_drop_left">kropla, w lewo</string>
+    <string name="home_look_shape_drop_right">kropla, w prawo</string>
 </resources>

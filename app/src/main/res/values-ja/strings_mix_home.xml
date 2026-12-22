@@ -140,10 +140,6 @@
     <string name="widgets_android_add">Android ウィジェットを追加</string>
     <string name="widgets_android_none">ホームに Android ウィジェットはありません</string>
     <string name="widgets_none">インストール済みのウィジェットはありません</string>
-    <string name="home_stack_edit">重ねを編集</string>
-    <string name="home_stack_edit_intro">重ねを横にスワイプすると、この順番でタイルが切り替わります</string>
-    <string name="home_stack_shown">最初に表示</string>
-    <string name="home_stack_show">最初に表示する</string>
     <string name="home_look">見た目</string>
     <string name="home_look_title">%1$s の見た目</string>
     <string name="home_look_intro">変わるのはこのタイルだけです。「スタイルどおり」の項目は 設定 › スタイル に従います</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">重ね</string>
     <string name="home_terminal_minimize">最小化</string>
     <string name="home_terminal_peek">出力を表示</string>
+    <string name="home_stack_earlier">前へ移動</string>
+    <string name="home_stack_later">後ろへ移動</string>
+    <string name="home_look_shape">形</string>
+    <string name="home_look_shape_rounded">角丸</string>
+    <string name="home_look_shape_capsule">カプセル</string>
+    <string name="home_look_shape_leaf_left">葉、左</string>
+    <string name="home_look_shape_leaf_right">葉、右</string>
+    <string name="home_look_shape_drop_left">しずく、左</string>
+    <string name="home_look_shape_drop_right">しずく、右</string>
 </resources>

@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ internal fun PinShortcutDialog(
                 from?.let { Text(uiString(R.string.store_pin_from, it), tone = TextTone.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true) }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
             Button(stringResource(R.string.store_cancel), onDismiss, variant = ButtonVariant.Text)
             Button(stringResource(R.string.store_add), onAdd, variant = ButtonVariant.Primary)
         }

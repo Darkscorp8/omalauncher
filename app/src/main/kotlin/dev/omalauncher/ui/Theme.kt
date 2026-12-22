@@ -62,17 +62,17 @@ val LocalTileLook = compositionLocalOf { TileLook.NONE }
 fun Modifier.tile(
     focused: Boolean = false,
     glassByDefault: Boolean = true,
+    shape: Shape = LauncherStyle.tileShape(LocalTileLook.current),
 ): Modifier {
     val look = LocalTileLook.current
     val glass = look.glass ?: glassByDefault
-    val corners = LauncherStyle.cornerScale(look)
     val line = if (glass) LauncherStyle.tileLineWidth(look).toFloat().dp else 0.dp
     val framed =
-        frost(if (glass && LauncherStyle.tileFrost(look)) Style.TILE_FROST_DP else 0.0) { 16f * corners }.frame(
+        clip(shape).frost(if (glass && LauncherStyle.tileFrost(look)) Style.TILE_FROST_DP else 0.0) { 0f }.frame(
             if (focused) maxOf(line, 2.dp) else line,
             if (focused) LauncherStyle.focusBorder else LauncherStyle.tileLine(look),
             if (glass) LauncherStyle.tileColor(look).copy(alpha = LauncherStyle.tileOpacity(look).toFloat()) else Color.Transparent,
-            corners = corners,
+            shape,
         )
     return look.padding?.let { framed.padding(it.toFloat().dp) } ?: framed
 }

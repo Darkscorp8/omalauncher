@@ -140,10 +140,6 @@
     <string name="widgets_android_add">Android widget\'ı ekle</string>
     <string name="widgets_android_none">ana ekranda Android widget\'ı yok</string>
     <string name="widgets_none">yüklü widget yok</string>
-    <string name="home_stack_edit">yığını düzenle</string>
-    <string name="home_stack_edit_intro">yığında yana kaydırarak kutucuklarını bu sırayla gez</string>
-    <string name="home_stack_shown">ilk gösterilen</string>
-    <string name="home_stack_show">ilk göster</string>
     <string name="home_look">görünüm</string>
     <string name="home_look_title">%1$s görünümü</string>
     <string name="home_look_intro">yalnızca bu kutucuk değişir; stildeki gibi kalanlar ayarlar › stil\'i izler</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">yığın</string>
     <string name="home_terminal_minimize">küçült</string>
     <string name="home_terminal_peek">çıktıyı göster</string>
+    <string name="home_stack_earlier">öne taşı</string>
+    <string name="home_stack_later">arkaya taşı</string>
+    <string name="home_look_shape">şekil</string>
+    <string name="home_look_shape_rounded">yuvarlatılmış</string>
+    <string name="home_look_shape_capsule">kapsül</string>
+    <string name="home_look_shape_leaf_left">yaprak, sol</string>
+    <string name="home_look_shape_leaf_right">yaprak, sağ</string>
+    <string name="home_look_shape_drop_left">damla, sol</string>
+    <string name="home_look_shape_drop_right">damla, sağ</string>
 </resources>

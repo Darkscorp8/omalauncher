@@ -211,11 +211,12 @@ internal fun Thumbnail(
 internal fun FileImage(
     file: File,
     modifier: Modifier,
+    scale: ContentScale = ContentScale.Crop,
 ) {
     val image by produceState(Thumbnails.cached(file.path, 480), file) {
         value = withContext(Dispatchers.IO) { Thumbnails.load(file.path, file, 480) }
     }
-    image?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
+    image?.let { Image(it, null, modifier, contentScale = scale) }
 }
 
 @Composable

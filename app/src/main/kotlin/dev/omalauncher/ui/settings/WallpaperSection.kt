@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import android.content.ActivityNotFoundException
 import android.text.format.DateFormat
 import android.util.Log
@@ -11,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -162,7 +162,7 @@ internal fun WallpaperSection(
         Button(stringResource(if (place == WallpaperPlace.Home) R.string.style_wallpaper_use else R.string.style_wallpaper_lock_use), ::askAndroid, variant = ButtonVariant.Primary)
     }
     if (kind == WallpaperKind.Animated || animated.isEmpty()) {
-        FlowRow {
+        ButtonRow {
             animated.firstOrNull { WallpaperPick.Animated(it.file.name) == pick }?.let { spec ->
                 val editTitle = stringResource(R.string.agent_title_edit, spec.name)
                 Button(stringResource(R.string.style_keybar_edit), { onAgent(editTitle) { editWidgetPrompt(spec) } }, variant = ButtonVariant.Primary)

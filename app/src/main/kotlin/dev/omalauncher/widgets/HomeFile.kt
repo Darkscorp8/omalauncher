@@ -97,7 +97,7 @@ object HomeFile {
         |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" }, { folder = "name", apps = [...] },
         |# { androidwidget = "id", provider = "pkg/class" } or { stack = "id", tiles = [...] }, at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
         |# A widget, Android widget or stack may have a look = { glass, background, opacity, frost, border, border-width,
-        |# corners, padding }, its own glass; what it leaves out follows settings › style.
+        |# shape, corners, padding }, its own glass; what it leaves out follows settings › style.
         |# A widget file left out is off home but stays installed (settings › widgets lists it), and a new
         |# one goes on home once, by its own page:, order: and size:; an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>", "owl:<file>" or "launcher:store", the app store. Each app on home

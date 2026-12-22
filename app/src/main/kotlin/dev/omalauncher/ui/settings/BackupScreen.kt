@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.text.format.Formatter
@@ -185,7 +186,7 @@ private fun ImportDialog(
             Text(stringResource(R.string.backup_confirm_title), size = TextSize.Title)
             Text(describe(ready.info) + replaced + "\n\n" + stringResource(R.string.backup_import_about), tone = TextTone.Muted, verbatim = true)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
             Button(stringResource(R.string.files_cancel), onDismiss, variant = ButtonVariant.Text)
             Button(stringResource(R.string.backup_import), { if (ready.asksPassword) confirmed = true else onImport("") }, variant = ButtonVariant.Danger)
         }
@@ -211,7 +212,7 @@ private fun KeysPasswordDialog(
             framing = FieldFrame.Dialog,
         )
         if (wrong) Note(stringResource(R.string.backup_password_wrong), tone = TextTone.Danger)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
             Button(stringResource(R.string.files_cancel), onDismiss, variant = ButtonVariant.Text)
             Button(stringResource(R.string.backup_import), { onImport(password.text.toString()) }, variant = ButtonVariant.Danger)
         }
@@ -251,7 +252,7 @@ private fun NewPasswordDialog(
             framing = FieldFrame.Dialog,
         )
         if (error != null && first.isNotEmpty()) Note(error, tone = TextTone.Danger)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
             Button(stringResource(R.string.files_cancel), onDismiss, variant = ButtonVariant.Text)
             Button(stringResource(R.string.backup_export), { if (error == null) onConfirm(first) }, variant = if (error == null) ButtonVariant.Primary else ButtonVariant.Text)
         }

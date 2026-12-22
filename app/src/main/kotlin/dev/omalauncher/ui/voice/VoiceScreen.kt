@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.voice
 
+import dev.omalauncher.ui.kit.ButtonRow
 import android.content.ClipboardManager
 import android.content.Intent
 import android.provider.Settings
@@ -592,7 +593,7 @@ private fun Missing(
 ) = Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
     Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { VoiceIcon(TextTone.Muted) }
     Text(text, Modifier.widthIn(max = 420.dp), align = TextAlign.Center)
-    Row {
+    ButtonRow {
         Button(action, onAction, variant = ButtonVariant.Primary)
         instead?.let { (label, go) -> Button(label, go, variant = ButtonVariant.Text) }
     }

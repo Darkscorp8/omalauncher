@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.ui.kit.bracketsFlush
+import dev.omalauncher.ui.kit.buttonGap
 import dev.omalauncher.actions.LauncherWord
 import dev.omalauncher.apps.shortcutMenu
 
@@ -37,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.ime
@@ -357,11 +358,6 @@ internal fun HomeScreen(
                 state.editing = null
                 state.stackTarget = item
             }
-            TileAction.EditStack ->
-                (item as? StackItem)?.let {
-                    state.editing = null
-                    state.stackEditing = it.id
-                }
             TileAction.PinTemporary ->
                 spec?.let {
                     state.editing = null
@@ -420,8 +416,7 @@ internal fun HomeScreen(
 
     val density = LocalDensity.current
     val ime = WindowInsets.ime
-    @OptIn(ExperimentalLayoutApi::class)
-    val imeTarget = WindowInsets.imeAnimationTarget
+        val imeTarget = WindowInsets.imeAnimationTarget
     val statusBar = WindowInsets.statusBars.union(WindowInsets.displayCutout)
     // Android: Back with the soft keyboard up only reaches the keyboard app, which closes itself. Hiding it again while a
     // back swipe still drives its animation leaves home taking no touches.
@@ -487,8 +482,7 @@ internal fun HomeScreen(
                 }
             }
     ) {
-        @OptIn(ExperimentalLayoutApi::class)
-        val bars = (if (LauncherStyle.style[Style.STATUS_BAR_SHOWN]) WindowInsets.systemBarsIgnoringVisibility else WindowInsets.systemBars).union(WindowInsets.displayCutout)
+                val bars = (if (LauncherStyle.style[Style.STATUS_BAR_SHOWN]) WindowInsets.systemBarsIgnoringVisibility else WindowInsets.systemBars).union(WindowInsets.displayCutout)
         val direction = LocalLayoutDirection.current
         val keepClear =
             with(density) {
@@ -515,6 +509,7 @@ internal fun HomeScreen(
                 TemporaryNoRoom(spec.name, onPin = { engine.pinTemporary(spec) }, onDismiss = { engine.dismissTemporary(spec) })
             },
             layout = engine.layout,
+            lookOf = { engine.lookOf(it.key) },
             arrange = arrange,
             modifier =
                 Modifier
@@ -566,6 +561,7 @@ internal fun HomeScreen(
                         facts = tileFacts(item, runtime, voice = recognizer.value && runtime.voice.canTalk),
                         onAction = { runTileAction(it, item) },
                         onClose = { state.editing = null },
+                        top = (item as? StackItem)?.let { stack -> { StackMembers(runtime, state, stack) } },
                     )
                 } }
             },
@@ -685,7 +681,7 @@ private fun PageInvite(
         ) {
             Text(title, tone = TextTone.Accent)
             BasicText(text, style = Mono)
-            Column(Modifier.offset(x = (-8).dp)) {
+            Column(Modifier.bracketsFlush(UiLook.current), verticalArrangement = Arrangement.spacedBy(UiLook.current.buttonGap())) {
                 Button(createWithLabel(agent), onCreate, variant = ButtonVariant.Primary, verbatim = true)
                 Button(stringResource(R.string.home_browse_store), onBrowse, variant = ButtonVariant.Primary)
             }
@@ -808,7 +804,8 @@ private fun HomeTile(
     val inside = remember(item.key) { FocusRequester() }
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
     val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
-    val highlighted = selected || keyed
+    val arranging = state.editing == item.key
+    val highlighted = keyed || (selected && !(arranging && item.resizable))
     CompositionLocalProvider(LocalTileLook provides engine.lookOf(item.key)) {
         when (item) {
             is WidgetItem -> {
@@ -907,6 +904,7 @@ private fun HomeTile(
                 StackTile(
                     item = item,
                     focused = highlighted,
+                    arranging = arranging,
                     inert = selected || terminals.locked || engine.home.lock.locked,
                     onActiveChanged = { engine.setStackActive(item.id, it) },
                     modifier = tile,

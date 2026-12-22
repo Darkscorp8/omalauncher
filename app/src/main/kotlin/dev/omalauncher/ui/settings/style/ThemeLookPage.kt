@@ -261,7 +261,7 @@ private fun OwnThemeRow(store: ThemeStore) {
     val builtIn = current.dirs.size > 1
     var removing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Note(source?.label ?: stringResource(R.string.style_own_theme), Modifier.weight(1f), verbatim = true)
             if (source != null) {
                 Button(stringResource(R.string.style_update), { scope.launch { store.update(current) } }, variant = ButtonVariant.Secondary)

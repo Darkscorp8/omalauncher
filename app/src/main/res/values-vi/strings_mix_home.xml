@@ -140,10 +140,6 @@
     <string name="widgets_android_add">thêm tiện ích Android</string>
     <string name="widgets_android_none">không có tiện ích Android trên màn hình chính</string>
     <string name="widgets_none">chưa cài tiện ích nào</string>
-    <string name="home_stack_edit">sửa chồng</string>
-    <string name="home_stack_edit_intro">vuốt ngang trên chồng để xem các ô theo thứ tự này</string>
-    <string name="home_stack_shown">hiện đầu tiên</string>
-    <string name="home_stack_show">hiện đầu tiên</string>
     <string name="home_look">giao diện</string>
     <string name="home_look_title">giao diện của %1$s</string>
     <string name="home_look_intro">chỉ ô này thay đổi; phần để như kiểu sẽ theo cài đặt › kiểu</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">chồng</string>
     <string name="home_terminal_minimize">thu nhỏ</string>
     <string name="home_terminal_peek">hiện đầu ra</string>
+    <string name="home_stack_earlier">chuyển lên trước</string>
+    <string name="home_stack_later">chuyển ra sau</string>
+    <string name="home_look_shape">hình dạng</string>
+    <string name="home_look_shape_rounded">bo góc</string>
+    <string name="home_look_shape_capsule">viên thuốc</string>
+    <string name="home_look_shape_leaf_left">lá, trái</string>
+    <string name="home_look_shape_leaf_right">lá, phải</string>
+    <string name="home_look_shape_drop_left">giọt, trái</string>
+    <string name="home_look_shape_drop_right">giọt, phải</string>
 </resources>

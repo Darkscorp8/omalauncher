@@ -297,6 +297,7 @@ fun ActionSheetContent(
     moreLabel: String = stringResource(R.string.kit_more),
     onClose: (() -> Unit)? = null,
     verbatim: Boolean = false,
+    top: (@Composable () -> Unit)? = null,
 ) {
     val look = UiLook.current
     val layout = remember(items) { sheetLayout(items) }
@@ -309,6 +310,7 @@ fun ActionSheetContent(
             }
             onClose?.let { IconButton(Icons.Close, stringResource(R.string.kit_close), it, tone = TextTone.Muted) }
         }
+        top?.invoke()
         if (layout.icons.isNotEmpty()) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 for (icon in layout.icons) QuickAction(icon)
@@ -355,6 +357,7 @@ fun InlineActionSheet(
     moreLabel: String = stringResource(R.string.kit_more),
     onClose: (() -> Unit)? = null,
     verbatim: Boolean = false,
+    top: (@Composable () -> Unit)? = null,
 ) {
     val look = UiLook.current
     val sheet = look.menuStyle == MenuStyle.Sheet
@@ -365,7 +368,7 @@ fun InlineActionSheet(
             .then(if (sheet) Modifier.sheetFrame(look) else Modifier.menuFrame(look))
             .padding(look.space(if (sheet) 14.dp else 4.dp)),
     ) {
-        ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel, onClose = onClose, verbatim = verbatim)
+        ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel, onClose = onClose, verbatim = verbatim, top = top)
     }
 }
 

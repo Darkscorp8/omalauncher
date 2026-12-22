@@ -1,20 +1,12 @@
 package dev.omalauncher.ui.home
 
 import androidx.activity.compose.BackHandler
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.delay
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,42 +20,44 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.ui.ActionsRow
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.UiLook
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.ButtonRow
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
-import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.framed
-import dev.omalauncher.ui.LocalPanelScrollEnd
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.HomeItem
@@ -71,12 +65,15 @@ import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.StackItem
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.render.LocalHomeCovered
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun StackTile(
     item: StackItem,
     focused: Boolean,
+    arranging: Boolean,
     inert: Boolean,
     onActiveChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -86,7 +83,7 @@ internal fun StackTile(
 
     LaunchedEffect(item.activeIndex, item.members.size) {
         if (item.members.isNotEmpty() && pagerState.currentPage != item.activeIndex) {
-            pagerState.scrollToPage(item.activeIndex)
+            pagerState.animateScrollToPage(item.activeIndex)
         }
     }
 
@@ -118,7 +115,7 @@ internal fun StackTile(
             }
         }
     }
-    val dotsShown = switching || focused
+    val dotsShown = switching || focused || arranging
     val dotsAlpha by animateFloatAsState(if (dotsShown) 1f else 0f, label = "stack dots")
     Box(framed.fillMaxSize()) {
         if (item.members.isNotEmpty()) {
@@ -139,7 +136,12 @@ internal fun StackTile(
         }
         if (item.members.size > 1 && dotsAlpha > 0f) {
             Row(
-                Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = dotsAlpha },
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = if (arranging) 20.dp else 6.dp)
+                    .graphicsLayer { alpha = dotsAlpha }
+                    .framed(line = FrameLine.None, fill = FrameFill.Background, radius = 10.dp, fillAlpha = 0.6f)
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (i in item.members.indices) {
@@ -260,47 +262,45 @@ private fun memberLabel(
         is StackItem -> item.id
     }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun StackEditor(
+internal fun StackMembers(
     runtime: Runtime,
     state: LauncherState,
+    stack: StackItem,
 ) {
-    val id = state.stackEditing ?: return
     val engine = runtime.widgets
-    val stack = engine.stacks.firstOrNull { it.id == id }
-    LaunchedEffect(stack == null) { if (stack == null) state.stackEditing = null }
-    if (stack == null) return
-    BackHandler { state.stackEditing = null }
-    OverlayPanel(stringResource(R.string.home_stack_edit), { state.stackEditing = null }, contentWidth = ReadingWidth, scrollsUnderBars = true) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.home_stack_edit_intro), tone = TextTone.Muted, size = TextSize.Small)
-            stack.members.forEachIndexed { index, member ->
-                key(member.key) {
-                    Group(card = true) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ActionsRow(
-                                actions = {
-                                    if (index > 0) Button("\u2191", onClick = { engine.moveInStack(id, index, index - 1) }, variant = ButtonVariant.Primary)
-                                    if (index < stack.members.lastIndex) Button("\u2193", onClick = { engine.moveInStack(id, index, index + 1) }, variant = ButtonVariant.Primary)
-                                },
-                            ) {
-                                Text(memberLabel(runtime, member), tone = TextTone.Foreground, size = TextSize.Item, verbatim = true)
-                            }
-                            if (index == stack.activeIndex) Text(stringResource(R.string.home_stack_shown), tone = TextTone.Muted, size = TextSize.Small)
-                            FlowRow(Modifier.fillMaxWidth()) {
-                                if (index != stack.activeIndex) Button(stringResource(R.string.home_stack_show), onClick = { engine.setStackActive(id, index) }, variant = ButtonVariant.Primary)
-                                if (member is AndroidWidgetItem && runtime.androidWidgets.canConfigure(member.id)) {
-                                    Button(stringResource(R.string.home_android_widget_configure), onClick = { state.onConfigureAndroidWidget(member) }, variant = ButtonVariant.Primary)
-                                }
-                                Button(stringResource(R.string.home_stack_unstack), onClick = { engine.unstackMember(id, index) }, variant = ButtonVariant.Text)
-                                Button(stringResource(R.string.widgets_take_off), onClick = { engine.removeFromStack(id, index) }, variant = ButtonVariant.Danger)
-                            }
-                        }
-                    }
+    val look = UiLook.current
+    val shown = stack.activeIndex
+    val member = stack.activeMember ?: return
+    val leave = { if (stack.members.size == 1) state.editing = null }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(look.space(8.dp))) {
+        ButtonRow(Modifier.fillMaxWidth()) {
+            stack.members.forEachIndexed { index, m ->
+                key(m.key) {
+                    Chip(memberLabel(runtime, m), index == shown, { engine.setStackActive(stack.id, index) }, toggle = false, verbatim = true)
                 }
             }
-            Button(stringResource(R.string.home_stack_add), onClick = { state.stackTarget = stack }, variant = ButtonVariant.Primary)
+            Button("+ " + stringResource(R.string.home_stack_add), {
+                state.editing = null
+                state.stackTarget = stack
+            }, variant = ButtonVariant.Text)
+        }
+        ButtonRow(Modifier.fillMaxWidth()) {
+            val earlier = stringResource(R.string.home_stack_earlier)
+            val later = stringResource(R.string.home_stack_later)
+            if (shown > 0) Button("\u2190", { engine.moveInStack(stack.id, shown, shown - 1) }, Modifier.semantics { contentDescription = earlier })
+            if (shown < stack.members.lastIndex) Button("\u2192", { engine.moveInStack(stack.id, shown, shown + 1) }, Modifier.semantics { contentDescription = later })
+            if (member is AndroidWidgetItem && runtime.androidWidgets.canConfigure(member.id)) {
+                Button(stringResource(R.string.home_android_widget_configure), { state.onConfigureAndroidWidget(member) })
+            }
+            Button(stringResource(R.string.home_stack_unstack), {
+                leave()
+                engine.unstackMember(stack.id, shown)
+            })
+            Button(stringResource(R.string.widgets_take_off), {
+                leave()
+                engine.removeFromStack(stack.id, shown)
+            }, variant = ButtonVariant.Danger)
         }
     }
 }

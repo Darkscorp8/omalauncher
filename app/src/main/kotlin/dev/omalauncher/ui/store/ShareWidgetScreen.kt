@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.store
 
+import dev.omalauncher.ui.kit.ButtonRow
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.content.ClipData
 import android.content.Context
@@ -11,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,7 +112,7 @@ fun ShareWidgetScreen(
         val code = pasted ?: prepared.code
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (text != null) {
-                FlowRow {
+                ButtonRow {
                     Button(stringResource(if (showSource) R.string.store_hide_file else R.string.store_show_file), { showSource = !showSource }, variant = ButtonVariant.Primary)
                     if (showSource) Button(stringResource(R.string.store_check_secrets), onCheck, variant = ButtonVariant.Primary)
                 }
@@ -178,7 +178,7 @@ fun ShareWidgetScreen(
                         size = TextSize.Small,
                         verbatim = true,
                     )
-                    FlowRow {
+                    ButtonRow {
                         if (code != null) {
                             Button(stringResource(R.string.store_share_code), modifier = Modifier.focusRequester(shareCode), variant = ButtonVariant.Primary, onClick = {
                                 scope.launch {

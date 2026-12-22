@@ -101,11 +101,11 @@ class TileActionsTest {
         assertEquals(listOf(TileAction.Stack, TileAction.Remove), sheet.everything())
     }
 
-    @Test fun aStackOffersEditStackLookAndRemove() {
+    @Test fun aStackOffersLookAndRemove() {
         val sheet = tileSheet(facts(TileKind.Stack, look = true))
         assertEquals(listOf(TileAction.Look), sheet.quick)
-        assertEquals(listOf(TileAction.EditStack), sheet.rows)
-        assertEquals(listOf(TileAction.Look, TileAction.EditStack, TileAction.Remove), sheet.everything())
+        assertEquals(emptyList<TileAction>(), sheet.rows)
+        assertEquals(listOf(TileAction.Look, TileAction.Remove), sheet.everything())
         assertEquals(emptyList<TileAction>(), sheet.maintenance)
     }
 

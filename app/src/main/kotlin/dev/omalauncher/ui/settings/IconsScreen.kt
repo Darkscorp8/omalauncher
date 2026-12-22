@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -174,7 +175,7 @@ fun IconsScreen(
         }
         failure?.let { Text(it, Modifier.padding(vertical = 4.dp), tone = TextTone.Danger) }
         if (packName != null) {
-            Row(Modifier.padding(bottom = 6.dp)) {
+            ButtonRow(Modifier.padding(bottom = 6.dp)) {
                 Button(
                     stringResource(R.string.icons_filter_missing, missingCount),
                     { showAll = false },

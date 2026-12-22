@@ -1,5 +1,6 @@
 package dev.omalauncher.ui
 
+import dev.omalauncher.ui.kit.ButtonRow
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,8 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -349,7 +348,6 @@ fun Mark(
     fontSize: TextUnit = TextSize.Body,
 ) = Mark(text, pixel, tone.color(), modifier, fontSize)
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActionsRow(
     modifier: Modifier = Modifier,
@@ -357,14 +355,15 @@ fun ActionsRow(
     content: @Composable () -> Unit,
 ) {
     Layout(
-        contents = listOf(content, { FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically, content = actions) }),
+        contents = listOf(content, { ButtonRow(align = Alignment.End, content = { actions() }) }),
         modifier = modifier,
     ) { (contentPart, actionsPart), constraints ->
         val width = constraints.maxWidth
         val buttons = actionsPart.first().measure(Constraints(maxWidth = width))
+        val gap = if (buttons.width > 0) 8.dp.roundToPx() else 0
         val text = contentPart.first()
-        if (width - buttons.width >= text.minIntrinsicWidth(Constraints.Infinity)) {
-            val placed = text.measure(Constraints.fixedWidth(width - buttons.width))
+        if (width - buttons.width - gap >= text.minIntrinsicWidth(Constraints.Infinity)) {
+            val placed = text.measure(Constraints.fixedWidth(width - buttons.width - gap))
             val height = maxOf(placed.height, buttons.height)
             layout(width, height) {
                 placed.placeRelative(0, (height - placed.height) / 2)
@@ -372,9 +371,9 @@ fun ActionsRow(
             }
         } else {
             val placed = text.measure(Constraints.fixedWidth(width))
-            layout(width, placed.height + buttons.height) {
+            layout(width, placed.height + gap + buttons.height) {
                 placed.placeRelative(0, 0)
-                buttons.placeRelative(width - buttons.width, placed.height)
+                buttons.placeRelative(width - buttons.width, placed.height + gap)
             }
         }
     }
@@ -411,7 +410,7 @@ fun JobLog(
     if (!expanded && (log.size > 4 || state is JobState.Failed)) Button(toggle, { expanded = true }, variant = ButtonVariant.Primary)
     if (expanded) {
         val context = LocalContext.current
-        Row {
+        ButtonRow {
             Button(stringResource(R.string.home_job_copy), {
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("log", log.joinToString("\n")))
             }, variant = ButtonVariant.Primary)

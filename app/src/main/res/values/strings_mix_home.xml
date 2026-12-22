@@ -140,10 +140,6 @@
     <string name="widgets_android_add">add an Android widget</string>
     <string name="widgets_android_none">no Android widgets on home</string>
     <string name="widgets_none">no widgets installed</string>
-    <string name="home_stack_edit">edit stack</string>
-    <string name="home_stack_edit_intro">swipe sideways on the stack to go through its tiles, in this order</string>
-    <string name="home_stack_shown">shown first</string>
-    <string name="home_stack_show">show first</string>
     <string name="home_look">look</string>
     <string name="home_look_title">look of %1$s</string>
     <string name="home_look_intro">only this tile changes; whatever stays as in style follows settings › style</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">stack</string>
     <string name="home_terminal_minimize">minimize</string>
     <string name="home_terminal_peek">show output</string>
+    <string name="home_stack_earlier">move earlier</string>
+    <string name="home_stack_later">move later</string>
+    <string name="home_look_shape">shape</string>
+    <string name="home_look_shape_rounded">rounded</string>
+    <string name="home_look_shape_capsule">capsule</string>
+    <string name="home_look_shape_leaf_left">leaf, left</string>
+    <string name="home_look_shape_leaf_right">leaf, right</string>
+    <string name="home_look_shape_drop_left">drop, left</string>
+    <string name="home_look_shape_drop_right">drop, right</string>
 </resources>

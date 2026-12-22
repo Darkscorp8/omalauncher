@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import dev.omalauncher.ui.LocalPanelScrollEnd
@@ -156,7 +157,7 @@ private fun MissingAppsCard(
                 JobLog(aurJobs[app.name] ?: JobState.Idle)
             }
             JobLog(repoJob)
-            Row {
+            ButtonRow {
                 if (installing) {
                     Text(stringResource(R.string.linux_job_working, stringResource(R.string.linux_job_installing)), tone = TextTone.Accent)
                 } else {

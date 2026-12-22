@@ -216,6 +216,13 @@ object LauncherStyle {
 
     fun cornerScale(look: TileLook): Float = look.corners?.toFloat() ?: cornerScale
 
+    fun tileShape(look: TileLook): Shape {
+        val shape = TileShape.of(look.shape)
+        return shape.outline(16.dp, if (shape == TileShape.Rounded) cornerScale(look) else ownCornerScale(look))
+    }
+
+    fun ownCornerScale(look: TileLook): Float = look.corners?.toFloat() ?: 1f
+
     fun barFill(bar: Style.Bar): Color? {
         if (!style[bar.framed]) return null
         return color(style[bar.background], Palette.background).copy(alpha = style[bar.opacity].toFloat())

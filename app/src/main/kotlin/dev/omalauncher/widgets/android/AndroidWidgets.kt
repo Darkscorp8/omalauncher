@@ -19,6 +19,7 @@ import android.util.SizeF
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.widget.RemoteViews
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -34,15 +35,24 @@ data class AndroidWidgetProvider(
     val userHandle: UserHandle,
     val appLabel: String,
     val label: String,
+    val description: String?,
     val defaultSize: Pair<Int, Int>,
     val minSize: Pair<Int, Int>,
     val resizable: Boolean,
     val hasConfigure: Boolean,
 ) {
-    fun loadPreview(context: Context): Drawable? =
-        runCatching {
-            info.loadPreviewImage(context, 0) ?: info.loadIcon(context, 0)
-        }.getOrNull()
+    fun matches(query: String): Boolean = AndroidWidgets.matches(query, listOfNotNull(appLabel, label, description, provider.packageName))
+
+    fun loadAppIcon(context: Context): Drawable =
+        context.packageManager.getUserBadgedIcon(context.packageManager.getApplicationIcon(provider.packageName), userHandle)
+}
+
+sealed interface WidgetPicture {
+    class Views(val views: RemoteViews) : WidgetPicture
+
+    data object Layout : WidgetPicture
+
+    class Still(val drawable: Drawable) : WidgetPicture
 }
 
 data class PendingAndroidWidgetBind(
@@ -68,12 +78,30 @@ class LauncherAppWidgetHostView(
     private var downX = 0f
     private var downY = 0f
     private var longPressed = false
+    private var told: Pair<SizeF, Float>? = null
+
+    fun sized(
+        size: SizeF,
+        cornerDp: Float,
+    ): Boolean {
+        if (told == size to cornerDp) return false
+        told = size to cornerDp
+        return true
+    }
     private val longPressCheck =
         Runnable {
             longPressed = true
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             onLongPress?.invoke()
         }
+
+    override fun setAppWidget(
+        appWidgetId: Int,
+        info: AppWidgetProviderInfo?,
+    ) {
+        super.setAppWidget(appWidgetId, info)
+        setPadding(0, 0, 0, 0)
+    }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean = !inert && super.dispatchTouchEvent(ev)
 
@@ -194,22 +222,23 @@ class AndroidWidgets(
         view: AppWidgetHostView,
         widthDp: Float,
         heightDp: Float,
+        cornerDp: Float,
     ) {
         if (widthDp <= 0f || heightDp <= 0f) return
-        if (Build.VERSION.SDK_INT >= 31) {
-            view.updateAppWidgetSize(Bundle(), listOf(SizeF(widthDp, heightDp)))
-        } else {
-            val w = widthDp.toInt().coerceAtLeast(1)
-            val h = heightDp.toInt().coerceAtLeast(1)
-            val opts =
-                Bundle().apply {
-                    putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
-                    putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w)
-                    putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h)
-                    putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, h)
-                }
-            runCatching { manager.updateAppWidgetOptions(view.appWidgetId, opts) }
-        }
+        val size = SizeF(widthDp, heightDp)
+        if (view is LauncherAppWidgetHostView && !view.sized(size, cornerDp)) return
+        val w = widthDp.toInt().coerceAtLeast(1)
+        val h = heightDp.toInt().coerceAtLeast(1)
+        val opts =
+            Bundle().apply {
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h)
+                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, h)
+                putAll(OneUiWidgetOptions.of(widthDp, heightDp, cornerDp, context.resources))
+                if (Build.VERSION.SDK_INT >= 31) putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(size))
+            }
+        runCatching { manager.updateAppWidgetOptions(view.appWidgetId, opts) }
     }
 
     fun canConfigure(placementId: String): Boolean {
@@ -223,30 +252,64 @@ class AndroidWidgets(
         for (profile in profiles) {
             val list = runCatching { manager.getInstalledProvidersForProfile(profile) }.getOrElse { emptyList() }
             val serial = profileSerial(profile)
-            for (info in list) {
-                val appLabel =
-                    runCatching {
-                        val ai = packageManager.getApplicationInfo(info.provider.packageName, 0)
-                        packageManager.getApplicationLabel(ai).toString()
-                    }.getOrElse { info.provider.packageName }
-                val label = runCatching { info.loadLabel(packageManager) }.getOrElse { info.provider.shortClassName }
-                val sizing = sizingOf(info, columns)
-                out +=
-                    AndroidWidgetProvider(
-                        info = info,
-                        provider = info.provider,
-                        profile = serial,
-                        userHandle = info.profile,
-                        appLabel = appLabel,
-                        label = label,
-                        defaultSize = sizing.defaultSize,
-                        minSize = sizing.minSize,
-                        resizable = sizing.resizable,
-                        hasConfigure = info.configure != null,
-                    )
-            }
+            for (info in list) if (offersItself(info.widgetFeatures)) out += describe(info, serial, columns)
         }
         return out.sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
+    }
+
+    fun provider(
+        provider: ComponentName,
+        profile: Long?,
+    ): AndroidWidgetProvider? = installed(provider, profile)?.let { describe(it, profile, engine.layout.columns) }
+
+    private fun describe(
+        info: AppWidgetProviderInfo,
+        profile: Long?,
+        columns: Int,
+    ): AndroidWidgetProvider {
+        val appLabel =
+            runCatching {
+                val ai = packageManager.getApplicationInfo(info.provider.packageName, 0)
+                packageManager.getApplicationLabel(ai).toString()
+            }.getOrElse { info.provider.packageName }
+        val sizing = sizingOf(info, columns)
+        return AndroidWidgetProvider(
+            info = info,
+            provider = info.provider,
+            profile = profile,
+            userHandle = info.profile,
+            appLabel = appLabel,
+            label = runCatching { info.loadLabel(packageManager) }.getOrElse { info.provider.shortClassName },
+            description = if (Build.VERSION.SDK_INT >= 31) runCatching { info.loadDescription(context)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() } else null,
+            defaultSize = sizing.defaultSize,
+            minSize = sizing.minSize,
+            resizable = sizing.resizable,
+            hasConfigure = info.configure != null,
+        )
+    }
+
+    fun pictureOf(widget: AndroidWidgetProvider): WidgetPicture? {
+        val info = widget.info
+        if (Build.VERSION.SDK_INT >= 35 && info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0) {
+            val views = runCatching { manager.getWidgetPreview(widget.provider, widget.userHandle, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN) }.getOrNull()
+            if (views != null) return WidgetPicture.Views(views)
+        }
+        if (Build.VERSION.SDK_INT >= 31 && info.previewLayout != 0) return WidgetPicture.Layout
+        return runCatching { info.loadPreviewImage(context, 0) ?: info.loadIcon(context, 0) }.getOrNull()?.let { WidgetPicture.Still(it) }
+    }
+
+    fun previewView(
+        context: Context,
+        widget: AndroidWidgetProvider,
+        views: RemoteViews?,
+    ): AppWidgetHostView {
+        val shown = widget.info.clone()
+        if (views == null && Build.VERSION.SDK_INT >= 31) shown.initialLayout = shown.previewLayout
+        return LauncherAppWidgetHostView(context).apply {
+            inert = true
+            setAppWidget(AppWidgetManager.INVALID_APPWIDGET_ID, shown)
+            updateAppWidget(views)
+        }
     }
 
     fun allocateId(): Int {
@@ -324,14 +387,15 @@ class AndroidWidgets(
         provider: ComponentName,
         profile: Long?,
     ): AndroidWidgetSizing? {
-        val handle = userHandleFor(profile)
-        val info =
-            runCatching {
-                manager.getInstalledProvidersForProfile(handle).firstOrNull { it.provider == provider }
-            }.getOrNull() ?: return null
+        val info = installed(provider, profile) ?: return null
         val label = runCatching { info.loadLabel(packageManager) }.getOrNull()
         return sizingOf(info, engine.layout.columns).copy(label = label)
     }
+
+    private fun installed(
+        provider: ComponentName,
+        profile: Long?,
+    ): AppWidgetProviderInfo? = runCatching { manager.getInstalledProvidersForProfile(userHandleFor(profile)).firstOrNull { it.provider == provider } }.getOrNull()
 
     private fun sizingOf(
         info: AppWidgetProviderInfo,
@@ -361,6 +425,13 @@ class AndroidWidgets(
     companion object {
         private const val HOST_ID = 0x4F4D4157
         private const val CELL_DP = 72f
+
+        internal fun offersItself(widgetFeatures: Int): Boolean = widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0
+
+        internal fun matches(
+            query: String,
+            texts: List<String>,
+        ): Boolean = query.lowercase().split(' ').all { word -> texts.any { word in it.lowercase() } }
 
         internal fun computeSizing(
             minWidthDp: Int,

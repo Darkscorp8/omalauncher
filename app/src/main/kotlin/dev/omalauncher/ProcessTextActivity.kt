@@ -1,5 +1,6 @@
 package dev.omalauncher
 
+import dev.omalauncher.ui.kit.ButtonRow
 import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
@@ -185,7 +186,7 @@ class ProcessTextActivity : ComponentActivity() {
                                 verbatim = true,
                             )
                             Text(confirm.preview, tone = TextTone.Muted, size = TextSize.Small, maxLines = 4, overflow = TextOverflow.Ellipsis, verbatim = true)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
                                 Button(stringResource(R.string.process_text_cancel), onClick = { pendingConfirm = null }, variant = ButtonVariant.Text)
                                 Button(stringResource(R.string.process_text_send), onClick = {
                                     pendingConfirm = null
@@ -220,7 +221,7 @@ class ProcessTextActivity : ComponentActivity() {
                         }
                     }
 
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
                         Button(stringResource(R.string.process_text_cancel), onClick = { finish() }, variant = ButtonVariant.Text)
                         if (!input.readOnly) {
                             Button(stringResource(R.string.process_text_replace), onClick = {

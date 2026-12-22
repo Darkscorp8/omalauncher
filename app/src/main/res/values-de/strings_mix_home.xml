@@ -140,10 +140,6 @@
     <string name="widgets_android_add">Android-widget hinzufügen</string>
     <string name="widgets_android_none">keine Android-widgets auf home</string>
     <string name="widgets_none">keine widgets installiert</string>
-    <string name="home_stack_edit">stapel bearbeiten</string>
-    <string name="home_stack_edit_intro">wisch seitlich über den stapel, um seine kacheln in dieser reihenfolge durchzugehen</string>
-    <string name="home_stack_shown">wird zuerst gezeigt</string>
-    <string name="home_stack_show">zuerst zeigen</string>
     <string name="home_look">aussehen</string>
     <string name="home_look_title">aussehen von %1$s</string>
     <string name="home_look_intro">nur diese kachel ändert sich; was wie im stil bleibt, folgt einstellungen › stil</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">stapel</string>
     <string name="home_terminal_minimize">minimieren</string>
     <string name="home_terminal_peek">ausgabe zeigen</string>
+    <string name="home_stack_earlier">weiter nach vorne</string>
+    <string name="home_stack_later">weiter nach hinten</string>
+    <string name="home_look_shape">form</string>
+    <string name="home_look_shape_rounded">abgerundet</string>
+    <string name="home_look_shape_capsule">kapsel</string>
+    <string name="home_look_shape_leaf_left">blatt, links</string>
+    <string name="home_look_shape_leaf_right">blatt, rechts</string>
+    <string name="home_look_shape_drop_left">tropfen, links</string>
+    <string name="home_look_shape_drop_right">tropfen, rechts</string>
 </resources>

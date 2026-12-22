@@ -140,10 +140,6 @@
     <string name="widgets_android_add">افزودن ویجت اندروید</string>
     <string name="widgets_android_none">هیچ ویجت اندرویدی روی صفحهٔ اصلی نیست</string>
     <string name="widgets_none">هیچ ویجتی نصب نیست</string>
-    <string name="home_stack_edit">ویرایش دسته</string>
-    <string name="home_stack_edit_intro">روی دسته به چپ و راست بکشید تا به این ترتیب بین کاشی‌هایش بروید</string>
-    <string name="home_stack_shown">اول نمایش داده می‌شود</string>
-    <string name="home_stack_show">اول نمایش بده</string>
     <string name="home_look">ظاهر</string>
     <string name="home_look_title">ظاهر %1$s</string>
     <string name="home_look_intro">فقط این کاشی تغییر می‌کند؛ هر چه مثل سبک بماند از تنظیمات › سبک پیروی می‌کند</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">دسته</string>
     <string name="home_terminal_minimize">کوچک کردن</string>
     <string name="home_terminal_peek">نمایش خروجی</string>
+    <string name="home_stack_earlier">جابه‌جایی به جلوتر</string>
+    <string name="home_stack_later">جابه‌جایی به عقب‌تر</string>
+    <string name="home_look_shape">شکل</string>
+    <string name="home_look_shape_rounded">گوشه‌گرد</string>
+    <string name="home_look_shape_capsule">کپسول</string>
+    <string name="home_look_shape_leaf_left">برگ، چپ</string>
+    <string name="home_look_shape_leaf_right">برگ، راست</string>
+    <string name="home_look_shape_drop_left">قطره، چپ</string>
+    <string name="home_look_shape_drop_right">قطره، راست</string>
 </resources>

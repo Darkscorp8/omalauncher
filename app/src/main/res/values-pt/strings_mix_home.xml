@@ -140,10 +140,6 @@
     <string name="widgets_android_add">adicionar um widget do Android</string>
     <string name="widgets_android_none">nenhum widget do Android na tela inicial</string>
     <string name="widgets_none">nenhum widget instalado</string>
-    <string name="home_stack_edit">editar pilha</string>
-    <string name="home_stack_edit_intro">deslize para o lado na pilha para passar pelos blocos nesta ordem</string>
-    <string name="home_stack_shown">mostrado primeiro</string>
-    <string name="home_stack_show">mostrar primeiro</string>
     <string name="home_look">aparência</string>
     <string name="home_look_title">aparência de %1$s</string>
     <string name="home_look_intro">só este bloco muda; o que ficar como no estilo segue configurações › estilo</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">pilha</string>
     <string name="home_terminal_minimize">minimizar</string>
     <string name="home_terminal_peek">mostrar saída</string>
+    <string name="home_stack_earlier">mover para antes</string>
+    <string name="home_stack_later">mover para depois</string>
+    <string name="home_look_shape">forma</string>
+    <string name="home_look_shape_rounded">arredondada</string>
+    <string name="home_look_shape_capsule">cápsula</string>
+    <string name="home_look_shape_leaf_left">folha, esquerda</string>
+    <string name="home_look_shape_leaf_right">folha, direita</string>
+    <string name="home_look_shape_drop_left">gota, esquerda</string>
+    <string name="home_look_shape_drop_right">gota, direita</string>
 </resources>

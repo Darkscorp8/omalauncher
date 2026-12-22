@@ -1,10 +1,9 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -107,7 +106,6 @@ private class CreateKind(
     val prompt: () -> AgentPrompt,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeMenu(
     runtime: Runtime,
@@ -286,7 +284,7 @@ fun HomeMenu(
         }
         if (HomeMenuEntry.Looks in shown) {
             SectionHeader(stringResource(R.string.home_look))
-            FlowRow {
+            ButtonRow {
                 for (choice in looks) {
                     Chip(
                         label = choice.name,

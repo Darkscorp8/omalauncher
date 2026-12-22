@@ -140,10 +140,6 @@
     <string name="widgets_android_add">新增 Android 小工具</string>
     <string name="widgets_android_none">主畫面上沒有 Android 小工具</string>
     <string name="widgets_none">沒有安裝小工具</string>
-    <string name="home_stack_edit">編輯堆疊</string>
-    <string name="home_stack_edit_intro">在堆疊上左右滑動，依此順序切換其中的方塊</string>
-    <string name="home_stack_shown">最先顯示</string>
-    <string name="home_stack_show">設為最先顯示</string>
     <string name="home_look">外觀</string>
     <string name="home_look_title">%1$s 的外觀</string>
     <string name="home_look_intro">只會改變這個方塊；保持「同樣式」的項目會跟隨 設定 › 樣式</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">堆疊</string>
     <string name="home_terminal_minimize">最小化</string>
     <string name="home_terminal_peek">顯示輸出</string>
+    <string name="home_stack_earlier">往前移</string>
+    <string name="home_stack_later">往後移</string>
+    <string name="home_look_shape">形狀</string>
+    <string name="home_look_shape_rounded">圓角</string>
+    <string name="home_look_shape_capsule">膠囊</string>
+    <string name="home_look_shape_leaf_left">葉形，左</string>
+    <string name="home_look_shape_leaf_right">葉形，右</string>
+    <string name="home_look_shape_drop_left">水滴，左</string>
+    <string name="home_look_shape_drop_right">水滴，右</string>
 </resources>

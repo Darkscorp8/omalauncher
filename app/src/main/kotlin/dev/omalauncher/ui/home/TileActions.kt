@@ -18,7 +18,6 @@ internal enum class TileAction {
     Rename,
     Look,
     Stack,
-    EditStack,
     PinTemporary,
     DismissTemporary,
     MakeTemporary,
@@ -70,7 +69,6 @@ internal fun tileSheet(facts: TileFacts): TileSheet {
     val rows =
         buildList {
             if (facts.kind == TileKind.Widget || facts.kind == TileKind.AndroidWidget) add(TileAction.Stack)
-            if (facts.kind == TileKind.Stack) add(TileAction.EditStack)
             if (facts.spec && facts.temporary) {
                 add(TileAction.PinTemporary)
                 add(TileAction.DismissTemporary)
@@ -97,7 +95,6 @@ internal fun TileAction.label(paused: Boolean): Int =
         TileAction.Rename -> R.string.files_rename
         TileAction.Look -> R.string.home_look
         TileAction.Stack -> R.string.home_stack
-        TileAction.EditStack -> R.string.home_stack_edit
         TileAction.PinTemporary -> R.string.home_temporary_pin
         TileAction.DismissTemporary -> R.string.home_temporary_dismiss
         TileAction.MakeTemporary -> R.string.home_temporary

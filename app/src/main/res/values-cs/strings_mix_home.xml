@@ -140,10 +140,6 @@
     <string name="widgets_android_add">přidat widget Androidu</string>
     <string name="widgets_android_none">na ploše nejsou žádné widgety Androidu</string>
     <string name="widgets_none">žádné nainstalované widgety</string>
-    <string name="home_stack_edit">upravit skupinu</string>
-    <string name="home_stack_edit_intro">přejeď po skupině do strany a projdeš její dlaždice v tomto pořadí</string>
-    <string name="home_stack_shown">zobrazuje se první</string>
-    <string name="home_stack_show">zobrazit první</string>
     <string name="home_look">vzhled</string>
     <string name="home_look_title">vzhled: %1$s</string>
     <string name="home_look_intro">mění se jen tato dlaždice; co zůstane jako ve stylu, se řídí nastavením › styl</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">skupina</string>
     <string name="home_terminal_minimize">minimalizovat</string>
     <string name="home_terminal_peek">zobrazit výstup</string>
+    <string name="home_stack_earlier">posunout dřív</string>
+    <string name="home_stack_later">posunout později</string>
+    <string name="home_look_shape">tvar</string>
+    <string name="home_look_shape_rounded">zaoblený</string>
+    <string name="home_look_shape_capsule">kapsle</string>
+    <string name="home_look_shape_leaf_left">list, vlevo</string>
+    <string name="home_look_shape_leaf_right">list, vpravo</string>
+    <string name="home_look_shape_drop_left">kapka, vlevo</string>
+    <string name="home_look_shape_drop_right">kapka, vpravo</string>
 </resources>

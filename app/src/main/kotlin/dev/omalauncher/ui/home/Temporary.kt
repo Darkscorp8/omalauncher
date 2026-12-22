@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.ui.Alignment
+import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +36,7 @@ fun TemporaryNoRoom(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(uiString(R.string.home_temporary_no_room, name), tone = TextTone.Muted, verbatim = true)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        ButtonRow(Modifier.fillMaxWidth(), align = Alignment.End) {
             Button(stringResource(R.string.home_temporary_pin), onPin, variant = ButtonVariant.Primary)
             Button(stringResource(R.string.home_temporary_dismiss), onDismiss, variant = ButtonVariant.Secondary)
         }

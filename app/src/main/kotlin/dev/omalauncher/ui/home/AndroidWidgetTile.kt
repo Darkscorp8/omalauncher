@@ -1,5 +1,14 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.ui.LocalTileLook
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import dev.omalauncher.theme.TileLook
+import dev.omalauncher.theme.TileShape
+import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.StackItem
+import android.os.Build
 import android.widget.FrameLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -15,9 +24,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.omalauncher.R
@@ -35,6 +46,21 @@ import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.android.AndroidWidgets
 import dev.omalauncher.widgets.android.LauncherAppWidgetHostView
 
+@Composable
+internal fun outlineOf(
+    item: HomeItem,
+    look: TileLook,
+): Shape =
+    when {
+        item is AndroidWidgetItem -> TileShape.of(look.shape).outline(widgetCorner(), LauncherStyle.ownCornerScale(look))
+        item is StackItem -> item.activeMember?.let { outlineOf(it, look) } ?: LauncherStyle.tileShape(look)
+        else -> LauncherStyle.tileShape(look)
+    }
+
+@Composable
+private fun widgetCorner(): Dp =
+    if (Build.VERSION.SDK_INT >= 31) dimensionResource(android.R.dimen.system_app_widget_background_radius) else 16.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AndroidWidgetTile(
@@ -50,17 +76,21 @@ internal fun AndroidWidgetTile(
     val version = androidWidgets.version
     val binding = remember(item.id, version) { androidWidgets.bindingFor(item.id) }
     val hostView =
-        remember(item.id, binding?.appWidgetId, version) {
+        remember(item.id, binding, providerInstalled) {
             androidWidgets.createView(item.id, item.provider, item.profile)
         }
 
-    val framed = modifier.tile(focused, glassByDefault = false)
+    val look = LocalTileLook.current
+    val outline = outlineOf(item, look)
+    val corner = widgetCorner()
+    val framed = modifier.tile(focused, glassByDefault = false, shape = outline)
 
     if (hostView != null) {
         BoxWithConstraints(framed.fillMaxSize()) {
             val widthDp = maxWidth.value
             val heightDp = maxHeight.value
-            key(item.id, binding?.appWidgetId) {
+            val smallestCorner = TileShape.of(look.shape).smallestCorner(corner, LauncherStyle.ownCornerScale(look), maxWidth, maxHeight).value
+            key(hostView) {
                 AndroidView(
                     factory = { ctx ->
                         FrameLayout(ctx).apply {
@@ -78,12 +108,12 @@ internal fun AndroidWidgetTile(
                         val view = (container.getChildAt(0) as? LauncherAppWidgetHostView) ?: hostView
                         view.inert = inert
                         view.onLongPress = onLongPress
-                        androidWidgets.updateViewSize(view, widthDp, heightDp)
+                        androidWidgets.updateViewSize(view, widthDp, heightDp, smallestCorner)
                     },
                     onRelease = { container ->
                         container.removeAllViews()
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().clip(outline),
                 )
             }
         }

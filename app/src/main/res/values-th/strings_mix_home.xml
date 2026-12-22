@@ -140,10 +140,6 @@
     <string name="widgets_android_add">เพิ่มวิดเจ็ต Android</string>
     <string name="widgets_android_none">ไม่มีวิดเจ็ต Android บนหน้าหลัก</string>
     <string name="widgets_none">ไม่มีวิดเจ็ตที่ติดตั้ง</string>
-    <string name="home_stack_edit">แก้ไขสแต็ก</string>
-    <string name="home_stack_edit_intro">ปัดสแต็กไปด้านข้างเพื่อดูไทล์ตามลำดับนี้</string>
-    <string name="home_stack_shown">แสดงก่อน</string>
-    <string name="home_stack_show">แสดงก่อน</string>
     <string name="home_look">รูปลักษณ์</string>
     <string name="home_look_title">รูปลักษณ์ของ %1$s</string>
     <string name="home_look_intro">เปลี่ยนเฉพาะไทล์นี้ ส่วนที่คงไว้ตามสไตล์จะเป็นไปตาม การตั้งค่า › สไตล์</string>
@@ -155,4 +151,13 @@
     <string name="home_look_stack">สแต็ก</string>
     <string name="home_terminal_minimize">ย่อ</string>
     <string name="home_terminal_peek">แสดงผลลัพธ์</string>
+    <string name="home_stack_earlier">เลื่อนไปก่อนหน้า</string>
+    <string name="home_stack_later">เลื่อนไปถัดไป</string>
+    <string name="home_look_shape">รูปทรง</string>
+    <string name="home_look_shape_rounded">มุมมน</string>
+    <string name="home_look_shape_capsule">แคปซูล</string>
+    <string name="home_look_shape_leaf_left">ใบไม้ ซ้าย</string>
+    <string name="home_look_shape_leaf_right">ใบไม้ ขวา</string>
+    <string name="home_look_shape_drop_left">หยดน้ำ ซ้าย</string>
+    <string name="home_look_shape_drop_right">หยดน้ำ ขวา</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,7 @@ import dev.omalauncher.theme.Corners
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.TileLook
+import dev.omalauncher.theme.TileShape
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.LocalTileLook
@@ -37,6 +40,7 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.LabelRow
@@ -101,6 +105,7 @@ internal fun TileLookEditor(
                 format = { Toml.format(it) + " dp" },
                 onReset = look.borderWidth?.let { { set(look.copy(borderWidth = null)) } },
             )
+            LookShape(look.shape) { set(look.copy(shape = it)) }
             SegmentedRow(
                 label = stringResource(R.string.style_corners),
                 options = listOf(stringResource(R.string.home_look_as_style)) + Corners.entries.map { stringResource(it.label) },
@@ -144,6 +149,34 @@ private fun LookFlag(
         },
     onSelect = { i -> onChange(if (i == 0) null else i == 1) },
 )
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LookShape(
+    value: String?,
+    onChange: (String?) -> Unit,
+) {
+    LabelRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), label = { RowLabel(stringResource(R.string.home_look_shape)) }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (shape in TileShape.entries) {
+                val picked = shape == TileShape.of(value)
+                val name = stringResource(shape.label)
+                Box(
+                    Modifier
+                        .size(56.dp, 48.dp)
+                        .framed(
+                            line = if (picked) FrameLine.Accent else FrameLine.Border,
+                            width = if (picked) 2.dp else 1.dp,
+                            fill = if (picked) FrameFill.Tint else FrameFill.Surface,
+                            outline = shape.outline(12.dp, 0.75f),
+                        )
+                        .selectable(picked, role = Role.RadioButton) { onChange(shape.id.takeIf { shape != TileShape.Rounded }) }
+                        .semantics { contentDescription = name },
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

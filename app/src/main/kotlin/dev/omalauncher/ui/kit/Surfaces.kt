@@ -252,6 +252,13 @@ fun Modifier.framed(
     )
 }
 
+fun Modifier.framed(
+    line: FrameLine,
+    width: Dp,
+    fill: FrameFill,
+    outline: Shape,
+): Modifier = frame(width, line.color(), fill.color(), outline)
+
 fun Modifier.screenBackground(): Modifier = background(Palette.background)
 
 fun Modifier.screenBackground(alpha: Float): Modifier = background(Palette.background.copy(alpha = alpha))

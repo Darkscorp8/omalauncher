@@ -1,5 +1,8 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.theme.UiLook
+import dev.omalauncher.ui.kit.ButtonRow
+import dev.omalauncher.ui.kit.bracketsFlush
 import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -7,8 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
@@ -234,7 +235,6 @@ private fun pageContents(items: List<HomeItem>): String {
     return (widgets + listOfNotNull(appCount)).joinToString(", ").ifEmpty { stringResource(R.string.pages_empty) }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PageRow(
     page: Int,
@@ -279,7 +279,7 @@ private fun PageRow(
                     size = TextSize.Small,
                 )
             }
-            FlowRow(Modifier.offset(x = (-8).dp)) {
+            ButtonRow(Modifier.bracketsFlush(UiLook.current)) {
                 if (spec != null) {
                     val editTitle = stringResource(R.string.agent_title_edit, spec.name)
                     Button(stringResource(R.string.pages_edit), onClick = { onAgent(editTitle) { editWidgetPrompt(spec) } }, variant = ButtonVariant.Primary)

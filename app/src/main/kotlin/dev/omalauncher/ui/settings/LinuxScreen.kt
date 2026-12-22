@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.ui.kit.ButtonRow
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.Manifest
 import android.app.NotificationManager
@@ -183,7 +184,7 @@ private fun Installed(runtime: Runtime) {
                     tone = TextTone.Muted,
                     size = TextSize.Small,
                 )
-                Row {
+                ButtonRow {
                     Button(stringResource(R.string.linux_remove_confirm), runtime::removeLinux, Modifier.passesKeys(), variant = ButtonVariant.Danger)
                     Button(stringResource(R.string.linux_cancel), { confirm = false }, Modifier.focusRequester(cancel).passesKeys(ask), variant = ButtonVariant.Text)
                 }
@@ -228,7 +229,7 @@ private fun RunningRow(runtime: Runtime) {
                     tone = TextTone.Muted,
                     size = TextSize.Small,
                 )
-                Row {
+                ButtonRow {
                     Button(stringResource(R.string.linux_stop_confirm), {
                         asked = false
                         runtime.stopLinux()

@@ -1,8 +1,7 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.framed
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AnnouncementDialog(runtime: Runtime) {
     val news = runtime.announcements
@@ -59,7 +57,7 @@ fun AnnouncementDialog(runtime: Runtime) {
                 message.countdown?.let { CountdownBlock(it) }
                 if (message.body.isNotEmpty()) BasicText(message.body, style = Mono.copy(fontSize = TextSize.Large))
                 if (message.buttons.isNotEmpty()) {
-                    FlowRow {
+                    ButtonRow {
                         for (b in message.buttons) {
                             Button(b.label, variant = ButtonVariant.Primary, verbatim = true, onClick = {
                                 close()
