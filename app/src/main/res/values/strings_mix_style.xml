@@ -52,7 +52,7 @@
     <string name="style_landscape">landscape</string>
     <string name="style_landscape_columns">landscape columns</string>
     <string name="style_search_web_engine">web search engine</string>
-    <string name="style_search_web_engine_hint">URL with {q}, blank turns off</string>
+    <string name="style_search_web_engine_hint">URL with {q}, blank asks each time</string>
     <string name="search_source_windows">windows</string>
     <string name="search_source_settings">settings</string>
     <string name="search_source_calculator">calculator</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">search sources</string>
     <string name="style_search_sources_note">contacts and files show on home; turning contacts on asks for permission</string>
     <string name="style_search_input_mode">prompt bar enter</string>
-    <string name="style_search_input_auto">open or ask agent</string>
-    <string name="style_search_input_explicit">explicit only (@ to ask)</string>
+    <string name="style_search_input_auto">ask agent</string>
+    <string name="style_search_input_explicit">do nothing</string>
     <string name="style_search_reset_usage">reset search usage</string>
     <string name="style_search_reset_usage_done">search usage cleared</string>
     <string name="style_animation_preset">app animation</string>
@@ -116,4 +116,30 @@
     <string name="always_key_exact_command">Runs exactly this command without asking: %1$s</string>
     <string name="always_not_saved">Couldn\'t save the change, so this permission still applies.</string>
     <string name="style_theme_task">Downloading Omarchy themes</string>
+    <string name="search_source_answers">quick answers</string>
+    <string name="search_source_suggest">search suggestions</string>
+    <!-- One word people type before a city to ask for its weather -->
+    <string name="search_word_weather">weather</string>
+    <!-- One word people type next to a currency to ask for its exchange rate -->
+    <string name="search_word_rate">rate</string>
+    <string name="style_search_online_note">suggestions and quick answers send what you type to online services after a short pause: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. without them, nothing leaves the phone until you press enter.</string>
+    <string name="style_search_ai_engine">ai search service</string>
+    <string name="style_search_ai_engine_hint">URL with {q}, blank hides the button</string>
+    <string name="style_search_input_hint">a matching app or result always opens first. this is for everything else; without an agent, it searches the web</string>
+    <string name="search_apps">apps in search</string>
+    <string name="search_apps_row">apps above the bar</string>
+    <string name="search_apps_hint">type, then tap an app to open it with that text</string>
+    <string name="search_apps_note">you can also type the name first, “youtube cats”, or a code anywhere, “cats !yt”</string>
+    <string name="search_app_kind_search">search in</string>
+    <string name="search_app_kind_send">send to</string>
+    <string name="search_app_kind_place">go there with</string>
+    <string name="search_app_add">add a link</string>
+    <string name="search_app_edit">edit the search app</string>
+    <string name="search_app_agent_title">new search app</string>
+    <string name="search_app_link">link, with {q} where the text goes</string>
+    <string name="search_app_link_bad">this needs a link with {q}, like https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">open it in</string>
+    <string name="search_app_any">android\'s choice</string>
+    <string name="search_app_code">short code for !</string>
+    <string name="search_app_refused">%1$s didn\'t take the text</string>
 </resources>

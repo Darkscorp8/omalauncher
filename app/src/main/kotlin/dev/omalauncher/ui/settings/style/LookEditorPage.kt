@@ -35,6 +35,14 @@ private val BUTTON_STYLES =
 private val CHIP_STYLES = mapOf("outline" to R.string.look_opt_outline, "tonal" to R.string.look_opt_tonal, "filled" to R.string.look_opt_filled)
 private val SWITCH_STYLES = mapOf("segments" to R.string.look_opt_segments, "track" to R.string.look_opt_track)
 private val FIELD_STYLES = mapOf("underline" to R.string.look_opt_underline, "filled" to R.string.look_opt_filled, "outline" to R.string.look_opt_outline)
+private val LAYOUTS =
+    mapOf(
+        "auto" to R.string.style_labels_auto,
+        "list" to R.string.look_opt_list,
+        "tiles" to R.string.style_page_tiles,
+        "pixel" to R.string.look_layout_pixel,
+        "metro" to R.string.look_layout_metro,
+    )
 private val GROUP_STYLES =
     mapOf("none" to R.string.look_opt_none, "lines" to R.string.look_opt_lines, "cards" to R.string.look_opt_cards, "outlined" to R.string.look_opt_outlined)
 private val MENU_STYLES = mapOf("list" to R.string.look_opt_list, "sheet" to R.string.look_opt_sheet)
@@ -48,7 +56,7 @@ internal val LOOK_EDITOR_GROUPS =
             R.string.style_preview,
             listOf(
                 StyleRow(emptyList(), Always) { env ->
-                    PreviewBackdrop(env.runtime.themes.backdrop, Modifier.fillMaxWidth()) { LookPreview(Modifier.fillMaxWidth()) }
+                    PreviewBackdrop(env.runtime.themes.backdrop, Modifier.fillMaxWidth()) { LookPreview(Modifier.fillMaxWidth(), env.open) }
                 },
             ),
         ),
@@ -106,6 +114,7 @@ internal val LOOK_EDITOR_GROUPS =
         StyleGroup(
             R.string.look_group_groups,
             listOf(
+                lookChoice(R.string.look_layout, Style.UI_LAYOUT, LAYOUTS),
                 lookChoice(R.string.look_style, Style.GROUPS_STYLE, GROUP_STYLES),
                 lookStep(R.string.style_corners, Style.GROUPS_CORNERS),
                 lookColor(R.string.style_bars_background, Style.GROUPS_BACKGROUND),

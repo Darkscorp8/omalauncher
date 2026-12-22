@@ -21,4 +21,8 @@
     <string name="editor_local_copy">สร้างสำเนาในเครื่อง</string>
     <string name="files_task_copying">กำลังคัดลอกไฟล์</string>
     <string name="files_task_moving">กำลังย้ายไฟล์</string>
+    <string name="prompt_web">ค้นหาเว็บ</string>
+    <string name="prompt_background">เบื้องหลัง</string>
+    <string name="prompt_apps_web">แอปหรือเว็บ</string>
+    <string name="prompt_ai">ค้นหาด้วย ai</string>
 </resources>

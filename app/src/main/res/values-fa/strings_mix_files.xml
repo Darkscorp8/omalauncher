@@ -21,4 +21,8 @@
     <string name="editor_local_copy">ساخت کپی محلی</string>
     <string name="files_task_copying">در حال کپی فایل‌ها</string>
     <string name="files_task_moving">در حال انتقال فایل‌ها</string>
+    <string name="prompt_web">جستجوی وب</string>
+    <string name="prompt_background">در پس‌زمینه</string>
+    <string name="prompt_apps_web">برنامه‌ها یا وب</string>
+    <string name="prompt_ai">جستجو با هوش مصنوعی</string>
 </resources>

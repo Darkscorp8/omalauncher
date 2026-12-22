@@ -1,5 +1,10 @@
 package dev.omalauncher.ui.home
 
+import dev.omalauncher.search.InputModeKind
+import dev.omalauncher.search.PromptTarget
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Style
+import androidx.compose.ui.text.TextRange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -14,6 +19,35 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DrawerGestureTest {
+    @Test
+    fun choosingATargetKeepsTheDraftAndClosingGoesBackToSearch() {
+        val previous = LauncherStyle.style
+        try {
+            LauncherStyle.style = previous.with(Style.SEARCH_INPUT_MODE, Style.INPUT_MODE_WEB)
+            val state = LauncherState()
+            assertEquals(PromptTarget.Drawer, state.promptTarget)
+            state.query = "Москва"
+            state.querySelection = TextRange(2)
+            assertTrue(state.showsDrawerResults)
+            assertEquals("Москва", state.panelQuery)
+            for (target in InputModeKind.entries + PromptTarget.Background) {
+                state.targetOverride = target
+                assertEquals(target, state.promptTarget)
+                assertFalse(state.showsDrawerResults)
+                assertEquals("", state.panelQuery)
+                assertEquals("Москва", state.query)
+                assertEquals(TextRange(2), state.querySelection)
+            }
+            state.targetOverride = InputModeKind.TERMINAL
+            state.resetPrompt()
+            assertEquals(PromptTarget.Drawer, state.promptTarget)
+            assertEquals("", state.query)
+            assertEquals(null, state.querySelection)
+        } finally {
+            LauncherStyle.style = previous
+        }
+    }
+
     @Test
     fun fastReleaseSettlesAfterApplyingTheFinalDrag() =
         runTest {

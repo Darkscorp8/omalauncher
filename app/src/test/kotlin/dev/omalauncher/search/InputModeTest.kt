@@ -1,5 +1,6 @@
 package dev.omalauncher.search
 
+import dev.omalauncher.theme.Style
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,6 +8,57 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InputModeTest {
+    @Test fun onlyTheUniversalTargetShowsMatches() {
+        assertTrue(PromptDispatch.showsMatches(PromptTarget.Drawer))
+        for (target in InputModeKind.entries + PromptTarget.Background) assertFalse(PromptDispatch.showsMatches(target))
+    }
+
+    @Test fun theInputModeOnlyDecidesWhatEnterFallsBackTo() {
+        assertEquals(EnterFallback.ASK, PromptDispatch.fallback(Style.INPUT_MODE_AUTO, agentReady = true, aiReady = true))
+        assertEquals(EnterFallback.WEB, PromptDispatch.fallback(Style.INPUT_MODE_AUTO, agentReady = false, aiReady = true))
+        assertEquals(EnterFallback.WEB, PromptDispatch.fallback(Style.INPUT_MODE_WEB, agentReady = true, aiReady = true))
+        assertEquals(EnterFallback.AI, PromptDispatch.fallback(Style.INPUT_MODE_AI, agentReady = true, aiReady = true))
+        assertEquals(EnterFallback.WEB, PromptDispatch.fallback(Style.INPUT_MODE_AI, agentReady = true, aiReady = false))
+        assertEquals(EnterFallback.NONE, PromptDispatch.fallback(Style.INPUT_MODE_EXPLICIT, agentReady = false, aiReady = true))
+    }
+
+    @Test fun enterOpensAResultBeforeAnyFallback() {
+        for (fallback in EnterFallback.entries) {
+            assertEquals(EnterAction.PANEL, PromptDispatch.drawerEnter("tel", "▸ open", fallback))
+            assertEquals(EnterAction.NONE, PromptDispatch.drawerEnter("  ", "▸ open", fallback))
+        }
+        assertEquals(EnterAction.PANEL, PromptDispatch.drawerEnter("why", "⏎ ask", EnterFallback.ASK))
+        assertEquals(EnterAction.WEB, PromptDispatch.drawerEnter("why", "⏎ ask", EnterFallback.WEB))
+        assertEquals(EnterAction.AI, PromptDispatch.drawerEnter("why", "⏎ ask", EnterFallback.AI))
+        assertEquals(EnterAction.WEB, PromptDispatch.drawerEnter("why", "", EnterFallback.WEB))
+        assertEquals(EnterAction.NONE, PromptDispatch.drawerEnter("why", "", EnterFallback.NONE))
+        assertEquals(EnterAction.PANEL, PromptDispatch.drawerEnter("why", null, EnterFallback.WEB))
+        assertEquals(EnterAction.NONE, PromptDispatch.drawerEnter("why", null, EnterFallback.NONE))
+    }
+
+    @Test fun completionsStayInTheirModeAndExcludeBoundJobsAndExactDuplicates() {
+        val saved = listOf(
+            SavedScenario("a", "a", ScenarioKind.AGENT, "Fix icons"),
+            SavedScenario("b", "b", ScenarioKind.AGENT, "fix colors"),
+            SavedScenario("c", "c", ScenarioKind.TERMINAL, "fix build"),
+            SavedScenario("job-test", "job", ScenarioKind.AGENT, "fix job"),
+            SavedScenario("digest", "bound", ScenarioKind.AGENT, "fix bound", jobDigest = "hash"),
+            SavedScenario("d", "d", ScenarioKind.AGENT, "fix colors"),
+        )
+        assertEquals(listOf("d", "a"), PromptDispatch.suggestions(InputModeKind.AGENT, "fix", saved).map { it.id })
+        assertTrue(PromptDispatch.suggestions(InputModeKind.AGENT, "fix colors", saved).isEmpty())
+        assertEquals(listOf("c"), PromptDispatch.suggestions(InputModeKind.TERMINAL, "", saved).map { it.id })
+        assertTrue(PromptDispatch.suggestions(InputModeKind.FILES, "", saved).isEmpty())
+    }
+
+    @Test fun enterRequiresAnActionForTheActiveTarget() {
+        assertFalse(PromptDispatch.canSubmit(PromptTarget.Drawer, "draft", EnterAction.NONE, false))
+        assertTrue(PromptDispatch.canSubmit(PromptTarget.Drawer, "draft", EnterAction.WEB, false))
+        assertFalse(PromptDispatch.canSubmit(InputModeKind.FILES, "draft", EnterAction.PANEL, false))
+        assertTrue(PromptDispatch.canSubmit(InputModeKind.FILES, "draft", EnterAction.NONE, true))
+        assertFalse(PromptDispatch.canSubmit(InputModeKind.TERMINAL, "", EnterAction.PANEL, true))
+    }
+
     @Test fun parsesAllSevenLeadingModeTokens() {
         val cases =
             listOf(

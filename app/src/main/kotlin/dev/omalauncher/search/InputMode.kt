@@ -2,10 +2,16 @@ package dev.omalauncher.search
 
 import dev.omalauncher.jobs.JobEntry
 import dev.omalauncher.jobs.JobSpec
+import dev.omalauncher.theme.Style
+
+sealed interface PromptTarget {
+    data object Drawer : PromptTarget
+    data object Background : PromptTarget
+}
 
 enum class InputModeKind(
     val token: Char,
-) {
+) : PromptTarget {
     AGENT('@'),
     TERMINAL('>'),
     ACTION('/'),
@@ -228,7 +234,68 @@ class PromptSubmitController {
     }
 }
 
+enum class EnterFallback { ASK, WEB, AI, NONE }
+
+enum class EnterAction { PANEL, WEB, AI, NONE }
+
 object PromptDispatch {
+    const val ASK_MARK = "⏎"
+
+    fun showsMatches(target: PromptTarget): Boolean = target == PromptTarget.Drawer
+
+    fun fallback(
+        inputMode: String,
+        agentReady: Boolean,
+        aiReady: Boolean,
+    ): EnterFallback =
+        when (inputMode) {
+            Style.INPUT_MODE_EXPLICIT -> EnterFallback.NONE
+            Style.INPUT_MODE_WEB -> EnterFallback.WEB
+            Style.INPUT_MODE_AI -> if (aiReady) EnterFallback.AI else EnterFallback.WEB
+            else -> if (agentReady) EnterFallback.ASK else EnterFallback.WEB
+        }
+
+    fun drawerEnter(
+        text: String,
+        hint: String?,
+        fallback: EnterFallback,
+    ): EnterAction =
+        when {
+            text.isBlank() -> EnterAction.NONE
+            hint == null -> if (fallback == EnterFallback.NONE) EnterAction.NONE else EnterAction.PANEL
+            hint.isNotBlank() && !hint.startsWith(ASK_MARK) -> EnterAction.PANEL
+            fallback == EnterFallback.WEB -> EnterAction.WEB
+            fallback == EnterFallback.AI -> EnterAction.AI
+            hint.isBlank() -> EnterAction.NONE
+            else -> EnterAction.PANEL
+        }
+
+    fun suggestions(target: InputModeKind, text: String, saved: List<SavedScenario>): List<SavedScenario> {
+        val kind = when (target) {
+            InputModeKind.AGENT -> ScenarioKind.AGENT
+            InputModeKind.TERMINAL -> ScenarioKind.TERMINAL
+            else -> return emptyList()
+        }
+        return saved.asReversed().asSequence()
+            .filter { it.kind == kind && !it.id.startsWith("job-") && it.jobDigest == null }
+            .filter { it.payload.isNotBlank() && it.payload != text && it.payload.startsWith(text, ignoreCase = true) }
+            .distinctBy { it.payload }
+            .take(3)
+            .toList()
+    }
+
+    fun canSubmit(
+        target: PromptTarget,
+        text: String,
+        drawerEnter: EnterAction,
+        hasEntry: Boolean,
+    ): Boolean =
+        when (target) {
+            PromptTarget.Drawer -> drawerEnter != EnterAction.NONE
+            PromptTarget.Background, InputModeKind.AGENT, InputModeKind.TERMINAL -> text.isNotBlank()
+            is InputModeKind -> hasEntry
+        }
+
     fun decideSubmit(
         text: String,
         mode: InputModeKind?,

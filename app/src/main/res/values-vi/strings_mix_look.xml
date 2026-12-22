@@ -92,4 +92,7 @@
     <string name="look_import_note">được lưu cùng các giao diện của bạn và chọn ở đây.</string>
     <string name="look_import_replace">giao diện có tên này sẽ bị thay thế.</string>
     <string name="look_import_refused_title">không thể nhập giao diện này</string>
+    <string name="look_layout">bố cục</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

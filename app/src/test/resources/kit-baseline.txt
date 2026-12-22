@@ -19,7 +19,7 @@
 # DrawScope: the lock icon is drawn on a Canvas and takes a colour (07d2)
 1 app/src/main/kotlin/dev/omalauncher/ui/home/LockCue.kt
 # 07d1: the composer BasicTextField colour and cursor (IME send and key handling stay), the listening canvas accent, the agent name (data)
-6 app/src/main/kotlin/dev/omalauncher/ui/home/PromptBar.kt
+4 app/src/main/kotlin/dev/omalauncher/ui/home/PromptBar.kt
 # data colour: app initials (accent, 2); notification dot colours in DrawScope (drawCircle, 2) (07d2)
 4 app/src/main/kotlin/dev/omalauncher/ui/home/ShortcutTile.kt
 # 07d1: stack indicator dots (a visual mark on the tile content) and the member label (data)

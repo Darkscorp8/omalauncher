@@ -21,4 +21,8 @@
     <string name="editor_local_copy">сделать локальную копию</string>
     <string name="files_task_copying">Копирование файлов</string>
     <string name="files_task_moving">Перемещение файлов</string>
+    <string name="prompt_web">в интернете</string>
+    <string name="prompt_background">в фоне</string>
+    <string name="prompt_apps_web">приложения и веб</string>
+    <string name="prompt_ai">поиск с ии</string>
 </resources>

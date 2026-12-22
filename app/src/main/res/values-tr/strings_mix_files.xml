@@ -21,4 +21,8 @@
     <string name="editor_local_copy">yerel kopya oluştur</string>
     <string name="files_task_copying">Dosyalar kopyalanıyor</string>
     <string name="files_task_moving">Dosyalar taşınıyor</string>
+    <string name="prompt_web">web’de ara</string>
+    <string name="prompt_background">arka planda</string>
+    <string name="prompt_apps_web">uygulamalar veya web</string>
+    <string name="prompt_ai">yapay zeka araması</string>
 </resources>

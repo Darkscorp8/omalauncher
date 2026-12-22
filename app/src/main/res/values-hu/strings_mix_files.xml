@@ -21,4 +21,8 @@
     <string name="editor_local_copy">helyi másolat készítése</string>
     <string name="files_task_copying">Fájlok másolása</string>
     <string name="files_task_moving">Fájlok áthelyezése</string>
+    <string name="prompt_web">webes keresés</string>
+    <string name="prompt_background">háttérben</string>
+    <string name="prompt_apps_web">appok vagy web</string>
+    <string name="prompt_ai">ai-keresés</string>
 </resources>

@@ -52,7 +52,7 @@
     <string name="style_landscape">افقی</string>
     <string name="style_landscape_columns">ستون‌های حالت افقی</string>
     <string name="style_search_web_engine">موتور جستجوی وب</string>
-    <string name="style_search_web_engine_hint">نشانی با {q}، خالی برای خاموش کردن</string>
+    <string name="style_search_web_engine_hint">نشانی با {q}، خالی برای انتخاب هر بار</string>
     <string name="search_source_windows">پنجره‌ها</string>
     <string name="search_source_settings">تنظیمات</string>
     <string name="search_source_calculator">ماشین‌حساب</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">منابع جستجو</string>
     <string name="style_search_sources_note">مخاطبین و فایل‌ها در خانه نمایش داده می‌شوند؛ فعال‌سازی مخاطبین اجازه می‌خواهد</string>
     <string name="style_search_input_mode">ورود در نوار فرمان</string>
-    <string name="style_search_input_auto">باز کردن یا پرسش از عامل</string>
-    <string name="style_search_input_explicit">فقط صریح (@ برای پرسش)</string>
+    <string name="style_search_input_auto">پرسش از عامل</string>
+    <string name="style_search_input_explicit">هیچ کاری نکن</string>
     <string name="style_search_reset_usage">بازنشانی استفاده جستجو</string>
     <string name="style_search_reset_usage_done">استفاده جستجو پاک شد</string>
     <string name="style_animation_preset">انیمیشن برنامه</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">دقیقاً همین فرمان را بدون پرسش اجرا می‌کند: %1$s</string>
     <string name="always_not_saved">ذخیرهٔ تغییر ممکن نشد، پس این اجازه هنوز برقرار است.</string>
     <string name="style_theme_task">در حال دانلود پوسته‌های Omarchy</string>
+    <string name="search_source_answers">پاسخ‌های سریع</string>
+    <string name="search_source_suggest">پیشنهادهای جستجو</string>
+    <string name="search_word_weather">هوا</string>
+    <string name="search_word_rate">نرخ</string>
+    <string name="style_search_online_note">پیشنهادها و پاسخ‌های سریع پس از مکثی کوتاه نوشته شما را به سرویس‌های آنلاین می‌فرستند: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. بدون آن‌ها تا وقتی enter را نزنید چیزی از گوشی خارج نمی‌شود.</string>
+    <string name="style_search_ai_engine">سرویس جستجو با هوش مصنوعی</string>
+    <string name="style_search_ai_engine_hint">نشانی با {q}، خالی دکمه را پنهان می‌کند</string>
+    <string name="style_search_input_hint">برنامه یا نتیجه مطابق همیشه اول باز می‌شود. این برای بقیه موارد است؛ بدون عامل، در وب جستجو می‌شود</string>
+    <string name="search_apps">برنامه‌ها در جستجو</string>
+    <string name="search_apps_row">برنامه‌ها بالای نوار</string>
+    <string name="search_apps_hint">بنویسید و روی برنامه‌ای بزنید تا با همان متن باز شود</string>
+    <string name="search_apps_note">می‌توانید اول نام را بنویسید، «youtube cats»، یا هر جا یک کد، «cats !yt»</string>
+    <string name="search_app_kind_search">جستجو در</string>
+    <string name="search_app_kind_send">فرستادن به</string>
+    <string name="search_app_kind_place">رفتن با</string>
+    <string name="search_app_add">افزودن پیوند</string>
+    <string name="search_app_edit">ویرایش برنامه جستجو</string>
+    <string name="search_app_agent_title">برنامه جستجوی تازه</string>
+    <string name="search_app_link">پیوند، با {q} در جای متن</string>
+    <string name="search_app_link_bad">پیوندی با {q} لازم است، مانند https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">باز شود در</string>
+    <string name="search_app_any">انتخاب اندروید</string>
+    <string name="search_app_code">کد کوتاه برای !</string>
+    <string name="search_app_refused">%1$s متن را نپذیرفت</string>
 </resources>

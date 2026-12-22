@@ -176,7 +176,12 @@ import dev.omalauncher.graphics.pixelTile
 import dev.omalauncher.linux.LinuxAppCatalog
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.search.AppActionsSearchSource
+import dev.omalauncher.search.AnswersSearchSource
 import dev.omalauncher.search.CalculatorSearchSource
+import dev.omalauncher.search.LocalCalc
+import dev.omalauncher.search.LocalNames
+import dev.omalauncher.search.SuggestSearchSource
+import dev.omalauncher.search.onlineAnswers
 import dev.omalauncher.search.ContactsSearchSource
 import dev.omalauncher.search.FileSearchIndex
 import dev.omalauncher.search.FilesSearchSource
@@ -184,6 +189,8 @@ import dev.omalauncher.search.PackagesSearchSource
 import dev.omalauncher.search.SavedScenarios
 import dev.omalauncher.search.SearchAliases
 import dev.omalauncher.search.SearchEngine
+import dev.omalauncher.search.SearchTargetStore
+import dev.omalauncher.search.TargetSearchSource
 import dev.omalauncher.search.SettingsSearchSource
 import dev.omalauncher.search.WebSearchSource
 import dev.omalauncher.search.WindowSearchSource
@@ -344,10 +351,25 @@ class Runtime(
 
     val boundAppActions = BoundAppActions(File(context.filesDir, BoundAppActions.FILE_NAME))
 
+    val searchTargets = SearchTargetStore(context, style, { androidApps.apps }, usage)
+
+    var webSearch: ((String) -> Unit)? = null
+
+    @Volatile
+    private var calcFor: Pair<java.util.Locale, LocalCalc>? = null
+
+    internal val localCalc: LocalCalc
+        get() {
+            val locale = context.resources.configuration.locales[0]
+            calcFor?.takeIf { it.first == locale }?.let { return it.second }
+            return LocalCalc(LocalNames.decimalComma(locale), LocalNames.units(locale)).also { calcFor = locale to it }
+        }
+
     val searchEngine by lazy {
         SearchEngine(
-            context,
-            listOf(
+            label = context::getString,
+            sources = listOf(
+                TargetSearchSource(searchTargets),
                 AppActionsSearchSource(
                     apps = { androidApps.apps },
                     isPaused = androidApps::paused,
@@ -355,20 +377,22 @@ class Runtime(
                     loadOffered = androidApps::offered,
                     openShortcut = { s -> androidApps.openIfAvailable(s.ref, androidApps.apps.firstOrNull { it.user == s.user }?.profile) },
                 ),
-                CalculatorSearchSource(context),
+                CalculatorSearchSource(context) { localCalc },
                 WindowSearchSource(wm),
                 dev.omalauncher.search.WorkspaceSearchSource(
                     listWorkspaces = { workspaces.list() },
                     activeId = { workspaces.active().id },
                     onSwitch = { id -> switchWorkspace(id, manual = true) },
                 ),
-                SettingsSearchSource(SystemPanels(context)),
+                SettingsSearchSource(context, SystemPanels(context)) { openSettings(it) },
                 ContactsSearchSource(context),
                 FilesSearchSource(context, fileSearchIndex),
+                AnswersSearchSource(context, onlineAnswers),
+                SuggestSearchSource({ context.resources.configuration.locales[0] }, onlineAnswers) { webSearch?.invoke(it) },
                 PackagesSearchSource(pacman, { linux }) { pkg ->
                     terminal("sudo pacman -S $pkg", pkg)
                 },
-                WebSearchSource(context) { style.style[Style.SEARCH_WEB_ENGINE] },
+                WebSearchSource(context, { style.style[Style.SEARCH_WEB_ENGINE] }) { webSearch?.invoke(it) },
             ),
         )
     }
@@ -517,7 +541,7 @@ class Runtime(
         })
     }
 
-    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, steps, { widgets.airpods }, { widgets.surroundings }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, { screenCommands }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }) }
+    private val phoneBridge by lazy { PhoneBridge(context, proot, location, calendar, steps, { widgets.airpods }, { widgets.surroundings }, phoneFolders, transfer, capabilities, { computerLink }, { deviceSync }, { screenCommands }, scope, taskCenter, bridgeConsent, { jobStore }, { jobRunner }, { jobCoordinator }, { androidApps.apps }) }
 
     /** Computers linked through the Omarchy plugin, over SSH to the guest. */
     val computerLink: ComputerLink by lazy { ComputerLink(context, proot, widgets, themes, scope, { deviceSync.devices.isNotEmpty() }).also { it.onPauseChanged = { deviceSync.pauseChanged() } } }
@@ -546,7 +570,7 @@ class Runtime(
 
     private val dns = LinuxDns(context, proot.rootfs)
 
-    private val launcherFiles = Provisioner(proot.filesDir, LauncherData.LAUNCHER_MANIFEST, listOf(widgets::managed, style::managed))
+    private val launcherFiles = Provisioner(proot.filesDir, LauncherData.LAUNCHER_MANIFEST, listOf(widgets::managed, style::managed, searchTargets::managed))
 
     private val provisioner: Provisioner =
         Provisioner(
@@ -999,6 +1023,7 @@ class Runtime(
             widgets.start()
             themes.load()
             style.start()
+            searchTargets.start(scope)
             if (bootstrap.wanted) scope.launch { linuxApps.refresh(); publishLinuxShortcuts() } else linuxApps.listed = true
             if (launcherReady) scope.launch { themes.ensureReleaseRetrying() }
             when {

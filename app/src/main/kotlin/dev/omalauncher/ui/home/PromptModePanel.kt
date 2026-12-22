@@ -2,12 +2,19 @@ package dev.omalauncher.ui.home
 
 import dev.omalauncher.actions.LauncherWord
 import android.content.Intent
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,9 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,21 +31,19 @@ import androidx.core.net.toUri
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.search.InputModeKind
+import dev.omalauncher.search.LauncherPages
+import dev.omalauncher.search.PromptDispatch
 import dev.omalauncher.search.SavedScenario
 import dev.omalauncher.search.ScenarioKind
+import dev.omalauncher.search.SearchTargets
 import dev.omalauncher.system.copyText
-import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.kit.ActionChip
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.framed
-import dev.omalauncher.SettingsPage
-import dev.omalauncher.widgets.lang.Calc
-import dev.omalauncher.widgets.lang.matchScore
 import dev.omalauncher.widgets.lang.rankMatches
 import dev.omalauncher.widgets.runtime.SystemPanels
 
@@ -56,178 +59,91 @@ internal fun modeLabelRes(mode: InputModeKind): Int =
         InputModeKind.SCENARIO -> R.string.prompt_mode_scenario
     }
 
-private data class ModeEntry(
+internal data class ModeEntry(
     val id: String,
     val title: String,
     val subtitle: String = "",
     val run: () -> Unit,
 )
 
-@Composable
-internal fun PromptModeChip(
-    mode: InputModeKind,
-    onRemove: () -> Unit,
-) {
-    ActionChip(onClick = onRemove, modifier = Modifier.padding(start = 6.dp, end = 4.dp)) {
-        Text("${mode.token} ${stringResource(modeLabelRes(mode))}", tone = TextTone.Accent, size = TextSize.Small)
-        Text("×", tone = TextTone.Muted, size = TextSize.Small)
-    }
+internal fun savePromptScenario(runtime: Runtime, mode: InputModeKind, text: String) {
+    val query = text.trim()
+    if (query.isEmpty()) return
+    val (prefix, kind) =
+        when (mode) {
+            InputModeKind.AGENT -> "agent" to ScenarioKind.AGENT
+            InputModeKind.TERMINAL -> "term" to ScenarioKind.TERMINAL
+            else -> return
+        }
+    runtime.savedScenarios.save(
+        SavedScenario(
+            id = "$prefix:${query.hashCode()}",
+            title = query,
+            kind = kind,
+            payload = query,
+            requiresConfirm = true,
+        ),
+    )
 }
 
 @Composable
 internal fun PromptModePanel(
     mode: InputModeKind,
     query: String,
-    runtime: Runtime,
-    state: LauncherState,
-    linux: Boolean,
-    onSendAgent: (String) -> Unit,
-    onRunTerminal: (String) -> Unit,
-    onConfirmJob: (String, String, String) -> Unit,
-    onDone: () -> Unit,
-    pendingConfirmedJob: dev.omalauncher.search.PendingConfirmedJob? = null,
-) {
-    val context = LocalContext.current
-    val trimmed = query.trim()
-    val entries = rememberModeEntries(mode, trimmed, runtime, state, linux, context, onSendAgent, onRunTerminal, onConfirmJob, onDone)
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 6.dp)
-            .framed(FrameLine.Border, 1.dp, FrameFill.Background, 12.dp)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        when (mode) {
-            InputModeKind.AGENT -> {
-                val boundEntry = pendingConfirmedJob?.let { runtime.jobStore.find(it.jobId) }
-                val agent = runtime.agents.default
-                if (!linux) {
-                    Text(stringResource(R.string.prompt_mode_no_linux), tone = TextTone.Muted, size = TextSize.Small)
-                } else if (boundEntry == null && agent == null) {
-                    Text(stringResource(R.string.prompt_mode_no_agent), tone = TextTone.Muted, size = TextSize.Small)
-                } else {
-                    val label =
-                        if (boundEntry != null) {
-                            val scopeName = boundEntry.spec.projectId ?: boundEntry.spec.workdir ?: "-"
-                            val modeName = boundEntry.spec.mode.name.lowercase()
-                            "${boundEntry.spec.agent} ($scopeName, $modeName): $trimmed"
-                        } else if (trimmed.isEmpty()) {
-                            agent!!.bin
-                        } else {
-                            "${agent!!.bin}: $trimmed"
-                        }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = label,
-                            modifier = Modifier.weight(1f),
-                            tone = TextTone.Foreground,
-                            size = TextSize.Small,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            verbatim = true,
-                        )
-                        if (trimmed.isNotEmpty()) {
-                            ModeAction(stringResource(R.string.prompt_mode_save)) {
-                                runtime.savedScenarios.save(
-                                    SavedScenario(
-                                        id = "agent:${trimmed.hashCode()}",
-                                        title = trimmed,
-                                        kind = ScenarioKind.AGENT,
-                                        payload = trimmed,
-                                        requiresConfirm = true,
-                                    ),
-                                )
-                            }
-                            ModeAction(stringResource(R.string.prompt_mode_run)) { onSendAgent(trimmed) }
-                        }
-                    }
-                }
-            }
-            InputModeKind.TERMINAL -> {
-                if (!linux) {
-                    Text(stringResource(R.string.prompt_mode_no_linux), tone = TextTone.Muted, size = TextSize.Small)
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = if (trimmed.isEmpty()) "> …" else "> $trimmed",
-                            modifier = Modifier.weight(1f),
-                            tone = TextTone.Foreground,
-                            size = TextSize.Small,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            verbatim = true,
-                        )
-                        if (trimmed.isNotEmpty()) {
-                            ModeAction(stringResource(R.string.prompt_mode_save)) {
-                                runtime.savedScenarios.save(
-                                    SavedScenario(
-                                        id = "term:${trimmed.hashCode()}",
-                                        title = trimmed,
-                                        kind = ScenarioKind.TERMINAL,
-                                        payload = trimmed,
-                                        requiresConfirm = true,
-                                    ),
-                                )
-                            }
-                            ModeAction(stringResource(R.string.prompt_mode_run)) { onRunTerminal(trimmed) }
-                        }
-                    }
-                }
-            }
-            InputModeKind.FILES -> {
-                if ("files" !in LauncherStyle.searchSources) {
-                    Text(stringResource(R.string.prompt_mode_files_off), tone = TextTone.Muted, size = TextSize.Small)
-                } else {
-                    ModeEntriesList(entries, emptyRes = null)
-                }
-            }
-            InputModeKind.SCENARIO -> ModeEntriesList(entries, emptyRes = R.string.prompt_mode_empty_scenarios)
-            else -> ModeEntriesList(entries, emptyRes = null)
-        }
-    }
-}
-
-@Composable
-private fun ModeAction(
-    label: String,
-    onClick: () -> Unit,
-) {
-    ActionChip(label, onClick, size = TextSize.Small)
-}
-
-@Composable
-private fun ModeEntriesList(
     entries: List<ModeEntry>,
-    @StringRes emptyRes: Int?,
+    runtime: Runtime,
+    linux: Boolean,
+    pendingConfirmedJob: dev.omalauncher.search.PendingConfirmedJob?,
+    onSettings: () -> Unit,
 ) {
-    if (entries.isEmpty()) {
-        if (emptyRes != null) {
-            Text(stringResource(emptyRes), tone = TextTone.Muted, size = TextSize.Small)
+    val highlightsFirst = mode != InputModeKind.AGENT && mode != InputModeKind.TERMINAL
+    val bound = pendingConfirmedJob?.let { runtime.jobStore.find(it.jobId)?.spec }
+    val note =
+        when {
+            mode == InputModeKind.FILES && "files" !in LauncherStyle.searchSources -> stringResource(R.string.prompt_mode_files_off)
+            mode == InputModeKind.FILES && runtime.fileSearchIndex.revision == 0 && entries.isEmpty() -> stringResource(R.string.store_loading)
+            mode == InputModeKind.SCENARIO && entries.isEmpty() && query.isBlank() -> stringResource(R.string.prompt_mode_empty_scenarios)
+            mode != InputModeKind.AGENT && mode != InputModeKind.TERMINAL && query.isNotBlank() && entries.isEmpty() -> stringResource(R.string.files_no_matches)
+            !linux && (mode == InputModeKind.AGENT || mode == InputModeKind.TERMINAL) -> stringResource(R.string.prompt_mode_no_linux)
+            bound != null -> "${bound.agent} · ${bound.projectId ?: bound.workdir ?: "-"} · ${bound.mode.name.lowercase()}"
+            mode == InputModeKind.AGENT && runtime.agents.default == null -> stringResource(R.string.prompt_mode_no_agent)
+            else -> null
         }
-        return
-    }
-    for (entry in entries) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .framed(line = FrameLine.None, fill = FrameFill.Surface, radius = 0.dp)
-                .clickable(onClick = entry.run)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(entry.title, Modifier.weight(1f), tone = TextTone.Foreground, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
-            if (entry.subtitle.isNotEmpty()) {
-                Text(entry.subtitle, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+    if (note == null && entries.isEmpty()) return
+    val limit = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.3f }
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp)
+            .heightIn(max = minOf(limit, 280.dp))
+            .framed(FrameLine.Border, 1.dp, FrameFill.Background, 12.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        if (note != null) {
+            val tap = if (mode == InputModeKind.FILES && "files" !in LauncherStyle.searchSources) Modifier.clickable(onClick = onSettings) else Modifier
+            Text(note, tap.padding(12.dp), tone = TextTone.Muted, size = TextSize.Body, verbatim = true)
+        }
+        entries.forEachIndexed { index, entry ->
+            Column(
+                Modifier.fillMaxWidth()
+                    .framed(
+                        line = FrameLine.None,
+                        fill = if (index == 0 && highlightsFirst) FrameFill.Tint else FrameFill.Clear,
+                        radius = 0.dp,
+                    )
+                    .clickable(onClick = entry.run)
+                    .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(entry.title, tone = if (index == 0 && highlightsFirst) TextTone.Accent else TextTone.Foreground, maxLines = 2, overflow = TextOverflow.Ellipsis, verbatim = true)
+                if (entry.subtitle.isNotEmpty()) {
+                    Text(entry.subtitle, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun rememberModeEntries(
+internal fun rememberModeEntries(
     mode: InputModeKind,
     query: String,
     runtime: Runtime,
@@ -239,19 +155,23 @@ private fun rememberModeEntries(
     onConfirmJob: (String, String, String) -> Unit,
     onDone: () -> Unit,
 ): List<ModeEntry> {
-    var fileHits by remember(mode, query) { mutableStateOf<List<ModeEntry>>(emptyList()) }
-    LaunchedEffect(mode, query) {
-        if (mode == InputModeKind.FILES && "files" in LauncherStyle.searchSources && query.isNotEmpty()) {
+    val filesEnabled = "files" in LauncherStyle.searchSources
+    val indexRevision = runtime.fileSearchIndex.revision
+    val folderChanges = runtime.phoneFolders.changes
+    var fileHits by remember(mode, query, filesEnabled, indexRevision, folderChanges) { mutableStateOf<List<ModeEntry>>(emptyList()) }
+    LaunchedEffect(mode, query, filesEnabled, indexRevision, folderChanges) {
+        if (mode == InputModeKind.FILES && filesEnabled && query.isNotEmpty()) {
             fileHits =
-                runtime.fileSearchIndex.search(query, 6).map { entry ->
+                withContext(Dispatchers.Default) { runtime.fileSearchIndex.search(query, 6) }.map { entry ->
                     ModeEntry(entry.docId, entry.name, entry.path) {
                         val uri = DocumentsContract.buildDocumentUriUsingTree(entry.tree.toUri(), entry.docId)
                         runCatching {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
                             )
+                        }.onSuccess { onDone() }.onFailure {
+                            Toast.makeText(context, context.getString(R.string.files_no_app, entry.name), Toast.LENGTH_SHORT).show()
                         }
-                        onDone()
                     }
                 }
         } else {
@@ -261,7 +181,7 @@ private fun rememberModeEntries(
     return when (mode) {
         InputModeKind.FILES -> fileHits
         InputModeKind.CALCULATOR -> {
-            val res = Calc.evaluate(query) ?: return emptyList()
+            val res = runtime.localCalc.evaluate(query) ?: return emptyList()
             listOf(
                 ModeEntry("calc", res.text, query) {
                     context.copyText("calc", res.text)
@@ -270,60 +190,28 @@ private fun rememberModeEntries(
             )
         }
         InputModeKind.ACTION -> actionEntries(query, runtime, state, onDone)
-        InputModeKind.SETTINGS -> settingsEntries(query, runtime, state, context, onDone)
-        InputModeKind.SCENARIO -> scenarioEntries(query, runtime, state, linux, onSendAgent, onRunTerminal, onDone, onConfirmJob)
-        else -> emptyList()
+        InputModeKind.SETTINGS -> settingsEntries(query, state, context, onDone)
+        InputModeKind.SCENARIO -> {
+            val saved = scenarioEntries(query, runtime, state, linux, onSendAgent, onRunTerminal, onDone, onConfirmJob)
+            val sites = siteEntries(query, runtime, state, context, onDone)
+            if (' ' in query) sites + saved else saved + sites
+        }
+        InputModeKind.AGENT, InputModeKind.TERMINAL -> {
+            if (!linux || (mode == InputModeKind.AGENT && runtime.agents.default == null)) return emptyList()
+            val saved = runtime.savedScenarios.list()
+            val label = stringResource(R.string.prompt_mode_scenario)
+            PromptDispatch.suggestions(mode, query, saved).map { item ->
+                ModeEntry(item.id, item.payload, label) {
+                    state.query = item.payload
+                    state.querySelection = null
+                }
+            }
+        }
     }
 }
 
-internal fun submitMode(
-    mode: InputModeKind,
-    query: String,
-    runtime: Runtime,
-    state: LauncherState,
-    linux: Boolean,
-    context: android.content.Context,
-    onSendAgent: (String) -> Unit,
-    onRunTerminal: (String) -> Unit,
-    onConfirmJob: (String, String, String) -> Unit,
-    onDone: () -> Unit,
-): Boolean {
-    val q = query.trim()
-    return when (mode) {
-        InputModeKind.AGENT -> {
-            if (q.isEmpty()) return false
-            onSendAgent(q)
-            true
-        }
-        InputModeKind.TERMINAL -> {
-            if (!linux || q.isEmpty()) return false
-            onRunTerminal(q)
-            true
-        }
-        InputModeKind.ACTION -> {
-            val top = actionEntries(q, runtime, state, onDone).firstOrNull() ?: return false
-            top.run()
-            true
-        }
-        InputModeKind.CALCULATOR -> {
-            val res = Calc.evaluate(q) ?: return false
-            context.copyText("calc", res.text)
-            onDone()
-            true
-        }
-        InputModeKind.SETTINGS -> {
-            val top = settingsEntries(q, runtime, state, context, onDone).firstOrNull() ?: return false
-            top.run()
-            true
-        }
-        InputModeKind.SCENARIO -> {
-            val top = scenarioEntries(q, runtime, state, linux, onSendAgent, onRunTerminal, onDone, onConfirmJob).firstOrNull() ?: return false
-            top.run()
-            true
-        }
-        InputModeKind.FILES -> false
-    }
-}
+private val ACTION_WORDS =
+    listOf("settings", "style", "agents", "store", "store:apps", "linux", "drawer", "activity", "workspaces", "widgets", "lock", "page:1", "page:2")
 
 private fun actionEntries(
     query: String,
@@ -331,48 +219,53 @@ private fun actionEntries(
     state: LauncherState,
     onDone: () -> Unit,
 ): List<ModeEntry> {
-    val words = listOf("style", "agents", "store", "store:apps", "linux", "drawer", "settings", "lock", "page:1", "page:2")
     val dispatcher = LauncherActions(runtime, state)
     val all =
-        words.mapNotNull { w ->
+        ACTION_WORDS.mapNotNull { w ->
             val parsed = LauncherWord.of(w) ?: return@mapNotNull null
-            ModeEntry(w, w) {
+            ModeEntry(w, runtime.gestureLabel("launcher:$w"), w) {
                 dispatcher.run(parsed)
                 onDone()
             }
         }
-    return if (query.isEmpty()) all.take(6) else rankMatches(all, query, { it.title }).map { it.first }.take(6)
+    return if (query.isEmpty()) all.take(6) else rankMatches(all, query, { it.title }, alias = { it.id }).map { it.first }.take(6)
 }
 
-private fun settingsEntries(
+private fun siteEntries(
     query: String,
     runtime: Runtime,
     state: LauncherState,
     context: android.content.Context,
     onDone: () -> Unit,
 ): List<ModeEntry> {
+    if (query.isEmpty()) return emptyList()
+    val store = runtime.searchTargets
+    val found = store.find("!$query")
+    if (found != null) {
+        return listOf(
+            ModeEntry("site:${found.target.id}", found.query.ifEmpty { found.target.name }, found.target.name) {
+                if (store.open(found.target, found.query)) onDone() else Toast.makeText(context, context.getString(R.string.search_app_refused, found.target.name), Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+    return SearchTargets.startingWith(query, store.targets).take(4).map { site ->
+        ModeEntry("site:${site.id}", site.name, "!${site.codes.first()}") {
+            state.query = site.codes.first() + " "
+            state.querySelection = null
+        }
+    }
+}
+
+private fun settingsEntries(
+    query: String,
+    state: LauncherState,
+    context: android.content.Context,
+    onDone: () -> Unit,
+): List<ModeEntry> {
     val direct =
-        listOf(
-            "style" to SettingsPage.Style,
-            "agents" to SettingsPage.Agents,
-            "store" to SettingsPage.Store,
-            "linux" to SettingsPage.Linux,
-            "gestures" to SettingsPage.Gestures,
-            "permissions" to SettingsPage.Permissions,
-            "backup" to SettingsPage.Backup,
-            "icons" to SettingsPage.Icons,
-            "style look" to SettingsPage.StyleLook,
-            "style look editor" to SettingsPage.StyleLookEditor,
-            "style home" to SettingsPage.StyleHome,
-            "style tiles" to SettingsPage.StyleTiles,
-            "style text" to SettingsPage.StyleText,
-            "style animation" to SettingsPage.StyleAnimation,
-            "style search" to SettingsPage.StyleSearch,
-            "style terminal" to SettingsPage.StyleTerminal,
-            "style bars" to SettingsPage.StyleBars,
-        ).map { (name, page) ->
-            ModeEntry("page:$name", name, "launcher") {
-                state.show(page)
+        LauncherPages.ALL.map { page ->
+            ModeEntry("page:${page.word}", context.getString(page.label), context.getString(R.string.app_name)) {
+                state.show(page.page)
                 onDone()
             }
         }
@@ -385,7 +278,7 @@ private fun settingsEntries(
             }
         }
     if (query.isEmpty()) return direct.take(6)
-    val rankedDirect = rankMatches(direct, query, { it.title })
+    val rankedDirect = rankMatches(direct, query, { it.title }, alias = { it.id.removePrefix("page:") })
     val rankedSys = rankMatches(system, query, { it.title })
     return (rankedDirect.filter { it.second >= 400 } + rankedSys + rankedDirect.filter { it.second < 400 })
         .distinctBy { it.first.id }
@@ -415,7 +308,7 @@ private fun scenarioEntries(
                     ScenarioKind.ACTION -> LauncherWord.of(sc.payload)?.let { LauncherActions(runtime, state).run(it) }
                     ScenarioKind.TERMINAL ->
                         if (sc.requiresConfirm) {
-                            state.inputMode = InputModeKind.TERMINAL
+                            state.targetOverride = InputModeKind.TERMINAL
                             state.query = sc.payload
                         } else if (linux) {
                             onRunTerminal(sc.payload)
@@ -425,7 +318,7 @@ private fun scenarioEntries(
                             is dev.omalauncher.search.AgentActivation.RunJob ->
                                 if (linux) runtime.jobRunner.startJob(act.entry.spec, source = dev.omalauncher.jobs.RunSource.PROMPT)
                             is dev.omalauncher.search.AgentActivation.Confirm -> {
-                                state.inputMode = InputModeKind.AGENT
+                                state.targetOverride = InputModeKind.AGENT
                                 state.query = act.payload
                                 if (act.jobId != null && act.jobDigest != null) {
                                     onConfirmJob(act.jobId, act.jobDigest, act.payload)

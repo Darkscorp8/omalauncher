@@ -92,4 +92,7 @@
     <string name="look_import_note">it\'s saved in your looks and picked here.</string>
     <string name="look_import_replace">a look with this name is replaced.</string>
     <string name="look_import_refused_title">this look can\'t be imported</string>
+    <string name="look_layout">layout</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

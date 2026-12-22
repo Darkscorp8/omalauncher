@@ -28,6 +28,8 @@ class StyleStore(
 
     @Volatile private var presetFile: File? = null
 
+    private var lookFileProblems = emptyList<String>()
+
     private val synced = SyncedFile(File(dir, FILE), File(dir, ERRORS), "the style") { Toml.write(table, StyleFile.HEADER) }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -76,6 +78,14 @@ class StyleStore(
 
     fun report(problem: String) = synced.report(problem)
 
+    fun replaceProblems(
+        stale: (String) -> Boolean,
+        found: List<String>,
+    ) {
+        synced.drop(stale)
+        found.forEach(synced::report)
+    }
+
     fun solved(problems: List<String>) = synced.drop { it in problems }
 
     fun managed(): List<Managed> =
@@ -93,6 +103,12 @@ class StyleStore(
             if (style != old) onExternalChange(old, style)
         }
         scope.launch { watchFile { presetFile }.collect { resolveLook() } }
+        scope.launch {
+            LookPresets.checking(context).collect { problems ->
+                lookFileProblems = problems
+                resolveLook()
+            }
+        }
     }
 
     private fun resolveLook() {
@@ -101,8 +117,7 @@ class StyleStore(
         val look = LookPresets.load(context, choice, theme)
         preset = look.style
         presetFile = LookPresets.watchedFile(context, choice, theme)
-        synced.drop(LookPresets::isProblem)
-        look.problems.forEach(synced::report)
+        replaceProblems(LookPresets::isProblem, (look.problems + lookFileProblems).distinct())
         publish()
     }
 

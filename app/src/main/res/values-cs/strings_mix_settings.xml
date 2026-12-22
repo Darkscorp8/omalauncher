@@ -447,7 +447,6 @@
     <string name="diagnostics_confirm_cancel">Zrušit</string>
     <string name="diagnostics_impact_label">Dopad: %1$s</string>
     <string name="diagnostics_next_label">Dále: %1$s</string>
-    <string name="diagnostics_overall_status">Stav: %1$s</string>
     <string name="settings_traffic">provoz</string>
     <string name="settings_traffic_subtitle">pravidla, rozpočty a odložené přenosy</string>
     <string name="traffic_network_section">aktuální síť</string>
@@ -501,7 +500,6 @@
     <string name="diagnostics_status_unavailable">Nedostupné</string>
     <string name="diagnostics_status_warning">Varování</string>
     <string name="diagnostics_status_error">Chyba</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Nastavení Linuxu selhalo</string>
     <string name="diagnostics_linux_setup_stage">Fáze: %1$s</string>
@@ -604,4 +602,5 @@
     <string name="diagnostics_recovery_stopped">Zastaveno po předchozím neúspěšném opakování.</string>
     <string name="diagnostics_recovery_failed">%1$s selhalo.</string>
     <string name="diagnostics_recovery_verified">%1$s ověřeno.</string>
+    <string name="activity_op_apps">vypsat aplikace</string>
 </resources>

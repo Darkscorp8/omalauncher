@@ -3,6 +3,18 @@ package dev.omalauncher.ui.kit
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.Size
+import dev.omalauncher.theme.NavigationLayout
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +45,8 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import dev.omalauncher.theme.PanelStyle
+import androidx.compose.ui.text.font.FontWeight
 import dev.omalauncher.theme.GroupStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Toml
@@ -73,10 +87,14 @@ fun Group(
     val cardRows = rowsTakeCardPadding(card, frame)
     val gap = if (cardRows) look.space(8.dp) else 0.dp
     val tap = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
+    val inset = when (frame) {
+        GroupFrame.Card, GroupFrame.Outlined -> Modifier.padding(padding)
+        else -> Modifier
+    }
     Column(modifier.fillMaxWidth()) {
         if (title != null) SectionHeader(title, verbatim = verbatim)
         Column(
-            look.groupModifier(frame, padding, selected).then(tap).fillMaxWidth(),
+            look.groupModifier(frame, selected).then(tap).fillMaxWidth().then(inset),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             CompositionLocalProvider(LocalCardRows provides cardRows) {
@@ -102,6 +120,142 @@ fun SectionHeader(
     )
 }
 
+internal class NavigationItem(
+    val title: String,
+    val icon: Painter,
+    val detail: String? = null,
+    val modifier: Modifier = Modifier,
+    val menu: (@Composable (() -> Unit) -> Unit)? = null,
+    val onClick: () -> Unit,
+)
+
+internal fun tilesFit(width: Int, gap: Int, inset: Int, widestLabel: Int): Boolean =
+    width >= gap + 2 * (widestLabel + 2 * inset)
+
+@Composable
+internal fun NavigationGroup(items: List<NavigationItem>, allowPairs: Boolean = true) {
+    val look = UiLook.current
+    val tileCandidates = look.navigation == NavigationLayout.Tiles && allowPairs &&
+        items.isNotEmpty() && items.size % 2 == 0 && items.none { it.menu != null || it.detail != null }
+    if (!tileCandidates) {
+        NavigationList(items, look)
+        return
+    }
+    val measurer = rememberTextMeasurer()
+    val gap = look.space(8.dp)
+    val inset = look.space(10.dp)
+    val style = Mono.copy(fontSize = look.textSize(TextSize.Item), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val widest = items.maxOf { measurer.measure(look.label(it.title), style).size.width }
+        val fits = with(LocalDensity.current) {
+            tilesFit(constraints.maxWidth, gap.roundToPx(), inset.roundToPx(), widest) && maxWidth >= 220.dp * fontScale
+        }
+        if (!fits) {
+            NavigationList(items, look)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                for (pair in items.chunked(2)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        for (item in pair) {
+                            Column(
+                                Modifier.weight(1f).then(item.modifier).then(look.cardFill())
+                                    .clickable(role = Role.Button, onClick = item.onClick)
+                                    .padding(horizontal = inset, vertical = look.space(9.dp)),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(item.icon, null, Modifier.size(24.dp), tone = TextTone.Accent)
+                                BasicText(look.label(item.title), style = style)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationList(items: List<NavigationItem>, look: UiLook) {
+    Group(card = look.navigation == NavigationLayout.Classic && items.any { it.detail != null }, cardPadding = look.space(8.dp)) {
+        for (item in items) NavigationRow(item, look)
+    }
+}
+
+@Composable
+private fun NavigationRow(item: NavigationItem, look: UiLook) {
+    val layout = look.navigation
+    val pixel = layout == NavigationLayout.Pixel
+    val metro = layout == NavigationLayout.Metro
+    var open by remember(item.title) { mutableStateOf(false) }
+    val source = remember { MutableInteractionSource() }
+    var focused by remember { mutableStateOf(false) }
+    val pressed by source.collectIsPressedAsState()
+    val active = focused || open || pressed
+    val focus = when {
+        !active -> Modifier
+        pixel -> Modifier.pixelFrame(Palette.accent, Palette.accent.copy(alpha = 0.14f))
+        else -> Modifier.background(Palette.accent.copy(alpha = 0.1f), look.shape(look.controlCorners))
+    }
+    Row(
+        item.modifier.fillMaxWidth().rowTouch().then(focus)
+            .onFocusChanged { focused = it.isFocused }
+            .glassLight(source)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button) {
+                if (item.menu == null) item.onClick() else open = !open
+            }
+            .padding(horizontal = if (pixel) 8.dp else 0.dp, vertical = look.space(if (metro) 6.dp else 9.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(look.space(10.dp)),
+    ) {
+        when (layout) {
+            NavigationLayout.List -> Unit
+            NavigationLayout.Metro -> Box(Modifier.size(40.dp).background(Palette.accent), contentAlignment = Alignment.Center) {
+                KitIcon(item.icon, Palette.onAccent)
+            }
+            NavigationLayout.Pixel -> {
+                if (active) PixelCursor() else KitIcon(item.icon, Palette.accent)
+            }
+            NavigationLayout.Classic -> KitIcon(item.icon, Palette.accent)
+            NavigationLayout.Tiles, NavigationLayout.Glass -> Frame(
+                modifier = Modifier.size(34.dp),
+                line = FrameLine.None,
+                fill = FrameFill.Tint,
+                radius = if (layout == NavigationLayout.Glass) 17.dp else 10.dp,
+                contentAlignment = Alignment.Center,
+            ) { KitIcon(item.icon, Palette.accent) }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(item.title, size = if (metro) TextSize.Title else TextSize.Item, weight = if (metro) FontWeight.Normal else FontWeight.Medium)
+            item.detail?.let { Text(it, tone = TextTone.Muted, verbatim = true) }
+        }
+        Box {
+            when {
+                item.menu != null -> Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted)
+                pixel -> PixelCursor(if (active) Palette.accent else Palette.muted, hollow = true)
+                !metro -> Symbol(Glyph.ChevronRight, Palette.muted)
+            }
+            if (open) item.menu?.invoke { open = false }
+        }
+    }
+}
+
+@Composable
+internal fun PixelCursor(color: Color = Palette.accent, hollow: Boolean = false) {
+    Box(
+        Modifier.size(20.dp).drawBehind {
+            val unit = (size.minDimension / 10f).toInt().coerceAtLeast(1).toFloat()
+            for (row in 0..6) {
+                val step = 3 - kotlin.math.abs(row - 3)
+                val width = if (hollow) 2 else 2 + step
+                val start = if (hollow) 2 + step else 2
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - (start + width) * unit else start * unit
+                drawRect(color, Offset(x, (row + 1) * unit), Size(width * unit, unit))
+            }
+        },
+    )
+}
+
 @Composable
 fun NavRow(
     label: String,
@@ -118,7 +272,7 @@ fun NavRow(
         label = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    KitIcon(icon, Palette.foreground, Modifier.padding(end = look.space(10.dp)))
+                    KitIcon(icon, Palette.accent, Modifier.padding(end = look.space(10.dp)))
                 }
                 RowLabel(label, verbatim = verbatim)
             }
@@ -369,9 +523,9 @@ private fun RowLabel(
     verbatim: Boolean = false,
 ) {
     val look = UiLook.current
-    Column {
-        BasicText(look.label(text, verbatim), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Item)))
-        detail?.let { BasicText(look.label(it, verbatim), style = Mono.copy(color = detailTone.color(), fontSize = look.textSize(TextSize.Small))) }
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        BasicText(look.label(text, verbatim), style = Mono.copy(color = Palette.foreground, fontSize = look.textSize(TextSize.Item), fontWeight = FontWeight.Medium))
+        detail?.let { Text(it, tone = detailTone, size = TextSize.Body, verbatim = verbatim) }
     }
 }
 
@@ -379,13 +533,12 @@ private fun RowLabel(
 private fun Modifier.rowPadding(look: UiLook): Modifier = if (LocalCardRows.current) this else padding(vertical = look.space(8.dp))
 
 @Composable
-private fun Modifier.rowTouch(): Modifier = defaultMinSize(minHeight = rowTouchMinHeight(LocalCardRows.current))
+private fun Modifier.rowTouch(): Modifier = defaultMinSize(minHeight = ROW_TOUCH)
 
 internal fun UiLook.cardFill(): Modifier = Modifier.frame(0.dp, Color.Transparent, groupBackground, radius = groupCorners)
 
 private fun UiLook.groupModifier(
     frame: GroupFrame,
-    padding: PaddingValues,
     selected: Boolean?,
 ): Modifier =
     when (frame) {
@@ -396,8 +549,22 @@ private fun UiLook.groupModifier(
                     val w = 1.dp.toPx()
                     drawLine(Palette.border, Offset(0f, w / 2), Offset(size.width, w / 2), w)
                 }.padding(top = 1.dp)
-        GroupFrame.Card -> cardFill().padding(padding)
-        GroupFrame.Outlined -> Modifier.frame(1.dp, if (selected == true) Palette.accent else Palette.border, radius = groupCorners).padding(padding)
+        GroupFrame.Card -> cardFill()
+        GroupFrame.Outlined -> if (navigation == NavigationLayout.Pixel) {
+            Modifier.pixelFrame(if (selected == true) Palette.accent else Palette.border, groupBackground)
+        } else {
+            val glass = panelStyle == PanelStyle.Glass
+            Modifier.frame(
+                width = 1.dp,
+                color = when {
+                    selected == true -> Palette.accent
+                    glass -> Palette.foreground.copy(alpha = 0.15f)
+                    else -> Palette.border
+                },
+                fill = if (glass) groupBackground.copy(alpha = 0.88f) else Color.Transparent,
+                radius = groupCorners,
+            )
+        }
     }
 
 @Composable
@@ -421,7 +588,7 @@ private fun DividedRows(
         val spacing = gap.roundToPx()
         val dividers =
             List(maxOf(rows.size - 1, 0)) { i ->
-                subcompose("divider$i") { Divider() }
+                subcompose("divider$i") { Box(Modifier.background(Palette.foreground.copy(alpha = 0.14f))) }
                     .first()
                     .measure(Constraints.fixed(width, line))
             }
@@ -454,10 +621,10 @@ internal fun LabelRow(
         contents = listOf(label, control),
         modifier = modifier,
     ) { (labelPart, controlPart), constraints ->
-        val width = constraints.maxWidth
         val gap = 8.dp.roundToPx()
         val labelNatural = labelPart.first().maxIntrinsicWidth(Constraints.Infinity)
         val controlNatural = controlPart.first().maxIntrinsicWidth(Constraints.Infinity)
+        val width = labelRowWidth(constraints, labelNatural + gap + controlNatural)
         val labelPlaced = labelPart.first().measure(Constraints(maxWidth = width))
         val controlPlaced = controlPart.first().measure(Constraints(maxWidth = width))
         if (labelBeside(labelNatural, controlNatural, width, gap)) {
@@ -477,9 +644,7 @@ internal fun LabelRow(
 
 internal enum class GroupFrame { None, Lines, Outlined, Card }
 
-internal fun rowTouchMinHeight(cardRows: Boolean): Dp = if (cardRows) CARD_ROW_TOUCH else Dp.Unspecified
-
-private val CARD_ROW_TOUCH = 48.dp
+internal val ROW_TOUCH = 48.dp
 
 internal fun rowsTakeCardPadding(
     card: Boolean,
@@ -496,6 +661,11 @@ internal fun groupFrame(
         GroupStyle.Cards -> GroupFrame.Card
         GroupStyle.Outlined -> GroupFrame.Outlined
     }
+
+internal fun labelRowWidth(
+    constraints: Constraints,
+    natural: Int,
+): Int = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(natural, constraints.minWidth)
 
 internal fun labelBeside(
     labelWidth: Int,

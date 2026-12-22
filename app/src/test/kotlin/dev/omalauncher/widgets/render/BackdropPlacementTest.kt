@@ -4,6 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BackdropPlacementTest {
+    @Test fun glassOnlyBendsTheWallpaperNearTheEdge() {
+        fun sample(x: Float, y: Float) = glassSample(x, y, 320f, 48f, 24f, 14f)
+        assertEquals(160f, sample(160f, 24f).x, EPS)
+        assertEquals(14f, sample(14f, 24f).x, EPS)
+        assertEquals(-11.9f, sample(0f, 24f).x, EPS)
+        assertEquals(331.9f, sample(320f, 24f).x, EPS)
+        assertEquals(320f, sample(8f, 8f).x + sample(312f, 8f).x, EPS)
+        assertEquals(48f, sample(8f, 8f).y + sample(8f, 40f).y, EPS)
+        assertEquals(0f, glassSample(0f, 0f, 0f, 0f, 0f, 0f).x, EPS)
+    }
+
     @Test
     fun anImageOfTheWindowsShapeFillsIt() {
         val p = backdropPlacement(1080f, 2400f, 1080f, 2400f, 0.5f)

@@ -119,7 +119,7 @@ private fun TaskRowItem(
             val summary = last.statusLine(resources)?.take(80)?.let { " · $it" }.orEmpty()
             stringResource(R.string.jobs_last_run, stringResource(last.status.label()) + summary)
         } ?: stringResource(R.string.tasks_no_runs)
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         InfoRow(
             title = model.title,
             detail = joinStatusParts(listOf(scheduleWords(model.schedule, words), stringResource(model.mode.label()))),

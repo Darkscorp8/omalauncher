@@ -92,4 +92,7 @@
     <string name="look_import_note">viene salvato tra i tuoi aspetti e scelto qui.</string>
     <string name="look_import_replace">un aspetto con questo nome viene sostituito.</string>
     <string name="look_import_refused_title">questo aspetto non può essere importato</string>
+    <string name="look_layout">disposizione</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

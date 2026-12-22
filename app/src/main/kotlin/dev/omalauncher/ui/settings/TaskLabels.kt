@@ -372,6 +372,7 @@ internal fun consentOperationLabel(operation: String): Int? =
         "notify", "mcp.notify" -> R.string.activity_op_notify
         "airpods" -> R.string.activity_op_airpods
         "capabilities", "mcp.capabilities" -> R.string.activity_op_capabilities
+        "apps", "mcp.apps" -> R.string.activity_op_apps
         "folders" -> R.string.activity_op_folders
         "ls" -> R.string.activity_op_ls
         "get" -> R.string.activity_op_get

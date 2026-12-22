@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">Abbrechen</string>
     <string name="diagnostics_impact_label">Auswirkung: %1$s</string>
     <string name="diagnostics_next_label">Nächster Schritt: %1$s</string>
-    <string name="diagnostics_overall_status">Status: %1$s</string>
     <string name="settings_traffic">datenverkehr</string>
     <string name="settings_traffic_subtitle">richtlinien, budgets und zurückgestellte übertragungen</string>
     <string name="traffic_network_section">aktuelles netzwerk</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">Nicht verfügbar</string>
     <string name="diagnostics_status_warning">Warnung</string>
     <string name="diagnostics_status_error">Fehler</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Linux-Einrichtung fehlgeschlagen</string>
     <string name="diagnostics_linux_setup_stage">Stufe: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">Nach dem vorherigen fehlgeschlagenen Versuch angehalten.</string>
     <string name="diagnostics_recovery_failed">%1$s fehlgeschlagen.</string>
     <string name="diagnostics_recovery_verified">%1$s verifiziert.</string>
+    <string name="activity_op_apps">apps auflisten</string>
 </resources>

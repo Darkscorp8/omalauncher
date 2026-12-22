@@ -88,12 +88,27 @@ object LookPresets {
     fun listing(
         context: Context,
         theme: String,
-    ): Flow<List<LookChoice>> =
+    ): Flow<List<LookChoice>> = userLookChanges(context).map { list(context, theme) }
+
+    fun checking(context: Context): Flow<List<String>> =
+        userLookChanges(context).map {
+            withContext(Dispatchers.IO) {
+                val files = File(LauncherData.styleDir(context), DIR).listFiles().orEmpty().filter { it.isFile && it.extension == "toml" && !it.name.startsWith(".") }
+                check(files.sortedBy { it.name }.mapNotNull { file -> runCatching { file.readText() }.getOrNull()?.let { file.nameWithoutExtension to it } })
+            }
+        }
+
+    fun check(files: List<Pair<String, String>>): List<String> =
+        files.flatMap { (name, text) ->
+            if (!NAME.matches(name)) return@flatMap listOf("$DIR/$name.toml: a look's file name takes lower case letters, digits, dots and dashes; it isn't in the list")
+            resolve(name, name, user = { LookSource("$DIR/$name.toml", text) }, builtIn = { null }, themed = { null }).problems
+        }
+
+    private fun userLookChanges(context: Context): Flow<Unit> =
         DirectoryWatcher.shared
             .changes(File(LauncherData.styleDir(context), DIR), LIST_CHANGES)
             .onStart { emit(Unit) }
             .conflate()
-            .map { list(context, theme) }
 
     fun listed(
         user: List<Pair<String, String>>,

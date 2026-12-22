@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import dev.omalauncher.search.TargetSearchSource
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
@@ -63,7 +64,10 @@ class ThemePalette(
     val muted =
         color("dark_foreground", 0xFF565F89).let { m ->
             // Omarchy's White theme: its dark_foreground is its lighter_background too.
-            if (contrast(m, surface) < 1.2f) lerp(foreground, background, 0.5f) else m
+            (0..20).firstNotNullOfOrNull { step ->
+                val ink = lerp(m, foreground, step / 20f)
+                ink.takeIf { minOf(contrast(it, background), contrast(it, surface)) >= MIN_TEXT_CONTRAST }
+            } ?: foreground
         }
     val accent = color("accent", 0xFF7AA2F7)
     val border = color("muted", 0xFF414868)
@@ -152,7 +156,10 @@ object LauncherStyle {
 
     val searchSources get() = style[Style.SEARCH_SOURCES]
 
+    val activeSearchSources get() = if (style[Style.SEARCH_APPS]) searchSources + TargetSearchSource.ID else searchSources
+
     val searchWebEngine get() = style[Style.SEARCH_WEB_ENGINE]
+    val searchAiEngine get() = style[Style.SEARCH_AI_ENGINE]
 
     val searchExplicitOnly get() = style[Style.SEARCH_INPUT_MODE] == Style.INPUT_MODE_EXPLICIT
 

@@ -6,11 +6,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.theme.MenuStyle
-import dev.omalauncher.theme.UiLook
-import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.Icons
-import dev.omalauncher.ui.kit.ActionSheet
 import dev.omalauncher.ui.kit.InlineActionSheet
 import dev.omalauncher.ui.kit.SheetItem
 import dev.omalauncher.widgets.AndroidWidgetItem
@@ -93,11 +89,7 @@ internal fun TileActionSheet(
                 add(SheetItem.Action(stringResource(action.label(facts.paused)), { onAction(action) }, danger = true, icon = action.icon(facts.paused)))
             }
         }
-    if (UiLook.current.menuStyle == MenuStyle.Sheet) {
-        ActionSheet(title, items, onDismiss = onClose, position = BelowAnchorStart, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true)
-    } else {
-        InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true)
-    }
+    InlineActionSheet(title, items, subtitle = subtitle, moreLabel = more, onClose = onClose, verbatim = true)
 }
 
 @Composable

@@ -37,6 +37,12 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   Names: linux, gpu, speech, display.external,
                                   airpods, location, calendar, calls, sms,
                                   system.actions; all when none is given
+       omalauncher apps           the apps on the phone: [{name, package}]
+       omalauncher apps <package> what one takes from other apps: {name, package,
+                                  takes: [search, share, process-text,
+                                  web-search, play], links: [{schemes, hosts,
+                                  paths}]}
+       omalauncher apps <link>    the apps that open a link: [{name, package}]
        omalauncher notify <title> [text]
                                   a notification on the phone (tapped, it opens
                                   the home screen); prints nothing
@@ -244,7 +250,7 @@ set -- "$cmd" ${words[@]+"${words[@]}"}
 case $1 in
   location | battery | environment | steps | version | folders) [ $# -eq 1 ] || usage ;;
   capabilities) ;;
-  ls) [ $# -le 2 ] || usage ;;
+  apps | ls) [ $# -le 2 ] || usage ;;
   calendar) [ $# -le 2 ] || usage ;;
   airpods) [ $# -le 3 ] || usage ;;
   notify) [ $# -ge 2 ] && [ $# -le 3 ] && [ -n "$2" ] || usage ;;

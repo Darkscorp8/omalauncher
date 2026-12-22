@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.search.SearchUrls
 import dev.omalauncher.system.hasPermission
+import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.kit.SearchField
@@ -35,6 +36,8 @@ internal fun searchSourceLabel(id: String): Int =
         "calculator" -> R.string.search_source_calculator
         "contacts" -> R.string.search_source_contacts
         "files" -> R.string.search_source_files
+        "answers" -> R.string.search_source_answers
+        "suggest" -> R.string.search_source_suggest
         "packages" -> R.string.search_source_packages
         "web" -> R.string.search_source_web
         else -> error("no chip label for search source \"$id\"")
@@ -77,18 +80,23 @@ private fun SourceChips(store: StyleStore) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EnginePicker(store: StyleStore) {
-    val saved = store.style[Style.SEARCH_WEB_ENGINE]
+private fun EnginePicker(
+    store: StyleStore,
+    setting: Setting.Text,
+    presets: List<SearchUrls.Engine>,
+    @StringRes hint: Int,
+) {
+    val saved = store.style[setting]
     var engine by remember(saved) { mutableStateOf(saved) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (preset in SearchUrls.ENGINES) {
+        for (preset in presets) {
             val on = engine.trim() == preset.template
             Chip(
                 label = preset.name,
                 selected = on,
                 onClick = {
                     engine = if (on) "" else preset.template
-                    store.update { s -> s.with(Style.SEARCH_WEB_ENGINE, engine) }
+                    store.update { s -> s.with(setting, engine) }
                 },
             )
         }
@@ -97,16 +105,24 @@ private fun EnginePicker(store: StyleStore) {
         query = engine,
         onChange = {
             engine = it
-            store.update { s -> s.with(Style.SEARCH_WEB_ENGINE, it.trim()) }
+            store.update { s -> s.with(setting, it.trim()) }
         },
         onGo = {},
-        placeholder = stringResource(R.string.style_search_web_engine_hint),
+        placeholder = stringResource(hint),
     )
 }
 
 private val sourcesRow = StyleRow(listOf(Style.SEARCH_SOURCES), Always) { env -> SourceChips(env.runtime.style) }
 
-private val engineRow = StyleRow(listOf(Style.SEARCH_WEB_ENGINE), Always) { env -> EnginePicker(env.runtime.style) }
+private val engineRow =
+    StyleRow(listOf(Style.SEARCH_WEB_ENGINE), Always) { env ->
+        EnginePicker(env.runtime.style, Style.SEARCH_WEB_ENGINE, SearchUrls.ENGINES, R.string.style_search_web_engine_hint)
+    }
+
+private val aiEngineRow =
+    StyleRow(listOf(Style.SEARCH_AI_ENGINE), Always) { env ->
+        EnginePicker(env.runtime.style, Style.SEARCH_AI_ENGINE, SearchUrls.AI_ENGINES, R.string.style_search_ai_engine_hint)
+    }
 
 private val resetUsageRow =
     StyleRow(emptyList(), Always) { env ->
@@ -123,14 +139,6 @@ private val resetUsageRow =
 internal val SEARCH_GROUPS =
     listOf(
         StyleGroup(
-            R.string.style_search_sources,
-            listOf(
-                sourcesRow,
-                StyleRow(emptyList(), Always) { _ -> Note(stringResource(R.string.style_search_sources_note)) },
-            ),
-        ),
-        StyleGroup(R.string.style_search_web_engine, listOf(engineRow)),
-        StyleGroup(
             null,
             listOf(
                 choiceRow(
@@ -138,12 +146,26 @@ internal val SEARCH_GROUPS =
                     Style.SEARCH_INPUT_MODE,
                     mapOf(
                         Style.INPUT_MODE_AUTO to R.string.style_search_input_auto,
+                        Style.INPUT_MODE_WEB to R.string.prompt_web,
+                        Style.INPUT_MODE_AI to R.string.prompt_ai,
                         Style.INPUT_MODE_EXPLICIT to R.string.style_search_input_explicit,
                     ),
+                    R.string.style_search_input_hint,
                 ),
-                resetUsageRow,
             ),
         ),
+        StyleGroup(
+            R.string.style_search_sources,
+            listOf(
+                sourcesRow,
+                StyleRow(emptyList(), Always) { _ -> Note(stringResource(R.string.style_search_sources_note)) },
+                StyleRow(emptyList(), Always) { _ -> Note(stringResource(R.string.style_search_online_note)) },
+            ),
+        ),
+        searchAppsGroup,
+        StyleGroup(R.string.style_search_web_engine, listOf(engineRow)),
+        StyleGroup(R.string.style_search_ai_engine, listOf(aiEngineRow)),
+        StyleGroup(null, listOf(resetUsageRow)),
     )
 
 internal val searchPage = StylePage(R.string.style_search_section, SEARCH_GROUPS)

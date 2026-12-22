@@ -92,4 +92,7 @@
     <string name="look_import_note">내 모양에 저장되고 여기서 선택됩니다.</string>
     <string name="look_import_replace">이 이름의 모양은 바뀝니다.</string>
     <string name="look_import_refused_title">이 모양은 가져올 수 없습니다</string>
+    <string name="look_layout">레이아웃</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

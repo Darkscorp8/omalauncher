@@ -80,7 +80,7 @@
     <string name="style_landscape">橫向</string>
     <string name="style_landscape_columns">橫向欄數</string>
     <string name="style_search_web_engine">網路搜尋引擎</string>
-    <string name="style_search_web_engine_hint">含 {q} 的網址，留空即關閉</string>
+    <string name="style_search_web_engine_hint">含 {q} 的網址，留空則每次選擇</string>
     <string name="search_source_windows">視窗</string>
     <string name="search_source_settings">設定</string>
     <string name="search_source_calculator">計算機</string>
@@ -92,8 +92,8 @@
     <string name="style_search_sources">搜尋來源</string>
     <string name="style_search_sources_note">聯絡人和檔案會顯示在主畫面；開啟聯絡人時會要求權限</string>
     <string name="style_search_input_mode">提示列按 Enter 時</string>
-    <string name="style_search_input_auto">開啟或詢問代理</string>
-    <string name="style_search_input_explicit">僅限明確指定（輸入 @ 以詢問）</string>
+    <string name="style_search_input_auto">詢問代理</string>
+    <string name="style_search_input_explicit">不執行任何動作</string>
     <string name="style_search_reset_usage">重設搜尋使用紀錄</string>
     <string name="style_search_reset_usage_done">已清除搜尋使用紀錄</string>
     <string name="style_animation_preset">應用程式動畫</string>
@@ -116,4 +116,28 @@
     <string name="style_external_display_hint">外接螢幕可接受應用程式時，新的 linux 視窗和獨立終端機會在該螢幕開啟，主畫面則留在手機上。僅供鏡像的螢幕仍顯示手機畫面。</string>
     <string name="always_not_saved">無法儲存變更，因此此權限仍然有效。</string>
     <string name="style_theme_task">正在下載 Omarchy 主題</string>
+    <string name="search_source_answers">快速解答</string>
+    <string name="search_source_suggest">搜尋建議</string>
+    <string name="search_word_weather">天氣</string>
+    <string name="search_word_rate">匯率</string>
+    <string name="style_search_online_note">搜尋建議和快速解答會在輸入稍作停頓後將內容傳送給線上服務：Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API。關閉後，在按下 enter 之前不會有任何內容離開手機。</string>
+    <string name="style_search_ai_engine">ai 搜尋服務</string>
+    <string name="style_search_ai_engine_hint">包含 {q} 的 URL，留空則隱藏按鈕</string>
+    <string name="style_search_input_hint">相符的應用程式或結果一律優先開啟。此項用於其他情況；沒有代理時會搜尋網路</string>
+    <string name="search_apps">搜尋中的應用程式</string>
+    <string name="search_apps_row">輸入列上方的應用程式</string>
+    <string name="search_apps_hint">輸入文字後點一下應用程式，即可帶著文字開啟</string>
+    <string name="search_apps_note">也可以先輸入名稱「youtube cats」，或在任何位置輸入代碼「cats !yt」</string>
+    <string name="search_app_kind_search">搜尋</string>
+    <string name="search_app_kind_send">傳送到</string>
+    <string name="search_app_kind_place">前往</string>
+    <string name="search_app_add">新增連結</string>
+    <string name="search_app_edit">編輯搜尋應用程式</string>
+    <string name="search_app_agent_title">新的搜尋應用程式</string>
+    <string name="search_app_link">連結，文字處寫 {q}</string>
+    <string name="search_app_link_bad">需要帶有 {q} 的連結，例如 https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">開啟方式</string>
+    <string name="search_app_any">由 android 決定</string>
+    <string name="search_app_code">! 的短代碼</string>
+    <string name="search_app_refused">%1$s 沒有接受這段文字</string>
 </resources>

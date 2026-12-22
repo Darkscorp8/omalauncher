@@ -80,7 +80,7 @@
     <string name="style_landscape">fekvő</string>
     <string name="style_landscape_columns">oszlopok fekvő módban</string>
     <string name="style_search_web_engine">webes keresőmotor</string>
-    <string name="style_search_web_engine_hint">URL {q}-val, üresen kikapcsol</string>
+    <string name="style_search_web_engine_hint">URL {q}-val, üresen választás</string>
     <string name="search_source_windows">ablakok</string>
     <string name="search_source_settings">beállítások</string>
     <string name="search_source_calculator">számológép</string>
@@ -92,8 +92,8 @@
     <string name="style_search_sources">keresési források</string>
     <string name="style_search_sources_note">a névjegyek és a fájlok a kezdőképernyőn jelennek meg; a névjegyek bekapcsolásához engedély kell</string>
     <string name="style_search_input_mode">enter a beviteli sávban</string>
-    <string name="style_search_input_auto">megnyitás vagy kérdés ügynöknek</string>
-    <string name="style_search_input_explicit">csak kifejezetten (@ a kérdezéshez)</string>
+    <string name="style_search_input_auto">kérdés ügynöknek</string>
+    <string name="style_search_input_explicit">semmi</string>
     <string name="style_search_reset_usage">keresési használat nullázása</string>
     <string name="style_search_reset_usage_done">a keresési használat törölve</string>
     <string name="style_animation_preset">alkalmazásanimáció</string>
@@ -116,4 +116,28 @@
     <string name="style_external_display_hint">ha a külső kijelző fogad alkalmazásokat, az új Linux-ablakok és az önálló terminálok ott nyílnak meg, a kezdőképernyő pedig a telefonon marad. A csak tükrözésre használt kijelzők a telefonon maradnak.</string>
     <string name="always_not_saved">A változást nem sikerült menteni, így ez az engedély továbbra is érvényes.</string>
     <string name="style_theme_task">Omarchy-témák letöltése</string>
+    <string name="search_source_answers">gyors válaszok</string>
+    <string name="search_source_suggest">keresési javaslatok</string>
+    <string name="search_word_weather">időjárás</string>
+    <string name="search_word_rate">árfolyam</string>
+    <string name="style_search_online_note">a javaslatok és a gyors válaszok rövid szünet után online szolgáltatásoknak küldik a beírt szöveget: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. nélkülük semmi sem hagyja el a telefont, amíg meg nem nyomod az entert.</string>
+    <string name="style_search_ai_engine">ai-keresőszolgáltatás</string>
+    <string name="style_search_ai_engine_hint">URL {q} helyőrzővel, üresen a gomb rejtve</string>
+    <string name="style_search_input_hint">az egyező app vagy találat mindig elsőként nyílik meg. ez minden másra vonatkozik; ügynök nélkül a weben keres</string>
+    <string name="search_apps">appok a keresésben</string>
+    <string name="search_apps_row">appok a sáv felett</string>
+    <string name="search_apps_hint">írj be valamit, majd koppints egy appra, és azzal a szöveggel nyílik meg</string>
+    <string name="search_apps_note">írhatod előre a nevet is, „youtube cats”, vagy bárhová egy kódot, „cats !yt”</string>
+    <string name="search_app_kind_search">keresés itt</string>
+    <string name="search_app_kind_send">küldés ide</string>
+    <string name="search_app_kind_place">odamenni ezzel</string>
+    <string name="search_app_add">link hozzáadása</string>
+    <string name="search_app_edit">kereső app szerkesztése</string>
+    <string name="search_app_agent_title">új kereső app</string>
+    <string name="search_app_link">link, a szöveg helyén {q}</string>
+    <string name="search_app_link_bad">{q}-t tartalmazó link kell, például https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">megnyitás ebben</string>
+    <string name="search_app_any">az android választása</string>
+    <string name="search_app_code">rövid kód a !-hez</string>
+    <string name="search_app_refused">a(z) %1$s nem fogadta el a szöveget</string>
 </resources>

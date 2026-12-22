@@ -57,6 +57,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import dev.omalauncher.apps.AndroidApp
+import dev.omalauncher.apps.AppLinks
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
@@ -94,6 +96,7 @@ class PhoneBridge(
     private val jobStore: (() -> dev.omalauncher.jobs.JobStore)? = null,
     private val jobRunner: (() -> dev.omalauncher.jobs.JobRunner)? = null,
     private val jobCoordinator: (() -> dev.omalauncher.jobs.JobCoordinator)? = null,
+    private val androidApps: () -> List<dev.omalauncher.apps.AndroidApp> = { emptyList() },
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
     private var observer: AutoCloseable? = null
@@ -141,6 +144,7 @@ class PhoneBridge(
                     "notify" -> notify(args.getOrNull(1).orEmpty(), args.getOrNull(2)?.takeIf { it.isNotEmpty() })
                     "airpods" -> airpods(args.getOrNull(1)?.takeIf { it.isNotEmpty() }, args.getOrNull(2))
                     "capabilities" -> capabilityAnswer(args.drop(1))
+                    "apps" -> appsAnswer(args.getOrNull(1)?.takeIf { it.isNotEmpty() })
                     "folders" -> withContext(Dispatchers.IO) { folders() }
                     "ls" -> withContext(Dispatchers.IO) { ls(args.getOrNull(1).orEmpty()) }
                     "get" -> withContext(Dispatchers.IO) { get(args.drop(1)) }
@@ -352,6 +356,26 @@ class PhoneBridge(
         val facts: Map<Capability, CapabilityFact> = asked.associateWith(capabilities::read)
         return Answer.Ok(Obj(mapOf("version" to Num(CAPABILITIES_VERSION.toDouble()), "capabilities" to capabilitiesValue(facts))))
     }
+
+    private suspend fun appsAnswer(asked: String?): Answer {
+        val apps = androidApps().filter { it.profile == null }.distinctBy { it.component.packageName }
+        val links = AppLinks(context)
+
+        fun named(app: AndroidApp) = mapOf("name" to Str(app.label), "package" to Str(app.component.packageName))
+        return withContext(Dispatchers.IO) {
+            when {
+                asked == null -> Answer.Ok(Lst(apps.sortedBy { it.label.lowercase() }.map { Obj(named(it)) }))
+                ':' in asked -> Answer.Ok(Lst(apps.filter { links.opens(it.component.packageName, asked) }.map { Obj(named(it)) }))
+                else -> {
+                    val app = apps.firstOrNull { it.component.packageName == asked } ?: return@withContext Answer.Error("no app with the package '$asked'; `omalauncher apps` lists them")
+                    val declared = links.links(asked).map { link -> Obj(mapOf("schemes" to words(link.schemes), "hosts" to words(link.hosts), "paths" to words(link.paths))) }
+                    Answer.Ok(Obj(named(app) + mapOf("takes" to words(links.takes(asked).map { it.wire }), "links" to Lst(declared))))
+                }
+            }
+        }
+    }
+
+    private fun words(list: List<String>): Value = Lst(list.map(::Str))
 
     private suspend fun airpods(
         word: String?,
@@ -634,6 +658,7 @@ class PhoneBridge(
                     }
                     "capabilities" -> capabilityAnswer(emptyList())
                     "battery" -> battery()
+                    "apps" -> appsAnswer((payload?.fields?.get("query") as? Str)?.v?.takeIf { it.isNotBlank() })
                     "ask_user" -> {
                         val question = (payload?.fields?.get("question") as? Str)?.v ?: return Answer.Usage("ask_user requires question")
                         val center = tasks
@@ -798,17 +823,18 @@ class PhoneBridge(
         const val PUT_USAGE = "put: [--replace] [--was=<mtime>] <linux path>... <folder>[/path]"
         const val SCRIPT = "$COMMAND.sh"
         const val CAPABILITIES_VERSION = 1
-        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "environment", "steps", "capabilities", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "job", "ask", "mcp", "screen", "version")
-        val LEGACY_COMMANDS = setOf("location", "calendar", "battery", "environment", "steps", "share", "version", "notify", "airpods", "capabilities", "folders", "ls", "get", "put", "pick", "link", "devices", "job", "ask", "screen")
+        val COMMANDS = listOf("location", "calendar", "airpods", "battery", "environment", "steps", "capabilities", "apps", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "task", "job", "ask", "mcp", "screen", "version")
+        val LEGACY_COMMANDS = setOf("location", "calendar", "battery", "environment", "steps", "share", "version", "notify", "airpods", "capabilities", "apps", "folders", "ls", "get", "put", "pick", "link", "devices", "job", "ask", "screen")
         val MCP_TOOLS =
             linkedMapOf(
                 "task_status" to "Read active and recent launcher tasks",
                 "notify" to "Post a notification on the phone",
                 "capabilities" to "Read phone capabilities",
                 "battery" to "Read phone battery state",
+                "apps" to "List the phone's apps; with query: a package, for the links and text it takes, or a link, for the apps that open it",
                 "ask_user" to "Request user confirmation in Activity",
             )
-        val READ_ONLY_TOOLS = setOf("task_status", "capabilities", "battery")
+        val READ_ONLY_TOOLS = setOf("task_status", "capabilities", "battery", "apps")
         const val ACTION_ALLOW = "allow"
         const val ACTION_DENY = "deny"
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"

@@ -21,4 +21,8 @@
     <string name="editor_local_copy">로컬 복사본 만들기</string>
     <string name="files_task_copying">파일 복사 중</string>
     <string name="files_task_moving">파일 이동 중</string>
+    <string name="prompt_web">웹 검색</string>
+    <string name="prompt_background">백그라운드</string>
+    <string name="prompt_apps_web">앱 또는 웹</string>
+    <string name="prompt_ai">ai 검색</string>
 </resources>

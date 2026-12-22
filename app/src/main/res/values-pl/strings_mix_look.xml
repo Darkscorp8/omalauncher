@@ -92,4 +92,7 @@
     <string name="look_import_note">zapisze się wśród twoich wyglądów i zostanie wybrany.</string>
     <string name="look_import_replace">wygląd o tej nazwie zostanie zastąpiony.</string>
     <string name="look_import_refused_title">tego wyglądu nie można zaimportować</string>
+    <string name="look_layout">układ</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

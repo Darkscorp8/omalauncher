@@ -45,7 +45,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -65,13 +64,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
@@ -83,6 +81,8 @@ import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.DropZones
+import dev.omalauncher.ui.LocalDropZones
 import dev.omalauncher.ui.androidDropTarget
 import dev.omalauncher.ui.dropTargetHighlight
 import dev.omalauncher.ui.kit.framed
@@ -264,6 +264,17 @@ internal class Arrange {
 
 internal const val PAGES_KEPT_EITHER_SIDE = 2
 
+private fun Shortcut.appIcon(): dev.omalauncher.system.DropItem.AppIcon? =
+    component?.let {
+        dev.omalauncher.system.DropItem.AppIcon(
+            packageName = it.packageName,
+            label = label,
+            componentName = it.flattenToShortString(),
+            userId = (profile ?: 0L).toInt(),
+            profile = profile,
+        )
+    }
+
 @Stable
 internal class TilesMadeOutOfSight {
     private val made = mutableStateMapOf<String, Unit>()
@@ -324,6 +335,8 @@ internal fun HomeGrid(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val claims = remember { LongPressClaim() }
+    val zones = remember { DropZones() }
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val latestRender by rememberUpdatedState(render)
     val tiles = remember { HashMap<String, MovableTile>() }
     val tile: @Composable (HomeItem, Modifier, Boolean) -> Unit =
@@ -409,6 +422,7 @@ internal fun HomeGrid(
         Box(
             Modifier
                 .fillMaxSize()
+                .onGloballyPositioned { place[0] = it }
                 .pointerInput(pager) {
                     suspend fun AwaitPointerEventScope.moveDrag(
                         downId: PointerId,
@@ -420,6 +434,7 @@ internal fun HomeGrid(
                         folder: FolderGeometry? = null,
                     ): Boolean {
                         val inFolder = (item as? Shortcut)?.folder != null
+                        val app = (item as? Shortcut)?.appIcon()
                         val hold = start - Offset(origin.left.toFloat(), origin.top.toFloat())
                         var moved = false
                         var position = start
@@ -490,6 +505,7 @@ internal fun HomeGrid(
                             val at = g.local(position, side)
                             val page = over.getOrNull(side)
                             if (page == null) {
+                                zones.leave()
                                 arrange.page = from
                                 arrange.preview = null
                                 arrange.swapWith = null
@@ -500,6 +516,16 @@ internal fun HomeGrid(
                                 continue
                             }
                             arrange.page = page
+                            val window = place[0]?.takeIf { it.isAttached }?.localToWindow(position)
+                            if (app != null && window != null && zones.hover(app, window)) {
+                                arrange.preview = null
+                                arrange.swapWith = null
+                                arrange.grouping = false
+                                arrange.stacking = false
+                                stackOn = null
+                                stackSince = 0L
+                                continue
+                            }
                             val others = placedOn(page, g).filter { it.first.key != item.key }
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
                             val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
@@ -541,6 +567,7 @@ internal fun HomeGrid(
                         val grouping = arrange.grouping
                         val stacking = arrange.stacking
                         arrange.drop()
+                        if (app != null && zones.drop(app)) return moved
                         when {
                             target != null && grouping && moved -> onGroup(item as Shortcut, target)
                             target != null && stacking && moved -> onStack(item, target)
@@ -749,7 +776,7 @@ internal fun HomeGrid(
                     }
                 },
         ) {
-            CompositionLocalProvider(LocalLongPressClaim provides claims) {
+            CompositionLocalProvider(LocalLongPressClaim provides claims, LocalDropZones provides zones) {
                 val homeCovered = LocalHomeCovered.current
                 val made = remember(pager) { TilesMadeOutOfSight() }
                 LaunchedEffect(pager, made) {
@@ -1031,27 +1058,10 @@ private fun TiledPage(
                 }
             }
             if (!arrange.holding) {
-                val barGap = with(density) { 8.dp.roundToPx() }
-                val inset = with(density) { 28.dp.roundToPx() }
-                fun at(size: IntSize): IntOffset {
-                    val above = r.top - size.height - barGap
-                    val below = r.bottom + barGap
-                    return when {
-                        above >= grid.pad.top -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), above)
-                        below + size.height <= grid.height - grid.pad.bottom + grid.gap -> IntOffset(r.left.coerceAtMost(pageWidth - grid.pad.right - size.width).coerceAtLeast(grid.pad.left), below)
-                        else -> IntOffset(r.center.x - size.width / 2, r.top + inset)
-                    }
+                val area = IntRect(grid.pad.left, grid.pad.top, pageWidth - grid.pad.right, grid.height - grid.pad.bottom + grid.gap)
+                androidx.compose.runtime.key(sel.key) {
+                    TileBar(around = r, left = r.left, area = area, onBar = { arrange.bar = it }, Modifier.zIndex(3f)) { actions(sel) }
                 }
-                DisposableEffect(Unit) { onDispose { arrange.bar = null } }
-                Box(
-                    Modifier
-                        .zIndex(3f)
-                        .layout { measurable, constraints ->
-                            val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                            layout(bar.width, bar.height) { bar.place(at(IntSize(bar.width, bar.height))) }
-                        }
-                        .onSizeChanged { arrange.bar = IntRect(at(it), it) },
-                ) { actions(sel) }
             }
         }
     }

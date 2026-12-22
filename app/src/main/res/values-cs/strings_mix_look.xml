@@ -92,4 +92,7 @@
     <string name="look_import_note">uloží se mezi tvé vzhledy a vybere se.</string>
     <string name="look_import_replace">vzhled s tímto názvem bude nahrazen.</string>
     <string name="look_import_refused_title">tento vzhled nelze importovat</string>
+    <string name="look_layout">rozložení</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

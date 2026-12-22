@@ -74,7 +74,7 @@ fun AgentNowList(runtime: Runtime) {
         if (processCount > 0) {
             item(key = "processes") {
                 val openProcesses: () -> Unit = { runtime.openProcesses() }
-                Group(card = true, cardPadding = 12.dp, onClick = openProcesses) {
+                Group(card = true, onClick = openProcesses) {
                     NavRow(stringResource(R.string.processes_now_count, processCount), onClick = openProcesses)
                 }
             }
@@ -96,7 +96,7 @@ private fun WaitingRunRow(
     val project = run?.projectId?.let { runtime.projectStore.find(it)?.name }
     val mark = run?.timeMark() ?: RunTimeMark.Since(task.startedAtMs)
     val open: () -> Unit = { if (run != null) runtime.openRun(run.jobId, run.runId) else runtime.taskCenter.open(task.id) }
-    Group(card = true, cardPadding = 12.dp, onClick = open) {
+    Group(card = true, onClick = open) {
         InfoRow(
             title = title,
             detail = joinStatusParts(listOf(agent, project, runTimeText(mark, nowMs))),
@@ -129,7 +129,7 @@ internal fun RunListRow(
     val projectName = run.projectId?.let { runtime.projectStore.find(it)?.name }
     var stopping by remember(run.runId) { mutableStateOf(false) }
     val stoppable = run.isTerminalConversation && run.status.isActive
-    Group(card = true, cardPadding = 12.dp, onClick = { runtime.openRun(run.jobId, run.runId) }) {
+    Group(card = true, onClick = { runtime.openRun(run.jobId, run.runId) }) {
         InfoRow(
             title = runListTitle(run, jobTitle, null, runGenericTitles()),
             detail = joinStatusParts(listOf(agentName, projectName, runTimeText(run.timeMark(), nowMs))),

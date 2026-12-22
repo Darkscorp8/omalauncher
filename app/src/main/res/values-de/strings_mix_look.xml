@@ -92,4 +92,7 @@
     <string name="look_import_note">wird gespeichert und hier gewählt.</string>
     <string name="look_import_replace">ein aussehen mit diesem namen wird ersetzt.</string>
     <string name="look_import_refused_title">dieses aussehen kann nicht importiert werden</string>
+    <string name="look_layout">layout</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

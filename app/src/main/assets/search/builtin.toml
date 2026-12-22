@@ -1,0 +1,395 @@
+# The launcher's own search targets: apps and sites that take the text typed in the prompt bar.
+# The launcher rewrites this file on updates. To add one, or to change one of these, write a
+# file of your own next to the search folder's builtin.toml: search/<name>.toml. A [[target]] there
+# with the id of one below changes only the keys it sets.
+#
+# id       letters a-z, digits, dots and dashes; what style.toml's search.apps-off lists
+# name     what the button says; also typed before the text: "ozon headphones"
+# kind     "search" (default) finds the text in the app, "send" hands it over as a message, note
+#          or text to translate, "place" takes it as an address
+# url      a link with {q} where the text goes: https, or a scheme of the app's own
+# intent   instead of url: "search", "share", "process-text", "web-search" or "play", the Android
+#          action the text is sent with. Needs package
+# package  the Android app that opens it; its button shows only while the app is installed
+# web      an https link with {q} for when the app isn't installed; an https url needs none
+# names    more names typed before the text
+# codes    short names typed with a ! anywhere in the text: "cats !yt"
+# suggest  whether it has a button above the prompt bar; true when package is set, else false
+
+[[target]]
+id = "ozon"
+name = "Ozon"
+names = ["озон"]
+codes = ["ozon"]
+url = "https://www.ozon.ru/search/?text={q}"
+package = "ru.ozon.app.android"
+
+[[target]]
+id = "wildberries"
+name = "Wildberries"
+names = ["вб", "вайлдберриз", "валдберис"]
+codes = ["wb"]
+url = "https://www.wildberries.ru/catalog/0/search.aspx?search={q}"
+package = "com.wildberries.ru"
+
+[[target]]
+id = "avito"
+name = "Avito"
+names = ["авито"]
+codes = ["avito"]
+url = "https://www.avito.ru/all?q={q}"
+package = "com.avito.android"
+
+[[target]]
+id = "aliexpress-ru"
+name = "AliExpress"
+names = ["алиэкспресс", "али"]
+codes = ["ali"]
+url = "https://aliexpress.ru/wholesale?SearchText={q}"
+package = "ru.aliexpress.buyer"
+
+[[target]]
+id = "aliexpress"
+name = "AliExpress Global"
+codes = ["aliexpress"]
+url = "https://www.aliexpress.com/wholesale?SearchText={q}"
+package = "com.alibaba.aliexpresshd"
+
+[[target]]
+id = "amazon"
+name = "Amazon"
+names = ["амазон"]
+codes = ["am", "amazon"]
+url = "https://www.amazon.com/s?k={q}"
+package = "com.amazon.mShop.android.shopping"
+
+[[target]]
+id = "lazada-th"
+name = "Lazada"
+codes = ["lazada"]
+url = "https://www.lazada.co.th/catalog/?q={q}"
+package = "com.lazada.android"
+
+[[target]]
+id = "shopee-th"
+name = "Shopee"
+codes = ["shopee"]
+url = "https://shopee.co.th/search?keyword={q}"
+package = "com.shopee.th"
+
+[[target]]
+id = "youtube"
+name = "YouTube"
+names = ["ютуб", "ютьюб"]
+codes = ["yt", "youtube"]
+url = "https://www.youtube.com/results?search_query={q}"
+package = "com.google.android.youtube"
+
+[[target]]
+id = "youtube-revanced"
+name = "YouTube ReVanced"
+names = ["revanced"]
+codes = ["rv"]
+url = "https://www.youtube.com/results?search_query={q}"
+package = "app.revanced.android.youtube"
+
+[[target]]
+id = "vkvideo"
+name = "VK Video"
+names = ["вк видео"]
+codes = ["vkv"]
+url = "https://vkvideo.ru/?q={q}"
+package = "com.vk.vkvideo"
+
+[[target]]
+id = "netflix"
+name = "Netflix"
+names = ["нетфликс"]
+codes = ["nf"]
+url = "https://www.netflix.com/search?q={q}"
+package = "com.netflix.mediaclient"
+
+[[target]]
+id = "twitch"
+name = "Twitch"
+names = ["твич"]
+codes = ["twitch"]
+url = "https://www.twitch.tv/search?term={q}"
+
+[[target]]
+id = "spotify"
+name = "Spotify"
+names = ["спотифай"]
+codes = ["sp", "spotify"]
+url = "spotify:search:{q}"
+web = "https://open.spotify.com/search/{q}"
+package = "com.spotify.music"
+
+[[target]]
+id = "yandex-music"
+name = "Yandex Music"
+names = ["яндекс музыка"]
+codes = ["ym"]
+url = "https://music.yandex.ru/search?text={q}"
+package = "ru.yandex.music"
+
+[[target]]
+id = "google-maps"
+name = "Google Maps"
+names = ["карты google", "гугл карты"]
+codes = ["maps", "map"]
+url = "https://www.google.com/maps/search/{q}"
+package = "com.google.android.apps.maps"
+
+[[target]]
+id = "yandex-maps"
+name = "Yandex Maps"
+names = ["яндекс карты", "карты"]
+codes = ["yamaps"]
+url = "yandexmaps://maps.yandex.ru/?text={q}"
+web = "https://yandex.ru/maps/?text={q}"
+package = "ru.yandex.yandexmaps"
+
+[[target]]
+id = "google-play"
+name = "Google Play"
+codes = ["play"]
+url = "https://play.google.com/store/search?q={q}"
+package = "com.android.vending"
+
+[[target]]
+id = "github"
+name = "GitHub"
+names = ["гитхаб"]
+codes = ["gh", "github"]
+url = "https://github.com/search?q={q}"
+
+[[target]]
+id = "steam"
+name = "Steam"
+names = ["стим"]
+codes = ["steam"]
+url = "https://store.steampowered.com/search/?term={q}"
+package = "com.valvesoftware.android.steam.community"
+
+[[target]]
+id = "booking"
+name = "Booking"
+names = ["букинг"]
+codes = ["booking"]
+url = "https://www.booking.com/searchresults.html?ss={q}"
+package = "com.booking"
+
+[[target]]
+id = "airbnb"
+name = "Airbnb"
+codes = ["airbnb"]
+url = "https://www.airbnb.com/s/{q}/homes"
+package = "com.airbnb.android"
+
+[[target]]
+id = "tripadvisor"
+name = "Tripadvisor"
+codes = ["ta"]
+url = "https://www.tripadvisor.com/Search?q={q}"
+package = "com.tripadvisor.tripadvisor"
+
+[[target]]
+id = "google-photos"
+name = "Google Photos"
+names = ["google фото"]
+codes = ["photos"]
+url = "https://photos.google.com/search/{q}"
+package = "com.google.android.apps.photos"
+
+[[target]]
+id = "google-drive"
+name = "Google Drive"
+names = ["google диск"]
+codes = ["drive"]
+url = "https://drive.google.com/drive/search?q={q}"
+package = "com.google.android.apps.docs"
+
+[[target]]
+id = "obsidian"
+name = "Obsidian"
+codes = ["obs"]
+url = "obsidian://search?query={q}"
+package = "md.obsidian"
+
+[[target]]
+id = "chatgpt"
+name = "ChatGPT"
+codes = ["gpt", "chatgpt"]
+url = "https://chatgpt.com/?q={q}"
+package = "com.openai.chatgpt"
+
+[[target]]
+id = "claude"
+name = "Claude chat"
+codes = ["claude"]
+url = "https://claude.ai/new?q={q}"
+package = "com.anthropic.claude"
+
+[[target]]
+id = "perplexity"
+name = "Perplexity"
+codes = ["pplx", "perplexity"]
+url = "https://www.perplexity.ai/search?q={q}"
+package = "ai.perplexity.app.android"
+
+[[target]]
+id = "telegram"
+name = "Telegram"
+kind = "send"
+names = ["телеграм", "тг"]
+codes = ["tg"]
+url = "tg://msg?text={q}"
+package = "org.telegram.messenger"
+
+[[target]]
+id = "whatsapp"
+name = "WhatsApp"
+kind = "send"
+names = ["ватсап", "вотсап"]
+codes = ["wa"]
+url = "https://wa.me/?text={q}"
+package = "com.whatsapp"
+
+[[target]]
+id = "google-translate"
+name = "Google Translate"
+kind = "send"
+names = ["переводчик", "translator"]
+codes = ["tr", "translate"]
+url = "https://translate.google.com/?text={q}"
+package = "com.google.android.apps.translate"
+
+[[target]]
+id = "obsidian-note"
+name = "Obsidian note"
+kind = "send"
+names = ["заметка", "note"]
+codes = ["note"]
+url = "obsidian://new?content={q}"
+package = "md.obsidian"
+
+[[target]]
+id = "samsung-notes"
+name = "Samsung Notes"
+kind = "send"
+codes = ["snote"]
+intent = "share"
+package = "com.samsung.android.app.notes"
+
+[[target]]
+id = "yandex-taxi"
+name = "Yandex Go"
+kind = "place"
+names = ["такси", "taxi"]
+codes = ["taxi"]
+url = "geo:0,0?q={q}"
+package = "ru.yandex.taxi"
+
+[[target]]
+id = "uber"
+name = "Uber"
+kind = "place"
+names = ["убер"]
+codes = ["uber"]
+url = "geo:0,0?q={q}"
+package = "com.ubercab"
+
+[[target]]
+id = "bolt"
+name = "Bolt"
+kind = "place"
+codes = ["bolt"]
+url = "geo:0,0?q={q}"
+package = "ee.mtakso.client"
+
+[[target]]
+id = "grab"
+name = "Grab"
+kind = "place"
+codes = ["grab"]
+url = "geo:0,0?q={q}"
+package = "com.grabtaxi.passenger"
+
+[[target]]
+id = "gojek"
+name = "Gojek"
+kind = "place"
+codes = ["gojek"]
+url = "geo:0,0?q={q}"
+package = "com.gojek.app"
+
+[[target]]
+id = "google"
+name = "Google"
+names = ["гугл"]
+codes = ["g", "google"]
+url = "https://www.google.com/search?q={q}"
+
+[[target]]
+id = "google-ai"
+name = "Google AI"
+codes = ["ai"]
+url = "https://www.google.com/search?udm=50&q={q}"
+
+[[target]]
+id = "google-images"
+name = "Google Images"
+names = ["картинки"]
+codes = ["img", "images"]
+url = "https://www.google.com/search?tbm=isch&q={q}"
+
+[[target]]
+id = "duckduckgo"
+name = "DuckDuckGo"
+codes = ["ddg", "duckduckgo"]
+url = "https://duckduckgo.com/?q={q}"
+
+[[target]]
+id = "yandex"
+name = "Yandex"
+names = ["яндекс"]
+codes = ["ya", "yandex"]
+url = "https://yandex.com/search/?text={q}"
+
+[[target]]
+id = "bing"
+name = "Bing"
+codes = ["b", "bing"]
+url = "https://www.bing.com/search?q={q}"
+
+[[target]]
+id = "wikipedia"
+name = "Wikipedia"
+names = ["википедия", "вики"]
+codes = ["w", "wiki", "wikipedia"]
+url = "https://www.wikipedia.org/search-redirect.php?search={q}"
+
+[[target]]
+id = "reddit"
+name = "Reddit"
+codes = ["r", "reddit"]
+url = "https://www.reddit.com/search/?q={q}"
+
+[[target]]
+id = "stackoverflow"
+name = "Stack Overflow"
+codes = ["so", "stackoverflow"]
+url = "https://stackoverflow.com/search?q={q}"
+
+[[target]]
+id = "aur"
+name = "Arch Linux AUR"
+codes = ["aur"]
+url = "https://aur.archlinux.org/packages?K={q}"
+
+[[target]]
+id = "archwiki"
+name = "Arch Wiki"
+codes = ["aw", "archwiki"]
+url = "https://wiki.archlinux.org/index.php?search={q}"

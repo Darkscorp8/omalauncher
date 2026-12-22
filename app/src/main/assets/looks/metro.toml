@@ -1,0 +1,50 @@
+name = "metro"
+description = "Large type, square icon tiles and flat, borderless lists inspired by wayfinding signs."
+
+[ui]
+layout = "metro"
+font = "sans-serif"
+text-scale = 1.1
+
+[corners]
+scale = 0.0
+
+[screens]
+border-width = 0.0
+gaps-out = 0.0
+
+[panels]
+style = "outline"
+border = "none"
+
+[widgets]
+border-width = 0.0
+
+[buttons]
+style = "outline"
+corners = 0
+
+[chips]
+style = "filled"
+corners = 0
+
+[controls]
+corners = 0
+
+[switches]
+style = "track"
+
+[fields]
+style = "underline"
+corners = 0
+
+[groups]
+style = "none"
+
+[menus]
+style = "sheet"
+corners = 0
+border = "none"
+
+[motion]
+ui = "normal"

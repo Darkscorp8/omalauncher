@@ -48,6 +48,8 @@ enum class GroupStyle { None, Lines, Cards, Outlined }
 
 enum class MenuStyle { List, Sheet }
 
+enum class NavigationLayout { Classic, List, Tiles, Glass, Pixel, Metro }
+
 enum class Motion { None, Subtle, Normal }
 
 class UiLook(
@@ -152,6 +154,21 @@ class UiLook(
             }
 
     val fieldCorners: Dp get() = style[Style.FIELDS_CORNERS].toFloat().dp
+
+    val navigation: NavigationLayout
+        get() =
+            when (style[Style.UI_LAYOUT]) {
+                "list" -> NavigationLayout.List
+                "tiles" -> NavigationLayout.Tiles
+                "pixel" -> NavigationLayout.Pixel
+                "metro" -> NavigationLayout.Metro
+                else -> when {
+                    panelStyle == PanelStyle.Glass -> NavigationLayout.Glass
+                    groupStyle == GroupStyle.Lines -> NavigationLayout.List
+                    groupStyle == GroupStyle.Cards -> NavigationLayout.Tiles
+                    else -> NavigationLayout.Classic
+                }
+            }
 
     val groupStyle: GroupStyle
         get() =

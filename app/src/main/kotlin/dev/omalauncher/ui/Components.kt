@@ -58,6 +58,9 @@ import dev.omalauncher.R
 import androidx.compose.ui.window.PopupPositionProvider
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.NavigationLayout
+import dev.omalauncher.theme.UiLook
+import androidx.compose.ui.unit.sp
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.FrameFill
@@ -176,7 +179,13 @@ val LocalPanelScrollEnd = compositionLocalOf { PaddingValues() }
 fun PanelTitle(
     text: String,
     verbatim: Boolean = false,
-) = Text(text, tone = TextTone.Accent, size = TextSize.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = verbatim)
+) {
+    val metro = UiLook.current.navigation == NavigationLayout.Metro
+    Text(
+        text, tone = TextTone.Accent, size = if (metro) 24.sp else TextSize.Title,
+        maxLines = if (metro) 2 else 1, overflow = TextOverflow.Ellipsis, verbatim = verbatim,
+    )
+}
 
 val LocalPanelBack = compositionLocalOf<(() -> Unit)?> { null }
 

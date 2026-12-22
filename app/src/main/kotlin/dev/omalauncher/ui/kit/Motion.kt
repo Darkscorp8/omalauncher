@@ -3,6 +3,14 @@ package dev.omalauncher.ui.kit
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import dev.omalauncher.theme.PanelStyle
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.LocalEffectQuality
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +63,7 @@ internal fun Modifier.enterMotion(slides: Boolean): Modifier {
 
 @Composable
 internal fun Modifier.pressMotion(source: InteractionSource): Modifier {
+    if (UiLook.current.panelStyle == PanelStyle.Glass) return glassLight(source)
     if (effectiveMotion(UiLook.current) == Motion.None) return this
     val pressed by source.collectIsPressedAsState()
     val down by animateFloatAsState(
@@ -67,5 +76,36 @@ internal fun Modifier.pressMotion(source: InteractionSource): Modifier {
         scaleX = scale
         scaleY = scale
         alpha = 1f - PRESS_FADE * down
+    }
+}
+
+@Composable
+internal fun Modifier.glassLight(source: InteractionSource): Modifier {
+    val look = UiLook.current
+    if (look.panelStyle != PanelStyle.Glass || !LocalEffectQuality.current.glassEffects || effectiveMotion(look) == Motion.None) return this
+    var origin by remember(source) { mutableStateOf(Offset.Unspecified) }
+    var held by remember(source) { mutableStateOf<PressInteraction.Press?>(null) }
+    LaunchedEffect(source) {
+        source.interactions.collect { event ->
+            when (event) {
+                is PressInteraction.Press -> {
+                    origin = event.pressPosition
+                    held = event
+                }
+                is PressInteraction.Release -> if (held === event.press) held = null
+                is PressInteraction.Cancel -> if (held === event.press) held = null
+            }
+        }
+    }
+    val strength by animateFloatAsState(if (held == null) 0f else 1f, tween(if (held == null) 160 else 60), label = "glass")
+    val light = if (Palette.isLight) Palette.accent else Color.White
+    return drawBehind {
+        if (strength > 0f) {
+            val spot = if (origin == Offset.Unspecified) center else origin
+            drawRect(
+                Brush.radialGradient(listOf(light.copy(alpha = 0.18f), Color.Transparent), spot, 88.dp.toPx()),
+                alpha = strength,
+            )
+        }
     }
 }

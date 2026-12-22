@@ -92,4 +92,7 @@
     <string name="look_import_note">сохранится среди ваших оформлений и выберется здесь.</string>
     <string name="look_import_replace">оформление с этим именем будет заменено.</string>
     <string name="look_import_refused_title">это оформление нельзя импортировать</string>
+    <string name="look_layout">раскладка</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

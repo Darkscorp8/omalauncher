@@ -45,7 +45,7 @@ object BackupSections {
             Section("home-lock", Kind.INCLUDE, Area.HOME, "home-lock.json"),
             Section("workspaces", Kind.INCLUDE, Area.HOME, "workspaces", except = listOf("workspaces/session-restore.json")),
             Section("workspaces-session", Kind.SENSITIVE, Area.HOME, "workspaces/session-restore.json"),
-            Section("style", Kind.INCLUDE, Area.HOME, "style", except = listOf("style/defaults.toml", "style/looks/builtin")),
+            Section("style", Kind.INCLUDE, Area.HOME, "style", except = listOf("style/defaults.toml", "style/looks/builtin", "style/search/builtin.toml")),
             Section("style-defaults", Kind.REBUILDABLE, Area.HOME, "style/defaults.toml", copied = true),
             Section("wallpaper-sync", Kind.DEVICE_BOUND, Area.HOME, SystemWallpaper.FILE),
             Section("icon-overrides", Kind.INCLUDE, Area.HOME, "icons/overrides.toml", "icons/images"),

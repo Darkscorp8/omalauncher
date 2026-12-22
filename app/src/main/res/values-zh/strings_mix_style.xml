@@ -52,7 +52,7 @@
     <string name="style_landscape">横屏</string>
     <string name="style_landscape_columns">横屏列数</string>
     <string name="style_search_web_engine">网页搜索引擎</string>
-    <string name="style_search_web_engine_hint">含 {q} 的网址，留空关闭</string>
+    <string name="style_search_web_engine_hint">含 {q} 的网址，留空则每次选择</string>
     <string name="search_source_windows">窗口</string>
     <string name="search_source_settings">设置</string>
     <string name="search_source_calculator">计算器</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">搜索来源</string>
     <string name="style_search_sources_note">联系人和文件会显示在主屏幕上；开启联系人会请求权限</string>
     <string name="style_search_input_mode">输入栏回车</string>
-    <string name="style_search_input_auto">打开或询问智能体</string>
-    <string name="style_search_input_explicit">仅显式 (@ 提问)</string>
+    <string name="style_search_input_auto">询问智能体</string>
+    <string name="style_search_input_explicit">不执行任何操作</string>
     <string name="style_search_reset_usage">重置搜索使用记录</string>
     <string name="style_search_reset_usage_done">搜索使用记录已清除</string>
     <string name="style_animation_preset">应用动画</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">无需询问即运行这条命令（仅此一条）：%1$s</string>
     <string name="always_not_saved">无法保存更改，因此此权限仍然有效。</string>
     <string name="style_theme_task">正在下载 Omarchy 主题</string>
+    <string name="search_source_answers">快速回答</string>
+    <string name="search_source_suggest">搜索建议</string>
+    <string name="search_word_weather">天气</string>
+    <string name="search_word_rate">汇率</string>
+    <string name="style_search_online_note">搜索建议和快速回答会在输入稍作停顿后将内容发送给在线服务：Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API。关闭后，在按下 enter 之前不会有任何内容离开手机。</string>
+    <string name="style_search_ai_engine">ai 搜索服务</string>
+    <string name="style_search_ai_engine_hint">包含 {q} 的 URL，留空则隐藏按钮</string>
+    <string name="style_search_input_hint">匹配的应用或结果始终优先打开。此项用于其他情况；没有智能体时会搜索网页</string>
+    <string name="search_apps">搜索中的应用</string>
+    <string name="search_apps_row">输入栏上方的应用</string>
+    <string name="search_apps_hint">输入文字后点按应用，即可带着文字打开</string>
+    <string name="search_apps_note">也可以先输入名称“youtube cats”，或在任意位置输入代码“cats !yt”</string>
+    <string name="search_app_kind_search">搜索</string>
+    <string name="search_app_kind_send">发送到</string>
+    <string name="search_app_kind_place">前往</string>
+    <string name="search_app_add">添加链接</string>
+    <string name="search_app_edit">编辑搜索应用</string>
+    <string name="search_app_agent_title">新的搜索应用</string>
+    <string name="search_app_link">链接，文字处写 {q}</string>
+    <string name="search_app_link_bad">需要带 {q} 的链接，例如 https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">打开方式</string>
+    <string name="search_app_any">由 android 决定</string>
+    <string name="search_app_code">! 的短代码</string>
+    <string name="search_app_refused">%1$s 没有接受这段文字</string>
 </resources>

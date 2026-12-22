@@ -163,6 +163,8 @@ data class EffectQuality(
     val blurScale: Int get() = tier.blurScale
 
     val decorative: Boolean get() = tier.decorative && !reduceMotion
+
+    val glassEffects: Boolean get() = tier == EffectTier.FULL && !reduceMotion
 }
 
 val LocalEffectQuality = compositionLocalOf { EffectQuality(EffectTier.FULL, reduceMotion = false) }

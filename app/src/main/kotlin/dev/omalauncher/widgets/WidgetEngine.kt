@@ -43,6 +43,7 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.voice.SpeechModelManifest
 import dev.omalauncher.voice.SpeechModelProposals
 import dev.omalauncher.apps.IconProposals
+import dev.omalauncher.search.SearchTargets
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.theme.TileLook
 import dev.omalauncher.theme.WallpaperPlace
@@ -2453,6 +2454,12 @@ class WidgetEngine(
             A look is a preset of how the launcher's UI is shaped: a file in ~/${StyleStore.GUEST_DIR}/${LookPresets.DIR}/<name>.toml,
             picked with ui.look in ${StyleStore.FILE}. It sets only the keys ${StyleStore.DEFAULTS} marks as look keys; the launcher's
             own examples are in ${LookPresets.DIR}/${LookPresets.BUILT_IN_DIR}/.
+
+            Text typed in the prompt bar can open an app or site with it. Those targets are files in
+            ~/${StyleStore.GUEST_DIR}/${SearchTargets.DIR}/: ${SearchTargets.BUILT_IN} there is the launcher's own and explains every key; add or change one in a
+            file of your own next to it, <name>.toml. `omalauncher apps` lists the phone's apps, `omalauncher apps <package>` the links
+            one takes and `omalauncher apps <link>` the apps that open a link. ${StyleStore.ERRORS} says what was left out and why. What Enter
+            does, the search sources and the web and AI search links are search.* in ${StyleStore.FILE}.
 
             Where everything on home is (pages in order, faces, widgets, Android widgets, stacks, pinned apps and folders, each tile's cell) is
             ~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages;

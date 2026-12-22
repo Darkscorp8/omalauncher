@@ -21,4 +21,8 @@
     <string name="editor_local_copy">ローカルコピーを作成</string>
     <string name="files_task_copying">ファイルをコピー中</string>
     <string name="files_task_moving">ファイルを移動中</string>
+    <string name="prompt_web">ウェブ検索</string>
+    <string name="prompt_background">バックグラウンド</string>
+    <string name="prompt_apps_web">アプリやウェブ</string>
+    <string name="prompt_ai">ai 検索</string>
 </resources>

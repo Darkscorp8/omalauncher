@@ -21,4 +21,8 @@
     <string name="editor_local_copy">建立本機副本</string>
     <string name="files_task_copying">正在複製檔案</string>
     <string name="files_task_moving">正在移動檔案</string>
+    <string name="prompt_web">網頁搜尋</string>
+    <string name="prompt_background">背景執行</string>
+    <string name="prompt_apps_web">應用程式或網頁</string>
+    <string name="prompt_ai">ai 搜尋</string>
 </resources>

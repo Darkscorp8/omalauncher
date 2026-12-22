@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">إلغاء</string>
     <string name="diagnostics_impact_label">التأثير: %1$s</string>
     <string name="diagnostics_next_label">التالي: %1$s</string>
-    <string name="diagnostics_overall_status">الحالة: %1$s</string>
     <string name="settings_traffic">حركة البيانات</string>
     <string name="settings_traffic_subtitle">السياسات والحدود والتحويلات المؤجلة</string>
     <string name="traffic_network_section">الشبكة الحالية</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">غير متاح</string>
     <string name="diagnostics_status_warning">تحذير</string>
     <string name="diagnostics_status_error">خطأ</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">فشل إعداد Linux</string>
     <string name="diagnostics_linux_setup_stage">المرحلة: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">أُوقف بعد محاولة سابقة فاشلة.</string>
     <string name="diagnostics_recovery_failed">فشل %1$s.</string>
     <string name="diagnostics_recovery_verified">تم التحقق من %1$s.</string>
+    <string name="activity_op_apps">سرد التطبيقات</string>
 </resources>

@@ -92,4 +92,7 @@
     <string name="look_import_note">در ظاهرهای شما ذخیره و همین‌جا انتخاب می‌شود.</string>
     <string name="look_import_replace">ظاهری با این نام جایگزین می‌شود.</string>
     <string name="look_import_refused_title">این ظاهر را نمی‌توان درون‌ریزی کرد</string>
+    <string name="look_layout">چیدمان</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

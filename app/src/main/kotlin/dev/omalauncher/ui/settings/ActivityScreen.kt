@@ -3,7 +3,6 @@ package dev.omalauncher.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -12,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
@@ -29,6 +27,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.LabelRow
 import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -71,38 +70,49 @@ fun ActivityScreen(
                     running.forEach { task -> TaskCard(runtime, task) }
                 }
                 if (recent.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        SectionHeader(stringResource(R.string.activity_section_recent))
-                        Button(stringResource(R.string.activity_clear_finished), {
-                            runtime.taskCenter.clearFinished()
-                        }, variant = ButtonVariant.Text)
-                    }
+                    LabelRow(
+                        Modifier.fillMaxWidth(),
+                        label = { SectionHeader(stringResource(R.string.activity_section_recent)) },
+                        control = {
+                            Button(stringResource(R.string.activity_clear_finished), {
+                                runtime.taskCenter.clearFinished()
+                            }, variant = ButtonVariant.Text)
+                        },
+                    )
                     recent.forEach { task -> TaskCard(runtime, task) }
                 }
             }
 
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (grants.isEmpty()) {
                 SectionHeader(stringResource(R.string.activity_section_consent))
-                if (grants.isNotEmpty()) {
-                    Button(stringResource(R.string.activity_grants_clear), {
-                        runtime.bridgeConsent.revokeAll()
-                    }, variant = ButtonVariant.Danger)
-                }
+            } else {
+                LabelRow(
+                    Modifier.fillMaxWidth(),
+                    label = { SectionHeader(stringResource(R.string.activity_section_consent)) },
+                    control = {
+                        Button(stringResource(R.string.activity_grants_clear), {
+                            runtime.bridgeConsent.revokeAll()
+                        }, variant = ButtonVariant.Danger)
+                    },
+                )
             }
             if (audit.isEmpty() && grants.isEmpty()) {
                 Text(stringResource(R.string.activity_consent_empty), tone = TextTone.Muted, size = TextSize.Small)
             } else {
-                Group(card = true, cardPadding = 26.dp) {
+                Group(card = true) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         grants.forEach { g ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                val scope = if (g.scope == "*") "" else " (${g.scope})"
-                                Text(consentOperation(g.operation) + scope, size = TextSize.Small, verbatim = true)
-                                Button(stringResource(R.string.tasks_stop), {
-                                    runtime.bridgeConsent.revoke(g.id)
-                                }, variant = ButtonVariant.Text)
-                            }
+                            val scope = if (g.scope == "*") "" else " (${g.scope})"
+                            LabelRow(
+                                Modifier.fillMaxWidth(),
+                                label = { Text(consentOperation(g.operation) + scope, size = TextSize.Small, verbatim = true) },
+                                control = {
+                                    Button(stringResource(R.string.tasks_stop), {
+                                        runtime.bridgeConsent.revoke(g.id)
+                                    }, variant = ButtonVariant.Text)
+                                },
+                            )
                         }
                         audit.take(15).forEach { entry ->
                             val reason = if (entry.reason.isEmpty()) "" else " (${consentReason(entry.reason)})"
@@ -118,10 +128,10 @@ fun ActivityScreen(
             }
 
             SectionHeader(stringResource(R.string.activity_section_automation))
-            Group(card = true, cardPadding = 26.dp) {
+            Group(card = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.activity_automation_desc), tone = TextTone.Muted, size = TextSize.Small)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             stringResource(if (automationEnabled) R.string.activity_automation_disable else R.string.activity_automation_enable),
                             {
@@ -146,7 +156,7 @@ fun ActivityScreen(
 
             if (runtime.agents.installed.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.activity_mcp_title))
-                Group(card = true, cardPadding = 26.dp) {
+                Group(card = true) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(stringResource(R.string.activity_mcp_connect), {
                             mcpResult = runtime.mcpConnector.connectInstalled()
@@ -180,17 +190,20 @@ internal fun TaskCard(
             TaskState.FAILED, TaskState.INTERRUPTED -> TextTone.Danger
             else -> TextTone.Muted
         }
-    Group(card = true, cardPadding = 26.dp) {
+    Group(card = true) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                val opensRun = task.kind == TaskKind.AGENT_RUN
-                BasicText(
-                    task.title,
-                    style = Mono,
-                    modifier = if (opensRun) Modifier.clickable { runtime.taskCenter.open(task.id) } else Modifier,
-                )
-                Text(stringResource(task.state.label()), tone = stateTone, size = TextSize.Small)
-            }
+            val opensRun = task.kind == TaskKind.AGENT_RUN
+            LabelRow(
+                Modifier.fillMaxWidth(),
+                label = {
+                    BasicText(
+                        task.title,
+                        style = Mono,
+                        modifier = if (opensRun) Modifier.clickable { runtime.taskCenter.open(task.id) } else Modifier,
+                    )
+                },
+                control = { Text(stringResource(task.state.label()), tone = stateTone, size = TextSize.Small) },
+            )
             if (waiting) {
                 listOfNotNull(task.agentLine, task.prompt).filter { it.isNotBlank() }.forEach { line ->
                     Text(line, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
@@ -213,7 +226,7 @@ internal fun TaskCard(
                     Text(subtitle, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TaskAnswerButtons(runtime, task)
                 if (task.state.isActive && task.canCancel) {
                     Button(stringResource(R.string.tasks_stop), {

@@ -92,4 +92,7 @@
     <string name="look_import_note">disimpan di tampilanmu dan dipilih di sini.</string>
     <string name="look_import_replace">tampilan dengan nama ini akan diganti.</string>
     <string name="look_import_refused_title">tampilan ini tidak dapat diimpor</string>
+    <string name="look_layout">tata letak</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

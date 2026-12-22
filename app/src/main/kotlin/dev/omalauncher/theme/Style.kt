@@ -1,6 +1,8 @@
 package dev.omalauncher.theme
 
 import androidx.compose.runtime.Immutable
+import dev.omalauncher.search.SearchTargets
+import dev.omalauncher.search.SearchUrls
 
 /**
  * [key] is what agents and users write in style.toml, so renaming one takes a
@@ -90,6 +92,18 @@ sealed class Setting<T>(
                 "takes a list of some of ${options.joinToString(", ") { "\"$it\"" }}, or []"
             }
             return options.filter { it in picked }
+        }
+    }
+
+    class Words(
+        key: String,
+        private val word: Regex,
+        doc: String,
+    ) : Setting<List<String>>(key, emptyList(), doc) {
+        override fun decode(value: Any): List<String> {
+            val words = (value as? List<*>)?.map { (it as? String)?.trim()?.lowercase() }
+            require(words != null && words.all { it != null && word.matches(it) }) { "takes a list of names in quotes, or []" }
+            return words.filterNotNull().distinct()
         }
     }
 
@@ -432,25 +446,41 @@ class Style(
         val SEARCH_SOURCES =
             Setting.Picks(
                 "search.sources",
-                listOf("actions", "windows", "workspaces", "settings", "calculator", "contacts", "files", "packages", "web"),
-                "Which sources the drawer searches beyond apps. Contacts and files default off and show on home when enabled.",
-                default = listOf("actions", "windows", "workspaces", "settings", "calculator"),
+                listOf("actions", "windows", "workspaces", "settings", "calculator", "contacts", "files", "answers", "suggest", "packages", "web"),
+                "Which sources the drawer searches beyond apps. Contacts and files default off and show on home when enabled. answers and suggest send what is typed to online services after a pause: answers to Wikipedia, DuckDuckGo, Open-Meteo and ExchangeRate-API, suggest to Google.",
+                default = listOf("actions", "windows", "workspaces", "settings", "calculator", "answers", "suggest", "web"),
             )
         val SEARCH_WEB_ENGINE =
             Setting.Text(
                 "search.web-engine",
                 "",
-                "Web search URL template with {q} (for example \"https://duckduckgo.com/?q={q}\"); blank turns web search off.",
+                "Web search URL template with {q} (for example \"https://duckduckgo.com/?q={q}\"); blank offers a provider picker for explicit web searches.",
                 allowBlank = true,
             )
+        val SEARCH_AI_ENGINE =
+            Setting.Text(
+                "search.ai-engine",
+                SearchUrls.GOOGLE_AI,
+                "AI search URL template with {q}, opened in the browser by the prompt bar's AI button; blank removes the button.",
+                allowBlank = true,
+            )
+        val SEARCH_APPS =
+            Setting.Flag(
+                "search.apps",
+                true,
+                "The row of apps above the prompt bar that open with the typed text, and their names and ! codes typed in it. The apps come from search/builtin.toml here and any other .toml file in search/, which adds or changes some.",
+            )
+        val SEARCH_APPS_OFF = Setting.Words("search.apps-off", SearchTargets.ID, "Search targets to leave out of that row, by their id in search/. Their ! codes still work.")
         const val INPUT_MODE_AUTO = "auto"
         const val INPUT_MODE_EXPLICIT = "explicit"
+        const val INPUT_MODE_WEB = "web"
+        const val INPUT_MODE_AI = "ai"
         val SEARCH_INPUT_MODE =
             Setting.Choice(
                 "search.input-mode",
                 INPUT_MODE_AUTO,
-                listOf(INPUT_MODE_AUTO, INPUT_MODE_EXPLICIT),
-                "How Enter in the prompt bar handles non-app text: \"auto\" keeps Open or Ask; \"explicit\" sends to an agent only via @ mode.",
+                listOf(INPUT_MODE_AUTO, INPUT_MODE_WEB, INPUT_MODE_AI, INPUT_MODE_EXPLICIT),
+                "What Enter does with text that names no result. auto asks an agent, or searches the web while none is installed; web searches the web; ai opens the AI search of search.ai-engine; explicit does nothing and asks an agent only via @ mode.",
             )
 
         val UI_LOOK =
@@ -458,6 +488,13 @@ class Style(
                 "ui.look",
                 "theme",
                 "The look of the launcher's own UI, as a look's name: \"theme\" takes the current theme's omalauncher-look.toml when it has one, else \"omarchy\", which is the launcher as it always was. Any other name is looks/<name>.toml here, or one of the built-in looks in looks/builtin/. The look's keys apply under the ones written in this file.",
+            )
+        val UI_LAYOUT =
+            Setting.Choice(
+                "ui.layout",
+                "auto",
+                listOf("auto", "list", "tiles", "pixel", "metro"),
+                "Navigation and control layout. auto follows the look, list uses plain rows, tiles pairs short destinations, pixel uses stepped edges and a cursor, metro uses larger labels and square icons.",
             )
         val UI_DENSITY =
             Setting.Choice(
@@ -581,7 +618,7 @@ class Style(
             listOf(CORNER_SCALE, TILE_OPACITY, TILE_FROST, TILE_BORDER, TILE_BORDER_WIDTH, TILE_BORDER_FOCUSED, GAPS_IN, GAPS_OUT, SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, FONT, ICON_STYLE) +
                 STATUS_BAR.all + NAVIGATION_BAR.all +
                 listOf(
-                    UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
+                    UI_LAYOUT, UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
                     PANELS_STYLE, PANELS_CORNERS, PANELS_BACKGROUND, PANELS_BORDER, PANELS_FROST, PANELS_DIM,
                     DIALOGS_CORNERS, DIALOGS_BACKGROUND, DIALOGS_FIELD_CORNERS, DIALOGS_FIELD_BACKGROUND,
                     BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS, CHIPS_STYLE, CHIPS_CORNERS,
@@ -626,9 +663,9 @@ object StyleFile {
             listOf(THEME, BACKGROUND, WALLPAPER, LOCK_WALLPAPER, FONT, APP_TILES, RECENT_APPS, APP_ANIMATION, ANIMATION_PRESET, ANIMATION_SPEED, ANIMATION_BLUR, ANIMATION_RADIUS, ANIMATION_DIM, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_BACKGROUND, HOME_BACKGROUND_DIM, PARALLAX, PAGE_TURN, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, LANDSCAPE_LAYOUT, LANDSCAPE_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, SCREEN_WRAP, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, MONOCHROME_DRAWER, ICON_PACK, ICON_STYLE, ICON_SHAPE, ICON_BACKPLATE, HOME_LABELS, DRAWER_LABELS, CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_OPACITY, TERMINAL_SUGGESTIONS, TERMINAL_SPLASH, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, TWO_FINGER_UP, TWO_FINGER_DOWN, TWO_FINGER_TAP, PINCH_IN, PINCH_OUT) +
-                listOf(CLIPBOARD_PRIMARY, GAMEPAD, EXTERNAL_DISPLAY, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_INPUT_MODE) +
+                listOf(CLIPBOARD_PRIMARY, GAMEPAD, EXTERNAL_DISPLAY, SEARCH_SOURCES, SEARCH_WEB_ENGINE, SEARCH_AI_ENGINE, SEARCH_INPUT_MODE, SEARCH_APPS, SEARCH_APPS_OFF) +
                 listOf(
-                    UI_LOOK, UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
+                    UI_LOOK, UI_LAYOUT, UI_DENSITY, UI_FONT, UI_TEXT_SCALE, UI_CASE,
                     PANELS_STYLE, PANELS_CORNERS, PANELS_BACKGROUND, PANELS_BORDER, PANELS_FROST, PANELS_DIM,
                     DIALOGS_CORNERS, DIALOGS_BACKGROUND, DIALOGS_FIELD_CORNERS, DIALOGS_FIELD_BACKGROUND,
                     BUTTONS_STYLE, BUTTONS_CORNERS, BUTTONS_ICONS,

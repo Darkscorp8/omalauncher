@@ -34,10 +34,21 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import dev.omalauncher.ui.kit.ActionChip
+import dev.omalauncher.ui.kit.Icon
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import dev.omalauncher.search.SearchUrls
+import dev.omalauncher.search.PromptTarget
+import dev.omalauncher.ui.Icons
+import dev.omalauncher.ui.kit.IconButton
+import android.widget.Toast
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +56,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -106,12 +116,17 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.AGENT_ENTRY
 import dev.omalauncher.linux.Agent
+import dev.omalauncher.search.EnterAction
+import dev.omalauncher.search.EnterFallback
 import dev.omalauncher.search.InputModeKind
 import dev.omalauncher.search.InputModeParser
 import dev.omalauncher.search.PendingConfirmedJob
 import dev.omalauncher.search.PromptDispatch
 import dev.omalauncher.search.PromptSubmitController
 import dev.omalauncher.search.SubmitOutcome
+import dev.omalauncher.search.SearchTarget
+import dev.omalauncher.system.openUrl
+import dev.omalauncher.theme.Style
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -124,6 +139,7 @@ import dev.omalauncher.ui.EdgeGap
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.HomeGap
 import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.Symbol
@@ -140,7 +156,8 @@ import dev.omalauncher.ui.kit.color
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
-import dev.omalauncher.ui.tile
+import dev.omalauncher.ui.kit.promptSurface
+import dev.omalauncher.ui.kit.glassLight
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.apps.recentApps
 import dev.omalauncher.ui.rememberPixelPainter
@@ -156,6 +173,7 @@ internal fun PromptBar(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val speech = remember { Speech(context.applicationContext) }
     DisposableEffect(speech) { onDispose { speech.cancel() } }
     val focus = remember { FocusRequester() }
@@ -163,12 +181,23 @@ internal fun PromptBar(
     val keyboard = LocalSoftwareKeyboardController.current
     val haptics = LocalHapticFeedback.current
     val text = state.query
-    val mode = state.inputMode
+    val target = state.promptTarget
+    val mode = target as? InputModeKind
+    val webTemplate = LauncherStyle.searchWebEngine
+    val aiTemplate = LauncherStyle.searchAiEngine
+    val aiReady = SearchUrls.isTemplate(aiTemplate)
+    var engineFor by remember { mutableStateOf<String?>(null) }
+    var choosingTarget by remember { mutableStateOf(false) }
     val explicitOnly = LauncherStyle.searchExplicitOnly
     var focused by remember { mutableStateOf(false) }
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
+    val filesEnabled = "files" in LauncherStyle.searchSources
+    LaunchedEffect(panelShown, filesEnabled, runtime.phoneFolders.changes) {
+        if (panelShown && filesEnabled) runtime.fileSearchIndex.refreshIfStale()
+    }
     val agent = runtime.agents.default
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
+    val fallback = PromptDispatch.fallback(LauncherStyle.style[Style.SEARCH_INPUT_MODE], agentReady = linux && agent != null, aiReady = aiReady)
     val opensVoice = rememberOpensVoice(runtime, agent, linux)
     val scope = rememberCoroutineScope()
     var pendingAttachments by remember { mutableStateOf<List<StagedDropFile>>(emptyList()) }
@@ -207,9 +236,7 @@ internal fun PromptBar(
 
     fun clearBar() {
         clearConfirmedJob()
-        state.query = ""
-        state.inputMode = null
-        state.querySelection = null
+        state.resetPrompt()
         runtime.drafts.clearPromptDraft()
         clearAttachments(deleteFiles = true)
         focusManager.clearFocus()
@@ -312,29 +339,101 @@ internal fun PromptBar(
         clearBar()
     }
 
-    fun drawer() = if (panelShown && mode == null) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
+    fun drawer() = if (panelShown && target == PromptTarget.Drawer) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
+
+    fun selectTarget(selected: PromptTarget) {
+        clearConfirmedJob()
+        state.targetOverride = selected
+        focus.requestFocus()
+        keyboard?.show()
+    }
+
+    fun openInBrowser(url: String) {
+        if (context.openUrl(url)) {
+            clearBar()
+        } else {
+            Toast.makeText(context, resources.getString(R.string.store_no_browser, url), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun openTarget(
+        target: SearchTarget,
+        query: String,
+    ) {
+        if (runtime.searchTargets.open(target, query)) {
+            clearBar()
+        } else {
+            Toast.makeText(context, resources.getString(R.string.search_app_refused, target.name), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun openTemplate(
+        template: String,
+        query: String,
+    ): Boolean {
+        val url = SearchUrls.buildWebSearchUrl(template, query) ?: return false
+        val target = runtime.searchTargets.withLink(template)
+        if (target != null) openTarget(target, query) else openInBrowser(url)
+        return true
+    }
+
+    fun searchWeb(query: String) {
+        if (!openTemplate(LauncherStyle.searchWebEngine, query)) engineFor = query
+    }
+
+    fun submitWeb() {
+        runtime.searchTargets.find(text)?.let { return openTarget(it.target, it.query) }
+        val address = SearchUrls.detectUrl(text)
+        if (address != null) openInBrowser(address) else searchWeb(text)
+    }
+
+    fun submitAi() {
+        openTemplate(aiTemplate, text)
+    }
+
+    val searchFromResult by rememberUpdatedState(::searchWeb)
+    DisposableEffect(runtime) {
+        val search: (String) -> Unit = { searchFromResult(it) }
+        runtime.webSearch = search
+        onDispose { if (runtime.webSearch === search) runtime.webSearch = null }
+    }
+
+    val entries =
+        if (mode != null && panelShown) {
+            if (pendingConfirmedJob != null && mode == InputModeKind.AGENT) emptyList()
+            else rememberModeEntries(mode, text.trim(), runtime, state, linux, context, ::send, ::runTerminal, ::confirmJob, ::clearBar)
+        } else {
+            emptyList()
+        }
+
+    val hint = if (text.isBlank()) null else drawer()?.enterHint()
+    val drawerEnter = PromptDispatch.drawerEnter(text, hint, fallback)
+    val actionable = PromptDispatch.canSubmit(target, text, drawerEnter, entries.isNotEmpty())
+    val webEnter = target == PromptTarget.Drawer && drawerEnter == EnterAction.WEB
+    val askEnter = target == PromptTarget.Drawer && drawerEnter == EnterAction.PANEL && hint?.startsWith(PromptDispatch.ASK_MARK) != false
 
     fun submit() {
-        if (mode != null) {
-            submitMode(
-                mode = mode,
-                query = text,
-                runtime = runtime,
-                state = state,
-                linux = linux,
-                context = context,
-                onSendAgent = ::send,
-                onRunTerminal = ::runTerminal,
-                onConfirmJob = ::confirmJob,
-                onDone = ::clearBar,
-            )
-            return
-        }
-        val handled = drawer()?.submit(text) == true
-        when (PromptDispatch.decideSubmit(text, null, explicitOnly, handled)) {
-            SubmitOutcome.HANDLED_BY_DRAWER -> state.query = ""
-            SubmitOutcome.SEND_TO_AGENT -> send(InputModeParser.parseLeadingToken(text).body)
-            else -> {}
+        if (!actionable) return
+        when (target) {
+            PromptTarget.Background -> sendBackground(text)
+            InputModeKind.AGENT -> send(text)
+            InputModeKind.TERMINAL -> runTerminal(text)
+            is InputModeKind -> entries.firstOrNull()?.run?.invoke()
+            PromptTarget.Drawer -> {
+                if (drawerEnter == EnterAction.WEB) return submitWeb()
+                if (drawerEnter == EnterAction.AI) return submitAi()
+                val handled = drawer()?.submit(text) == true
+                when (PromptDispatch.decideSubmit(text, null, explicitOnly, handled)) {
+                    SubmitOutcome.HANDLED_BY_DRAWER -> state.query = ""
+                    SubmitOutcome.SEND_TO_AGENT ->
+                        when (fallback) {
+                            EnterFallback.WEB -> submitWeb()
+                            EnterFallback.AI -> submitAi()
+                            else -> send(InputModeParser.parseLeadingToken(text).body)
+                        }
+                    else -> {}
+                }
+            }
         }
     }
 
@@ -349,7 +448,7 @@ internal fun PromptBar(
     fun listen(hold: Boolean) {
         focusManager.clearFocus()
         keyboard?.hide()
-        sendWhenDone = hold && !explicitOnly
+        sendWhenDone = hold && !explicitOnly && ((target == PromptTarget.Drawer && fallback == EnterFallback.ASK) || target == InputModeKind.AGENT)
         val typed = text
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         speech.start(hold) { heard ->
@@ -375,7 +474,7 @@ internal fun PromptBar(
     }
 
     fun tapMic() {
-        val talker = agent?.takeIf { linux && runtime.voice.opensFor(it) } ?: return talk(hold = false)
+        val talker = agent?.takeIf { linux && runtime.voice.opensFor(it) && (target == PromptTarget.Drawer || target == InputModeKind.AGENT) } ?: return talk(hold = false)
         runtime.voice.prefer(talker)
         runtime.openVoice()
     }
@@ -451,19 +550,24 @@ internal fun PromptBar(
                 verbatim = true,
             )
         }
-        if (mode != null && !listening) {
-            PromptModePanel(
-                mode = mode,
-                query = text,
-                runtime = runtime,
-                state = state,
-                linux = linux,
-                onSendAgent = ::send,
-                onRunTerminal = ::runTerminal,
-                onConfirmJob = ::confirmJob,
-                onDone = ::clearBar,
-                pendingConfirmedJob = pendingConfirmedJob,
+        if (panelShown && !listening && text.isNotBlank() && PromptDispatch.showsMatches(target)) {
+            if (LauncherStyle.style[Style.SEARCH_APPS]) AppTargetRow(runtime) { openTarget(it, text) }
+            SearchActions(
+                query = text.trim(),
+                provider = SearchUrls.nameOf(webTemplate, SearchUrls.ENGINES),
+                webEnter = webEnter,
+                askEnter = askEnter,
+                aiEnter = target == PromptTarget.Drawer && drawerEnter == EnterAction.AI,
+                aiProvider = SearchUrls.nameOf(aiTemplate, SearchUrls.AI_ENGINES),
+                onWeb = ::submitWeb,
+                onAi = if (aiReady) ::submitAi else null,
+                onAsk = if (linux && agent != null) ({ send(text) }) else null,
             )
+        }
+        if (panelShown && mode != null && !listening) {
+            androidx.compose.runtime.key(mode, text) {
+                PromptModePanel(mode, text, entries, runtime, linux, pendingConfirmedJob) { state.show(SettingsPage.StyleSearch) }
+            }
         }
         Box(Modifier.onSizeChanged { frame = it.height }) {
             val dropTarget =
@@ -521,17 +625,35 @@ internal fun PromptBar(
                         target = dropTarget,
                     )
                     .dropTargetHighlight(dropHover)
-                    .tile(listening || focused)
+                    .promptSurface(listening || focused)
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (mode != null) {
-                    PromptModeChip(mode) {
-                        state.inputMode = null
-                        clearConfirmedJob()
+                val label =
+                    when (target) {
+                        PromptTarget.Drawer ->
+                            when (drawerEnter) {
+                                EnterAction.WEB -> stringResource(R.string.prompt_web)
+                                EnterAction.AI -> stringResource(R.string.prompt_ai)
+                                EnterAction.PANEL -> hint?.removePrefix("▸ ")?.removePrefix("⏎ ")
+                                EnterAction.NONE -> null
+                            } ?: stringResource(R.string.files_search)
+                        PromptTarget.Background -> stringResource(R.string.prompt_background)
+                        InputModeKind.AGENT -> agent?.bin ?: stringResource(R.string.prompt_agent)
+                        is InputModeKind -> stringResource(modeLabelRes(target))
                     }
-                } else {
-                    AgentName(runtime, agentsOpen, onToggle = { agentsOpen = !agentsOpen }, onManage = ::manageAgents)
+                val targetInteraction = remember { MutableInteractionSource() }
+                Row(
+                    Modifier.widthIn(max = 120.dp).heightIn(min = PromptBarHeight)
+                        .glassLight(targetInteraction)
+                        .clickable(interactionSource = targetInteraction, indication = LocalIndication.current, enabled = !listening) { choosingTarget = true }
+                        .padding(start = 4.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
+                        .framed(line = FrameLine.None, fill = FrameFill.Tint, radius = UiLook.current.controlCorners)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, Modifier.weight(1f, fill = false), tone = TextTone.Accent, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+                    Symbol(if (choosingTarget) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
                 }
                 val shown = if (listening) speech.text else text
                 val selection = state.querySelection ?: TextRange(shown.length)
@@ -544,11 +666,13 @@ internal fun PromptBar(
                     value = fieldValue,
                     onValueChange = {
                         if (!listening) {
-                            val (nextMode, nextText) = InputModeParser.detectTypedPrefix(text, it.text, mode)
+                            val (nextMode, nextText) =
+                                if (target == PromptTarget.Background) mode to it.text
+                                else InputModeParser.detectTypedPrefix(text, it.text, mode)
                             if (nextMode != InputModeKind.AGENT || nextText != pendingConfirmedJob?.displayText) {
                                 clearConfirmedJob()
                             }
-                            state.inputMode = nextMode
+                            if (nextMode != null) state.targetOverride = nextMode
                             state.query = nextText
                             state.querySelection = if (nextMode != mode) TextRange(nextText.length) else it.selection
                         }
@@ -582,8 +706,8 @@ internal fun PromptBar(
                                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                 val oneLine = '\n' !in text
                                 when {
-                                    e.key == Key.Backspace && text.isEmpty() && mode != null -> {
-                                        state.inputMode = null
+                                    e.key == Key.Backspace && text.isEmpty() && state.targetOverride != null -> {
+                                        state.targetOverride = null
                                         clearConfirmedJob()
                                     }
                                     e.key == Key.Enter && !e.isShiftPressed -> submit()
@@ -599,18 +723,20 @@ internal fun PromptBar(
                             },
                     decorationBox = { inner ->
                         Box(Modifier.padding(vertical = 12.dp)) {
-                        if (shown.isEmpty()) {
-                            val hint =
-                                when {
-                                    listening -> stringResource(R.string.prompt_listening)
-                                    mode != null -> ""
-                                    explicitOnly -> stringResource(R.string.prompt_hint_explicit)
-                                    !linux || agent == null -> stringResource(R.string.prompt_hint_apps)
-                                    else -> stringResource(R.string.prompt_hint_ask, agent.bin)
-                                }
-                            Text(hint, tone = TextTone.Muted, size = TextSize.Item, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
-                        }
-                        inner()
+                            if (shown.isEmpty()) {
+                                val placeholder =
+                                    when {
+                                        listening -> stringResource(R.string.prompt_listening)
+                                        target == PromptTarget.Background || mode == InputModeKind.AGENT -> stringResource(R.string.run_prompt_label)
+                                        mode == InputModeKind.CALCULATOR -> "12 * 8"
+                                        mode == InputModeKind.TERMINAL -> "pwd"
+                                        mode != null -> stringResource(R.string.files_search)
+                                        explicitOnly -> stringResource(R.string.prompt_hint_explicit)
+                                        else -> stringResource(R.string.prompt_apps_web)
+                                    }
+                                Text(placeholder, tone = TextTone.Muted, size = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+                            }
+                            inner()
                         }
                     },
                 )
@@ -623,44 +749,69 @@ internal fun PromptBar(
                         Text("+${pendingAttachments.size}", tone = TextTone.Accent, size = TextSize.Small)
                     }
                 }
-                if ((text.isNotEmpty() || mode != null) && !listening) {
+                if (text.isNotEmpty() && !listening) {
                     ClearTextButton {
                         state.query = ""
-                        state.inputMode = null
+                        state.querySelection = null
                         clearConfirmedJob()
                     }
-                }
-                val enter =
-                    when {
-                        mode != null -> "▸ " + stringResource(R.string.prompt_mode_run)
-                        explicitOnly -> drawer()?.enterHint().orEmpty()
-                        else -> drawer()?.enterHint() ?: stringResource(R.string.prompt_enter_ask)
+                    if (actionable && text.isNotBlank()) {
+                        IconButton(
+                            if (webEnter) Icons.Search else Icons.Play,
+                            label,
+                            ::submit,
+                            Modifier.size(PromptBarHeight),
+                            tone = TextTone.Accent,
+                        )
                     }
-                if (text.isNotBlank() && !listening && enter.isNotEmpty()) {
-                    if (mode == null && linux && agent != null) {
-                        Box(
-                            Modifier
-                                .clickable { sendBackground(text) }
-                                .padding(horizontal = 6.dp, vertical = 12.dp),
-                        ) { Text(stringResource(R.string.jobs_run_background), tone = TextTone.Muted, size = TextSize.Small) }
-                    }
-                    Box(
-                        Modifier.clickable(onClick = ::submit).padding(horizontal = 10.dp, vertical = 12.dp),
-                    ) { Text(enter, tone = TextTone.Accent, verbatim = true) }
+                } else {
+                    MicButton(
+                        listening = listening,
+                        voice = opensVoice && (target == PromptTarget.Drawer || target == InputModeKind.AGENT),
+                        onTap = { if (speech.listening) speech.stop() else tapMic() },
+                        onHold = { talk(hold = true) },
+                        onRelease = { if (speech.listening) speech.stop() },
+                        onCancel = {
+                            speech.cancel()
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                    )
                 }
-                MicButton(
-                    listening = listening,
-                    voice = opensVoice,
-                    onTap = { if (speech.listening) speech.stop() else tapMic() },
-                    onHold = { talk(hold = true) },
-                    onRelease = { if (speech.listening) speech.stop() },
-                    onCancel = {
-                        speech.cancel()
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
+            }
+            val menuGap = with(LocalDensity.current) { 6.dp.roundToPx() }
+            val position = remember(menuGap) { AboveAnchor(menuGap) }
+            if (choosingTarget) {
+                TargetMenu(
+                    target, runtime, text, position,
+                    onSelect = ::selectTarget,
+                    onAgents = { if (agent == null) manageAgents() else agentsOpen = true },
+                    onDismiss = { choosingTarget = false },
                 )
             }
-            if (agentsOpen) AgentsMenu(runtime, onDismiss = { agentsOpen = false }, onManage = ::manageAgents)
+            if (agentsOpen) {
+                AgentsMenu(
+                    runtime,
+                    onDismiss = { agentsOpen = false },
+                    onManage = ::manageAgents,
+                    onChosen = { selectTarget(if (target == PromptTarget.Background) target else InputModeKind.AGENT) },
+                )
+            }
+            engineFor?.let { query ->
+                Menu(
+                    entries = SearchUrls.ENGINES.map { engine ->
+                        MenuEntry.Item(
+                            engine.name,
+                            onClick = {
+                                runtime.style.update { it.with(Style.SEARCH_WEB_ENGINE, engine.template) }
+                                openTemplate(engine.template, query)
+                            },
+                            verbatim = true,
+                        )
+                    },
+                    position = position,
+                    onDismiss = { engineFor = null },
+                )
+            }
             if (listening) {
                 val accent = Palette.accent
                 Box(
@@ -671,7 +822,6 @@ internal fun PromptBar(
                 )
             }
         }
-        val resources = androidx.compose.ui.platform.LocalResources.current
         pendingDrop?.let { (proposal, items, grant) ->
             DropPreviewDialog(
                 proposal = proposal,
@@ -695,7 +845,10 @@ internal fun PromptBar(
                                 val title = resources.getString(R.string.drop_importing)
                                 scope.launch {
                                     val res = runtime.dragDrop.importUris(uris, context.contentResolver, grant, title)
-                                    res.onSuccess { staged -> pendingAttachments = pendingAttachments + staged }
+                                    res.onSuccess { staged ->
+                                        pendingAttachments = pendingAttachments + staged
+                                        selectTarget(PromptTarget.Background)
+                                    }
                                 }
                             } else {
                                 grant?.release()
@@ -711,6 +864,110 @@ internal fun PromptBar(
             )
         }
     }
+}
+
+@Composable
+private fun SearchActions(
+    query: String,
+    provider: String?,
+    webEnter: Boolean,
+    askEnter: Boolean,
+    aiEnter: Boolean,
+    aiProvider: String?,
+    onWeb: () -> Unit,
+    onAi: (() -> Unit)?,
+    onAsk: (() -> Unit)?,
+) {
+    val radius = UiLook.current.controlCorners
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ActionChip(
+            onClick = onWeb,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            line = if (webEnter) FrameLine.Accent else FrameLine.None,
+            radius = radius,
+        ) {
+            Icon(Icons.Search, null, Modifier.size(18.dp), tone = TextTone.Accent)
+            Column(Modifier.weight(1f)) {
+                Text(provider ?: stringResource(R.string.prompt_web), size = TextSize.Small, tone = TextTone.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+                Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+            }
+            if (webEnter) Text("⏎", tone = TextTone.Accent, size = TextSize.Item)
+        }
+        if (onAi != null) SideAction(aiProvider ?: stringResource(R.string.prompt_ai), aiEnter, onAi)
+        if (onAsk != null) SideAction(stringResource(R.string.prompt_enter_ask).removePrefix("⏎ "), askEnter, onAsk)
+    }
+}
+
+@Composable
+private fun SideAction(
+    label: String,
+    enter: Boolean,
+    onClick: () -> Unit,
+) {
+    ActionChip(
+        onClick = onClick,
+        modifier = Modifier.widthIn(max = 110.dp).heightIn(min = 48.dp),
+        line = if (enter) FrameLine.Accent else FrameLine.None,
+        radius = UiLook.current.controlCorners,
+    ) {
+        Text(label, Modifier.weight(1f, fill = false), maxLines = 1, size = TextSize.Body, overflow = TextOverflow.Ellipsis)
+        if (enter) Text("⏎", tone = TextTone.Accent, size = TextSize.Item)
+    }
+}
+
+@Composable
+private fun TargetMenu(
+    target: PromptTarget,
+    runtime: Runtime,
+    text: String,
+    position: PopupPositionProvider,
+    onSelect: (PromptTarget) -> Unit,
+    onAgents: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val entries = mutableListOf<MenuEntry>()
+    val agent = runtime.agents.default
+    val mode = target as? InputModeKind
+    if ((mode == InputModeKind.AGENT || mode == InputModeKind.TERMINAL) && text.isNotBlank()) {
+        entries += MenuEntry.Item(stringResource(R.string.prompt_mode_save), { savePromptScenario(runtime, mode, text) })
+        entries += MenuEntry.Separator
+    }
+    entries += MenuEntry.Item(
+        stringResource(R.string.files_search),
+        { onSelect(PromptTarget.Drawer) },
+        current = target == PromptTarget.Drawer,
+    )
+    entries += MenuEntry.Item(
+        stringResource(R.string.prompt_mode_agent),
+        { onSelect(InputModeKind.AGENT) },
+        glyph = "@",
+        sublabel = agent?.name,
+        current = target == InputModeKind.AGENT,
+    )
+    if (agent != null) {
+        entries += MenuEntry.Item(stringResource(R.string.prompt_background), { onSelect(PromptTarget.Background) }, sublabel = agent.name, current = target == PromptTarget.Background)
+    }
+    entries += MenuEntry.Separator
+    entries += MenuEntry.Item(
+        stringResource(R.string.prompt_mode_terminal),
+        { onSelect(InputModeKind.TERMINAL) },
+        glyph = InputModeKind.TERMINAL.token.toString(),
+        current = target == InputModeKind.TERMINAL,
+    )
+    if (mode == InputModeKind.SCENARIO || runtime.savedScenarios.list().isNotEmpty()) {
+        entries += MenuEntry.Item(
+            stringResource(R.string.prompt_mode_scenario),
+            { onSelect(InputModeKind.SCENARIO) },
+            glyph = InputModeKind.SCENARIO.token.toString(),
+            current = mode == InputModeKind.SCENARIO,
+        )
+    }
+    entries += MenuEntry.Separator
+    entries += MenuEntry.Item(stringResource(R.string.prompt_manage_agents).trim(), onAgents)
+    Menu(entries = entries, onDismiss = onDismiss, position = position, minWidth = 230.dp)
 }
 
 private const val HOLD_MILLIS = 250L
@@ -826,29 +1083,11 @@ internal fun MicIcon(tone: TextTone) {
 }
 
 @Composable
-private fun AgentName(
-    runtime: Runtime,
-    open: Boolean,
-    onToggle: () -> Unit,
-    onManage: () -> Unit,
-) {
-    val agent = runtime.agents.default
-    Row(
-        Modifier
-            .clickable { if (agent == null) onManage() else onToggle() }
-            .padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(agent?.bin ?: stringResource(R.string.prompt_agent), style = Mono.copy(color = if (agent == null) Palette.muted else Palette.accent))
-        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
-    }
-}
-
-@Composable
 private fun AgentsMenu(
     runtime: Runtime,
     onDismiss: () -> Unit,
     onManage: () -> Unit,
+    onChosen: () -> Unit,
 ) {
     val store = runtime.agents
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
@@ -859,7 +1098,10 @@ private fun AgentsMenu(
                 val picture = runtime.linuxApps.icon(AGENT_ENTRY + agent.bin, LauncherStyle.monochromeIcons)
                 MenuEntry.Item(
                     label = agent.name,
-                    onClick = { store.choose(agent) },
+                    onClick = {
+                        store.choose(agent)
+                        onChosen()
+                    },
                     sublabel = agent.bin,
                     current = agent == selected,
                     leading = { MenuPicture(picture) },

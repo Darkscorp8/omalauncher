@@ -20,6 +20,7 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.OverlayPanel
+import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.NavRow
@@ -82,7 +83,7 @@ internal fun StyleSubPage(
     env: StyleEnv,
     onDismiss: () -> Unit,
 ) {
-    OverlayPanel(stringResource(page.title), onDismiss, scrollsUnderBars = true) {
+    OverlayPanel(stringResource(page.title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         if (page.monospaceFamilies || page.textFamilies) {
             LaunchedEffect(Unit) {
                 if (page.monospaceFamilies) env.runtime.terminalFont.refreshFamilies(monospace = true)

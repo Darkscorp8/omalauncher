@@ -21,4 +21,8 @@
     <string name="editor_local_copy">tạo bản sao cục bộ</string>
     <string name="files_task_copying">Đang sao chép tệp</string>
     <string name="files_task_moving">Đang di chuyển tệp</string>
+    <string name="prompt_web">tìm trên web</string>
+    <string name="prompt_background">chạy nền</string>
+    <string name="prompt_apps_web">ứng dụng hoặc web</string>
+    <string name="prompt_ai">tìm kiếm bằng ai</string>
 </resources>

@@ -92,4 +92,7 @@
     <string name="look_import_note">il est enregistré parmi vos apparences et choisi ici.</string>
     <string name="look_import_replace">une apparence portant ce nom est remplacée.</string>
     <string name="look_import_refused_title">cette apparence ne peut pas être importée</string>
+    <string name="look_layout">disposition</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

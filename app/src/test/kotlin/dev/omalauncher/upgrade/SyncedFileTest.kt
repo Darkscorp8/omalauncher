@@ -1,5 +1,6 @@
 package dev.omalauncher.upgrade
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -14,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncedFileTest {
@@ -89,4 +91,22 @@ class SyncedFileTest {
             assertEquals(listOf("first"), writes)
             assertEquals("published by a transaction", s.file.readText())
         }
+
+    @Test
+    fun theErrorsFileHoldsTheLatestErrorsWhicheverWriteRunsLast() {
+        val waiting = ArrayDeque<Runnable>()
+        val newestFirst =
+            object : CoroutineDispatcher() {
+                override fun dispatch(
+                    context: CoroutineContext,
+                    block: Runnable,
+                ) = waiting.addLast(block)
+            }
+        val errors = File(tmp.root, "errors.txt")
+        val s = SyncedFile(File(tmp.root, "layout.toml"), errors, "the test file", CoroutineScope(SupervisorJob() + newestFirst), newestFirst) { shown }
+        s.report("one")
+        s.report("two")
+        while (waiting.isNotEmpty()) waiting.removeLast().run()
+        assertEquals(listOf("one", "two"), errors.readLines())
+    }
 }

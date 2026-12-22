@@ -1,5 +1,8 @@
 package dev.omalauncher.search
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.upgrade.Versioned
@@ -29,6 +32,12 @@ class FileSearchIndex(
 ) {
     private val mutex = Mutex()
 
+    var revision by mutableIntStateOf(0)
+        private set
+
+    @Volatile
+    private var indexedFolders = -1
+
     @Volatile
     private var entries: List<IndexedFile> = emptyList()
 
@@ -43,7 +52,7 @@ class FileSearchIndex(
         limit: Int = MAX_RESULTS,
     ): List<IndexedFile> {
         ensureLoaded()
-        val current = entries
+        val current = if (indexedFolders == folders.changes) entries else stillShared(entries)
         if (current.isEmpty()) return emptyList()
         return current
             .asSequence()
@@ -59,12 +68,13 @@ class FileSearchIndex(
     suspend fun refreshIfStale(maxAgeMs: Long = REFRESH_MS) {
         ensureLoaded()
         val now = System.currentTimeMillis()
-        if (now - lastBuildMs < maxAgeMs && entries.isNotEmpty()) return
+        if (indexedFolders == folders.changes && now - lastBuildMs in 0 until maxAgeMs) return
         rebuild()
     }
 
     suspend fun rebuild() {
         mutex.withLock {
+            val changes = folders.changes
             val collected = ArrayList<IndexedFile>()
             withContext(Dispatchers.IO) {
                 val roots = runCatching { folders.folders() }.getOrDefault(emptyList())
@@ -90,11 +100,20 @@ class FileSearchIndex(
                     }
                 }
             }
+            if (changes != folders.changes) return
             entries = collected
+            indexedFolders = changes
+            revision++
             lastBuildMs = System.currentTimeMillis()
             loaded = true
             save(collected)
         }
+    }
+
+    private suspend fun stillShared(files: List<IndexedFile>): List<IndexedFile> {
+        if (files.isEmpty()) return files
+        val trees = withContext(Dispatchers.IO) { folders.folders().mapTo(HashSet()) { it.tree.toString() } }
+        return files.filter { it.tree in trees }
     }
 
     private suspend fun ensureLoaded() {

@@ -52,7 +52,7 @@
     <string name="style_landscape">poziomo</string>
     <string name="style_landscape_columns">kolumny poziomo</string>
     <string name="style_search_web_engine">wyszukiwarka internetowa</string>
-    <string name="style_search_web_engine_hint">URL z {q}, puste wyłącza</string>
+    <string name="style_search_web_engine_hint">URL z {q}, puste pole pozwala wybrać</string>
     <string name="search_source_windows">okna</string>
     <string name="search_source_settings">ustawienia</string>
     <string name="search_source_calculator">kalkulator</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">źródła wyszukiwania</string>
     <string name="style_search_sources_note">kontakty i pliki pojawiają się na ekranie głównym; włączenie kontaktów pyta o uprawnienia</string>
     <string name="style_search_input_mode">enter w pasku</string>
-    <string name="style_search_input_auto">otwórz lub zapytaj agenta</string>
-    <string name="style_search_input_explicit">tylko jawnie (@ aby zapytać)</string>
+    <string name="style_search_input_auto">zapytaj agenta</string>
+    <string name="style_search_input_explicit">nic nie rób</string>
     <string name="style_search_reset_usage">resetuj użycie wyszukiwania</string>
     <string name="style_search_reset_usage_done">wyczyszczono użycie wyszukiwania</string>
     <string name="style_animation_preset">animacja aplikacji</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">Uruchamia dokładnie to polecenie bez pytania: %1$s</string>
     <string name="always_not_saved">Nie udało się zapisać zmiany, więc to zezwolenie nadal obowiązuje.</string>
     <string name="style_theme_task">Pobieranie motywów Omarchy</string>
+    <string name="search_source_answers">szybkie odpowiedzi</string>
+    <string name="search_source_suggest">podpowiedzi wyszukiwania</string>
+    <string name="search_word_weather">pogoda</string>
+    <string name="search_word_rate">kurs</string>
+    <string name="style_search_online_note">podpowiedzi i szybkie odpowiedzi po krótkiej pauzie wysyłają wpisany tekst do usług online: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. bez nich nic nie opuszcza telefonu, dopóki nie naciśniesz enter.</string>
+    <string name="style_search_ai_engine">usługa wyszukiwania ai</string>
+    <string name="style_search_ai_engine_hint">URL z {q}, puste ukrywa przycisk</string>
+    <string name="style_search_input_hint">pasująca aplikacja lub wynik zawsze otwiera się pierwsze. to dotyczy całej reszty; bez agenta przeszukuje internet</string>
+    <string name="search_apps">aplikacje w wyszukiwaniu</string>
+    <string name="search_apps_row">aplikacje nad paskiem</string>
+    <string name="search_apps_hint">wpisz tekst i stuknij aplikację, aby otworzyć ją z tym tekstem</string>
+    <string name="search_apps_note">możesz też najpierw wpisać nazwę, „youtube cats”, albo gdziekolwiek kod, „cats !yt”</string>
+    <string name="search_app_kind_search">szukaj w</string>
+    <string name="search_app_kind_send">wyślij do</string>
+    <string name="search_app_kind_place">jedź tam z</string>
+    <string name="search_app_add">dodaj link</string>
+    <string name="search_app_edit">edytuj aplikację wyszukiwania</string>
+    <string name="search_app_agent_title">nowa aplikacja wyszukiwania</string>
+    <string name="search_app_link">link z {q} w miejscu tekstu</string>
+    <string name="search_app_link_bad">potrzebny jest link z {q}, na przykład https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">otwórz w</string>
+    <string name="search_app_any">wybór androida</string>
+    <string name="search_app_code">krótki kod do !</string>
+    <string name="search_app_refused">%1$s nie przyjęła tekstu</string>
 </resources>

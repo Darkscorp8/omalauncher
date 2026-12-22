@@ -92,4 +92,7 @@
     <string name="look_import_note">görünümlerine kaydedilir ve burada seçilir.</string>
     <string name="look_import_replace">bu adla bir görünüm varsa değiştirilir.</string>
     <string name="look_import_refused_title">bu görünüm içe aktarılamaz</string>
+    <string name="look_layout">düzen</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

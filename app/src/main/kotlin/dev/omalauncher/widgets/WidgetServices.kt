@@ -426,9 +426,10 @@ class WidgetServices(
         snapshotFlow {
             listOf(
                 query().trim(),
-                LauncherStyle.searchSources,
+                LauncherStyle.activeSearchSources,
                 LauncherStyle.searchWebEngine,
                 LauncherStyle.searchExplicitOnly,
+                if ("files" in LauncherStyle.searchSources) runtime.fileSearchIndex.revision else 0,
             )
         }.distinctUntilChanged()
             .flatMapLatest { state ->
@@ -437,15 +438,7 @@ class WidgetServices(
                 val sources = state[1] as List<String>
                 val webEngine = state[2] as String
                 val explicitOnly = state[3] as Boolean
-                flow {
-                    val gen = runtime.searchEngine.nextGeneration()
-                    if (q.isEmpty()) {
-                        emit(searchValue(runtime.searchEngine.search("", emptySet(), gen), webEngine, explicitOnly, allowContacts(), allowFiles()))
-                    } else {
-                        val snap = runtime.searchEngine.search(q, sources.toSet(), gen)
-                        emit(searchValue(snap, webEngine, explicitOnly, allowContacts(), allowFiles()))
-                    }
-                }
+                runtime.searchEngine.results(q, sources.toSet()).map { searchValue(it, webEngine, explicitOnly, allowContacts(), allowFiles()) }
             }.flowOn(Dispatchers.Default)
 
     private fun searchValue(

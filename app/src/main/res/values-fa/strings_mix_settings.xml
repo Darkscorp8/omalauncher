@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">لغو</string>
     <string name="diagnostics_impact_label">تأثیر: %1$s</string>
     <string name="diagnostics_next_label">بعدی: %1$s</string>
-    <string name="diagnostics_overall_status">وضعیت: %1$s</string>
     <string name="settings_traffic">ترافیک</string>
     <string name="settings_traffic_subtitle">سیاست‌ها، سقف‌ها و انتقال‌های معوق</string>
     <string name="traffic_network_section">شبکه فعلی</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">در دسترس نیست</string>
     <string name="diagnostics_status_warning">هشدار</string>
     <string name="diagnostics_status_error">خطا</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">راه‌اندازی Linux ناموفق بود</string>
     <string name="diagnostics_linux_setup_stage">مرحله: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">پس از تلاش مجدد ناموفق قبلی متوقف شد.</string>
     <string name="diagnostics_recovery_failed">%1$s ناموفق بود.</string>
     <string name="diagnostics_recovery_verified">%1$s تأیید شد.</string>
+    <string name="activity_op_apps">فهرست برنامه‌ها</string>
 </resources>

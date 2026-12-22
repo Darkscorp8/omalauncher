@@ -1,6 +1,10 @@
 package dev.omalauncher.net
 
+import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.lang.Pins
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -61,6 +65,34 @@ private fun pinnedFactory(pin: String): SSLSocketFactory {
         }
     return SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), SecureRandom()) }.socketFactory
 }
+
+private const val MAX_TEXT_BYTES = 1024 * 1024
+
+suspend fun httpText(
+    url: String,
+    connectTimeout: Int = 5_000,
+    readTimeout: Int = 8_000,
+): String =
+    suspendCancellableCoroutine { waiting ->
+        val io = Dispatchers.IO.asExecutor()
+        val c = openHttp(url, connectTimeout, readTimeout)
+        c.setRequestProperty("User-Agent", "Omalauncher (Android launcher)")
+        waiting.invokeOnCancellation { io.execute { c.disconnect() } }
+        io.execute {
+            waiting.resumeWith(
+                runCatching {
+                    try {
+                        if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode} for ${c.url.host}")
+                        val bytes = c.inputStream.use { it.readUpTo(MAX_TEXT_BYTES + 1) }
+                        if (bytes.size > MAX_TEXT_BYTES) throw IOException("the response is over 1 MB")
+                        String(bytes, Charsets.UTF_8)
+                    } finally {
+                        c.disconnect()
+                    }
+                },
+            )
+        }
+    }
 
 fun httpGet(
     url: String,

@@ -52,7 +52,7 @@
     <string name="style_landscape">ngang</string>
     <string name="style_landscape_columns">số cột khi ngang</string>
     <string name="style_search_web_engine">công cụ tìm kiếm web</string>
-    <string name="style_search_web_engine_hint">URL có {q}, để trống để tắt</string>
+    <string name="style_search_web_engine_hint">URL có {q}, để trống để chọn mỗi lần</string>
     <string name="search_source_windows">cửa sổ</string>
     <string name="search_source_settings">cài đặt</string>
     <string name="search_source_calculator">máy tính</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">nguồn tìm kiếm</string>
     <string name="style_search_sources_note">danh bạ và tệp hiện trên màn hình chính; bật danh bạ sẽ hỏi quyền</string>
     <string name="style_search_input_mode">enter trên thanh lệnh</string>
-    <string name="style_search_input_auto">mở hoặc hỏi tác nhân</string>
-    <string name="style_search_input_explicit">chỉ rõ ràng (@ để hỏi)</string>
+    <string name="style_search_input_auto">hỏi tác nhân</string>
+    <string name="style_search_input_explicit">không làm gì</string>
     <string name="style_search_reset_usage">đặt lại mức dùng tìm kiếm</string>
     <string name="style_search_reset_usage_done">đã xóa mức dùng tìm kiếm</string>
     <string name="style_animation_preset">hiệu ứng ứng dụng</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">Chạy đúng lệnh này mà không hỏi: %1$s</string>
     <string name="always_not_saved">Không lưu được thay đổi nên quyền này vẫn còn hiệu lực.</string>
     <string name="style_theme_task">Đang tải giao diện Omarchy</string>
+    <string name="search_source_answers">trả lời nhanh</string>
+    <string name="search_source_suggest">gợi ý tìm kiếm</string>
+    <string name="search_word_weather">weather</string>
+    <string name="search_word_rate">rate</string>
+    <string name="style_search_online_note">gợi ý và trả lời nhanh gửi nội dung bạn gõ đến các dịch vụ trực tuyến sau một khoảng dừng ngắn: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. nếu tắt, không có gì rời khỏi điện thoại cho đến khi bạn nhấn enter.</string>
+    <string name="style_search_ai_engine">dịch vụ tìm kiếm bằng ai</string>
+    <string name="style_search_ai_engine_hint">URL có {q}, để trống sẽ ẩn nút</string>
+    <string name="style_search_input_hint">ứng dụng hoặc kết quả khớp luôn mở trước. mục này dành cho phần còn lại; nếu không có tác nhân, sẽ tìm trên web</string>
+    <string name="search_apps">ứng dụng trong tìm kiếm</string>
+    <string name="search_apps_row">ứng dụng phía trên thanh</string>
+    <string name="search_apps_hint">gõ rồi chạm vào một ứng dụng để mở nó với văn bản đó</string>
+    <string name="search_apps_note">bạn cũng có thể gõ tên trước, “youtube cats”, hoặc mã ở bất kỳ đâu, “cats !yt”</string>
+    <string name="search_app_kind_search">tìm trong</string>
+    <string name="search_app_kind_send">gửi đến</string>
+    <string name="search_app_kind_place">đi đến bằng</string>
+    <string name="search_app_add">thêm liên kết</string>
+    <string name="search_app_edit">sửa ứng dụng tìm kiếm</string>
+    <string name="search_app_agent_title">ứng dụng tìm kiếm mới</string>
+    <string name="search_app_link">liên kết, với {q} ở chỗ văn bản</string>
+    <string name="search_app_link_bad">cần liên kết có {q}, như https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">mở bằng</string>
+    <string name="search_app_any">android tự chọn</string>
+    <string name="search_app_code">mã ngắn cho !</string>
+    <string name="search_app_refused">%1$s không nhận văn bản</string>
 </resources>

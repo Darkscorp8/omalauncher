@@ -447,7 +447,6 @@
     <string name="diagnostics_confirm_cancel">Mégse</string>
     <string name="diagnostics_impact_label">Hatás: %1$s</string>
     <string name="diagnostics_next_label">Következő: %1$s</string>
-    <string name="diagnostics_overall_status">Állapot: %1$s</string>
     <string name="settings_traffic">forgalom</string>
     <string name="settings_traffic_subtitle">szabályok, keretek és halasztott átvitelek</string>
     <string name="traffic_network_section">jelenlegi hálózat</string>
@@ -501,7 +500,6 @@
     <string name="diagnostics_status_unavailable">Nem elérhető</string>
     <string name="diagnostics_status_warning">Figyelmeztetés</string>
     <string name="diagnostics_status_error">Hiba</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">A Linux beállítása sikertelen</string>
     <string name="diagnostics_linux_setup_stage">Szakasz: %1$s</string>
@@ -604,4 +602,5 @@
     <string name="diagnostics_recovery_stopped">Az előző sikertelen újrapróbálkozás után leállítva.</string>
     <string name="diagnostics_recovery_failed">%1$s sikertelen.</string>
     <string name="diagnostics_recovery_verified">%1$s ellenőrizve.</string>
+    <string name="activity_op_apps">appok listázása</string>
 </resources>

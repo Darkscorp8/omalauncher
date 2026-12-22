@@ -52,7 +52,7 @@
     <string name="style_landscape">альбомная</string>
     <string name="style_landscape_columns">столбцы в альбомной</string>
     <string name="style_search_web_engine">поисковая система</string>
-    <string name="style_search_web_engine_hint">URL с {q}, пусто — выкл</string>
+    <string name="style_search_web_engine_hint">URL с {q}, пусто — выбор при поиске</string>
     <string name="search_source_windows">окна</string>
     <string name="search_source_settings">настройки</string>
     <string name="search_source_calculator">калькулятор</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">источники поиска</string>
     <string name="style_search_sources_note">контакты и файлы видны на главном экране; включение контактов запросит разрешение</string>
     <string name="style_search_input_mode">enter в строке ввода</string>
-    <string name="style_search_input_auto">открыть или спросить агента</string>
-    <string name="style_search_input_explicit">только явно (@ для вопроса)</string>
+    <string name="style_search_input_auto">спросить агента</string>
+    <string name="style_search_input_explicit">ничего</string>
     <string name="style_search_reset_usage">сбросить статистику поиска</string>
     <string name="style_search_reset_usage_done">статистика поиска очищена</string>
     <string name="style_animation_preset">анимация приложений</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">Запускает именно эту команду без вопроса: %1$s</string>
     <string name="always_not_saved">Не удалось сохранить изменение, поэтому это разрешение по-прежнему действует.</string>
     <string name="style_theme_task">Скачивание тем Omarchy</string>
+    <string name="search_source_answers">быстрые ответы</string>
+    <string name="search_source_suggest">поисковые подсказки</string>
+    <string name="search_word_weather">погода</string>
+    <string name="search_word_rate">курс</string>
+    <string name="style_search_online_note">подсказки и быстрые ответы после короткой паузы отправляют набранный текст онлайн-сервисам: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. без них ничего не уходит с телефона, пока не нажат enter.</string>
+    <string name="style_search_ai_engine">сервис поиска с ии</string>
+    <string name="style_search_ai_engine_hint">URL с {q}, пусто — кнопка скрыта</string>
+    <string name="style_search_input_hint">подходящее приложение или результат всегда открывается первым. это для всего остального; без агента ищет в интернете</string>
+    <string name="search_apps">приложения в поиске</string>
+    <string name="search_apps_row">приложения над строкой</string>
+    <string name="search_apps_hint">введите текст и нажмите на приложение: оно откроется с ним</string>
+    <string name="search_apps_note">можно и сначала написать название, «youtube cats», или код в любом месте, «cats !yt»</string>
+    <string name="search_app_kind_search">искать в</string>
+    <string name="search_app_kind_send">отправить в</string>
+    <string name="search_app_kind_place">ехать с</string>
+    <string name="search_app_add">добавить ссылку</string>
+    <string name="search_app_edit">изменить приложение поиска</string>
+    <string name="search_app_agent_title">новое приложение для поиска</string>
+    <string name="search_app_link">ссылка, где {q} стоит вместо текста</string>
+    <string name="search_app_link_bad">нужна ссылка с {q}, например https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">открывать в</string>
+    <string name="search_app_any">на выбор android</string>
+    <string name="search_app_code">короткий код для !</string>
+    <string name="search_app_refused">%1$s не принимает этот текст</string>
 </resources>

@@ -52,7 +52,7 @@
     <string name="style_landscape">lanskap</string>
     <string name="style_landscape_columns">kolom lanskap</string>
     <string name="style_search_web_engine">mesin pencari web</string>
-    <string name="style_search_web_engine_hint">URL dengan {q}, kosongkan untuk mematikan</string>
+    <string name="style_search_web_engine_hint">URL dengan {q}, kosong untuk memilih</string>
     <string name="search_source_windows">jendela</string>
     <string name="search_source_settings">setelan</string>
     <string name="search_source_calculator">kalkulator</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">sumber pencarian</string>
     <string name="style_search_sources_note">kontak dan berkas tampil di beranda; mengaktifkan kontak meminta izin</string>
     <string name="style_search_input_mode">enter di bilah perintah</string>
-    <string name="style_search_input_auto">buka atau tanya agen</string>
-    <string name="style_search_input_explicit">eksplisit saja (@ untuk bertanya)</string>
+    <string name="style_search_input_auto">tanya agen</string>
+    <string name="style_search_input_explicit">tidak melakukan apa pun</string>
     <string name="style_search_reset_usage">atur ulang penggunaan pencarian</string>
     <string name="style_search_reset_usage_done">penggunaan pencarian dihapus</string>
     <string name="style_animation_preset">animasi aplikasi</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">Menjalankan persis perintah ini tanpa bertanya: %1$s</string>
     <string name="always_not_saved">Perubahan tidak dapat disimpan, jadi izin ini masih berlaku.</string>
     <string name="style_theme_task">Mengunduh tema Omarchy</string>
+    <string name="search_source_answers">jawaban cepat</string>
+    <string name="search_source_suggest">saran penelusuran</string>
+    <string name="search_word_weather">cuaca</string>
+    <string name="search_word_rate">kurs</string>
+    <string name="style_search_online_note">saran dan jawaban cepat mengirim ketikan ke layanan online setelah jeda singkat: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. tanpa keduanya, tidak ada yang keluar dari ponsel sampai enter ditekan.</string>
+    <string name="style_search_ai_engine">layanan penelusuran ai</string>
+    <string name="style_search_ai_engine_hint">URL dengan {q}, kosong menyembunyikan tombol</string>
+    <string name="style_search_input_hint">aplikasi atau hasil yang cocok selalu dibuka lebih dulu. ini untuk selebihnya; tanpa agen, web yang ditelusuri</string>
+    <string name="search_apps">aplikasi dalam pencarian</string>
+    <string name="search_apps_row">aplikasi di atas bilah</string>
+    <string name="search_apps_hint">ketik, lalu ketuk aplikasi untuk membukanya dengan teks itu</string>
+    <string name="search_apps_note">kamu juga bisa mengetik namanya dulu, “youtube cats”, atau kode di mana saja, “cats !yt”</string>
+    <string name="search_app_kind_search">cari di</string>
+    <string name="search_app_kind_send">kirim ke</string>
+    <string name="search_app_kind_place">pergi dengan</string>
+    <string name="search_app_add">tambah tautan</string>
+    <string name="search_app_edit">edit aplikasi pencarian</string>
+    <string name="search_app_agent_title">aplikasi pencarian baru</string>
+    <string name="search_app_link">tautan, dengan {q} di tempat teks</string>
+    <string name="search_app_link_bad">perlu tautan dengan {q}, seperti https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">buka di</string>
+    <string name="search_app_any">pilihan android</string>
+    <string name="search_app_code">kode singkat untuk !</string>
+    <string name="search_app_refused">%1$s tidak menerima teksnya</string>
 </resources>

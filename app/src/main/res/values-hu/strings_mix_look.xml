@@ -92,4 +92,7 @@
     <string name="look_import_note">a megjelenéseid közé menti, és itt lesz kiválasztva.</string>
     <string name="look_import_replace">a ilyen nevű megjelenés lecserélődik.</string>
     <string name="look_import_refused_title">ezt a megjelenést nem lehet importálni</string>
+    <string name="look_layout">elrendezés</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

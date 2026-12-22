@@ -21,4 +21,8 @@
     <string name="editor_local_copy">buat salinan lokal</string>
     <string name="files_task_copying">Menyalin berkas</string>
     <string name="files_task_moving">Memindahkan berkas</string>
+    <string name="prompt_web">cari di web</string>
+    <string name="prompt_background">di latar</string>
+    <string name="prompt_apps_web">aplikasi atau web</string>
+    <string name="prompt_ai">penelusuran ai</string>
 </resources>

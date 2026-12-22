@@ -9,8 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import dev.omalauncher.theme.NavigationLayout
+import dev.omalauncher.ui.tile
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -44,14 +52,113 @@ fun Surface(
 fun Modifier.panelFrame(): Modifier {
     val look = UiLook.current
     val border = look.panelBorder
-    return frost(if (look.panelStyle == PanelStyle.Glass) look.panelFrost.value.toDouble() else 0.0) { look.panelCorners.value * look.cornerScale }
-        .frame(
-            width = if (border == null) 0.dp else look.panelBorderWidth,
-            color = border ?: Color.Transparent,
-            fill = look.panelFill(),
-            radius = look.panelCorners,
-        ).enterMotion(slides = true)
+    val shape = look.shape(look.panelCorners)
+    if (look.panelStyle == PanelStyle.Glass) {
+        return glassPanel(look, shape, look.panelCorners.value * look.cornerScale).enterMotion(slides = true)
+    }
+    return frame(
+        width = if (border == null) 0.dp else look.panelBorderWidth,
+        color = border ?: Color.Transparent,
+        fill = look.panelFill(),
+        shape = shape,
+    ).enterMotion(slides = true)
 }
+
+@Composable
+internal fun Modifier.glassPanel(
+    look: UiLook,
+    shape: Shape,
+    radius: Float,
+    edge: Color? = look.panelBorder,
+    width: Dp = look.panelBorderWidth,
+    base: Color = look.panelBackground,
+    frost: Double = look.panelFrost.value.toDouble(),
+    opacity: Float = look.glassOpacity,
+): Modifier {
+    val shade = opacity.coerceIn(0.8f, 1f)
+    val center = base.copy(alpha = shade)
+    val lip = base.copy(alpha = if (shade == 1f) 1f else shade * 0.64f)
+    val highlight = Color.White.copy(alpha = if (Palette.isLight) 0.2f else 0.045f)
+    val glass =
+        clip(shape).background(base.copy(alpha = 1f), shape)
+            .frost(frost, refract = true) { radius }
+            .drawWithCache {
+                val band = (10.dp.toPx() / size.height.coerceAtLeast(1f)).coerceIn(0.001f, 0.25f)
+                val tint = Brush.verticalGradient(0f to lip, band to center, 1f - band to center, 1f to lip)
+                val glint = Brush.linearGradient(listOf(highlight, Color.Transparent, Palette.accent.copy(alpha = 0.04f)))
+                onDrawBehind {
+                    drawRect(tint)
+                    drawRect(glint)
+                }
+            }
+    if (edge == null || width <= 0.dp) return glass
+    val rim = Brush.linearGradient(
+        listOf(Color.White.copy(alpha = 0.68f), edge.copy(alpha = 0.32f), edge.copy(alpha = 0.12f), Color.White.copy(alpha = 0.42f)),
+    )
+    return glass.border(width, rim, shape)
+}
+
+@Composable
+internal fun Modifier.promptSurface(focused: Boolean): Modifier {
+    val look = UiLook.current
+    if (look.navigation == NavigationLayout.Pixel) {
+        return pixelFrame(if (focused) Palette.accent else Palette.border, Palette.background)
+    }
+    if (look.panelStyle != PanelStyle.Glass) return tile(focused)
+    val radius = look.controlCorners * look.cornerScale
+    return glassPanel(
+        look, look.shape(look.controlCorners), radius.value,
+        edge = if (focused) LauncherStyle.focusBorder else look.panelBorder,
+        width = if (focused) 2.dp else look.panelBorderWidth,
+        frost = if (LauncherStyle.tileFrost(dev.omalauncher.ui.LocalTileLook.current)) look.panelFrost.value.toDouble() else 0.0,
+    )
+}
+
+internal fun Modifier.pixelFrame(edge: Color, fill: Color, raised: Boolean = false): Modifier =
+    drawWithCache {
+        val step = minOf(2.dp.roundToPx().toFloat(), size.minDimension / 8f)
+        val height = size.height - if (raised) step else 0f
+        fun Path.stairs(inset: Float, offset: Float = 0f) {
+            val a = inset
+            val b = size.width - inset
+            val top = inset + offset
+            val bottom = height - inset + offset
+            val s = step
+            moveTo(a + 2 * s, top)
+            lineTo(b - 2 * s, top)
+            lineTo(b - 2 * s, top + s)
+            lineTo(b - s, top + s)
+            lineTo(b - s, top + 2 * s)
+            lineTo(b, top + 2 * s)
+            lineTo(b, bottom - 2 * s)
+            lineTo(b - s, bottom - 2 * s)
+            lineTo(b - s, bottom - s)
+            lineTo(b - 2 * s, bottom - s)
+            lineTo(b - 2 * s, bottom)
+            lineTo(a + 2 * s, bottom)
+            lineTo(a + 2 * s, bottom - s)
+            lineTo(a + s, bottom - s)
+            lineTo(a + s, bottom - 2 * s)
+            lineTo(a, bottom - 2 * s)
+            lineTo(a, top + 2 * s)
+            lineTo(a + s, top + 2 * s)
+            lineTo(a + s, top + s)
+            lineTo(a + 2 * s, top + s)
+            close()
+        }
+        val outer = Path().apply {
+            fillType = PathFillType.EvenOdd
+            stairs(0f)
+            stairs(step)
+        }
+        val inside = Path().apply { stairs(step) }
+        val shadow = if (raised) Path().apply { stairs(0f, step) } else null
+        onDrawBehind {
+            if (shadow != null) drawPath(shadow, edge.copy(alpha = 0.55f))
+            drawPath(outer, edge)
+            drawPath(inside, fill)
+        }
+    }
 
 @Composable
 fun Modifier.screenPanel(keepClearOf: WindowInsets): Modifier {
@@ -60,11 +167,12 @@ fun Modifier.screenPanel(keepClearOf: WindowInsets): Modifier {
     val screen = LocalScreenShape.current
     val density = LocalDensity.current
     val border = look.panelBorder
-    val blur = if (look.panelStyle == PanelStyle.Glass) look.panelFrost.value.toDouble() else 0.0
-    val filled =
-        frost(blur) { with(density) { screen.radius.toDp().value } }
-            .background(look.panelFill(), screen)
-    val bordered = if (border == null) filled else filled.screenBorder(look.panelBorderWidth, border, screen)
+    val bordered =
+        when {
+            look.panelStyle == PanelStyle.Glass -> glassPanel(look, screen, with(density) { screen.radius.toDp().value })
+            border == null -> background(look.panelFill(), screen)
+            else -> background(look.panelFill(), screen).screenBorder(look.panelBorderWidth, border, screen)
+        }
     return bordered.windowInsetsPadding(keepClearOf).enterMotion(slides = true)
 }
 
@@ -181,6 +289,7 @@ private fun FrameFill.color(): Color =
 @Composable
 private fun Modifier.dialogFrame(look: UiLook): Modifier {
     val border = look.panelBorder
+    if (look.navigation == NavigationLayout.Pixel) return pixelFrame(border ?: Palette.border, look.dialogBackground)
     return frame(
         width = if (border == null) 0.dp else look.panelBorderWidth,
         color = border ?: Color.Transparent,
@@ -193,5 +302,5 @@ private fun UiLook.panelFill(): Color =
     when (panelStyle) {
         PanelStyle.Outline -> panelBackground
         PanelStyle.Filled -> Palette.surface
-        PanelStyle.Glass -> panelBackground.copy(alpha = glassOpacity)
+        PanelStyle.Glass -> panelBackground
     }

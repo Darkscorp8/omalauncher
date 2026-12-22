@@ -52,7 +52,7 @@
     <string name="style_landscape">أفقي</string>
     <string name="style_landscape_columns">أعمدة الوضع الأفقي</string>
     <string name="style_search_web_engine">محرك بحث الويب</string>
-    <string name="style_search_web_engine_hint">رابط يحتوي على {q}، اتركه فارغاً للتعطيل</string>
+    <string name="style_search_web_engine_hint">رابط به {q}، فارغ للاختيار كل مرة</string>
     <string name="search_source_windows">النوافذ</string>
     <string name="search_source_settings">الإعدادات</string>
     <string name="search_source_calculator">الحاسبة</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">مصادر البحث</string>
     <string name="style_search_sources_note">تظهر جهات الاتصال والملفات على الشاشة الرئيسية؛ تفعيل جهات الاتصال يطلب الإذن</string>
     <string name="style_search_input_mode">إدخال شريط الأوامر</string>
-    <string name="style_search_input_auto">فتح أو سؤال الوكيل</string>
-    <string name="style_search_input_explicit">صريح فقط (@ للسؤال)</string>
+    <string name="style_search_input_auto">سؤال الوكيل</string>
+    <string name="style_search_input_explicit">لا شيء</string>
     <string name="style_search_reset_usage">إعادة تعيين استخدام البحث</string>
     <string name="style_search_reset_usage_done">تم مسح استخدام البحث</string>
     <string name="style_animation_preset">حركة التطبيقات</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">يشغّل هذا الأمر بعينه دون سؤال: %1$s</string>
     <string name="always_not_saved">تعذّر حفظ التغيير، لذا ما زال هذا الإذن ساريًا.</string>
     <string name="style_theme_task">تنزيل سمات Omarchy</string>
+    <string name="search_source_answers">إجابات سريعة</string>
+    <string name="search_source_suggest">اقتراحات البحث</string>
+    <string name="search_word_weather">طقس</string>
+    <string name="search_word_rate">سعر</string>
+    <string name="style_search_online_note">ترسل الاقتراحات والإجابات السريعة ما تكتبه إلى خدمات عبر الإنترنت بعد توقف قصير: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. بدونها لا يغادر شيء الهاتف حتى تضغط enter.</string>
+    <string name="style_search_ai_engine">خدمة البحث بالذكاء الاصطناعي</string>
+    <string name="style_search_ai_engine_hint">رابط يحتوي على {q}، اتركه فارغا لإخفاء الزر</string>
+    <string name="style_search_input_hint">يفتح التطبيق أو النتيجة المطابقة أولا دائما. هذا لكل ما عدا ذلك، وبدون وكيل يتم البحث في الويب</string>
+    <string name="search_apps">التطبيقات في البحث</string>
+    <string name="search_apps_row">التطبيقات فوق الشريط</string>
+    <string name="search_apps_hint">اكتب ثم اضغط على تطبيق لفتحه بهذا النص</string>
+    <string name="search_apps_note">يمكنك أيضا كتابة الاسم أولا «youtube cats» أو رمز في أي مكان «cats !yt»</string>
+    <string name="search_app_kind_search">ابحث في</string>
+    <string name="search_app_kind_send">أرسل إلى</string>
+    <string name="search_app_kind_place">اذهب مع</string>
+    <string name="search_app_add">أضف رابطا</string>
+    <string name="search_app_edit">تعديل تطبيق البحث</string>
+    <string name="search_app_agent_title">تطبيق بحث جديد</string>
+    <string name="search_app_link">الرابط، مع {q} مكان النص</string>
+    <string name="search_app_link_bad">يلزم رابط فيه {q} مثل https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">افتحه في</string>
+    <string name="search_app_any">اختيار أندرويد</string>
+    <string name="search_app_code">رمز قصير بعد !</string>
+    <string name="search_app_refused">لم يقبل %1$s النص</string>
 </resources>

@@ -12,6 +12,10 @@ gaps-out = 2.0
 
 [ui]
 density = "compact"
+font = "sans-serif"
+
+[switches]
+style = "track"
 
 [panels]
 style = "outline"

@@ -34,7 +34,7 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.frame
+import dev.omalauncher.theme.NavigationLayout
 
 enum class ButtonVariant { Primary, Secondary, Text, Danger, Positive }
 
@@ -92,15 +92,20 @@ internal fun ButtonFace(
         return
     }
     val painted = paint(style, variant, color)
-    Row(
-        modifier
-            .frame(
+    val face =
+        if (look.navigation == NavigationLayout.Pixel && style == ButtonStyle.Filled && variant != ButtonVariant.Text) {
+            modifier.pixelFrame(if (variant == ButtonVariant.Secondary) Palette.border else color, painted.fill, raised = true)
+        } else {
+            modifier.frame(
                 width = if (painted.border == null) 0.dp else 1.dp,
                 color = painted.border ?: Color.Transparent,
                 fill = painted.fill,
                 radius = radius ?: look.buttonCorners,
                 corners = 1f,
-            ).then(tap)
+            )
+        }
+    Row(
+        face.then(tap)
             .padding(horizontal = look.space(14.dp), vertical = look.space(8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -181,6 +186,7 @@ fun IconButton(
                 contentDescription = description
                 role = Role.Button
             }.padding(look.space(8.dp)),
+        contentAlignment = Alignment.Center,
     ) {
         KitIcon(icon, tone.color())
         if (badge) {

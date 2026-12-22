@@ -92,4 +92,7 @@
     <string name="look_import_note">儲存到你的外觀中，並在此選用。</string>
     <string name="look_import_replace">同名外觀將被取代。</string>
     <string name="look_import_refused_title">無法匯入此外觀</string>
+    <string name="look_layout">版面配置</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

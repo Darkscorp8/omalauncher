@@ -92,4 +92,7 @@
     <string name="look_import_note">يُحفظ مع أنماطك ويُختار هنا.</string>
     <string name="look_import_replace">يُستبدل المظهر الذي بهذا الاسم.</string>
     <string name="look_import_refused_title">لا يمكن استيراد هذا المظهر</string>
+    <string name="look_layout">التخطيط</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

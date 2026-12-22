@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">Отмена</string>
     <string name="diagnostics_impact_label">Влияние: %1$s</string>
     <string name="diagnostics_next_label">Далее: %1$s</string>
-    <string name="diagnostics_overall_status">Статус: %1$s</string>
     <string name="settings_traffic">трафик</string>
     <string name="settings_traffic_subtitle">правила, лимиты и отложенные передачи</string>
     <string name="traffic_network_section">текущая сеть</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">Недоступно</string>
     <string name="diagnostics_status_warning">Предупреждение</string>
     <string name="diagnostics_status_error">Ошибка</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Не удалось настроить Linux</string>
     <string name="diagnostics_linux_setup_stage">Этап: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">Остановлено после предыдущей неудачной попытки.</string>
     <string name="diagnostics_recovery_failed">%1$s не выполнено.</string>
     <string name="diagnostics_recovery_verified">%1$s проверено.</string>
+    <string name="activity_op_apps">список приложений</string>
 </resources>

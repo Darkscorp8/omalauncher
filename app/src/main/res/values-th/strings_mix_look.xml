@@ -92,4 +92,7 @@
     <string name="look_import_note">บันทึกไว้ในรูปลักษณ์ของคุณและเลือกไว้ที่นี่</string>
     <string name="look_import_replace">รูปลักษณ์ที่ชื่อเดียวกันจะถูกแทนที่</string>
     <string name="look_import_refused_title">นำเข้ารูปลักษณ์นี้ไม่ได้</string>
+    <string name="look_layout">เค้าโครง</string>
+    <string name="look_layout_metro">metro</string>
+    <string name="look_layout_pixel">pixel</string>
 </resources>

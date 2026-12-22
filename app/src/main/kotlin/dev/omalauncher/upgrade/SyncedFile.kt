@@ -206,7 +206,8 @@ class SyncedFile(
         errors = all
         scope.launch(io) {
             writing.withLock {
-                runCatching { if (all.isEmpty()) errorsFile.delete() else AtomicFiles.write(errorsFile, (all.joinToString("\n") + "\n").toByteArray()) }
+                val latest = errors
+                runCatching { if (latest.isEmpty()) errorsFile.delete() else AtomicFiles.write(errorsFile, (latest.joinToString("\n") + "\n").toByteArray()) }
                     .onFailure { Log.w(tag, "can't write the errors of $what", it) }
             }
         }

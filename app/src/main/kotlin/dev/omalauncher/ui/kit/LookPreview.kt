@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
+import dev.omalauncher.SettingsPage
+import dev.omalauncher.ui.Icons
 import dev.omalauncher.graphics.decodeForScreen
 import dev.omalauncher.theme.MenuStyle
 import dev.omalauncher.theme.Palette
@@ -44,7 +49,7 @@ internal fun PreviewBackdrop(
     }
     val backdrop = remember(wallpaper) { Backdrop({ wallpaper }, { Backdrop.CENTERED }) }
     val shown = image
-    Box(modifier.background(Palette.background).then(if (shown != null) Modifier.backdropImage(shown, backdrop) else Modifier)) {
+    Box(modifier.clip(UiLook.current.shape(18.dp)).background(Palette.background).then(if (shown != null) Modifier.backdropImage(shown, backdrop) else Modifier)) {
         CompositionLocalProvider(LocalBackdrop provides backdrop) { content() }
     }
 }
@@ -52,36 +57,50 @@ internal fun PreviewBackdrop(
 @Composable
 internal fun LookPreview(
     modifier: Modifier = Modifier,
+    onPage: (SettingsPage) -> Unit,
     compact: Boolean = false,
 ) {
     val look = UiLook.current
-    Box(modifier.fillMaxWidth().padding(look.space(8.dp))) {
+    var enabled by remember { mutableStateOf(true) }
+    var sample by remember { mutableStateOf("") }
+    val gap = Arrangement.spacedBy(look.space(8.dp))
+    Box(modifier.fillMaxWidth().padding(look.space(10.dp))) {
         Surface(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(look.space(12.dp)), verticalArrangement = Arrangement.spacedBy(look.space(8.dp))) {
-                Row(horizontalArrangement = Arrangement.spacedBy(look.space(8.dp))) {
-                    Button(stringResource(R.string.kit_confirm), {}, variant = ButtonVariant.Primary)
-                    Button(stringResource(R.string.kit_cancel), {}, variant = ButtonVariant.Secondary)
-                    Button(stringResource(R.string.kit_reset), {}, variant = ButtonVariant.Text)
-                    Button(stringResource(R.string.style_remove), {}, variant = ButtonVariant.Danger)
+            Column(Modifier.padding(look.space(12.dp)), verticalArrangement = gap) {
+                NavigationGroup(
+                    listOf(
+                        NavigationItem(stringResource(R.string.style_icons), Icons.App) { onPage(SettingsPage.StyleIcons) },
+                        NavigationItem(stringResource(R.string.style_search_section), Icons.Search) { onPage(SettingsPage.StyleSearch) },
+                    ),
+                )
+                Group {
+                    SwitchRow(
+                        label = stringResource(R.string.style_recent_apps),
+                        checked = enabled,
+                        onCheckedChange = { enabled = it },
+                        onLabel = stringResource(R.string.kit_on),
+                        offLabel = stringResource(R.string.kit_off),
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(look.space(8.dp))) {
-                    Chip(stringResource(R.string.kit_on), selected = true, onClick = {})
-                    Chip(stringResource(R.string.kit_off), selected = false, onClick = {})
-                    Switch(true, {}, stringResource(R.string.kit_on), stringResource(R.string.kit_off))
+                if (compact) return@Column
+                FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+                    Button(stringResource(R.string.kit_confirm), { enabled = true }, variant = ButtonVariant.Primary)
+                    Button(stringResource(R.string.kit_cancel), { enabled = false })
+                    Button(
+                        stringResource(R.string.kit_reset),
+                        {
+                            enabled = true
+                            sample = ""
+                        },
+                        variant = ButtonVariant.Text,
+                    )
+                    Button(stringResource(R.string.style_remove), { sample = "" }, variant = ButtonVariant.Danger)
                 }
-                if (!compact) {
-                    Group {
-                        NavRow(stringResource(R.string.style_theme), onClick = {}, value = stringResource(R.string.kit_on))
-                        SwitchRow(
-                            label = stringResource(R.string.style_frosted_glass),
-                            checked = true,
-                            onCheckedChange = {},
-                            onLabel = stringResource(R.string.kit_on),
-                            offLabel = stringResource(R.string.kit_off),
-                        )
-                    }
-                    TextField(value = "", onValueChange = {}, placeholder = stringResource(R.string.style_look))
+                FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+                    Chip(stringResource(R.string.kit_on), selected = enabled, onClick = { enabled = true })
+                    Chip(stringResource(R.string.kit_off), selected = !enabled, onClick = { enabled = false })
                 }
+                TextField(value = sample, onValueChange = { sample = it }, placeholder = stringResource(R.string.style_look))
                 if (look.menuStyle == MenuStyle.Sheet) {
                     InlineActionSheet(
                         title = stringResource(R.string.style_look),

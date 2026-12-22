@@ -21,4 +21,8 @@
     <string name="editor_local_copy">vytvořit místní kopii</string>
     <string name="files_task_copying">Kopírování souborů</string>
     <string name="files_task_moving">Přesouvání souborů</string>
+    <string name="prompt_web">hledat na webu</string>
+    <string name="prompt_background">na pozadí</string>
+    <string name="prompt_apps_web">aplikace nebo web</string>
+    <string name="prompt_ai">hledání s ai</string>
 </resources>

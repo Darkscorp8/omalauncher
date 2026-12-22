@@ -40,10 +40,43 @@ has the themes, wallpapers, Android apps and the widgets that don't run commands
 
 The bar: the one input at the bottom of the home screen opens apps and asks
 coding agents. Focusing it opens the list of Linux and Android apps; typing
-narrows the list, and Enter opens the highlighted app or sends the text to the
-agent. Short queries that name an app open it, sentences go to the agent; Tab
-and the arrow keys move the highlight. Tap the agent's name to pick another
-installed one; the choice is saved in `~/.config/omalauncher/agent`. Hold the mic to talk and release to send, or tap it to dictate
+narrows the list. One search covers it all: apps, their shortcuts, windows,
+phone and launcher settings, sums and unit conversions (`12*8`, `5 km to mi`),
+and, after a short pause, search suggestions and quick answers from the web
+(`100 usd to eur`, `weather tokyo`, a name or a term). Contacts, files and
+packages join when you turn them on. An address opens directly, and `!yt cats`
+or `cats !gh` searches one site.
+
+Above the bar is a row of the apps on your phone that open with what you typed:
+shops, video, music and maps to search in, messengers, notes and a translator to
+send it to, taxis and maps for an address. `ozon headphones` does the same from
+the text. Add your own in Settings → Appearance → Search, or ask an agent to:
+each is a few lines in a file.
+
+Enter opens a strong app match or an exact result. What it does with anything
+else is set in Settings → Appearance → Search: ask your agent (or search the
+web while there is none), search the web, open an AI search, or nothing.
+Whatever is set there, all of these are buttons above the bar once you type, so
+you can decide then. AI search opens
+Google's AI Mode in the browser; Perplexity, ChatGPT or any address with `{q}`
+can take its place. Tab and the arrow keys move the highlight. The
+browser opens only on submission, with a choice of providers the first time.
+The selector on the left is for when you want another kind of input: agent,
+background run or terminal. A first character does the same: `@` agent,
+`>` terminal, `/` action, `#` files, `=` calculator, `:` settings, `!` site or
+saved prompt.
+
+Suggestions send what you type to Google, and quick answers to Wikipedia,
+DuckDuckGo, Open-Meteo and ExchangeRate-API. Nothing is sent before you pause
+or while the text looks like an email address, a link or a path, nor from the
+agent and terminal modes. Turn either off in Settings → Appearance → Search,
+which also sets what Enter does, the sources and the provider. A list of
+sources you changed before stays as it was: switch the new ones on there.
+
+Agent and terminal input offer matching
+saved prompts and commands. Tapping a suggestion fills in the text for review.
+Pick an agent in the selector's management menu. The choice is saved
+in `~/.config/omalauncher/agent`. Hold the mic to talk and release to send, or tap it to dictate
 into the field. Speech is recognized by Android (on the device when the phone
 supports it), or by a model on the phone: Parakeet, or one an agent finds for your language (Settings
 > Voice, "find speech models"; you see its size, source and licence before it downloads), so only text reaches Linux.
@@ -64,6 +97,7 @@ omalauncher battery           # level, charging, temperature, health...
 omalauncher environment       # air pressure, altitude, light, temperature, humidity, where the phone has the sensor
 omalauncher steps             # the steps walked today
 omalauncher capabilities      # what the phone can do now: available, disabled, blocked...
+omalauncher apps              # the apps on the phone; a package or a link for what opens what
 omalauncher airpods anc       # the connected AirPods: read them, or change a mode or setting
 omalauncher notify "build done" "all tests passed"
 omalauncher share report.pdf  # Android's share sheet, for you to pick an app

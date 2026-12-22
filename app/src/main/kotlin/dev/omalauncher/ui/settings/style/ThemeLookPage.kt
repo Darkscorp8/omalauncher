@@ -4,6 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import dev.omalauncher.ui.kit.Chip
+import dev.omalauncher.theme.LookFrom
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -117,22 +120,40 @@ private fun LookCard(env: StyleEnv) {
     val selected = LookPresets.selectedChoice(store.style[Style.UI_LOOK], looks)
     val current = looks.firstOrNull { it.choice == selected }
     Column(Modifier.fillMaxWidth()) {
-        PreviewBackdrop(runtime.themes.backdrop, Modifier.fillMaxWidth()) { LookPreview(Modifier.fillMaxWidth(), compact = true) }
-        PickerRow(
-            label = stringResource(R.string.style_look),
-            value = current?.name ?: selected,
-            entries =
-                looks.map { look ->
-                    MenuEntry.Item(
-                        look.name,
+        PreviewBackdrop(runtime.themes.backdrop, Modifier.fillMaxWidth()) { LookPreview(Modifier.fillMaxWidth(), env.open, compact = true) }
+        if (looks.isNotEmpty() && looks.all { it.from == LookFrom.BUILT_IN }) {
+            FlowRow(
+                Modifier.padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (look in looks) {
+                    Chip(
+                        label = look.name,
+                        selected = look.choice == selected,
                         onClick = { store.update { it.with(Style.UI_LOOK, look.choice) } },
-                        sublabel = stringResource(look.from.label),
-                        current = look.choice == selected,
+                        toggle = false,
                         verbatim = true,
                     )
-                },
-            subtitle = current?.let { stringResource(it.from.label) },
-        )
+                }
+            }
+        } else {
+            PickerRow(
+                label = stringResource(R.string.style_look),
+                value = current?.name ?: selected,
+                entries =
+                    looks.map { look ->
+                        MenuEntry.Item(
+                            look.name,
+                            onClick = { store.update { it.with(Style.UI_LOOK, look.choice) } },
+                            sublabel = stringResource(look.from.label),
+                            current = look.choice == selected,
+                            verbatim = true,
+                        )
+                    },
+                subtitle = current?.let { stringResource(it.from.label) },
+            )
+        }
         NavRow(stringResource(R.string.look_customize), onClick = { env.open(SettingsPage.StyleLookEditor) })
         LookImportRow(runtime)
     }

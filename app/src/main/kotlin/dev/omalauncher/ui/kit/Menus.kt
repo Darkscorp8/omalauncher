@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -20,6 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +53,10 @@ import androidx.compose.ui.window.PopupProperties
 import dev.omalauncher.R
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.MenuStyle
+import dev.omalauncher.theme.NavigationLayout
+import dev.omalauncher.theme.PanelStyle
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
 import dev.omalauncher.ui.LauncherDirection
@@ -56,6 +68,8 @@ import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 
 private val MENU_BORDER = 2.dp
+
+internal fun menuMaxHeight(windowHeight: Dp): Dp = minOf(480.dp, windowHeight * 0.62f)
 
 sealed interface MenuEntry {
     class Item(
@@ -163,14 +177,20 @@ private fun MenuRow(
             item.danger -> Palette.red
             else -> Palette.foreground
         }
-    val text = Mono.copy(color = color, fontSize = rows.text)
+    val source = remember { MutableInteractionSource() }
+    val selected = if (focus != null) remember { BringIntoViewRequester() } else null
+    if (selected != null) LaunchedEffect(selected) { selected.bringIntoView() }
+    val text = Mono.copy(color = color, fontSize = rows.text, fontWeight = if (item.current) FontWeight.SemiBold else FontWeight.Normal)
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = ROW_TOUCH)
+            .then(if (selected != null) Modifier.bringIntoViewRequester(selected) else Modifier)
+            .then(if (item.current) Modifier.background(Palette.accent.copy(alpha = 0.12f), look.shape(look.controlCorners)) else Modifier)
             .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
             .then(
                 if (item.enabled) {
-                    Modifier.clickable {
+                    Modifier.glassLight(source).clickable(interactionSource = source, indication = LocalIndication.current) {
                         onDismiss()
                         item.onClick()
                     }
@@ -180,7 +200,14 @@ private fun MenuRow(
             ).padding(horizontal = rows.horizontal, vertical = rows.vertical),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (markerColumn) BasicText(if (item.current) "● " else "  ", style = Mono.copy(color = Palette.accent, fontSize = rows.text))
+        if (markerColumn) {
+            Box(Modifier.width(20.dp)) {
+                if (item.current) {
+                    if (look.navigation == NavigationLayout.Pixel) PixelCursor()
+                    else Box(Modifier.size(8.dp).background(Palette.accent, look.shape(8.dp)))
+                }
+            }
+        }
         item.glyph?.let { Symbol(it, color, Modifier.padding(end = rows.horizontal), rows.glyph) }
         item.leading?.let { Box(Modifier.padding(end = rows.horizontal)) { it() } }
         Column(Modifier.weight(1f)) {
@@ -256,7 +283,7 @@ fun ActionSheet(
     onClose: (() -> Unit)? = null,
     verbatim: Boolean = false,
 ) {
-    MenuPopup(UiLook.current, position, onDismiss, start = null, minWidth = minWidth) {
+    MenuPopup(UiLook.current, position, onDismiss, start = null, minWidth = minWidth, actions = true) {
         ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel, onClose = onClose, verbatim = verbatim)
     }
 }
@@ -283,7 +310,7 @@ fun ActionSheetContent(
             onClose?.let { IconButton(Icons.Close, stringResource(R.string.kit_close), it, tone = TextTone.Muted) }
         }
         if (layout.icons.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 for (icon in layout.icons) QuickAction(icon)
             }
         }
@@ -329,12 +356,14 @@ fun InlineActionSheet(
     onClose: (() -> Unit)? = null,
     verbatim: Boolean = false,
 ) {
+    val look = UiLook.current
+    val sheet = look.menuStyle == MenuStyle.Sheet
     Column(
         modifier
-            .width(IntrinsicSize.Max)
-            .widthIn(min = minWidth)
-            .menuFrame(UiLook.current)
-            .padding(UiLook.current.space(4.dp)),
+            .widthIn(min = minWidth, max = maxOf(minWidth, 360.dp))
+            .fillMaxWidth()
+            .then(if (sheet) Modifier.sheetFrame(look) else Modifier.menuFrame(look))
+            .padding(look.space(if (sheet) 14.dp else 4.dp)),
     ) {
         ActionSheetContent(title, items, subtitle = subtitle, moreLabel = moreLabel, onClose = onClose, verbatim = verbatim)
     }
@@ -370,8 +399,15 @@ private fun MenuPopup(
     onDismiss: () -> Unit,
     start: FocusRequester?,
     minWidth: Dp,
+    actions: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val window = LocalWindowInfo.current.containerSize
+    val bounds = with(LocalDensity.current) {
+        Modifier
+            .widthIn(max = minOf(440.dp, window.width.toDp() * 0.92f))
+            .heightIn(max = menuMaxHeight(window.height.toDp()))
+    }
     val properties = PopupProperties(focusable = true)
     if (look.menuStyle == MenuStyle.Sheet) {
         Popup(alignment = Alignment.BottomCenter, onDismissRequest = onDismiss, properties = properties) {
@@ -381,6 +417,8 @@ private fun MenuPopup(
                     Column(
                         Modifier
                             .align(Alignment.BottomCenter)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .then(bounds)
                             .fillMaxWidth()
                             .sheetFrame(look)
                             .safeDrawingPadding()
@@ -397,8 +435,8 @@ private fun MenuPopup(
             // Android lays a popup window out left to right unless supportsRtl is set.
             LauncherDirection {
                 Column(
-                    Modifier
-                        .width(IntrinsicSize.Max)
+                    bounds
+                        .then(if (actions) Modifier.width(maxOf(minWidth, 340.dp)) else Modifier.width(IntrinsicSize.Max))
                         .widthIn(min = minWidth)
                         .menuFrame(look)
                         .holdsKeys(start)
@@ -413,6 +451,7 @@ private fun MenuPopup(
 
 internal fun Modifier.menuFrame(look: UiLook): Modifier {
     val border = look.menuBorder
+    if (look.navigation == NavigationLayout.Pixel && border != null) return pixelFrame(border, Palette.background)
     return frame(
         width = if (border == null) 0.dp else MENU_BORDER,
         color = border ?: Color.Transparent,
@@ -422,11 +461,15 @@ internal fun Modifier.menuFrame(look: UiLook): Modifier {
     )
 }
 
+@Composable
 private fun Modifier.sheetFrame(look: UiLook): Modifier {
     val radius = look.menuCorners * look.cornerScale
-    val shape = RoundedCornerShape(topStart = radius, topEnd = radius)
+    val shape = RoundedCornerShape(radius)
     val border = look.menuBorder
+    if (look.panelStyle == PanelStyle.Glass) {
+        return glassPanel(look, shape, radius.value, edge = border, base = Palette.surface, opacity = 0.92f)
+    }
     return clip(shape)
-        .background(Palette.background, shape)
+        .background(Palette.surface, shape)
         .then(if (border == null) Modifier else Modifier.border(MENU_BORDER, border, shape))
 }

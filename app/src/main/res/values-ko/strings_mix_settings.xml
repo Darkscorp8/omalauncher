@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">취소</string>
     <string name="diagnostics_impact_label">영향: %1$s</string>
     <string name="diagnostics_next_label">다음: %1$s</string>
-    <string name="diagnostics_overall_status">상태: %1$s</string>
     <string name="settings_traffic">트래픽</string>
     <string name="settings_traffic_subtitle">정책, 한도 및 보류된 전송</string>
     <string name="traffic_network_section">현재 네트워크</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">사용 불가</string>
     <string name="diagnostics_status_warning">경고</string>
     <string name="diagnostics_status_error">오류</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Linux 설정 실패</string>
     <string name="diagnostics_linux_setup_stage">단계: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">이전 재시도가 실패하여 중지됨.</string>
     <string name="diagnostics_recovery_failed">%1$s 실패.</string>
     <string name="diagnostics_recovery_verified">%1$s 확인됨.</string>
+    <string name="activity_op_apps">앱 목록</string>
 </resources>

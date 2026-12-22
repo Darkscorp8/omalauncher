@@ -53,13 +53,11 @@ class ThemeContrastTest {
                 "muted on background",
                 { it.muted },
                 { it.background },
-                excluded = "muted is the theme's dark_foreground, below 4.5:1 on the background in many bundled themes; changing it restyles every screen, so the owner decides",
             ),
             Check(
                 "muted on surface",
                 { it.muted },
                 { it.surface },
-                excluded = "muted is the theme's dark_foreground, below 4.5:1 on the surface in many bundled themes; changing it restyles every screen, so the owner decides",
             ),
             Check(
                 "accent on background",

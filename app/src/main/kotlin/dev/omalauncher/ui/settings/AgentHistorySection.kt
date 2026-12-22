@@ -2,7 +2,6 @@ package dev.omalauncher.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,7 +14,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +26,7 @@ import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.LabelRow
 import dev.omalauncher.ui.kit.SectionHeader
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
@@ -52,11 +51,14 @@ fun AgentHistoryList(runtime: Runtime) {
     if (page == null) return
     LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "header") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (runs.isNullOrEmpty()) {
                 SectionHeader(stringResource(R.string.agents_section_history))
-                if (!runs.isNullOrEmpty()) {
-                    Button(stringResource(R.string.activity_erase_history), { confirmErase = true }, variant = ButtonVariant.Danger)
-                }
+            } else {
+                LabelRow(
+                    Modifier.fillMaxWidth(),
+                    label = { SectionHeader(stringResource(R.string.agents_section_history)) },
+                    control = { Button(stringResource(R.string.activity_erase_history), { confirmErase = true }, variant = ButtonVariant.Danger) },
+                )
             }
         }
         if (projects.isNotEmpty()) {

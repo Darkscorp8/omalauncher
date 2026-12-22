@@ -191,6 +191,14 @@ class EffectQualityTest {
     }
 
     @Test
+    fun glassSkipsLensAndTouchLightingWhenEffectsAreReduced() {
+        assertTrue(EffectQuality(EffectTier.FULL, reduceMotion = false).glassEffects)
+        assertFalse(EffectQuality(EffectTier.REDUCED, reduceMotion = false).glassEffects)
+        assertFalse(EffectQuality(EffectTier.MINIMAL, reduceMotion = false).glassEffects)
+        assertFalse(EffectQuality(EffectTier.FULL, reduceMotion = true).glassEffects)
+    }
+
+    @Test
     fun frameDurationsFromTheRefreshRate() {
         assertEquals(16_666_666L, nanosPerFrame(60_000))
         assertEquals(8_333_333L, nanosPerFrame(120_000))

@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">キャンセル</string>
     <string name="diagnostics_impact_label">影響: %1$s</string>
     <string name="diagnostics_next_label">次の操作: %1$s</string>
-    <string name="diagnostics_overall_status">ステータス: %1$s</string>
     <string name="settings_traffic">通信量</string>
     <string name="settings_traffic_subtitle">ポリシー、上限、保留中の転送</string>
     <string name="traffic_network_section">現在のネットワーク</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">利用不可</string>
     <string name="diagnostics_status_warning">警告</string>
     <string name="diagnostics_status_error">エラー</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s：%2$s（%3$d ms）</string>
     <string name="diagnostics_linux_setup_failed">Linux のセットアップに失敗しました</string>
     <string name="diagnostics_linux_setup_stage">段階: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">前回の再試行が失敗したため停止しました。</string>
     <string name="diagnostics_recovery_failed">%1$s が失敗しました。</string>
     <string name="diagnostics_recovery_verified">%1$s を確認しました。</string>
+    <string name="activity_op_apps">アプリの一覧</string>
 </resources>

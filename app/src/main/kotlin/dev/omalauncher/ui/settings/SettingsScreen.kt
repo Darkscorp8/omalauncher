@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -39,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.omalauncher.theme.UiLook
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -56,6 +56,8 @@ import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.NavigationItem
+import dev.omalauncher.ui.kit.NavigationGroup
 import dev.omalauncher.ui.kit.Menu
 import dev.omalauncher.ui.kit.MenuEntry
 import dev.omalauncher.ui.kit.Icon
@@ -70,13 +72,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import dev.omalauncher.ui.BelowAnchorEnd
-import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.JobLog
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
-import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.home.AnnouncementDialog
 import dev.omalauncher.ui.home.gestureLabel
@@ -140,8 +140,8 @@ fun SettingsScreen(
                 LinuxState.NotInstalled -> stringResource(R.string.settings_linux_not_installed)
             }
         val needsLinux = stringResource(R.string.settings_needs_linux)
-        val rows =
-            listOfNotNull(
+        val home =
+            listOf(
                 SettingsRow(R.string.settings_style, runtime.themes.current?.title ?: stringResource(R.string.settings_style_subtitle), onStyle),
                 SettingsRow(R.string.settings_pages, pluralStringResource(R.plurals.settings_pages_subtitle, runtime.widgets.pages.size, runtime.widgets.pages.size), onPages),
                 runtime.widgets.specs.filter { runtime.widgets.isHomeKind(it) && !runtime.widgets.isTerminal(it) }.let { installed ->
@@ -154,11 +154,17 @@ fun SettingsScreen(
                     stringResource(R.string.settings_gestures_subtitle, runtime.gestureLabel(runtime.gestures.swipeUp), runtime.gestureLabel(runtime.gestures.swipeDown)),
                     onGestures,
                 ),
+            )
+        val diagnostics =
+            listOf(
                 widgetPowerRow(runtime.widgets.power),
                 SettingsRow(R.string.settings_battery_wakeups, stringResource(R.string.settings_battery_wakeups_subtitle), onDiagnostics),
                 SettingsRow(R.string.crashes_title, crashesSummary(), onCrashes),
                 SettingsRow(R.string.settings_traffic, stringResource(R.string.settings_traffic_subtitle), onTraffic),
                 SettingsRow(R.string.activity_title, stringResource(R.string.activity_summary), onActivity),
+            )
+        val system =
+            listOf(
                 languageRow(),
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
                 if (installed) {
@@ -171,6 +177,9 @@ fun SettingsScreen(
                     SettingsRow(R.string.settings_agents, needsLinux, onLinux)
                 },
                 SettingsRow(R.string.settings_packages, if (!installed) needsLinux else if (missingApps > 0) stringResource(R.string.settings_packages_missing, missingApps) else stringResource(R.string.settings_packages_subtitle), if (installed) onPackages else onLinux),
+            )
+        val access =
+            listOfNotNull(
                 SettingsRow(R.string.link_computers_title, linkedComputersStatus(runtime), onComputers),
                 if (notHome) {
                     SettingsRow(R.string.settings_home_app, stringResource(R.string.settings_home_app_subtitle)) {
@@ -196,7 +205,7 @@ fun SettingsScreen(
         Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current)) {
             UpdatesBox(runtime, installed)
             if (installed) SetupUpdates(runtime)
-            SettingsRows(rows)
+            SettingsRows(listOf(home, diagnostics, system, access))
             CommunityChips(runtime, onHallOfFame)
         }
     }
@@ -252,33 +261,46 @@ private val PowerChoice.explanation: Int
         }
 
 @Composable
-private fun SettingsRows(rows: List<SettingsRow>) {
+private fun settingsIcon(@StringRes title: Int): Painter =
+    when (title) {
+        R.string.settings_style -> Icons.Palette
+        R.string.settings_pages -> Icons.Layers
+        R.string.widgets_title -> Icons.Widget
+        R.string.settings_gestures -> Icons.Tune
+        R.string.settings_widget_power -> Icons.Timer
+        R.string.settings_battery_wakeups -> Icons.Usage
+        R.string.crashes_title -> Icons.Restart
+        R.string.settings_traffic -> Icons.Share
+        R.string.activity_title -> Icons.Play
+        R.string.settings_language -> Icons.Title
+        R.string.settings_linux -> Icons.TextFile
+        R.string.settings_agents -> Icons.Voice
+        R.string.settings_packages -> Icons.Folder
+        R.string.link_computers_title -> Icons.Panel
+        R.string.settings_home_app -> Icons.App
+        R.string.settings_local_network -> Icons.Share
+        R.string.settings_permissions -> Icons.Shield
+        R.string.backup_title -> Icons.Undo
+        R.string.settings_licenses -> Icons.File
+        else -> Icons.Gear
+    }
+
+@Composable
+private fun SettingsRows(groups: List<List<SettingsRow>>) {
     val next = remember { FocusRequester() }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in rows) {
-            key(row.title) {
-                var open by remember { mutableStateOf(false) }
-                Group(
-                    modifier =
+    Column(verticalArrangement = Arrangement.spacedBy(UiLook.current.space(12.dp))) {
+        groups.forEachIndexed { index, rows ->
+            val items =
+                rows.map { row ->
+                    val focus =
                         when (row.title) {
                             R.string.settings_home_app, R.string.settings_local_network -> Modifier.passesKeys(next)
                             R.string.settings_android -> Modifier.focusRequester(next)
                             else -> Modifier
-                        }.clickable { if (row.menu != null) open = !open else row.onClick() },
-                    card = true,
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(row.title), size = TextSize.Item)
-                            Text(row.subtitle, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                         }
-                        Box {
-                            Symbol(if (row.menu == null) Glyph.ChevronRight else if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Accent, fontSize = TextSize.Title)
-                            if (open) row.menu?.invoke { open = false }
-                        }
-                    }
+                    NavigationItem(stringResource(row.title), settingsIcon(row.title), row.subtitle, focus, row.menu, row.onClick)
                 }
-            }
+            NavigationGroup(items, allowPairs = index == 0)
         }
     }
 }

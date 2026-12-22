@@ -136,7 +136,7 @@ private fun MissingAppsCard(
 ) {
     var changed by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val picked = missing.filter { it.fromAur == (it.name in changed) }
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.packages_missing, missing.size), size = TextSize.Item)
             Text(stringResource(R.string.packages_missing_about), tone = TextTone.Muted, size = TextSize.Small)
@@ -177,7 +177,7 @@ private fun PackageRow(
     onRemove: () -> Unit,
 ) {
     var confirming by remember(pkg.name, pkg.installed) { mutableStateOf(false) }
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

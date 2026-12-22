@@ -32,6 +32,10 @@ import dev.omalauncher.system.TextSelectionSnapshot
 import dev.omalauncher.system.UiDestination
 import dev.omalauncher.system.UiSnapshot
 import dev.omalauncher.theme.LookReview
+import dev.omalauncher.search.PromptTarget
+import dev.omalauncher.search.PromptDispatch
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Style
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.render.Backdrop
 
@@ -140,7 +144,21 @@ class LauncherState {
 
     var query by mutableStateOf("")
 
-    var inputMode by mutableStateOf<dev.omalauncher.search.InputModeKind?>(null)
+    var targetOverride by mutableStateOf<PromptTarget?>(null)
+
+    val promptTarget: PromptTarget
+        get() = targetOverride ?: PromptTarget.Drawer
+
+    val showsDrawerResults: Boolean
+        get() = PromptDispatch.showsMatches(promptTarget)
+
+    val panelQuery: String get() = if (showsDrawerResults) query else ""
+
+    fun resetPrompt() {
+        query = ""
+        querySelection = null
+        targetOverride = null
+    }
 
     var querySelection by mutableStateOf<TextRange?>(null)
 

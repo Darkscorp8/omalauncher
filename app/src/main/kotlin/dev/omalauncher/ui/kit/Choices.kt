@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.theme.ChipStyle
+import dev.omalauncher.theme.NavigationLayout
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.SwitchStyle
 import dev.omalauncher.theme.Toml
@@ -125,15 +126,20 @@ internal fun ChipFace(
             toggle -> Modifier.semantics { role = Role.Checkbox; toggleableState = ToggleableState(selected) }
             else -> Modifier
         }
-    Row(
-        modifier
-            .then(if (highlighted && !selected) Modifier.runningLine(Palette.accent, corners) else Modifier)
-            .frame(
+    val base = modifier.then(if (highlighted && !selected) Modifier.runningLine(Palette.accent, corners) else Modifier)
+    val face =
+        if (look.navigation == NavigationLayout.Pixel && style == ChipStyle.Filled) {
+            base.pixelFrame(if (selected) Palette.accent else Palette.border, paint.fill, raised = !selected)
+        } else {
+            base.frame(
                 width = if (paint.border == null) 0.dp else 1.dp,
                 color = paint.border ?: Color.Transparent,
                 fill = paint.fill,
                 radius = corners,
-            ).then(tap)
+            )
+        }
+    Row(
+        face.then(tap)
             .padding(horizontal = look.space(12.dp), vertical = look.space(6.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {

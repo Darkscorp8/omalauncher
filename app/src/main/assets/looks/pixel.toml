@@ -1,33 +1,37 @@
 name = "pixel"
-description = "Square frames with thick accent borders, bracket buttons and pixel icons."
+description = "Retro console menus with a pixel cursor, stepped edges and tactile keys."
 
 [corners]
 scale = 0.0
+
+[ui]
+layout = "pixel"
+font = "monospace"
 
 [icons]
 style = "pixel"
 
 [screens]
-border-width = 4.0
+border-width = 0.0
 
 [widgets]
-border-width = 4.0
+border-width = 2.0
 
 [panels]
 style = "outline"
 corners = 0
-border = "accent"
+border = "none"
 
 [dialogs]
 corners = 0
 field-corners = 0
 
 [buttons]
-style = "bracket"
+style = "filled"
 corners = 0
 
 [chips]
-style = "outline"
+style = "filled"
 corners = 0
 
 [controls]

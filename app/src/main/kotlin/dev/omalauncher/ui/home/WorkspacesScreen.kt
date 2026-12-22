@@ -29,6 +29,7 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Checkbox
 import dev.omalauncher.ui.kit.FieldFrame
 import dev.omalauncher.ui.kit.FrameFill
 import dev.omalauncher.ui.kit.FrameLine
@@ -132,10 +133,11 @@ internal fun WorkspacesScreen(
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         BasicText(
                             ws.name,
                             style = Mono.copy(color = if (isActive) Palette.accent else Palette.foreground, fontSize = TextSize.Item),
+                            modifier = Modifier.weight(1f),
                         )
                         if (isActive) {
                             Text(stringResource(R.string.workspaces_active), tone = TextTone.Accent, size = TextSize.Small)
@@ -161,7 +163,7 @@ internal fun WorkspacesScreen(
                         }
                     }
 
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!isActive) {
                             Button(stringResource(R.string.workspaces_switch), variant = ButtonVariant.Primary, onClick = {
                                 when (val res = runtime.switchWorkspace(ws.id, manual = true)) {
@@ -210,7 +212,7 @@ internal fun WorkspacesScreen(
             }
 
             Text(stringResource(R.string.workspaces_templates), tone = TextTone.Muted, size = TextSize.Small)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (tpl in WorkspaceStore.STARTER_TEMPLATES) {
                     Button(tpl.name, onClick = {
                         store.createFromTemplate(tpl.id, tpl.name, currentText).onFailure { errorMessage = it.message }
@@ -227,7 +229,7 @@ internal fun WorkspacesScreen(
                 imeAction = ImeAction.Default,
                 framing = FieldFrame.Framed(FrameLine.Muted, FrameFill.Background, radius = 8.dp),
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(stringResource(R.string.workspaces_rule_add_display), variant = ButtonVariant.Primary, onClick = {
                     store.addRule(activeId, WorkspaceRuleKind.EXTERNAL_DISPLAY, ruleTarget)
                     ruleTarget = ""
@@ -282,13 +284,13 @@ internal fun SessionRestoreDialog(
                     Modifier
                         .fillMaxWidth()
                         .clickable(enabled = item.available) { checked[c.id] = !isChecked }
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val mark = if (!item.available) "[x]" else if (isChecked) "[✓]" else "[ ]"
+                    Checkbox(isChecked)
                     BasicText(
-                        "$mark ${c.label}",
+                        c.label,
                         style = Mono.copy(color = if (item.available) Palette.foreground else Palette.muted, fontSize = TextSize.Body),
                         modifier = Modifier.weight(1f),
                     )

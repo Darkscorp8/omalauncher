@@ -13,13 +13,24 @@ object SearchUrls {
         val template: String,
     )
 
+    const val GOOGLE = "https://www.google.com/search?q={q}"
+
     val ENGINES =
         listOf(
             Engine("DuckDuckGo", "https://duckduckgo.com/?q={q}"),
-            Engine("Google", "https://www.google.com/search?q={q}"),
+            Engine("Google", GOOGLE),
             Engine("Bing", "https://www.bing.com/search?q={q}"),
             Engine("Brave", "https://search.brave.com/search?q={q}"),
             Engine("Yandex", "https://yandex.com/search/?text={q}"),
+        )
+
+    const val GOOGLE_AI = "https://www.google.com/search?udm=50&q={q}"
+
+    val AI_ENGINES =
+        listOf(
+            Engine("Google AI", GOOGLE_AI),
+            Engine("Perplexity", "https://www.perplexity.ai/search?q={q}"),
+            Engine("ChatGPT", "https://chatgpt.com/?q={q}"),
         )
 
     private val URL_WITH_SCHEME = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
@@ -37,14 +48,23 @@ object SearchUrls {
         return null
     }
 
+    fun nameOf(
+        template: String,
+        presets: List<Engine>,
+    ): String? = presets.firstOrNull { it.template == template.trim() }?.name ?: template.takeIf(::isTemplate)?.substringAfter("//")?.substringBefore('/')?.removePrefix("www.")
+
+    fun isTemplate(template: String): Boolean {
+        val t = template.trim()
+        return "{q}" in t && (t.startsWith("https://", ignoreCase = true) || t.startsWith("http://", ignoreCase = true))
+    }
+
     fun buildWebSearchUrl(
         template: String,
         query: String,
     ): String? {
         val t = template.trim()
         val q = query.trim()
-        if (t.isEmpty() || q.isEmpty() || "{q}" !in t) return null
-        if (!t.startsWith("https://", ignoreCase = true) && !t.startsWith("http://", ignoreCase = true)) return null
+        if (q.isEmpty() || !isTemplate(t)) return null
         val encoded = URLEncoder.encode(q, Charsets.UTF_8.name())
         return t.replace("{q}", encoded)
     }

@@ -143,7 +143,10 @@ fun LauncherRoot(
         }
         if (ready) {
             val access = remember(runtime, state) { AccessRequests(runtime.widgets.permissions) { id -> state.permissionsFor = runtime.widgets.specs.firstOrNull { it.id == id } } }
-            CompositionLocalProvider(LocalAccessRequests provides access) { DesktopScreen(runtime, state, actions) }
+            val wallpaper = remember(runtime, state) { Backdrop({ runtime.themes.backdrop }, { state.wallpaperOffset }) }
+            CompositionLocalProvider(LocalAccessRequests provides access, LocalBackdrop provides wallpaper) {
+                DesktopScreen(runtime, state, actions)
+            }
         } else {
             SetupScreen(runtime)
         }
@@ -187,7 +190,6 @@ private fun DesktopScreen(
     }
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
-    val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.backdrop }, { state.wallpaperOffset }) }
     val governor = remember { EffectGovernor() }
     val power by runtime.powerState.state.collectAsState()
     val choice = runtime.widgets.power.choice
@@ -230,7 +232,7 @@ private fun DesktopScreen(
         } else {
             Modifier.fillMaxSize()
         }
-    CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop, LocalEffectQuality provides quality) {
+    CompositionLocalProvider(LocalHomeCovered provides covered, LocalEffectQuality provides quality) {
         HomeScreen(runtime, state, actions, homeModifier)
     }
     val dimAlpha = if (activeTransition != null && quality.decorative) activeTransition.dimAlpha * tProgress else 0f
@@ -240,7 +242,7 @@ private fun DesktopScreen(
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val drawerOpen by remember(state) { derivedStateOf { state.drawer.value >= 1f } }
-    LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
+    LaunchedEffect(panelShown) { if (!panelShown) state.resetPrompt() }
 
     fun launch(hit: AppHit) {
         val staysUntilCovered = hit is AppHit.Linux && runtime.opensBuiltInTerminal(hit.app)
@@ -295,7 +297,7 @@ private fun DesktopScreen(
     LaunchedEffect(state) { runtime.linuxWindowShown.collect { state.closeNow() } }
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
-    val drawer = runtime.widgets.drawerPanel()
+    val drawer by remember(runtime, state) { derivedStateOf { runtime.widgets.drawerPanel() } }
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
     }
@@ -326,10 +328,8 @@ private fun DesktopScreen(
     val side = homeSide()
     val railShown = side != null && !panelShown
     if (side != null && railShown && !runtime.terminals.typing) {
-        CompositionLocalProvider(LocalBackdrop provides backdrop) {
-            LeftToRight {
-                SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
-            }
+        LeftToRight {
+            SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
         }
     }
     Column(
@@ -358,30 +358,31 @@ private fun DesktopScreen(
                 }
                 drawerKept = true
             }
-            if ((panelShown || drawerKept) && drawer != null) {
+            val panel = drawer
+            if ((panelShown || drawerKept) && panel != null) {
                 val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
-                val hidden = remember(state) { { state.drawer.value <= 0.01f } }
+                val hidden = remember(state) { { state.drawer.value <= 0.01f || !state.showsDrawerResults } }
                 CompositionLocalProvider(LocalMenuOpened provides release) {
-                    UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(slide).then(keys))
+                    UpPanel(runtime, state, panel, hidden, Modifier.placedWhile { panelShown && state.showsDrawerResults }.then(slide).then(keys))
                 }
             }
         }
         if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
             Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
-                CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                    // Compose's focus search doesn't go between the strip and home's tiles.
-                    if (LauncherStyle.recentApps && !drawerOpen) {
-                        RecentStrip(
-                            runtime,
-                            Modifier
-                                .leavesWith(state)
-                                .homeSwipe(runtime, state, actions, enabled = !locked)
-                                .lockedTaps(locked)
-                                .focusRequester(state.stripEntry)
-                                .focusGroup(),
-                            home = state.homeEntry,
-                        )
-                    }
+                // Compose's focus search doesn't go between the strip and home's tiles.
+                if (LauncherStyle.recentApps && !drawerOpen) {
+                    RecentStrip(
+                        runtime,
+                        Modifier
+                            .leavesWith(state)
+                            .homeSwipe(runtime, state, actions, enabled = !locked)
+                            .lockedTaps(locked)
+                            .focusRequester(state.stripEntry)
+                            .focusGroup(),
+                        home = state.homeEntry,
+                    )
+                }
+                CompositionLocalProvider(LocalEffectQuality provides quality) {
                     PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, actions, enabled = !locked).lockedTaps(locked))
                 }
             }

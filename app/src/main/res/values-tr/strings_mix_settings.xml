@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">İptal</string>
     <string name="diagnostics_impact_label">Etki: %1$s</string>
     <string name="diagnostics_next_label">Sonraki: %1$s</string>
-    <string name="diagnostics_overall_status">Durum: %1$s</string>
     <string name="settings_traffic">trafik</string>
     <string name="settings_traffic_subtitle">kurallar, sınırlar ve ertelenen aktarımlar</string>
     <string name="traffic_network_section">mevcut ağ</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">Kullanılamıyor</string>
     <string name="diagnostics_status_warning">Uyarı</string>
     <string name="diagnostics_status_error">Hata</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Linux kurulumu başarısız</string>
     <string name="diagnostics_linux_setup_stage">Aşama: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">Önceki başarısız denemeden sonra durduruldu.</string>
     <string name="diagnostics_recovery_failed">%1$s başarısız.</string>
     <string name="diagnostics_recovery_verified">%1$s doğrulandı.</string>
+    <string name="activity_op_apps">uygulamaları listele</string>
 </resources>

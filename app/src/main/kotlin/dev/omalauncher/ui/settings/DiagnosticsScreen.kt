@@ -57,10 +57,16 @@ import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.kit.BadgeTone
 import dev.omalauncher.ui.kit.Button
 import dev.omalauncher.ui.kit.ButtonVariant
+import dev.omalauncher.ui.kit.Chip
 import dev.omalauncher.ui.kit.Confirm
+import dev.omalauncher.ui.kit.Divider
 import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.LabelRow
+import dev.omalauncher.ui.kit.SegmentedRow
+import dev.omalauncher.ui.kit.StatusBadge
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.WidgetEngine
@@ -185,68 +191,61 @@ fun DiagnosticsScreen(
 
             Group(card = true) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        val windowText =
-                            if (delta.isReset) {
-                                stringResource(R.string.diagnostics_window_reset, delta.elapsedMs / MS_PER_SEC)
-                            } else {
-                                stringResource(R.string.diagnostics_window_start)
+                    LabelRow(
+                        Modifier.fillMaxWidth(),
+                        label = {
+                            Text(
+                                if (delta.isReset) {
+                                    stringResource(R.string.diagnostics_window_reset, delta.elapsedMs / MS_PER_SEC)
+                                } else {
+                                    stringResource(R.string.diagnostics_window_start)
+                                },
+                                tone = TextTone.Muted,
+                                size = TextSize.Small,
+                            )
+                        },
+                        control = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(stringResource(R.string.diagnostics_refresh), {
+                                    current = captureDiagnostics(runtime)
+                                    diagnosticInput = captureDiagnosticInput(runtime)
+                                    if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
+                                })
+                                Button(stringResource(R.string.diagnostics_reset), {
+                                    val snap = captureDiagnostics(runtime)
+                                    baseline = snap
+                                    current = snap
+                                })
                             }
-                        Text(windowText, tone = TextTone.Muted, size = TextSize.Small)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(stringResource(R.string.diagnostics_refresh), {
-                                current = captureDiagnostics(runtime)
-                                diagnosticInput = captureDiagnosticInput(runtime)
-                                if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
-                            }, variant = ButtonVariant.Primary)
-                            Button(stringResource(R.string.diagnostics_reset), {
-                                val snap = captureDiagnostics(runtime)
-                                baseline = snap
-                                current = snap
-                            })
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.diagnostics_interval) + ":", tone = TextTone.Muted, size = TextSize.Small)
-                        for (option in DiagnosticsInterval.entries) {
-                            val label =
-                                when (option) {
-                                    DiagnosticsInterval.MANUAL -> stringResource(R.string.diagnostics_interval_manual)
-                                    DiagnosticsInterval.TWO_SECONDS -> stringResource(R.string.diagnostics_interval_2s)
-                                    DiagnosticsInterval.FIVE_SECONDS -> stringResource(R.string.diagnostics_interval_5s)
-                                }
-                            Button(label, {
-                                interval = option
-                                current = captureDiagnostics(runtime)
-                            }, variant = if (interval == option) ButtonVariant.Primary else ButtonVariant.Text)
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.diagnostics_scope) + ":", tone = TextTone.Muted, size = TextSize.Small)
-                        for (option in DiagnosticsScope.entries) {
-                            val label =
-                                when (option) {
-                                    DiagnosticsScope.ALL -> stringResource(R.string.diagnostics_scope_all)
-                                    DiagnosticsScope.WIDGETS -> stringResource(R.string.diagnostics_scope_widgets)
-                                    DiagnosticsScope.LINUX -> stringResource(R.string.diagnostics_scope_linux)
-                                }
-                            Button(label, { scope = option }, variant = if (scope == option) ButtonVariant.Primary else ButtonVariant.Text)
-                        }
-                    }
+                        },
+                    )
+                    SegmentedRow(
+                        label = stringResource(R.string.diagnostics_interval),
+                        options = DiagnosticsInterval.entries.map { stringResource(it.labelRes()) },
+                        selected = interval.ordinal,
+                        onSelect = {
+                            interval = DiagnosticsInterval.entries[it]
+                            current = captureDiagnostics(runtime)
+                        },
+                    )
+                    SegmentedRow(
+                        label = stringResource(R.string.diagnostics_scope),
+                        options = DiagnosticsScope.entries.map { stringResource(it.labelRes()) },
+                        selected = scope.ordinal,
+                        onSelect = { scope = DiagnosticsScope.entries[it] },
+                    )
                 }
             }
 
             if (scope == DiagnosticsScope.ALL) {
                 Group(card = true) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(R.string.diagnostics_section_health), size = TextSize.Item)
-                            BasicText(
-                                stringResource(R.string.diagnostics_overall_status, report.overallStatus.name),
-                                style = Mono.copy(color = statusColor(report.overallStatus), fontSize = TextSize.Small),
-                            )
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LabelRow(
+                            Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.diagnostics_section_health), size = TextSize.Item) },
+                            control = { StatusBadge(stringResource(report.overallStatus.label), tone = report.overallStatus.tone()) },
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (deepProbeJob?.isActive == true) {
                                 Text(stringResource(R.string.diagnostics_deep_check_running), tone = TextTone.Muted, size = TextSize.Small)
                                 Button(stringResource(R.string.diagnostics_deep_check_cancel), {
@@ -280,7 +279,7 @@ fun DiagnosticsScreen(
                                             deepProbe = res
                                             deepProbeJob = null
                                         }
-                                }, variant = ButtonVariant.Primary)
+                                })
                             }
                             Button(
                                 stringResource(if (showExportPreview) R.string.diagnostics_export_hide else R.string.diagnostics_export_preview),
@@ -297,11 +296,10 @@ fun DiagnosticsScreen(
                             )
                         }
                         for (finding in report.findings) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                BasicText(
-                                    stringResource(R.string.diagnostics_finding_line, stringResource(finding.status.label), finding.summary.resolve(context)),
-                                    style = Mono.copy(color = statusColor(finding.status), fontSize = TextSize.Small),
-                                )
+                            Divider()
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StatusBadge(stringResource(finding.status.label), tone = finding.status.tone())
+                                Text(finding.summary.resolve(context), size = TextSize.Body, verbatim = true)
                                 if (finding.evidence.isNotEmpty()) {
                                     Text(
                                         finding.evidence.joinToString("; ") { it.resolve(context) },
@@ -325,7 +323,7 @@ fun DiagnosticsScreen(
                                     }
                                 }
                                 if (finding.recovery.isNotEmpty() || finding.dismissible) {
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         for (option in finding.recovery) {
                                             Button(option.label.resolve(context), {
                                                 if (option.requiresConfirmation) {
@@ -337,7 +335,7 @@ fun DiagnosticsScreen(
                                                         diagnosticInput = captureDiagnosticInput(runtime)
                                                     }
                                                 }
-                                            }, variant = ButtonVariant.Primary)
+                                            })
                                         }
                                         if (finding.dismissible) {
                                             Button(stringResource(R.string.diagnostics_dismiss), {
@@ -353,13 +351,14 @@ fun DiagnosticsScreen(
                             val preview = remember(report, diagnosticInput, exportSections) {
                                 ShareableDiagnosticsReport.buildExport(report, diagnosticInput, exportSections)
                             }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (section in ShareableDiagnosticsReport.ExportSection.entries) {
                                     val included = section in exportSections
                                     val name = stringResource(section.labelRes())
-                                    Button(
-                                        if (included) "+ $name" else "- $name",
-                                        {
+                                    Chip(
+                                        label = name,
+                                        selected = included,
+                                        onClick = {
                                             exportSections =
                                                 if (included && exportSections.size > 1) {
                                                     exportSections - section
@@ -367,7 +366,6 @@ fun DiagnosticsScreen(
                                                     exportSections + section
                                                 }
                                         },
-                                        variant = if (included) ButtonVariant.Primary else ButtonVariant.Text,
                                     )
                                 }
                             }
@@ -563,26 +561,22 @@ fun DiagnosticsScreen(
                 if (BuildConfig.DEBUG) {
                     Group(card = true) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.diagnostics_section_profiler), size = TextSize.Item)
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    if (profile.active) {
-                                        Button(stringResource(R.string.diagnostics_profiler_stop), {
-                                            OwlProfiler.stop()
+                            LabelRow(
+                                Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.diagnostics_section_profiler), size = TextSize.Item) },
+                                control = {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(stringResource(if (profile.active) R.string.diagnostics_profiler_stop else R.string.diagnostics_profiler_start), {
+                                            if (profile.active) OwlProfiler.stop() else OwlProfiler.start()
                                             profile = OwlProfiler.snapshot()
-                                        }, variant = ButtonVariant.Primary)
-                                    } else {
-                                        Button(stringResource(R.string.diagnostics_profiler_start), {
-                                            OwlProfiler.start()
+                                        })
+                                        Button(stringResource(R.string.diagnostics_profiler_clear), {
+                                            OwlProfiler.clear()
                                             profile = OwlProfiler.snapshot()
-                                        }, variant = ButtonVariant.Primary)
+                                        })
                                     }
-                                    Button(stringResource(R.string.diagnostics_profiler_clear), {
-                                        OwlProfiler.clear()
-                                        profile = OwlProfiler.snapshot()
-                                    })
-                                }
-                            }
+                                },
+                            )
                             val statusText =
                                 if (profile.active) {
                                     val leftSec = ((profile.expiresAtMs - System.currentTimeMillis()) / MS_PER_SEC).coerceAtLeast(0L)
@@ -727,6 +721,28 @@ private fun statusColor(status: DiagnosticStatus) =
         DiagnosticStatus.WARNING -> Palette.named("yellow") ?: Palette.foreground
         DiagnosticStatus.ERROR -> Palette.red
         DiagnosticStatus.STOPPED, DiagnosticStatus.UNAVAILABLE -> Palette.muted
+    }
+
+private fun DiagnosticStatus.tone(): BadgeTone =
+    when (this) {
+        DiagnosticStatus.OK -> BadgeTone.Success
+        DiagnosticStatus.WARNING -> BadgeTone.Warning
+        DiagnosticStatus.ERROR -> BadgeTone.Danger
+        DiagnosticStatus.STOPPED, DiagnosticStatus.UNAVAILABLE -> BadgeTone.Neutral
+    }
+
+private fun DiagnosticsInterval.labelRes(): Int =
+    when (this) {
+        DiagnosticsInterval.MANUAL -> R.string.diagnostics_interval_manual
+        DiagnosticsInterval.TWO_SECONDS -> R.string.diagnostics_interval_2s
+        DiagnosticsInterval.FIVE_SECONDS -> R.string.diagnostics_interval_5s
+    }
+
+private fun DiagnosticsScope.labelRes(): Int =
+    when (this) {
+        DiagnosticsScope.ALL -> R.string.diagnostics_scope_all
+        DiagnosticsScope.WIDGETS -> R.string.diagnostics_scope_widgets
+        DiagnosticsScope.LINUX -> R.string.diagnostics_scope_linux
     }
 
 @Composable

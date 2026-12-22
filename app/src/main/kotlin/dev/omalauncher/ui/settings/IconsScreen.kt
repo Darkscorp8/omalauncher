@@ -279,7 +279,7 @@ private fun AppIconRow(
     onPick: (PackOption) -> Unit,
     onReset: () -> Unit,
 ) {
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 BasicText(label, style = Mono.copy(fontSize = TextSize.Item), maxLines = 1)
@@ -312,7 +312,7 @@ private fun ProposalRow(
     val preview by produceState<ImageBitmap?>(null, proposal.image) {
         value = withContext(Dispatchers.IO) { IconImages.decode(proposal.image)?.asImageBitmap() }
     }
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             preview?.let { Image(it, null, Modifier.size(48.dp)) }
             Spacer(Modifier.padding(start = 10.dp))

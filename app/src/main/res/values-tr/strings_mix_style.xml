@@ -52,7 +52,7 @@
     <string name="style_landscape">yatay</string>
     <string name="style_landscape_columns">yatay sütunlar</string>
     <string name="style_search_web_engine">web arama motoru</string>
-    <string name="style_search_web_engine_hint">{q} içeren URL, boş bırakılırsa kapanır</string>
+    <string name="style_search_web_engine_hint">{q} içeren URL, boşsa her seferinde sor</string>
     <string name="search_source_windows">pencereler</string>
     <string name="search_source_settings">ayarlar</string>
     <string name="search_source_calculator">hesap makinesi</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">arama kaynakları</string>
     <string name="style_search_sources_note">kişiler ve dosyalar ana ekranda görünür; kişileri açmak izin ister</string>
     <string name="style_search_input_mode">komut çubuğunda enter</string>
-    <string name="style_search_input_auto">aç veya ajana sor</string>
-    <string name="style_search_input_explicit">yalnızca açık (@ ile sor)</string>
+    <string name="style_search_input_auto">ajana sor</string>
+    <string name="style_search_input_explicit">hiçbir şey yapma</string>
     <string name="style_search_reset_usage">arama kullanımını sıfırla</string>
     <string name="style_search_reset_usage_done">arama kullanımı temizlendi</string>
     <string name="style_animation_preset">uygulama animasyonu</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">Tam olarak bu komutu sormadan çalıştırır: %1$s</string>
     <string name="always_not_saved">Değişiklik kaydedilemedi, bu yüzden bu izin hâlâ geçerli.</string>
     <string name="style_theme_task">Omarchy temaları indiriliyor</string>
+    <string name="search_source_answers">hızlı yanıtlar</string>
+    <string name="search_source_suggest">arama önerileri</string>
+    <string name="search_word_weather">hava</string>
+    <string name="search_word_rate">kur</string>
+    <string name="style_search_online_note">öneriler ve hızlı yanıtlar, kısa bir duraklamadan sonra yazdıklarını çevrimiçi hizmetlere gönderir: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. bunlar kapalıyken enter\'a basana kadar telefondan hiçbir şey çıkmaz.</string>
+    <string name="style_search_ai_engine">yapay zeka arama hizmeti</string>
+    <string name="style_search_ai_engine_hint">{q} içeren URL, boşsa düğme gizlenir</string>
+    <string name="style_search_input_hint">eşleşen uygulama veya sonuç her zaman önce açılır. bu, geri kalan her şey içindir; ajan yoksa web\'de arar</string>
+    <string name="search_apps">aramada uygulamalar</string>
+    <string name="search_apps_row">çubuğun üstünde uygulamalar</string>
+    <string name="search_apps_hint">yaz, sonra bir uygulamaya dokun; o metinle açılır</string>
+    <string name="search_apps_note">önce adını da yazabilirsin, “youtube cats”, ya da herhangi bir yere kodu, “cats !yt”</string>
+    <string name="search_app_kind_search">şurada ara</string>
+    <string name="search_app_kind_send">şuraya gönder</string>
+    <string name="search_app_kind_place">şununla git</string>
+    <string name="search_app_add">bağlantı ekle</string>
+    <string name="search_app_edit">arama uygulamasını düzenle</string>
+    <string name="search_app_agent_title">yeni arama uygulaması</string>
+    <string name="search_app_link">bağlantı, metnin yerinde {q}</string>
+    <string name="search_app_link_bad">{q} içeren bir bağlantı gerekli, örneğin https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">şurada aç</string>
+    <string name="search_app_any">android seçsin</string>
+    <string name="search_app_code">! için kısa kod</string>
+    <string name="search_app_refused">%1$s metni almadı</string>
 </resources>

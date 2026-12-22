@@ -171,7 +171,7 @@ private fun ProcessGroupCard(
 ) {
     val label = group.label
     val open: (() -> Unit)? = if (label is GroupLabel.AgentRun) ({ onOpenRun(label.runId) }) else null
-    Group(card = true, cardPadding = 12.dp, onClick = open) {
+    Group(card = true, onClick = open) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionsRow(actions = { Button(stringResource(R.string.processes_stop_all), onStopGroup, variant = ButtonVariant.Danger) }) {
                 BasicText(groupLabelText(label), style = Mono)

@@ -26,7 +26,13 @@ import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxState
+import dev.omalauncher.widgets.render.Backdrop
+import dev.omalauncher.widgets.render.LocalBackdrop
 import dev.omalauncher.ui.LocalPanelBack
+import dev.omalauncher.ui.EffectFloor
+import dev.omalauncher.ui.EffectQuality
+import dev.omalauncher.ui.LocalEffectQuality
+import dev.omalauncher.ui.rememberReduceMotion
 import dev.omalauncher.ui.home.GesturesScreen
 import dev.omalauncher.ui.home.PagesScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
@@ -65,10 +71,18 @@ fun SettingsPages(
     val close = { page: SettingsPage -> if (stack.indexOf(page) == 0) onClose() else stack.pop(page) }
     // Compose runs the back handlers added later first: the screens' own (a store page, a license).
     BackHandler(enabled = stack.isNotEmpty()) { close(stack.last()) }
+    val backdrop = remember(runtime) { Backdrop({ runtime.themes.backdrop }, { Backdrop.CENTERED }) }
+    val power by runtime.powerState.state.collectAsState()
+    val tier = EffectFloor.of(runtime.widgets.power.choice, power.savingFrames).tier
+    val quality = EffectQuality(tier, rememberReduceMotion())
     Box(Modifier.fillMaxSize().screenBackground()) {
         stack.toList().forEachIndexed { i, page ->
             key(page) {
-                CompositionLocalProvider(LocalPanelBack provides if (i == 0) null else ({ close(page) })) {
+                CompositionLocalProvider(
+                    LocalBackdrop provides backdrop,
+                    LocalEffectQuality provides quality,
+                    LocalPanelBack provides if (i == 0) null else ({ close(page) }),
+                ) {
                     SettingsPage(runtime, page, stack, homePage, args = if (i == 0) args else emptyMap(), onDismiss = { close(page) })
                 }
             }

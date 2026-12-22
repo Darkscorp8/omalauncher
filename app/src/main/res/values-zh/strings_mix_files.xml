@@ -21,4 +21,8 @@
     <string name="editor_local_copy">创建本地副本</string>
     <string name="files_task_copying">正在复制文件</string>
     <string name="files_task_moving">正在移动文件</string>
+    <string name="prompt_web">网页搜索</string>
+    <string name="prompt_background">后台运行</string>
+    <string name="prompt_apps_web">应用或网页</string>
+    <string name="prompt_ai">ai 搜索</string>
 </resources>

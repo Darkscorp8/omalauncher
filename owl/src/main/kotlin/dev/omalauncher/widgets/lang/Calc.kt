@@ -108,6 +108,8 @@ object Calc {
     private val CONVERSION = Regex("^(.+?)\\s*([a-zA-Z°/][a-zA-Z0-9°/]*)\\s+(?:to|in|->)\\s+([a-zA-Z°/][a-zA-Z0-9°/]*)$", RegexOption.IGNORE_CASE)
     private val PERCENT_OF = Regex("^(.+?)%\\s+of\\s+(.+)$", RegexOption.IGNORE_CASE)
 
+    fun unitNamed(word: String): String? = UNITS[word.lowercase()]?.canonical
+
     fun evaluate(input: String): CalcResult? {
         val raw = input.trim().let { if (it.startsWith("=")) it.drop(1).trim() else it }
         if (raw.isEmpty() || raw.length > MAX_INPUT) return null

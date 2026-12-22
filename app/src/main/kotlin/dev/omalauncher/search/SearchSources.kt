@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import dev.omalauncher.R
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.linux.Pacman
 import dev.omalauncher.system.ContactPerson
 import dev.omalauncher.system.Contacts
@@ -13,7 +14,6 @@ import dev.omalauncher.system.copyText
 import dev.omalauncher.system.hasPermission
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.wayland.XdgToplevel
-import dev.omalauncher.widgets.lang.Calc
 import dev.omalauncher.widgets.lang.isExactMatch
 import dev.omalauncher.widgets.lang.matchScore
 import dev.omalauncher.widgets.runtime.SystemPanels
@@ -63,12 +63,32 @@ class WindowSearchSource(
 }
 
 class SettingsSearchSource(
+    private val context: Context,
     private val panels: SystemPanels,
+    private val openPage: (SettingsPage) -> Unit,
 ) : SearchSource {
     override val id = ID
     override val labelRes = R.string.search_source_settings
 
-    override suspend fun query(text: String): List<SearchHit> =
+    override suspend fun query(text: String): List<SearchHit> = (launcherPages(text) + systemPages(text)).sortedByDescending { it.score }.take(MAX_HITS)
+
+    private fun launcherPages(text: String): List<SearchHit> =
+        LauncherPages.ALL.mapNotNull { page ->
+            val title = context.getString(page.label)
+            val score = maxOf(matchScore(title, text), matchScore(page.word, text))
+            if (score <= 0) return@mapNotNull null
+            SearchHit(
+                id = "$ID:page:${page.word}",
+                sourceId = id,
+                title = title,
+                subtitle = context.getString(R.string.app_name),
+                score = score,
+                exact = isExactMatch(score),
+                onOpen = { openPage(page.page) },
+            )
+        }
+
+    private fun systemPages(text: String): List<SearchHit> =
         SystemPanels.PAGES.keys
             .mapNotNull { page ->
                 val score = matchScore(page, text)
@@ -81,8 +101,7 @@ class SettingsSearchSource(
                     exact = isExactMatch(score),
                     onOpen = { panels.open(page) },
                 )
-            }.sortedByDescending { it.score }
-            .take(MAX_HITS)
+            }
 
     companion object {
         const val ID = "settings"
@@ -90,14 +109,15 @@ class SettingsSearchSource(
     }
 }
 
-class CalculatorSearchSource(
+internal class CalculatorSearchSource(
     private val context: Context,
+    private val calc: () -> LocalCalc,
 ) : SearchSource {
     override val id = ID
     override val labelRes = R.string.search_source_calculator
 
     override suspend fun query(text: String): List<SearchHit> {
-        val result = Calc.evaluate(text) ?: return emptyList()
+        val result = calc().evaluate(text) ?: return emptyList()
         return listOf(
             SearchHit(
                 id = "$ID:result",
@@ -228,6 +248,7 @@ class PackagesSearchSource(
 ) : SearchSource {
     override val id = ID
     override val labelRes = R.string.search_source_packages
+    override val deferred = true
 
     override fun available(): Boolean = linuxInstalled()
 
@@ -255,9 +276,36 @@ class PackagesSearchSource(
     }
 }
 
+class TargetSearchSource(
+    private val targets: SearchTargetStore,
+) : SearchSource {
+    override val id = ID
+    override val labelRes = R.string.search_apps
+
+    override suspend fun query(text: String): List<SearchHit> {
+        val found = targets.find(text) ?: return emptyList()
+        return listOf(
+            SearchHit(
+                id = "$ID:${found.target.id}",
+                sourceId = id,
+                title = found.query.ifEmpty { found.target.name },
+                subtitle = found.target.name,
+                score = 600,
+                exact = true,
+                onOpen = { targets.open(found.target, found.query) },
+            ),
+        )
+    }
+
+    companion object {
+        const val ID = "targets"
+    }
+}
+
 class WebSearchSource(
     private val context: Context,
     private val webTemplate: () -> String,
+    private val onSearch: (String) -> Unit,
 ) : SearchSource {
     override val id = ID
     override val labelRes = R.string.search_source_web
@@ -284,7 +332,7 @@ class WebSearchSource(
                 subtitle = template,
                 score = 100,
                 exact = false,
-                onOpen = { SearchUrls.openWebSearch(context, template, text) },
+                onOpen = { onSearch(text) },
             )
         }
         return out

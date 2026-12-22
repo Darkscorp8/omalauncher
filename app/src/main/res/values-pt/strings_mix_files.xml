@@ -21,4 +21,8 @@
     <string name="editor_local_copy">fazer cópia local</string>
     <string name="files_task_copying">Copiando arquivos</string>
     <string name="files_task_moving">Movendo arquivos</string>
+    <string name="prompt_web">buscar na web</string>
+    <string name="prompt_background">em segundo plano</string>
+    <string name="prompt_apps_web">apps ou web</string>
+    <string name="prompt_ai">busca com ia</string>
 </resources>

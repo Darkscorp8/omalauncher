@@ -52,7 +52,7 @@
     <string name="style_landscape">альбомна</string>
     <string name="style_landscape_columns">стовпці в альбомній</string>
     <string name="style_search_web_engine">пошукова система</string>
-    <string name="style_search_web_engine_hint">URL з {q}, порожньо — вимк</string>
+    <string name="style_search_web_engine_hint">URL з {q}, порожньо — вибір під час пошуку</string>
     <string name="search_source_windows">вікна</string>
     <string name="search_source_settings">налаштування</string>
     <string name="search_source_calculator">калькулятор</string>
@@ -64,8 +64,8 @@
     <string name="style_search_sources">джерела пошуку</string>
     <string name="style_search_sources_note">контакти й файли з\'являються на головному екрані; увімкнення контактів просить дозвіл</string>
     <string name="style_search_input_mode">enter у рядку вводу</string>
-    <string name="style_search_input_auto">відкрити або запитати агента</string>
-    <string name="style_search_input_explicit">лише явно (@ для запиту)</string>
+    <string name="style_search_input_auto">запитати агента</string>
+    <string name="style_search_input_explicit">нічого</string>
     <string name="style_search_reset_usage">скинути статистику пошуку</string>
     <string name="style_search_reset_usage_done">статистику пошуку очищено</string>
     <string name="style_animation_preset">анімація програм</string>
@@ -116,4 +116,28 @@
     <string name="always_key_exact_command">Запускає саме цю команду без запитання: %1$s</string>
     <string name="always_not_saved">Не вдалося зберегти зміну, тому цей дозвіл досі діє.</string>
     <string name="style_theme_task">Завантаження тем Omarchy</string>
+    <string name="search_source_answers">швидкі відповіді</string>
+    <string name="search_source_suggest">пошукові підказки</string>
+    <string name="search_word_weather">погода</string>
+    <string name="search_word_rate">курс</string>
+    <string name="style_search_online_note">підказки та швидкі відповіді після короткої паузи надсилають набраний текст онлайн-сервісам: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. без них нічого не залишає телефон, доки не натиснуто enter.</string>
+    <string name="style_search_ai_engine">сервіс пошуку зі ші</string>
+    <string name="style_search_ai_engine_hint">URL з {q}, порожньо — кнопку приховано</string>
+    <string name="style_search_input_hint">відповідний додаток або результат завжди відкривається першим. це для всього іншого; без агента шукає в інтернеті</string>
+    <string name="search_apps">застосунки в пошуку</string>
+    <string name="search_apps_row">застосунки над рядком</string>
+    <string name="search_apps_hint">введіть текст і торкніться застосунку: він відкриється з ним</string>
+    <string name="search_apps_note">можна спершу написати назву, «youtube cats», або код будь-де, «cats !yt»</string>
+    <string name="search_app_kind_search">шукати в</string>
+    <string name="search_app_kind_send">надіслати в</string>
+    <string name="search_app_kind_place">їхати з</string>
+    <string name="search_app_add">додати посилання</string>
+    <string name="search_app_edit">змінити застосунок пошуку</string>
+    <string name="search_app_agent_title">новий застосунок для пошуку</string>
+    <string name="search_app_link">посилання, де {q} замість тексту</string>
+    <string name="search_app_link_bad">потрібне посилання з {q}, наприклад https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">відкривати в</string>
+    <string name="search_app_any">на вибір android</string>
+    <string name="search_app_code">короткий код для !</string>
+    <string name="search_app_refused">%1$s не приймає цей текст</string>
 </resources>

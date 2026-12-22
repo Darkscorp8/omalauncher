@@ -80,7 +80,7 @@
     <string name="style_landscape">na šířku</string>
     <string name="style_landscape_columns">sloupce na šířku</string>
     <string name="style_search_web_engine">webový vyhledávač</string>
-    <string name="style_search_web_engine_hint">URL s {q}, prázdné vypne</string>
+    <string name="style_search_web_engine_hint">URL s {q}, prázdné pro výběr</string>
     <string name="search_source_windows">okna</string>
     <string name="search_source_settings">nastavení</string>
     <string name="search_source_calculator">kalkulačka</string>
@@ -92,8 +92,8 @@
     <string name="style_search_sources">zdroje hledání</string>
     <string name="style_search_sources_note">kontakty a soubory se zobrazují na ploše; zapnutí kontaktů si vyžádá oprávnění</string>
     <string name="style_search_input_mode">enter v panelu hledání</string>
-    <string name="style_search_input_auto">otevřít nebo se zeptat agenta</string>
-    <string name="style_search_input_explicit">jen výslovně (@ pro dotaz agentovi)</string>
+    <string name="style_search_input_auto">zeptat se agenta</string>
+    <string name="style_search_input_explicit">nic</string>
     <string name="style_search_reset_usage">vynulovat využití hledání</string>
     <string name="style_search_reset_usage_done">využití hledání vynulováno</string>
     <string name="style_animation_preset">animace aplikací</string>
@@ -116,4 +116,28 @@
     <string name="style_external_display_hint">když externí displej přijímá aplikace, otevřou se na něm nová okna linuxu a samostatné terminály, zatímco plocha zůstane v telefonu. displeje jen pro zrcadlení zůstávají u telefonu.</string>
     <string name="always_not_saved">Změnu nešlo uložit, takže toto povolení stále platí.</string>
     <string name="style_theme_task">Stahují se motivy Omarchy</string>
+    <string name="search_source_answers">rychlé odpovědi</string>
+    <string name="search_source_suggest">návrhy hledání</string>
+    <string name="search_word_weather">počasí</string>
+    <string name="search_word_rate">kurz</string>
+    <string name="style_search_online_note">návrhy a rychlé odpovědi posílají po krátké pauze psaný text online službám: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API. bez nich nic neopustí telefon, dokud nestiskneš enter.</string>
+    <string name="style_search_ai_engine">služba hledání s ai</string>
+    <string name="style_search_ai_engine_hint">URL s {q}, prázdné skryje tlačítko</string>
+    <string name="style_search_input_hint">odpovídající aplikace nebo výsledek se vždy otevře první. tohle platí pro vše ostatní; bez agenta se hledá na webu</string>
+    <string name="search_apps">aplikace ve vyhledávání</string>
+    <string name="search_apps_row">aplikace nad lištou</string>
+    <string name="search_apps_hint">napiš text a klepni na aplikaci, otevře se s ním</string>
+    <string name="search_apps_note">můžeš také napsat nejdřív název, „youtube cats“, nebo kdekoli kód, „cats !yt“</string>
+    <string name="search_app_kind_search">hledat v</string>
+    <string name="search_app_kind_send">poslat do</string>
+    <string name="search_app_kind_place">jet tam s</string>
+    <string name="search_app_add">přidat odkaz</string>
+    <string name="search_app_edit">upravit aplikaci hledání</string>
+    <string name="search_app_agent_title">nová aplikace hledání</string>
+    <string name="search_app_link">odkaz s {q} na místě textu</string>
+    <string name="search_app_link_bad">je potřeba odkaz s {q}, třeba https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">otevřít v</string>
+    <string name="search_app_any">volba androidu</string>
+    <string name="search_app_code">krátký kód pro !</string>
+    <string name="search_app_refused">%1$s text nepřijala</string>
 </resources>

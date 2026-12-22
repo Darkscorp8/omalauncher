@@ -1,5 +1,5 @@
 name = "soft"
-description = "Rounded, filled panels and cards with no outlines, filled and tonal buttons."
+description = "Rounded groups, centered shortcuts and a clear distinction between navigation and actions."
 
 [corners]
 scale = 1.0
@@ -33,9 +33,11 @@ corners = 16
 
 [groups]
 style = "cards"
-corners = 16
+corners = 20
+background = "background"
 
 [menus]
+style = "sheet"
 corners = 16
 border = "none"
 
@@ -43,7 +45,10 @@ border = "none"
 border-width = 0.0
 
 [ui]
+layout = "tiles"
 font = "sans-serif"
+density = "roomy"
+text-scale = 1.04
 
 [motion]
 ui = "subtle"

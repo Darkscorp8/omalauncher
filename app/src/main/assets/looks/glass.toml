@@ -1,11 +1,11 @@
 name = "glass"
-description = "Frosted glass panels and widgets with light outlines and pill buttons."
+description = "Refracted wallpaper, lit edges and quiet reading surfaces."
 
 [corners]
 scale = 1.0
 
 [widgets]
-opacity = 0.7
+opacity = 0.78
 frost = true
 border = "theme"
 border-width = 1.0
@@ -17,14 +17,14 @@ border-width = 1.0
 style = "glass"
 corners = 24
 border = "theme"
-frost = 16.0
+frost = 14.0
 dim = 0.6
 
 [dialogs]
 corners = 24
 
 [buttons]
-style = "outline"
+style = "tonal"
 corners = 999
 
 [chips]
@@ -45,7 +45,15 @@ corners = 24
 style = "outlined"
 corners = 20
 
+[ui]
+font = "sans-serif"
+text-scale = 1.06
+
+[rows]
+dividers = true
+
 [menus]
+style = "sheet"
 corners = 24
 border = "theme"
 

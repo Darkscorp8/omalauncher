@@ -201,8 +201,22 @@ class LookPresetsTest {
         themed = { null },
     )
 
-    @Test fun theBuiltInLooksAreTheFourShippedWithOmarchy() {
-        assertEquals(listOf("glass", "minimal", "omarchy", "pixel", "soft"), builtInPresets().map { it.first })
+    @Test fun theBuiltInLooksIncludeAllShippedLayouts() {
+        assertEquals(listOf("glass", "metro", "minimal", "omarchy", "pixel", "soft"), builtInPresets().map { it.first })
+    }
+
+    @Test fun eachPresetHasItsOwnNavigation() {
+        val presets = builtInPresets()
+        val layouts = presets.associate { (name, _) -> name to UiLook(resolveBuiltIn(presets, name).style).navigation }
+        assertEquals(NavigationLayout.Classic, layouts["omarchy"])
+        assertEquals(NavigationLayout.Glass, layouts["glass"])
+        assertEquals(NavigationLayout.Tiles, layouts["soft"])
+        assertEquals(NavigationLayout.Pixel, layouts["pixel"])
+        assertEquals(NavigationLayout.List, layouts["minimal"])
+        assertEquals(NavigationLayout.Metro, layouts["metro"])
+        val changed = resolveBuiltIn(presets, "soft").style.with(Style.UI_LAYOUT, "list")
+        assertEquals(NavigationLayout.List, UiLook(changed).navigation)
+        assertEquals(GroupStyle.Cards, UiLook(changed).groupStyle)
     }
 
     @Test fun everyBuiltInPresetDecodesCleanAndSetsOnlyLookKeys() {
@@ -237,5 +251,14 @@ class LookPresetsTest {
         val listed = LookPresets.listed(user = emptyList(), builtIn = presets, themed = null, theme = "nord")
         assertEquals(presets.map { it.first }, listed.map { it.choice })
         presets.forEach { (name, _) -> assertEquals(name, LookPresets.selectedChoice(name, listed)) }
+    }
+
+    @Test fun everyLookFileIsCheckedNotOnlyThePickedOne() {
+        val problems = LookPresets.check(listOf("good" to "name = \"Good\"\n", "typo" to "[panels]\ncornrs = 4\n", "My Look" to "name = \"x\"\n", "broken" to "panels = \n"))
+        assertEquals(3, problems.size)
+        assertTrue(problems.all(LookPresets::isProblem))
+        assertTrue(problems[0].startsWith("looks/typo.toml: panels.cornrs"))
+        assertTrue(problems[1].startsWith("looks/My Look.toml"))
+        assertTrue(problems[2].startsWith("looks/broken.toml"))
     }
 }

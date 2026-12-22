@@ -47,7 +47,7 @@ internal fun UpPanel(
             }
         }
     }
-    val bar = remember(state) { { state.query } }
+    val bar = remember(state) { { state.panelQuery } }
     if (inst.query !== bar) inst.query = bar
     DisposableEffect(inst, bar) { onDispose { if (inst.query === bar) inst.query = { "" } } }
     val keyboard = LocalSoftwareKeyboardController.current

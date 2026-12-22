@@ -33,6 +33,8 @@ interface SearchSource {
 
     val scope: SearchScope get() = SearchScope.PUBLIC
 
+    val deferred: Boolean get() = false
+
     fun available(): Boolean = true
 
     suspend fun query(text: String): List<SearchHit>

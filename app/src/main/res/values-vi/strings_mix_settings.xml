@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">Hủy</string>
     <string name="diagnostics_impact_label">Ảnh hưởng: %1$s</string>
     <string name="diagnostics_next_label">Tiếp theo: %1$s</string>
-    <string name="diagnostics_overall_status">Trạng thái: %1$s</string>
     <string name="settings_traffic">lưu lượng</string>
     <string name="settings_traffic_subtitle">chính sách, hạn mức và truyền tải hoãn lại</string>
     <string name="traffic_network_section">mạng hiện tại</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">Không khả dụng</string>
     <string name="diagnostics_status_warning">Cảnh báo</string>
     <string name="diagnostics_status_error">Lỗi</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Thiết lập Linux thất bại</string>
     <string name="diagnostics_linux_setup_stage">Giai đoạn: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">Đã dừng sau lần thử lại trước đó thất bại.</string>
     <string name="diagnostics_recovery_failed">%1$s thất bại.</string>
     <string name="diagnostics_recovery_verified">%1$s đã xác minh.</string>
+    <string name="activity_op_apps">liệt kê ứng dụng</string>
 </resources>

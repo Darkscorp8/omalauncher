@@ -16,7 +16,7 @@ internal fun lookPromptText(
         "corners, density, motion, the UI font). Ask me what look I want and how it should feel, then write it. " +
         "$defaults lists every setting with its default and range; the ones marked \"A look may set this\" are the look keys. " +
         "Read it first. The launcher's own looks are in $builtInDir (omarchy.toml, soft.toml, glass.toml, minimal.toml, " +
-        "pixel.toml): read them as examples of what a look holds. " +
+        "pixel.toml, metro.toml): read them as examples of what a look holds. " +
         "Write the look to $looksDir/<id>.toml, where <id> is a short name of lower-case latin letters, digits, dots and dashes. " +
         "Set only what I asked for; every other setting stays at its default. " +
         "Rules: the file sets only look keys from defaults.toml, written as section.key = value like style.toml; any other key is " +

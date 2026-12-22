@@ -107,7 +107,7 @@ fun Modifier.androidDropTarget(
                 }
             }
         }
-    return this.dragAndDropTarget(
+    return this.dropZone(spec, onHover) { proposal, items -> onDropAccepted(proposal, items, null) }.dragAndDropTarget(
         shouldStartDragAndDrop = { event -> !DragEventExtractor.isInternalTileMove(event.toAndroidDragEvent()) },
         target = target,
     )
@@ -206,13 +206,4 @@ fun startLinuxFileDrag(
         null,
         View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ,
     )
-}
-
-fun startAppIconDrag(
-    view: View,
-    drag: dev.omalauncher.system.LocalAppDrag,
-): Boolean {
-    val clip = ClipData.newPlainText(drag.label, drag.packageName)
-    val shadow = View.DragShadowBuilder(view)
-    return view.startDragAndDrop(clip, shadow, drag, 0)
 }

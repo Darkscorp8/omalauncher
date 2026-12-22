@@ -96,7 +96,7 @@ private fun AgentRow(
     val state = store.states[agent.bin] ?: JobState.Idle
     val row = agentSetupRow(installed = agent in store.installed, isDefault = store.default?.bin == agent.bin)
     var detail by remember { mutableStateOf(false) }
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         InfoRow(
             title = agent.name,
             onClick = { detail = true },
@@ -242,7 +242,7 @@ private fun ProjectRow(
     status: String?,
     actions: @Composable () -> Unit,
 ) {
-    Group(card = true, cardPadding = 10.dp) {
+    Group(card = true) {
         InfoRow(
             title = name,
             detail = status,
@@ -306,7 +306,7 @@ private fun AlwaysAllowedBlock(
                     verbatim = true,
                 )
             }
-            Group(card = true, cardPadding = 10.dp) {
+            Group(card = true) {
                 for (key in scope.keys) {
                     InfoRow(
                         title = alwaysKeySentence(key),

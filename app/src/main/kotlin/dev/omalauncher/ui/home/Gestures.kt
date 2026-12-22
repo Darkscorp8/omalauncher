@@ -13,8 +13,13 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import dev.omalauncher.ui.kit.LabelRow
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +43,8 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.theme.GroupStyle
+import dev.omalauncher.theme.UiLook
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.editWidgetPrompt
@@ -51,7 +58,6 @@ import androidx.compose.ui.unit.Velocity
 import dev.omalauncher.ui.BelowAnchorEnd
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.Symbol
@@ -67,6 +73,7 @@ import dev.omalauncher.ui.kit.uiString
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 
@@ -388,45 +395,47 @@ fun GesturesScreen(
     var rebindId by remember { mutableStateOf<String?>(null) }
     val service = gestures.systemActionsOffered && GestureSlot.entries.any { GestureAction.of(gestures[it]).needsService }
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
-        for ((index, slot) in GestureSlot.entries.withIndex()) {
-            if (index > 0) Spacer(Modifier.height(8.dp))
-            val current = gestures[slot]
-            val unlisted = runtime.gestureLabel(current).takeIf { GestureAction.of(current) !is GestureAction.Panel }
-            GestureRow(stringResource(slot.label), choices, current, unlisted) { picked ->
-                if (picked == PICK_ACTION_VALUE) {
-                    rebindId = null
-                    pickingForSlot = slot
-                } else {
-                    gestures[slot] = picked
-                }
-            }
-            val parsed = GestureAction.of(current)
-            if (parsed is GestureAction.AppAction && !runtime.isBoundAppActionAvailable(parsed.opaqueId)) {
-                Row(Modifier.padding(start = 6.dp, top = 2.dp)) {
-                    PanelAction(stringResource(R.string.gestures_reselect_action)) {
-                        rebindId = parsed.opaqueId
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            for ((index, slot) in GestureSlot.entries.withIndex()) {
+                if (index > 0) Spacer(Modifier.height(8.dp))
+                val current = gestures[slot]
+                val unlisted = runtime.gestureLabel(current).takeIf { GestureAction.of(current) !is GestureAction.Panel }
+                GestureRow(stringResource(slot.label), choices, current, unlisted) { picked ->
+                    if (picked == PICK_ACTION_VALUE) {
+                        rebindId = null
                         pickingForSlot = slot
+                    } else {
+                        gestures[slot] = picked
                     }
                 }
+                val parsed = GestureAction.of(current)
+                if (parsed is GestureAction.AppAction && !runtime.isBoundAppActionAvailable(parsed.opaqueId)) {
+                    Row(Modifier.padding(start = 6.dp, top = 2.dp)) {
+                        PanelAction(stringResource(R.string.gestures_reselect_action)) {
+                            rebindId = parsed.opaqueId
+                            pickingForSlot = slot
+                        }
+                    }
+                }
+                EditPanel(runtime, current, onAgent, onShare)
             }
-            EditPanel(runtime, current, onAgent, onShare)
-        }
-        if (service) {
-            ScreenAccessRow(
-                stringResource(R.string.gestures_lock_on),
-                stringResource(R.string.gestures_lock_off),
-                stringResource(R.string.gestures_lock_why),
-                Modifier.padding(start = 6.dp, top = 2.dp),
+            if (service) {
+                ScreenAccessRow(
+                    stringResource(R.string.gestures_lock_on),
+                    stringResource(R.string.gestures_lock_off),
+                    stringResource(R.string.gestures_lock_why),
+                    Modifier.padding(start = 6.dp, top = 2.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(stringResource(R.string.gestures_store), onStore, Modifier.padding(start = 6.dp), variant = ButtonVariant.Primary)
+            Text(
+                stringResource(R.string.gestures_hint),
+                Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
+                tone = TextTone.Muted,
+                size = TextSize.Body,
             )
         }
-        Spacer(Modifier.height(8.dp))
-        Button(stringResource(R.string.gestures_store), onStore, Modifier.padding(start = 6.dp), variant = ButtonVariant.Primary)
-        Text(
-            stringResource(R.string.gestures_hint),
-            Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
-            tone = TextTone.Muted,
-            size = TextSize.Small,
-        )
     }
     val slot = pickingForSlot
     if (slot != null) {
@@ -534,14 +543,13 @@ private fun EditPanel(
     onShare: (WidgetSpec) -> Unit,
 ) {
     val spec = runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return
-    Row(
-        Modifier.padding(start = 6.dp, top = 2.dp).fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val editTitle = stringResource(R.string.agent_title_edit, spec.name)
-        PanelAction(stringResource(R.string.gestures_edit)) { onAgent(editTitle) { editWidgetPrompt(spec) } }
-        PanelAction(stringResource(R.string.gestures_share)) { onShare(spec) }
-        Text(spec.file.name, Modifier.padding(start = 8.dp), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(spec.file.name, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val editTitle = stringResource(R.string.agent_title_edit, spec.name)
+            PanelAction(stringResource(R.string.gestures_edit)) { onAgent(editTitle) { editWidgetPrompt(spec) } }
+            PanelAction(stringResource(R.string.gestures_share)) { onShare(spec) }
+        }
     }
 }
 
@@ -550,7 +558,7 @@ private fun PanelAction(
     label: String,
     onClick: () -> Unit,
 ) {
-    Button(label, onClick, variant = ButtonVariant.Primary)
+    Button(label, onClick, variant = ButtonVariant.Secondary)
 }
 
 @Composable
@@ -571,32 +579,35 @@ private fun GestureRow(
             else -> picked.label
         }
     Group(card = true, onClick = { open = !open }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(label, Modifier.weight(1f), style = Mono.copy(fontSize = TextSize.Item))
-            Box {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(shown, tone = TextTone.Accent, size = TextSize.Item, verbatim = true)
-                    Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
+        LabelRow(
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (UiLook.current.groupStyle == GroupStyle.Lines) 48.dp else 24.dp),
+            label = { Text(label, size = TextSize.Item) },
+            control = {
+                Box {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(shown, Modifier.weight(1f, fill = false), tone = TextTone.Accent, size = TextSize.Item, verbatim = true)
+                        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
+                    }
+                    if (open) {
+                        Menu(
+                            entries =
+                                choices.map { choice ->
+                                    MenuEntry.Item(
+                                        label = choice.label,
+                                        onClick = { onPick(choice.value) },
+                                        sublabel = if (choice.offered) null else reason,
+                                        current = choice == picked,
+                                        enabled = choice.offered,
+                                        verbatim = choice.verbatim,
+                                    )
+                                },
+                            onDismiss = { open = false },
+                            position = BelowAnchorEnd,
+                            markerColumn = true,
+                        )
+                    }
                 }
-                if (open) {
-                    Menu(
-                        entries =
-                            choices.map { choice ->
-                                MenuEntry.Item(
-                                    label = choice.label,
-                                    onClick = { onPick(choice.value) },
-                                    sublabel = if (choice.offered) null else reason,
-                                    current = choice == picked,
-                                    enabled = choice.offered,
-                                    verbatim = choice.verbatim,
-                                )
-                            },
-                        onDismiss = { open = false },
-                        position = BelowAnchorEnd,
-                        markerColumn = true,
-                    )
-                }
-            }
-        }
+            },
+        )
     }
 }

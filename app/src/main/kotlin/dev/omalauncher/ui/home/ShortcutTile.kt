@@ -1,6 +1,5 @@
 package dev.omalauncher.ui.home
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,33 +63,11 @@ fun ShortcutTile(
     val bare = LauncherStyle.bareAppIcons
     val name = spokenLabel(label, shortcut.profile, clone)
     val spoken = if (dot) stringResource(R.string.home_app_has_notifications, name) else name
-    val view = LocalView.current
-    val dragMod =
-        shortcut.component?.let { cn ->
-            Modifier.pointerInput(shortcut.key) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = {
-                        dev.omalauncher.ui.startAppIconDrag(
-                            view,
-                            dev.omalauncher.system.LocalAppDrag(
-                                packageName = cn.packageName,
-                                label = label,
-                                componentName = cn.flattenToShortString(),
-                                userId = (shortcut.profile ?: 0L).toInt(),
-                                profile = shortcut.profile,
-                            ),
-                        )
-                    },
-                    onDrag = { _, _ -> },
-                )
-            }
-        } ?: Modifier
     BoxWithConstraints(
         modifier
             .alpha(if (paused) PausedAlpha else 1f)
             .tileFrame(focused)
             .tileHover()
-            .then(dragMod)
             .pointerInput(shortcut.key) { detectTapGestures(onTap = { onTap() }) }
             .padding(4.dp),
     ) {

@@ -21,4 +21,8 @@
     <string name="editor_local_copy">إنشاء نسخة محلية</string>
     <string name="files_task_copying">نسخ الملفات</string>
     <string name="files_task_moving">نقل الملفات</string>
+    <string name="prompt_web">بحث الويب</string>
+    <string name="prompt_background">في الخلفية</string>
+    <string name="prompt_apps_web">تطبيقات أو ويب</string>
+    <string name="prompt_ai">بحث بالذكاء الاصطناعي</string>
 </resources>

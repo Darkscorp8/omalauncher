@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">Anuluj</string>
     <string name="diagnostics_impact_label">Wpływ: %1$s</string>
     <string name="diagnostics_next_label">Dalej: %1$s</string>
-    <string name="diagnostics_overall_status">Status: %1$s</string>
     <string name="settings_traffic">ruch sieciowy</string>
     <string name="settings_traffic_subtitle">zasady, limity i odroczone transfery</string>
     <string name="traffic_network_section">bieżąca sieć</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">Niedostępne</string>
     <string name="diagnostics_status_warning">Ostrzeżenie</string>
     <string name="diagnostics_status_error">Błąd</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Konfiguracja Linuksa nie powiodła się</string>
     <string name="diagnostics_linux_setup_stage">Etap: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">Zatrzymano po wcześniejszej nieudanej próbie.</string>
     <string name="diagnostics_recovery_failed">%1$s nie powiodło się.</string>
     <string name="diagnostics_recovery_verified">%1$s zweryfikowano.</string>
+    <string name="activity_op_apps">lista aplikacji</string>
 </resources>

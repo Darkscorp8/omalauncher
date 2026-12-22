@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">Batal</string>
     <string name="diagnostics_impact_label">Dampak: %1$s</string>
     <string name="diagnostics_next_label">Berikutnya: %1$s</string>
-    <string name="diagnostics_overall_status">Status: %1$s</string>
     <string name="settings_traffic">lalu lintas</string>
     <string name="settings_traffic_subtitle">kebijakan, batas, dan transfer tertunda</string>
     <string name="traffic_network_section">jaringan saat ini</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">Tidak tersedia</string>
     <string name="diagnostics_status_warning">Peringatan</string>
     <string name="diagnostics_status_error">Galat</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s: %2$s (%3$d ms)</string>
     <string name="diagnostics_linux_setup_failed">Penyiapan Linux gagal</string>
     <string name="diagnostics_linux_setup_stage">Tahap: %1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">Dihentikan setelah percobaan ulang sebelumnya gagal.</string>
     <string name="diagnostics_recovery_failed">%1$s gagal.</string>
     <string name="diagnostics_recovery_verified">%1$s terverifikasi.</string>
+    <string name="activity_op_apps">daftar aplikasi</string>
 </resources>

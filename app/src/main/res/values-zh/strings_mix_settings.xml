@@ -158,7 +158,6 @@
     <string name="diagnostics_confirm_cancel">取消</string>
     <string name="diagnostics_impact_label">影响：%1$s</string>
     <string name="diagnostics_next_label">下一步：%1$s</string>
-    <string name="diagnostics_overall_status">状态：%1$s</string>
     <string name="settings_traffic">流量控制</string>
     <string name="settings_traffic_subtitle">策略、配额和延后传输</string>
     <string name="traffic_network_section">当前网络</string>
@@ -502,7 +501,6 @@
     <string name="diagnostics_status_unavailable">不可用</string>
     <string name="diagnostics_status_warning">警告</string>
     <string name="diagnostics_status_error">错误</string>
-    <string name="diagnostics_finding_line">[%1$s] %2$s</string>
     <string name="diagnostics_probe_line">%1$s：%2$s（%3$d ms）</string>
     <string name="diagnostics_linux_setup_failed">Linux 设置失败</string>
     <string name="diagnostics_linux_setup_stage">阶段：%1$s</string>
@@ -605,4 +603,5 @@
     <string name="diagnostics_recovery_stopped">前一次重试失败后已停止。</string>
     <string name="diagnostics_recovery_failed">%1$s 失败。</string>
     <string name="diagnostics_recovery_verified">%1$s 已验证。</string>
+    <string name="activity_op_apps">列出应用</string>
 </resources>

@@ -80,7 +80,7 @@
     <string name="style_landscape">แนวนอน</string>
     <string name="style_landscape_columns">คอลัมน์แนวนอน</string>
     <string name="style_search_web_engine">เครื่องมือค้นหาเว็บ</string>
-    <string name="style_search_web_engine_hint">URL ที่มี {q} ปล่อยว่างเพื่อปิด</string>
+    <string name="style_search_web_engine_hint">URL ที่มี {q} เว้นว่างเพื่อเลือกทุกครั้ง</string>
     <string name="search_source_windows">หน้าต่าง</string>
     <string name="search_source_settings">การตั้งค่า</string>
     <string name="search_source_calculator">เครื่องคิดเลข</string>
@@ -92,8 +92,8 @@
     <string name="style_search_sources">แหล่งการค้นหา</string>
     <string name="style_search_sources_note">รายชื่อติดต่อและไฟล์แสดงบนหน้าจอหลัก การเปิดรายชื่อติดต่อจะขอสิทธิ์</string>
     <string name="style_search_input_mode">ปุ่ม enter ในแถบพรอมต์</string>
-    <string name="style_search_input_auto">เปิดหรือถามเอเจนต์</string>
-    <string name="style_search_input_explicit">เฉพาะเมื่อระบุ (พิมพ์ @ เพื่อถาม)</string>
+    <string name="style_search_input_auto">ถามเอเจนต์</string>
+    <string name="style_search_input_explicit">ไม่ทำอะไร</string>
     <string name="style_search_reset_usage">รีเซ็ตประวัติการค้นหา</string>
     <string name="style_search_reset_usage_done">ล้างประวัติการค้นหาแล้ว</string>
     <string name="style_animation_preset">ภาพเคลื่อนไหวของแอป</string>
@@ -116,4 +116,28 @@
     <string name="style_external_display_hint">เมื่อจอภาพภายนอกรับแอปได้ หน้าต่าง Linux ใหม่และเทอร์มินัลแบบแยกจะเปิดบนจอนั้น ส่วนหน้าจอหลักยังอยู่บนโทรศัพท์ จอที่แสดงซ้ำอย่างเดียวจะอยู่บนโทรศัพท์</string>
     <string name="always_not_saved">บันทึกการเปลี่ยนแปลงไม่ได้ สิทธิ์นี้จึงยังมีผลอยู่</string>
     <string name="style_theme_task">กำลังดาวน์โหลดธีม Omarchy</string>
+    <string name="search_source_answers">คำตอบด่วน</string>
+    <string name="search_source_suggest">คำแนะนำการค้นหา</string>
+    <string name="search_word_weather">อากาศ</string>
+    <string name="search_word_rate">อัตรา</string>
+    <string name="style_search_online_note">คำแนะนำและคำตอบด่วนจะส่งข้อความที่พิมพ์ไปยังบริการออนไลน์หลังหยุดพิมพ์ครู่หนึ่ง: Google, Wikipedia, DuckDuckGo, Open-Meteo, ExchangeRate-API หากปิดไว้ จะไม่มีอะไรออกจากโทรศัพท์จนกว่าจะกด enter</string>
+    <string name="style_search_ai_engine">บริการค้นหาด้วย ai</string>
+    <string name="style_search_ai_engine_hint">URL ที่มี {q} เว้นว่างเพื่อซ่อนปุ่ม</string>
+    <string name="style_search_input_hint">แอปหรือผลลัพธ์ที่ตรงกันจะเปิดก่อนเสมอ ส่วนนี้ใช้กับกรณีอื่น หากไม่มีเอเจนต์จะค้นหาในเว็บ</string>
+    <string name="search_apps">แอปในการค้นหา</string>
+    <string name="search_apps_row">แอปเหนือแถบ</string>
+    <string name="search_apps_hint">พิมพ์แล้วแตะแอปเพื่อเปิดด้วยข้อความนั้น</string>
+    <string name="search_apps_note">พิมพ์ชื่อก่อนก็ได้ “youtube cats” หรือใส่รหัสตรงไหนก็ได้ “cats !yt”</string>
+    <string name="search_app_kind_search">ค้นหาใน</string>
+    <string name="search_app_kind_send">ส่งไปที่</string>
+    <string name="search_app_kind_place">ไปที่นั่นด้วย</string>
+    <string name="search_app_add">เพิ่มลิงก์</string>
+    <string name="search_app_edit">แก้ไขแอปค้นหา</string>
+    <string name="search_app_agent_title">แอปค้นหาใหม่</string>
+    <string name="search_app_link">ลิงก์ โดยใส่ {q} ตรงที่จะเป็นข้อความ</string>
+    <string name="search_app_link_bad">ต้องเป็นลิงก์ที่มี {q} เช่น https://example.com/search?q={q}</string>
+    <string name="search_app_opens_in">เปิดใน</string>
+    <string name="search_app_any">ให้ android เลือก</string>
+    <string name="search_app_code">รหัสสั้นสำหรับ !</string>
+    <string name="search_app_refused">%1$s ไม่รับข้อความ</string>
 </resources>

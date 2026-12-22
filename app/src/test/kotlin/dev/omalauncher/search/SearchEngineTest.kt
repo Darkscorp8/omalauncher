@@ -2,6 +2,12 @@ package dev.omalauncher.search
 
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.WNode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -9,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SearchEngineTest {
     @Test fun detectsValidUrlsAndRejectsPlainText() {
         assertEquals("https://example.com", SearchUrls.detectUrl("https://example.com"))
@@ -27,11 +34,27 @@ class SearchEngineTest {
         assertNull(SearchUrls.buildWebSearchUrl("https://duckduckgo.com/", "hello"))
     }
 
+    @Test fun providersKeepACyrillicQueryAndItsPunctuationInOneParameter() {
+        for (engine in SearchUrls.ENGINES + SearchUrls.AI_ENGINES) {
+            assertEquals(
+                engine.template.replace("{q}", "%D1%8F+%26+C%2B%2B"),
+                SearchUrls.buildWebSearchUrl(engine.template, " я & C++ "),
+            )
+        }
+    }
+
     @Test fun everyPresetEngineBuildsAUrl() {
-        for (engine in SearchUrls.ENGINES) {
+        for (engine in SearchUrls.ENGINES + SearchUrls.AI_ENGINES) {
             assertNotNull(engine.name, SearchUrls.buildWebSearchUrl(engine.template, "hello world"))
         }
         assertEquals(SearchUrls.ENGINES.size, SearchUrls.ENGINES.map { it.template }.toSet().size)
+    }
+
+    @Test fun anEngineOfYourOwnIsNamedAfterItsSite() {
+        assertEquals("Google AI", SearchUrls.nameOf(SearchUrls.GOOGLE_AI, SearchUrls.AI_ENGINES))
+        assertEquals("kagi.com", SearchUrls.nameOf("https://www.kagi.com/assistant?q={q}", SearchUrls.AI_ENGINES))
+        assertNull(SearchUrls.nameOf("", SearchUrls.AI_ENGINES))
+        assertNull(SearchUrls.nameOf("kagi.com", SearchUrls.AI_ENGINES))
     }
 
     @Test fun stockDrawerCompilesCleanly() {
@@ -50,6 +73,61 @@ class SearchEngineTest {
         assertTrue(tile.children.filterIsInstance<WNode.If>().any { branch ->
             branch.then.filterIsInstance<WNode.Element>().any { it.kind == "Text" }
         })
+    }
+
+    private class Fake(
+        override val id: String,
+        override val deferred: Boolean = false,
+        private val wait: Long = 0,
+        private val answer: (String) -> String? = { it },
+    ) : SearchSource {
+        override val labelRes = 0
+        val asked = mutableListOf<String>()
+
+        override suspend fun query(text: String): List<SearchHit> {
+            asked += text
+            delay(wait)
+            return listOfNotNull(answer(text)).map { SearchHit("$id:$it", id, it, onOpen = {}) }
+        }
+    }
+
+    private fun ids(snapshot: SearchSnapshot) = snapshot.sections.map { it.id }
+
+    @Test fun localResultsComeAtOnceAndSlowOnesJoinInTheirPlace() = runTest {
+        val sources = listOf(Fake("calc"), Fake("slow", deferred = true, wait = 900), Fake("quick", deferred = true, wait = 10), Fake("off"))
+        val engine = SearchEngine(sources) { "" }
+        val seen = mutableListOf<Pair<Long, List<String>>>()
+        engine.results(" a ", setOf("calc", "slow", "quick")).collect { seen += currentTime to ids(it) }
+        val pause = SearchEngine.TYPING_PAUSE_MS
+        assertEquals(listOf(0L to listOf("calc"), pause + 10 to listOf("calc", "quick"), pause + 900 to listOf("calc", "slow", "quick")), seen)
+        assertEquals("a", engine.snapshot.query)
+        assertEquals(emptyList<String>(), sources[3].asked)
+    }
+
+    @Test fun typingOnAsksOnlineSourcesOnceForTheLastText() = runTest {
+        val online = Fake("suggest", deferred = true, wait = 500)
+        val engine = SearchEngine(listOf(online)) { "" }
+        val typed = flow {
+            for (text in listOf("c", "ca", "cat")) {
+                emit(text)
+                delay(100)
+            }
+            delay(400)
+            emit("cats")
+        }
+        typed.flatMapLatest { engine.results(it, setOf("suggest")) }.collect {}
+        assertEquals(listOf("cat", "cats"), online.asked)
+        assertEquals("cats", engine.snapshot.query)
+        assertEquals(listOf("suggest:cats"), engine.snapshot.hitsById.keys.toList())
+    }
+
+    @Test fun aFailingSourceLeavesTheOthers() = runTest {
+        val broken = Fake("broken", deferred = true, answer = { error("offline") })
+        val engine = SearchEngine(listOf(Fake("calc"), broken, Fake("web", deferred = true))) { "" }
+        engine.results("a", setOf("calc", "broken", "web")).collect {}
+        assertEquals(listOf("calc", "web"), ids(engine.snapshot))
+        engine.results("  ", setOf("calc")).collect {}
+        assertEquals(SearchSnapshot.EMPTY, engine.snapshot)
     }
 
     private fun findIcon(nodes: List<WNode>): WNode.Use? {
