@@ -3,7 +3,8 @@ strip "recent apps" {
   // to change: ask your agent to edit it, to pin apps, make the icons bigger or leave some apps out. .stock-strip.owl next
   // to it is this file as the launcher ships it, kept up to date: compare the two to see what changed in a newer
   // launcher. If this file is gone or doesn't compile, the stock strip shows instead.
-  meta { description: "The strip of recent apps above the prompt bar on home, with each app's long-press menu"; version: "1.3"; license: "MIT"; category: "system"; owl: 27 }
+  meta { description: "The strip of recent apps above the prompt bar on home, with each app's long-press menu"; version: "1.4"; license: "MIT"; category: "system"; owl: 27; mix: 4 }
+  import AppIcon from "launcher/apps"
   // The long-press menu's entries, by appAction's words, in the phone's language where it has a set.
   strings {
     en { pin: "add to home"; info: "app info"; uninstall: "uninstall"; remove: "remove"; edit: "edit"; voice: "edit by voice"; share: "share" }
@@ -35,30 +36,6 @@ strip "recent apps" {
   state menu = ""
   state menuShortcuts = null
 
-  // An app's icon as home draws it: its silhouette or its initials on a badge when home's apps are bare, so they read on
-  // any wallpaper.
-  component Icon(a) {
-    if s.bare && (s.monochrome || !a.hasIcon) {
-      Box {
-        size: 40
-        align: center
-        radius: 20 * corners
-        background: surface
-        if a.hasIcon {
-          Image { src: a.icon; size: 30; tint: accent; label: a.label }
-        } else {
-          Text { text: a.initials; fontSize: 14; color: accent }
-        }
-      }
-    } else {
-      if a.hasIcon {
-        Image { src: a.icon; size: s.monochrome ? 34 : 40; tint: s.monochrome ? accent : null; label: a.label }
-      } else {
-        Text { text: a.initials; fontSize: 16; color: accent }
-      }
-    }
-  }
-
   component Cell(a) {
     Box {
       size: 48
@@ -74,7 +51,8 @@ strip "recent apps" {
         menu = a.key
         menuShortcuts = shortcuts(a.key)
       }
-      Icon { a: a }
+      // On a badge when home's apps are bare, so a silhouette or initials read on any wallpaper.
+      AppIcon { a: a; side: 40; monochrome: s.monochrome; badge: s.bare; dot: false }
       Popup {
         visible: menu == a.key && menuShortcuts != null
         position: above

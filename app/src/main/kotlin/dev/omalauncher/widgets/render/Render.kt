@@ -126,6 +126,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.focus.onFocusChanged
 import dev.omalauncher.ui.activateKeys
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.SectionHeader
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -856,6 +858,12 @@ private fun Element(
         "Text" -> TextNode(p, mod, parent is RowScope && inst.program.level >= 10 || parent is ColumnScope && LocalHug.current)
         "Button" -> if (p.has("variant")) ButtonVariantNode(p, mod) else BorderedButton(p, mod)
         "Chip" -> ChipNode(p, mod)
+        "Switch" -> SwitchNode(p, mod)
+        "Section" -> SectionHeader(p.observe("text")?.text().orEmpty(), mod, verbatim = true)
+        "Group" ->
+            HoldingPopups(el, mod, env, inst) { m, children ->
+                Group(title = p.observe("title").textOrNull(), modifier = m, verbatim = true) { Nodes(children, env, inst, null) }
+            }
         "Progress" -> {
             val value = p.float("value", 0f)
             val max = p.float("max", 100f)
@@ -1522,6 +1530,7 @@ private const val PRESS_DELAY_MS = 64L
 private fun rippleRadius(p: Props): Float =
     when {
         p.el.kind == "Chip" -> UiLook.current.chipCorners.value
+        p.el.kind == "Switch" -> UiLook.current.controlCorners.value
         p.el.kind == "Button" && p.has("variant") -> UiLook.current.buttonCorners.value
         p.el.kind == "Button" || p.has("border") -> 8f * LauncherStyle.cornerScale
         else -> 0f

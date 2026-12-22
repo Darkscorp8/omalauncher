@@ -32,6 +32,9 @@ internal val KINDS: Map<String, Kind> =
         "Image" to Kind(setOf("src", "fit", "tint", "label"), Children.NONE),
         "Button" to Kind(setOf("text", "color", "variant"), Children.NONE, mapOf("variant" to BUTTON_VARIANTS)),
         "Chip" to Kind(setOf("text", "selected", "variant"), Children.NONE, mapOf("variant" to CHIP_VARIANTS)),
+        "Switch" to Kind(setOf("selected"), Children.NONE),
+        "Section" to Kind(setOf("text"), Children.NONE),
+        "Group" to Kind(setOf("title"), Children.UI),
         "Progress" to Kind(setOf("value", "max", "color", "track"), Children.NONE),
         "Ring" to Kind(setOf("value", "max", "color", "track", "thickness", "start", "sweep"), Children.NONE),
         "Sparkline" to Kind(setOf("values", "min", "max", "color", "area", "thickness"), Children.NONE),
@@ -183,6 +186,7 @@ internal val SINCE_MIX =
         "onDrop" to 1,
         FN_DECL to 1,
         EXPORT_FN to 1,
+        LAUNCHER_MODULE to 4,
         PARAM_TYPE to 1,
         INPUT_PORT to 1,
         OUTPUT_PORT to 1,
@@ -202,6 +206,9 @@ internal val SINCE_MIX =
         "tileBorder" to 2,
         "Button.variant" to 3,
         "Chip" to 3,
+        "Switch" to 4,
+        "Section" to 4,
+        "Group" to 4,
     ) + LOOK.associateWith { 3 }
 
 const val STORE_APP = "launcher:store"
@@ -314,6 +321,7 @@ internal const val EXPORT_COMPONENT = "export component"
 internal const val FN_DECL = "fn"
 
 internal const val EXPORT_FN = "export fn"
+internal const val LAUNCHER_MODULE = "import from \"launcher/...\""
 
 internal const val EVENT_SLOT = "component event"
 

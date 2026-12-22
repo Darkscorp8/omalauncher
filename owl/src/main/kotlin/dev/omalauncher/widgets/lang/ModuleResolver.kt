@@ -7,6 +7,7 @@ class ResolvedModule(
     val path: String,
     val text: String,
     val digest: String = sha256Hex(text.toByteArray()),
+    val fromLauncher: Boolean = false,
 )
 
 fun interface ModuleResolver {

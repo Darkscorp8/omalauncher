@@ -4,7 +4,7 @@ internal val WALLPAPER_PROPS = setOf("background", "padding", "fps")
 
 internal val WALLPAPER_SOURCES = setOf("battery", "power", "modes", "motion", "media")
 
-private val TOUCH_NODES = setOf("Button", "Chip", "Slider", "Input", "Popup", "Terminal", "Browser")
+private val TOUCH_NODES = setOf("Button", "Chip", "Switch", "Slider", "Input", "Popup", "Terminal", "Browser")
 
 private val INTO_STATE = setOf("run", "post", "shortcuts", "paste", "pickImage", "pickImages")
 

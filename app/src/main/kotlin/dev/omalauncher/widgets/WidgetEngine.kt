@@ -61,7 +61,7 @@ import dev.omalauncher.widgets.lang.CompileCancelledException
 import dev.omalauncher.widgets.lang.CompileError
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.ComponentExtractor
-import dev.omalauncher.widgets.lang.FileModuleResolver
+import dev.omalauncher.widgets.lang.LauncherModules
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.ModuleResolver
 import dev.omalauncher.widgets.lang.OwlKind
@@ -149,6 +149,7 @@ class WidgetEngine(
 ) {
     val dir = LauncherData.widgetsDir(context)
     val componentsDir get() = File(dir, "components")
+    private val launcherModulesDir get() = File(componentsDir, LauncherModules.FOLDER)
     private val errorDir get() = File(dir, ".errors")
 
     private val limits by lazy { BuildLimits.of(context) }
@@ -968,12 +969,18 @@ class WidgetEngine(
         out
     }
 
+    private val bundledModules by lazy {
+        context.assets.list(MODULE_ASSETS).orEmpty().associate { name ->
+            "${LauncherModules.FOLDER}/${name.removeSuffix(".owl")}" to sha256Hex(context.assets.open("$MODULE_ASSETS/$name").use { it.readBytes() })
+        }
+    }
+
     private val bundledFiles by lazy { bundledAssets.keys }
 
     private fun isVerifiedBundled(spec: WidgetSpec): Boolean {
         val expected = bundledAssets[spec.file.name] ?: return false
         val program = spec.program ?: return false
-        if (program.dependencies.isNotEmpty()) return false
+        if (program.dependencies.any { (module, digest) -> bundledModules[module] != digest }) return false
         return runCatching { spec.file.readBytes().contentEquals(expected) }.getOrDefault(false)
     }
 
@@ -1357,7 +1364,7 @@ class WidgetEngine(
         scope.launch(Dispatchers.IO) {
             val revision = recovery.revisions.latestUsable(spec.id) ?: return@launch
             val wanted = recovery.revisions.read(spec.id, revision) ?: return@launch
-            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(spec.file.name, wanted)), FileModuleResolver(componentsDir), language)
+            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(spec.file.name, wanted)), LauncherModules.inFolder(componentsDir), language)
             if (!check.ok) {
                 val fail = check.failures.firstOrNull()
                 val msg = listOfNotNull(fail?.message, fail?.repair?.let { "repair: $it" }).joinToString("\n")
@@ -1457,7 +1464,7 @@ class WidgetEngine(
             withContext(Dispatchers.IO) {
                 transactions.recover().problems.forEach { Log.w("widgets", it) }
                 dir.mkdirs()
-                componentsDir.mkdirs()
+                launcherModulesDir.mkdirs()
                 checkDir.mkdirs()
                 // Requests from before this start have been given up on: owl-send waits a few seconds at most.
                 // The guest can write here: a link in the inbox's place must not take what it points to with it.
@@ -1489,7 +1496,7 @@ class WidgetEngine(
             DirectoryWatcher.shared.watch(inboxDir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
                 if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
             }
-            for (sources in listOf(dir, componentsDir)) {
+            for (sources in listOf(dir, componentsDir, launcherModulesDir)) {
                 DirectoryWatcher.shared.watch(sources, SOURCE_CHANGES) { _, path ->
                     if (path != null && path.endsWith(".owl")) changes.trySend(true)
                 }
@@ -1599,8 +1606,29 @@ class WidgetEngine(
 
     private val unsized = HashSet<String>()
 
-    private fun moduleResolver(sources: SourceReads): ModuleResolver =
-        FileModuleResolver(componentsDir) { file -> sources.source(file).bytes }
+    private fun moduleResolver(sources: SourceReads) =
+        LauncherModules.inFolder(componentsDir) { file -> sources.source(file).bytes }
+
+    @WorkerThread
+    private fun checkLauncherModules(
+        modules: LauncherModules,
+        sources: SourceReads,
+        lib: String,
+    ) {
+        val stock = File(componentsDir, LauncherModules.STOCK_FOLDER).listFiles { f -> f.extension == "owl" }.orEmpty()
+        for (name in stock.map { it.name }) {
+            val own = File(launcherModulesDir, name)
+            if (!own.isFile) {
+                writeError(own, null)
+                continue
+            }
+            val module = "${LauncherModules.FOLDER}/${name.removeSuffix(".owl")}"
+            modules.resolve(module)
+            val problem = modules.rejections[module]
+            writeError(own, problem)
+            writeCheck(own, sha256Hex(sources.source(own).bytes), if (problem == null) "ok" else "error", lib = lib)
+        }
+    }
 
     private fun libDigest(sources: SourceReads): String {
         if (!componentsDir.isDirectory) return "none"
@@ -1654,6 +1682,7 @@ class WidgetEngine(
                 libChanged = currentLibDigest != lastLibDigest
                 lastLibDigest = currentLibDigest
                 if (complete && (!loaded || libChanged)) {
+                    checkLauncherModules(resolver, sources, currentLibDigest)
                     compatibility.checkDirectory(dir, componentsDir, language, compilerIdentity)
                 }
                 files.map { f ->
@@ -2111,12 +2140,14 @@ class WidgetEngine(
     /** Error files are written in order: a clear must never land after the error that follows it. */
     private val errorWriter = Dispatchers.IO.limitedParallelism(1)
 
+    private fun reportName(file: File) = file.relativeTo(dir).invariantSeparatorsPath.replace('/', '-') + ".txt"
+
     private fun writeError(
         file: File,
         error: String?,
         append: Boolean = false,
     ) {
-        val target = File(errorDir, file.name + ".txt")
+        val target = File(errorDir, reportName(file))
         scope.launch(errorWriter) {
             runCatching {
                 when {
@@ -2139,7 +2170,7 @@ class WidgetEngine(
         file: File,
         error: String,
     ) {
-        val target = File(errorDir, file.name + ".txt")
+        val target = File(errorDir, reportName(file))
         scope.launch(errorWriter) {
             runCatching {
                 if (!target.exists()) return@runCatching
@@ -2170,7 +2201,7 @@ class WidgetEngine(
     ): Job {
         val text = "sha256 $hash\nlib $lib\nresult $result\n" + (preview?.let { "$it\n" } ?: "")
         return scope.launch(errorWriter) {
-            runCatching { AtomicFiles.write(File(checkDir, "${file.name}.txt"), text.toByteArray()) }
+            runCatching { AtomicFiles.write(File(checkDir, reportName(file)), text.toByteArray()) }
         }
     }
 
@@ -2190,7 +2221,7 @@ class WidgetEngine(
             val moduleFile = File(componentsDir, modRel)
             val widgetBytes = widgetFile.readBytes()
             val moduleBytes = if (moduleFile.isFile) moduleFile.readBytes() else null
-            val baseResolver = FileModuleResolver(componentsDir)
+            val baseResolver = LauncherModules.inFolder(componentsDir)
             val plan =
                 ComponentExtractor.planExtraction(
                     String(widgetBytes),
@@ -2233,7 +2264,7 @@ class WidgetEngine(
             val widgetFile = File(dir, widgetFileName)
             if (!widgetFile.isFile) return@withContext listOf("widget '$widgetFileName' not found")
             val widgetBytes = widgetFile.readBytes()
-            val baseResolver = FileModuleResolver(componentsDir)
+            val baseResolver = LauncherModules.inFolder(componentsDir)
             val plan = ComponentExtractor.planLocalCopy(String(widgetBytes), componentName, baseResolver)
             if (plan.errors.isNotEmpty() || plan.updatedWidgetSrc == null) {
                 return@withContext plan.errors
@@ -2314,6 +2345,9 @@ class WidgetEngine(
             for (name in assets.list("widgets/docs").orEmpty()) add(asset("widgets/docs/$name", File(dir, "docs/$name"), Policy.Owned))
             for (name in assets.list("widgets/examples").orEmpty()) add(asset("widgets/examples/$name", File(dir, "examples/$name"), Policy.Seeded))
             for (name in assets.list("widgets").orEmpty().filter { it.endsWith(".owl") }) add(asset("widgets/$name", File(dir, name), Policy.Seeded))
+            for (name in assets.list(MODULE_ASSETS).orEmpty()) {
+                add(asset("$MODULE_ASSETS/$name", File(componentsDir, "${LauncherModules.STOCK_FOLDER}/$name"), Policy.Owned))
+            }
             add(asset("widgets/$DRAWER", File(dir, STOCK_DRAWER), Policy.Owned))
             add(asset("widgets/$KEYBAR", File(dir, STOCK_KEYBAR), Policy.Owned))
             add(asset("widgets/$STRIP", File(dir, STOCK_STRIP), Policy.Owned))
@@ -2340,6 +2374,8 @@ class WidgetEngine(
         private const val TERMINAL_ASSET = "45-terminal.owl"
 
         private const val SOURCE_CHANGES = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE or FileObserver.CREATE
+
+        private const val MODULE_ASSETS = "widget-modules"
 
         const val DRAWER = "drawer.owl"
 

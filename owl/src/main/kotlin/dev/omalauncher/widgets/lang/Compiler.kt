@@ -28,7 +28,7 @@ class Compiler private constructor(
 
         const val LEVEL = 34
 
-        const val MIX_LEVEL = 3
+        const val MIX_LEVEL = 4
 
         const val IDENTITY = "owl $LEVEL, mix $MIX_LEVEL"
         private const val MAX_ASSET_BYTES = 2 shl 20
@@ -937,6 +937,7 @@ class Compiler private constructor(
         if (importStack.size >= MAX_IMPORT_DEPTH) fail("imports are nested too deeply (max $MAX_IMPORT_DEPTH)", pos)
         if (dependencies.size >= MAX_MODULES) fail("too many imported modules (max $MAX_MODULES)", pos)
         val mod = modules!!.resolve(name) ?: fail("can't find module '$name' in components/", pos)
+        if (mod.fromLauncher) since(LAUNCHER_MODULE, pos)
         dependencies[name] = mod.digest
         for (parent in modDepsStack) parent[name] = mod.digest
         cache?.getModule(name, mod.digest, language, LEVEL, modules, importStack, dependencies.size, MAX_MODULES)?.let { hit ->

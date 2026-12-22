@@ -273,7 +273,7 @@ class ExpressionOptimizationTest {
         val files = dir.listFiles { f -> f.extension == "owl" }?.sortedBy { it.name }.orEmpty()
         assertTrue(files.isNotEmpty())
         for (f in files) {
-            val p = Compiler.compile(f.readText())
+            val p = Compiler.compile(f.readText(), "en", stockModules)
             val h1 = TestHost(limit = 10_000_000)
             val h2 = TestHost(limit = 10_000_000)
             for ((i, g) in p.globals.withIndex()) {

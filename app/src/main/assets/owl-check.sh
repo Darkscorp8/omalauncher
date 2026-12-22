@@ -38,7 +38,11 @@ for arg in "$@"; do
     continue
   fi
   name=$(basename -- "$f")
-  if [ "$(dirname -- "$f")" != "$(realpath -- "$dir")" ] || [[ $name != *.owl ]] || [[ $name == .* ]]; then
+  module=
+  if [ "$(dirname -- "$f")" = "$(realpath -m -- "$dir/components/launcher")" ] && [ -f "$dir/components/launcher-stock/$name" ]; then
+    module=launcher/${name%.owl}
+    name=components-launcher-$name
+  elif [ "$(dirname -- "$f")" != "$(realpath -- "$dir")" ] || [[ $name != *.owl ]] || [[ $name == .* ]]; then
     echo "$arg: the launcher only loads *.owl files directly in $dir"
     status=1
     continue
@@ -67,9 +71,14 @@ for arg in "$@"; do
     continue
   fi
   if [ "$(field "$check" result)" != ok ]; then
-    echo "$name: doesn't compile"
+    if [ -n "$module" ]; then echo "$name: isn't used"; else echo "$name: doesn't compile"; fi
     sed 's/^/  /' "$dir/.errors/$name.txt" 2>/dev/null
+    [ -z "$module" ] || echo "  widgets that import $module use the launcher's until it's fixed"
     status=1
+    continue
+  fi
+  if [ -n "$module" ]; then
+    echo "$name: every widget that imports $module uses it"
     continue
   fi
   echo "$name: compiles"

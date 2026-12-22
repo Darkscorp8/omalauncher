@@ -2,7 +2,11 @@ panel "app drawer" {
   // The app drawer: swiping up on home opens it, above the prompt bar. It's a panel like any other, so it's yours to
   // change: ask your agent to edit it, or pick another panel in settings › gestures. .stock-drawer.owl next to it is
   // this file as the launcher ships it, kept up to date: compare the two to see what changed in a newer launcher.
-  meta { description: "The launcher's app drawer, written in owl: your apps by kind, search as you type in the prompt bar, and each app's long-press menu"; version: "1.13"; license: "MIT"; category: "system"; owl: 34; mix: 1 }
+  meta { description: "The launcher's app drawer, written in owl: your apps by kind, search as you type in the prompt bar, and each app's long-press menu"; version: "1.14"; license: "MIT"; category: "system"; owl: 34; mix: 4 }
+  // What the launcher shares with every panel: app icons and what search finds beyond apps. To change one everywhere, put
+  // your own components/launcher/<name>.owl next to this file (see docs/declarations.md, The launcher's modules).
+  import AppIcon, AppName from "launcher/apps"
+  import SearchResults, exactHit from "launcher/search"
   // The launcher's gear, as its settings buttons draw it; currentColor takes the accent.
   asset gear = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkuMTQsMTIuOTRjMC4wNCwtMC4zIDAuMDYsLTAuNjEgMC4wNiwtMC45NGMwLC0wLjMyIC0wLjAyLC0wLjY0IC0wLjA3LC0wLjk0bDIuMDMsLTEuNThjMC4xOCwtMC4xNCAwLjIzLC0wLjQxIDAuMTIsLTAuNjFsLTEuOTIsLTMuMzJjLTAuMTIsLTAuMjIgLTAuMzcsLTAuMjkgLTAuNTksLTAuMjJsLTIuMzksMC45NmMtMC41LC0wLjM4IC0xLjAzLC0wLjcgLTEuNjIsLTAuOTRMMTQuNCwyLjgxYy0wLjA0LC0wLjI0IC0wLjI0LC0wLjQxIC0wLjQ4LC0wLjQxaC0zLjg0Yy0wLjI0LDAgLTAuNDMsMC4xNyAtMC40NywwLjQxTDkuMjUsNS4zNUM4LjY2LDUuNTkgOC4xMiw1LjkyIDcuNjMsNi4yOUw1LjI0LDUuMzNjLTAuMjIsLTAuMDggLTAuNDcsMCAtMC41OSwwLjIyTDIuNzQsOC44N0MyLjYyLDkuMDggMi42Niw5LjM0IDIuODYsOS40OGwyLjAzLDEuNThDNC44NCwxMS4zNiA0LjgsMTEuNjkgNC44LDEyczAuMDIsMC42NCAwLjA3LDAuOTRsLTIuMDMsMS41OGMtMC4xOCwwLjE0IC0wLjIzLDAuNDEgLTAuMTIsMC42MWwxLjkyLDMuMzJjMC4xMiwwLjIyIDAuMzcsMC4yOSAwLjU5LDAuMjJsMi4zOSwtMC45NmMwLjUsMC4zOCAxLjAzLDAuNyAxLjYyLDAuOTRsMC4zNiwyLjU0YzAuMDUsMC4yNCAwLjI0LDAuNDEgMC40OCwwLjQxaDMuODRjMC4yNCwwIDAuNDQsLTAuMTcgMC40NywtMC40MWwwLjM2LC0yLjU0YzAuNTksLTAuMjQgMS4xMywtMC41NiAxLjYyLC0wLjk0bDIuMzksMC45NmMwLjIyLDAuMDggMC40NywwIDAuNTksLTAuMjJsMS45MiwtMy4zMmMwLjEyLC0wLjIyIDAuMDcsLTAuNDcgLTAuMTIsLTAuNjFMMTkuMTQsMTIuOTR6TTEyLDE1LjZjLTEuOTgsMCAtMy42LC0xLjYyIC0zLjYsLTMuNnMxLjYyLC0zLjYgMy42LC0zLjZzMy42LDEuNjIgMy42LDMuNlMxMy45OCwxNS42IDEyLDE1LjZ6Ii8+PC9zdmc+"
   // A shopping bag with a sparkle cut out of it, the app store tile's icon; currentColor takes the tint.
@@ -194,16 +198,13 @@ panel "app drawer" {
   // Every profile's apps match while typing, best first; the list runs up from the bar, so the best sits right above it.
   let hits = searching ? rank(d.apps, typed) : []
   let hitRows = chunk(hits, cols).map((cells, r) => {key: "q:" + r, start: r * cols, cells: cells})
-  let extraSections = searching && sr.query == typed ? sr.sections.filter(s => s.id != "actions").map(s => {
-    id: s.id, title: s.title, hits: s.hits.filter(h => h.id != "web:query")
-  }).filter(s => len(s.hits) > 0) : []
-  let extraHits = flatten(extraSections.map(s => s.hits))
-  let exactHit = find(extraHits, h => h.exact)
+  // The one result that is exactly what was typed: a sum, an address, a setting's name.
+  let exact = searching ? exactHit(sr, typed) : null
   // Enter opens the best match when it names an app well, as the bar does; an exact non-app hit (calc, URL, exact setting) opens only when no app is a strong match; anything else goes to the agent.
   let opens = len(hits) > 0 && strongMatch(hits[0], typed)
   let bestAndroid = opens && hits[0].kind == "android" && !hits[0].paused ? hits[0] : null
   let actionKey = bestAndroid != null && sr.query == typed && find(sr.sections, s => s.id == "actions") != null ? bestAndroid.key : ""
-  let opensExact = !opens && exactHit != null
+  let opensExact = !opens && exact != null
   // What Enter acts on: a result by its place in hits, or -1 for the ask row.
   let chosen = pick ?? (opens ? 0 : -1)
   let explicitOnly = sr.explicitOnly == true
@@ -233,7 +234,7 @@ panel "app drawer" {
       if chosen >= 0 {
         open(hits[chosen].key)
       } else if pick == null && opensExact {
-        open(exactHit.id)
+        open(exact.id)
       } else if !explicitOnly {
         if !linux {
           launcher("linux")
@@ -241,41 +242,6 @@ panel "app drawer" {
           ask(value)
         }
       }
-    }
-  }
-
-  // An app's icon as the drawer draws it: its own, its silhouette on a badge with monochrome icons, or its initials.
-  component AppIcon(a) {
-    Box {
-      size: 52
-      align: topEnd
-      Box {
-        size: 52
-        align: center
-        radius: 26 * corners
-        background: a.hasIcon && !d.monochrome ? transparent : surface
-        Image { src: a.icon; size: d.monochrome ? 36 : 52; tint: d.monochrome ? accent : null; label: a.label }
-        if !a.hasIcon {
-          Text { text: a.initials; fontSize: 18; color: accent }
-        }
-      }
-      // The notification dot, on the edge of a round icon as stock launchers draw it.
-      if a.dot {
-        Box { size: 12; radius: 6; offset: [-2, 2]; background: accent; border: 2; borderColor: background }
-      }
-    }
-  }
-
-  // Always two lines tall, so a row keeps its height whichever apps fill it. A long word, like calculator, is set
-  // smaller, down to 9, so it doesn't break in the middle.
-  component Name(name) {
-    Text {
-      text: name
-      fontSize: clamp(112 / max(1, reduce(words(name), (longest, w) => max(longest, len(w)), 0)), 9, 12)
-      align: center
-      maxLines: 2
-      minLines: 2
-      fill: width
     }
   }
 
@@ -297,9 +263,9 @@ panel "app drawer" {
         menu = a.key
         menuShortcuts = shortcuts(a.key)
       }
-      AppIcon { a: a }
+      AppIcon { a: a; monochrome: d.monochrome }
       if d.labels {
-        Name { name: a.name }
+        AppName { name: a.name }
       }
       Popup {
         visible: menu == a.key && menuShortcuts != null
@@ -346,7 +312,7 @@ panel "app drawer" {
         align: center
         Image { src: pixelIcons ? "pixel:bag" : bag; size: 34; tint: accent; label: str.appStore }
       }
-      Name { name: str.appStore }
+      AppName { name: str.appStore }
       Popup {
         visible: menu == "launcher:store"
         position: above
@@ -450,32 +416,7 @@ panel "app drawer" {
           Text { text: bestAndroid.name; color: muted; fontSize: 12; padding: [12, 8, 12, 2] }
         }
       }
-      for sec in extraSections key sec.id {
-        Column {
-          fill: width
-          gap: 2
-          for h in sec.hits key h.id {
-            Row {
-              fill: width
-              gap: 8
-              padding: [12, 10]
-              border: exactHit != null && exactHit.id == h.id && pick == null && !opens ? 2 : 0
-              borderColor: accent
-              radius: 12 * corners
-              onTap: open(h.id)
-              Column {
-                weight: 1
-                gap: 3
-                Text { text: h.title; color: foreground; maxLines: 2 }
-                if h.subtitle != "" {
-                  Text { text: h.subtitle; color: muted; fontSize: 12; maxLines: sec.id == "answers" ? 4 : 1 }
-                }
-              }
-            }
-          }
-          Text { text: sec.title; color: muted; fontSize: 12; padding: [12, 8, 12, 2] }
-        }
-      }
+      SearchResults { search: sr; typed: typed; marked: exact != null && pick == null && !opens ? exact.id : ""; onOpen: open(value) }
     }
   }
 }

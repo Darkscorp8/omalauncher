@@ -2,14 +2,17 @@ package dev.omalauncher.widgets.render
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.R
 import dev.omalauncher.theme.ButtonStyle
 import dev.omalauncher.theme.ChipStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.kit.ButtonFace
 import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.ChipFace
+import dev.omalauncher.ui.kit.SwitchFace
 import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.widgets.lang.text
 
@@ -48,6 +51,19 @@ internal fun ChipNode(
         leading = null,
         radius = radiusOf(p),
         onClick = null,
+    )
+}
+
+@Composable
+internal fun SwitchNode(
+    p: Props,
+    mod: Modifier,
+) {
+    SwitchFace(
+        checked = p.observe("selected")?.truthy == true,
+        onLabel = stringResource(R.string.kit_on),
+        offLabel = stringResource(R.string.kit_off),
+        modifier = mod,
     )
 }
 

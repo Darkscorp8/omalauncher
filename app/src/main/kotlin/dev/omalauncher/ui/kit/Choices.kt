@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -303,14 +304,14 @@ fun Segmented(
 private fun SegmentLabel(
     text: String,
     active: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val look = UiLook.current
     BasicText(
         text,
         Modifier
             .background(if (active) Palette.accent else Color.Transparent)
-            .selectable(selected = active, role = Role.RadioButton, onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.selectable(selected = active, role = Role.RadioButton, onClick = onClick))
             .padding(horizontal = look.space(14.dp), vertical = look.space(8.dp)),
         style = Mono.copy(color = if (active) Palette.onAccent else Palette.foreground, fontSize = look.textSize(TextSize.Body)),
         softWrap = false,
@@ -360,7 +361,27 @@ fun Switch(
                 onSelect = { if ((it == 0) != checked) onCheckedChange(it == 0) },
                 modifier = modifier,
             )
-        SwitchStyle.Track -> Track(checked == true, onCheckedChange, modifier)
+        SwitchStyle.Track ->
+            Track(checked == true, modifier, Modifier.toggleable(value = checked == true, role = Role.Switch, onValueChange = onCheckedChange))
+    }
+}
+
+@Composable
+internal fun SwitchFace(
+    checked: Boolean,
+    onLabel: String,
+    offLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val look = UiLook.current
+    val state = Modifier.clearAndSetSemantics { role = Role.Switch; toggleableState = ToggleableState(checked) }
+    when (look.switchStyle) {
+        SwitchStyle.Segments ->
+            Row(modifier.frame(1.dp, Palette.border, radius = look.controlCorners).then(state)) {
+                SegmentLabel(look.label(onLabel), active = checked, onClick = null)
+                SegmentLabel(look.label(offLabel), active = !checked, onClick = null)
+            }
+        SwitchStyle.Track -> Track(checked, modifier, state)
     }
 }
 
@@ -383,8 +404,8 @@ private val CHECKBOX_SIZE = 22.dp
 @Composable
 private fun Track(
     on: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier,
+    toggle: Modifier,
 ) {
     val look = UiLook.current
     Box(
@@ -396,7 +417,7 @@ private fun Track(
                 color = Palette.border,
                 fill = if (on) Palette.accent else Palette.surface2,
                 radius = look.controlCorners,
-            ).toggleable(value = on, role = Role.Switch, onValueChange = onCheckedChange)
+            ).then(toggle)
             .padding(look.space(3.dp)),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {

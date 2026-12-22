@@ -1,5 +1,6 @@
 package dev.omalauncher.search
 
+import dev.omalauncher.widgets.stockModules
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.WNode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,13 +60,13 @@ class SearchEngineTest {
 
     @Test fun stockDrawerCompilesCleanly() {
         val file = File("src/main/assets/widgets/drawer.owl").let { if (it.isFile) it else File("app/src/main/assets/widgets/drawer.owl") }
-        val program = Compiler.compile(file.readText(), file.name)
-        assertEquals(1, program.mix)
+        val program = Compiler.compile(file.readText(), "en", stockModules)
+        assertEquals(4, program.mix)
     }
 
     @Test fun drawerRequestsTheImageEvenWhenItShowsInitials() {
         val file = File("src/main/assets/widgets/drawer.owl").let { if (it.isFile) it else File("app/src/main/assets/widgets/drawer.owl") }
-        val program = Compiler.compile(file.readText(), "ru")
+        val program = Compiler.compile(file.readText(), "ru", stockModules)
         val component = findIcon(program.root + program.screen.orEmpty()) ?: error("AppIcon is not used")
         val outer = component.body.filterIsInstance<WNode.Element>().first { it.kind == "Box" }
         val tile = outer.children.filterIsInstance<WNode.Element>().first { it.kind == "Box" }

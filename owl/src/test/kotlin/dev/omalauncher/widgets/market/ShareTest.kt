@@ -2,6 +2,7 @@ package dev.omalauncher.widgets.market
 
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Lexer
+import dev.omalauncher.widgets.lang.stockModules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -200,7 +201,7 @@ class ShareTest {
         assertTrue(files.size > 5)
         fun tokens(s: String) = Lexer(s).run().map { Triple(it.type, it.text, it.nl) }
         for (f in files) {
-            val text = Share.prepare(f.readText())
+            val text = Share.bundle(Share.prepare(f.readText()), stockModules).text
             val small = Share.minify(text)
             val back = Share.format(small)
             assertEquals(f.name, tokens(text), tokens(small))

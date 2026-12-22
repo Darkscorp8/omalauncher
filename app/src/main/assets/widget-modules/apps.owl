@@ -1,0 +1,36 @@
+// Apps as the launcher's drawer and its strip of recent apps draw them. a is an app of android.drawer or android.strip.
+
+// Its own icon, its silhouette with monochrome icons, or its initials, with the notification dot. The last two sit on a
+// badge, so they read on any wallpaper; badge: false leaves it out where a tile is already behind them, and dot: false
+// the notification dot.
+export component AppIcon(a, side = 52, monochrome = false, badge = true, dot = true) {
+  Box {
+    size: side
+    align: topEnd
+    Box {
+      size: side
+      align: center
+      radius: side / 2 * corners
+      background: badge && (monochrome || !a.hasIcon) ? surface : transparent
+      Image { src: a.icon; size: monochrome ? side * (badge ? 0.7 : 0.85) : side; tint: monochrome ? accent : null; label: a.label }
+      if !a.hasIcon {
+        Text { text: a.initials; fontSize: side * (badge ? 0.35 : 0.4); color: accent }
+      }
+    }
+    if dot && a.dot {
+      Box { size: 12; radius: 6; offset: [-2, 2]; background: accent; border: 2; borderColor: background }
+    }
+  }
+}
+
+// Always two lines tall, so a row keeps its height; a long word is set smaller so it doesn't break in the middle.
+export component AppName(name) {
+  Text {
+    text: name
+    fontSize: clamp(112 / max(1, reduce(words(name), (longest, w) => max(longest, len(w)), 0)), 9, 12)
+    align: center
+    maxLines: 2
+    minLines: 2
+    fill: width
+  }
+}

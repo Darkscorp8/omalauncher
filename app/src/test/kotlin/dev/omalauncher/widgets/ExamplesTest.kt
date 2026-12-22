@@ -23,7 +23,7 @@ class ExamplesTest {
         name: String,
         src: String,
     ) = try {
-        Compiler.compile(src)
+        Compiler.compile(src, "en", stockModules)
     } catch (e: CompileError) {
         fail("$name\n${Source(src).format(e)}\n\n$src")
         throw e

@@ -16,6 +16,9 @@ when lists reorder; over a map, `x` is each `{key, value}`), and `let x = ...` i
 | `Text` | `text`, `style: huge/title/body/small/muted/label`, `color`, `fontSize`, `bold`, `italic`, `font: mono/sans/serif/icon` (`icon` draws the Nerd Font weather glyphs U+E300–E3E3, plus 󰄬 U+F012C and 󰅖 U+F0156) or since owl 10 a font of the widget's own (see Fonts), `align: start/center/end`, `maxLines` (`huge` and `title` are one line unless it says more), `minLines` (at least that many lines tall at any font size, so a row of labels keeps one height; a `height` in dp cuts text off when the phone's text is larger, owl 11); since owl 10 `fontWeight` (100 thin to 900 black; the font shows the nearest weight it has), `letterSpacing` (sp, negative to tighten) and `spans` (see Text in pieces) |
 | `Button` | `text`, `color`, `onTap`, and since mix 3 `variant: bracket`, `text`, `outline`, `filled` or `tonal` (see Buttons and chips below) |
 | `Chip` | a chip, since mix 3: `text`, `selected` (with it the chip is a toggle, and a screen reader says whether it's on), `variant: outline`, `tonal` or `filled` (see Buttons and chips below), `onTap` |
+| `Switch` | the launcher's own switch, since mix 4: `selected`, `onTap` (see Switches and groups below) |
+| `Section` | a section title as the settings draw it, since mix 4: `text` |
+| `Group` | rows in the launcher's own group frame, since mix 4: `title` (left out without it), and its children (see Switches and groups below) |
 | `Progress` | `value`, `max` (100), `color`, `track`. Full width and 8 dp high unless sized |
 | `Ring` | circular progress: `value`, `max` (1), `color`, `track`, `thickness` (6), `start`/`sweep` (degrees, 0 and 360; `start: 225; sweep: 270` makes a gauge). 64 dp unless sized |
 | `Sparkline` | `values` (a list, usually a `history`), `min` (0), `max`, `color`, `area: true` or a color, `thickness` (2). Full width and 48 dp high unless sized |
@@ -207,6 +210,30 @@ widget {
   Row {
     gap: 6
     for d in ["mon", "tue", "wed"] key d { Chip { text: d; selected: day == d; onTap: day = d } }
+  }
+}
+```
+
+## Switches and groups
+
+`Switch`, `Section` and `Group` (mix 4) are the launcher's own controls, the ones its settings are made of. They follow
+settings › style (`switchStyle`, `groupStyle`, `density`, `controlCorners`) without anything to set, so a widget looks like
+the rest of the launcher and changes with it. Use them rather than drawing your own.
+
+A `Switch` shows `selected`, and `onTap` runs at each tap, so the widget sets the state itself. A `Group` stacks its
+children as rows, full width, with a line between them where the look has lines.
+
+```owl
+widget {
+  meta { mix: 4 }
+  state quiet = false
+  Group {
+    title: "sound"
+    Row {
+      fill: width
+      Text { text: "quiet"; weight: 1 }
+      Switch { selected: quiet; onTap: quiet = !quiet }
+    }
   }
 }
 ```

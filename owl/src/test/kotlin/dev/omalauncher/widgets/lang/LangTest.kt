@@ -789,7 +789,7 @@ class LangTest {
         assertTrue("no widgets found in ${dir.absolutePath}", files.size > 5)
         for (f in files) {
             try {
-                Compiler.compile(f.readText())
+                Compiler.compile(f.readText(), "en", stockModules)
             } catch (e: CompileError) {
                 fail("${f.name}: ${Source(f.readText()).format(e)}")
             }
@@ -2108,6 +2108,25 @@ class LangTest {
         assertTrue(compileError("widget {\n meta { mix: 3 }\n Chip { text: \"a\"; variant: text } }").contains("Chip's variant is outline, tonal, filled; text isn't one of them"))
         assertTrue(compileError("widget {\n meta { mix: 2 }\n Chip { text: \"a\" } }").contains("Chip needs mix 3"))
         assertTrue(compileError("widget {\n meta { mix: 2 }\n Button { text: \"a\"; variant: outline } }").contains("Button.variant needs mix 3"))
+    }
+
+    @Test fun switchSectionAndGroup() {
+        val p =
+            Compiler.compile(
+                "widget {\n meta { mix: 4 }\n state on = false\n" +
+                    " Section { text: \"sound\" }\n" +
+                    " Group { title: \"mode\"; Row { Text { text: \"quiet\" } Switch { selected: on; onTap: on = !on } } } }",
+            )
+        assertEquals("Section", (p.root[0] as WNode.Element).kind)
+        val group = p.root[1] as WNode.Element
+        assertEquals("Group", group.kind)
+        val switch = (group.children.single() as WNode.Element).children[1] as WNode.Element
+        assertNotNull(switch.props["selected"])
+        assertNotNull(switch.handlers["onTap"])
+        for (node in listOf("Switch { selected: true }", "Section { text: \"a\" }", "Group { title: \"a\" }")) {
+            assertTrue(compileError("widget {\n meta { mix: 3 }\n $node }").contains("${node.substringBefore(' ')} needs mix 4"))
+        }
+        assertTrue(compileError("wallpaper \"w\" {\n meta { owl: 34; mix: 4 }\n Switch { selected: true } }").contains("Switch"))
     }
 
     @Test fun aNodeOfALaterMixIsAPlainNameInFilesThatDoNotDeclareIt() {

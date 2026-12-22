@@ -58,7 +58,7 @@ higher than the file needs only shuts out older launchers: a store widget at the
 
 A fork of the launcher can add to the language without taking a level number the project's own releases will use. Those
 additions sit on a second axis: `meta { owl: 32; mix: 1 }`. `mix: N` is the fork's addition level a file needs; this
-launcher has 3, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
+launcher has 4, and without `mix` a file needs none. It works as `owl` does: using a name from a later mix than the file
 declares is an error that says `add meta { mix: N }`, and a launcher with a lower mix says "update the launcher".
 A launcher without the fork ignores `mix` and fails on the first name it doesn't know, so a file that needs mix
 runs only on the fork. The `owl` level of such a file is the highest upstream level it uses.
@@ -88,3 +88,6 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `controlCorners`, the launcher's own look (see docs/nodes.md, the look's values after `tileBorder`); `variant` on a
   Button (`bracket`, `text`, `outline`, `filled`, `tonal`, or `buttonStyle`), and the `Chip` node with `selected`,
   `variant` (`outline`, `tonal`, `filled`, or `chipStyle`) and `onTap` (see docs/nodes.md, Buttons and chips)
+- **mix 4**: the `Switch`, `Section` and `Group` nodes, the launcher's own controls (see docs/nodes.md, Switches and
+  groups); `import ... from "launcher/search"` and `"launcher/apps"`, the parts of the stock drawer and strip every widget
+  can use and you can replace (see docs/declarations.md, The launcher's modules)

@@ -10,6 +10,7 @@ import dev.omalauncher.widgets.lang.CompatibilityReport
 import dev.omalauncher.widgets.lang.CompatibilityStatus
 import dev.omalauncher.widgets.lang.CompatibilityTarget
 import dev.omalauncher.widgets.lang.FileModuleResolver
+import dev.omalauncher.widgets.lang.LauncherModules
 import dev.omalauncher.widgets.lang.ModuleResolver
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.PriorCompatibility
@@ -95,7 +96,7 @@ class CompatibilityStore(
             files.mapNotNull { f ->
                 runCatching { CompatibilityTarget(f.name, f.readBytes(), prior[f.name]) }.getOrNull()
             }
-        val resolver = FileModuleResolver(componentsDir)
+        val resolver = LauncherModules.inFolder(componentsDir)
         val report = CompatibilityChecker.check(targets, resolver, language, compilerIdentity, limits)
         runCatching { record(report) }
         return report
@@ -160,7 +161,7 @@ class CompatibilityStore(
             if (stagedWidgets.isEmpty() && stagedModules.isEmpty()) return emptyList()
 
             val baseResolver = FileModuleResolver(componentsDir)
-            val stagedResolver =
+            val stagedFiles =
                 ModuleResolver { name ->
                     val key = if (name.endsWith(".owl")) name.removeSuffix(".owl") else name
                     if (stagedModules.containsKey(key) || stagedModules.containsKey(name)) {
@@ -189,7 +190,7 @@ class CompatibilityStore(
             }
             if (targets.isEmpty()) return emptyList()
 
-            val report = CompatibilityChecker.check(targets, stagedResolver, language, limits = limits)
+            val report = CompatibilityChecker.check(targets, LauncherModules(stagedFiles), language, limits = limits)
             val problems = ArrayList<String>()
             if (report.timedOut) problems += "compatibility check timed out after ${limits.timeoutMs} ms"
             if (report.truncated) problems += "compatibility check exceeded resource limits"

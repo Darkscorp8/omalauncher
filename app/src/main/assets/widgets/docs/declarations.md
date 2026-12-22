@@ -98,6 +98,52 @@ Persisted values are kept by the launcher (not in the widget file), per file nam
 must be plain data: numbers, text, lists and maps (not colors). Store times as absolute
 Unix seconds (`endsAt = now + 25 * 60`), not countdowns, so they're still right after a restart.
 
+## The launcher's modules
+
+The launcher ships modules of its own (mix 4). The stock drawer and strip are made of them, and any widget can import them:
+
+| module | exports |
+|---|---|
+| `launcher/search` | `SearchResults`, what search finds beyond apps (quick answers, suggestions, settings, files...), each section with its title. It takes `search` (your `source sr = android.search`), `typed`, `marked` (the id of the hit to draw a border around), `up` (`true`: the list grows up from a bar below it) and `onOpen`, which gets the hit's id. `searchSections(search, typed)` and `exactHit(search, typed)` are what it's made of |
+| `launcher/apps` | `AppIcon` (`a`, an app of `android.drawer` or `android.strip`, `side`, `monochrome`, `badge`, `dot`) and `AppName` (`name`) |
+
+```
+panel "my drawer" {
+  meta { owl: 34; mix: 4 }
+  import SearchResults from "launcher/search"
+  source sr = android.search
+  Column {
+    fill: true
+    lazy: true
+    reverse: true
+    SearchResults { search: sr; typed: trim(query); onOpen: open(value) }
+  }
+}
+```
+
+A panel that imports them gets what a newer launcher adds, such as a new kind of result, without being changed.
+
+**To change one everywhere**, write your own `components/launcher/search.owl` (or `apps.owl`): every widget that imports
+`launcher/search`, the stock drawer included, then uses yours. The launcher's stays in `components/launcher-stock/`, which
+it keeps up to date, so don't edit it there; import from it to change only a part:
+
+```
+// components/launcher/search.owl
+import searchSections as sections, exactHit as exact, SearchResults as Stock from "launcher-stock/search"
+export fn searchSections(search, typed) = sections(search, typed)
+export fn exactHit(search, typed) = exact(search, typed)
+export component SearchResults(search, typed, marked = "", up = true, onOpen) {
+  Box {
+    background: surface
+    radius: 16 * corners
+    Stock { search: search; typed: typed; marked: marked; up: up; onOpen: onOpen(value) }
+  }
+}
+```
+
+Yours has to export the same names and take the same parameters; more are fine if they have a default. If it doesn't, or
+doesn't compile, the launcher's is used, so nothing on the phone breaks, and `owl-check components/launcher/search.owl` says why.
+
 ## Values in commands
 
 Put a value into a command (`cmd`, `stream`, `run`, `terminal`, `Terminal`) with `sh(value)`,

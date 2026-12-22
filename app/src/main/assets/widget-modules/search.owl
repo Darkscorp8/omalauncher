@@ -1,0 +1,51 @@
+// What a search bar's panel shows beyond apps: quick answers, suggestions, files, settings, calculator and whatever
+// source a newer launcher adds. A panel passes its `source sr = android.search` and the text typed:
+//   import SearchResults, exactHit from "launcher/search"
+//   SearchResults { search: sr; typed: trim(query); onOpen: open(value) }
+
+export fn searchSections(search, typed) = typed != "" && search.query == typed ? search.sections.filter(s => s.id != "actions").map(s => {
+    id: s.id, title: s.title, hits: s.hits.filter(h => h.id != "web:query")
+  }).filter(s => len(s.hits) > 0) : []
+
+// The hit that is exactly what was typed (a sum, an address, a setting's name), or null.
+export fn exactHit(search, typed) = find(flatten(searchSections(search, typed).map(s => s.hits)), h => h.exact)
+
+component Title(title) {
+  Text { text: title; color: muted; fontSize: 12; padding: [12, 8, 12, 2] }
+}
+
+// marked is the id of the hit Enter opens, drawn with a border. With up the list grows up from the search bar below it,
+// so the first section is the lowest and a title sits under its hits; up: false is for a bar above the list.
+export component SearchResults(search, typed, marked = "", up = true, onOpen) {
+  Column {
+    fill: width
+    gap: 0
+    for sec in up ? reverse(searchSections(search, typed)) : searchSections(search, typed) key sec.id {
+      Column {
+        fill: width
+        gap: 2
+        if !up { Title { title: sec.title } }
+        for h in sec.hits key h.id {
+          Row {
+            fill: width
+            gap: 8
+            padding: [12, 10]
+            border: marked == h.id ? 2 : 0
+            borderColor: accent
+            radius: 12 * corners
+            onTap: onOpen(h.id)
+            Column {
+              weight: 1
+              gap: 3
+              Text { text: h.title; color: foreground; maxLines: 2 }
+              if h.subtitle != "" {
+                Text { text: h.subtitle; color: muted; fontSize: 12; maxLines: sec.id == "answers" ? 4 : 1 }
+              }
+            }
+          }
+        }
+        if up { Title { title: sec.title } }
+      }
+    }
+  }
+}
