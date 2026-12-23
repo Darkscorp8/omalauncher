@@ -9,13 +9,17 @@ internal class StandingApprovals(
 ) {
     private val asked = ConcurrentHashMap<String, String>()
 
-    fun covers(key: String): Boolean = store.covers(agent, project, key)
+    fun covers(key: String?): Boolean = store.covers(agent, project, key)
 
     fun asked(
         id: String,
-        key: String,
+        key: String?,
     ) {
-        asked[id] = key
+        if (key != null) asked[id] = key
+    }
+
+    fun withdrawn(id: String) {
+        asked.remove(id)
     }
 
     fun answered(

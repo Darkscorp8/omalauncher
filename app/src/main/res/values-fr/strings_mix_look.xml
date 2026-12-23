@@ -89,7 +89,7 @@
     <string name="look_import">importer l\'apparence</string>
     <string name="look_import_confirm">importer</string>
     <string name="look_import_title">importer %1$s ?</string>
-    <string name="look_import_note">il est enregistré parmi vos apparences et choisi ici.</string>
+    <string name="look_import_note">il est enregistré parmi tes apparences et choisi ici.</string>
     <string name="look_import_replace">une apparence portant ce nom est remplacée.</string>
     <string name="look_import_refused_title">cette apparence ne peut pas être importée</string>
     <string name="look_layout">disposition</string>

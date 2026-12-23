@@ -56,7 +56,7 @@
     <string name="look_switches">переключатели</string>
     <string name="look_reset_preset">сбросить к пресету</string>
     <string name="look_reset_title">сбросить оформление к пресету?</string>
-    <string name="look_reset_message">твои настройки оформления удаляются, выбранный пресет остаётся.</string>
+    <string name="look_reset_message">ваши настройки оформления удаляются, выбранный пресет остаётся.</string>
     <string name="look_save_preset">сохранить как новый пресет</string>
     <string name="look_save_hint">латинские буквы, цифры, точки и дефисы; сохранится в папку стилей и будет выбран.</string>
     <string name="look_overwrite_title">заменить оформление %1$s?</string>

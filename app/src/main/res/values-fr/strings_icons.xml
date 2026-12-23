@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="icons_title">icônes</string>
-    <string name="icons_intro">Remplacez l\'icône de n\'importe quelle app. Les apps que le pack d\'icônes ne dessine pas sont listées en premier. Un changement apparaît sur l\'accueil, le tiroir, la barre et les dossiers.</string>
+    <string name="icons_intro">Remplace l\'icône de n\'importe quelle app. Les apps que le pack d\'icônes ne dessine pas sont listées en premier. Un changement apparaît sur l\'accueil, le tiroir, la barre et les dossiers.</string>
     <string name="icons_search">rechercher des apps</string>
     <string name="icons_filter_missing">absentes du pack (%1$d)</string>
     <string name="icons_filter_all">toutes les apps (%1$d)</string>
     <string name="icons_status_pack">du pack</string>
     <string name="icons_status_missing">absent du pack</string>
     <string name="icons_status_failed">l\'icône du pack est illisible</string>
-    <string name="icons_status_image">votre image</string>
+    <string name="icons_status_image">ton image</string>
     <string name="icons_status_other_pack">de %1$s</string>
     <string name="icons_image">image</string>
     <string name="icons_pack">pack</string>

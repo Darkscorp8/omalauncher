@@ -57,6 +57,21 @@ class DirectoryWatcherTest {
     }
 
     @Test
+    fun `renewing a folder's watch keeps its watchers and drops the old observation`() {
+        val heard = ArrayList<String?>()
+        watcher.watch(dir, SOURCES) { _, name -> heard += name }
+        val stale = live.single()
+
+        watcher.renew(dir)
+        stale.deliver(FileObserver.CLOSE_WRITE, "old.owl")
+        live.single().deliver(FileObserver.CLOSE_WRITE, "new.owl")
+
+        assertTrue(stale.stopped)
+        assertEquals(stale.mask, live.single().mask)
+        assertEquals(listOf("new.owl"), heard)
+    }
+
+    @Test
     fun `a watcher hears only the events it asked for`() {
         val launcher = ArrayList<String?>()
         val reader = ArrayList<String?>()

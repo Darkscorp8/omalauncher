@@ -1379,9 +1379,9 @@ class JobRunner(
                                 ),
                             )
                         else ->
-                            listOf(
+                            listOfNotNull(
                                 TaskAction(id = ACTION_ALLOW, label = strings.allowLabel, approves = true),
-                                TaskAction(id = ACTION_ALWAYS, label = strings.alwaysAllowLabel, approves = true),
+                                TaskAction(id = ACTION_ALWAYS, label = strings.alwaysAllowLabel, approves = true).takeIf { event.key != null },
                                 TaskAction(id = ACTION_ALLOW_ALL, label = strings.allowAllLabel, approves = true),
                                 TaskAction(id = ACTION_DENY, label = strings.denyLabel),
                             )
@@ -1402,6 +1402,13 @@ class JobRunner(
                         prompt = spec.prompt.lineSequence().firstOrNull()?.trim(),
                         request = listOf(event.summary, event.detail).filter { it.isNotBlank() }.joinToString("\n"),
                     )
+                }
+            }
+            is ExecutorEvent.ApprovalWithdrawn -> {
+                val pending = pendingApprovals[runId]?.takeIf { it.request.id == event.id }
+                if (pending != null && pendingApprovals.remove(runId, pending)) {
+                    appendLog(runId, rec.jobId, "approval withdrawn: ${pending.request.summary}")
+                    restoreRunningTask(runId)
                 }
             }
             is ExecutorEvent.Finished -> {

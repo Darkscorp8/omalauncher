@@ -17,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
@@ -96,6 +98,8 @@ private fun AgentRow(
     val state = store.states[agent.bin] ?: JobState.Idle
     val row = agentSetupRow(installed = agent in store.installed, isDefault = store.default?.bin == agent.bin)
     var detail by remember { mutableStateOf(false) }
+    var confirming by remember(row) { mutableStateOf(false) }
+    val confirm = remember { FocusRequester() }
     Group(card = true) {
         InfoRow(
             title = agent.name,
@@ -110,7 +114,11 @@ private fun AgentRow(
                                     AgentRowAction.OPEN ->
                                         Button(stringResource(R.string.agents_open), { onOpen(agent) }, Modifier.takesPassedKeys(), variant = ButtonVariant.Positive)
                                     AgentRowAction.REMOVE ->
-                                        Button(stringResource(R.string.agents_remove), { scope.launch { store.remove(agent) } }, Modifier.passesKeys(), variant = ButtonVariant.Danger)
+                                        if (confirming) {
+                                            Button(stringResource(R.string.packages_confirm), { scope.launch { store.remove(agent) } }, Modifier.focusRequester(confirm).passesKeys(), variant = ButtonVariant.Danger)
+                                        } else {
+                                            Button(stringResource(R.string.agents_remove), { confirming = true }, Modifier.passesKeys(confirm), variant = ButtonVariant.Danger)
+                                        }
                                     AgentRowAction.INSTALL ->
                                         Button(
                                             stringResource(R.string.agents_install),

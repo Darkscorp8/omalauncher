@@ -15,7 +15,7 @@
     <string name="widgets_permission_blocked">engedély letiltva</string>
     <string name="widgets_permissions_title">engedélyek</string>
     <string name="widgets_permissions_none">ez a widget nem kér érzékeny hozzáférést.</string>
-    <string name="widgets_permissions_migrated">korábban engedélyezve volt – nézze át, mit érhet el ez a widget.</string>
+    <string name="widgets_permissions_migrated">korábban engedélyezve volt – nézd át, mit érhet el ez a widget.</string>
     <string name="widgets_permissions_pending">az új vagy bővített hozzáférés jóváhagyást igényel.</string>
     <string name="widgets_permissions_guest_note">a Linux-parancssori hozzáférés a fájlokat olvashatja, elérheti a hálózatot és meghívhatja a telefonhidat akkor is, ha a külön kapcsolók ki vannak kapcsolva.</string>
     <string name="widgets_permissions_platform_missing">az Android-beállításokban nincs megadva</string>
@@ -43,6 +43,6 @@
     <string name="widgets_connections_connect">kapcsolódás</string>
     <string name="widgets_connections_disconnect">kapcsolat bontása</string>
     <string name="widgets_connections_reauthorize">újra engedélyezés</string>
-    <string name="widgets_connections_restored">visszaállítás után letiltva – a folytatáshoz engedélyezze újra</string>
+    <string name="widgets_connections_restored">visszaállítás után letiltva – a folytatáshoz engedélyezd újra</string>
     <string name="widgets_perm_storage">privát widget-tárhely</string>
 </resources>

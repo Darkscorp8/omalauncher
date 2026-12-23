@@ -163,7 +163,7 @@
     <string name="home_look_shape_none">şekilsiz</string>
     <string name="home_terminal_ended">tamamlandı</string>
     <string name="home_terminal_ended_code">%1$d koduyla tamamlandı</string>
-    <string name="home_terminal_waiting">sizi bekliyor</string>
+    <string name="home_terminal_waiting">seni bekliyor</string>
     <string name="home_terminal_repeat">yeniden çalıştır</string>
     <string name="home_terminal_shell">kabuğu aç</string>
     <string name="home_folder_together">yan yana aç</string>

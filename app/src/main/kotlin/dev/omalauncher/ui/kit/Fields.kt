@@ -197,6 +197,7 @@ fun Field(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     trailing: (@Composable RowScope.() -> Unit)? = null,
     verbatim: Boolean = false,
+    placeholderColor: Color = Palette.muted,
 ) {
     val look = UiLook.current
     var focused by remember { mutableStateOf(false) }
@@ -216,7 +217,7 @@ fun Field(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).then(if (trailing == null) Modifier else Modifier.padding(end = look.space(10.dp)))) {
                     if (value.text.isEmpty() && placeholder != null) {
-                        BasicText(look.label(placeholder, verbatim), style = textStyle.copy(color = Palette.muted), maxLines = maxLines)
+                        BasicText(look.label(placeholder, verbatim), style = textStyle.copy(color = placeholderColor), maxLines = maxLines)
                     }
                     inner()
                 }

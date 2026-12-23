@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">aranjamentul ecranului de pornire nu poate fi salvat, așa că nu s-a instalat nimic; repară întâi aranjamentul</string>
+    <string name="store_home_busy">ecranul de pornire se salvează; încearcă din nou instalarea peste puțin timp</string>
+</resources>

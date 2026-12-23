@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d blijft staan: telefoonmappen kunnen geen links of speciale bestanden bevatten</string>
+    <string name="files_transfer_kept_other">%1$s is niet zoals het is gekopieerd, dus het origineel blijft bewaard</string>
+    <string name="prompt_hint_explicit">zoek apps of typ @ om te vragen…</string>
+    <string name="prompt_mode_agent">agent</string>
+    <string name="prompt_mode_terminal">terminal</string>
+    <string name="prompt_mode_action">actie</string>
+    <string name="prompt_mode_files">bestanden</string>
+    <string name="prompt_mode_calc">rekenen</string>
+    <string name="prompt_mode_settings">instellingen</string>
+    <string name="prompt_mode_scenario">scenario</string>
+    <string name="prompt_mode_run">uitvoeren</string>
+    <string name="prompt_mode_save">opslaan</string>
+    <string name="prompt_mode_no_linux">installeer Linux om opdrachten of agents uit te voeren</string>
+    <string name="prompt_mode_no_agent">installeer een agent in de instellingen</string>
+    <string name="prompt_mode_files_off">zet bestandszoeken aan bij stijl</string>
+    <string name="prompt_mode_empty_scenarios">geen opgeslagen scenario’s</string>
+    <string name="editor_extract_component">component eruit halen</string>
+    <string name="editor_local_copy">lokale kopie maken</string>
+    <string name="files_task_copying">Bestanden kopiëren</string>
+    <string name="files_task_moving">Bestanden verplaatsen</string>
+    <string name="prompt_web">web doorzoeken</string>
+    <string name="prompt_background">op de achtergrond</string>
+    <string name="prompt_apps_web">apps of web</string>
+    <string name="prompt_ai">ai-zoeken</string>
+</resources>

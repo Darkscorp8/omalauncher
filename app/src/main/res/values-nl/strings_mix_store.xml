@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">de indeling van start kan niet worden opgeslagen, dus er is niets geïnstalleerd; los eerst de indeling op</string>
+    <string name="store_home_busy">start wordt opgeslagen; probeer het zo dadelijk opnieuw te installeren</string>
+</resources>

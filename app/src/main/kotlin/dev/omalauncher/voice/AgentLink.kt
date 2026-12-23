@@ -50,19 +50,27 @@ sealed interface LinkEvent {
         val id: String,
         val act: Act,
         val detail: String,
-        val key: String,
+        val key: String?,
     ) : LinkEvent
 
     data class Question(
         val id: String,
         val question: String,
         val choices: List<String>,
+        val yesNo: Boolean = false,
+    ) : LinkEvent
+
+    data class Withdrawn(
+        val id: String,
     ) : LinkEvent
 
     data class Done(
         val error: String? = null,
         val cancelled: Boolean = false,
+        val stopped: Boolean = false,
     ) : LinkEvent
+
+    data object Folded : LinkEvent
 
     data class Retrying(
         val error: String,
@@ -105,6 +113,12 @@ sealed interface SubagentStopResult {
     ) : SubagentStopResult
 }
 
+private fun LinkEvent.isProgress() =
+    when (this) {
+        is LinkEvent.Text, is LinkEvent.Step, is LinkEvent.Retrying, is LinkEvent.Thinking, LinkEvent.Working -> true
+        else -> false
+    }
+
 abstract class AgentLink(
     protected val write: (String) -> Unit,
 ) {
@@ -124,10 +138,35 @@ abstract class AgentLink(
         instead: String?,
     ): Boolean
 
-    open fun answerQuestion(
+    private val forms = HashMap<String, QuestionForm>()
+
+    protected fun ask(
+        id: String,
+        form: QuestionForm,
+    ): List<LinkEvent> {
+        forms[id] = form
+        return listOf(form.question(id))
+    }
+
+    fun answerQuestion(
         id: String,
         answer: String?,
-    ) {}
+    ): List<LinkEvent>? {
+        val form = forms[id] ?: return emptyList()
+        val taken = answer != null && form.take(answer)
+        if (taken && !form.complete) return listOf(form.question(id))
+        forms.remove(id)
+        if (taken) form.send() else form.decline()
+        return if (taken || answer == null) emptyList() else null
+    }
+
+    protected fun withdrawQuestion(id: String): List<LinkEvent> {
+        val form = forms.remove(id) ?: return emptyList()
+        form.withdraw()
+        return listOf(LinkEvent.Withdrawn(id))
+    }
+
+    protected fun withdrawQuestions() = forms.keys.toList().flatMap(::withdrawQuestion)
 
     fun read(line: String): List<LinkEvent> = parse(line)?.let(::read).orEmpty()
 
@@ -202,7 +241,7 @@ val VOICE_LINKS: Map<String, (write: (String) -> Unit) -> AgentLink> =
     mapOf(
         "claude" to ::ClaudeLink,
         "codex" to { w -> CodexLink(w) },
-        "grok" to { w -> AcpLink(w, "grok agent stdio") },
+        "grok" to { w -> AcpLink(w, "grok agent stdio", interjects = true) },
         // OpenCode snapshots its folder with git before every turn, and all of home took minutes before its first
         // word; the widgets are what voice is mostly for.
         "opencode" to { w -> AcpLink(w, "opencode acp", "${Proot.GUEST_HOME}/${WidgetEngine.GUEST_DIR}") },
@@ -237,6 +276,8 @@ class ClaudeLink(
     private val asked = HashMap<String, JSONObject>()
     private val taskByTool = HashMap<String, String>()
     private val stopRequests = HashMap<String, String>()
+    private var stopping: String? = null
+    private var interrupted = false
 
     override fun command(resume: String?) =
         "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
@@ -253,7 +294,12 @@ class ClaudeLink(
 
     override fun prompt(text: String) = send(json("type" to "user", "message" to json("role" to "user", "content" to text)))
 
-    override fun cancel() = send(json("type" to "control_request", "request_id" to "stop${System.nanoTime()}", "request" to json("subtype" to "interrupt")))
+    override fun cancel() {
+        val id = "stop${System.nanoTime()}"
+        stopping = id
+        interrupted = true
+        send(json("type" to "control_request", "request_id" to id, "request" to json("subtype" to "interrupt", "cancel_queued" to true)))
+    }
 
     override fun canStopSubagent(id: String) = stopRefusal(id, stoppable = true) == null
 
@@ -278,7 +324,7 @@ class ClaudeLink(
             } else {
                 json("behavior" to "deny", "message" to (instead?.let { "The user said no, and said: $it" } ?: "The user said no to this."))
             }
-        respond(json("subtype" to "success", "request_id" to id, "response" to response))
+        permit(id, response)
         return true
     }
 
@@ -286,7 +332,49 @@ class ClaudeLink(
 
     private fun respond(response: JSONObject) = send(json("type" to "control_response", "response" to response))
 
+    private fun permit(
+        id: String,
+        response: JSONObject,
+    ) = respond(json("subtype" to "success", "request_id" to id, "response" to response))
+
+    private fun question(
+        id: String,
+        input: JSONObject,
+    ): List<LinkEvent> {
+        val steps =
+            input.optJSONArray("questions")?.objects().orEmpty().map { q ->
+                val choices = q.optJSONArray("options")?.objects().orEmpty().map { QuestionForm.Choice(it.optString("label"), it.optString("label")) }
+                QuestionForm.Step(q.optString("question"), q.optString("question"), choices, many = q.optBoolean("multiSelect"))
+            }
+        if (steps.isEmpty()) {
+            permit(id, json("behavior" to "deny", "message" to "There was no question to ask."))
+            return emptyList()
+        }
+        return ask(
+            id,
+            QuestionForm(steps) { result ->
+                when (result) {
+                    is QuestionForm.Result.Answered -> {
+                        val answers = JSONObject()
+                        for (k in result.content.keys()) {
+                            val v = result.content.get(k)
+                            answers.put(k, if (v is JSONArray) (0 until v.length()).joinToString(", ") { v.optString(it) } else v)
+                        }
+                        permit(id, json("behavior" to "allow", "updatedInput" to JSONObject(input.toString()).put("answers", answers)))
+                    }
+                    QuestionForm.Result.Declined -> permit(id, json("behavior" to "deny", "message" to "The user skipped the question."))
+                    QuestionForm.Result.Withdrawn -> Unit
+                }
+            },
+        )
+    }
+
     override fun read(ev: JSONObject): List<LinkEvent> {
+        val events = events(ev)
+        return if (stopping == null) events else events.filterNot(LinkEvent::isProgress)
+    }
+
+    private fun events(ev: JSONObject): List<LinkEvent> {
         val out = ArrayList<LinkEvent>()
         ev.optString("session_id").takeIf { it.isNotEmpty() && it != session }?.let {
             session = it
@@ -321,19 +409,30 @@ class ClaudeLink(
                     val images = if (name == "Read") listOfNotNull(input.optString("file_path").takeIf(::isImage)) else emptyList()
                     out += LinkEvent.Step(Steps.label(name, input), images, nodeOf(ev))
                 }
-            "result" ->
+            "control_response" -> {
+                val response = ev.optJSONObject("response") ?: JSONObject()
+                val request = response.optString("request_id")
+                if (request == stopping) stopping = null
+                val node = stopRequests.remove(request)
+                if (node != null && response.optString("subtype") == "error") {
+                    out += LinkEvent.SubagentStopRefused(node, subagents[node]?.label.orEmpty(), response.optString("error"))
+                }
+            }
+            "control_cancel_request" -> {
+                val id = ev.optString("request_id")
+                if (asked.remove(id) != null) out += LinkEvent.Withdrawn(id) else out += withdrawQuestion(id)
+            }
+            "result" -> {
+                val stopped = interrupted
+                interrupted = false
                 out +=
-                    if (ev.optBoolean("is_error")) {
+                    if (ev.optString("terminal_reason").startsWith("aborted")) {
+                        LinkEvent.Done(cancelled = true, stopped = stopped)
+                    } else if (ev.optBoolean("is_error")) {
                         LinkEvent.Done(error = ev.optString("result").ifEmpty { ev.optString("subtype") })
                     } else {
                         LinkEvent.Done()
                     }
-            "control_response" -> {
-                val response = ev.optJSONObject("response") ?: JSONObject()
-                val node = stopRequests.remove(response.optString("request_id"))
-                if (node != null && response.optString("subtype") == "error") {
-                    out += LinkEvent.SubagentStopRefused(node, subagents[node]?.label.orEmpty(), response.optString("error"))
-                }
             }
             "control_request" -> {
                 val id = ev.optString("request_id")
@@ -343,6 +442,7 @@ class ClaudeLink(
                 } else {
                     val name = req.optString("tool_name")
                     val input = req.optJSONObject("input") ?: JSONObject()
+                    if (name == "AskUserQuestion") return out + question(id, input)
                     asked[id] = input
                     val detail = input.firstString("command", "file_path", "url", "pattern")
                     out += LinkEvent.Ask(id, Steps.label(name, input), detail, Steps.alwaysKey(name, input.optString("command")))
@@ -391,10 +491,15 @@ abstract class RpcLink(
     private var nextId = 0
     private val calls = HashMap<Int, (JSONObject?, JSONObject?) -> List<LinkEvent>>()
     private var ready = false
-    private var inFlight = false
+    protected var inFlight = false
+        private set
+    protected var stopping = false
+        private set
     private val queue = ArrayDeque<String>()
 
     protected abstract fun startTurn(text: String)
+
+    protected open fun interject(text: String): Boolean = false
 
     protected abstract fun handle(
         method: String,
@@ -403,8 +508,17 @@ abstract class RpcLink(
     ): List<LinkEvent>?
 
     final override fun prompt(text: String) {
+        if (inFlight && !stopping && queue.isEmpty() && interject(text)) return
+        enqueue(text)
+    }
+
+    protected fun enqueue(text: String) {
         queue.addLast(text)
         next()
+    }
+
+    protected fun startedItself() {
+        inFlight = true
     }
 
     protected fun becomeReady(): List<LinkEvent> {
@@ -414,12 +528,17 @@ abstract class RpcLink(
     }
 
     protected fun finished(done: LinkEvent.Done): List<LinkEvent> {
+        val ended = done.copy(stopped = stopping)
         inFlight = false
+        stopping = false
         next()
-        return listOf(done)
+        return listOf(ended)
     }
 
-    protected fun dropQueued() = queue.clear()
+    protected fun dropQueued() {
+        queue.clear()
+        stopping = inFlight
+    }
 
     private fun next() {
         if (!ready || inFlight || queue.isEmpty()) return
@@ -434,7 +553,7 @@ abstract class RpcLink(
             return then(ev.optJSONObject("result"), ev.optJSONObject("error"))
         }
         val id = ev.opt("id")
-        handle(method, id, ev.optJSONObject("params") ?: JSONObject())?.let { return it }
+        handle(method, id, ev.optJSONObject("params") ?: JSONObject())?.let { return if (stopping) it.filterNot(LinkEvent::isProgress) else it }
         if (id != null) send(json("id" to id, "error" to json("code" to -32601, "message" to "$method isn't supported")))
         return emptyList()
     }
@@ -471,15 +590,19 @@ class AcpLink(
     write: (String) -> Unit,
     private val serve: String,
     private val cwd: String = Proot.GUEST_HOME,
+    private val interjects: Boolean = false,
 ) : RpcLink(write, jsonrpc = true) {
     private var session: String? = null
     private var loading = false
     private var primed = false
+    private var interjections = 0
+    private val interjecting = HashMap<String, String>()
+    private var ownTurn = false
     private val asked = HashMap<String, Pair<Any, JSONArray>>()
     private val cancelable = HashSet<String>()
 
-    /** Questions waiting for an answer: the request, the form's one field, and whether it takes a list. */
-    private val questions = HashMap<String, Triple<Any, String, Boolean>>()
+    /** ACP lets a permission request leave out what the tool call's updates already said. */
+    private val toolCalls = HashMap<String, JSONObject>()
 
     override fun command(resume: String?) = "exec $serve"
 
@@ -524,14 +647,54 @@ class AcpLink(
     override fun startTurn(text: String) {
         val said = if (primed) text else "($VOICE_PROMPT)\n\n$text"
         primed = true
+        toolCalls.clear()
         call("session/prompt", json("sessionId" to session, "prompt" to JSONArray().put(json("type" to "text", "text" to said)))) { result, error ->
-            finished(LinkEvent.Done(error = error?.let(::reason), cancelled = result?.optString("stopReason") == "cancelled"))
+            withdrawAll() + finished(LinkEvent.Done(error = error?.let(::reason), cancelled = result?.optString("stopReason") == "cancelled"))
         }
+    }
+
+    override fun interject(text: String): Boolean {
+        if (!interjects) return false
+        val id = "i${++interjections}"
+        interjecting[id] = text
+        call("_x.ai/interject", json("sessionId" to session, "text" to text, "interjectionId" to id)) { _, error ->
+            val waiting = interjecting.remove(id)
+            when {
+                waiting == null -> emptyList()
+                error != null -> {
+                    enqueue(waiting)
+                    emptyList()
+                }
+                inFlight -> listOf(LinkEvent.Folded)
+                else -> {
+                    startedItself()
+                    ownTurn = true
+                    emptyList()
+                }
+            }
+        }
+        return true
+    }
+
+    private fun grokTurnEnded(u: JSONObject): List<LinkEvent> {
+        if (!ownTurn || u.optString("sessionUpdate") != "turn_completed" || !u.optString("prompt_id").startsWith("interject-fallback")) return emptyList()
+        ownTurn = false
+        return withdrawAll() + finished(LinkEvent.Done(cancelled = u.optString("stop_reason") == "cancelled"))
     }
 
     override fun cancel() {
         dropQueued()
+        interjecting.clear()
         session?.let { notify("session/cancel", json("sessionId" to it)) }
+        withdrawAll()
+    }
+
+    private fun withdrawAll() = asked.keys.toList().flatMap(::withdraw) + withdrawQuestions()
+
+    private fun withdraw(id: String): List<LinkEvent> {
+        val (rpcId, _) = asked.remove(id) ?: return withdrawQuestion(id)
+        reply(rpcId, CANCELLED)
+        return listOf(LinkEvent.Withdrawn(id))
     }
 
     override fun canStopSubagent(id: String) = stopRefusal(id, stoppable = id in cancelable) == null
@@ -549,12 +712,14 @@ class AcpLink(
         instead: String?,
     ): Boolean {
         val (rpcId, options) = asked.remove(id) ?: return false
-        val want = if (allow) (if (always) listOf("allow_always", "allow_once") else listOf("allow_once", "allow_always")) else listOf("reject_once", "reject_always")
-        val pick = want.firstNotNullOfOrNull { k -> options.objects().firstOrNull { it.optString("kind") == k } }
-        val outcome = if (pick != null) json("outcome" to "selected", "optionId" to pick.optString("optionId")) else json("outcome" to "cancelled")
-        reply(rpcId, json("outcome" to outcome))
+        val pick = options.objects().ofKind(if (allow) listOf("allow_once", "allow_always") else listOf("reject_once", "reject_always"))
+        reply(rpcId, pick?.let { selected(it.optString("optionId")) } ?: CANCELLED)
         return false
     }
+
+    private fun List<JSONObject>.ofKind(kinds: List<String>) = kinds.firstNotNullOfOrNull { k -> firstOrNull { it.optString("kind") == k } }
+
+    private fun selected(optionId: String) = json("outcome" to json("outcome" to "selected", "optionId" to optionId))
 
     override fun handle(
         method: String,
@@ -563,17 +728,22 @@ class AcpLink(
     ): List<LinkEvent>? =
         when (method) {
             "session/update" -> if (loading) emptyList() else update(params)
-            "session/request_permission" -> if (id == null) emptyList() else listOf(permission(id, params))
+            "session/request_permission" -> if (id == null) emptyList() else permission(id, params)
             "elicitation/create" -> if (id == null) emptyList() else question(id, params)
+            "\$/cancel_request" -> withdraw("p${params.opt("requestId")}") + withdraw("q${params.opt("requestId")}")
+            "_x.ai/session_notification" -> grokTurnEnded(params.optJSONObject("update") ?: JSONObject())
             // fs/… or terminal/…, which we said we don't offer; notifications (_x.ai/…) need nothing.
             else -> null
         }
 
     private fun update(params: JSONObject): List<LinkEvent> {
         val u = params.optJSONObject("update") ?: JSONObject()
-        if (u.optString("sessionUpdate") == "subagent_update") return subagentUpdate(params.idOrNull("sessionId"), u)
+        val kind = u.optString("sessionUpdate")
+        if (kind == "subagent_update") return subagentUpdate(params.idOrNull("sessionId"), u)
         val node = params.idOrNull("sessionId")?.takeIf { subagents.containsKey(it) }
-        return when (u.optString("sessionUpdate")) {
+        val id = u.optString("toolCallId")
+        if (id.isNotEmpty() && kind in setOf("tool_call", "tool_call_update")) toolCalls[id] = known(u)
+        return when (kind) {
             "agent_message_chunk" ->
                 if (node != null) {
                     emptyList()
@@ -583,7 +753,7 @@ class AcpLink(
                         ?.takeUnless { NOTICE.matches(it) }
                         ?.let { listOf(LinkEvent.Text(it)) } ?: emptyList()
                 }
-            "tool_call" -> listOf(LinkEvent.Working, LinkEvent.Step(Steps.acpLabel(u), Steps.acpPaths(u).filter(::isImage), node))
+            "tool_call" -> listOf(LinkEvent.Working, LinkEvent.Step(Steps.acpLabel(u), Steps.acpPaths(u).filter(::isImage).map { if (it.startsWith('/')) it else "$cwd/$it" }, node))
             "agent_thought_chunk" ->
                 listOf(LinkEvent.Thinking(if (node == null) u.optJSONObject("content")?.optString("text").orEmpty() else ""))
             else -> emptyList()
@@ -616,54 +786,79 @@ class AcpLink(
             else -> SubagentStatus.UNKNOWN
         }
 
+    private fun known(call: JSONObject): JSONObject {
+        val all = JSONObject()
+        for (from in listOfNotNull(toolCalls[call.optString("toolCallId")], call)) {
+            for (k in from.keys()) if (!from.isNull(k) && from.get(k) != "") all.put(k, from.get(k))
+        }
+        return all
+    }
+
     private fun permission(
         rpcId: Any,
         params: JSONObject,
-    ): LinkEvent {
-        val call = params.optJSONObject("toolCall") ?: JSONObject()
+    ): List<LinkEvent> {
+        val options = params.optJSONArray("options") ?: JSONArray()
+        if (stopping) {
+            reply(rpcId, CANCELLED)
+            return emptyList()
+        }
+        val call = known(params.optJSONObject("toolCall") ?: JSONObject())
         val id = "p$rpcId"
-        asked[id] = rpcId to (params.optJSONArray("options") ?: JSONArray())
-        val raw = call.optJSONObject("rawInput") ?: JSONObject()
-        val key = if (call.optString("kind") == "execute" && raw.has("command")) Steps.commandKey(raw.optString("command")) else "acp:" + call.optString("kind")
-        return LinkEvent.Ask(id, Steps.acpLabel(call), raw.firstString("command", "path", "file_path", "url").ifEmpty { Steps.acpPaths(call).firstOrNull().orEmpty() }, key)
+        if (options.objects().count { it.optString("kind") == "allow_once" } > 1) return choice(id, rpcId, call, options.objects())
+        asked[id] = rpcId to options
+        return listOf(LinkEvent.Ask(id, Steps.acpLabel(call), Steps.acpDetail(call), Steps.acpAlwaysKey(call)))
     }
 
-    /** Hermes asks with a form: `answer`, a string, its choices as an enum, or a list of them for several. */
+    /** Cursor and Command Code ask a question as a permission request whose options are the answers. */
+    private fun choice(
+        id: String,
+        rpcId: Any,
+        call: JSONObject,
+        options: List<JSONObject>,
+    ): List<LinkEvent> {
+        val text = QuestionForm.text(call.optString("title"), Steps.acpDetail(call), Steps.acpText(call))
+        return ask(
+            id,
+            QuestionForm(QuestionForm.options(text, options)) { result ->
+                val option =
+                    when (result) {
+                        is QuestionForm.Result.Answered -> result.content.optString("option")
+                        QuestionForm.Result.Declined -> options.ofKind(listOf("reject_once", "reject_always"))?.optString("optionId")
+                        QuestionForm.Result.Withdrawn -> null
+                    }
+                reply(rpcId, option?.let(::selected) ?: CANCELLED)
+            },
+        )
+    }
+
     private fun question(
         rpcId: Any,
         params: JSONObject,
     ): List<LinkEvent> {
-        val fields = params.optJSONObject("requestedSchema")?.optJSONObject("properties")
-        val name = fields?.keys()?.asSequence()?.singleOrNull()
-        val field = name?.let { fields.optJSONObject(it) }
-        val many = field?.optString("type") == "array"
-        val value = if (many) field?.optJSONObject("items") else field
-        if (params.optString("mode", "form") != "form" || name == null || value?.optString("type") != "string") {
-            reply(rpcId, json("action" to "decline"))
+        val steps = if (stopping) null else QuestionForm.acpSteps(params)
+        if (steps == null) {
+            reply(rpcId, json("action" to if (stopping) "cancel" else "decline"))
             return emptyList()
         }
-        val id = "q$rpcId"
-        questions[id] = Triple(rpcId, name, many)
-        val choices = (0 until (value.optJSONArray("enum")?.length() ?: 0)).map { value.getJSONArray("enum").optString(it) }
-        return listOf(LinkEvent.Question(id, params.optString("message"), choices))
-    }
-
-    /** Hermes takes any answer, even none of the choices. */
-    override fun answerQuestion(
-        id: String,
-        answer: String?,
-    ) {
-        val (rpcId, field, many) = questions.remove(id) ?: return
-        val result =
-            if (answer == null) {
-                json("action" to "decline")
-            } else {
-                json("action" to "accept", "content" to json(field to if (many) JSONArray().put(answer) else answer))
-            }
-        reply(rpcId, result)
+        return ask(
+            "q$rpcId",
+            QuestionForm(steps) { result ->
+                reply(
+                    rpcId,
+                    when (result) {
+                        is QuestionForm.Result.Answered -> json("action" to "accept", "content" to result.content)
+                        QuestionForm.Result.Declined -> json("action" to "decline")
+                        QuestionForm.Result.Withdrawn -> json("action" to "cancel")
+                    },
+                )
+            },
+        )
     }
 
     companion object {
+        private val CANCELLED get() = json("outcome" to json("outcome" to "cancelled"))
+
         /** A chunk that's a whole "Info: /path" line, Copilot's after an approved file change. */
         private val NOTICE = Regex("Info: /\\S+\\s*")
 
@@ -728,10 +923,12 @@ class CodexLink(
 
     override fun startTurn(text: String) {
         message = null
+        turn = null
         acts.clear()
         call("turn/start", json("threadId" to thread, "input" to JSONArray().put(json("type" to "text", "text" to text)))) { result, error ->
             if (error != null) return@call ended(LinkEvent.Done(error = error.optString("message")))
             turn = result?.optJSONObject("turn")?.optString("id")
+            if (stopping) interrupt()
             emptyList()
         }
     }
@@ -743,6 +940,10 @@ class CodexLink(
 
     override fun cancel() {
         dropQueued()
+        interrupt()
+    }
+
+    private fun interrupt() {
         val t = turn ?: return
         call("turn/interrupt", json("threadId" to thread, "turnId" to t)) { _, _ -> emptyList() }
     }
@@ -814,7 +1015,17 @@ class CodexLink(
                 }
             "item/fileChange/requestApproval" ->
                 ask("f", id) { LinkEvent.Ask(it, acts[params.optString("itemId")] ?: Act(Act.Verb.Edit), params.optString("reason"), "codex:fileChange") }
-            // Its other questions (user input, MCP forms, more permissions): not something to answer by voice.
+            "item/tool/requestUserInput" -> if (id == null) null else question(id, params)
+            "serverRequest/resolved" -> {
+                val key = asked.entries.firstOrNull { it.value == params.opt("requestId") }?.key
+                if (key != null) {
+                    asked.remove(key)
+                    listOf(LinkEvent.Withdrawn(key))
+                } else {
+                    withdrawQuestion("u${params.opt("requestId")}")
+                }
+            }
+            // Its other questions (MCP forms, more permissions): not something to answer by voice.
             else -> null
         }
     }
@@ -898,9 +1109,36 @@ class CodexLink(
         ask: (String) -> LinkEvent.Ask,
     ): List<LinkEvent> {
         if (rpcId == null) return emptyList()
+        if (stopping) {
+            reply(rpcId, json("decision" to "cancel"))
+            return emptyList()
+        }
         val id = prefix + rpcId
         asked[id] = rpcId
         return listOf(ask(id))
+    }
+
+    private fun question(
+        rpcId: Any,
+        params: JSONObject,
+    ): List<LinkEvent>? {
+        val questions = params.optJSONArray("questions")?.objects().orEmpty()
+        if (stopping || questions.isEmpty() || questions.any { it.optBoolean("isSecret") }) return null
+        val steps =
+            questions.map { q ->
+                val choices = q.optJSONArray("options")?.objects().orEmpty().map { QuestionForm.Choice(it.optString("label"), it.optString("label")) }
+                QuestionForm.Step(q.optString("id"), q.optString("question"), choices)
+            }
+        return ask(
+            "u$rpcId",
+            QuestionForm(steps) { result ->
+                val answers = JSONObject()
+                if (result is QuestionForm.Result.Answered) {
+                    for (k in result.content.keys()) answers.put(k, json("answers" to JSONArray().put(result.content.get(k))))
+                }
+                if (result != QuestionForm.Result.Withdrawn) reply(rpcId, json("answers" to answers))
+            },
+        )
     }
 
     private fun act(item: JSONObject): Act? =
@@ -956,6 +1194,7 @@ class PiLink(
     private val calls = HashMap<String, (JSONObject) -> List<LinkEvent>>()
     private var ready = false
     private var inFlight = false
+    private var stopping = false
     private val queue = ArrayDeque<String>()
     private var session: String? = null
 
@@ -1005,7 +1244,9 @@ class PiLink(
     }
 
     private fun finished(done: LinkEvent.Done): List<LinkEvent> {
+        val ended = done.copy(stopped = stopping)
         inFlight = false
+        stopping = false
         // Which file it's in, known for certain once something is in it.
         call(json("type" to "get_state")) { state ->
             val file = state.optJSONObject("data")?.optString("sessionFile")?.takeIf { it.isNotEmpty() && it != session }
@@ -1014,11 +1255,12 @@ class PiLink(
             listOf(LinkEvent.Session(file))
         }
         next()
-        return listOf(done)
+        return listOf(ended)
     }
 
     override fun cancel() {
         queue.clear()
+        stopping = inFlight
         if (inFlight) call(json("type" to "abort")) { emptyList() }
     }
 
@@ -1039,6 +1281,11 @@ class PiLink(
     }
 
     override fun read(ev: JSONObject): List<LinkEvent> {
+        val events = events(ev)
+        return if (stopping) events.filterNot(LinkEvent::isProgress) else events
+    }
+
+    private fun events(ev: JSONObject): List<LinkEvent> {
         return when (ev.optString("type")) {
             "response" -> calls.remove(ev.optString("id"))?.invoke(ev) ?: emptyList()
             "message_update" -> {
@@ -1124,20 +1371,63 @@ object Steps {
         val raw = u.optJSONObject("rawInput") ?: JSONObject()
         val locations = u.optJSONArray("locations")?.objects()?.mapNotNull { it.optString("path").takeIf(String::isNotEmpty) } ?: emptyList()
         val diffs = u.optJSONArray("content")?.objects()?.filter { it.optString("type") == "diff" }?.mapNotNull { it.optString("path").takeIf(String::isNotEmpty) } ?: emptyList()
-        return locations + listOf("path", "file_path").mapNotNull { k -> raw.optString(k).takeIf(String::isNotEmpty) } + diffs
+        return locations + listOf("path", "file_path", "target_file", "target_directory").mapNotNull { k -> raw.optString(k).takeIf(String::isNotEmpty) } + diffs
     }
 
     fun acpLabel(u: JSONObject): Act {
-        val kind = u.optString("kind")
+        val grok = u.optJSONObject("_meta")?.optJSONObject("x.ai/tool")
+        val kind = u.optString("kind").ifEmpty { grok?.optString("kind").orEmpty() }
         val title = u.optString("title").trim()
         val raw = u.optJSONObject("rawInput") ?: JSONObject()
         val path = acpPaths(u).firstOrNull()
         return when {
+            grok != null && kind == "execute" -> Act(Act.Verb.Run, raw.firstString("description", "command").ifEmpty { title }.take(60))
+            grok != null && kind == "search" && raw.optString("pattern").isNotEmpty() -> Act(Act.Verb.Search, raw.optString("pattern").take(50))
+            grok != null && kind == "list" && path != null -> Act(Act.Verb.Read, fileName(path))
             // omp's title is the command as typed: "$ ls".
-            kind == "execute" -> Act(Act.Verb.Run, raw.optString("description").ifEmpty { title.removePrefix("$ ").ifEmpty { raw.optString("command") } }.take(60))
+            kind == "execute" -> Act(Act.Verb.Run, raw.optString("description").ifEmpty { commandTitle(title.removePrefix("$ "), raw.optString("command")) }.take(60))
+            kind.isEmpty() && raw.optString("command").isNotEmpty() -> Act(Act.Verb.Run, raw.optString("command").take(60))
             kind in setOf("read", "edit", "delete") && path != null ->
                 Act(mapOf("read" to Act.Verb.Read, "edit" to Act.Verb.Edit, "delete" to Act.Verb.Delete).getValue(kind), fileName(path))
             else -> Act(Act.Verb.Tool, title.ifEmpty { kind }.take(60))
+        }
+    }
+
+    /** Kimi titles a command's permission request with the tool's name. */
+    private fun commandTitle(
+        title: String,
+        command: String,
+    ) = if (title.isEmpty() || (command.isNotEmpty() && ' ' !in title && !command.startsWith(title))) command else title
+
+    fun acpText(u: JSONObject): String =
+        u
+            .optJSONArray("content")
+            ?.objects()
+            .orEmpty()
+            .mapNotNull { it.optJSONObject("content")?.optString("text")?.takeIf(String::isNotBlank) }
+            .joinToString("\n")
+
+    fun acpDetail(u: JSONObject): String {
+        val raw = u.optJSONObject("rawInput") ?: JSONObject()
+        val title = u.optString("title").trim().takeIf { it.length > 60 }.orEmpty()
+        return raw
+            .firstString("command", "path", "file_path", "url")
+            .ifEmpty { acpPaths(u).firstOrNull().orEmpty() }
+            .ifEmpty { listOf(title, acpText(u)).filter { it.isNotEmpty() }.joinToString("\n") }
+    }
+
+    private val KINDS = setOf("read", "list", "edit", "delete", "move", "search", "fetch")
+
+    fun acpAlwaysKey(u: JSONObject): String? {
+        val grok = u.optJSONObject("_meta")?.optJSONObject("x.ai/tool")
+        val kind = u.optString("kind").ifEmpty { grok?.optString("kind").orEmpty() }
+        val command = u.optJSONObject("rawInput")?.optString("command").orEmpty()
+        val tool = u.optJSONObject("_meta")?.optString("toolName").orEmpty()
+        return when {
+            kind == "execute" || (kind.isEmpty() && command.isNotEmpty()) -> commandKey(command).takeIf { programs(command).isNotEmpty() }
+            kind in KINDS -> "acp:$kind"
+            tool.isNotEmpty() && command.isEmpty() -> "acp:tool:$tool"
+            else -> null
         }
     }
 
@@ -1154,9 +1444,10 @@ object Steps {
     ) = if (name == "Bash") commandKey(command) else name
 
     fun covered(
-        key: String,
+        key: String?,
         always: Set<String>,
     ): Boolean {
+        if (key == null) return false
         if (!key.startsWith(ANY_ARGUMENTS)) return key in always
         val allowed =
             always

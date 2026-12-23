@@ -44,7 +44,7 @@
     <string name="home_temporary_30m">30 perc</string>
     <string name="home_temporary_2h">2 óra</string>
     <string name="home_temporary_until_done">Amíg kész nem lesz</string>
-    <string name="home_temporary_no_room">A(z) %1$s ideiglenesen látszik, de ezen az oldalon nincs szabad hely. Rögzítse vagy vesse el; más nem mozdult el.</string>
+    <string name="home_temporary_no_room">A(z) %1$s ideiglenesen látszik, de ezen az oldalon nincs szabad hely. Rögzítsd vagy vesd el; más nem mozdult el.</string>
     <string name="home_temporary_cancel">Mégse</string>
     <string name="home_quick_view">gyors nézet</string>
     <string name="home_quick_view_full">megnyitás teljes képernyőn</string>
@@ -71,7 +71,7 @@
     <string name="process_text_confirm_title">küldés ide: %1$s</string>
     <string name="process_text_send">küldés</string>
     <string name="process_text_cancel">mégse</string>
-    <string name="process_text_no_linux">előbb telepítse a Linuxot</string>
+    <string name="process_text_no_linux">előbb telepítsd a Linuxot</string>
     <string name="process_text_copied">másolva</string>
     <string name="process_text_done">elküldve ide: %1$s</string>
     <string name="process_text_failed">nem sikerült futtatni: %1$s</string>
@@ -99,7 +99,7 @@
     <string name="workspaces_manual_override">kézi választás aktív; az automatikus szabályok a leválasztásig szünetelnek</string>
     <string name="workspaces_clear_override">szabályok folytatása</string>
     <string name="workspaces_restore_title">munkamenet újranyitása</string>
-    <string name="workspaces_restore_intro">Válassza ki az előző munkamenet projektjeit, alkalmazásait vagy mappáit az újranyitáshoz. Semmi sem fut automatikusan.</string>
+    <string name="workspaces_restore_intro">Válaszd ki az előző munkamenet projektjeit, alkalmazásait vagy mappáit az újranyitáshoz. Semmi sem fut automatikusan.</string>
     <string name="workspaces_restore_reopen">kijelöltek újranyitása</string>
     <string name="workspaces_restore_skip">kihagyás</string>
     <string name="workspaces_restore_unavailable">nem elérhető</string>
@@ -115,7 +115,7 @@
     <string name="drop_linux_window">dobás a Linux-ablakba</string>
     <string name="drop_confirm">megerősítés</string>
     <string name="drop_cancel">mégse</string>
-    <string name="drop_newlines_warning">sortöréseket tartalmaz; beillesztés előtt nézze át</string>
+    <string name="drop_newlines_warning">sortöréseket tartalmaz; beillesztés előtt nézd át</string>
     <string name="drop_importing">az ejtett fájlok importálása…</string>
     <string name="drop_failed">az ejtést nem sikerült befejezni</string>
     <string name="home_terminal_expand">kibontás</string>

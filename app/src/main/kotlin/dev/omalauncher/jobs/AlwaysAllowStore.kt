@@ -30,7 +30,7 @@ class AlwaysAllowStore(
     fun covers(
         agent: String,
         project: String,
-        key: String,
+        key: String?,
     ): Boolean = synchronized(lock) { Steps.covered(key, scopes[Scope(agent, project)].orEmpty()) }
 
     fun list(

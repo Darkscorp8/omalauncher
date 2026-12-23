@@ -20,7 +20,7 @@
     <string name="style_page_animation">animasi</string>
     <string name="style_page_bars">bilah &amp; layar</string>
     <string name="style_look">tampilan</string>
-    <string name="style_look_source_user">milik Anda</string>
+    <string name="style_look_source_user">milikmu</string>
     <string name="style_look_source_builtin">bawaan</string>
     <string name="style_look_source_theme">dari tema</string>
     <string name="style_density">kepadatan</string>

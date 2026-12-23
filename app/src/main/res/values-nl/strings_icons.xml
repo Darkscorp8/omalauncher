@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">iconen</string>
+    <string name="icons_intro">Vervang het icoon van elke app. Apps die het iconenpakket niet tekent, staan eerst in de lijst. Een wijziging is te zien op het startscherm, in de lade, in de app-balk en in mappen.</string>
+    <string name="icons_search">apps zoeken</string>
+    <string name="icons_filter_missing">niet in pakket (%1$d)</string>
+    <string name="icons_filter_all">alle apps (%1$d)</string>
+    <string name="icons_status_pack">uit het pakket</string>
+    <string name="icons_status_missing">niet in het pakket</string>
+    <string name="icons_status_failed">het icoon van het pakket kan niet gelezen worden</string>
+    <string name="icons_status_image">je eigen afbeelding</string>
+    <string name="icons_status_other_pack">uit %1$s</string>
+    <string name="icons_image">afbeelding</string>
+    <string name="icons_pack">pakket</string>
+    <string name="icons_reset">resetten</string>
+    <string name="icons_bad_image">Dat is geen PNG-, JPEG- of WebP-afbeelding onder 2 MB.</string>
+    <string name="icons_pick_pack">kies uit een iconenpakket</string>
+    <string name="icons_packs_none">er is geen iconenpakket geïnstalleerd</string>
+    <string name="icons_proposals">voorstellen van een agent (%1$d)</string>
+    <string name="icons_proposal_for">voor %1$s</string>
+    <string name="icons_proposal_apply">toepassen</string>
+    <string name="icons_proposal_dismiss">negeren</string>
+    <string name="icons_proposal_refused">overgeslagen: %1$s</string>
+    <string name="icons_proposal_not_installed">hier niet geïnstalleerd</string>
+    <string name="icons_none_missing">elke geïnstalleerde app heeft een icoon in het pakket</string>
+    <string name="icons_loading">laden</string>
+    <string name="icons_row">app-iconen</string>
+    <string name="icons_problems">problemen in icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml kan niet gelezen worden, dus er wordt niets overheen opgeslagen tot het is opgelost</string>
+</resources>

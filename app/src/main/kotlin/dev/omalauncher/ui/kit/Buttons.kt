@@ -202,6 +202,7 @@ fun IconButton(
     modifier: Modifier = Modifier,
     tone: TextTone = TextTone.Muted,
     badge: Boolean = false,
+    tint: Color? = null,
 ) {
     val look = UiLook.current
     Box(
@@ -214,7 +215,7 @@ fun IconButton(
             }.padding(look.space(8.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        KitIcon(icon, tone.color())
+        KitIcon(icon, tint ?: tone.color())
         if (badge) {
             Frame(
                 Modifier.align(Alignment.TopEnd).size(8.dp),

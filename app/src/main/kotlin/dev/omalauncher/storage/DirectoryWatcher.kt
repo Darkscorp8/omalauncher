@@ -42,7 +42,7 @@ class DirectoryWatcher(
         mask: Int,
         listener: Listener,
     ): AutoCloseable {
-        val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+        val key = keyOf(dir)
         val subscriber = Subscriber(mask, listener)
         synchronized(watched) {
             val w = watched.getOrPut(key) { Watched(File(key)) }
@@ -51,6 +51,12 @@ class DirectoryWatcher(
         }
         return AutoCloseable { release(key, subscriber) }
     }
+
+    fun renew(dir: File) {
+        synchronized(watched) { watched[keyOf(dir)]?.let { restart(it, it.mask) } }
+    }
+
+    private fun keyOf(dir: File) = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
 
     private fun release(
         key: String,

@@ -72,7 +72,7 @@
     <string name="tasks_summary">%1$d tugas berjalan</string>
     <string name="tasks_state_queued">Dalam antrean</string>
     <string name="tasks_state_running">Berjalan</string>
-    <string name="tasks_state_waiting">Menunggu Anda</string>
+    <string name="tasks_state_waiting">Menunggu kamu</string>
     <string name="tasks_state_done">Selesai</string>
     <string name="tasks_state_failed">Gagal</string>
     <string name="tasks_state_cancelled">Dibatalkan</string>
@@ -84,7 +84,7 @@
     <string name="activity_clear_finished">hapus yang selesai</string>
     <string name="activity_rerun">jalankan lagi</string>
     <string name="activity_section_running">berjalan</string>
-    <string name="activity_section_waiting">menunggu Anda</string>
+    <string name="activity_section_waiting">menunggu kamu</string>
     <string name="activity_section_recent">terbaru</string>
     <string name="activity_section_consent">izin jembatan ponsel</string>
     <string name="activity_consent_empty">belum ada permintaan tercatat</string>
@@ -202,7 +202,7 @@
     <string name="projects_error_not_found">Proyek ini sudah tidak ada.</string>
     <string name="projects_error_save">Proyek tidak dapat disimpan.</string>
     <string name="run_event_dispatched">Agen dimulai</string>
-    <string name="run_event_waiting">Menunggu jawaban Anda</string>
+    <string name="run_event_waiting">Menunggu jawabanmu</string>
     <string name="run_event_resumed">Dilanjutkan dalam jalankan baru</string>
     <string name="run_approval_allow">Diizinkan</string>
     <string name="run_approval_always">Selalu diizinkan</string>
@@ -221,13 +221,13 @@
     <string name="run_source_voice">Suara</string>
     <string name="run_source_share">Dibagikan ke sini</string>
     <string name="run_source_cli">Baris perintah</string>
-    <string name="tasks_reminder">Masih menunggu Anda: %1$s</string>
+    <string name="tasks_reminder">Masih menunggu kamu: %1$s</string>
     <string name="tasks_show_all">tampilkan semua</string>
     <string name="tasks_show_less">tampilkan lebih sedikit</string>
     <string name="consent_stop_title">Agen di Linux ingin menghentikan tugas</string>
     <string name="consent_notify_title">Agen di Linux ingin menampilkan notifikasi</string>
-    <string name="consent_ask_title">Agen di Linux ingin bertanya kepada Anda</string>
-    <string name="consent_kept">Izin tetap berlaku sampai Anda mencabutnya di %1$s.</string>
+    <string name="consent_ask_title">Agen di Linux ingin bertanya kepadamu</string>
+    <string name="consent_kept">Izin tetap berlaku sampai kamu mencabutnya di %1$s.</string>
     <string name="traffic_state_none">tidak terhubung</string>
     <string name="traffic_unknown">tidak diketahui</string>
     <string name="traffic_state_reachable">terhubung, belum diperiksa</string>
@@ -621,5 +621,5 @@
     <string name="privacy_open">buka</string>
     <string name="privacy_show_again">berhenti menyembunyikan</string>
     <string name="privacy_app_hidden">%1$s disembunyikan. temukan di setelan › privasi</string>
-    <string name="identity_prompt">konfirmasi bahwa ini anda</string>
+    <string name="identity_prompt">konfirmasi bahwa ini kamu</string>
 </resources>

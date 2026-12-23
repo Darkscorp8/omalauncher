@@ -56,11 +56,11 @@
     <string name="look_switches">přepínače</string>
     <string name="look_reset_preset">obnovit podle předvolby</string>
     <string name="look_reset_title">obnovit vzhled podle předvolby?</string>
-    <string name="look_reset_message">tvá vlastní nastavení vzhledu se odstraní, vybraný vzhled zůstane.</string>
+    <string name="look_reset_message">vlastní nastavení vzhledu se odstraní, vybraný vzhled zůstane.</string>
     <string name="look_save_preset">uložit jako novou předvolbu</string>
-    <string name="look_save_hint">latinská písmena, číslice, tečky a pomlčky; uloží se do tvé složky stylu a vybere se.</string>
+    <string name="look_save_hint">latinská písmena, číslice, tečky a pomlčky; uloží se do složky stylu a vybere se.</string>
     <string name="look_overwrite_title">nahradit vzhled %1$s?</string>
-    <string name="look_overwrite_message">vzhled se stejným názvem se nahradí tím, který máš teď.</string>
+    <string name="look_overwrite_message">vzhled se stejným názvem se nahradí tím současným.</string>
     <string name="look_from_preset">z předvolby</string>
     <string name="look_opt_outline">obrys</string>
     <string name="look_opt_filled">vyplněné</string>
@@ -89,7 +89,7 @@
     <string name="look_import">importovat vzhled</string>
     <string name="look_import_confirm">importovat</string>
     <string name="look_import_title">importovat %1$s?</string>
-    <string name="look_import_note">uloží se mezi tvé vzhledy a vybere se.</string>
+    <string name="look_import_note">uloží se mezi vlastní vzhledy a vybere se.</string>
     <string name="look_import_replace">vzhled s tímto názvem bude nahrazen.</string>
     <string name="look_import_refused_title">tento vzhled nelze importovat</string>
     <string name="look_layout">rozložení</string>

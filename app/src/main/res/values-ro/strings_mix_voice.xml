@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s nu știe %2$s: ascultă în schimb alt sistem de recunoaștere vocală.</string>
+    <string name="voice_model_about">%1$s (o descărcare de %2$s)</string>
+    <string name="voice_model_licence">licență: %1$s</string>
+    <string name="voice_model_delete">șterge %1$s · %2$s</string>
+    <string name="voice_model_remove">elimină din listă</string>
+    <string name="voice_find_models">caută modele de recunoaștere vocală pentru %1$s cu un agent</string>
+    <string name="voice_find_started">Un agent caută modele; ce găsește apare aici. Îl poți urmări în activitate.</string>
+    <string name="voice_proposals">modele propuse de un agent (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · de la %3$s</string>
+    <string name="voice_proposal_add">adaugă și descarcă · %1$s</string>
+    <string name="voice_proposal_dismiss">ignoră</string>
+    <string name="voice_proposal_refused">lăsat deoparte: %1$s</string>
+    <string name="voice_find_models_job">Modele de recunoaștere vocală pentru %1$s</string>
+    <string name="voice_find_agents">deschide agenții</string>
+    <string name="voice_model_downloading">Se descarcă %1$s</string>
+</resources>

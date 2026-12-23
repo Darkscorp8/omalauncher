@@ -147,4 +147,6 @@ enum class SettingsPage {
     Crashes,
 
     Privacy,
+
+    WallpaperStore,
 }

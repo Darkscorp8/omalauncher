@@ -47,7 +47,7 @@
     <string name="process_text_confirm_title">envoyer à %1$s ?</string>
     <string name="process_text_send">envoyer</string>
     <string name="process_text_cancel">annuler</string>
-    <string name="process_text_no_linux">installez Linux d\'abord</string>
+    <string name="process_text_no_linux">installe Linux d\'abord</string>
     <string name="process_text_copied">copié</string>
     <string name="process_text_done">envoyé à %1$s</string>
     <string name="process_text_failed">impossible d\'exécuter %1$s</string>
@@ -163,7 +163,7 @@
     <string name="home_look_shape_none">sans forme</string>
     <string name="home_terminal_ended">terminé</string>
     <string name="home_terminal_ended_code">terminé avec le code %1$d</string>
-    <string name="home_terminal_waiting">vous attend</string>
+    <string name="home_terminal_waiting">t’attend</string>
     <string name="home_terminal_repeat">relancer</string>
     <string name="home_terminal_shell">ouvrir le shell</string>
     <string name="home_folder_together">ouvrir côte à côte</string>

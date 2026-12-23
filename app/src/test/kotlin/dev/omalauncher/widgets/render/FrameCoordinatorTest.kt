@@ -223,7 +223,7 @@ class FrameCoordinatorTest {
             val consumer = FrameConsumer(slowTarget) { false }
             consumer.startNanos = 0L
             consumer.lastNanos = 0L
-            consumer.dueNanos = 1_000_000_000L
+            consumer.pacer.restart(1_000_000_000L)
             consumer.active = true
             val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")

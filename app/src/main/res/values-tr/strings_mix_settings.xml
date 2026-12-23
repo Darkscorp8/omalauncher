@@ -621,5 +621,5 @@
     <string name="privacy_open">aç</string>
     <string name="privacy_show_again">gizlemeyi bırak</string>
     <string name="privacy_app_hidden">%1$s gizlendi. ayarlar › gizlilik altında bulun</string>
-    <string name="identity_prompt">siz olduğunuzu doğrulayın</string>
+    <string name="identity_prompt">sen olduğunu doğrula</string>
 </resources>

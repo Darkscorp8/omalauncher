@@ -3,7 +3,6 @@ package dev.omalauncher.ui.settings
 import dev.omalauncher.ui.kit.ButtonRow
 import android.content.ActivityNotFoundException
 import android.text.format.DateFormat
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +42,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.AgentPrompt
@@ -88,35 +85,19 @@ internal fun WallpaperSection(
     runtime: Runtime,
     theme: OmarchyTheme,
     onAgent: (title: String, prompt: () -> AgentPrompt) -> Unit,
+    onStore: () -> Unit,
 ) {
     val store = runtime.themes
     val style = runtime.style.style
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val chooser = rememberWallpaperChooser(store)
     var place by rememberSaveable { mutableStateOf(WallpaperPlace.Home) }
-    LifecycleResumeEffect(Unit) {
-        scope.launch { store.refreshLiveWallpaper() }
-        onPauseOrDispose { }
-    }
-    LaunchedEffect(Unit) { OmarchyWallpaperService.drawnOn.collect { store.refreshLiveWallpaper() } }
     val animated = runtime.widgets.wallpapers()
     val pick = style.wallpaperOn(place)
     val shown = place in store.wallpaperShown
 
-    fun askAndroid() {
-        try {
-            context.startActivity(store.liveWallpaperIntent(place))
-        } catch (e: ActivityNotFoundException) {
-            Log.w("wallpaper", "this phone has no live wallpaper picker", e)
-        }
-    }
+    fun askAndroid() = chooser.askAndroid(place)
 
-    fun choose(next: WallpaperPick) {
-        scope.launch {
-            store.setWallpaper(place, next)
-            if (!shown && (place == WallpaperPlace.Lock || next is WallpaperPick.Animated)) askAndroid()
-        }
-    }
+    fun choose(next: WallpaperPick) = chooser.choose(place, next)
 
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
         for (p in WallpaperPlace.entries) {
@@ -169,6 +150,7 @@ internal fun WallpaperSection(
             }
             val newWallpaperTitle = stringResource(R.string.agent_title_new_wallpaper)
             Button(stringResource(R.string.home_create_with_an_agent), { onAgent(newWallpaperTitle) { newOwlPrompt(OwlKind.Wallpaper) } }, variant = ButtonVariant.Primary)
+            Button(stringResource(R.string.style_wallpaper_store), onStore, variant = ButtonVariant.Primary)
         }
     }
 }

@@ -15,7 +15,7 @@
     <string name="widgets_permissions_title">izin</string>
     <string name="widgets_permissions_none">widget ini tidak meminta akses sensitif.</string>
     <string name="widgets_permissions_migrated">sebelumnya diizinkan — tinjau apa yang dapat diakses widget ini.</string>
-    <string name="widgets_permissions_pending">akses baru atau diperluas memerlukan persetujuan Anda.</string>
+    <string name="widgets_permissions_pending">akses baru atau diperluas memerlukan persetujuanmu.</string>
     <string name="widgets_permissions_guest_note">akses shell linux dapat membaca file, mengakses jaringan, dan memanggil jembatan ponsel meski tombol terpisah dimatikan.</string>
     <string name="widgets_permissions_platform_missing">tidak diberikan di setelan android</string>
     <string name="widgets_permissions_origins">asal: %1$s</string>
@@ -44,5 +44,5 @@
     <string name="widgets_connections_reauthorize">otorisasi ulang</string>
     <string name="widgets_connections_restored">dinonaktifkan setelah pemulihan — otorisasi ulang untuk melanjutkan</string>
     <string name="widgets_perm_storage">Penyimpanan widget pribadi</string>
-    <string name="widgets_access_needed">menunggu Anda mengizinkan aksesnya</string>
+    <string name="widgets_access_needed">menunggu kamu mengizinkan aksesnya</string>
 </resources>

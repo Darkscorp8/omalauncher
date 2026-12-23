@@ -14,8 +14,8 @@
     <string name="widgets_permission_blocked">autorisation bloquée</string>
     <string name="widgets_permissions_title">autorisations</string>
     <string name="widgets_permissions_none">ce widget ne demande aucun accès sensible.</string>
-    <string name="widgets_permissions_migrated">autorisé précédemment — vérifiez ce que ce widget peut atteindre.</string>
-    <string name="widgets_permissions_pending">un accès nouveau ou élargi nécessite votre accord.</string>
+    <string name="widgets_permissions_migrated">autorisé précédemment — vérifie ce que ce widget peut atteindre.</string>
+    <string name="widgets_permissions_pending">un accès nouveau ou élargi nécessite ton accord.</string>
     <string name="widgets_permissions_guest_note">l\'accès shell linux peut lire des fichiers, accéder au réseau et appeler le pont téléphone même si les autres options sont désactivées.</string>
     <string name="widgets_permissions_platform_missing">non accordé dans les paramètres android</string>
     <string name="widgets_permissions_origins">origines : %1$s</string>
@@ -42,7 +42,7 @@
     <string name="widgets_connections_connect">connecter</string>
     <string name="widgets_connections_disconnect">déconnecter</string>
     <string name="widgets_connections_reauthorize">réautoriser</string>
-    <string name="widgets_connections_restored">désactivé après restauration — réautorisez pour reprendre</string>
+    <string name="widgets_connections_restored">désactivé après restauration — réautorise pour reprendre</string>
     <string name="widgets_perm_storage">Stockage privé du widget</string>
-    <string name="widgets_access_needed">attend que vous autorisiez son accès</string>
+    <string name="widgets_access_needed">attend que tu autorises son accès</string>
 </resources>

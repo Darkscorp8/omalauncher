@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="store_home_unsaved">a kezdőképernyő elrendezését nem lehet menteni, ezért semmi nem települt; előbb javítsa az elrendezést</string>
-    <string name="store_home_busy">a kezdőképernyő mentés alatt áll; próbálja meg újra a telepítést egy pillanat múlva</string>
+    <string name="store_home_unsaved">a kezdőképernyő elrendezését nem lehet menteni, ezért semmi nem települt; előbb javítsd az elrendezést</string>
+    <string name="store_home_busy">a kezdőképernyő mentés alatt áll; próbáld meg újra a telepítést egy pillanat múlva</string>
 </resources>

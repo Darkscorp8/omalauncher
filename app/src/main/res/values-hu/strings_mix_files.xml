@@ -13,8 +13,8 @@
     <string name="prompt_mode_scenario">forgatókönyv</string>
     <string name="prompt_mode_run">futtatás</string>
     <string name="prompt_mode_save">mentés</string>
-    <string name="prompt_mode_no_linux">telepítsen Linuxot a parancsok vagy ügynökök futtatásához</string>
-    <string name="prompt_mode_no_agent">telepítsen ügynököt a beállításokban</string>
+    <string name="prompt_mode_no_linux">telepíts Linuxot a parancsok vagy ügynökök futtatásához</string>
+    <string name="prompt_mode_no_agent">telepíts ügynököt a beállításokban</string>
     <string name="prompt_mode_files_off">fájlkeresés bekapcsolása a stílusban</string>
     <string name="prompt_mode_empty_scenarios">nincs mentett forgatókönyv</string>
     <string name="editor_extract_component">komponens kiemelése</string>

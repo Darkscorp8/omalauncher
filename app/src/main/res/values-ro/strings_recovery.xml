@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">mod sigur</string>
+    <string name="recovery_intro">Widgeturile nu rulează în modul sigur. Restaurează sau dezactivează pe cele care s-au defectat, apoi pornește din nou launcherul.</string>
+    <string name="recovery_crashes">blocări de la ultima pornire bună: %1$d</string>
+    <string name="recovery_start">pornește launcherul</string>
+    <string name="recovery_widgets">widgeturi</string>
+    <string name="recovery_widgets_none">niciun widget pe telefonul ăsta</string>
+    <string name="recovery_apps">aplicații</string>
+    <string name="recovery_restored">a fost restaurată ultima versiune care mergea</string>
+    <string name="recovery_changed">widgetul s-a schimbat între timp, așa că nu s-a înlocuit nimic</string>
+    <string name="recovery_nothing_to_restore">nicio versiune care mergea salvată pentru widgetul acesta</string>
+    <string name="recovery_shortcut_short">mod sigur</string>
+    <string name="recovery_shortcut_long">pornește în modul sigur</string>
+</resources>

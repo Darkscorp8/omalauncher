@@ -105,7 +105,7 @@
     <string name="setup_agent_not_installed">belum terpasang</string>
     <string name="setup_agent_make_default">jadikan bawaan</string>
     <string name="setup_agent_close">tutup</string>
-    <string name="always_empty">\"Selalu\" membuat agen mengulang perintah itu di proyek ini tanpa bertanya. Muncul di sini setelah Anda menjawab \"selalu\".</string>
+    <string name="always_empty">\"Selalu\" membuat agen mengulang perintah itu di proyek ini tanpa bertanya. Muncul di sini setelah kamu menjawab \"selalu\".</string>
     <string name="always_remove_all">hapus semua</string>
     <string name="always_remove_all_title">hapus semua yang selalu diizinkan?</string>
     <string name="always_remove_all_message">Agen akan bertanya lagi sebelum setiap perintah ini.</string>

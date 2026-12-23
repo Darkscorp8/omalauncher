@@ -15,7 +15,7 @@
     <string name="widgets_permissions_title">权限</string>
     <string name="widgets_permissions_none">此小组件未请求敏感权限。</string>
     <string name="widgets_permissions_migrated">此前已允许 — 请检查此小组件可访问的内容。</string>
-    <string name="widgets_permissions_pending">新增或扩大的权限需要您的批准。</string>
+    <string name="widgets_permissions_pending">新增或扩大的权限需要你的批准。</string>
     <string name="widgets_permissions_guest_note">即使单独的开关关闭，linux shell 权限仍可读取文件、访问网络并调用手机桥接。</string>
     <string name="widgets_permissions_platform_missing">未在 android 设置中授予</string>
     <string name="widgets_permissions_origins">来源：%1$s</string>

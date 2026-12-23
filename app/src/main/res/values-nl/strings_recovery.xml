@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">veilige modus</string>
+    <string name="recovery_intro">Widgets draaien niet in de veilige modus. Herstel of zet de widgets die kapotgingen uit, en start daarna de launcher opnieuw.</string>
+    <string name="recovery_crashes">crashes sinds de laatste goede start: %1$d</string>
+    <string name="recovery_start">launcher starten</string>
+    <string name="recovery_widgets">widgets</string>
+    <string name="recovery_widgets_none">geen widgets op deze telefoon</string>
+    <string name="recovery_apps">apps</string>
+    <string name="recovery_restored">de laatste werkende versie is hersteld</string>
+    <string name="recovery_changed">de widget is intussen veranderd, dus er is niets vervangen</string>
+    <string name="recovery_nothing_to_restore">geen werkende versie opgeslagen voor deze widget</string>
+    <string name="recovery_shortcut_short">veilige modus</string>
+    <string name="recovery_shortcut_long">start in de veilige modus</string>
+</resources>

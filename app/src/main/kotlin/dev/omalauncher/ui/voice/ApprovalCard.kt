@@ -57,7 +57,7 @@ internal fun ApprovalCard(
             if (showDetail) Box(Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState())) { CodeBlock(a.detail) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BlockButton(stringResource(R.string.voice_allow), { session.allow(a.id) }, Modifier.weight(1f), ButtonVariant.Positive, filled = true)
-                BlockButton(stringResource(R.string.voice_always), { session.allow(a.id, always = true) }, Modifier.weight(1f), ButtonVariant.Primary)
+                if (a.key != null) BlockButton(stringResource(R.string.voice_always), { session.allow(a.id, always = true) }, Modifier.weight(1f), ButtonVariant.Primary)
                 BlockButton(stringResource(R.string.voice_deny), { session.answer(a.id, false) }, Modifier.weight(1f), ButtonVariant.Danger)
             }
             Text(stringResource(if (session.typing) R.string.voice_or_type else R.string.voice_or_say), tone = TextTone.Muted, size = TextSize.Small)

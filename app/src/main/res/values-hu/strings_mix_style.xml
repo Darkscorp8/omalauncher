@@ -19,7 +19,7 @@
     <string name="setup_agent_not_installed">nincs telepítve</string>
     <string name="setup_agent_make_default">alapértelmezetté tesz</string>
     <string name="setup_agent_close">bezárás</string>
-    <string name="always_empty">Az „mindig” engedélyezi, hogy az ágens ezt a parancsot ebben a projektben kérdés nélkül megismételje. A „mindig” válasz után itt jelenik meg.</string>
+    <string name="always_empty">A „mindig” engedélyezi, hogy az ágens ezt a parancsot ebben a projektben kérdés nélkül megismételje. A „mindig” válasz után itt jelenik meg.</string>
     <string name="always_remove_all">mind törlése</string>
     <string name="always_remove_all_title">törli az összes „mindig engedélyezettet“?</string>
     <string name="always_remove_all_message">Az ágens minden ilyen parancs előtt újra kérdez.</string>

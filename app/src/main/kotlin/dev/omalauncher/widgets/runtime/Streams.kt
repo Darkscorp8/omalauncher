@@ -11,9 +11,12 @@ import dev.omalauncher.system.ResourceLedger
 import dev.omalauncher.widgets.lang.WidgetError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
@@ -97,32 +100,24 @@ class Streams internal constructor(
         owner: GuestOwner,
         entry: Entry,
     ): SharedFlow<String?> =
-        callbackFlow<String?> {
-            val process = startProcess(command, owner)
-            val lease = resources.open(ResourceKind.STREAM_PROCESS, Owner.SHARED)
-            synchronized(entries) {
-                entry.lease = lease
-                lease.claimants(entry.listeners)
-            }
-            launch(Dispatchers.IO) {
-                try {
-                    process.inputStream.bufferedReader().useLines { lines -> lines.forEach { trySend(it) } }
-                } catch (e: IOException) {
-                } finally {
-                    trySend(null)
-                    close()
+        processLines(
+            start = { startProcess(command, owner) },
+            started = {
+                val lease = resources.open(ResourceKind.STREAM_PROCESS, Owner.SHARED)
+                synchronized(entries) {
+                    entry.lease = lease
+                    lease.claimants(entry.listeners)
                 }
-            }
-            awaitClose {
-                synchronized(entries) { entry.lease = null }
+            },
+            kill = { process ->
+                val lease = synchronized(entries) { entry.lease.also { entry.lease = null } }
                 try {
                     kill(process)
                 } finally {
-                    lease.close()
+                    lease?.close()
                 }
-            }
-        }.flowOn(Dispatchers.IO)
-            .catch { emit(null) }
+            },
+        ).catch { emit(null) }
             .shareIn(scope, SharingStarted.WhileSubscribed(linger, 0), replay = 1)
 
     companion object {
@@ -130,3 +125,25 @@ class Streams internal constructor(
         private const val LINGER = 5000L
     }
 }
+
+private const val WAITING_LINES = 64
+
+internal fun processLines(
+    kill: (Process) -> Unit = ::killTree,
+    started: () -> Unit = {},
+    start: () -> Process,
+): Flow<String?> =
+    callbackFlow<String?> {
+        val process = start()
+        started()
+        launch(Dispatchers.IO) {
+            try {
+                process.inputStream.bufferedReader().useLines { lines -> lines.forEach { trySend(it) } }
+            } catch (e: IOException) {
+            } finally {
+                trySend(null)
+                close()
+            }
+        }
+        awaitClose { kill(process) }
+    }.buffer(WAITING_LINES, BufferOverflow.DROP_OLDEST).flowOn(Dispatchers.IO)

@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -64,6 +65,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -81,6 +87,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -156,7 +163,6 @@ import dev.omalauncher.ui.kit.color
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.keyActivated
 import dev.omalauncher.SettingsPage
-import dev.omalauncher.ui.kit.promptSurface
 import dev.omalauncher.ui.kit.glassLight
 import dev.omalauncher.terminal.WhenDone
 import dev.omalauncher.voice.Speech
@@ -440,6 +446,8 @@ internal fun PromptBar(
 
     fun drawerKey(key: String) = drawer()?.key(key) == true
 
+    val look = PromptBarLook.of(drawer())
+
     var agentsOpen by remember { mutableStateOf(false) }
 
     fun manageAgents() = if (linux) state.show(SettingsPage.Agents) else offerLinux()
@@ -496,13 +504,14 @@ internal fun PromptBar(
         }
         state.promptRequest = null
     }
+    val drawerTypes = runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false
     LaunchedEffect(panelShown) {
         // Wait for the drawer to settle before focus can raise the keyboard.
         if (panelShown) {
             snapshotFlow { state.drawer.value >= 1f && !state.drawer.isRunning }.first { it }
             if (speech.listening) return@LaunchedEffect
             focus.requestFocus()
-            if (runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false) keyboard?.show() else keyboard?.hide()
+            if (drawerTypes) keyboard?.show() else keyboard?.hide()
         } else if (focused) {
             focusManager.clearFocus()
             keyboard?.hide()
@@ -626,7 +635,7 @@ internal fun PromptBar(
                         target = dropTarget,
                     )
                     .dropTargetHighlight(dropHover)
-                    .promptSurface(listening || focused)
+                    .then(look.surface(listening || focused))
                     .padding(start = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -649,12 +658,12 @@ internal fun PromptBar(
                         .glassLight(targetInteraction)
                         .clickable(interactionSource = targetInteraction, indication = LocalIndication.current, enabled = !listening) { choosingTarget = true }
                         .padding(start = 4.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-                        .framed(line = FrameLine.None, fill = FrameFill.Tint, radius = UiLook.current.controlCorners)
+                        .framed(line = FrameLine.None, fill = look.tint, radius = UiLook.current.controlCorners)
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, Modifier.weight(1f, fill = false), tone = TextTone.Accent, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
-                    Symbol(if (choosingTarget) Glyph.ChevronUp else Glyph.ChevronDown, TextTone.Muted, Modifier.padding(start = 4.dp))
+                    BasicText(UiLook.current.label(label, verbatim = true), Modifier.weight(1f, fill = false), style = look.style(look.accent, TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Symbol(if (choosingTarget) Glyph.ChevronUp else Glyph.ChevronDown, look.muted, Modifier.padding(start = 4.dp))
                 }
                 val shown = if (listening) speech.text else text
                 BasicTextField(
@@ -674,9 +683,9 @@ internal fun PromptBar(
                     },
                     readOnly = listening,
                     maxLines = 5,
-                    textStyle = Mono.copy(fontSize = TextSize.Item, color = if (listening) Palette.accent else Palette.foreground),
-                    cursorBrush = SolidColor(Palette.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    textStyle = look.style(if (listening) look.accent else look.text, TextSize.Item),
+                    cursorBrush = SolidColor(look.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, showKeyboardOnFocus = drawerTypes),
                     keyboardActions = KeyboardActions(onSend = { submit() }),
                     modifier =
                         Modifier
@@ -728,7 +737,7 @@ internal fun PromptBar(
                                         explicitOnly -> stringResource(R.string.prompt_hint_explicit)
                                         else -> stringResource(R.string.prompt_apps_web)
                                     }
-                                Text(placeholder, tone = TextTone.Muted, size = TextSize.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
+                                BasicText(UiLook.current.label(placeholder, verbatim = true), style = look.style(look.muted, TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             inner()
                         }
@@ -740,11 +749,11 @@ internal fun PromptBar(
                             .clickable { clearAttachments(deleteFiles = true) }
                             .padding(horizontal = 6.dp, vertical = 12.dp),
                     ) {
-                        Text("+${pendingAttachments.size}", tone = TextTone.Accent, size = TextSize.Small)
+                        BasicText("+${pendingAttachments.size}", style = look.style(look.accent, TextSize.Small))
                     }
                 }
                 if (text.isNotEmpty() && !listening) {
-                    ClearTextButton {
+                    ClearTextButton(look.muted) {
                         state.query = ""
                         clearConfirmedJob()
                     }
@@ -754,11 +763,12 @@ internal fun PromptBar(
                             label,
                             ::submit,
                             Modifier.size(PromptBarHeight),
-                            tone = TextTone.Accent,
+                            tint = look.accent,
                         )
                     }
                 } else {
                     MicButton(
+                        color = look.text,
                         listening = listening,
                         voice = opensVoice && (target == PromptTarget.Drawer || target == InputModeKind.AGENT),
                         onTap = { if (speech.listening) speech.stop() else tapMic() },
@@ -806,7 +816,7 @@ internal fun PromptBar(
                 )
             }
             if (listening) {
-                val accent = Palette.accent
+                val accent = look.accent
                 Box(
                     Modifier.matchParentSize().drawBehind {
                         val h = 3.dp.toPx()
@@ -966,6 +976,7 @@ private const val HOLD_MILLIS = 250L
 
 @Composable
 private fun MicButton(
+    color: Color,
     listening: Boolean,
     voice: Boolean,
     onTap: () -> Unit,
@@ -977,10 +988,19 @@ private fun MicButton(
     val hold by rememberUpdatedState(onHold)
     val release by rememberUpdatedState(onRelease)
     val cancel by rememberUpdatedState(onCancel)
+    val label = stringResource(if (listening) R.string.voice_stop else if (voice) R.string.activity_voice else R.string.permissions_mic)
     Box(
         Modifier
             .size(PromptBarHeight)
             .framed(line = FrameLine.None, fill = if (listening) FrameFill.Danger else FrameFill.Clear, radius = 0.dp)
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+                onClick {
+                    tap()
+                    true
+                }
+            }
             .keyActivated({ tap() }, null, ring = true)
             .pointerInput(Unit) {
                 val slop = 64.dp.toPx()
@@ -1022,12 +1042,14 @@ private fun MicButton(
                 }
             },
         contentAlignment = Alignment.Center,
-    ) { if (voice && !listening) VoiceIcon(TextTone.Foreground) else MicIcon(if (listening) TextTone.Background else TextTone.Foreground) }
+    ) { if (voice && !listening) VoiceIcon(color) else MicIcon(if (listening) TextTone.Background.color() else color) }
 }
 
 @Composable
-internal fun VoiceIcon(tone: TextTone) {
-    val color = tone.color()
+internal fun VoiceIcon(tone: TextTone) = VoiceIcon(tone.color())
+
+@Composable
+private fun VoiceIcon(color: Color) {
     if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("voice"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24f
@@ -1039,8 +1061,10 @@ internal fun VoiceIcon(tone: TextTone) {
 }
 
 @Composable
-internal fun MicIcon(tone: TextTone) {
-    val color = tone.color()
+internal fun MicIcon(tone: TextTone) = MicIcon(tone.color())
+
+@Composable
+private fun MicIcon(color: Color) {
     if (LauncherStyle.pixelIcons) return Image(rememberPixelPainter("mic"), null, Modifier.size(22.dp), colorFilter = ColorFilter.tint(color))
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24f

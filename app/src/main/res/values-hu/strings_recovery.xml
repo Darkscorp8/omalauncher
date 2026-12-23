@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="recovery_title">csökkentett mód</string>
-    <string name="recovery_intro">a widgetek csökkentett módban nem futnak. Állítsa vissza vagy kapcsolja ki a hibásakat, majd indítsa újra a launchert.</string>
+    <string name="recovery_intro">a widgetek csökkentett módban nem futnak. Állítsd vissza vagy kapcsold ki a hibásakat, majd indítsd újra a launchert.</string>
     <string name="recovery_crashes">összeomlások az utolsó sikeres indítás óta: %1$d</string>
     <string name="recovery_start">launcher indítása</string>
     <string name="recovery_widgets">widgetek</string>

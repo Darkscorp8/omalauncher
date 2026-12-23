@@ -55,8 +55,12 @@ sealed interface ExecutorEvent {
         val id: String,
         val summary: String,
         val detail: String,
-        val key: String,
+        val key: String?,
         val choices: List<String>? = null,
+    ) : ExecutorEvent
+
+    data class ApprovalWithdrawn(
+        val id: String,
     ) : ExecutorEvent
 
     data class Finished(
@@ -191,6 +195,87 @@ class LinkExecutor(
             )
         timeout.start()
 
+        fun handle(events: List<LinkEvent>) {
+            for (e in events) {
+                when (e) {
+                    is LinkEvent.Session -> onEvent(ExecutorEvent.Session(e.id))
+                    LinkEvent.Ready -> {
+                        if (!promptSent) {
+                            promptSent = true
+                            run.prompt(spec.prompt)
+                        }
+                    }
+                    is LinkEvent.Text -> {
+                        output.append(e.text)
+                        onEvent(ExecutorEvent.OutputText(e.text))
+                    }
+                    is LinkEvent.Step -> onEvent(ExecutorEvent.Step(e.act, e.node))
+                    is LinkEvent.Subagent -> {
+                        onEvent(ExecutorEvent.Subagent(e))
+                        subagents.subagent(e)?.let(::endTurn)
+                    }
+                    is LinkEvent.SubagentStopRefused -> onEvent(ExecutorEvent.Log("stop refused for ${e.label}: ${e.message}"))
+                    is LinkEvent.Ask -> {
+                        when (mode) {
+                            JobMode.READ_ONLY -> {
+                                onEvent(ExecutorEvent.Log("denied (read-only): ${e.act.what}"))
+                                run.answer(e.id, allow = false, always = false, instead = null)
+                            }
+                            JobMode.FULL -> {
+                                onEvent(ExecutorEvent.Log("allowed (full): ${e.act.what}"))
+                                run.answer(e.id, allow = true, always = false, instead = null)
+                            }
+                            JobMode.ASK -> {
+                                val standing = if (allowAll.get()) "session" else if (approvals.covers(e.key)) "always" else null
+                                if (standing != null) {
+                                    onEvent(ExecutorEvent.Log("allowed ($standing): ${e.act.what}"))
+                                    run.answer(e.id, allow = true, always = false, instead = null)
+                                } else {
+                                    approvals.asked(e.id, e.key)
+                                    timeout.waitForUser(e.id)
+                                    onEvent(
+                                        ExecutorEvent.ApprovalRequest(
+                                            id = e.id,
+                                            summary = "${e.act.verb.name.lowercase()}: ${e.act.what}".trim(),
+                                            detail = e.detail,
+                                            key = e.key,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    is LinkEvent.Question -> {
+                        if (mode == JobMode.ASK) {
+                            timeout.waitForUser(e.id)
+                            onEvent(
+                                ExecutorEvent.ApprovalRequest(
+                                    id = e.id,
+                                    summary = e.question,
+                                    detail = e.question,
+                                    key = "question:${e.id}",
+                                    choices = if (e.yesNo) listOf("yes", "no") else e.choices,
+                                ),
+                            )
+                        } else {
+                            run.answerQuestion(e.id, null)
+                        }
+                    }
+                    is LinkEvent.Done -> subagents.turnEnded(e)?.let(::endTurn)
+                    is LinkEvent.Failed -> finish(1, RunFailure.agentError(e.message))
+                    LinkEvent.ResumeFailed -> onEvent(ExecutorEvent.Log("resume failed, starting fresh"))
+                    is LinkEvent.Retrying -> onEvent(ExecutorEvent.Log("retrying: ${e.error}"))
+                    is LinkEvent.Thinking -> if (e.text.isNotEmpty()) onEvent(ExecutorEvent.Thinking(e.text))
+                    is LinkEvent.Withdrawn -> {
+                        approvals.withdrawn(e.id)
+                        timeout.userAnswered(e.id)
+                        onEvent(ExecutorEvent.ApprovalWithdrawn(e.id))
+                    }
+                    LinkEvent.Working, LinkEvent.Folded -> Unit
+                }
+            }
+        }
+
         run =
             AgentRun.start(
                 linkFactory = factory,
@@ -198,81 +283,7 @@ class LinkExecutor(
                 startProcess = processStarter,
                 writer = writer,
                 dispatch = eventDispatch,
-                onEvents = { list ->
-                    for (e in list) {
-                        when (e) {
-                            is LinkEvent.Session -> onEvent(ExecutorEvent.Session(e.id))
-                            LinkEvent.Ready -> {
-                                if (!promptSent) {
-                                    promptSent = true
-                                    run.prompt(spec.prompt)
-                                }
-                            }
-                            is LinkEvent.Text -> {
-                                output.append(e.text)
-                                onEvent(ExecutorEvent.OutputText(e.text))
-                            }
-                            is LinkEvent.Step -> onEvent(ExecutorEvent.Step(e.act, e.node))
-                            is LinkEvent.Subagent -> {
-                                onEvent(ExecutorEvent.Subagent(e))
-                                subagents.subagent(e)?.let(::endTurn)
-                            }
-                            is LinkEvent.SubagentStopRefused -> onEvent(ExecutorEvent.Log("stop refused for ${e.label}: ${e.message}"))
-                            is LinkEvent.Ask -> {
-                                when (mode) {
-                                    JobMode.READ_ONLY -> {
-                                        onEvent(ExecutorEvent.Log("denied (read-only): ${e.act.what}"))
-                                        run.answer(e.id, allow = false, always = false, instead = null)
-                                    }
-                                    JobMode.FULL -> {
-                                        onEvent(ExecutorEvent.Log("allowed (full): ${e.act.what}"))
-                                        run.answer(e.id, allow = true, always = false, instead = null)
-                                    }
-                                    JobMode.ASK -> {
-                                        val standing = if (allowAll.get()) "session" else if (approvals.covers(e.key)) "always" else null
-                                        if (standing != null) {
-                                            onEvent(ExecutorEvent.Log("allowed ($standing): ${e.act.what}"))
-                                            run.answer(e.id, allow = true, always = false, instead = null)
-                                        } else {
-                                            approvals.asked(e.id, e.key)
-                                            timeout.waitForUser(e.id)
-                                            onEvent(
-                                                ExecutorEvent.ApprovalRequest(
-                                                    id = e.id,
-                                                    summary = "${e.act.verb.name.lowercase()}: ${e.act.what}".trim(),
-                                                    detail = e.detail,
-                                                    key = e.key,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            is LinkEvent.Question -> {
-                                if (mode == JobMode.ASK) {
-                                    timeout.waitForUser(e.id)
-                                    onEvent(
-                                        ExecutorEvent.ApprovalRequest(
-                                            id = e.id,
-                                            summary = e.question,
-                                            detail = e.question,
-                                            key = "question:${e.id}",
-                                            choices = e.choices,
-                                        ),
-                                    )
-                                } else {
-                                    run.answerQuestion(e.id, null)
-                                }
-                            }
-                            is LinkEvent.Done -> subagents.turnEnded(e)?.let(::endTurn)
-                            is LinkEvent.Failed -> finish(1, RunFailure.agentError(e.message))
-                            LinkEvent.ResumeFailed -> onEvent(ExecutorEvent.Log("resume failed, starting fresh"))
-                            is LinkEvent.Retrying -> onEvent(ExecutorEvent.Log("retrying: ${e.error}"))
-                            is LinkEvent.Thinking -> if (e.text.isNotEmpty()) onEvent(ExecutorEvent.Thinking(e.text))
-                            LinkEvent.Working -> Unit
-                        }
-                    }
-                },
+                onEvents = ::handle,
                 onErrorLine = { line -> onEvent(ExecutorEvent.Log("stderr: $line")) },
                 onExit = { code -> finish(code, if (code == 0 || cancelled) null else RunFailure.exit(code)) },
             )
@@ -302,7 +313,8 @@ class LinkExecutor(
                 answer: String?,
             ) {
                 timeout.userAnswered(id)
-                run.answerQuestion(id, answer)
+                val next = run.answerQuestion(id, answer)
+                if (next == null) answer?.let(run::prompt) else handle(next)
             }
 
             override fun cancel() {

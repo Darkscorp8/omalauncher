@@ -91,7 +91,7 @@
     <string name="agents_section_history">historique</string>
     <string name="agents_section_tasks">tâches</string>
     <string name="agents_section_setup">configuration</string>
-    <string name="agents_now_empty">Rien ne tourne. Lancez un agent depuis la barre de saisie, ou parlez-lui avec le micro.</string>
+    <string name="agents_now_empty">Rien ne tourne. Lance un agent depuis la barre de saisie, ou parle-lui avec le micro.</string>
     <string name="agents_history_empty">Aucune exécution pour l\'instant.</string>
     <string name="agents_history_more">afficher plus</string>
     <string name="agents_answer">répondre</string>
@@ -105,7 +105,7 @@
     <string name="setup_agent_not_installed">non installé</string>
     <string name="setup_agent_make_default">définir par défaut</string>
     <string name="setup_agent_close">fermer</string>
-    <string name="always_empty">« Toujours » permet à l\'agent de relancer cette commande dans ce projet sans demander. Elle apparaît ici après votre réponse « toujours ».</string>
+    <string name="always_empty">« Toujours » permet à l’agent de relancer cette commande dans ce projet sans demander. Elle apparaît ici après ta réponse « toujours ».</string>
     <string name="always_remove_all">tout supprimer</string>
     <string name="always_remove_all_title">supprimer tout ce qui est toujours autorisé ?</string>
     <string name="always_remove_all_message">L\'agent demandera de nouveau avant chacune de ces commandes.</string>

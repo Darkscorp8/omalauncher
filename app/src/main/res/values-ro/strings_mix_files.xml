@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d păstrate pe loc: dosarele din telefon nu pot ține legături sau fișiere speciale</string>
+    <string name="files_transfer_kept_other">%1$s nu a fost copiat așa cum e, așa că originalul e păstrat</string>
+    <string name="prompt_hint_explicit">caută aplicații sau scrie @ ca să întrebi…</string>
+    <string name="prompt_mode_agent">agent</string>
+    <string name="prompt_mode_terminal">terminal</string>
+    <string name="prompt_mode_action">acțiune</string>
+    <string name="prompt_mode_files">fișiere</string>
+    <string name="prompt_mode_calc">calc</string>
+    <string name="prompt_mode_settings">setări</string>
+    <string name="prompt_mode_scenario">scenariu</string>
+    <string name="prompt_mode_run">rulează</string>
+    <string name="prompt_mode_save">salvează</string>
+    <string name="prompt_mode_no_linux">instalează linux ca să rulezi comenzi sau agenți</string>
+    <string name="prompt_mode_no_agent">instalează un agent din setări</string>
+    <string name="prompt_mode_files_off">activează căutarea în fișiere din stil</string>
+    <string name="prompt_mode_empty_scenarios">niciun scenariu salvat</string>
+    <string name="editor_extract_component">extrage componenta</string>
+    <string name="editor_local_copy">fă o copie locală</string>
+    <string name="files_task_copying">Se copiază fișierele</string>
+    <string name="files_task_moving">Se mută fișierele</string>
+    <string name="prompt_web">caută pe web</string>
+    <string name="prompt_background">în fundal</string>
+    <string name="prompt_apps_web">aplicații sau web</string>
+    <string name="prompt_ai">căutare AI</string>
+</resources>

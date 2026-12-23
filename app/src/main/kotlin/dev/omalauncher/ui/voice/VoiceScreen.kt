@@ -88,6 +88,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -378,7 +380,7 @@ fun VoiceScreen(
 
             if (ready) {
                 Column(Modifier.fillMaxWidth().onSizeChanged { bottomHeight = it.height }) {
-                    if (session.busy && session.approvals.isEmpty()) StepsStrip(session, showSteps) { showSteps = !showSteps }
+                    if (session.busy && session.approvals.isEmpty()) StepsStrip(session, agentName, showSteps) { showSteps = !showSteps }
                     val trouble = session.notice ?: speech.error
                     val silent = if (!typing) speaker.problem else null
                     (trouble ?: silent)?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), tone = if (trouble != null) TextTone.Danger else TextTone.Muted, size = TextSize.Small, verbatim = true) }
@@ -445,7 +447,8 @@ fun VoiceScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             if (canHear) {
-                                Box(Modifier.size(44.dp).clip(LauncherStyle.shape(22.dp)).clickable { switchTyping() }, contentAlignment = Alignment.Center) { MicIcon(TextTone.Accent) }
+                                val talkLabel = stringResource(R.string.permissions_mic)
+                                Box(Modifier.size(44.dp).clip(LauncherStyle.shape(22.dp)).clickable { switchTyping() }.semantics { contentDescription = talkLabel }, contentAlignment = Alignment.Center) { MicIcon(TextTone.Accent) }
                             }
                             AttachButton()
                             val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item)
@@ -553,6 +556,7 @@ private fun VoiceStatus(
 @Composable
 private fun StepsStrip(
     session: VoiceSession,
+    agentName: String,
     showSteps: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -566,6 +570,7 @@ private fun StepsStrip(
             Text(steps.lastOrNull()?.trim() ?: stringResource(R.string.voice_thinking), Modifier.weight(1f), size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
             if (steps.size > 1) Text(pluralStringResource(R.plurals.voice_steps, steps.size, steps.size), tone = TextTone.Muted, size = TextSize.Small)
         }
+        if (session.messageWaits) Text(stringResource(R.string.voice_message_waits, agentName), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
     }
 }
 

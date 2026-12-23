@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">pictograme</string>
+    <string name="icons_intro">Înlocuiește pictograma oricărei aplicații. Aplicațiile pe care pachetul de pictograme nu le desenează apar primele. Schimbarea se vede pe ecranul de pornire, în sertarul de aplicații, pe bandă și în dosare.</string>
+    <string name="icons_search">caută aplicații</string>
+    <string name="icons_filter_missing">nu e în pachet (%1$d)</string>
+    <string name="icons_filter_all">toate aplicațiile (%1$d)</string>
+    <string name="icons_status_pack">din pachet</string>
+    <string name="icons_status_missing">nu e în pachet</string>
+    <string name="icons_status_failed">pictograma din pachet nu poate fi citită</string>
+    <string name="icons_status_image">imaginea ta</string>
+    <string name="icons_status_other_pack">din %1$s</string>
+    <string name="icons_image">imagine</string>
+    <string name="icons_pack">pachet</string>
+    <string name="icons_reset">resetează</string>
+    <string name="icons_bad_image">Asta nu e o imagine PNG, JPEG sau WebP de sub 2 MB.</string>
+    <string name="icons_pick_pack">alege dintr-un pachet de pictograme</string>
+    <string name="icons_packs_none">niciun pachet de pictograme nu e instalat</string>
+    <string name="icons_proposals">propuneri de la un agent (%1$d)</string>
+    <string name="icons_proposal_for">pentru %1$s</string>
+    <string name="icons_proposal_apply">aplică</string>
+    <string name="icons_proposal_dismiss">ignoră</string>
+    <string name="icons_proposal_refused">lăsate afară: %1$s</string>
+    <string name="icons_proposal_not_installed">nu e instalată aici</string>
+    <string name="icons_none_missing">fiecare aplicație instalată are o pictogramă în pachet</string>
+    <string name="icons_loading">se încarcă</string>
+    <string name="icons_row">pictogramele aplicațiilor</string>
+    <string name="icons_problems">probleme în icons/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">icons/overrides.toml nu poate fi citit, așa că nu se salvează nimic peste el până nu e reparat</string>
+</resources>

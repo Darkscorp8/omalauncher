@@ -14,7 +14,7 @@
     <string name="projects_error_not_found">Tento projekt už neexistuje.</string>
     <string name="projects_error_save">Projekt se nepodařilo uložit.</string>
     <string name="run_event_dispatched">Agent spuštěn</string>
-    <string name="run_event_waiting">Čeká na tvou odpověď</string>
+    <string name="run_event_waiting">Čeká na vaši odpověď</string>
     <string name="run_event_resumed">Pokračováno v novém běhu</string>
     <string name="run_approval_allow">Povoleno</string>
     <string name="run_approval_always">Vždy povoleno</string>
@@ -91,13 +91,13 @@
     <string name="activity_op_link">propojit zařízení</string>
     <string name="activity_op_devices">vypsat zařízení</string>
     <string name="activity_op_job">spustit úlohu</string>
-    <string name="activity_op_ask">zeptat se tě</string>
+    <string name="activity_op_ask">zeptat se vás</string>
     <string name="activity_op_task_list">vypsat úlohy</string>
     <string name="activity_op_task_show">zobrazit úlohu</string>
     <string name="activity_op_task_watch">sledovat úlohu</string>
     <string name="activity_op_task_stop">zastavit úlohu</string>
     <string name="activity_op_task_status">číst stav úloh</string>
-    <string name="activity_op_ask_user">požádat tě o potvrzení</string>
+    <string name="activity_op_ask_user">požádat vás o potvrzení</string>
     <string name="activity_op_staging_apply">použít připravené změny</string>
     <string name="activity_op_staging_discard">zahodit připravené změny</string>
     <string name="activity_decision_allow">povoleno</string>
@@ -477,9 +477,9 @@
     <string name="traffic_coverage_uncontrolled">neřízené: dlaždice prohlížeče, WebView, terminál &amp; aplikace z linuxu (pacman, mise, curl), Obchod Play.</string>
     <string name="traffic_cap_button">limit: %1$s</string>
     <string name="diagnostics_linux_priority">priorita: %1$s · úlohy %2$d/%3$d · shelly %4$d · os %5$s (%6$d)</string>
-    <string name="tasks_changed_elsewhere">tato úloha se změnila jinde. uložením zůstane tvoje verze.</string>
+    <string name="tasks_changed_elsewhere">tato úloha se změnila jinde. uložením zůstane vaše verze.</string>
     <string name="tasks_load_changed">načíst změněnou úlohu</string>
-    <string name="starting_recovery_copy">Ukládá se kopie tvých dat před aktualizací. Může to trvat pár minut; spouštěč se po dokončení otevře sám.</string>
+    <string name="starting_recovery_copy">Ukládá se kopie vašich dat před aktualizací. Může to trvat pár minut; spouštěč se po dokončení otevře sám.</string>
     <string name="backup_omit_not_updated">aktualizace to nemění, proto to v této kopii není</string>
     <string name="backup_full_title">úplná záloha</string>
     <string name="crashes_title">pády</string>

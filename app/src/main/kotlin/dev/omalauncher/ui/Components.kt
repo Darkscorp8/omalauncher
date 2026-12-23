@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -158,7 +160,8 @@ fun PanelFrame(
             actions()
             if (onClose != null) {
                 val focus = closeFocus?.let { Modifier.focusRequester(it) } ?: Modifier
-                Symbol(Glyph.Close, TextTone.Danger, focus.clickable(onClick = onClose).padding(8.dp), TextSize.Title)
+                val label = stringResource(R.string.home_news_close)
+                Symbol(Glyph.Close, TextTone.Danger, focus.clickable(onClick = onClose).semantics { contentDescription = label }.padding(8.dp), TextSize.Title)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -214,7 +217,10 @@ fun PanelIcon(
 }
 
 @Composable
-fun ClearTextButton(onClear: () -> Unit) {
+fun ClearTextButton(
+    color: Color = TextTone.Muted.color(),
+    onClear: () -> Unit,
+) {
     Box(
         Modifier
             .layout { measurable, constraints ->
@@ -224,7 +230,7 @@ fun ClearTextButton(onClear: () -> Unit) {
             .clickable(onClick = onClear)
             .padding(6.dp),
     ) {
-        Icon(Icons.Close, stringResource(R.string.home_clear_text), Modifier.size(20.dp), tone = TextTone.Muted)
+        Image(Icons.Close, stringResource(R.string.home_clear_text), Modifier.size(20.dp), colorFilter = ColorFilter.tint(color))
     }
 }
 

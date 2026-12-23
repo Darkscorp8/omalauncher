@@ -47,7 +47,7 @@
     <string name="open_link_in_linux_label">hivatkozás megnyitása Linuxban</string>
     <string name="open_in_grant_failed">nem sikerült beolvasni a fájlt; az engedély hiányzott vagy lejárt</string>
     <string name="open_in_copy_note">helyi másolat szerkesztése a Letöltésekben; az eredeti nem változik</string>
-    <string name="open_in_remember">ezt a típust mindig a kiválasztott alkalmazással nyissa meg</string>
+    <string name="open_in_remember">ezt a típust mindig a kiválasztott alkalmazással nyisd meg</string>
     <string name="open_in_save_back">módosítások mentése az eredetibe</string>
     <string name="open_in_save_back_confirm">felülírja az eredeti fájlt ezzel a másolattal?</string>
     <string name="open_in_save_back_ok">visszamentve az eredetibe</string>

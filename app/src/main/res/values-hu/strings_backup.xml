@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="backup_restore_incomplete">A visszaállítás nem fejeződött be. Újrapróbálkozás előtt ellenőrizze az adatokat.</string>
-    <string name="backup_restore_changed">A helyi adatok módosultak a biztonsági mentés közben. Szüneteltesse a módosításokat, és próbálja újra.</string>
-    <string name="backup_intro">A kezdőképernyőt, a widgeteket, a témákat és a beállításokat egyetlen archívumfájlba menti, amelyet ön választ ki. A telefonon semmi nem változik és nem törlődik.</string>
+    <string name="backup_restore_incomplete">A visszaállítás nem fejeződött be. Újrapróbálkozás előtt ellenőrizd az adatokat.</string>
+    <string name="backup_restore_changed">A helyi adatok módosultak a biztonsági mentés közben. Szüneteltesd a módosításokat, és próbáld újra.</string>
+    <string name="backup_intro">A kezdőképernyőt, a widgeteket, a témákat és a beállításokat egyetlen, általad kiválasztott archívumfájlba menti. A telefonon semmi nem változik és nem törlődik.</string>
     <string name="backup_passphrase_label">jelmondat (ajánlott)</string>
     <string name="backup_passphrase_again">jelmondat megismétlése</string>
     <string name="backup_passphrase_hint">Jelmondat nélkül az archívum nincs titkosítva, a Linux home-mappája, a hang és a csatlakoztatott számítógépek pedig kimaradnak.</string>
@@ -31,7 +31,7 @@
     <string name="backup_area_linux_home">Linux home-mappa</string>
     <string name="backup_area_linux_packages">Linux csomaglista</string>
     <string name="backup_area_linux_setup">Linux-beállítás és rendszerfájlok</string>
-    <string name="backup_omit_device_bound">ezen a telefonon marad; szükség esetén állítsa be újra</string>
+    <string name="backup_omit_device_bound">ezen a telefonon marad; szükség esetén állítsd be újra</string>
     <string name="backup_omit_passphrase">a belevételhez jelmondat kell</string>
     <string name="backup_omit_rebuilt">a launcher vagy a Linux-beállítás építi újra</string>
     <string name="backup_omit_changed">a másolás közben változott, ezért kimaradt</string>
@@ -41,7 +41,7 @@
     <string name="backup_restore_intro">Visszaállít egy ezzel a launcherrel készített biztonsági mentést. A benne lévő kezdőképernyő, widgetek, témák és beállítások felülírják a most itt lévőket. A visszavonás a következő visszaállításig elérhető.</string>
     <string name="backup_restore_choose">biztonsági mentés fájljának kiválasztása</string>
     <string name="backup_restore_reading">a biztonsági mentés olvasása…</string>
-    <string name="backup_restore_passphrase">ez a biztonsági mentés titkosított. adja meg a jelmondatát.</string>
+    <string name="backup_restore_passphrase">ez a biztonsági mentés titkosított. add meg a jelmondatát.</string>
     <string name="backup_restore_passphrase_wrong">ez a jelmondat nem nyitja meg ezt a biztonsági mentést.</string>
     <string name="backup_restore_unlock">megnyitás</string>
     <string name="backup_restore_made">készült: %1$s</string>
@@ -73,7 +73,7 @@
     <string name="backup_restore_packages_hint">A hivatalos tárolókból telepíti a csomagokat. Az AUR-csomagok nem települnek; listájuk a Linux home-mappájában, a ~/restored-from-backup alatt található.</string>
     <string name="backup_packages_job">a biztonsági mentés csomagjainak újratelepítése</string>
     <string name="backup_restore_failed">a biztonsági mentést nem lehetett visszaállítani. semmi nem változott.</string>
-    <string name="backup_restore_failed_newer">ezt a biztonsági mentést újabb launcher készítette. a megnyitásához frissítse a launchert.</string>
+    <string name="backup_restore_failed_newer">ezt a biztonsági mentést újabb launcher készítette. a megnyitásához frissítsd a launchert.</string>
     <string name="backup_restore_failed_not_backup">ez a fájl nem omalauncher-biztonsági mentés.</string>
     <string name="backup_restore_failed_damaged">a biztonsági mentés sérült, vagy nem egyezik az ellenőrző összegeivel.</string>
     <string name="backup_restore_failed_unsafe">a biztonsági mentés olyan bejegyzést tartalmaz, amely a launcher adatain kívülre írna, ezért nem fogadtuk el.</string>

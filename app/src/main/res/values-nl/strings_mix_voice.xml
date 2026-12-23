@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s kent %2$s niet: een andere spraakherkenning luistert in plaats daarvan.</string>
+    <string name="voice_model_about">%1$s (een download van %2$s)</string>
+    <string name="voice_model_licence">licentie: %1$s</string>
+    <string name="voice_model_delete">%1$s verwijderen · %2$s</string>
+    <string name="voice_model_remove">uit de lijst weghalen</string>
+    <string name="voice_find_models">spraakmodellen voor %1$s zoeken met een agent</string>
+    <string name="voice_find_started">Een agent zoekt naar modellen; wat die vindt, verschijnt hier. Je kunt het volgen in Activiteit.</string>
+    <string name="voice_proposals">modellen die een agent voorstelt (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · van %3$s</string>
+    <string name="voice_proposal_add">toevoegen en downloaden · %1$s</string>
+    <string name="voice_proposal_dismiss">negeren</string>
+    <string name="voice_proposal_refused">weggelaten: %1$s</string>
+    <string name="voice_find_models_job">Spraakmodellen voor %1$s</string>
+    <string name="voice_find_agents">agents openen</string>
+    <string name="voice_model_downloading">%1$s wordt gedownload</string>
+</resources>

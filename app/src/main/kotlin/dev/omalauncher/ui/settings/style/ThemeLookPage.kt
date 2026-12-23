@@ -93,7 +93,7 @@ internal val LOOK_GROUPS =
             R.string.style_wallpaper,
             listOf(
                 StyleRow(listOf(Style.BACKGROUND, Style.WALLPAPER, Style.LOCK_WALLPAPER), Always) { env ->
-                    env.runtime.themes.current?.let { theme -> WallpaperSection(env.runtime, theme, env.onAgent) }
+                    env.runtime.themes.current?.let { theme -> WallpaperSection(env.runtime, theme, env.onAgent, onStore = { env.open(SettingsPage.WallpaperStore) }) }
                 },
             ),
         ),

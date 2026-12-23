@@ -163,7 +163,7 @@
     <string name="home_look_shape_none">tanpa bentuk</string>
     <string name="home_terminal_ended">selesai</string>
     <string name="home_terminal_ended_code">selesai dengan kode %1$d</string>
-    <string name="home_terminal_waiting">menunggu anda</string>
+    <string name="home_terminal_waiting">menunggu kamu</string>
     <string name="home_terminal_repeat">jalankan lagi</string>
     <string name="home_terminal_shell">buka shell</string>
     <string name="home_folder_together">buka berdampingan</string>

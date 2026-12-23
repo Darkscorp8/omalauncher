@@ -78,8 +78,9 @@ class VoiceSession(
         val label: String,
         val said: String,
         val detail: String,
-        val key: String,
+        val key: String?,
         val choices: List<String>? = null,
+        val yesNo: Boolean = false,
     )
 
     data class About(
@@ -216,6 +217,8 @@ class VoiceSession(
     var turns by mutableIntStateOf(0)
         private set
     val busy get() = turns > 0
+
+    val messageWaits get() = turns > 1 && run?.link?.foldsPrompts == false
 
     var approveAll by mutableStateOf(false)
         private set
@@ -365,7 +368,7 @@ class VoiceSession(
 
     private fun activeProjectScope(): String = activeProjectId ?: AlwaysAllowStore.NO_PROJECT
 
-    private fun alwaysCovers(key: String): Boolean = agent?.let { alwaysAllow.covers(it.bin, activeProjectScope(), key) } == true
+    private fun alwaysCovers(key: String?): Boolean = agent?.let { alwaysAllow.covers(it.bin, activeProjectScope(), key) } == true
 
     fun wake() {
         val currentProjectId = projectStore?.selectedProjectId?.value
@@ -421,7 +424,7 @@ class VoiceSession(
             saveTranscript()
             when {
                 a.choices != null -> reply(a.id, said)
-                YesNo.ALWAYS.containsMatchIn(said) -> allow(a.id, always = true)
+                YesNo.ALWAYS.containsMatchIn(said) -> allow(a.id, always = a.key != null)
                 YesNo.YES.containsMatchIn(said) -> allow(a.id)
                 YesNo.NO.matches(said) -> answer(a.id, false)
                 else -> answer(a.id, false, instead = said)
@@ -497,8 +500,8 @@ class VoiceSession(
 
     fun stop() {
         speaker.stop()
-        for (a in approvals.toList()) if (a.choices != null) reply(a.id, null) else answer(a.id, false)
         if (turns > 0) run?.cancel()
+        for (a in approvals.toList()) if (a.choices != null) reply(a.id, null) else answer(a.id, false)
         turns = 0
         endReply()
         phase = if (run?.isAlive == true) Phase.Idle else Phase.Off
@@ -522,20 +525,22 @@ class VoiceSession(
     ) {
         val a = approvals.firstOrNull { it.id == id } ?: return
         approvals.remove(a)
-        if (allow && always) agent?.let { alwaysAllow.allow(it.bin, activeProjectScope(), a.key) }
+        if (allow && always && a.key != null) agent?.let { alwaysAllow.allow(it.bin, activeProjectScope(), a.key) }
         val what = if (a.act.verb == Act.Verb.Run) a.act.what else a.label
         transcript += Entry("note", (if (allow) "✓ " else "✗ ") + what + if (always) " · " + str(R.string.voice_always) else "")
         saveTranscript()
         val took = run?.answer(id, allow, always, instead) ?: true
         // ACP can't take what to do instead with the refusal.
-        if (!took && instead != null) {
-            turns++
-            lastEvent = System.currentTimeMillis()
-            run?.prompt(withNote(instead))
-        }
+        if (!took && instead != null) sendNext(instead)
         for (other in approvals.toList()) if (other.choices == null && (approveAll || alwaysCovers(other.key))) answer(other.id, true)
         settle()
         approvals.firstOrNull()?.let(::announce)
+    }
+
+    private fun sendNext(said: String) {
+        turns++
+        lastEvent = System.currentTimeMillis()
+        run?.prompt(withNote(said))
     }
 
     fun reply(
@@ -548,9 +553,17 @@ class VoiceSession(
             transcript += Entry("note", "✗ " + str(R.string.voice_skipped))
             saveTranscript()
         }
-        run?.answerQuestion(id, answer)
+        val words =
+            when {
+                !a.yesNo -> answer
+                answer == str(R.string.voice_allow) -> "yes"
+                answer == str(R.string.voice_deny) -> "no"
+                else -> answer
+            }
+        val next = run?.let { it.answerQuestion(id, words) ?: emptyList<LinkEvent>().also { if (answer != null) sendNext(answer) } }.orEmpty()
         settle()
         approvals.firstOrNull()?.let(::announce)
+        events(next)
     }
 
     fun approveEverything(on: Boolean) = if (on) confirmed { switchApproveAll(true) } else switchApproveAll(false)
@@ -879,13 +892,25 @@ class VoiceSession(
                     keptEarly = true
                     transcript += Entry("agent", e.question)
                     saveTranscript()
-                    approvals += Approval(e.id, Act(Act.Verb.Tool), e.question, e.question, "", "", e.choices)
+                    val choices = if (e.yesNo) listOf(str(R.string.voice_allow), str(R.string.voice_deny)) else e.choices
+                    approvals += Approval(e.id, Act(Act.Verb.Tool), e.question, e.question, "", null, choices, e.yesNo)
                     if (approvals.size == 1) {
                         phase = Phase.Approval
                         announce(approvals.first())
                     }
                 }
+                is LinkEvent.Withdrawn -> {
+                    val first = approvals.firstOrNull()
+                    if (approvals.removeAll { it.id == e.id }) {
+                        settle()
+                        approvals.firstOrNull()?.takeIf { it != first }?.let(::announce)
+                    }
+                }
                 is LinkEvent.Done -> {
+                    if (e.stopped && busy) {
+                        saveSession()
+                        continue
+                    }
                     // Claude ends a failed --resume with an error result.
                     val prompted = turns > 0
                     turns = (turns - 1).coerceAtLeast(0)
@@ -908,6 +933,7 @@ class VoiceSession(
                         scheduleIdleStop()
                     }
                 }
+                LinkEvent.Folded -> turns = (turns - 1).coerceAtLeast(0)
                 is LinkEvent.Retrying -> notice = str(R.string.voice_retrying, e.error)
                 is LinkEvent.Failed -> {
                     val wasBusy = busy

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -199,7 +200,10 @@ internal fun Runtime.gestureLabel(choice: String) =
         gestures.context,
         GestureAction.of(choice),
         gestures.systemActionsOffered,
-        nameOf = { file -> widgets.specs.firstOrNull { it.file.name == file }?.let(::panelName) },
+        nameOf = { file ->
+            widgets.specs.firstOrNull { it.file.name == file }?.let(::panelName)
+                ?: if (widgets.loaded) gestures.context.getString(R.string.gestures_missing, file) else null
+        },
         nameOfAction = { id ->
             boundAppActions.get(id)?.takeIf { isBoundAppActionAvailable(id) }?.label?.let {
                 gestures.context.getString(R.string.gestures_app_action, it)
@@ -552,7 +556,7 @@ private fun EditPanel(
 ) {
     val spec = runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(spec.file.name, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        Text(spec.file.name, tone = TextTone.Muted, size = TextSize.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, verbatim = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val editTitle = stringResource(R.string.agent_title_edit, spec.name)
             PanelAction(stringResource(R.string.gestures_edit)) { onAgent(editTitle) { editWidgetPrompt(spec) } }

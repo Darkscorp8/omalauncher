@@ -25,7 +25,7 @@ fun hexColor(hex: String?): Color? {
     }
 }
 
-private fun contrast(
+internal fun contrast(
     a: Color,
     b: Color,
 ): Float {
@@ -45,6 +45,22 @@ internal fun readableOn(
     return listOf(Color.Black, Color.White).maxBy { contrast(it, fill) }
 }
 
+private const val MOST_TOWARD_TEXT = 0.6f
+
+internal fun readable(
+    color: Color,
+    on: Color,
+    text: Color,
+    alsoOn: Color = on,
+): Color {
+    fun reads(ink: Color) = minOf(contrast(ink, on), contrast(ink, alsoOn)) >= MIN_TEXT_CONTRAST
+
+    val most = if (reads(text)) 1f else MOST_TOWARD_TEXT
+    var toward = 0f
+    while (toward < most && !reads(lerp(color, text, toward))) toward += 0.05f
+    return lerp(color, text, toward.coerceAtMost(most))
+}
+
 @Immutable
 class ThemePalette(
     colors: Map<String, String>,
@@ -61,14 +77,12 @@ class ThemePalette(
     val surface = color("lighter_background", 0xFF24283B)
     val overlay = background.copy(alpha = 0.9f)
     val foreground = color("foreground", 0xFFC0CAF5)
-    val muted =
+    val themeMuted =
         color("dark_foreground", 0xFF565F89).let { m ->
             // Omarchy's White theme: its dark_foreground is its lighter_background too.
-            (0..20).firstNotNullOfOrNull { step ->
-                val ink = lerp(m, foreground, step / 20f)
-                ink.takeIf { minOf(contrast(it, background), contrast(it, surface)) >= MIN_TEXT_CONTRAST }
-            } ?: foreground
+            if (contrast(m, surface) < 1.2f) lerp(foreground, background, 0.5f) else m
         }
+    val muted = readable(themeMuted, surface, foreground, alsoOn = background)
     val accent = color("accent", 0xFF7AA2F7)
     val border = color("muted", 0xFF414868)
     val red = color("red", 0xFFF7768E)
@@ -103,6 +117,7 @@ object Palette {
     val overlay get() = current.overlay
     val foreground get() = current.foreground
     val muted get() = current.muted
+    val themeMuted get() = current.themeMuted
     val accent get() = current.accent
     val border get() = current.border
     val red get() = current.red

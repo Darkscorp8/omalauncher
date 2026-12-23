@@ -60,7 +60,8 @@ internal class FrameConsumer(
     var startNanos: Long = Long.MIN_VALUE
     var lastNanos: Long = Long.MIN_VALUE
     var heldNanos: Long = 0L
-    var dueNanos: Long = Long.MIN_VALUE
+    val pacer = TickPacer(Long.MIN_VALUE)
+    val dueNanos get() = pacer.due
     var slowFrameCount: Long = 0L
     var unread: Int = 0
     var active: Boolean = false
@@ -161,7 +162,7 @@ internal class FrameCoordinator(
                 c.startNanos = now - c.heldNanos
                 c.heldNanos = 0L
                 c.lastNanos = now
-                c.dueNanos = now
+                c.pacer.restart(now)
                 c.target.startClock(c.startNanos)
             }
             val fps = c.target.frameRate()
@@ -174,9 +175,7 @@ internal class FrameCoordinator(
                 continue
             }
             val tick = (1e9 / fps).toLong().coerceAtLeast(1L)
-            if (c.dueNanos - now > tick + tick / 4) c.dueNanos = now
-            if (now < c.dueNanos - tick / 4) continue
-            c.dueNanos = if (now - c.dueNanos > tick) now + tick else c.dueNanos + tick
+            if (!c.pacer.ticks(now, tick)) continue
             if (c.target.slow && c.slowFrameCount++ % 2 != 0L) continue
             c.unread = if (c.target.timeRead) 0 else c.unread + 1
             c.target.timeRead = false

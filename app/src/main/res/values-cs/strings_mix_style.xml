@@ -127,7 +127,7 @@
     <string name="search_apps">aplikace ve vyhledávání</string>
     <string name="search_apps_row">aplikace nad lištou</string>
     <string name="search_apps_hint">napiš text a klepni na aplikaci, otevře se s ním</string>
-    <string name="search_apps_note">můžeš také napsat nejdřív název, „youtube cats“, nebo kdekoli kód, „cats !yt“</string>
+    <string name="search_apps_note">můžete také napsat nejdřív název, „youtube cats“, nebo kdekoli kód, „cats !yt“</string>
     <string name="search_app_kind_search">hledat v</string>
     <string name="search_app_kind_send">poslat do</string>
     <string name="search_app_kind_place">jet tam s</string>

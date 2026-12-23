@@ -556,7 +556,7 @@ class WidgetInstance internal constructor(
             "accent" -> Palette.accent
             "foreground" -> Palette.foreground
             "background" -> Palette.background
-            "muted" -> Palette.muted
+            "muted" -> Palette.themeMuted
             "surface" -> Palette.surface
             "border" -> Palette.border
             "white" -> androidx.compose.ui.graphics.Color.White
@@ -1761,6 +1761,8 @@ class WidgetInstance internal constructor(
     }
 
     fun enterHint(): String? = program.enter?.let { eval(it, root, "enter").text() }
+
+    fun barLook(): Obj? = program.bar?.let { eval(it, root, "bar") as? Obj }
 
     fun panelOpacity(): Float = program.opacity?.let { eval(it, root, "opacity").num()?.toFloat()?.coerceIn(0f, 1f) } ?: 0.97f
 

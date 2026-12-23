@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="backup_intro">Menyimpan layar utama, widget, tema, dan pengaturan ke satu berkas arsip pilihan Anda. Tidak ada yang diubah atau dihapus di ponsel ini.</string>
+    <string name="backup_intro">Menyimpan layar utama, widget, tema, dan pengaturan ke satu berkas arsip pilihanmu. Tidak ada yang diubah atau dihapus di ponsel ini.</string>
     <string name="backup_passphrase_label">Frasa sandi (disarankan)</string>
     <string name="backup_passphrase_again">Ulangi frasa sandi</string>
     <string name="backup_passphrase_hint">Tanpa frasa sandi, arsip tidak dienkripsi, dan folder home Linux, suara, serta komputer tertaut dilewati.</string>
