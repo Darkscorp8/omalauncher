@@ -1,0 +1,11 @@
+- Terminals: each one says whether it is working, waiting for you or finished, the same in its notification, in activity and in Android's Recents. A command that failed keeps its output instead of leaving an empty shell. A minimized terminal can be Android's own bubble, the launcher's, or none.
+- Digital assistant: the launcher can be the phone's assistant app. The long press on power or home, or the swipe from a corner, then does what you pick in settings › gestures, by default talking to the agent.
+- Sharing: Android's share sheet offers your projects and agents by name, so a file or a text goes straight to the right one.
+- App pairs: a folder of two apps can open both side by side on a split screen. Turn it on from the folder's menu. Needs Android 12L or newer; apps of the work profile and Linux apps can't be paired.
+- Screen saver: pick the launcher in Android's screen saver settings and it shows your wallpaper, or any widget large on black, moving a little every minute so nothing burns in. Choose what it shows in settings › style.
+- Privacy: settings › privacy can ask for your fingerprint or screen lock before an agent is allowed anything and before the hidden apps are listed. Both are off until you turn them on.
+- Hidden apps: hide an app from its menu and it leaves the drawer, search and recents. Settings › privacy lists the hidden ones. Android's own settings still show them.
+- Archiving: on Android 15 and newer an app you rarely use can be archived from its menu. It frees its space, keeps its icon and data, and a tap brings it back.
+- Widgets offered by apps: when an app offers to put its widget on home, the launcher shows what it looks like and puts it on the first page with room.
+- For widget authors: search results and app icons are modules any drawer can import and you can replace, and the launcher's switch, section and group are nodes like its buttons.
+- Languages: Romanian and Dutch, new in upstream's 2.2.0, cover this fork's own features too. Texts in French, Hungarian and a few other languages that mixed formal and informal address are corrected.
