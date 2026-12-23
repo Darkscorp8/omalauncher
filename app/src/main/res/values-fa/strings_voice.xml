@@ -132,7 +132,6 @@
     <string name="voice_supertonic_about">\u200fSupertonic جواب‌ها را در خود همین تلفن با صدای بلند می‌خواند: آفلاین، با صداهای طبیعی، به 31 زبان. حجم بارگیری: ⁨%1$s⁩.</string>
     <string name="voice_supertonic_delete">حذف Supertonic · ⁨%1$s⁩</string>
     <!-- %1$s is a language name, like Chinese. -->
-    <string name="voice_supertonic_language">\u200fSupertonic این زبان را نمی‌شناسد: ⁨%1$s⁩. به‌جایش تبدیل متن به گفتار تلفن می‌خواند.</string>
     <!-- Supertonic's voices, numbered: female 1 to 5, male 1 to 5. -->
     <string name="voice_female">زن %1$d</string>
     <string name="voice_male">مرد %1$d</string>

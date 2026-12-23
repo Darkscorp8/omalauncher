@@ -17,4 +17,10 @@
     <string name="voice_find_agents">open agents</string>
     <!-- Notification title while a speech model downloads; %1$s is the model name. -->
     <string name="voice_model_downloading">Downloading %1$s</string>
+    <string name="voice_reader_language">%1$s doesn\'t know %2$s: another voice reads instead.</string>
+    <string name="voice_find_voices">find voices for %1$s with an agent</string>
+    <string name="voice_find_voices_job">Voices for %1$s</string>
+    <string name="voice_sample_play">listen to a sample</string>
+    <string name="voice_sample_failed">The sample can\'t be played.</string>
+    <string name="voice_sample_stop">stop</string>
 </resources>

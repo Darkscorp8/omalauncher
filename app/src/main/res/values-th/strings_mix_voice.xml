@@ -15,4 +15,10 @@
     <string name="voice_find_agents">เปิดเอเจนต์</string>
     <string name="voice_model_language">%1$s ไม่รองรับ %2$s: ตัวจดจำเสียงอีกตัวจะฟังแทน</string>
     <string name="voice_model_downloading">กำลังดาวน์โหลด %1$s</string>
+    <string name="voice_reader_language">%1$s ไม่รองรับ %2$s: เสียงอื่นจะอ่านแทน</string>
+    <string name="voice_find_voices">ให้เอเจนต์หาเสียงอ่านสำหรับ %1$s</string>
+    <string name="voice_find_voices_job">เสียงอ่านสำหรับ %1$s</string>
+    <string name="voice_sample_play">ฟังตัวอย่าง</string>
+    <string name="voice_sample_failed">เล่นตัวอย่างไม่ได้</string>
+    <string name="voice_sample_stop">หยุด</string>
 </resources>

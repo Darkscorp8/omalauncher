@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">نماذج الكلام لـ %1$s</string>
     <string name="voice_find_agents">فتح الوكلاء</string>
     <string name="voice_model_downloading">تنزيل %1$s</string>
+    <string name="voice_reader_language">لا يعرف %1$s اللغة %2$s: يقرأ صوت آخر بدلا منه.</string>
+    <string name="voice_find_voices">ابحث عن أصوات لـ %1$s بواسطة وكيل</string>
+    <string name="voice_find_voices_job">أصوات لـ %1$s</string>
+    <string name="voice_sample_play">استمع إلى عينة</string>
+    <string name="voice_sample_failed">يتعذر تشغيل العينة.</string>
+    <string name="voice_sample_stop">إيقاف</string>
 </resources>

@@ -9,10 +9,6 @@ import android.os.SystemClock
 import android.util.Log
 import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
-import com.k2fsa.sherpa.onnx.OfflineTtsConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
-import java.io.File
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -29,6 +25,7 @@ internal class SherpaVoice(
     private val failed: () -> Unit,
 ) {
     private class Job(
+        val model: VoiceModel,
         val text: String,
         val language: String,
         val rate: Float,
@@ -43,18 +40,25 @@ internal class SherpaVoice(
 
     private var thread: Thread? = null
 
-    private var loaded: OfflineTts? = null
+    private class Loaded(
+        val model: VoiceModel,
+        val revision: String,
+        val tts: OfflineTts,
+    )
+
+    private var loaded: Loaded? = null
 
     @Volatile private var track: AudioTrack? = null
 
     @Volatile private var playing = -1
 
-    fun warmUp() {
-        queue += Job("", "", 1f, 0, generation, last = false)
+    fun warmUp(model: VoiceModel) {
+        queue += Job(model, "", "", 1f, 0, generation, last = false)
         ensure()
     }
 
     fun say(
+        model: VoiceModel,
         text: String,
         language: String,
         rate: Float,
@@ -65,7 +69,7 @@ internal class SherpaVoice(
         val parts = parts(text, starts)
         // Nothing to say: done at once, or Voice waits for it.
         if (parts.isEmpty()) return done()
-        parts.forEachIndexed { i, part -> queue += Job(part, language, rate, voice, now, last = i == parts.lastIndex) }
+        parts.forEachIndexed { i, part -> queue += Job(model, part, language, rate, voice, now, last = i == parts.lastIndex) }
         ensure()
     }
 
@@ -83,14 +87,14 @@ internal class SherpaVoice(
     @Synchronized
     private fun ensure() {
         if (thread != null) return
-        thread = Thread(::run, "supertonic").apply { start() }
-        Thread(::play, "supertonic-play").start()
+        thread = Thread(::run, "reader").apply { start() }
+        Thread(::play, "reader-play").start()
     }
 
     private fun run() {
         while (true) {
             val job = queue.poll(IDLE_MIN, TimeUnit.MINUTES)
-            if (job == null || !SupertonicModel.files.downloaded(context)) letGo()
+            if (job == null || loaded?.model?.files?.downloaded(context) == false) letGo()
             if (job == null) continue
             var rate = 0
             try {
@@ -104,41 +108,26 @@ internal class SherpaVoice(
     }
 
     private fun letGo() {
-        val tts = loaded ?: return
+        val old = loaded ?: return
         loaded = null
-        runCatching { tts.release() }
-        Log.i(TAG, "model let go")
+        runCatching { old.tts.release() }
+        Log.i(TAG, "model ${old.model.id} let go")
     }
 
-    private fun load(): OfflineTts {
-        loaded?.let { return it }
+    private fun load(model: VoiceModel): OfflineTts {
         // A missing or half-deleted file can abort the process in the native code, not throw.
-        check(SupertonicModel.files.downloaded(context)) { "Supertonic isn't downloaded" }
+        val revision = checkNotNull(model.revision(context)) { "${model.id} isn't downloaded" }
+        loaded?.let { if (it.model.id == model.id && it.revision == revision) return it.tts }
+        letGo()
         val began = SystemClock.elapsedRealtime()
-        val dir = SupertonicModel.dir(context)
-        fun f(name: String) = File(dir, name).path
-        val config =
-            OfflineTtsModelConfig(
-                supertonic =
-                    OfflineTtsSupertonicModelConfig(
-                        durationPredictor = f("duration_predictor.int8.onnx"),
-                        textEncoder = f("text_encoder.int8.onnx"),
-                        vectorEstimator = f("vector_estimator.int8.onnx"),
-                        vocoder = f("vocoder.int8.onnx"),
-                        ttsJson = f("tts.json"),
-                        unicodeIndexer = f("unicode_indexer.bin"),
-                        voiceStyle = f("voice.bin"),
-                    ),
-                numThreads = THREADS,
-            )
-        val tts = OfflineTts(null, OfflineTtsConfig(model = config))
-        Log.i(TAG, "loaded in ${SystemClock.elapsedRealtime() - began} ms")
-        loaded = tts
+        val tts = OfflineTts(null, model.engine.config(model.dir(context)))
+        Log.i(TAG, "${model.id} loaded in ${SystemClock.elapsedRealtime() - began} ms")
+        loaded = Loaded(model, revision, tts)
         return tts
     }
 
     private fun read(job: Job): Int {
-        val tts = load()
+        val tts = load(job.model)
         val rate = tts.sampleRate()
         if (job.text.isEmpty()) return rate
         val began = SystemClock.elapsedRealtime()
@@ -147,7 +136,7 @@ internal class SherpaVoice(
                 job.text,
                 // Normal speed, sped up as it plays: Supertonic's own speed above 1 makes a short sentence silent ("Got
                 // it." at 1.5x is 0.9 s of nothing) and cuts longer ones short.
-                GenerationConfig(sid = job.voice, speed = 1f, numSteps = STEPS, extra = mapOf("lang" to job.language)),
+                GenerationConfig(sid = job.voice, speed = 1f, numSteps = STEPS, extra = job.model.engine.extra(job.language)),
                 // A class, not a lambda: sherpa's JNI calls invoke([F)Ljava/lang/Integer;, which a desugared lambda lacks.
                 callback =
                     object : (FloatArray) -> Int {
@@ -155,6 +144,7 @@ internal class SherpaVoice(
                         override fun invoke(samples: FloatArray): Int = if (job.generation == generation) 1 else 0
                     },
             )
+        check(audio.samples.isNotEmpty() || job.generation != generation) { "${job.model.id} made no sound" }
         val samples = trim(audio.samples, rate, ends(job.text))
         if (job.generation == generation && samples.isNotEmpty()) pieces += Piece(samples, rate, job.generation, job.rate)
         Log.i(TAG, "${job.text.length} characters: ${samples.size * 1000L / rate} ms of speech in ${SystemClock.elapsedRealtime() - began} ms")
@@ -263,9 +253,7 @@ internal class SherpaVoice(
     }
 
     companion object {
-        private const val TAG = "supertonic"
-        private const val THREADS = 4
-
+        private const val TAG = "reader"
         /** Denoising steps: more sound better and take longer; 5 is Supertonic's own default. */
         private const val STEPS = 5
 

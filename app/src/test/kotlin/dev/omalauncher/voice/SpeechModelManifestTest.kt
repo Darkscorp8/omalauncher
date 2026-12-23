@@ -2,7 +2,7 @@ package dev.omalauncher.voice
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,12 +31,12 @@ class SpeechModelManifestTest {
     fun aCompleteManifestParsesIntoWhatTheRecognizerNeeds() {
         val m = SpeechModelManifest.parse(manifest())
         assertEquals("giga-ru", m.id)
-        assertEquals(SpeechModelManifest.Kind.NEMO_TRANSDUCER, m.kind)
+        assertEquals(RecognizerKind.NEMO_TRANSDUCER, m.kind)
         assertEquals(setOf("ru"), m.languages)
         assertEquals(236314144L + 3331651 + 1440448 + 196, m.size)
         assertEquals("huggingface.co", m.host)
         assertEquals("non-commercial", m.licence)
-        val config = m.kind.config(File("/speech/giga-ru"), m.roles).modelConfig
+        val config = (m.kind as RecognizerKind).config(RoleFiles(File("/speech/giga-ru"), m.roles)).modelConfig
         assertEquals(File("/speech/giga-ru", "encoder.int8.onnx").path, config.transducer.encoder)
         assertEquals(File("/speech/giga-ru", "tokens.txt").path, config.tokens)
         assertEquals("nemo_transducer", config.modelType)
@@ -50,21 +50,36 @@ class SpeechModelManifestTest {
 
     @Test
     fun everyKindBuildsAConfigFromItsOwnRoles() {
-        for (kind in SpeechModelManifest.Kind.entries) {
-            val roles = kind.roles.associateWith { "$it.onnx" }
-            val config = kind.config(File("/d"), roles).modelConfig
-            assertEquals(kind.wire, File("/d", roles.getValue("tokens")).path, config.tokens)
+        fun path(role: String) = File("/d", "$role.onnx").path
+        for (kind in RecognizerKind.entries) {
+            val config = kind.config(RoleFiles(File("/d"), kind.roles.associate { it.name to listOf("${it.name}.onnx") })).modelConfig
+            val read = listOf(config.tokens, config.transducer.encoder, config.transducer.decoder, config.transducer.joiner, config.nemo.model, config.paraformer.model, config.senseVoice.model)
+            assertEquals(kind.wire, kind.roles.map { path(it.name) }.toSet(), read.filter { it.isNotEmpty() }.toSet())
         }
-        assertNotNull(SpeechModelManifest.Kind.NEMO_CTC.config(File("/d"), mapOf("model" to "m.onnx", "tokens" to "t.txt")).modelConfig.nemo)
+        for (kind in VoiceKind.entries) {
+            val config = kind.config(RoleFiles(File("/d"), kind.roles.associate { it.name to listOf("${it.name}.onnx") }))
+            val m = config.model
+            val read =
+                with(m) {
+                    listOf(vits.model, vits.tokens, vits.lexicon, matcha.acousticModel, matcha.vocoder, matcha.tokens, matcha.lexicon, kokoro.model, kokoro.voices, kokoro.tokens, kokoro.lexicon) +
+                        listOf(kitten.model, kitten.voices, kitten.tokens, kitten.lexicon, supertonic.durationPredictor, supertonic.textEncoder, supertonic.vectorEstimator, supertonic.vocoder) +
+                        listOf(supertonic.ttsJson, supertonic.unicodeIndexer, supertonic.voiceStyle, config.ruleFsts, config.ruleFars)
+                }
+            assertEquals(kind.wire, kind.roles.map { path(it.name) }.toSet(), read.filter { it.isNotEmpty() }.toSet())
+        }
+        assertEquals(SpeechModelKind.all.size, SpeechModelKind.all.map { it.wire }.toSet().size)
     }
 
     @Test
     fun theFormatTheAgentIsGivenNamesEveryKindAndHost() {
-        val format = SpeechModelManifest.format()
-        for (kind in SpeechModelManifest.Kind.entries) assertTrue(kind.wire, format.contains(kind.wire))
-        for (host in SpeechModelManifest.HOSTS) assertTrue(host, format.contains(host))
-        assertTrue(format.contains("[[file]]"))
-        assertTrue(format.contains("[roles]"))
+        for (kinds in listOf(RecognizerKind.entries, VoiceKind.entries)) {
+            val format = SpeechModelManifest.format(kinds)
+            for (kind in kinds) assertTrue(kind.wire, format.contains(kind.wire))
+            for (host in SpeechModelManifest.HOSTS) assertTrue(host, format.contains(host))
+            assertTrue(format.contains("[[file]]"))
+            assertTrue(format.contains("[roles]"))
+            assertEquals(kinds == VoiceKind.entries, format.contains("sample = "))
+        }
     }
 
     @Test
@@ -113,8 +128,52 @@ class SpeechModelManifestTest {
 
         val scan = SpeechModelProposals.scan(root, taken = setOf("mine"))
         assertEquals(listOf("giga-ru"), scan.proposals.map { it.manifest.id })
-        assertEquals(setOf("other", "mine", "broken"), scan.refused.map { it.substringBefore(":") }.toSet())
-        assertFalse(scan.refused.any { it.startsWith("giga-ru") })
+        assertEquals(setOf("other", "mine", "broken"), scan.refused.map { it.message.substringBefore(":") }.toSet())
+        assertFalse(scan.refused.any { it.message.startsWith("giga-ru") })
+    }
+
+    private val voiceFiles =
+        listOf("model.onnx", "tokens.txt", "us.txt", "zh.txt", "voices.bin").joinToString("") {
+            "[[file]]\nname = \"$it\"\nurl = \"https://huggingface.co/o/r/resolve/5c26f7a5/$it\"\nsize = 10\nsha256 = \"${"a".repeat(64)}\"\n"
+        }
+
+    private fun voice(
+        kind: String = "kokoro",
+        head: String = "sample = \"https://huggingface.co/o/r/resolve/5c26f7a5/anna.mp3\"\nspeakers = [\"Anna\", \"Boris\"]",
+        roles: String = "model = \"model.onnx\"\nvoices = \"voices.bin\"\ntokens = \"tokens.txt\"\nlexicon = [\"us.txt\", \"zh.txt\"]",
+    ) = "id = \"a-voice\"\nname = \"A voice\"\nkind = \"$kind\"\nlanguages = [\"en\", \"zh\"]\nlicence = \"MIT\"\n$head\n[roles]\n$roles\n$voiceFiles"
+
+    @Test
+    fun aVoiceNamesItsSpeakersItsSampleAndSeveralLexicons() {
+        val m = SpeechModelManifest.parse(voice())
+        assertEquals(listOf("Anna", "Boris"), m.speakers)
+        assertEquals("https://huggingface.co/o/r/resolve/5c26f7a5/anna.mp3", m.sample)
+        val config = (m.kind as VoiceKind).config(RoleFiles(File("/v"), m.roles))
+        assertEquals("${File("/v", "us.txt").path},${File("/v", "zh.txt").path}", config.model.kokoro.lexicon)
+        assertEquals("", config.ruleFsts)
+        assertNull(m.kind.extra("en"))
+    }
+
+    @Test
+    fun aVoiceThatBreaksARuleIsRefusedWithWhatToFix() {
+        assertTrue(refusal(voice(roles = "model = \"model.onnx\"\nvoices = \"voices.bin\"\ntokens = \"tokens.txt\"")).contains("lexicon"))
+        assertTrue(refusal(voice(kind = "vits", roles = "model = \"model.onnx\"\ntokens = \"tokens.txt\"\nlexicon = [\"us.txt\", \"zh.txt\"]")).contains("not a list"))
+        assertTrue(refusal(voice(head = "sample = \"https://example.com/a.mp3\"")).contains("example.com"))
+        assertTrue(refusal(voice(head = "sample = \"https://huggingface.co/o/r/resolve/main/a.mp3\"")).contains("commit"))
+        assertTrue(refusal(voice(head = "speakers = [\"\"]")).contains("speaker"))
+        assertTrue(refusal(voice().replace("a-voice", "supertonic")).contains("taken"))
+        assertTrue(refusal(manifest(head = "speakers = [\"Anna\"]")).contains("speakers"))
+    }
+
+    @Test
+    fun aRefusedProposalKnowsWhetherItWasAVoice() {
+        val root = temp.newFolder("proposals")
+        for ((name, text) in listOf("wrong-id" to voice(), "wrong-too" to manifest(), "broken" to "not toml")) {
+            File(root, name).mkdirs()
+            File(root, "$name/model.toml").writeText(text)
+        }
+        val kinds = SpeechModelProposals.scan(root, emptySet()).refused.associate { it.message.substringBefore(":") to it.kind }
+        assertEquals(mapOf("wrong-id" to VoiceKind.KOKORO, "wrong-too" to RecognizerKind.NEMO_TRANSDUCER, "broken" to null), kinds)
     }
 
     @Test
@@ -134,5 +193,14 @@ class SpeechModelManifestTest {
         assertTrue(prompt.contains("nemo_transducer"))
         assertTrue(prompt.contains("~/.config/omalauncher/speech/proposals/<id>/"))
         assertTrue(prompt.contains("Parakeet"))
+        assertFalse(prompt.contains("kokoro"))
+    }
+
+    @Test
+    fun theVoiceSearchPromptAsksForVoicesThatReadPlainText() {
+        val prompt = SpeechModelSearch.voicePrompt("ru", "Russian", listOf("Supertonic"))
+        for (part in listOf("Russian (ru)", "Supertonic", "vits", "kokoro", "lexicon", "sample", "~/.config/omalauncher/speech/proposals/<id>/")) assertTrue(part, prompt.contains(part))
+        assertFalse(prompt.contains("nemo_transducer"))
+        assertTrue(prompt.lines().none { it.startsWith("        ") })
     }
 }

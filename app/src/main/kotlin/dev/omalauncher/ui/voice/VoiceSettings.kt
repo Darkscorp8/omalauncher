@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -36,14 +37,21 @@ import dev.omalauncher.ui.BelowAnchorStart
 import dev.omalauncher.ui.ScreenAccessRow
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.voice.InstalledSpeechModels
-import dev.omalauncher.voice.ModelFiles
+import dev.omalauncher.voice.SamplePlayer
 import dev.omalauncher.voice.Speaker
+import dev.omalauncher.voice.SpeechEngine
 import dev.omalauncher.voice.SpeechModel
+import dev.omalauncher.voice.SpeechModelChoice
+import dev.omalauncher.voice.SpeechModelKind
 import dev.omalauncher.voice.SpeechModelProposals
 import dev.omalauncher.voice.SpeechModelSearch
 import dev.omalauncher.voice.SpeechModels
-import dev.omalauncher.voice.SupertonicModel
+import dev.omalauncher.voice.VoiceKind
+import dev.omalauncher.voice.VoiceModel
+import dev.omalauncher.voice.VoiceModels
 import dev.omalauncher.voice.VoiceSession
+import dev.omalauncher.voice.speaker
+import dev.omalauncher.voice.voiceName
 import dev.omalauncher.ui.kit.DialogWindow
 import dev.omalauncher.ui.kit.Menu
 import dev.omalauncher.ui.kit.MenuEntry
@@ -82,9 +90,9 @@ internal fun VoiceSettings(
     val language = session.language
     val launcher = configuration.locales[0]
     val shown = language ?: launcher.language
-    val supertonicOn = SupertonicModel.files.changes.let { SupertonicModel.files.used(context) }
-    val bySupertonic = supertonicOn && speaker.supertonic(shown)
-    val engineLanguages by produceState(emptyList<String>(), ready, returns, supertonicOn) { value = speaker.languages() }
+    val readers = rememberModels(VoiceModels)
+    val readersUsed = readers.models.filter { model -> model.files.changes.let { model.files.used(context) } }.map { it.id }
+    val engineLanguages by produceState(emptyList<String>(), ready, returns, readersUsed) { value = speaker.languages() }
     val languages =
         remember(engineLanguages) {
             (engineLanguages + AppLanguage.supported.map { Locale.forLanguageTag(it).language })
@@ -93,13 +101,24 @@ internal fun VoiceSettings(
         }
     val voices by key(shown) { produceState(emptyList<android.speech.tts.Voice>(), ready, returns) { value = speaker.voices(shown) } }
     val locale = speaker.locale
-    val reads by key(locale) { produceState(true, ready, returns, supertonicOn) { value = speaker.reads(locale) } }
+    val reader = readers.active(locale)
+    val reads by key(locale) { produceState(true, ready, returns, reader) { value = speaker.reads(locale) } }
+    val proposals = rememberProposals()
+    val recordings = remember { SamplePlayer() }
+    DisposableEffect(recordings) { onDispose { recordings.stop() } }
+
+    fun sampleText(locale: Locale) = AppLanguage.stringIn(context, locale, R.string.voice_sample) ?: AppLanguage.name(locale.toLanguageTag())
 
     fun sample() {
-        val locale = speaker.locale
-        val text = AppLanguage.stringIn(context, locale, R.string.voice_sample) ?: AppLanguage.name(locale.toLanguageTag())
+        recordings.stop()
         speaker.stop()
-        speaker.speak(text)
+        speaker.speak(sampleText(speaker.locale))
+    }
+
+    fun sampleOf(model: VoiceModel) {
+        recordings.stop()
+        val spoken = speaker.locale.takeIf(model::speaks) ?: Locale(model.languages.first())
+        speaker.sample(sampleText(spoken), model, spoken)
     }
 
     fun use(
@@ -138,7 +157,24 @@ internal fun VoiceSettings(
                 }
             }
 
-            Recognition(runtime, speaker.locale)
+            OnDevice(
+                name = stringResource(R.string.voice_recognition),
+                phone = stringResource(R.string.voice_recognition_phone),
+                unknown = R.string.voice_model_language,
+                installed = rememberModels(SpeechModels),
+                locale = locale,
+            )
+            ModelProposals(
+                proposals = proposals,
+                shows = { it !is VoiceKind },
+                find = stringResource(R.string.voice_find_models, AppLanguage.name(locale.language)),
+                openAgents = { runtime.openSettings(SettingsPage.Agents) },
+                onFind = { started ->
+                    val name = AppLanguage.name(locale.language)
+                    val prompt = SpeechModelSearch.prompt(SpeechModelChoice.normalizeLanguage(locale.language), name, SpeechModels.all(context).map { it.label(context) })
+                    SpeechModelSearch.start(runtime, prompt, resources.getString(R.string.voice_find_models_job, name), started)
+                },
+            )
 
             Setting(stringResource(R.string.voice_send_after)) {
                 Row {
@@ -162,10 +198,37 @@ internal fun VoiceSettings(
                 }
             }
 
-            Reading(shown)
+            OnDevice(
+                name = stringResource(R.string.voice_reading),
+                phone = stringResource(R.string.voice_reading_phone),
+                unknown = R.string.voice_reader_language,
+                installed = readers,
+                locale = locale,
+                onPicked = ::sample,
+            ) { model -> Button(stringResource(R.string.voice_sample_play), { sampleOf(model) }, variant = ButtonVariant.Text) }
+            if (reader == null) Button(stringResource(R.string.voice_sample_play), ::sample, variant = ButtonVariant.Text)
+            speaker.problem?.let { Text(it, tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
+            ModelProposals(
+                proposals = proposals,
+                shows = { it is VoiceKind },
+                find = stringResource(R.string.voice_find_voices, AppLanguage.name(locale.language)),
+                openAgents = { runtime.openSettings(SettingsPage.Agents) },
+                onFind = { started ->
+                    val name = AppLanguage.name(locale.language)
+                    val prompt = SpeechModelSearch.voicePrompt(SpeechModelChoice.normalizeLanguage(locale.language), name, VoiceModels.all(context).map { it.label(context) })
+                    SpeechModelSearch.start(runtime, prompt, resources.getString(R.string.voice_find_voices_job, name), started)
+                },
+            ) { recording ->
+                val playing = recordings.playing == recording
+                Button(stringResource(if (playing) R.string.voice_sample_stop else R.string.voice_sample_play), {
+                    speaker.stop()
+                    if (playing) recordings.stop() else recordings.play(recording)
+                }, variant = ButtonVariant.Text)
+                if (recordings.failed == recording) Text(stringResource(R.string.voice_sample_failed), tone = TextTone.Danger, size = TextSize.Small)
+            }
 
-            if (bySupertonic) {
-                SupertonicVoice(session.voice) { use(voice = it) }
+            if (reader != null) {
+                if (reader.engine.speakers > 1) ReaderVoice(reader, session.voice) { use(voice = it) }
             } else if (voices.isNotEmpty()) {
                 var pickVoice by remember { mutableStateOf(false) }
                 // The engine's names (de-de-x-deb-local) say nothing to most. A voice and its online twin
@@ -230,21 +293,40 @@ internal fun VoiceSettings(
     }
 }
 
+private class InstalledModels<E : SpeechEngine>(
+    val choice: SpeechModelChoice<E>,
+    val models: List<SpeechModel<E>>,
+) {
+    @Composable
+    fun active(locale: Locale): SpeechModel<E>? {
+        val context = LocalContext.current
+        val files = models.map { it.files.changes to it.files.on(context) }
+        return remember(files, choice.changes, locale, models) { choice.activeFor(context, locale, models) }
+    }
+}
+
 @Composable
-private fun Recognition(
-    runtime: Runtime,
+private fun <E : SpeechEngine> rememberModels(choice: SpeechModelChoice<E>): InstalledModels<E> {
+    val context = LocalContext.current
+    return remember(choice, InstalledSpeechModels.changes) { InstalledModels(choice, choice.all(context)) }
+}
+
+@Composable
+private fun <E : SpeechEngine> OnDevice(
+    name: String,
+    phone: String,
+    unknown: Int,
+    installed: InstalledModels<E>,
     locale: Locale,
+    onPicked: () -> Unit = {},
+    onDownloaded: @Composable (SpeechModel<E>) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val installedVersion = InstalledSpeechModels.changes
-    val models = remember(installedVersion) { SpeechModels.all(context) }
+    val models = installed.models
     val changes = models.map { it.files.changes }
-    var selectionVersion by remember { mutableIntStateOf(0) }
-    val downloaded = remember(changes, models) { models.filter { it.files.downloaded(context) } }
-    val eligible = remember(downloaded, locale) { downloaded.filter { it.speaks(locale) } }
-    val active = remember(changes, selectionVersion, locale, models) { SpeechModels.activeFor(context, locale, models) }
-    val phone = stringResource(R.string.voice_recognition_phone)
-    Setting(stringResource(R.string.voice_recognition)) {
+    val eligible = remember(changes, models, locale) { models.filter { it.speaks(locale) && it.files.downloaded(context) } }
+    val active = installed.active(locale)
+    Setting(name) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (eligible.isNotEmpty()) {
                 var picking by remember { mutableStateOf(false) }
@@ -253,12 +335,12 @@ private fun Recognition(
                     if (picking) {
                         Menu(
                             entries =
-                                (listOf<SpeechModel?>(null) + eligible).map { option ->
+                                (listOf<SpeechModel<E>?>(null) + eligible).map { option ->
                                     MenuEntry.Item(
                                         label = option?.label?.invoke(context) ?: phone,
                                         onClick = {
-                                            SpeechModels.setPreferred(context, locale, option?.id ?: SpeechModels.PHONE_RECOGNIZER, models)
-                                            selectionVersion++
+                                            installed.choice.setPreferred(context, locale, option)
+                                            onPicked()
                                         },
                                         current = option == active,
                                         verbatim = true,
@@ -274,59 +356,72 @@ private fun Recognition(
                 Text(phone, Modifier.padding(vertical = 6.dp), tone = TextTone.Foreground, size = TextSize.Item)
             }
             for (model in models) {
-                SpeechModelRow(model = model, locale = locale, installed = model !in SpeechModels.BUILTIN)
+                SpeechModelRow(model, locale, unknown, removable = model !in installed.choice.builtin) { onDownloaded(model) }
             }
-            ModelProposals(runtime, locale, models)
         }
     }
 }
 
+private class Proposals(
+    val scan: SpeechModelProposals.Scan?,
+    val refresh: () -> Unit,
+)
+
 @Composable
-private fun ModelProposals(
-    runtime: Runtime,
-    locale: Locale,
-    models: List<SpeechModel>,
-) {
+private fun rememberProposals(): Proposals {
     val context = LocalContext.current
-    val resources = LocalResources.current
-    val language = AppLanguage.name(locale.language)
     var round by remember { mutableIntStateOf(0) }
-    var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(PROPOSALS_POLL_MS)
             round++
         }
     }
-    val taken = models.map { it.id }.toSet()
-    val scan by produceState<SpeechModelProposals.Scan?>(null, round, taken) {
-        value = withContext(Dispatchers.IO) { SpeechModelProposals.scan(SpeechModelProposals.dir(context), taken) }
+    val scan by produceState<SpeechModelProposals.Scan?>(null, round, InstalledSpeechModels.changes) {
+        value = withContext(Dispatchers.IO) { SpeechModelProposals.scan(SpeechModelProposals.dir(context), InstalledSpeechModels.ids(context)) }
     }
-    val proposals = scan?.proposals.orEmpty()
-    if (proposals.isNotEmpty()) {
-        Text(stringResource(R.string.voice_proposals, proposals.size), tone = TextTone.Muted, size = TextSize.Small)
-        for (proposal in proposals) {
-            ProposalRow(
-                proposal = proposal,
-                onAdd = {
-                    SpeechModelProposals.accept(context, proposal)
-                    round++
-                },
-                onDismiss = {
-                    SpeechModelProposals.discard(proposal)
-                    round++
-                },
-            )
+    return Proposals(scan) { round++ }
+}
+
+@Composable
+private fun ModelProposals(
+    proposals: Proposals,
+    shows: (SpeechModelKind?) -> Boolean,
+    find: String,
+    openAgents: () -> Unit,
+    onFind: ((SpeechModelSearch.Outcome) -> Unit) -> Unit,
+    sample: @Composable (String) -> Unit = {},
+) {
+    val context = LocalContext.current
+    var started by remember { mutableStateOf(false) }
+    val shown = proposals.scan?.proposals.orEmpty().filter { shows(it.manifest.kind) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (shown.isNotEmpty()) {
+            Text(stringResource(R.string.voice_proposals, shown.size), tone = TextTone.Muted, size = TextSize.Small)
+            for (proposal in shown) {
+                ProposalRow(
+                    proposal = proposal,
+                    onAdd = {
+                        SpeechModelProposals.accept(context, proposal)
+                        proposals.refresh()
+                    },
+                    onDismiss = {
+                        SpeechModelProposals.discard(proposal)
+                        proposals.refresh()
+                    },
+                    sample = sample,
+                )
+            }
         }
+        proposals.scan?.refused.orEmpty().filter { shows(it.kind) }.forEach {
+            Text(stringResource(R.string.voice_proposal_refused, it.message), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        }
+        if (started && shown.isEmpty()) {
+            Text(stringResource(R.string.voice_find_started), tone = TextTone.Muted, size = TextSize.Small)
+            Button(stringResource(R.string.voice_find_agents), openAgents, variant = ButtonVariant.Text)
+        }
+        Button(find, { onFind { started = it == SpeechModelSearch.Outcome.STARTED } }, variant = ButtonVariant.Primary, verbatim = true)
     }
-    scan?.refused.orEmpty().forEach { Text(stringResource(R.string.voice_proposal_refused, it), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
-    if (started && proposals.isEmpty()) {
-        Text(stringResource(R.string.voice_find_started), tone = TextTone.Muted, size = TextSize.Small)
-        Button(stringResource(R.string.voice_find_agents), { runtime.openSettings(SettingsPage.Agents) }, variant = ButtonVariant.Text)
-    }
-    Button(stringResource(R.string.voice_find_models, language), onClick = {
-        SpeechModelSearch.start(runtime, locale, language, resources.getString(R.string.voice_find_models_job, language), models.map { it.label(context) }) { started = it == SpeechModelSearch.Outcome.STARTED }
-    }, variant = ButtonVariant.Primary, verbatim = true)
 }
 
 @Composable
@@ -334,6 +429,7 @@ private fun ProposalRow(
     proposal: SpeechModelProposals.Proposal,
     onAdd: () -> Unit,
     onDismiss: () -> Unit,
+    sample: @Composable (String) -> Unit,
 ) {
     val context = LocalContext.current
     val manifest = proposal.manifest
@@ -342,6 +438,7 @@ private fun ProposalRow(
         Text(stringResource(R.string.voice_proposal_meta, manifest.languages.sorted().joinToString(" "), Formatter.formatShortFileSize(context, manifest.size), manifest.host), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
         if (manifest.description.isNotEmpty()) Text(manifest.description, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
         Text(stringResource(R.string.voice_model_licence, manifest.licence), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+        manifest.sample?.let { sample(it) }
         Button(stringResource(R.string.voice_proposal_add, Formatter.formatShortFileSize(context, manifest.size)), onAdd, variant = ButtonVariant.Primary)
         Button(stringResource(R.string.voice_proposal_dismiss), onDismiss, variant = ButtonVariant.Text)
     }
@@ -349,9 +446,11 @@ private fun ProposalRow(
 
 @Composable
 private fun SpeechModelRow(
-    model: SpeechModel,
+    model: SpeechModel<*>,
     locale: Locale,
-    installed: Boolean,
+    unknown: Int,
+    removable: Boolean,
+    onDownloaded: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val files = model.files
@@ -359,9 +458,10 @@ private fun SpeechModelRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (downloaded) {
             if (!model.speaks(locale)) {
-                Text(stringResource(R.string.voice_model_language, model.label(context), AppLanguage.name(locale.language)), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                Text(stringResource(unknown, model.label(context), AppLanguage.name(locale.language)), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
             }
             model.licence?.let { Text(it(context), tone = TextTone.Muted, size = TextSize.Small, verbatim = true) }
+            onDownloaded()
             Button(model.delete(context), { files.delete(context) }, variant = ButtonVariant.Text, verbatim = true)
         } else {
             Text(model.about(context), tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
@@ -380,113 +480,33 @@ private fun SpeechModelRow(
                 val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
                 if (metered) Text(stringResource(R.string.voice_parakeet_mobile_data), tone = TextTone.Warning, size = TextSize.Small)
                 Button(stringResource(R.string.voice_parakeet_download), { files.download(context) }, variant = ButtonVariant.Primary)
-                if (installed) Button(stringResource(R.string.voice_model_remove), { InstalledSpeechModels.remove(context, model.id) }, variant = ButtonVariant.Text)
+                if (removable) Button(stringResource(R.string.voice_model_remove), { InstalledSpeechModels.remove(context, model.id) }, variant = ButtonVariant.Text)
             }
         }
     }
 }
 
 @Composable
-private fun Reading(language: String) {
-    val context = LocalContext.current
-    val model = SupertonicModel
-    val size = model.files.size(context, model.files.size)
-    OnDevice(
-        name = stringResource(R.string.voice_reading),
-        files = model.files,
-        phone = stringResource(R.string.voice_reading_phone),
-        own = stringResource(R.string.voice_reading_supertonic),
-        about = stringResource(R.string.voice_supertonic_about, size),
-        delete = stringResource(R.string.voice_supertonic_delete, size),
-        unknown = if (!model.speaks(AppLanguage.short(language))) stringResource(R.string.voice_supertonic_language, AppLanguage.name(language)) else null,
-    )
-}
-
-@Composable
-private fun OnDevice(
-    name: String,
-    files: ModelFiles,
-    phone: String,
-    own: String,
-    about: String,
-    delete: String,
-    unknown: String?,
-) {
-    val context = LocalContext.current
-    val downloaded = remember(files.changes) { files.downloaded(context) }
-    val on = files.on(context)
-    Setting(name) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (downloaded) {
-                var picking by remember { mutableStateOf(false) }
-                Box {
-                    Pick(if (on) own else phone) { picking = true }
-                    if (picking) {
-                        Menu(
-                            entries =
-                                listOf(true, false).map { option ->
-                                    MenuEntry.Item(
-                                        label = if (option) own else phone,
-                                        onClick = { files.setOn(context, option) },
-                                        current = option == on,
-                                    )
-                                },
-                            onDismiss = { picking = false },
-                            position = BelowAnchorStart,
-                            markerColumn = true,
-                        )
-                    }
-                }
-                if (on && unknown != null) Text(unknown, tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
-                Button(delete, { files.delete(context) }, variant = ButtonVariant.Text)
-            } else {
-                Text(phone, Modifier.padding(vertical = 6.dp), tone = TextTone.Foreground, size = TextSize.Item)
-                Text(about, tone = TextTone.Muted, size = TextSize.Small)
-                if (files.downloading) {
-                    val fraction = (files.done.toFloat() / files.size).coerceIn(0f, 1f)
-                    ProgressBar(fraction)
-                    Text(
-                        if (files.checking) stringResource(R.string.voice_parakeet_checking) else stringResource(R.string.voice_parakeet_progress, files.size(context, files.done), files.size(context, files.size)),
-                        tone = TextTone.Muted,
-                        size = TextSize.Small,
-                    )
-                    Button(stringResource(R.string.voice_parakeet_cancel), { files.cancel() }, variant = ButtonVariant.Text)
-                } else {
-                    files.error?.let { Text(stringResource(R.string.voice_parakeet_failed, it), tone = TextTone.Danger, size = TextSize.Small, verbatim = true) }
-                    val metered = remember { context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true }
-                    if (metered) Text(stringResource(R.string.voice_parakeet_mobile_data), tone = TextTone.Warning, size = TextSize.Small)
-                    Button(stringResource(R.string.voice_parakeet_download), { files.download(context) }, variant = ButtonVariant.Primary)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SupertonicVoice(
+private fun ReaderVoice(
+    model: VoiceModel,
     picked: String?,
     onPick: (String?) -> Unit,
 ) {
     val resources = LocalResources.current
-    fun label(sid: Int) =
-        if (sid < SupertonicModel.FEMALE) {
-            resources.getString(R.string.voice_female, sid + 1)
-        } else {
-            resources.getString(R.string.voice_male, sid - SupertonicModel.FEMALE + 1)
-        }
-    val current = SupertonicModel.sid(picked)
+    fun label(speaker: Int) = model.engine.speakerName(resources, speaker)
+    val current = model.speaker(picked)
     val default = stringResource(R.string.voice_default_named, label(0))
     var picking by remember { mutableStateOf(false) }
     Setting(stringResource(R.string.voice_voice)) {
         Box {
-            Pick(current?.let(::label) ?: default) { picking = true }
+            Pick(current?.let(::label) ?: default, verbatim = true) { picking = true }
             if (picking) {
                 Menu(
                     entries =
-                        (listOf<Int?>(null) + (0 until SupertonicModel.VOICES)).map { option ->
+                        (listOf<Int?>(null) + (0 until model.engine.speakers)).map { option ->
                             MenuEntry.Item(
                                 label = option?.let(::label) ?: default,
-                                onClick = { onPick(option?.let(SupertonicModel::voiceName)) },
+                                onClick = { onPick(option?.let(model::voiceName)) },
                                 current = option == current,
                                 verbatim = true,
                             )

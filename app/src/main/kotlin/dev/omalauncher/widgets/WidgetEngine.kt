@@ -40,8 +40,10 @@ import dev.omalauncher.linux.runJob
 import dev.omalauncher.theme.LookPresets
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.Style
+import dev.omalauncher.voice.RecognizerKind
 import dev.omalauncher.voice.SpeechModelManifest
 import dev.omalauncher.voice.SpeechModelProposals
+import dev.omalauncher.voice.VoiceKind
 import dev.omalauncher.apps.IconProposals
 import dev.omalauncher.search.SearchTargets
 import dev.omalauncher.theme.StyleStore
@@ -2536,10 +2538,10 @@ class WidgetEngine(
             the image beside it: a PNG, JPEG or WebP under 2 MB. The user sees each proposal with its preview and applies it
             or dismisses it, so propose, do not override.
 
-            A speech recognition model is the user's to add (Settings > Voice). To propose one, make a folder named with its id (a-z, 0-9 and -) in
-            ~/.config/omalauncher/${SpeechModelProposals.GUEST_DIR}, holding model.toml: id, name, kind (${SpeechModelManifest.Kind.entries.joinToString(", ") { it.wire }}), languages,
-            description, licence (as the model's page states it), a [roles] table naming the file for each role of the kind (encoder, decoder, joiner and tokens for
-            a transducer; model and tokens for the others) and one [[file]] block per file with name, an https url on ${SpeechModelManifest.HOSTS.joinToString(" or ")}, size in bytes and sha256
+            A speech recognition model or a voice that reads replies aloud is the user's to add (Settings > Voice). To propose one, make a folder named with its id (a-z, 0-9 and -) in
+            ~/.config/omalauncher/${SpeechModelProposals.GUEST_DIR}, holding model.toml: id, name, kind (${RecognizerKind.entries.joinToString(", ") { it.wire }} to recognize; ${VoiceKind.entries.joinToString(", ") { it.wire }} to read aloud), languages,
+            description, licence (as the model's page states it), a [roles] table naming the file for each role of the kind (such as encoder, decoder, joiner and tokens for
+            a transducer, or model, tokens and lexicon for a vits voice) and one [[file]] block per file with name, an https url on ${SpeechModelManifest.HOSTS.joinToString(" or ")}, size in bytes and sha256
             (the lfs oid of a large Hugging Face file is its sha256). Do not download the weights: the user sees each proposal with its size, source and
             licence, and the launcher downloads it on a yes.
 

@@ -102,7 +102,6 @@
     <string name="voice_reading_supertonic">Supertonic, pe telefon</string>
     <string name="voice_supertonic_about">Supertonic citește răspunsurile cu voce tare chiar pe telefon: offline, cu voci naturale, în 31 de limbi. O descărcare de %1$s.</string>
     <string name="voice_supertonic_delete">șterge Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic nu știe %1$s: citește în schimb sinteza vocală a telefonului.</string>
     <string name="voice_female">feminină %1$d</string>
     <string name="voice_male">masculină %1$d</string>
     <string name="voice_send_after">trimite după o pauză</string>

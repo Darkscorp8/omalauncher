@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">%1$s 的语音模型</string>
     <string name="voice_find_agents">打开代理</string>
     <string name="voice_model_downloading">正在下载 %1$s</string>
+    <string name="voice_reader_language">%1$s 不支持 %2$s：将改用其他语音朗读。</string>
+    <string name="voice_find_voices">让智能体查找 %1$s 的朗读语音</string>
+    <string name="voice_find_voices_job">%1$s 的朗读语音</string>
+    <string name="voice_sample_play">试听</string>
+    <string name="voice_sample_failed">无法播放试听。</string>
+    <string name="voice_sample_stop">停止</string>
 </resources>

@@ -142,7 +142,7 @@
 21 app/src/main/kotlin/dev/omalauncher/voice/SherpaVoice.kt
 6 app/src/main/kotlin/dev/omalauncher/voice/Speaker.kt
 51 app/src/main/kotlin/dev/omalauncher/voice/Speech.kt
-3 app/src/main/kotlin/dev/omalauncher/voice/SupertonicModel.kt
+1 app/src/main/kotlin/dev/omalauncher/voice/SupertonicModel.kt
 26 app/src/main/kotlin/dev/omalauncher/voice/VoiceSession.kt
 27 app/src/main/kotlin/dev/omalauncher/voice/YesNo.kt
 4 app/src/main/kotlin/dev/omalauncher/wayland/BufferDamage.kt

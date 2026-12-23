@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">Spraakmodellen voor %1$s</string>
     <string name="voice_find_agents">agents openen</string>
     <string name="voice_model_downloading">%1$s wordt gedownload</string>
+    <string name="voice_reader_language">%1$s kent %2$s niet: een andere stem leest in plaats daarvan voor.</string>
+    <string name="voice_find_voices">stemmen voor %1$s zoeken met een agent</string>
+    <string name="voice_find_voices_job">Stemmen voor %1$s</string>
+    <string name="voice_sample_play">voorbeeld beluisteren</string>
+    <string name="voice_sample_failed">Het voorbeeld kan niet worden afgespeeld.</string>
+    <string name="voice_sample_stop">stoppen</string>
 </resources>

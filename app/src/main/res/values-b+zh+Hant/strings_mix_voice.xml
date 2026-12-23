@@ -15,4 +15,10 @@
     <string name="voice_find_agents">開啟代理</string>
     <string name="voice_model_language">%1$s 不認得 %2$s：改由其他辨識器聆聽。</string>
     <string name="voice_model_downloading">正在下載 %1$s</string>
+    <string name="voice_reader_language">%1$s 不認得 %2$s：改由其他語音朗讀。</string>
+    <string name="voice_find_voices">請代理為 %1$s 尋找朗讀語音</string>
+    <string name="voice_find_voices_job">%1$s 的朗讀語音</string>
+    <string name="voice_sample_play">試聽</string>
+    <string name="voice_sample_failed">無法播放試聽。</string>
+    <string name="voice_sample_stop">停止</string>
 </resources>

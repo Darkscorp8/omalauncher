@@ -1,6 +1,7 @@
 package dev.omalauncher.voice
 
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
@@ -24,8 +25,8 @@ class SpeechModelsTest {
         id: String,
         languages: Set<String>,
         multilingual: Boolean,
-    ): SpeechModel =
-        SpeechModel(
+    ): RecognizerModel =
+        RecognizerModel(
             id = id,
             label = { id },
             about = { id },
@@ -33,7 +34,7 @@ class SpeechModelsTest {
             languages = languages,
             multilingual = multilingual,
             files = ModelFiles(id, id, "speech", emptyList(), pref = id),
-            config = { OfflineRecognizerConfig() },
+            engine = Recognizer { OfflineRecognizerConfig() },
         )
 
     private fun writeTarBz2(
@@ -54,8 +55,34 @@ class SpeechModelsTest {
 
     @Test
     fun theLauncherCarriesOnlyParakeet() {
-        assertEquals(listOf("parakeet"), SpeechModels.BUILTIN.map { it.id })
-        assertEquals(ParakeetModel.model, SpeechModels.BUILTIN.single())
+        assertEquals(listOf("parakeet"), SpeechModels.builtin.map { it.id })
+        assertEquals(ParakeetModel.model, SpeechModels.builtin.single())
+    }
+
+    @Test
+    fun supertonicIsTheOnlyVoiceTheLauncherCarries() {
+        assertEquals(listOf(SupertonicModel.model), VoiceModels.builtin)
+    }
+
+    @Test
+    fun aVoiceIsPickedForALanguageTheSameWayAsARecognizer() {
+        fun voice(
+            id: String,
+            languages: Set<String>,
+        ) = VoiceModel(id, { id }, { id }, { id }, null, languages, languages.size > 1, ModelFiles(id, id, "voices/$id", emptyList(), pref = id), Reader(1, { _, _ -> id }, { OfflineTtsConfig() }))
+        val many = voice("many", setOf("en", "ru", "id"))
+        val russian = voice("russian", setOf("ru"))
+        val voices = listOf(many, russian)
+
+        fun pick(
+            language: String,
+            preferred: String? = null,
+        ) = VoiceModels.selectModel(voices, language, preferred, isDownloaded = { true }, isOn = { true })
+        assertEquals(russian, pick("ru"))
+        assertEquals(many, pick("ru", "many"))
+        assertEquals(many, pick("in"))
+        assertNull(pick("ru", SpeechModelChoice.PHONE))
+        assertNull(pick("zh"))
     }
 
     @Test
@@ -88,7 +115,7 @@ class SpeechModelsTest {
             SpeechModels.selectModel(models, "ru", "parakeet", isDownloaded = { true }, isOn = { true }),
         )
         assertNull(
-            SpeechModels.selectModel(models, "ru", SpeechModels.PHONE_RECOGNIZER, isDownloaded = { true }, isOn = { true }),
+            SpeechModels.selectModel(models, "ru", SpeechModelChoice.PHONE, isDownloaded = { true }, isOn = { true }),
         )
     }
 

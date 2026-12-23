@@ -100,7 +100,6 @@
     <string name="voice_reading_supertonic">Supertonic，在這部手機上</string>
     <string name="voice_supertonic_about">Supertonic 直接在這部手機上朗讀回覆：離線執行，聲音自然，支援 31 種語言。需要下載 %1$s。</string>
     <string name="voice_supertonic_delete">刪除 Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic 不支援%1$s：改用手機內建的文字轉語音朗讀。</string>
     <string name="voice_female">女聲 %1$d</string>
     <string name="voice_male">男聲 %1$d</string>
     <string name="voice_send_after">停頓後傳送</string>

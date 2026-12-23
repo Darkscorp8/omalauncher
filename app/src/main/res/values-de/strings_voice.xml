@@ -101,7 +101,6 @@
     <string name="voice_reading_supertonic">Supertonic, auf diesem smartphone</string>
     <string name="voice_supertonic_about">Supertonic liest Antworten direkt auf diesem Smartphone vor: offline, mit natürlichen Stimmen, in 31 Sprachen. Ein Download von %1$s.</string>
     <string name="voice_supertonic_delete">Supertonic löschen · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic kann kein %1$s: stattdessen liest die Sprachausgabe des Smartphones vor.</string>
     <string name="voice_female">weiblich %1$d</string>
     <string name="voice_male">männlich %1$d</string>
     <string name="voice_send_after">nach einer pause senden</string>

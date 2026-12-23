@@ -101,7 +101,6 @@
     <string name="voice_reading_supertonic">Supertonic, ezen a telefonon</string>
     <string name="voice_supertonic_about">A Supertonic magán a telefonon olvassa fel a válaszokat: offline, természetes hangokkal, 31 nyelven. A letöltés mérete %1$s.</string>
     <string name="voice_supertonic_delete">a Supertonic törlése · %1$s</string>
-    <string name="voice_supertonic_language">A Supertonic nem ismeri ezt a nyelvet: %1$s. Helyette a telefon szövegfelolvasója olvas.</string>
     <string name="voice_female">női %1$d</string>
     <string name="voice_male">férfi %1$d</string>
     <string name="voice_send_after">küldés szünet után</string>

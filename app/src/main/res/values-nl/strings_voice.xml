@@ -101,7 +101,6 @@
     <string name="voice_reading_supertonic">Supertonic, op deze telefoon</string>
     <string name="voice_supertonic_about">Supertonic leest antwoorden voor op deze telefoon zelf: offline, met natuurlijke stemmen, in 31 talen. Een download van %1$s.</string>
     <string name="voice_supertonic_delete">Supertonic verwijderen · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic kent geen %1$s: tekst-naar-spraak van de telefoon leest in plaats daarvan voor.</string>
     <string name="voice_female">vrouw %1$d</string>
     <string name="voice_male">man %1$d</string>
     <string name="voice_send_after">versturen na een pauze</string>

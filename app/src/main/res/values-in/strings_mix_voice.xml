@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">Model ucapan untuk %1$s</string>
     <string name="voice_find_agents">buka agen</string>
     <string name="voice_model_downloading">Mengunduh %1$s</string>
+    <string name="voice_reader_language">%1$s tidak mengenal %2$s: suara lain membacakan sebagai gantinya.</string>
+    <string name="voice_find_voices">cari suara untuk %1$s dengan agen</string>
+    <string name="voice_find_voices_job">Suara untuk %1$s</string>
+    <string name="voice_sample_play">dengarkan contoh</string>
+    <string name="voice_sample_failed">Contoh tidak dapat diputar.</string>
+    <string name="voice_sample_stop">hentikan</string>
 </resources>

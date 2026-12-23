@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">%1$s の音声モデル</string>
     <string name="voice_find_agents">エージェントを開く</string>
     <string name="voice_model_downloading">%1$s をダウンロード中</string>
+    <string name="voice_reader_language">%1$sは%2$sに対応していません。別の音声で読み上げます。</string>
+    <string name="voice_find_voices">エージェントで %1$s の読み上げ音声を探す</string>
+    <string name="voice_find_voices_job">%1$s の読み上げ音声</string>
+    <string name="voice_sample_play">サンプルを聞く</string>
+    <string name="voice_sample_failed">サンプルを再生できません。</string>
+    <string name="voice_sample_stop">停止</string>
 </resources>

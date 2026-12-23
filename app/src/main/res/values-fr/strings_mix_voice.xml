@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">Modèles vocaux pour %1$s</string>
     <string name="voice_find_agents">ouvrir les agents</string>
     <string name="voice_model_downloading">Téléchargement de %1$s</string>
+    <string name="voice_reader_language">%1$s ne connaît pas %2$s : une autre voix lit à la place.</string>
+    <string name="voice_find_voices">trouver des voix pour %1$s avec un agent</string>
+    <string name="voice_find_voices_job">Voix pour %1$s</string>
+    <string name="voice_sample_play">écouter un extrait</string>
+    <string name="voice_sample_failed">Impossible de lire l\'extrait.</string>
+    <string name="voice_sample_stop">arrêter</string>
 </resources>

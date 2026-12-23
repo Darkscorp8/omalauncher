@@ -129,7 +129,6 @@
     <string name="voice_reading_supertonic">Supertonic, trên điện thoại này</string>
     <string name="voice_supertonic_about">Supertonic đọc to câu trả lời ngay trên điện thoại này: không cần mạng, giọng đọc tự nhiên, với 31 ngôn ngữ. Dung lượng tải xuống %1$s.</string>
     <string name="voice_supertonic_delete">xóa Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic không hỗ trợ %1$s: trình chuyển văn bản thành giọng nói của điện thoại sẽ đọc thay.</string>
     <string name="voice_female">nữ %1$d</string>
     <string name="voice_male">nam %1$d</string>
     <!-- In the voice settings: how long a pause in speech sends it to the agent; off means only a tap on the orb does. -->

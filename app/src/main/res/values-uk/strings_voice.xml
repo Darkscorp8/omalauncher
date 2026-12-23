@@ -103,7 +103,6 @@
     <string name="voice_reading_supertonic">Supertonic, на цьому телефоні</string>
     <string name="voice_supertonic_about">Supertonic читає відповіді вголос просто на телефоні: без інтернету, природними голосами, 31 мовою. Завантаження — %1$s.</string>
     <string name="voice_supertonic_delete">видалити Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic не знає мову «%1$s»: замість нього читає синтез мовлення телефона.</string>
     <string name="voice_female">жіночий %1$d</string>
     <string name="voice_male">чоловічий %1$d</string>
     <string name="voice_send_after">надсилати після паузи</string>

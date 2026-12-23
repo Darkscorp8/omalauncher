@@ -15,9 +15,14 @@ internal object SpeechModelProposals {
         val folder: File,
     )
 
+    class Refusal(
+        val message: String,
+        val kind: SpeechModelKind?,
+    )
+
     class Scan(
         val proposals: List<Proposal>,
-        val refused: List<String>,
+        val refused: List<Refusal>,
     )
 
     fun scan(
@@ -30,13 +35,14 @@ internal object SpeechModelProposals {
                 ?.sortedBy { it.name }
                 .orEmpty()
         val proposals = ArrayList<Proposal>()
-        val refused = ArrayList<String>()
+        val refused = ArrayList<Refusal>()
         for (folder in folders) {
             try {
-                if (folder.name in taken) throw SpeechModelManifest.Refused("is in your list already")
-                proposals += read(folder)
+                val proposal = read(folder)
+                if (folder.name in taken) throw SpeechModelManifest.Refused("is in your list already", proposal.manifest.kind)
+                proposals += proposal
             } catch (e: SpeechModelManifest.Refused) {
-                refused += "${folder.name}: ${e.message}"
+                refused += Refusal("${folder.name}: ${e.message}", e.kind)
             }
         }
         return Scan(proposals, refused)
@@ -55,9 +61,9 @@ internal object SpeechModelProposals {
         context: Context,
         proposal: Proposal,
     ) {
-        val model = InstalledSpeechModels.install(context, proposal.manifest)
+        val files = InstalledSpeechModels.install(context, proposal.manifest)
         discard(proposal)
-        model.files.download(context)
+        files.download(context)
     }
 
     fun discard(proposal: Proposal) {

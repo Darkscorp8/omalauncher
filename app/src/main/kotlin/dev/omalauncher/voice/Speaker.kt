@@ -51,7 +51,7 @@ class Speaker(
     var problem by mutableStateOf<String?>(null)
         private set
 
-    private val supertonic =
+    private val reader =
         SherpaVoice(
             context,
             chunk = { main.post { if (speaking) words++ } },
@@ -59,12 +59,10 @@ class Speaker(
             failed = { main.post { problem = CANT_READ } },
         )
 
-    private fun supertonicLanguage(locale: Locale = this.locale) = AppLanguage.short(locale.language).takeIf { SupertonicModel.used(context, it) }
-
-    fun supertonic(language: String) = SupertonicModel.used(context, AppLanguage.short(language))
+    private fun model(locale: Locale = this.locale): VoiceModel? = VoiceModels.activeFor(context, locale)
 
     fun warmUp() {
-        if (supertonicLanguage() != null) supertonic.warmUp()
+        model()?.let(reader::warmUp)
         followPick()
         start()
     }
@@ -96,12 +94,7 @@ class Speaker(
         if (text.isBlank()) return
         followPick()
         speaking = true
-        supertonicLanguage()?.let {
-            problem = null
-            queued++
-            supertonic.say(text, SupertonicModel.code(it), rate, SupertonicModel.sid(voice) ?: 0)
-            return
-        }
+        model()?.let { return read(text, it, locale) }
         if (!ready) {
             waiting += text
             start()
@@ -110,12 +103,32 @@ class Speaker(
         say(text)
     }
 
+    private fun read(
+        text: String,
+        model: VoiceModel,
+        locale: Locale,
+    ) {
+        problem = null
+        queued++
+        reader.say(model, text, SpeechModelChoice.normalizeLanguage(locale.language), rate, model.speaker(voice) ?: 0)
+    }
+
+    internal fun sample(
+        text: String,
+        model: VoiceModel,
+        locale: Locale,
+    ) {
+        stop()
+        speaking = true
+        read(text, model, locale)
+    }
+
     fun stop() {
         waiting.clear()
         queued = 0
         speaking = false
         tts?.let { engine -> engineCalls.launch { engine.stop() } }
-        supertonic.stop()
+        reader.stop()
     }
 
     private fun start() {
@@ -132,7 +145,7 @@ class Speaker(
                     failed = true
                     tts = null
                     waiting.clear()
-                    if (supertonicLanguage() == null) {
+                    if (model() == null) {
                         problem = NO_ENGINE
                         speaking = false
                     }
@@ -203,7 +216,7 @@ class Speaker(
         ask { engine ->
             val spoken = runCatching { engine?.availableLanguages?.map { AppLanguage.short(it.language) } }.getOrNull().orEmpty()
             // As Android names them ("in" for Indonesian, not Supertonic's "id"), or the list shows one twice.
-            val own = if (SupertonicModel.files.used(context)) SupertonicModel.LANGUAGES.map { Locale(it).language } else emptyList()
+            val own = VoiceModels.all(context).filter { it.files.used(context) }.flatMap { model -> model.languages.map { Locale(it).language } }
             (spoken + own).distinct()
         }
 
@@ -228,7 +241,7 @@ class Speaker(
 
     suspend fun reads(locale: Locale): Boolean =
         ask { engine ->
-            supertonicLanguage(locale) != null || engine == null || runCatching { engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE }.getOrDefault(true)
+            model(locale) != null || engine == null || runCatching { engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE }.getOrDefault(true)
         }
 
     private suspend fun <T> ask(question: (TextToSpeech?) -> T): T {

@@ -131,8 +131,6 @@
     <string name="voice_reading_supertonic">Supertonic, on this phone</string>
     <string name="voice_supertonic_about">Supertonic reads replies aloud on this phone itself: offline, with natural voices, in 31 languages. A %1$s download.</string>
     <string name="voice_supertonic_delete">delete Supertonic · %1$s</string>
-    <!-- %1$s is a language name, like Chinese. -->
-    <string name="voice_supertonic_language">Supertonic doesn\'t know %1$s: the phone\'s text-to-speech reads instead.</string>
     <!-- Supertonic's voices, numbered: female 1 to 5, male 1 to 5. -->
     <string name="voice_female">female %1$d</string>
     <string name="voice_male">male %1$d</string>

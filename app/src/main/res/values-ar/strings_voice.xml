@@ -136,7 +136,6 @@
     <string name="voice_supertonic_about">يقرأ Supertonic الردود بصوت مسموع على هذا الهاتف نفسه: بلا إنترنت، وبأصوات طبيعية، وفي 31 لغة. حجم التنزيل ⁨%1$s⁩.</string>
     <string name="voice_supertonic_delete">حذف Supertonic · ⁨%1$s⁩</string>
     <!-- %1$s is a language name, like Chinese. -->
-    <string name="voice_supertonic_language">لا يعرف Supertonic اللغة ⁨%1$s⁩: تقرأ خدمة تحويل النص إلى كلام في الهاتف بدلا منه.</string>
     <!-- Supertonic's voices, numbered: female 1 to 5, male 1 to 5. -->
     <string name="voice_female">صوت نسائي %1$d</string>
     <string name="voice_male">صوت رجالي %1$d</string>

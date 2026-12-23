@@ -120,7 +120,7 @@ class Speech(
         }
     }
 
-    private fun listenWithParakeet(model: SpeechModel) {
+    private fun listenWithParakeet(model: RecognizerModel) {
         lateinit var p: Parakeet
         p =
             Parakeet(

@@ -29,7 +29,7 @@ internal object ParakeetModel {
     private val LANGUAGES = setOf("bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk")
 
     val model =
-        SpeechModel(
+        RecognizerModel(
             id = "parakeet",
             label = { it.getString(R.string.voice_recognition_parakeet) },
             about = { it.getString(R.string.voice_parakeet_about, files.size(it, files.size)) },
@@ -37,7 +37,7 @@ internal object ParakeetModel {
             languages = LANGUAGES,
             multilingual = true,
             files = files,
-            config = { baseDir ->
+            engine = Recognizer { baseDir ->
                 val dir = File(baseDir, MODEL)
                 OfflineRecognizerConfig(
                     modelConfig =

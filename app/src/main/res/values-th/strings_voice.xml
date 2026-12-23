@@ -100,7 +100,6 @@
     <string name="voice_reading_supertonic">Supertonic ในโทรศัพท์เครื่องนี้</string>
     <string name="voice_supertonic_about">Supertonic อ่านออกเสียงคำตอบในโทรศัพท์เครื่องนี้เอง: ใช้ได้แบบออฟไลน์ เสียงเป็นธรรมชาติ รองรับ 31 ภาษา ดาวน์โหลด %1$s</string>
     <string name="voice_supertonic_delete">ลบ Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic ไม่รองรับ%1$s ระบบอ่านออกเสียงข้อความของโทรศัพท์จะอ่านแทน</string>
     <string name="voice_female">หญิง %1$d</string>
     <string name="voice_male">ชาย %1$d</string>
     <string name="voice_send_after">ส่งเมื่อหยุดพูด</string>

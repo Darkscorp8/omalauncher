@@ -504,6 +504,11 @@ source into the gitignored `app/libs`, linked against onnxruntime's Android
 release. The model loads on a tap with the microphone
 already open, and stays loaded while Voice is in sight.
 
+`voice/Speaker.kt` reads replies aloud, with a voice on the phone
+(`SherpaVoice.kt`: Supertonic or one the user added) when one is downloaded
+for the language, otherwise with Android's text-to-speech. Both directions take
+models the user adds from a `model.toml`, see SUBSYSTEMS.md "Speech models".
+
 ## Two builds
 
 The app has two build flavors. `foss` (GitHub releases, F-Droid, the default)

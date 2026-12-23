@@ -100,7 +100,6 @@
     <string name="voice_reading_supertonic">Supertonic, di ponsel ini</string>
     <string name="voice_supertonic_about">Supertonic membacakan balasan langsung di ponsel ini: offline, dengan suara alami, dalam 31 bahasa. Unduhan %1$s.</string>
     <string name="voice_supertonic_delete">hapus Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic tidak mengenal bahasa %1$s: teks ke ucapan ponsel yang membacakan.</string>
     <string name="voice_female">perempuan %1$d</string>
     <string name="voice_male">laki-laki %1$d</string>
     <string name="voice_send_after">kirim setelah jeda</string>

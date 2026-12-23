@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">%1$s için konuşma modelleri</string>
     <string name="voice_find_agents">ajanları aç</string>
     <string name="voice_model_downloading">%1$s indiriliyor</string>
+    <string name="voice_reader_language">%1$s, %2$s dilini bilmiyor: yerine başka bir ses okur.</string>
+    <string name="voice_find_voices">%1$s için bir ajanla sesler bul</string>
+    <string name="voice_find_voices_job">%1$s için sesler</string>
+    <string name="voice_sample_play">örnek dinle</string>
+    <string name="voice_sample_failed">Örnek çalınamıyor.</string>
+    <string name="voice_sample_stop">durdur</string>
 </resources>

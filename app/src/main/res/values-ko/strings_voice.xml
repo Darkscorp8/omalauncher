@@ -131,7 +131,6 @@
     <string name="voice_supertonic_about">Supertonic은 이 휴대전화에서 직접 답변을 소리 내어 읽습니다. 오프라인으로, 자연스러운 음성으로, 31개 언어를 지원합니다. 다운로드 크기는 %1$s입니다.</string>
     <string name="voice_supertonic_delete">Supertonic 삭제 · %1$s</string>
     <!-- %1$s is a language name, like Chinese. -->
-    <string name="voice_supertonic_language">Supertonic은 %1$s을(를) 지원하지 않아 휴대전화의 텍스트 음성 변환이 대신 읽습니다.</string>
     <!-- Supertonic's voices, numbered: female 1 to 5, male 1 to 5. -->
     <string name="voice_female">여성 %1$d</string>
     <string name="voice_male">남성 %1$d</string>

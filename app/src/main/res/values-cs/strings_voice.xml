@@ -103,7 +103,6 @@
     <string name="voice_reading_supertonic">Supertonic, v tomto telefonu</string>
     <string name="voice_supertonic_about">Supertonic čte odpovědi nahlas přímo v tomto telefonu: offline, přirozenými hlasy, ve 31 jazycích. Ke stažení: %1$s.</string>
     <string name="voice_supertonic_delete">smazat Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic tento jazyk nezná (%1$s): místo něj čte převod textu na řeč z telefonu.</string>
     <string name="voice_female">ženský %1$d</string>
     <string name="voice_male">mužský %1$d</string>
     <string name="voice_send_after">odeslat po odmlce</string>

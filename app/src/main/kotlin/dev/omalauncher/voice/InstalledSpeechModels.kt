@@ -16,7 +16,8 @@ internal object InstalledSpeechModels {
 
     private class Entry(
         val manifest: SpeechModelManifest,
-        val model: SpeechModel,
+        val recognizer: RecognizerModel?,
+        val reader: VoiceModel?,
     )
 
     private val entries = LinkedHashMap<String, Entry>()
@@ -24,8 +25,14 @@ internal object InstalledSpeechModels {
     var changes by mutableIntStateOf(0)
         private set
 
+    fun recognizers(context: Context): List<RecognizerModel> = list(context).mapNotNull { it.recognizer }
+
+    fun readers(context: Context): List<VoiceModel> = list(context).mapNotNull { it.reader }
+
+    fun ids(context: Context): Set<String> = list(context).map { it.manifest.id }.toSet()
+
     @Synchronized
-    fun list(context: Context): List<SpeechModel> {
+    private fun list(context: Context): List<Entry> {
         val found = LinkedHashMap<String, Entry>()
         val folders = LauncherData.speechModelsDir(context).listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }
         for (folder in folders) {
@@ -42,28 +49,21 @@ internal object InstalledSpeechModels {
                     Log.w(TAG, "${folder.name}: ${e.message}")
                     continue
                 }
-            found[folder.name] = Entry(manifest, modelOf(manifest))
+            found[folder.name] = entryOf(manifest)
         }
         entries.clear()
         entries.putAll(found)
-        return found.values.map { it.model }
-    }
-
-    fun manifest(
-        context: Context,
-        id: String,
-    ): SpeechModelManifest? {
-        list(context)
-        return synchronized(this) { entries[id]?.manifest }
+        return found.values.toList()
     }
 
     fun install(
         context: Context,
         manifest: SpeechModelManifest,
-    ): SpeechModel {
+    ): ModelFiles {
         AtomicFiles.write(File(File(LauncherData.speechModelsDir(context), manifest.id), SpeechModelManifest.FILE), manifest.text.toByteArray())
         changes++
-        return list(context).first { it.id == manifest.id }
+        val entry = list(context).first { it.manifest.id == manifest.id }
+        return (entry.recognizer ?: entry.reader)!!.files
     }
 
     fun remove(
@@ -74,9 +74,32 @@ internal object InstalledSpeechModels {
         changes++
     }
 
-    private fun modelOf(manifest: SpeechModelManifest): SpeechModel {
-        val parts = manifest.files.map { Part("${manifest.id}/${it.name}", it.url, it.size, it.sha256) } + SpeechModels.VAD_PART
-        val files = ModelFiles("speech-${manifest.id}", manifest.name, "speech", parts, pref = "model-${manifest.id}")
+    private fun entryOf(manifest: SpeechModelManifest): Entry =
+        when (val kind = manifest.kind) {
+            is RecognizerKind -> {
+                val parts = manifest.files.map { Part("${manifest.id}/${it.name}", it.url, it.size, it.sha256) } + SpeechModels.VAD_PART
+                Entry(manifest, recognizer = modelOf(manifest, "speech", parts, Recognizer { kind.config(RoleFiles(File(it, manifest.id), manifest.roles)) }), reader = null)
+            }
+            is VoiceKind -> {
+                val parts = manifest.files.map { Part(it.name, it.url, it.size, it.sha256) }
+                val reader =
+                    Reader(
+                        speakers = manifest.speakers.size.coerceAtLeast(1),
+                        speakerName = { _, speaker -> manifest.speakers.getOrElse(speaker) { manifest.name } },
+                        config = { kind.config(RoleFiles(it, manifest.roles)) },
+                        extra = kind::extra,
+                    )
+                Entry(manifest, recognizer = null, reader = modelOf(manifest, "voices/${manifest.id}", parts, reader))
+            }
+        }
+
+    private fun <E : SpeechEngine> modelOf(
+        manifest: SpeechModelManifest,
+        folder: String,
+        parts: List<Part>,
+        engine: E,
+    ): SpeechModel<E> {
+        val files = ModelFiles("speech-${manifest.id}", manifest.name, folder, parts, pref = "model-${manifest.id}")
         return SpeechModel(
             id = manifest.id,
             label = { manifest.name },
@@ -86,7 +109,7 @@ internal object InstalledSpeechModels {
             languages = manifest.languages,
             multilingual = manifest.languages.size > 1,
             files = files,
-            config = { base -> manifest.kind.config(File(base, manifest.id), manifest.roles) },
+            engine = engine,
         )
     }
 }

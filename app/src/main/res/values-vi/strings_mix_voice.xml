@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">Mô hình giọng nói cho %1$s</string>
     <string name="voice_find_agents">mở tác nhân</string>
     <string name="voice_model_downloading">Đang tải %1$s</string>
+    <string name="voice_reader_language">%1$s không hỗ trợ %2$s: giọng khác sẽ đọc thay.</string>
+    <string name="voice_find_voices">nhờ tác tử tìm giọng đọc cho %1$s</string>
+    <string name="voice_find_voices_job">Giọng đọc cho %1$s</string>
+    <string name="voice_sample_play">nghe thử</string>
+    <string name="voice_sample_failed">Không phát được mẫu.</string>
+    <string name="voice_sample_stop">dừng</string>
 </resources>

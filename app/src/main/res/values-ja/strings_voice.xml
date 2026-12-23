@@ -100,7 +100,6 @@
     <string name="voice_reading_supertonic">Supertonic（このスマートフォンで動作）</string>
     <string name="voice_supertonic_about">Supertonic はこのスマートフォン上で返答を読み上げます。オフラインで動作し、自然な音声で、31 言語に対応しています。ダウンロードサイズは %1$s です。</string>
     <string name="voice_supertonic_delete">Supertonic を削除 · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic は%1$sに対応していません。代わりにスマートフォンのテキスト読み上げを使います。</string>
     <string name="voice_female">女性 %1$d</string>
     <string name="voice_male">男性 %1$d</string>
     <string name="voice_send_after">間が空いたら送信</string>

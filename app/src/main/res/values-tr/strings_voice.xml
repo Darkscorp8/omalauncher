@@ -101,7 +101,6 @@
     <string name="voice_reading_supertonic">Supertonic, bu telefonda</string>
     <string name="voice_supertonic_about">Supertonic yanıtları doğrudan bu telefonda sesli okur: çevrimdışı, doğal seslerle, 31 dilde. İndirme boyutu: %1$s.</string>
     <string name="voice_supertonic_delete">Supertonic’i sil · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic %1$s bilmiyor: onun yerine telefonun metin okuyucusu okur.</string>
     <string name="voice_female">kadın %1$d</string>
     <string name="voice_male">erkek %1$d</string>
     <string name="voice_send_after">duraklamadan sonra gönder</string>

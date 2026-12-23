@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">Modele de recunoaștere vocală pentru %1$s</string>
     <string name="voice_find_agents">deschide agenții</string>
     <string name="voice_model_downloading">Se descarcă %1$s</string>
+    <string name="voice_reader_language">%1$s nu știe %2$s: citește în schimb altă voce.</string>
+    <string name="voice_find_voices">caută voci pentru %1$s cu un agent</string>
+    <string name="voice_find_voices_job">Voci pentru %1$s</string>
+    <string name="voice_sample_play">ascultă o mostră</string>
+    <string name="voice_sample_failed">Mostra nu poate fi redată.</string>
+    <string name="voice_sample_stop">oprește</string>
 </resources>

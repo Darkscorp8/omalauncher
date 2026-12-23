@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">Модели речи для языка «%1$s»</string>
     <string name="voice_find_agents">открыть агентов</string>
     <string name="voice_model_downloading">Скачивание %1$s</string>
+    <string name="voice_reader_language">%1$s не знает язык %2$s: вместо него читает другой голос.</string>
+    <string name="voice_find_voices">найти голоса для языка «%1$s» с помощью агента</string>
+    <string name="voice_find_voices_job">Голоса для языка «%1$s»</string>
+    <string name="voice_sample_play">послушать пример</string>
+    <string name="voice_sample_failed">Не удалось воспроизвести пример.</string>
+    <string name="voice_sample_stop">остановить</string>
 </resources>

@@ -102,7 +102,6 @@
     <string name="voice_reading_supertonic">Supertonic, en este teléfono</string>
     <string name="voice_supertonic_about">Supertonic lee las respuestas en voz alta en el propio teléfono: sin conexión, con voces naturales, en 31 idiomas. Una descarga de %1$s.</string>
     <string name="voice_supertonic_delete">eliminar Supertonic · %1$s</string>
-    <string name="voice_supertonic_language">Supertonic no conoce el idioma %1$s: en su lugar se usa el texto a voz del teléfono.</string>
     <string name="voice_female">femenina %1$d</string>
     <string name="voice_male">masculina %1$d</string>
     <string name="voice_send_after">enviar tras una pausa</string>

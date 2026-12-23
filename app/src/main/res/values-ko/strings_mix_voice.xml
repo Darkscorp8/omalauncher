@@ -15,4 +15,10 @@
     <string name="voice_find_models_job">%1$s 음성 모델</string>
     <string name="voice_find_agents">에이전트 열기</string>
     <string name="voice_model_downloading">%1$s 다운로드 중</string>
+    <string name="voice_reader_language">%1$s은(는) %2$s을(를) 지원하지 않아 다른 음성이 대신 읽습니다.</string>
+    <string name="voice_find_voices">에이전트로 %1$s 읽기 음성 찾기</string>
+    <string name="voice_find_voices_job">%1$s 읽기 음성</string>
+    <string name="voice_sample_play">샘플 듣기</string>
+    <string name="voice_sample_failed">샘플을 재생할 수 없습니다.</string>
+    <string name="voice_sample_stop">중지</string>
 </resources>

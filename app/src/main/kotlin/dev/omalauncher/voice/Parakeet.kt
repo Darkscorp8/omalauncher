@@ -30,7 +30,7 @@ import kotlin.math.sqrt
  */
 internal class Parakeet(
     private val context: Context,
-    private val model: SpeechModel,
+    private val model: RecognizerModel,
     private val hold: Boolean,
     private val events: Events,
 ) {
@@ -272,7 +272,7 @@ internal class Parakeet(
 
         private fun acquire(
             context: Context,
-            model: SpeechModel,
+            model: RecognizerModel,
         ): OfflineRecognizer {
             val revision = model.revision(context) ?: error("speech model ${model.id} is not downloaded")
             return synchronized(lock) {
@@ -286,7 +286,7 @@ internal class Parakeet(
                 }
                 loaded ?: run {
                     val t = SystemClock.elapsedRealtime()
-                    val config = model.config(model.dir(context))
+                    val config = model.engine.config(model.dir(context))
                     OfflineRecognizer(null, config).also {
                         loaded = it
                         loadedModelId = model.id

@@ -15,4 +15,10 @@
     <string name="voice_find_agents">ügynökök megnyitása</string>
     <string name="voice_model_language">%1$s nem ismeri a(z) %2$s nyelvet: helyette másik felismerő hallgat.</string>
     <string name="voice_model_downloading">%1$s letöltése</string>
+    <string name="voice_reader_language">%1$s nem ismeri a(z) %2$s nyelvet: helyette másik hang olvas.</string>
+    <string name="voice_find_voices">hangok keresése ehhez: %1$s, ügynökkel</string>
+    <string name="voice_find_voices_job">Hangok: %1$s</string>
+    <string name="voice_sample_play">minta meghallgatása</string>
+    <string name="voice_sample_failed">A minta nem játszható le.</string>
+    <string name="voice_sample_stop">leállítás</string>
 </resources>

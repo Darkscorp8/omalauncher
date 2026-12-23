@@ -1,12 +1,12 @@
 package dev.omalauncher.voice
 
-import android.content.Context
+import dev.omalauncher.R
 import dev.omalauncher.voice.ModelFiles.Part
 import java.io.File
 
 internal object SupertonicModel {
     private const val HF = "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4"
-    const val MODEL = "supertonic-3-tts-int8"
+    private const val MODEL = "supertonic-3-tts-int8"
 
     private val PARTS =
         listOf(
@@ -19,30 +19,42 @@ internal object SupertonicModel {
             Part("$MODEL/voice.bin", "$HF/voice.bin", 517_168, "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8"),
         )
 
+    private val ROLES =
+        mapOf(
+            "duration_predictor" to listOf("duration_predictor.int8.onnx"),
+            "text_encoder" to listOf("text_encoder.int8.onnx"),
+            "vector_estimator" to listOf("vector_estimator.int8.onnx"),
+            "vocoder" to listOf("vocoder.int8.onnx"),
+            "tts_json" to listOf("tts.json"),
+            "unicode_indexer" to listOf("unicode_indexer.bin"),
+            "voice_style" to listOf("voice.bin"),
+        )
+
     val files = ModelFiles("supertonic", "Supertonic", "tts", PARTS, pref = "supertonic")
 
-    val LANGUAGES = setOf("en", "ko", "ja", "ar", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi")
+    private val LANGUAGES = setOf("en", "ko", "ja", "ar", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi")
 
     /** Its voices: female 1-5, then male 1-5 (sherpa-onnx merges F1..F5, M1..M5 in name order). */
-    const val VOICES = 10
-    const val FEMALE = 5
+    private const val VOICES = 10
+    private const val FEMALE = 5
 
-    /** How a voice is saved in the voice settings, beside the phone engine's voice names. */
-    private const val PREFIX = "supertonic:"
-
-    fun voiceName(sid: Int) = "$PREFIX$sid"
-
-    fun sid(name: String?): Int? = name?.removePrefix(PREFIX)?.takeIf { name.startsWith(PREFIX) }?.toIntOrNull()?.takeIf { it in 0 until VOICES }
-
-    fun dir(context: Context) = File(files.dir(context), MODEL)
-
-    /** [language] as Supertonic names it: Android still says "in" for Indonesian. */
-    fun code(language: String) = if (language == "in") "id" else language
-
-    fun speaks(language: String) = code(language) in LANGUAGES
-
-    fun used(
-        context: Context,
-        language: String,
-    ) = speaks(language) && files.used(context)
+    val model =
+        VoiceModel(
+            id = "supertonic",
+            label = { it.getString(R.string.voice_reading_supertonic) },
+            about = { it.getString(R.string.voice_supertonic_about, files.size(it, files.size)) },
+            delete = { it.getString(R.string.voice_supertonic_delete, files.size(it, files.size)) },
+            languages = LANGUAGES,
+            multilingual = true,
+            files = files,
+            engine =
+                Reader(
+                    speakers = VOICES,
+                    speakerName = { resources, speaker ->
+                        if (speaker < FEMALE) resources.getString(R.string.voice_female, speaker + 1) else resources.getString(R.string.voice_male, speaker - FEMALE + 1)
+                    },
+                    config = { VoiceKind.SUPERTONIC.config(RoleFiles(File(it, MODEL), ROLES)) },
+                    extra = VoiceKind.SUPERTONIC::extra,
+                ),
+        )
 }
