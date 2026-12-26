@@ -94,3 +94,4 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   can use and you can replace (see docs/declarations.md, The launcher's modules); `appAction("archive", a.key)`,
   `appAction("hide", a.key)` and
   `archived` on the apps of `android.drawer`; the launcher word `voice`
+- **mix 5**: `cell` on a `Grid`, the least width of a column, from which it counts its columns (see docs/nodes.md)

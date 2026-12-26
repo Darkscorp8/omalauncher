@@ -67,6 +67,14 @@ class MixAxisTest {
     }
 
     @Test
+    fun aGridThatCountsItsColumnsNeedsMix5() {
+        val grid = "Grid { cell: 90; Text { text: \"a\" } }"
+        val old = error("widget {\n meta { mix: 4 }\n $grid\n}")
+        assertTrue(old, old.contains("Grid.cell needs mix 5: add meta { mix: 5 }"))
+        assertEquals(5, Compiler.compile("widget {\n meta { mix: 5 }\n $grid\n}").mix)
+    }
+
+    @Test
     fun aProgramReportsTheLevelsOnBothAxesItNeeds() {
         val p = Compiler.compile("widget {\n meta { owl: ${Compiler.LEVEL}; mix: 3 }\n Text { text: buttonStyle }\n}")
         assertEquals(LevelNeeds(owl = 1, mix = 3), p.needs)

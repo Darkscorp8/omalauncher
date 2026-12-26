@@ -144,6 +144,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -689,7 +690,7 @@ private fun LazyNodes(
     env: Env,
     inst: WidgetInstance,
     modifier: Modifier,
-    columns: Int?,
+    columns: GridColumns?,
     justify: Arrangement.Vertical?,
     alignment: Alignment.Horizontal,
     gap: androidx.compose.ui.unit.Dp,
@@ -759,7 +760,7 @@ private fun LazyNodes(
                     }
                 }
             else ->
-                LazyVerticalGrid(GridCells.Fixed(columns), state = gridState, verticalArrangement = arrangement, horizontalArrangement = Arrangement.spacedBy(gap), reverseLayout = reverse) {
+                LazyVerticalGrid(GridCells.Fixed(with(LocalDensity.current) { columns.count(constraints.maxWidth, 0, gap.roundToPx(), this) }), state = gridState, verticalArrangement = arrangement, horizontalArrangement = Arrangement.spacedBy(gap), reverseLayout = reverse) {
                     slices.forEachIndexed { at, slice ->
                         when (slice) {
                             is Slice.One -> item(key = "$at") { Node(slice.node, env, inst, null) }
@@ -847,7 +848,8 @@ private fun Element(
         "Box" -> Box(mod, contentAlignment = boxAlign(p.observe("align")?.toString())) { Nodes(el.children, env, inst, this) }
         "Popup" -> PopupNode(el, p, mod, env, inst)
         "Grid" -> {
-            val columns = (p.observe("columns")?.num() ?: 2.0).toInt().coerceIn(1, 12)
+            val least = p.observe("cell")?.num()?.dp
+            val columns = GridColumns((p.observe("columns")?.num() ?: if (least == null) 2.0 else 12.0).toInt().coerceIn(1, 12), least)
             val gap = inset(p.observe("gap")?.num() ?: 6.0)
             if (p.observe("lazy")?.truthy == true) {
                 LazyNodes(el.children, env, inst, mod.then(pull), columns, null, Alignment.Start, gap, p.observe("reverse")?.truthy == true, parentKey = rowNodeKey(inst, el, LocalForKey.current))
@@ -1113,15 +1115,32 @@ private fun Modifier.scrolls(
 /** Small enough to fit a Constraints next to any screen's other side. */
 private const val UNBOUNDED_PX = 1 shl 17
 
+internal class GridColumns(
+    private val most: Int,
+    private val least: androidx.compose.ui.unit.Dp? = null,
+) {
+    fun count(
+        maxWidth: Int,
+        windowWidth: Int,
+        gap: Int,
+        density: Density,
+    ): Int {
+        val cell = with(density) { least?.roundToPx() }?.coerceAtLeast(1) ?: return most
+        return ((gridRoom(maxWidth, windowWidth) + gap) / (cell + gap)).coerceIn(1, most)
+    }
+}
+
+private fun gridRoom(
+    maxWidth: Int,
+    windowWidth: Int,
+): Int = (if (maxWidth != Constraints.Infinity) maxWidth else windowWidth.takeIf { it > 0 } ?: UNBOUNDED_PX).coerceAtMost(UNBOUNDED_PX)
+
 internal fun gridCell(
     maxWidth: Int,
     windowWidth: Int,
     columns: Int,
     gap: Int,
-): Int {
-    val room = if (maxWidth != Constraints.Infinity) maxWidth else windowWidth.takeIf { it > 0 } ?: UNBOUNDED_PX
-    return ((room.coerceAtMost(UNBOUNDED_PX) - gap * (columns - 1)) / columns).coerceAtLeast(0)
-}
+): Int = ((gridRoom(maxWidth, windowWidth) - gap * (columns - 1)) / columns).coerceAtLeast(0)
 
 internal fun gridWidth(
     minWidth: Int,
@@ -1847,13 +1866,14 @@ private fun AnimatedWidgetImage(
 @Composable
 private fun Grid(
     modifier: Modifier,
-    columns: Int,
+    wanted: GridColumns,
     gap: androidx.compose.ui.unit.Dp,
     content: @Composable () -> Unit,
 ) {
     val windowWidth = LocalWindowInfo.current.containerSize.width
     Layout(content, modifier) { measurables, constraints ->
         val g = gap.roundToPx()
+        val columns = wanted.count(constraints.maxWidth, windowWidth, g, this)
         val cell = gridCell(constraints.maxWidth, windowWidth, columns, g)
         val placeables = measurables.map { it.measure(Constraints.fitPrioritizingWidth(0, cell, 0, Constraints.Infinity)) }
         val width = gridWidth(constraints.minWidth, constraints.maxWidth, columns, g, cell)

@@ -28,7 +28,7 @@ class Compiler private constructor(
 
         const val LEVEL = 35
 
-        const val MIX_LEVEL = 4
+        const val MIX_LEVEL = 5
 
         const val IDENTITY = "owl $LEVEL, mix $MIX_LEVEL"
         private const val MAX_ASSET_BYTES = 2 shl 20

@@ -27,7 +27,7 @@ internal val KINDS: Map<String, Kind> =
         "Row" to Kind(setOf("gap", "align", "justify", "wrap", "scroll"), Children.UI),
         "Flow" to Kind(setOf("gap", "align", "justify"), Children.UI),
         "Box" to Kind(setOf("align"), Children.UI),
-        "Grid" to Kind(setOf("columns", "gap", "lazy", "reverse"), Children.UI),
+        "Grid" to Kind(setOf("columns", "gap", "lazy", "reverse", "cell"), Children.UI),
         "Text" to Kind(setOf("text", "style", "color", "fontSize", "bold", "italic", "font", "align", "maxLines", "minLines", "spans", "fontWeight", "letterSpacing"), Children.NONE),
         "Image" to Kind(setOf("src", "fit", "tint", "label"), Children.NONE),
         "Button" to Kind(setOf("text", "color", "variant"), Children.NONE, mapOf("variant" to BUTTON_VARIANTS)),
@@ -212,6 +212,7 @@ internal val SINCE_MIX =
         "Switch" to 4,
         "Section" to 4,
         "Group" to 4,
+        "Grid.cell" to 5,
     ) + LOOK.associateWith { 3 }
 
 const val STORE_APP = "launcher:store"
