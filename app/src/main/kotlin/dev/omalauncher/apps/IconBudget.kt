@@ -1,26 +1,37 @@
 package dev.omalauncher.apps
 
 class IconBudget {
-    private val sizes = LinkedHashMap<String, Long>()
+    private val sizes = LinkedHashMap<String, Long>(16, 0.75f, true)
 
-    val total get() = sizes.values.sum()
+    @Volatile
+    var total: Long = 0
+        private set
 
+    @Synchronized
+    fun accessed(key: String) {
+        sizes[key]
+    }
+
+    @Synchronized
     fun touch(
         key: String,
         bytes: Long,
     ) {
-        sizes.remove(key)
-        sizes[key] = bytes
+        total += bytes - (sizes.put(key, bytes) ?: 0L)
     }
 
+    @Synchronized
     fun remove(key: String) {
-        sizes.remove(key)
+        total -= sizes.remove(key) ?: 0L
     }
 
+    @Synchronized
     fun clear() {
         sizes.clear()
+        total = 0L
     }
 
+    @Synchronized
     fun evictions(
         limit: Long,
         keep: Set<String>,

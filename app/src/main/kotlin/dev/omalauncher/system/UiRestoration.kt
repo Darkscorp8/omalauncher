@@ -4,6 +4,7 @@ import dev.omalauncher.upgrade.Versioned
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
+import java.util.concurrent.Executor
 
 enum class UiDestination {
     HOME,
@@ -150,6 +151,54 @@ class UiSnapshotStore(
     companion object {
         const val VERSION = 1
         const val FILE_NAME = "ui-state.json"
+    }
+}
+
+class UiSnapshotWriter(
+    private val store: UiSnapshotStore,
+    private val executor: Executor,
+    private val onFailure: (Exception) -> Unit,
+) {
+    private var latest: UiSnapshot? = null
+    private var submitted = false
+    private var writing = false
+
+    @Synchronized
+    fun load(): UiSnapshot? = if (submitted) latest else store.load()
+
+    fun save(snapshot: UiSnapshot) = submit(snapshot.sanitized().copy(updatedAtMs = 0))
+
+    fun clear() = submit(null)
+
+    @Synchronized
+    private fun submit(snapshot: UiSnapshot?) {
+        if (submitted && latest == snapshot) return
+        latest = snapshot
+        submitted = true
+        if (writing) return
+        writing = true
+        executor.execute(::drain)
+    }
+
+    private fun drain() {
+        while (true) {
+            val next = synchronized(this) { latest }
+            val failure = try {
+                if (next == null) store.clear() else store.save(next)
+                null
+            } catch (e: Exception) {
+                e
+            }
+            val done = synchronized(this) {
+                if (next == latest) {
+                    writing = false
+                    if (failure != null) submitted = false
+                    true
+                } else false
+            }
+            if (failure != null) onFailure(failure)
+            if (done) return
+        }
     }
 }
 

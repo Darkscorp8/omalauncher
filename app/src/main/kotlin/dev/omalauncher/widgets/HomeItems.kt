@@ -55,6 +55,8 @@ data class StackItem(
     val activeIndex: Int get() = if (members.isEmpty()) 0 else active.coerceIn(0, members.lastIndex)
     val activeMember: HomeItem? get() = members.getOrNull(activeIndex)
 
+    fun hides(memberKey: String) = activeMember?.key != memberKey && members.any { it.key == memberKey }
+
     fun moved(
         from: Int,
         to: Int,

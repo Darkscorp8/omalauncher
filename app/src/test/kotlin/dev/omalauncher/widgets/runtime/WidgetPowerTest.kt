@@ -9,6 +9,16 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 class WidgetPowerTest {
+    @Test fun bothPagesOfASpreadKeepPollingAndPerformanceKeepsNeighboursRunning() {
+        val power = settings()
+        val spread = listOf(2, 3)
+        assertEquals(false, power.preloadOnly(2, spread))
+        assertEquals(false, power.preloadOnly(3, spread))
+        assertEquals(true, power.preloadOnly(1, spread))
+        power.choose(PowerChoice.PERFORMANCE)
+        assertEquals(false, power.preloadOnly(1, spread))
+    }
+
     @get:Rule val tmp = TemporaryFolder()
 
     private fun settings(): WidgetPowerSettings = WidgetPowerSettings(File(tmp.root, "widget-power.json"))

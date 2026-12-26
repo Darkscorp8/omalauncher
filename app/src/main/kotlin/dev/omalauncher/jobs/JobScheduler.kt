@@ -273,7 +273,7 @@ class AgentJobService : JobService() {
             }
         val app = application as? App ?: return false
         JobCoordinator.noteIncomingDelivery(jobId, revision, scheduledAtMs)
-        app.whenStarted { it.jobCoordinator.dispatchScheduled(jobId, revision, scheduledAtMs) }
+        app.whenStarted { it.scheduledJobs.dispatchScheduled(jobId, revision, scheduledAtMs) }
         return false
     }
 
@@ -295,7 +295,7 @@ class JobAlarmReceiver : BroadcastReceiver() {
             }
         val app = context.applicationContext as? App ?: return
         JobCoordinator.noteIncomingDelivery(jobId, revision, scheduledAtMs)
-        app.whenStarted { it.jobCoordinator.dispatchScheduled(jobId, revision, scheduledAtMs) }
+        app.whenStarted { it.scheduledJobs.dispatchScheduled(jobId, revision, scheduledAtMs) }
     }
 }
 
@@ -305,6 +305,6 @@ class JobBootReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val app = context.applicationContext as? App ?: return
-        app.whenStarted { it.jobCoordinator.reconcile() }
+        app.whenStarted { it.scheduledJobs.reconcile() }
     }
 }

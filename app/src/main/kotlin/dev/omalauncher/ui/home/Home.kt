@@ -241,7 +241,7 @@ internal fun HomeScreen(
     OnPage(pager, slots, engine.loaded) {
         if (!engine.loaded) return@OnPage
         if (slots != listed[0]) {
-            if (listed[0].isEmpty()) engine.showPage(slots.getOrNull(pager.currentPage)?.first() ?: 1)
+            if (listed[0].isEmpty()) engine.showPages(slots.getOrNull(pager.currentPage).orEmpty())
             listed[0] = slots
             val i = slotOf(engine.activePage)
             if (showPage == null && i >= 0 && i != pager.currentPage) {
@@ -249,7 +249,7 @@ internal fun HomeScreen(
                 return@OnPage
             }
         }
-        engine.showPage(slots.getOrNull(pager.currentPage)?.first() ?: 1)
+        engine.showPages(slots.getOrNull(pager.currentPage).orEmpty())
         if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
         state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }
@@ -569,7 +569,7 @@ internal fun HomeScreen(
                         Spacer(Modifier.height(6.dp))
                     }
                     TileActionSheet(
-                        facts = tileFacts(item, runtime, voice = recognizer.value && runtime.voice.canTalk),
+                        facts = tileFacts(item, runtime, voice = recognizer.value && runtime.canTalk),
                         onAction = { runTileAction(it, item) },
                         onClose = { state.editing = null },
                         top = (item as? StackItem)?.let { stack -> { StackMembers(runtime, state, stack) } },

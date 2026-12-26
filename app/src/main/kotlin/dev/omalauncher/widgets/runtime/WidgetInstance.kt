@@ -114,6 +114,8 @@ import java.io.File
 import dev.omalauncher.widgets.lang.textOrNull
 import dev.omalauncher.widgets.lang.textFields
 
+private val PRELOAD_ONCE = setOf("cmd", "http")
+
 interface Services {
     suspend fun cmd(
         command: String,
@@ -340,6 +342,7 @@ class WidgetInstance internal constructor(
     pickedDir: File? = null,
     kept: Kept? = null,
     private val writer: CoroutineDispatcher = Dispatchers.IO,
+    private val preloadOnly: () -> Boolean = { false },
 ) : Host,
     EventEndpoint {
     override val widgetId: String get() = owner.id
@@ -1223,6 +1226,9 @@ class WidgetInstance internal constructor(
                         var due = true
                         var batchId = 0L
                         var manualRefresh = false
+                        val polling = {
+                            refreshing() && (lastAt == 0L || binding.source.kind !in PRELOAD_ONCE || !binding.instance.preloadOnly())
+                        }
                         while (isActive) {
                             awaitTrue(active)
                             val inst = binding.instance
@@ -1345,7 +1351,7 @@ class WidgetInstance internal constructor(
                                         inst.paused[slot] = true
                                         awaitCancellation()
                                     }
-                                    snapshotFlow { refreshing() }.first { it }
+                                    awaitTrue(polling)
                                     val curInst = binding.instance
                                     val curSlot = binding.slot
                                     val curG = binding.source
@@ -1384,7 +1390,7 @@ class WidgetInstance internal constructor(
                                     val deadline =
                                         if (curG.kind == "clock") System.nanoTime() + (periodMs - System.currentTimeMillis() % periodMs) * NANOS_PER_MS else lastAt + lastWait
                                     val result =
-                                        curInst.waitFor(timer, deadline, refreshing) {
+                                        curInst.waitFor(timer, deadline, polling) {
                                             merge(
                                                 binding.instance.refreshes.filter { it != seen }.map { Wake.REFRESH },
                                                 built?.let { snapshotFlow { binding.instance.eval(it, binding.instance.root, binding.source.name) }.filter { v -> v != arg }.map { Wake.CHANGED } } ?: emptyFlow(),
@@ -1396,7 +1402,7 @@ class WidgetInstance internal constructor(
                                     batchId = if (wake == Wake.DUE) result.batchId else 0L
                                     manualRefresh = wake == Wake.REFRESH
                                     if ((built != null || extras != null) && !due) {
-                                        binding.instance.waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, refreshing) { awaitCancellation() }
+                                        binding.instance.waitFor(timer, lastAt + MIN_RERUN_MS * NANOS_PER_MS, polling) { awaitCancellation() }
                                     }
                                 }
                             }

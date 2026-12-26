@@ -228,7 +228,7 @@ private class QueryForm(
 private class Query(
     raw: String,
 ) {
-    val literal = QueryForm(foldAccents(raw.trim()), split(foldAccents(raw.trim())))
+    val literal = foldAccents(raw.trim()).let { QueryForm(it, split(it)) }
     val layouts: List<QueryForm> =
         LocaleSearchRules.layoutVariants(raw.trim()).map { v ->
             val f = foldAccents(v)
@@ -255,6 +255,39 @@ class SearchCatalog<T>(
         val aliasWords: List<List<String>>,
         val translits: List<Pair<String, List<String>>>,
     )
+
+    fun bestMatches(
+        query: String,
+        limit: Int,
+        tieBreak: Comparator<T>? = null,
+        include: (T) -> Boolean = { true },
+    ): List<Pair<T, Int>> {
+        require(limit >= 0)
+        if (limit == 0 || entries.isEmpty()) return emptyList()
+        val q = Query(query)
+        if (q.literal.text.isEmpty()) return emptyList()
+        val hits = ArrayList<Pair<T, Int>>(minOf(limit, entries.size))
+        for (e in entries) {
+            if (!include(e.item)) continue
+            val score = evaluate(e.foldedName, e.nameWords, e.foldedAliases, e.aliasWords, e.translits, q).score
+            if (score <= 0) continue
+            var low = 0
+            var high = hits.size
+            while (low < high) {
+                val mid = (low + high) ushr 1
+                val other = hits[mid]
+                if (score > other.second || (score == other.second && tieBreak != null && tieBreak.compare(e.item, other.first) < 0)) {
+                    high = mid
+                } else {
+                    low = mid + 1
+                }
+            }
+            if (low >= limit) continue
+            if (hits.size == limit) hits.removeAt(limit - 1)
+            hits.add(low, e.item to score)
+        }
+        return hits
+    }
 
     internal val entries: List<Entry<T>> =
         items.map { item ->

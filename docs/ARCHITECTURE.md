@@ -358,22 +358,33 @@ the queue runs when Linux is ready. A request is dropped on an explicit stop,
 a failed start or a removal, and never persisted. Without the setting, Linux
 starts at launch as before.
 
+At startup, Runtime loads the job history and projects on an I/O worker.
+Scheduled callbacks share the same job store and wait for interrupted runs
+to be recorded before reconciling schedules. UiSnapshotWriter keeps the
+latest home state in memory and coalesces pending writes on one worker.
+
 The app list reacts to package callbacks per package and user, after a
 150 ms settle (`AndroidAppCatalog.packageChanged`). Only those packages are
 listed again, and their icons and pinned shortcuts with them. A generation
 counter drops listings that finish after a newer change. Profile, locale,
 icon pack and events that name no package still reload everything. Icons are
-held to a byte budget (`IconBudget`, 24 MiB): the least recently drawn go
-first, and pinned and recent apps stay. A memory trim empties the icons
-except those, and a trimmed icon loads again when it is read.
+loaded in batches with visible shortcuts given priority. `IconBudget` tracks
+bytes and access order as entries change. Above 24 MiB it evicts the least
+recently used icons first, protecting pinned and recent apps. A trimmed
+icon loads again when it is read.
 
 A widget pass reads each `.owl` file once: classification and compile share
 that read (`SourceReads`). A file over 1 MiB is read on each use.
+The build records the SHA-256 digests of bundled widgets, their modules
+and documentation in `widget-digests.txt`. Installation can skip reading
+an asset when the managed file already matches its digest.
 
 A widget's periodic work (`source ... every` and `every` triggers) runs only
-while its page is shown or next to it (`WidgetEngine.presenceOf`), and not
-while the user has paused its refreshes (edit bar). Away, it waits on no
-timer: a stale source refreshes once on return, with no catch-up. Those waits
+when the widget is live (`WidgetEngine.isLive`) and refreshes are enabled.
+Hidden stack members pause periodic work unless opened or previewed.
+In balanced and economy modes, adjacent pages can load HTTP and command
+sources once. Further polling waits until the page is visible. A stale
+source refreshes once on return, with no catch-up. Those waits
 share one next-due timer (`widgets/runtime/DueTimer`, monotonic clock, waits
 due within 100 ms of each other wake together). `balanced`, `economy` and
 `performance` (`WidgetPowerSettings`, `Ceilings`) set the ceilings: economy,

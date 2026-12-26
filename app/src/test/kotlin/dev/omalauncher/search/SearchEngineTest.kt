@@ -18,6 +18,18 @@ import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchEngineTest {
+    @org.junit.Test
+    fun actionCatalogTracksLabelsProfilesAndVisibleApps() {
+        val cache = ActionCatalog<Pair<String, String?>>({ it.first }, { it.second })
+        val items = listOf("Maps" to "Maps work", "Clock" to null)
+        val first = cache.forItems(items)
+        org.junit.Assert.assertSame(first, cache.forItems(items.toList()))
+        org.junit.Assert.assertEquals("Maps", dev.omalauncher.widgets.lang.rankMatches(first, "work").first().first.first)
+        val changed = cache.forItems(listOf("Maps" to null))
+        org.junit.Assert.assertTrue(dev.omalauncher.widgets.lang.rankMatches(changed, "work").isEmpty())
+        org.junit.Assert.assertNotSame(changed, cache.forItems(listOf("Карты" to null)))
+    }
+
     @Test fun detectsValidUrlsAndRejectsPlainText() {
         assertEquals("https://example.com", SearchUrls.detectUrl("https://example.com"))
         assertEquals("https://omalauncher.dev/docs", SearchUrls.detectUrl("omalauncher.dev/docs"))

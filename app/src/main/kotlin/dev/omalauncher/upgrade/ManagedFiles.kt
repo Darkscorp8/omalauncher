@@ -23,6 +23,7 @@ class Managed(
     val file: File,
     val policy: Policy,
     val executable: Boolean = false,
+    val assetDigest: String? = null,
     val content: () -> ByteArray,
 ) {
     companion object {
@@ -39,7 +40,8 @@ class Managed(
             file: File,
             policy: Policy,
             executable: Boolean = false,
-        ) = Managed(file, policy, executable) { context.assets.open(path).use { it.readBytes() } }
+            digest: String? = null,
+        ) = Managed(file, policy, executable, digest) { context.assets.open(path).use { it.readBytes() } }
     }
 }
 
@@ -75,6 +77,10 @@ class ManagedFiles(
                 continue
             }
             try {
+                if (current != null && current == m.assetDigest) {
+                    next[key] = current
+                    continue
+                }
                 val bytes = m.content()
                 val sha = sha256Hex(bytes)
                 if (current != sha) AtomicFiles.write(m.file, bytes, m.executable)

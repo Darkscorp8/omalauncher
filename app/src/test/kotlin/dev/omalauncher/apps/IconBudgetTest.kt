@@ -5,6 +5,21 @@ import org.junit.Test
 
 class IconBudgetTest {
     @Test
+    fun readsRefreshRecencyAndReplacementsOnlyCountTheNewSize() {
+        val budget = IconBudget()
+        budget.touch("a", 20)
+        budget.touch("b", 30)
+        budget.accessed("a")
+        budget.accessed("missing")
+        assertEquals(listOf("b"), budget.evictions(25, emptySet()))
+        budget.touch("b", 10)
+        budget.remove("missing")
+        assertEquals(30L, budget.total)
+        budget.clear()
+        assertEquals(0L, budget.total)
+    }
+
+    @Test
     fun evictsTheOldestUnkeptIconsUntilTheTotalFits() {
         val budget = IconBudget()
         budget.touch("a", 40)

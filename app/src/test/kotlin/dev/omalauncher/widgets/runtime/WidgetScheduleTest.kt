@@ -23,6 +23,7 @@ import java.util.Collections
 class WidgetScheduleTest {
     private val shown = mutableStateOf(true)
     private val paused = mutableStateOf(false)
+    private val nearby = mutableStateOf(false)
     private val commands = Collections.synchronizedList(ArrayList<String>())
 
     private val base =
@@ -45,7 +46,7 @@ class WidgetScheduleTest {
     ) = runBlocking {
         val program = Compiler.compile("widget \"t\" {\n meta { owl: 30 }\n$src\n Text { text: \"x\" } }")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val widget = WidgetInstance(program, services, { })
+        val widget = WidgetInstance(program, services, { }, preloadOnly = { nearby.value })
         val timer = DueTimer(scope)
         val slot = { name: String -> program.globals.indexOfFirst { it.name == name } }
         scope.launch {
@@ -60,6 +61,19 @@ class WidgetScheduleTest {
         } finally {
             widget.stop()
             scope.cancel()
+        }
+    }
+
+    @Test fun neighbourPreloadsCommandsOnceAndResumesWhenShown() {
+        nearby.value = true
+        run(" source s = cmd(\"date\") every 1s\n") { _, timer, _ ->
+            withTimeout(3000) { while (commands.isEmpty()) delay(10) }
+            delay(1200)
+            assertEquals(1, commands.size)
+            assertEquals(0, timer.waiting)
+            nearby.value = false
+            withTimeout(3000) { while (commands.size < 2) delay(10) }
+            assertEquals(2, commands.size)
         }
     }
 

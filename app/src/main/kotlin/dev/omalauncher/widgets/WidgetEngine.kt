@@ -545,9 +545,25 @@ class WidgetEngine(
     var activePage by mutableIntStateOf(1)
         private set
 
-    fun showPage(page: Int) {
+    private var visiblePages by mutableStateOf(listOf(1))
+
+    fun visibleShortcuts(): List<Shortcut> = buildList {
+        for (page in visiblePages) {
+            for (item in itemsOn(page)) {
+                when (val shown = if (item is StackItem) item.activeMember else item) {
+                    is Shortcut -> add(shown)
+                    is Folder -> addAll(shown.apps)
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    fun showPages(shown: List<Int>) {
+        val page = shown.firstOrNull() ?: 1
         if (page != activePage) quickView = null
         activePage = page
+        visiblePages = shown.ifEmpty { listOf(page) }
     }
 
     fun setPage(
@@ -592,7 +608,13 @@ class WidgetEngine(
     private fun stackedWidgetNames(): Set<String> =
         stacks.flatMapTo(HashSet()) { it.members.filterIsInstance<WidgetItem>().map { w -> w.key } }
 
-    fun stackOf(key: String): StackItem? = stacks.firstOrNull { s -> s.members.any { it.key == key } }
+    private val stackByMember by derivedStateOf {
+        buildMap {
+            for (stack in stacks) for (member in stack.members) put(member.key, stack)
+        }
+    }
+
+    fun stackOf(key: String): StackItem? = stackByMember[key]
 
     fun stackPageOf(fileName: String): Int? = stackOf(fileName)?.page
 
@@ -966,34 +988,34 @@ class WidgetEngine(
 
     fun isAgentWidget(spec: WidgetSpec) = spec.file.name.startsWith(AGENT_PREFIX)
 
-    private val bundledAssets by lazy {
-        val out = LinkedHashMap<String, ByteArray>()
-        for (m in managed()) {
-            if (m.file.parentFile != dir || m.file.extension != "owl") continue
-            runCatching(m.content).getOrNull()?.let { out[m.file.name] = it }
-        }
-        for (name in context.assets.list("widgets/examples").orEmpty()) {
-            if (!name.endsWith(".owl")) continue
-            runCatching {
-                context.assets.open("widgets/examples/$name").use { it.readBytes() }
-            }.getOrNull()?.let { out[name] = it }
-        }
-        out
-    }
-
-    private val bundledModules by lazy {
-        context.assets.list(MODULE_ASSETS).orEmpty().associate { name ->
-            "${LauncherModules.FOLDER}/${name.removeSuffix(".owl")}" to sha256Hex(context.assets.open("$MODULE_ASSETS/$name").use { it.readBytes() })
+    private val assetDigests by lazy {
+        context.assets.open("widget-digests.txt").bufferedReader().useLines { lines ->
+            lines.associate { it.substringAfter(' ') to it.substringBefore(' ') }
         }
     }
 
-    private val bundledFiles by lazy { bundledAssets.keys }
+    private val bundledFiles by lazy {
+        buildMap {
+            for ((path, digest) in assetDigests) {
+                if (!path.endsWith(".owl")) continue
+                val folder = path.substringBeforeLast('/')
+                if (folder == "widgets" || folder == "widgets/examples") put(path.substringAfterLast('/'), digest)
+            }
+            for (name in STOCK_FILES) put(name, assetDigests.getValue("widgets/" + name.removePrefix(".stock-")))
+        }
+    }
 
-    private fun isVerifiedBundled(spec: WidgetSpec): Boolean {
-        val expected = bundledAssets[spec.file.name] ?: return false
+    @WorkerThread
+    private fun isVerifiedBundled(spec: WidgetSpec, sources: SourceReads): Boolean {
+        val name = spec.file.name
+        val expected = bundledFiles[name] ?: return false
         val program = spec.program ?: return false
-        if (program.dependencies.any { (module, digest) -> bundledModules[module] != digest }) return false
-        return runCatching { spec.file.readBytes().contentEquals(expected) }.getOrDefault(false)
+        if (spec.error != null || hashes[name] != expected) return false
+        for ((module, digest) in program.dependencies) {
+            if (!module.startsWith("${LauncherModules.FOLDER}/")) return false
+            if (assetDigests["$MODULE_ASSETS/${module.substringAfter('/')}.owl"] != digest) return false
+        }
+        return runCatching { sha256Hex(sources.source(spec.file).bytes) == expected }.getOrDefault(false)
     }
 
     fun isOwnWidget(spec: WidgetSpec): Boolean {
@@ -1732,7 +1754,9 @@ class WidgetEngine(
             }
         }
         if (complete) {
-            val verifiedBundled = parsed.filter(::isVerifiedBundled).mapTo(HashSet()) { it.file.name }
+            val verifiedBundled = withContext(Dispatchers.IO) {
+                parsed.filter { isVerifiedBundled(it, sources) }.mapTo(HashSet()) { it.file.name }
+            }
             permissions.sync(
                 parsed.mapNotNull { s -> s.program?.let { s.id to (s.file.name to RequestedAccess.from(it)) } }.toMap(),
                 verifiedBundled,
@@ -1795,6 +1819,11 @@ class WidgetEngine(
                     onRetract = { message -> retractError(spec.file, message) },
                     ceilings = { power.ceilings(runtime.powerState.state.value.savingFrames) },
                     priority = { priorityOf(name) },
+                    preloadOnly = {
+                        val tile = current()
+                        name !in previewing && !foregroundOf(name) && onHome(tile) &&
+                            power.preloadOnly(stackPageOf(name) ?: tile.page, visiblePages)
+                    },
                     decoded = decoded,
                     imageDecoder = imageDecoder,
                     resources = runtime.resources,
@@ -1827,7 +1856,10 @@ class WidgetEngine(
                 scope,
                 dueTimer,
                 active = { isLive(current()) },
-                refreshing = { isLive(current()) && name !in power.paused },
+                refreshing = {
+                    isLive(current()) && name !in power.paused &&
+                        (foregroundOf(name) || name in previewing || stackOf(name)?.hides(name) != true)
+                },
             )
         }
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
@@ -2068,7 +2100,7 @@ class WidgetEngine(
     private fun priorityOf(name: String): WorkPriority {
         val spec = specs.firstOrNull { it.file.name == name } ?: return WorkPriority.DEFERRABLE
         val page = stackPageOf(name) ?: spec.page
-        val onView = !onHome(spec) || pages.indexOf(page) == pages.indexOf(activePage)
+        val onView = !onHome(spec) || page in visiblePages
         return when {
             foregroundOf(name) -> WorkPriority.INTERACTIVE
             isLive(spec) && onView -> WorkPriority.NEARBY
@@ -2362,7 +2394,7 @@ class WidgetEngine(
             path: String,
             target: File,
             policy: Policy,
-        ) = Managed.asset(context, path, target, policy)
+        ) = Managed.asset(context, path, target, policy, digest = assetDigests[path])
 
         val assets = context.assets
         return buildList {

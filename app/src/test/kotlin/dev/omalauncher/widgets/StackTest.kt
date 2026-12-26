@@ -24,6 +24,9 @@ class StackTest {
         val stack = StackItem("st-1", listOf(a1, a2), active = 5, page = 1)
         assertEquals(1, stack.activeIndex)
         assertEquals(a2, stack.activeMember)
+        assertTrue(stack.hides(a1.key))
+        assertFalse(stack.hides(a2.key))
+        assertFalse(stack.copy(active = 0).hides(a1.key))
 
         val empty = StackItem("st-2", emptyList(), active = 2, page = 1)
         assertEquals(0, empty.activeIndex)

@@ -14,7 +14,11 @@ import dev.omalauncher.system.copyText
 import dev.omalauncher.system.hasPermission
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.wayland.XdgToplevel
+import dev.omalauncher.widgets.lang.SearchCatalog
+import dev.omalauncher.widgets.lang.rankMatches
 import dev.omalauncher.widgets.lang.isExactMatch
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.ensureActive
 import dev.omalauncher.widgets.lang.matchScore
 import dev.omalauncher.widgets.runtime.SystemPanels
 import kotlinx.coroutines.Dispatchers
@@ -146,7 +150,7 @@ class ContactsSearchSource(
     private val mutex = Mutex()
 
     @Volatile
-    private var cached: List<ContactPerson> = emptyList()
+    private var cached: SearchCatalog<ContactPerson>? = null
 
     @Volatile
     private var loadedAtMs = 0L
@@ -155,47 +159,44 @@ class ContactsSearchSource(
 
     override suspend fun query(text: String): List<SearchHit> {
         if (!available()) return emptyList()
-        val people = people()
-        return people
-            .mapNotNull { p ->
-                val score = matchScore(p.name, text)
-                val primary = p.numbers.firstOrNull() ?: return@mapNotNull null
-                if (score <= 0) return@mapNotNull null
-                SearchHit(
-                    id = "$ID:${p.id}",
-                    sourceId = id,
-                    title = p.name,
-                    subtitle = primary,
-                    score = score,
-                    exact = false,
-                    scope = SearchScope.CONTACTS,
-                    onOpen = {
-                        val dial = Contacts.dialable(primary)
-                        if (dial.isNotEmpty()) {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_DIAL, "tel:$dial".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            }
+        val ctx = coroutineContext
+        return people().bestMatches(text, MAX_HITS) {
+            ctx.ensureActive()
+            it.numbers.isNotEmpty()
+        }.map { (p, score) ->
+            val primary = p.numbers.first()
+            SearchHit(
+                id = "$ID:${p.id}",
+                sourceId = id,
+                title = p.name,
+                subtitle = primary,
+                score = score,
+                exact = false,
+                scope = SearchScope.CONTACTS,
+                onOpen = {
+                    val dial = Contacts.dialable(primary)
+                    if (dial.isNotEmpty()) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_DIAL, "tel:$dial".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
                         }
-                    },
-                )
-            }.sortedByDescending { it.score }
-            .take(MAX_HITS)
-    }
-
-    private suspend fun people(): List<ContactPerson> {
-        val now = System.currentTimeMillis()
-        if (now - loadedAtMs < CACHE_TTL_MS && cached.isNotEmpty()) return cached
-        return mutex.withLock {
-            val freshNow = System.currentTimeMillis()
-            if (freshNow - loadedAtMs < CACHE_TTL_MS && cached.isNotEmpty()) return@withLock cached
-            val list = withContext(Dispatchers.IO) { runCatching { Contacts.readPeople(context) }.getOrDefault(emptyList()) }
-            cached = list
-            loadedAtMs = System.currentTimeMillis()
-            list
+                    }
+                },
+            )
         }
     }
+
+    private suspend fun people(): SearchCatalog<ContactPerson> =
+        mutex.withLock {
+            if (System.currentTimeMillis() - loadedAtMs < CACHE_TTL_MS) cached?.let { return it }
+            val list = withContext(Dispatchers.IO) { runCatching { Contacts.readPeople(context) }.getOrDefault(emptyList()) }
+            val ctx = coroutineContext
+            val catalog = SearchCatalog(list, name = { ctx.ensureActive(); it.name })
+            cached = catalog.takeIf { list.isNotEmpty() }
+            loadedAtMs = System.currentTimeMillis()
+            catalog
+        }
 
     companion object {
         const val ID = "contacts"
@@ -213,13 +214,13 @@ class FilesSearchSource(
     override val scope = SearchScope.FILES
 
     override suspend fun query(text: String): List<SearchHit> =
-        index.search(text, MAX_HITS).map { entry ->
+        index.matches(text, MAX_HITS).map { (entry, score) ->
             SearchHit(
                 id = "$ID:${entry.docId}",
                 sourceId = id,
                 title = entry.name,
                 subtitle = entry.path,
-                score = matchScore(entry.name, text),
+                score = score,
                 exact = false,
                 scope = SearchScope.FILES,
                 onOpen = {
@@ -343,6 +344,18 @@ class WebSearchSource(
     }
 }
 
+internal class ActionCatalog<T>(private val name: (T) -> String, private val alias: (T) -> String?) {
+    private var cached: Pair<List<T>, SearchCatalog<T>>? = null
+
+    @Synchronized
+    fun forItems(items: List<T>): SearchCatalog<T> {
+        cached?.takeIf { it.first == items }?.let { return it.second }
+        val catalog = SearchCatalog(items, name) { listOfNotNull(alias(it)) }
+        cached = items to catalog
+        return catalog
+    }
+}
+
 class AppActionsSearchSource(
     private val apps: () -> List<dev.omalauncher.apps.AndroidApp>,
     private val isPaused: (Long?) -> Boolean,
@@ -353,18 +366,17 @@ class AppActionsSearchSource(
     override val id = ID
     override val labelRes = R.string.search_source_actions
 
+    private val catalog = ActionCatalog<dev.omalauncher.apps.AndroidApp>(
+        name = { it.label },
+        alias = { if (it.profile != null) "${it.label} ${if (it.clone) "clone" else "work"}" else null },
+    )
+
     override fun available(): Boolean = canListShortcuts()
 
     override suspend fun query(text: String): List<SearchHit> {
         val q = text.trim()
         if (q.isEmpty() || !canListShortcuts()) return emptyList()
-        val ranked =
-            dev.omalauncher.widgets.lang.rankMatches(
-                apps().filterNot { isPaused(it.profile) },
-                q,
-                name = { it.label },
-                alias = { if (it.profile != null) "${it.label} ${if (it.clone) "clone" else "work"}" else null },
-            )
+        val ranked = rankMatches(catalog.forItems(apps().filterNot { isPaused(it.profile) }), q)
         val best = ranked.firstOrNull() ?: return emptyList()
         if (!dev.omalauncher.widgets.lang.isStrongMatch(best.second, q)) return emptyList()
         val app = best.first

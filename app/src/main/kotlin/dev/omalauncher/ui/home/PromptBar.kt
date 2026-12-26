@@ -1163,7 +1163,7 @@ internal fun rememberOpensVoice(
     linux: Boolean,
 ): Boolean {
     val recognizer by rememberRecognizer()
-    return linux && runtime.voice.talksTo(agent) && recognizer
+    return linux && runtime.talksTo(agent) && recognizer
 }
 
 private var recognizerFound = false

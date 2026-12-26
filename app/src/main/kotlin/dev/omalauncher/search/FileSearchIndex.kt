@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.upgrade.Versioned
-import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.widgets.lang.SearchCatalog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -35,14 +35,10 @@ class FileSearchIndex(
     var revision by mutableIntStateOf(0)
         private set
 
-    @Volatile
-    private var indexedFolders = -1
+    private class Index(val generation: Int, val catalog: SearchCatalog<IndexedFile>)
 
     @Volatile
-    private var entries: List<IndexedFile> = emptyList()
-
-    @Volatile
-    private var loaded = false
+    private var index: Index? = null
 
     @Volatile
     private var lastBuildMs = 0L
@@ -50,25 +46,25 @@ class FileSearchIndex(
     suspend fun search(
         query: String,
         limit: Int = MAX_RESULTS,
-    ): List<IndexedFile> {
-        ensureLoaded()
-        val current = if (indexedFolders == folders.changes) entries else stillShared(entries)
-        if (current.isEmpty()) return emptyList()
-        return current
-            .asSequence()
-            .mapNotNull { entry ->
-                val s = matchScore(entry.name, query)
-                if (s > 0) entry to s else null
-            }.sortedWith(compareByDescending<Pair<IndexedFile, Int>> { it.second }.thenBy { it.first.name.length }.thenBy { it.first.name.lowercase() })
-            .take(limit)
-            .map { it.first }
-            .toList()
+    ): List<IndexedFile> = matches(query, limit).map { it.first }
+
+    internal suspend fun matches(query: String, limit: Int): List<Pair<IndexedFile, Int>> {
+        val current = ensureLoaded()
+        val generation = folders.changes
+        val trees = if (current.generation == generation) null else
+            withContext(Dispatchers.IO) { folders.folders().mapTo(HashSet()) { it.tree.toString() } }
+        val ctx = coroutineContext
+        val hits = current.catalog.bestMatches(query, limit, fileOrder) {
+            ctx.ensureActive()
+            trees == null || it.tree in trees
+        }
+        return if (generation == folders.changes) hits else emptyList()
     }
 
     suspend fun refreshIfStale(maxAgeMs: Long = REFRESH_MS) {
-        ensureLoaded()
+        val current = ensureLoaded()
         val now = System.currentTimeMillis()
-        if (indexedFolders == folders.changes && now - lastBuildMs in 0 until maxAgeMs) return
+        if (current.generation == folders.changes && now - lastBuildMs in 0 until maxAgeMs) return
         rebuild()
     }
 
@@ -101,29 +97,24 @@ class FileSearchIndex(
                 }
             }
             if (changes != folders.changes) return
-            entries = collected
-            indexedFolders = changes
+            val built = withContext(Dispatchers.Default) { buildIndex(changes, collected) }
+            if (changes != folders.changes) return
+            index = built
             revision++
             lastBuildMs = System.currentTimeMillis()
-            loaded = true
             save(collected)
         }
     }
 
-    private suspend fun stillShared(files: List<IndexedFile>): List<IndexedFile> {
-        if (files.isEmpty()) return files
-        val trees = withContext(Dispatchers.IO) { folders.folders().mapTo(HashSet()) { it.tree.toString() } }
-        return files.filter { it.tree in trees }
+    private suspend fun buildIndex(generation: Int, files: List<IndexedFile>): Index {
+        val ctx = coroutineContext
+        return Index(generation, SearchCatalog(files, name = { ctx.ensureActive(); it.name }))
     }
 
-    private suspend fun ensureLoaded() {
-        if (loaded) return
-        mutex.withLock {
-            if (loaded) return
-            entries = withContext(Dispatchers.IO) { load() }
-            loaded = true
+    private suspend fun ensureLoaded(): Index =
+        index ?: mutex.withLock {
+            index ?: withContext(Dispatchers.IO) { buildIndex(-1, load()) }.also { index = it }
         }
-    }
 
     private fun load(): List<IndexedFile> {
         if (!cacheFile.isFile) return emptyList()
@@ -168,6 +159,7 @@ class FileSearchIndex(
     }
 
     companion object {
+        private val fileOrder = compareBy<IndexedFile> { it.name.length }.thenBy { it.name.lowercase() }
         const val FILE_NAME = "search-files-index.json"
         const val VERSION = 1
         const val MAX_FILES = 5000

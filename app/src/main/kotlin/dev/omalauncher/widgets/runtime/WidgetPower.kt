@@ -84,6 +84,8 @@ class WidgetPowerSettings(
         save()
     }
 
+    internal fun preloadOnly(page: Int, visible: List<Int>) = choice != PowerChoice.PERFORMANCE && page !in visible
+
     fun ceilings(saving: Boolean): Ceilings = Ceilings.of(choice, saving)
 
     private fun read(): Pair<PowerChoice, Set<String>> {

@@ -6,6 +6,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppSearchTest {
+    @Test fun boundedMatchesKeepOriginalScoresAndStableTies() {
+        val names = listOf("Maps", "Mail", "Карта", "Карты", "Google Maps", "Телефон", "Mail", "ma", "мама", "map")
+        val catalog = SearchCatalog(names, name = { it })
+        val byName = compareBy<String> { it.length }.thenBy { it.lowercase() }
+        for (q in listOf("", "ma", "m", "map", "rv", "кар", "kart", "тел", "ьф")) {
+            val matches = names.filter { it != "Maps" }.map { it to matchScore(it, q) }.filter { it.second > 0 }
+            for (k in listOf(0, 1, 3, 12)) {
+                val expected = matches.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy(byName) { it.first })
+                assertEquals(expected.take(k), catalog.bestMatches(q, k, byName) { it != "Maps" })
+                assertEquals(matches.sortedByDescending { it.second }.take(k), catalog.bestMatches(q, k) { it != "Maps" })
+            }
+        }
+    }
+
     private val apps = listOf("Firefox", "Visual Studio Code", "Files", "Claude Code", "Settings", "btop", "Calculator", "Calendar")
 
     private fun top(query: String) = rankMatches(apps, query, { it }).firstOrNull()

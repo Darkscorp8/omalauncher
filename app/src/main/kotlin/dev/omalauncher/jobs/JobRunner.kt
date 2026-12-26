@@ -932,8 +932,9 @@ class JobRunner(
 
     fun pendingApproval(runId: String): PendingApproval? = pendingApprovals[runId]
 
-    fun markInterruptedOnStartup(): List<RunRecord> {
-        val interrupted = store.markInterruptedOnStartup()
+    fun markInterruptedOnStartup(): List<RunRecord> = store.markInterruptedOnStartup().also(::publishInterrupted)
+
+    internal fun publishInterrupted(interrupted: List<RunRecord>) {
         for (rec in interrupted) {
             val entry = rec.jobId?.let { store.find(it) }
             val agent = resolveAgent(rec.agent, rec.projectId)
@@ -968,7 +969,6 @@ class JobRunner(
                 ),
             )
         }
-        return interrupted
     }
 
     private fun sendAfterStop(

@@ -195,8 +195,38 @@ val buildStamp = providers.gradleProperty("buildStamp").map { stamp ->
     stamp
 }
 
+abstract class WidgetDigests : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val assets: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val root = assets.get().asFile
+        val files = listOf("widgets", "widget-modules").flatMap { folder ->
+            root.resolve(folder).walkTopDown().filter { it.isFile }.toList()
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        val target = output.file("widget-digests.txt").get().asFile
+        target.parentFile.mkdirs()
+        target.bufferedWriter().use { out ->
+            for (file in files.sortedBy { it.relativeTo(root).invariantSeparatorsPath }) {
+                val hash = digest.digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+                out.appendLine("$hash ${file.relativeTo(root).invariantSeparatorsPath}")
+            }
+        }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
+        val digests = tasks.register<WidgetDigests>("generate${variant.name.replaceFirstChar(Char::uppercase)}WidgetDigests") {
+            assets.set(layout.projectDirectory.dir("src/main/assets"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(digests, WidgetDigests::output)
         variant.outputs.forEach { output ->
             versionSuffix.orNull?.let { suffix ->
                 output.versionName.set("${output.versionName.get()}-$suffix")

@@ -312,6 +312,7 @@ class AndroidAppCatalog(
     var listsShortcuts by mutableStateOf(false)
         private set
 
+    var visibleIcons: () -> Set<String> = { emptySet() }
     var iconsFirst: () -> Set<String> = { emptySet() }
 
     var listed by mutableStateOf(false)
@@ -360,6 +361,7 @@ class AndroidAppCatalog(
                 }
             }
             batch.values.forEach { it.drawn() }
+            trimIcons(ICON_BUDGET_BYTES)
         }
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
@@ -488,9 +490,8 @@ class AndroidAppCatalog(
         val staleKeys =
             apps.filter { app -> replacedApps.any { it.target == PackageUser(app.component.packageName, app.user) } }.map { it.key } +
                 shortcuts.filter { s -> replacedShortcuts.any { it.target == PackageUser(s.ref.packageName, s.user) } }.map { it.key }
-        icons.keys.removeAll(staleKeys.toSet())
-        masks.keys.removeAll(staleKeys.toSet())
-        staleKeys.forEach { iconBudget.remove(it); drawnWith.remove(it) }
+        landing.flush()
+        discardIcons(staleKeys.toSet())
         val nextApps =
             apps.filterNot { app -> replacedApps.any { it.target == PackageUser(app.component.packageName, app.user) } } +
                 replacedApps.flatMap { listing -> listing.activities.orEmpty().map { it.second } }
@@ -853,23 +854,36 @@ class AndroidAppCatalog(
                 this@AndroidAppCatalog.listed = true
                 overrides.listed(list.mapTo(HashSet()) { it.key })
                 val present = (list.map { it.key } + pinned.map { it.key }).toHashSet()
-                icons.keys.retainAll(present)
-                masks.keys.retainAll(present)
-                drawnWith.keys.retainAll(present)
-                val first = iconsFirst()
-                for ((info, app) in infos.sortedBy { it.second.key !in first }) {
+                discardIcons(icons.keys.filterNotTo(HashSet()) { it in present })
+                val visible = visibleIcons() + iconsAsked
+                val first = iconsFirst() + visible
+                fun priority(key: String) = when (key) {
+                    in visible -> 0
+                    in first -> 1
+                    else -> 2
+                }
+                for ((info, shortcut) in made.sortedBy { priority(it.second.key) }) {
+                    if (info != null && shortcut.key in first) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen, now = true) { launcherApps.getShortcutIconDrawable(info, dpi) }
+                }
+                for ((info, app) in infos.sortedBy { priority(it.second.key) }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
                         loadIcon(app.key, app.profile, app.clone, gen, now = app.key in first, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
                 for ((info, shortcut) in made) {
-                    if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+                    if (info != null && shortcut.key !in first) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, dpi) }
                 }
             }
     }
 
     fun overridesChanged(keys: Set<String>) {
+        landing.flush()
+        discardIcons(keys)
+    }
+
+    private fun discardIcons(keys: Set<String>) {
+        if (keys.isEmpty()) return
         icons.keys.removeAll(keys)
         masks.keys.removeAll(keys)
         drawnWith.keys.removeAll(keys)
@@ -887,6 +901,7 @@ class AndroidAppCatalog(
     ): Drawable? = overrides.drawableOf(app.key, dpi) ?: drawing?.drawable(app.component, dpi) ?: fallback()
 
     private fun relook() {
+        landing.flush()
         icons.clear()
         masks.clear()
         drawnWith.clear()
@@ -915,8 +930,7 @@ class AndroidAppCatalog(
             val present = pinned.mapTo(HashSet()) { it.key }
             landing.flush()
             val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
-            icons.keys.removeAll(gone)
-            masks.keys.removeAll(gone)
+            discardIcons(gone)
             for ((info, shortcut) in made) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, generation) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
         }
     }
@@ -958,7 +972,6 @@ class AndroidAppCatalog(
                     iconBudget.touch(key, bytes)
                     iconsAsked.remove(key)
                     drawn()
-                    trimIcons(ICON_BUDGET_BYTES)
                 },
                 now,
             )
@@ -970,7 +983,7 @@ class AndroidAppCatalog(
         mono: Boolean,
     ): ImageBitmap? {
         val drawn = if (mono) masks[key] else icons[key]
-        if (drawn == null && iconsAsked.add(key)) reloadIcon(key)
+        if (drawn != null) iconBudget.accessed(key) else if (iconsAsked.add(key)) reloadIcon(key)
         return drawn
     }
 
@@ -1023,6 +1036,7 @@ class AndroidAppCatalog(
     }
 
     fun trimIcons(limit: Long) {
+        if (iconBudget.total <= limit) return
         val keep = iconsFirst() + shortcuts.mapTo(HashSet()) { it.key }
         for (key in iconBudget.evictions(limit, keep)) {
             icons.remove(key)

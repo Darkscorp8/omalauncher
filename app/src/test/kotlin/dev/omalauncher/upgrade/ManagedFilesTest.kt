@@ -26,6 +26,23 @@ class ManagedFilesTest {
 
     private fun read(name: String) = File(base, name).readText()
 
+    @Test fun unchangedAssetsSkipReadingTheApkButEditedDefaultsStayEdited() {
+        val file = File(base, "a.owl")
+        val bytes = "stock".toByteArray()
+        var reads = 0
+        val asset = Managed(file, Policy.Seeded, assetDigest = dev.omalauncher.widgets.lang.sha256Hex(bytes)) {
+            reads++
+            bytes
+        }
+        files.sync(listOf(asset))
+        files.sync(listOf(asset))
+        assertEquals(1, reads)
+        file.writeText("mine")
+        files.sync(listOf(asset))
+        assertEquals("mine", file.readText())
+        assertEquals(1, reads)
+    }
+
     @Test fun writesNewFiles() {
         files.sync(listOf(seeded("a.conf", "v1"), owned("bin/shim", "#!/bin/sh")))
         assertEquals("v1", read("a.conf"))

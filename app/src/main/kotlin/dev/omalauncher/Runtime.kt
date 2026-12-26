@@ -235,7 +235,11 @@ class Runtime(
     val guestPriority = dev.omalauncher.linux.GuestPriorityController(guestPrioritySettings)
     val wm = WindowManager()
     val focus = dev.omalauncher.system.FocusOwners.registry
-    val uiRestoration = UiSnapshotStore(File(context.filesDir, UiSnapshotStore.FILE_NAME))
+    val uiRestoration =
+        dev.omalauncher.system.UiSnapshotWriter(
+            UiSnapshotStore(File(context.filesDir, UiSnapshotStore.FILE_NAME)),
+            Executors.newSingleThreadExecutor { Thread(it, "ui-state").apply { isDaemon = true } },
+        ) { Log.w(TAG, "cannot save home state", it) }
     val drafts = InMemoryDrafts()
     val dragDrop by lazy {
         dev.omalauncher.system.DragDropImporter(
@@ -285,15 +289,15 @@ class Runtime(
         )
     val themes = ThemeStore(context, proot, style, isLinux = { linux }, onConfigChanged = ::syncGuest, trafficPolicy = trafficPolicy)
     val systemWallpaper = SystemWallpaper(context, File(context.filesDir, SystemWallpaper.FILE))
-    private val audio = AudioBridge(proot, onPlayingChanged = { guestPriority.setAudioActive(it) })
-    private val sessionBus = SessionBus(proot)
+    private val audio by lazy { AudioBridge(proot, onPlayingChanged = { guestPriority.setAudioActive(it) }) }
+    private val sessionBus by lazy { SessionBus(proot) }
     val linuxNotifications = LinuxNotificationsStore(File(context.filesDir, LinuxNotificationsStore.FILE_NAME))
     val desktopPortal =
         DesktopPortalStore(File(context.filesDir, DesktopPortalStore.FILE_NAME)).also {
             proot.portalEnabled = it.enabled
         }
     val linuxAssociations = LinuxAssociationsStore(File(context.filesDir, LinuxAssociationsStore.FILE_NAME))
-    private val dbusNotifications =
+    private val dbusNotifications by lazy {
         dev.omalauncher.dbus.DbusNotificationsAdapter(
             context = context,
             busFile = File(proot.runtimeDir, "bus"),
@@ -302,7 +306,8 @@ class Runtime(
             isMuted = linuxNotifications::isMuted,
             onTapApp = ::openNotificationTarget,
         )
-    val dbusPortal =
+    }
+    val dbusPortal by lazy {
         dev.omalauncher.dbus.DbusPortalAdapter(
             context = context,
             busFile = File(proot.runtimeDir, "bus"),
@@ -313,7 +318,8 @@ class Runtime(
             isMuted = linuxNotifications::isMuted,
             onTapApp = ::openNotificationTarget,
         )
-    private val openBridge =
+    }
+    private val openBridge by lazy {
         OpenBridge(
             context,
             proot,
@@ -322,6 +328,7 @@ class Runtime(
             onOpenTerminal = { scope.launch { openOmaterminal() } },
             onEdit = ::edit,
         )
+    }
     val agents = AgentStore(proot, text = { id, arg -> context.getString(id, arg) }, onChanged = ::syncGuest)
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this, recovery)
@@ -435,13 +442,24 @@ class Runtime(
         )
     }
 
-    val jobStore by lazy {
-        dev.omalauncher.jobs.JobStore(
+    private val loadedJobs by lazy {
+        val store = JobStore(
             jobsDir = dev.omalauncher.storage.LauncherData.jobsDir(context),
             runsDir = dev.omalauncher.storage.LauncherData.privateRunsDir(context),
             stateFile = File(context.filesDir, JobStore.STATE_FILE),
             runFileWriter = Executors.newSingleThreadExecutor { Thread(it, "job-store-write").apply { isDaemon = true } },
         )
+        val interrupted = store.markInterruptedOnStartup()
+        observeJobs(store)
+        store to interrupted
+    }
+
+    val jobStore: JobStore get() = loadedJobs.first
+
+    internal val scheduledJobs by lazy {
+        val interrupted = loadedJobs.second
+        if (interrupted.isNotEmpty()) jobRunner.publishInterrupted(interrupted)
+        jobCoordinator.also { it.reconcile() }
     }
 
     val alwaysAllow by lazy {
@@ -516,9 +534,9 @@ class Runtime(
         )
     }
 
-    val bridgeConsent = dev.omalauncher.linux.BridgeConsent(context.filesDir)
+    val bridgeConsent by lazy { dev.omalauncher.linux.BridgeConsent(context.filesDir).also { it.load() } }
 
-    val automationTokens = dev.omalauncher.linux.AutomationTokens(context.filesDir)
+    val automationTokens by lazy { dev.omalauncher.linux.AutomationTokens(context.filesDir).also { it.load() } }
 
     val mcpConnector = dev.omalauncher.linux.McpConnector(File(proot.rootfs, "root")) { agents.installed.map { it.bin }.toSet() }
 
@@ -578,6 +596,9 @@ class Runtime(
 
     private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker, jobRunner, jobStore, alwaysAllow, projectStore) { identity.passes(Guard.AGENTS) } }
     val voice by voiceSession
+    val canTalk get() = agents.installed.any(::talksTo) && dev.omalauncher.voice.Speech.available(context)
+
+    fun talksTo(agent: Agent?) = agent != null && agent.bin in dev.omalauncher.voice.VOICE_LINKS
 
     init {
         agents.release = { agent -> voiceSession.isInitialized() && voice.release(agent.bin) }
@@ -591,7 +612,7 @@ class Runtime(
     val hallOfFame = dev.omalauncher.ui.settings.HallOfFamePosts(context)
     val gpu = Gpu(context, proot, pacman)
 
-    private val dns = LinuxDns(context, proot.rootfs)
+    private val dns by lazy { LinuxDns(context, proot.rootfs) }
 
     private val launcherFiles = Provisioner(proot.filesDir, LauncherData.LAUNCHER_MANIFEST, listOf(widgets::managed, style::managed, searchTargets::managed))
 
@@ -603,7 +624,7 @@ class Runtime(
                 { defaultApps(proot.applications, omaterminal = TerminalLibrary.available) },
                 { rootFlags(proot.home) },
                 { bundledIcons(context, proot.home) },
-                openBridge::managed,
+                { openBridge.managed() },
                 { phoneBridge.managed() },
                 { computerLink.managed() },
                 { deviceSync.managed() },
@@ -706,11 +727,8 @@ class Runtime(
             }
     }
 
-    init {
-        proot.stopped = linuxStopped
-        bridgeConsent.load()
-        automationTokens.load()
-        jobStore.onApprovalNeeded = { spec ->
+    private fun observeJobs(store: JobStore) {
+        store.onApprovalNeeded = { spec ->
             val resolved = jobRunner.resolveAgent(spec.agent)
             val agentBin = resolved?.bin ?: spec.agent
             val agentName = resolved?.name ?: spec.agent
@@ -748,10 +766,16 @@ class Runtime(
                 ),
             )
         }
-        jobStore.onChanged = { jobCoordinator.reconcile(recoverMissed = false) }
-        jobStore.startWatching()
-        jobRunner.markInterruptedOnStartup()
-        jobCoordinator.reconcile()
+        store.onChanged = { jobCoordinator.reconcile(recoverMissed = false) }
+        store.startWatching()
+    }
+
+    init {
+        proot.stopped = linuxStopped
+        scope.launch {
+            withContext(Dispatchers.IO) { jobStore }
+            scheduledJobs
+        }
         taskCenter.addListener { tasks, evicted ->
             taskNotifier.sync(tasks, evicted)
             syncServiceOwners()
@@ -786,9 +810,10 @@ class Runtime(
         // Saved, so removing Linux later doesn't bring the first-run screen back.
         if (launcherReady) prefs.edit { putBoolean(SETUP_DONE, true) }
         scope.launch(Dispatchers.Main) {
+            val store = withContext(Dispatchers.IO) { projectStore }
             combine(
-                projectStore.projects,
-                projectStore.selectedProjectId,
+                store.projects,
+                store.selectedProjectId,
                 snapshotFlow { if (bootstrap.wanted) agents.installed to agents.default else emptyList<Agent>() to null },
                 snapshotFlow { linuxApps.icons },
             ) { projects, selected, (installed, default), _ -> shareTargets(projects, selected, installed, default) }
@@ -836,6 +861,7 @@ class Runtime(
             snapshotFlow { style.style[Style.HOME_BACKGROUND] }.drop(1).collect { themes.refreshWallpaper() }
         }
         scope.launch { reportWallpaperProblems() }
+        androidApps.visibleIcons = { widgets.visibleShortcuts().mapNotNullTo(HashSet(), ::androidKeyOf) }
         androidApps.iconsFirst = {
             usage.recent.take(20).filter { it.startsWith("a:") }.mapTo(HashSet()) { it.substringAfter(':') } + widgets.shortcuts.items.mapNotNull(::androidKeyOf)
         }

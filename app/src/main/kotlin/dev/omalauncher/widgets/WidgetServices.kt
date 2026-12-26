@@ -155,7 +155,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -191,6 +190,28 @@ private const val MAX_OFFERED = 64
 
 private const val MAX_FILE_BYTES = 8 shl 20
 private const val NOTIFY_CHANNEL = "widgets"
+
+internal class DrawerRows<K, V : Any> {
+    private var previous = emptyMap<String, Pair<K, V>>()
+
+    fun <T> render(
+        items: List<T>,
+        key: (T) -> String,
+        fields: (T) -> K,
+        build: (K) -> V,
+    ): List<V> {
+        val next = HashMap<String, Pair<K, V>>(items.size)
+        val result = items.map { item ->
+            val id = key(item)
+            val input = fields(item)
+            val row = previous[id]?.takeIf { it.first == input } ?: (input to build(input))
+            next[id] = row
+            row.second
+        }
+        previous = next
+        return result
+    }
+}
 
 class WidgetServices(
     private val context: Context,
@@ -357,13 +378,13 @@ class WidgetServices(
             "strip" -> snapshotFlow { strip() }.flowOn(Dispatchers.Default)
             "modifiers" -> snapshotFlow { modifiers() }
             "capabilities" -> runtime.capabilities.observeAll().map(::capabilitiesValue)
-            "drawer" -> runtime.bootstrap.state.map(::linuxWord).distinctUntilChanged().flatMapLatest { snapshotFlow { drawer() } }
-                .conflate()
-                .transform {
+            "drawer" -> runtime.bootstrap.state.map(::linuxWord).distinctUntilChanged().flatMapLatest {
+                val rows = DrawerRows<AppFields, Value>()
+                snapshotFlow { drawer(rows) }.transform {
                     emit(it)
                     delay(DRAWER_EVERY_MS)
                 }
-                .flowOn(Dispatchers.Default)
+            }.flowOn(Dispatchers.Default)
             "battery" ->
                 callbackFlow {
                     // The broadcast is sticky: registering delivers the current state at once.
@@ -771,13 +792,33 @@ class WidgetServices(
         mono: Boolean = LauncherStyle.monochromeIcons,
     ) = (if (mono) "mask:" else "icon:") + key
 
-    private fun appValue(
-        hit: AppHit,
-        voice: Boolean,
-        mono: Boolean = LauncherStyle.monochromeIcons,
-    ): Value {
-        val dot = hit.hasDot
-        val tone = appIconOf(runtime, hit.key, false)?.let(::toneOfIconAt32px)
+    private data class AppFields(
+        val hit: AppHit,
+        val voice: Boolean,
+        val mono: Boolean,
+        val dot: Boolean,
+        val tone: dev.omalauncher.apps.IconTone?,
+        val aliases: List<String>,
+        val paused: Boolean,
+        val hasIcon: Boolean,
+        val score: Long,
+        val last: Long?,
+        val locale: java.util.Locale,
+    )
+
+    private fun appFields(hit: AppHit, voice: Boolean, mono: Boolean, locale: java.util.Locale): AppFields {
+        val key = hit.key
+        return AppFields(
+            hit, voice, mono, hit.hasDot,
+            appIconOf(runtime, key, false)?.let(::toneOfIconAt32px),
+            runtime.searchAliases.aliasesFor(key),
+            hit.paused(runtime), appHasIcon(runtime, key, mono),
+            Math.round(runtime.usage.score(key) * 10.0), runtime.usage.last(key), locale,
+        )
+    }
+
+    private fun appValue(fields: AppFields): Value {
+        val (hit, voice, mono, dot, tone) = fields
         return Obj(
             mapOf(
                 "key" to Str(hit.key),
@@ -789,14 +830,14 @@ class WidgetServices(
                 "mask" to Str("mask:" + hit.key),
                 "profile" to (hit.profileKind?.let(::Str) ?: Null),
                 "alias" to (hit.alias?.let(::Str) ?: Null),
-                "aliases" to Lst(runtime.searchAliases.aliasesFor(hit.key).map(::Str)),
-                "paused" to bool(hit.paused(runtime)),
-                "hasIcon" to bool(appHasIcon(runtime, hit.key, mono)),
+                "aliases" to Lst(fields.aliases.map(::Str)),
+                "paused" to bool(fields.paused),
+                "hasIcon" to bool(fields.hasIcon),
                 "initials" to Str(initials(hit.label)),
                 "archived" to bool(hit is AppHit.Android && hit.app.archived),
                 "actions" to Lst(hit.actionWords(voice = voice).map(::Str)),
-                "score" to Num(Math.round(runtime.usage.score(hit.key) * 10.0) / 10.0),
-                "last" to (runtime.usage.last(hit.key)?.let { Num((it / 1000).toDouble()) } ?: Null),
+                "score" to Num(fields.score / 10.0),
+                "last" to (fields.last?.let { Num((it / 1000).toDouble()) } ?: Null),
                 "color" to (tone?.let { Col(null, it.argb) } ?: Null),
                 "hue" to (tone?.hue?.let(::Num) ?: Null),
                 "light" to (tone?.let { Num(Math.round(it.light * 100) / 100.0) } ?: Null),
@@ -806,10 +847,11 @@ class WidgetServices(
 
     private fun strip(): Value {
         val apps = if (runtime.appsListed) recentApps(runtime, STRIP_APPS) else emptyList()
-        val voice = runtime.voice.canTalk
+        val voice = runtime.canTalk
+        val locale = context.resources.configuration.locales[0]
         return Obj(
             mapOf(
-                "apps" to Lst(apps.map { appValue(it, voice, LauncherStyle.monochromeIcons) }),
+                "apps" to Lst(apps.map { appValue(appFields(it, voice, LauncherStyle.monochromeIcons, locale)) }),
                 "vertical" to bool(runtime.widgets.stripVertical),
                 "monochrome" to bool(LauncherStyle.monochromeIcons),
                 "bare" to bool(LauncherStyle.bareAppIcons),
@@ -818,14 +860,21 @@ class WidgetServices(
         )
     }
 
-    private fun drawer(): Value {
+    private val drawerHits by derivedStateOf {
         val apps = runtime.androidApps
         val hits =
             runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + linuxHits(runtime) +
                 apps.shownShortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.shownApps.filter { !it.work }.map { AppHit.Android(it) } +
                 apps.shownShortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.shownApps.filter { it.work }.map { AppHit.Android(it) }
-        val voice = runtime.voice.canTalk
-        val list = hits.take(Builtins.MAX_LIST).map { appValue(it, voice, LauncherStyle.monochromeDrawer) }
+        hits.take(Builtins.MAX_LIST)
+    }
+
+    private fun drawer(rows: DrawerRows<AppFields, Value> = DrawerRows()): Value {
+        val apps = runtime.androidApps
+        val voice = runtime.canTalk
+        val locale = context.resources.configuration.locales[0]
+        val mono = LauncherStyle.monochromeDrawer
+        val list = rows.render(drawerHits, { it.key }, { appFields(it, voice, mono, locale) }, ::appValue)
         val work = if (apps.workProfiles.isEmpty()) Null else Obj(mapOf("paused" to bool(apps.workProfiles.any { apps.paused(it) })))
         return Obj(
             mapOf(

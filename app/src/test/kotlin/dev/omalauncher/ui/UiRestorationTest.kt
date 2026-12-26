@@ -29,6 +29,27 @@ class UiRestorationTest {
     val temp = TemporaryFolder()
 
     @Test
+    fun queuedSnapshotsCoalesceAndClearWinsOverOlderSaves() {
+        val store = UiSnapshotStore(File(temp.root, UiSnapshotStore.FILE_NAME))
+        val queue = ArrayDeque<Runnable>()
+        val writer = dev.omalauncher.system.UiSnapshotWriter(store, { queue.addLast(it) }) { throw it }
+        writer.save(UiSnapshot(page = 1))
+        writer.save(UiSnapshot(page = 2))
+        assertNull(store.load())
+        assertEquals(2, writer.load()?.page)
+        queue.removeFirst().run()
+        assertEquals(2, store.load()?.page)
+        writer.save(UiSnapshot(page = 2, updatedAtMs = 3))
+        assertTrue(queue.isEmpty())
+        writer.save(UiSnapshot(page = 3))
+        writer.clear()
+        assertNull(writer.load())
+        queue.removeFirst().run()
+        assertNull(store.load())
+        assertTrue(queue.isEmpty())
+    }
+
+    @Test
     fun versionedSnapshotRoundTripsEligibleFieldsAndExcludesCommandTextOnHome() {
         var now = 1_000L
         val file = File(temp.root, UiSnapshotStore.FILE_NAME)
