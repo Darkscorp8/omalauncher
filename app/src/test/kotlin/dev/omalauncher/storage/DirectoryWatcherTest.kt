@@ -6,8 +6,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,6 +33,8 @@ class DirectoryWatcherTest {
         }
 
     private val live get() = started.filter { !it.stopped }
+
+    @get:Rule val temp = TemporaryFolder()
 
     private val dir = File("build/watched")
 
@@ -132,6 +137,36 @@ class DirectoryWatcherTest {
         live.single().deliver(FileObserver.CREATE, "again.owl")
 
         assertEquals(listOf<String?>("again.owl"), heard)
+    }
+
+    @Test
+    fun `a watch no longer covers a folder that was deleted and made again`() {
+        val folder = temp.newFolder("made-again")
+        val watch = watcher.watch(folder, SOURCES) { _, _ -> }
+        assertTrue(watch.covers(folder))
+
+        live.single().deliver(FileObserver.DELETE_SELF, null)
+        assertFalse(watch.covers(folder))
+
+        watch.close()
+        assertTrue(watcher.watch(folder, SOURCES) { _, _ -> }.covers(folder))
+    }
+
+    @Test
+    fun `a folder put in another's place is watched anew for everyone, before any event says so`() {
+        val folder = temp.newFolder("replaced")
+        val heard = ArrayList<String?>()
+        val first = watcher.watch(folder, SOURCES) { _, name -> heard += name }
+        assertTrue(folder.renameTo(File(temp.root, "moved-away")))
+        assertTrue(folder.mkdir())
+        assertFalse(first.covers(folder))
+
+        val second = watcher.watch(folder, SOURCES) { _, _ -> }
+        live.single().deliver(FileObserver.CLOSE_WRITE, "new.owl")
+
+        assertEquals(2, started.size)
+        assertTrue(first.covers(folder) && second.covers(folder))
+        assertEquals(listOf<String?>("new.owl"), heard)
     }
 
     @Test

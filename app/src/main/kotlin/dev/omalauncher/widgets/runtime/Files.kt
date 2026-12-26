@@ -24,11 +24,12 @@ fun watchFile(file: File): Flow<String> = watchFile { file }
 fun watchFile(locate: () -> File?): Flow<String> =
     callbackFlow {
         val changed = Channel<Unit>(Channel.CONFLATED)
-        var observer: AutoCloseable? = null
+        var observer: DirectoryWatcher.Watch? = null
         var watched: File? = null
 
         fun watch(file: File?) {
-            if (observer != null && watched == file && file?.parentFile?.isDirectory == true) return
+            val parent = file?.parentFile
+            if (watched == file && parent != null && observer?.covers(parent) == true) return
             observer?.close()
             observer = null
             watched = null

@@ -6,6 +6,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.BasicFileAttributes
 
 class DirectoryWatcher(
     private val observe: (dir: File, mask: Int, deliver: (event: Int, name: String?) -> Unit) -> Observation,
@@ -21,7 +23,7 @@ class DirectoryWatcher(
         )
     }
 
-    private class Subscriber(
+    internal class Subscriber(
         val mask: Int,
         val listener: Listener,
     )
@@ -31,25 +33,39 @@ class DirectoryWatcher(
     ) {
         val subscribers = ArrayList<Subscriber>()
         var mask = 0
+        var id: Any? = null
         var generation = 0
         var observation: Observation? = null
     }
 
     private val watched = HashMap<String, Watched>()
 
+    inner class Watch internal constructor(
+        private val key: String,
+        private val subscriber: Subscriber,
+    ) : AutoCloseable {
+        fun covers(dir: File): Boolean =
+            synchronized(watched) {
+                val w = watched[key] ?: return false
+                keyOf(dir) == key && subscriber in w.subscribers && w.observation != null && w.id != null && w.id == identity(dir)
+            }
+
+        override fun close() = release(key, subscriber)
+    }
+
     fun watch(
         dir: File,
         mask: Int,
         listener: Listener,
-    ): AutoCloseable {
+    ): Watch {
         val key = keyOf(dir)
         val subscriber = Subscriber(mask, listener)
         synchronized(watched) {
             val w = watched.getOrPut(key) { Watched(File(key)) }
             w.subscribers += subscriber
-            if (w.observation == null || w.mask or mask != w.mask) restart(w, w.mask or mask)
+            if (w.observation == null || w.id != identity(w.dir) || w.mask or mask != w.mask) restart(w, w.mask or mask)
         }
-        return AutoCloseable { release(key, subscriber) }
+        return Watch(key, subscriber)
     }
 
     fun renew(dir: File) {
@@ -57,6 +73,9 @@ class DirectoryWatcher(
     }
 
     private fun keyOf(dir: File) = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+
+    private fun identity(dir: File): Any? =
+        runCatching { Files.readAttributes(dir.toPath(), BasicFileAttributes::class.java).takeIf { it.isDirectory }?.fileKey() }.getOrNull()
 
     private fun release(
         key: String,
@@ -76,6 +95,7 @@ class DirectoryWatcher(
     ) {
         stop(w)
         w.mask = mask
+        w.id = identity(w.dir)
         val generation = w.generation
         w.observation = observe(w.dir, mask or SELF) { event, name -> dispatch(w, generation, event, name) }
     }
