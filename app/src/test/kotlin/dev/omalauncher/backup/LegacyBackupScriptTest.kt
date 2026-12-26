@@ -277,7 +277,8 @@ class LegacyBackupScriptTest {
                 .directory(root)
                 .apply {
                     environment()["HOME"] = posix(home)
-                    environment()["PATH"] = (tools.map { posix(it) } + if (inheritPath) systemPath() else emptyList()).joinToString(":")
+                    val pathKey = environment().keys.firstOrNull { it.equals("PATH", ignoreCase = File.separatorChar == '\\') } ?: "PATH"
+                    environment()[pathKey] = (tools.map { posix(it) } + if (inheritPath) systemPath() else emptyList()).joinToString(":")
                     environment()["TMPDIR"] = posix(tmp)
                     environment()["OMABACKUP_DOWNLOAD"] = posix(downloads)
                     env.forEach { (key, value) -> environment()[key] = value }

@@ -453,7 +453,7 @@ def snapshot(folder, dest):
 
 snapshot(home, target)
 for item in sorted(skipped):
-    print(item)
+    sys.stdout.buffer.write((item + "\n").encode("utf-8"))
 PY
   while IFS= read -r reason; do lose "$reason"; done <"$work/skipped"
   mark guest-home

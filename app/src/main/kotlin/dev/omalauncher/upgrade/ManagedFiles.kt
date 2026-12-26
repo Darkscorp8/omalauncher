@@ -62,7 +62,7 @@ class ManagedFiles(
         val next = HashMap<String, String>()
         var failed = false
         for (m in desired) {
-            val key = m.file.relativeTo(base).path
+            val key = key(m.file)
             val before = recorded[key]
             val current = hash(m.file)
             val write =

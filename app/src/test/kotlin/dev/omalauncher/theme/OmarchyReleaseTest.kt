@@ -102,12 +102,12 @@ class OmarchyReleaseTest {
     }
 
     @Test fun rejectsAFileOfTheWrongSize() {
-        val r = OmarchyRelease(dir) { "short".toByteArray() }
+        val r = OmarchyRelease(dir, fetch = { "short".toByteArray() })
         try {
             download(r)
             fail()
         } catch (e: IOException) {
-            assertTrue(e.message!!.contains("expected"))
+            assertEquals("themes/nord/colors.toml: 5 bytes, expected ${release.files.first().size}", e.message)
         }
         assertFalse(dir.exists())
     }
