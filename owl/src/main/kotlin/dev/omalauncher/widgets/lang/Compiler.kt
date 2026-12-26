@@ -28,7 +28,7 @@ class Compiler private constructor(
 
         const val LEVEL = 35
 
-        const val MIX_LEVEL = 5
+        const val MIX_LEVEL = 6
 
         const val IDENTITY = "owl $LEVEL, mix $MIX_LEVEL"
         private const val MAX_ASSET_BYTES = 2 shl 20
@@ -1559,6 +1559,13 @@ class Compiler private constructor(
                 since("file", e.pos)
                 if (!d.optional) guest = true
                 Global.Source(d.name, "file", path, 0.0, d.json, 0, optional = d.optional, exprKey = e.canonical())
+            }
+            e is Expr.Call && e.name == "feed" -> {
+                if (e.args.size != 1 || e.named.isNotEmpty()) fail("feed(\"home/temperature\") takes one name", e.pos)
+                if (d.every != null || d.timeout != null) fail("feed(...) updates when its value changes; it takes no every or timeout", d.pos)
+                since(FEED_SOURCE, e.pos)
+                val name = whole { ex(e.args[0], root) }
+                Global.Source(d.name, "feed", name, 0.0, d.json, 0, exprKey = e.canonical())
             }
             e is Expr.Call && e.name == "storage" -> {
                 if (e.args.size !in 1..2 || e.named.isNotEmpty()) fail("storage(\"key\", [\"durable\"|\"cache\"]) takes a key and optionally a scope", e.pos)

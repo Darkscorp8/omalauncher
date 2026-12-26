@@ -14,6 +14,7 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 | `source x = storage("key")` | reads a record from this widget's private storage namespace (or `"cache"` as a second argument for discardable cache). Add `json` to parse JSON, or `status` for `{ok, status, value, bytes, version}`. Updates automatically on writes (mix 1) |
 | `source keys = storageList("prefix")` | lists keys in this widget's private storage namespace (optional prefix and `"durable"` / `"cache"` scope) (mix 1) |
 | `source q = storageQuota()` | reads `{durableBytes, durableLimit, durableCount, durableCountLimit, cacheBytes, cacheLimit, cacheCount, cacheCountLimit}` for this widget (mix 1) |
+| `source t = feed("home/temperature")` | the latest value published under a name, by whoever publishes it. Any name works; add `json` to parse JSON. This launcher has no publisher yet, so the value stays `null`: show what to do without it, like `t ?? "no data"` (mix 6) |
 | `source now = clock every 1s` | Unix time in seconds, with no shell involved. Use `fmtTime(now, "HH:mm")`. Every second without `every`, and at most every 0.1 s |
 | `source bat = android.battery` | the phone's own data, from Android: the battery, what's playing, notifications, volume, the next alarm, modes, apps, the drawer, coding agents. See docs/android.md |
 | `state x = 0` | a value that handlers can change. Add `persist` to keep it across restarts: `state endsAt = 0 persist` |

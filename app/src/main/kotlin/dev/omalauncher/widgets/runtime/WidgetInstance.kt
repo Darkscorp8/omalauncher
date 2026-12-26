@@ -1302,6 +1302,7 @@ class WidgetInstance internal constructor(
                                     if (ended) delay(5000)
                                 }
                                 "ws" -> inst.untilPaused(active, g) { binding.instance.listen(binding) }
+                                "feed" -> awaitCancellation()
                                 "file" ->
                                     inst.untilPaused(active, g) {
                                         snapshotFlow { binding.instance.eval(binding.source.arg!!, binding.instance.root, binding.source.name) }.collectLatest { path ->

@@ -95,3 +95,4 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `appAction("hide", a.key)` and
   `archived` on the apps of `android.drawer`; the launcher word `voice`
 - **mix 5**: `cell` on a `Grid`, the least width of a column, from which it counts its columns (see docs/nodes.md)
+- **mix 6**: the `feed(name)` source, a value published under an open name; with no publisher it is `null` (see docs/declarations.md)

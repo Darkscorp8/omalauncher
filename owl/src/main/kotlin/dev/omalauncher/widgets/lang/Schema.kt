@@ -188,6 +188,7 @@ internal val SINCE_MIX =
         FN_DECL to 1,
         EXPORT_FN to 1,
         LAUNCHER_MODULE to 4,
+        FEED_SOURCE to 6,
         "appAction(\"archive\")" to 4,
         "appAction(\"hide\")" to 4,
         PARAM_TYPE to 1,
@@ -314,6 +315,7 @@ internal const val STORAGE_SOURCE = "storage source"
 internal const val STORAGE_LIST_SOURCE = "storageList"
 
 internal const val STORAGE_QUOTA_SOURCE = "storageQuota"
+internal const val FEED_SOURCE = "feed"
 
 internal const val STORAGE_ACTION = "storage"
 

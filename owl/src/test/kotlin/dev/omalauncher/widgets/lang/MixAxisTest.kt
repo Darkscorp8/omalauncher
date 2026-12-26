@@ -103,6 +103,16 @@ class MixAxisTest {
     }
 
     @Test
+    fun aFeedTakesAnyNameAndNeedsMixSix() {
+        val feed = "source t = feed(\"home/temperature\")\n Text { text: t ?? \"no data\" }"
+        val old = error("widget {\n meta { mix: 5 }\n $feed\n}")
+        assertTrue(old, old.contains("feed needs mix 6: add meta { mix: 6 }"))
+        assertEquals(6, Compiler.compile("widget {\n meta { mix: 6 }\n $feed\n}").mix)
+        val timed = error("widget {\n meta { mix: 6 }\n source t = feed(\"a\") every 5s\n Text { text: \"\" }\n}")
+        assertTrue(timed, timed.contains("takes no every or timeout"))
+    }
+
+    @Test
     fun theCompilerIdentityNamesBothAxes() {
         assertTrue(Compiler.IDENTITY, Compiler.IDENTITY.contains("mix ${Compiler.MIX_LEVEL}"))
     }
