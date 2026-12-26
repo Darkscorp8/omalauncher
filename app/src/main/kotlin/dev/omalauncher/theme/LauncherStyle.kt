@@ -83,10 +83,12 @@ class ThemePalette(
             if (contrast(m, surface) < 1.2f) lerp(foreground, background, 0.5f) else m
         }
     val muted = readable(themeMuted, surface, foreground, alsoOn = background)
-    val accent = color("accent", 0xFF7AA2F7)
+    val subtle = readable(lerp(background, foreground, 0.6f), surface, foreground, alsoOn = background)
+    val themeAccent = color("accent", 0xFF7AA2F7)
+    val accent = readable(themeAccent, surface, foreground, alsoOn = background)
     val border = color("muted", 0xFF414868)
-    val red = color("red", 0xFFF7768E)
-    val green = color("green", 0xFF9ECE6A)
+    val red = readable(color("red", 0xFFF7768E), surface, foreground, alsoOn = background)
+    val green = readable(color("green", 0xFF9ECE6A), surface, foreground, alsoOn = background)
     val success = green
     val warning = color("yellow", 0xFFE0AF68)
     val surface2 = lerp(surface, foreground, 0.1f)
@@ -118,6 +120,8 @@ object Palette {
     val foreground get() = current.foreground
     val muted get() = current.muted
     val themeMuted get() = current.themeMuted
+    val subtle get() = current.subtle
+    val themeAccent get() = current.themeAccent
     val accent get() = current.accent
     val border get() = current.border
     val red get() = current.red

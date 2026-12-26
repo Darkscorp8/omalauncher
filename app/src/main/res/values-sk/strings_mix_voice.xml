@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s nevie %2$s: iný rozpoznávač počúva miesto toho.</string>
+    <string name="voice_model_about">%1$s (a %2$s stiahnuť)</string>
+    <string name="voice_model_licence">licencia: %1$s</string>
+    <string name="voice_model_delete">vymazať %1$s · %2$s</string>
+    <string name="voice_model_remove">odstrániť zo zoznamu</string>
+    <string name="voice_find_models">nájsť modely reči pre %1$s s agentom</string>
+    <string name="voice_find_started">Agent hľadá modely, čo nájde sa tu objaví. Môžete ho sledovať v činnosti.</string>
+    <string name="voice_proposals">modely, ktoré agent navrhuje (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · od %3$s</string>
+    <string name="voice_proposal_add">pridať a stiahnuť · %1$s</string>
+    <string name="voice_proposal_dismiss">odmietnuť</string>
+    <string name="voice_proposal_refused">vynechaný: %1$s</string>
+    <string name="voice_find_models_job">Prejavové modely pre %1$s</string>
+    <string name="voice_find_agents">otvorené činidlá</string>
+    <string name="voice_model_downloading">Sťahovanie %1$s</string>
+    <string name="voice_reader_language">%1$s nevie %2$s: namiesto toho číta iný hlas.</string>
+    <string name="voice_find_voices">nájsť hlasy pre %1$s s agentom</string>
+    <string name="voice_find_voices_job">Hlasy %1$s</string>
+    <string name="voice_sample_play">vypočujte si vzorku</string>
+    <string name="voice_sample_failed">Vzorka nemôže byť prehraná.</string>
+    <string name="voice_sample_stop">zastaviť</string>
+</resources>

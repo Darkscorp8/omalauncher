@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import dev.omalauncher.widgets.WidgetDependencies
 import dev.omalauncher.widgets.WidgetEngine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -68,7 +69,7 @@ internal fun WidgetTile(
     modifier: Modifier,
     onTap: () -> Unit,
     needs: List<String>,
-    install: WidgetEngine.Install?,
+    install: WidgetDependencies.Install?,
     onInstall: () -> Unit,
     onFix: (String) -> Unit,
     recovery: WidgetRecovery,
@@ -97,8 +98,8 @@ internal fun WidgetTile(
                 Text(spec.name, tone = TextTone.Muted, verbatim = true)
                 Text(uiString(R.string.home_widget_needs, needs.joinToString(", ")), verbatim = true)
                 when (install) {
-                    WidgetEngine.Install.Running -> Text(stringResource(R.string.home_installing), tone = TextTone.Accent)
-                    is WidgetEngine.Install.Failed -> {
+                    WidgetDependencies.Install.Running -> Text(stringResource(R.string.home_installing), tone = TextTone.Accent)
+                    is WidgetDependencies.Install.Failed -> {
                         Text(install.log.lines().lastOrNull { it.isNotBlank() }.orEmpty(), tone = TextTone.Danger, size = TextSize.Small, maxLines = 2, verbatim = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ActionChip(stringResource(R.string.home_retry), onInstall)
@@ -108,6 +109,11 @@ internal fun WidgetTile(
                     null -> ActionChip(stringResource(R.string.home_install), onInstall)
                 }
             }
+            }
+        } else if (instance != null && instance.stopped) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.home_widget_stopped), tone = TextTone.Danger)
+                ActionChip(stringResource(R.string.home_retry), instance::resume)
             }
         } else if (instance == null) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

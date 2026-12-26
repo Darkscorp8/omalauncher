@@ -111,6 +111,7 @@ SECTIONS = [
     section("prefs-links", "SENSITIVE", ["prefs/link"]),
     section("prefs-calls", "DEVICE_BOUND", ["prefs/calls"]),
     section("prefs-steps", "DEVICE_BOUND", ["prefs/steps"]),
+    section("prefs-assistant", "DEVICE_BOUND", ["prefs/assistant"]),
     section("prefs-permissions", "DEVICE_BOUND", ["prefs/permissions_refused"]),
     section("prefs-identity", "DEVICE_BOUND", ["prefs/identity"]),
     section("prefs-hidden-apps", "SENSITIVE", ["prefs/hidden_apps"]),

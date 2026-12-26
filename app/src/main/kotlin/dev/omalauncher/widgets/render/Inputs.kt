@@ -65,7 +65,7 @@ internal fun SliderNode(
     val step = p.observe("step")?.num()?.takeIf { it > 0 }
     val live = p.observe("live")?.truthy == true
     val value = p.observe("value")?.num()
-    val color = p.color("color") { Palette.accent }
+    val color = p.color("color") { Palette.themeAccent }
     val track = p.color("track") { Palette.surface }
     val onChange = p.el.handlers["onChange"]
 

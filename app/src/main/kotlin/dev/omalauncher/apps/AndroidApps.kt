@@ -58,6 +58,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.omalauncher.system.registerNotExported
+import java.time.LocalDate
 
 data class AndroidApp(
     val label: String,
@@ -148,6 +149,15 @@ class AppLabels(
                 pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
             }.getOrDefault(pkg)
         }
+
+    fun get(
+        pkg: String,
+        info: ApplicationInfo?,
+    ): String {
+        val known = this[pkg]
+        if (known != pkg || info?.packageName != pkg) return known
+        return runCatching { context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(pkg).also { labels[pkg] = it }
+    }
 }
 
 fun shortcutLabel(info: ShortcutInfo) = (info.shortLabel ?: info.longLabel)?.toString()?.takeIf { it.isNotBlank() } ?: info.id
@@ -344,7 +354,8 @@ class AndroidAppCatalog(
             if (started) relook()
         }
 
-    private val drawnWith = HashMap<String, String?>()
+    private val drawnIcons = DrawnIcons()
+    private var dayRead: LocalDate? = null
 
     private class Landed(
         val icon: ImageBitmap,
@@ -431,6 +442,13 @@ class AndroidAppCatalog(
                 override fun onLowMemory() = trimIcons(limit = 0)
             },
         )
+        val clock =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        context.registerNotExported(clock) { if (LocalDate.now() != dayRead) reload() }
         reload()
     }
 
@@ -511,7 +529,7 @@ class AndroidAppCatalog(
         val drawing = pack
         for (listing in replacedApps) {
             for ((info, app) in listing.activities.orEmpty()) {
-                scope.loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, drawing) { info.getIcon(0) } }
+                scope.loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnIcons.drew(app.key, DrawnIcons.Look(wanted, null)) }) { appDrawable(app, dpi, drawing) { info.getIcon(0) } }
             }
         }
         for (listing in replacedShortcuts) {
@@ -791,10 +809,12 @@ class AndroidAppCatalog(
             scope.launch {
                 landing.flush()
                 val wanted = iconPack
+                val day = LocalDate.now()
+                dayRead = day
                 if (wanted != packRead) {
                     pack = wanted?.let { withContext(Dispatchers.IO) { packs.get(it) } }
                     packRead = wanted
-                    drawnWith.clear()
+                    drawnIcons.clear()
                 }
                 val iconPack = pack
                 val dpi = context.resources.displayMetrics.densityDpi
@@ -803,6 +823,7 @@ class AndroidAppCatalog(
                 var works = emptySet<Long>()
                 var canList = false
                 var made = emptyList<Pair<ShortcutInfo?, AndroidShortcut>>()
+                var calendars = emptySet<String>()
                 val listed = shortcuts.toList()
                 // The system can fail a call partway: a label's lookup threw BadParcelableException on a Galaxy A15
                 // when its process died or binder ran out of buffer.
@@ -817,6 +838,7 @@ class AndroidAppCatalog(
                             // The system lists the profiles it lets a launcher see, ours included.
                             val profiles = listOf(me) + runCatching { launcherApps.profiles }.getOrDefault(emptyList()).filter { it != me }
                             canList = canListShortcuts()
+                            calendars = calendarPackages()
                             profiles
                                 .flatMap { user ->
                                     val profile = if (user == me) null else userManager.getSerialNumberForUser(user)
@@ -866,8 +888,9 @@ class AndroidAppCatalog(
                     if (info != null && shortcut.key in first) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen, now = true) { launcherApps.getShortcutIconDrawable(info, dpi) }
                 }
                 for ((info, app) in infos.sortedBy { priority(it.second.key) }) {
-                    if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, gen, now = app.key in first, drawn = { drawnWith[app.key] = wanted }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
+                    val look = DrawnIcons.Look(wanted, day.takeIf { app.component.packageName in calendars })
+                    if (app.key !in icons || drawnIcons.outdated(app.key, look)) {
+                        loadIcon(app.key, app.profile, app.clone, gen, now = app.key in first, drawn = { drawnIcons.drew(app.key, look) }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
                     }
                 }
                 // Apps change a shortcut's icon without an update.
@@ -886,7 +909,7 @@ class AndroidAppCatalog(
         if (keys.isEmpty()) return
         icons.keys.removeAll(keys)
         masks.keys.removeAll(keys)
-        drawnWith.keys.removeAll(keys)
+        drawnIcons.removeAll(keys)
         iconsAsked.removeAll(keys)
         iconless.removeAll(keys)
         keys.forEach(iconBudget::remove)
@@ -904,12 +927,18 @@ class AndroidAppCatalog(
         landing.flush()
         icons.clear()
         masks.clear()
-        drawnWith.clear()
+        drawnIcons.clear()
         iconBudget.clear()
         iconsAsked.clear()
         iconless.clear()
         reload()
     }
+    @WorkerThread
+    private fun calendarPackages(): Set<String> =
+        runCatching { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), 0) }
+            .onFailure { Log.w(TAG, "cannot list calendar apps", it) }
+            .getOrDefault(emptyList())
+            .mapTo(HashSet()) { it.activityInfo.packageName }
 
     private fun reloadShortcuts(
         packageName: String,
@@ -1041,7 +1070,7 @@ class AndroidAppCatalog(
         for (key in iconBudget.evictions(limit, keep)) {
             icons.remove(key)
             masks.remove(key)
-            drawnWith.remove(key)
+            drawnIcons.removeAll(setOf(key))
             iconBudget.remove(key)
             iconsAsked.remove(key)
         }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">bezpečný režim</string>
+    <string name="recovery_intro">Widgety nebežia v bezpečnom režime. Obnoviť alebo zakázať tie, ktoré sa pokazili a potom spustiť odpaľovač znova.</string>
+    <string name="recovery_crashes">havárie od posledného dobrého štartu: %1$d</string>
+    <string name="recovery_start">štartovací odpaľovač</string>
+    <string name="recovery_widgets">widgety</string>
+    <string name="recovery_widgets_none">žiadne widgety v tomto telefóne</string>
+    <string name="recovery_apps">aplikácie</string>
+    <string name="recovery_restored">obnovená posledná pracovná verzia</string>
+    <string name="recovery_changed">widget sa medzitým zmenil, takže nič nebolo nahradené</string>
+    <string name="recovery_nothing_to_restore">žiadna pracovná verzia uložená pre tento prvok</string>
+    <string name="recovery_shortcut_short">bezpečný režim</string>
+    <string name="recovery_shortcut_long">spustenie v bezpečnom režime</string>
+</resources>

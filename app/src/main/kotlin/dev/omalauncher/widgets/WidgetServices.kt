@@ -1,136 +1,117 @@
 package dev.omalauncher.widgets
 
-import dev.omalauncher.linux.AgentPrompt
-import dev.omalauncher.storage.AtomicFiles
-import dev.omalauncher.system.capabilitiesValue
-import dev.omalauncher.system.clipboardText
-import dev.omalauncher.system.copyText
-import dev.omalauncher.system.currentWorkPriority
-import dev.omalauncher.system.Owner
-import dev.omalauncher.system.registerNotExported
-import dev.omalauncher.system.shareText
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.app.ActivityManager
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
-import android.media.MediaDataSource
-import android.media.MediaPlayer
+import android.net.TrafficStats
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
-import android.os.StatFs
-import android.view.Display
-import android.view.HapticFeedbackConstants
-import android.view.View
-import androidx.annotation.WorkerThread
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.ImageBitmap
-import dev.omalauncher.BuildConfig
 import android.os.Process
-import android.net.TrafficStats
+import android.os.StatFs
 import android.os.SystemClock
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
+import android.view.Display
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.widget.Toast
+import androidx.annotation.WorkerThread
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import dev.omalauncher.BuildConfig
+import dev.omalauncher.PickActivity
 import dev.omalauncher.R
-import dev.omalauncher.system.postNotification
 import dev.omalauncher.Runtime
+import dev.omalauncher.SettingsPage
+import dev.omalauncher.apps.AppHandlers
+import dev.omalauncher.apps.AppHit
+import dev.omalauncher.apps.OfferedShortcut
+import dev.omalauncher.apps.ShortcutMenu
+import dev.omalauncher.apps.act
+import dev.omalauncher.apps.actionWords
+import dev.omalauncher.apps.allApps
+import dev.omalauncher.apps.androidAppKey
+import dev.omalauncher.apps.appHasIcon
+import dev.omalauncher.apps.appIconOf
+import dev.omalauncher.apps.initials
+import dev.omalauncher.apps.kind
+import dev.omalauncher.apps.launchFlags
+import dev.omalauncher.apps.linuxHits
+import dev.omalauncher.apps.open
+import dev.omalauncher.apps.profileKind
+import dev.omalauncher.apps.recentApps
+import dev.omalauncher.apps.toneOfIconAt32px
+import dev.omalauncher.graphics.PixelIcons
 import dev.omalauncher.linux.Agent
-import dev.omalauncher.linux.LinuxState
+import dev.omalauncher.linux.AgentPrompt
 import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.GuestShell
+import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.ShellPool
 import dev.omalauncher.linux.ShellResult
-import dev.omalauncher.terminal.WhenDone
-import dev.omalauncher.widgets.runtime.SecretBox
-import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.resume
-import kotlin.concurrent.thread
-import java.util.concurrent.atomic.AtomicReference
-import java.net.HttpURLConnection
-import dev.omalauncher.system.blockingIo
-import dev.omalauncher.system.SharedRequests
-import kotlinx.coroutines.CancellationException
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import dev.omalauncher.widgets.runtime.PolledBatchCache
-import dev.omalauncher.widgets.runtime.SharedHttpKey
-import dev.omalauncher.widgets.runtime.SharedServices
-import dev.omalauncher.widgets.runtime.SharedSourceRegistry
-import dev.omalauncher.widgets.runtime.SharedSourceStats
-import dev.omalauncher.widgets.runtime.SourceSharingPolicy
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.suspendCancellableCoroutine
-import dev.omalauncher.net.WebSocket
 import dev.omalauncher.net.LocalNetwork
 import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficDecision
+import dev.omalauncher.net.WebSocket
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.net.pin
 import dev.omalauncher.search.SearchScope
 import dev.omalauncher.search.SearchSnapshot
 import dev.omalauncher.search.SearchUrls
+import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.system.AssistantGrants
 import dev.omalauncher.system.NotifyProducer
 import dev.omalauncher.system.NotifyProducerKind
+import dev.omalauncher.system.Owner
+import dev.omalauncher.system.SharedRequests
+import dev.omalauncher.system.blockingIo
+import dev.omalauncher.system.capabilitiesValue
+import dev.omalauncher.system.clipboardText
+import dev.omalauncher.system.copyText
+import dev.omalauncher.system.currentWorkPriority
 import dev.omalauncher.system.openUrl
+import dev.omalauncher.system.postNotification
 import dev.omalauncher.system.readUpTo
-import dev.omalauncher.widgets.lang.STORE_APP
-import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.system.registerNotExported
+import dev.omalauncher.system.shareText
+import dev.omalauncher.terminal.WhenDone
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.widgets.lang.Builtins
+import dev.omalauncher.widgets.lang.Col
 import dev.omalauncher.widgets.lang.KeyNames
-import dev.omalauncher.widgets.lang.MAX_TEXT
 import dev.omalauncher.widgets.lang.Lst
+import dev.omalauncher.widgets.lang.MAX_TEXT
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
-import dev.omalauncher.widgets.lang.Col
-import androidx.compose.ui.graphics.toArgb
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Pins
+import dev.omalauncher.widgets.lang.STORE_APP
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.WidgetError
 import dev.omalauncher.widgets.lang.bool
-import dev.omalauncher.apps.androidAppKey
-import dev.omalauncher.apps.launchFlags
-import dev.omalauncher.apps.OfferedShortcut
-import dev.omalauncher.apps.toneOfIconAt32px
-import dev.omalauncher.apps.AppHandlers
-import dev.omalauncher.apps.ShortcutMenu
-import dev.omalauncher.apps.initials
-import dev.omalauncher.apps.AppHit
+import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.widgets.lang.textOrNull
 import dev.omalauncher.widgets.render.EmbeddedBrowser
-import dev.omalauncher.apps.act
-import dev.omalauncher.apps.actionWords
-import dev.omalauncher.apps.linuxHits
-import dev.omalauncher.apps.kind
-import dev.omalauncher.apps.profileKind
-import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.SettingsPage
-import dev.omalauncher.apps.allApps
-import dev.omalauncher.apps.appHasIcon
-import dev.omalauncher.apps.appIconOf
-import dev.omalauncher.apps.open
-import dev.omalauncher.apps.recentApps
-import dev.omalauncher.widgets.runtime.battery
-import dev.omalauncher.widgets.runtime.AirPods
 import dev.omalauncher.widgets.runtime.Acceleration
+import dev.omalauncher.widgets.runtime.AirPods
 import dev.omalauncher.widgets.runtime.Alarm
-import dev.omalauncher.widgets.runtime.Connectivity
 import dev.omalauncher.widgets.runtime.Compass
+import dev.omalauncher.widgets.runtime.Connectivity
 import dev.omalauncher.widgets.runtime.Media
 import dev.omalauncher.widgets.runtime.Modes
 import dev.omalauncher.widgets.runtime.Motion
@@ -138,16 +119,23 @@ import dev.omalauncher.widgets.runtime.Notifications
 import dev.omalauncher.widgets.runtime.PhoneCalls
 import dev.omalauncher.widgets.runtime.PhoneSms
 import dev.omalauncher.widgets.runtime.PickedImages
-import dev.omalauncher.widgets.runtime.import
-import dev.omalauncher.PickActivity
-import dev.omalauncher.graphics.PixelIcons
+import dev.omalauncher.widgets.runtime.PolledBatchCache
+import dev.omalauncher.widgets.runtime.SecretBox
 import dev.omalauncher.widgets.runtime.Services
+import dev.omalauncher.widgets.runtime.SharedHttpKey
+import dev.omalauncher.widgets.runtime.SharedServices
+import dev.omalauncher.widgets.runtime.SharedSourceRegistry
+import dev.omalauncher.widgets.runtime.SharedSourceStats
 import dev.omalauncher.widgets.runtime.Sim
+import dev.omalauncher.widgets.runtime.SourceSharingPolicy
 import dev.omalauncher.widgets.runtime.Streams
 import dev.omalauncher.widgets.runtime.Surroundings
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
+import dev.omalauncher.widgets.runtime.battery
+import dev.omalauncher.widgets.runtime.import
 import dev.omalauncher.widgets.runtime.watchFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -157,30 +145,25 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
-import java.net.URL
+import java.net.HttpURLConnection
 import java.util.concurrent.ConcurrentHashMap
-import javax.net.ssl.HttpsURLConnection
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import dev.omalauncher.widgets.lang.textOrNull
-
-private const val MAX_HTTP_BYTES = 1 shl 20
-
-private const val MAX_WEBSOCKETS = 8
-
-internal const val HTTP_TOO_BIG = "the response is over 1 MB, more than a widget reads"
-
-private const val MAX_REDIRECTS = 5
-
-private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 
 private const val DRAWER_EVERY_MS = 200L
 
@@ -236,9 +219,14 @@ class WidgetServices(
     val surroundings = Surroundings(context)
     private val compass = Compass(context)
     val airpods = AirPods(context, scope)
-    val calls = PhoneCalls(context, media)
-    val sms = PhoneSms(context)
+    val grants = AssistantGrants.of(context).apply { sync() }
+    private val confirm = { runtime.openSettings(SettingsPage.Permissions) }
+    val calls = PhoneCalls(context, media, grants, confirm)
+    val sms = PhoneSms(context, grants, confirm)
     private val panels = SystemPanels(context)
+    private val http = WidgetHttp(context) { runtime.trafficPolicy }
+    private val sockets = WidgetSockets(context) { runtime.trafficPolicy }
+    private val sounds = WidgetSounds(context, scope)
 
     var launcherAction: ((String) -> Unit)? = null
 
@@ -1032,6 +1020,7 @@ class WidgetServices(
         pin: String?,
     ): ShellResult = httpScoped(url, headers, timeoutSeconds, body, method, pin) { true }
 
+
     override suspend fun httpSource(
         url: String,
         headers: Map<String, String>,
@@ -1076,7 +1065,7 @@ class WidgetServices(
                     runtime.trafficPolicy.recordSharedAvoided(TrafficCategory.WIDGETS, bytes.toLong())
                 },
             ) { recordHop ->
-                httpScopedInternal(url, headers, timeoutSeconds, null, "GET", pin, allowUrl, checkRedirectShareable = true, recordHop = recordHop, skipPolicyCheck = true)
+                http.request(url, headers, timeoutSeconds, null, "GET", pin, allowUrl, checkRedirectShareable = true, recordHop = recordHop, skipPolicyCheck = true)
             }
         } catch (_: NonShareableRedirectException) {
             sharingStats.recordRequestStarted()
@@ -1095,110 +1084,8 @@ class WidgetServices(
         method: String,
         pin: String?,
         allowUrl: (String) -> Boolean,
-    ): ShellResult = httpScopedInternal(url, headers, timeoutSeconds, body, method, pin, allowUrl, checkRedirectShareable = false, recordHop = {})
+    ): ShellResult = http.request(url, headers, timeoutSeconds, body, method, pin, allowUrl)
 
-    private suspend fun httpScopedInternal(
-        url: String,
-        headers: Map<String, String>,
-        timeoutSeconds: Int,
-        body: ByteArray?,
-        method: String,
-        pin: String?,
-        allowUrl: (String) -> Boolean,
-        checkRedirectShareable: Boolean,
-        recordHop: (String) -> Unit,
-        skipPolicyCheck: Boolean = false,
-        sourceKey: String? = null,
-    ): ShellResult {
-        if (!skipPolicyCheck) {
-            val decision = runtime.trafficPolicy.evaluate(TrafficCategory.WIDGETS, sourceKey = sourceKey)
-            if (decision is TrafficDecision.Deferred) {
-                val isWrite = body != null || !method.equals("GET", ignoreCase = true)
-                val suffix = if (isWrite) ": write not replayed" else ""
-                return ShellResult("", "deferred (${runtime.trafficPolicy.deferReasonText(decision.reason)})$suffix", -1)
-            }
-        }
-        val current = AtomicReference<HttpURLConnection?>()
-        val aborted = AtomicBoolean(false)
-        fun request(): ShellResult {
-            if (!url.startsWith("https://") && !url.startsWith("http://")) return ShellResult("", "not an http(s) URL: $url", -1)
-            val pinned =
-                pin?.let {
-                    if (!url.startsWith("https://")) return ShellResult("", "pin: needs an https:// URL: $url", -1)
-                    Pins.normalize(it) ?: return ShellResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1)
-                }
-            var transferredBytes = 0L
-            try {
-                var target = URL(url)
-                var sendMethod = if (body != null) method else "GET"
-                var sendBody = body
-                // Followed here rather than by HttpURLConnection, which would take the widget's headers (an API key, a
-                // secret) along to whatever server a redirect names: they go only to the server the widget wrote out.
-                repeat(MAX_REDIRECTS + 1) {
-                    if (!allowUrl(target.toString())) return ShellResult("", "permission denied for ${origin(target)}", -1)
-                    val connection = openHttp(target.toString(), timeoutSeconds * 1000, timeoutSeconds * 1000)
-                    current.set(connection)
-                    try {
-                        if (aborted.get()) throw IOException("the request was cancelled")
-                        connection.instanceFollowRedirects = false
-                        if (pinned != null) (connection as HttpsURLConnection).pin(pinned)
-                        connection.setRequestProperty("User-Agent", "omalauncher-widgets")
-                        if (origin(target) == origin(URL(url))) headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
-                        connection.requestMethod = sendMethod
-                        // A DELETE usually has no body, and some servers refuse one.
-                        if (sendBody != null && (sendMethod != "DELETE" || sendBody.isNotEmpty())) {
-                            connection.doOutput = true
-                            connection.setFixedLengthStreamingMode(sendBody.size)
-                            connection.outputStream.use { it.write(sendBody) }
-                            transferredBytes += sendBody.size.toLong()
-                        }
-                        val code = connection.responseCode
-                        val location = connection.getHeaderField("Location")
-                        if (code in REDIRECTS && location != null) {
-                            // The pin is for this one server; wherever else it points isn't known to be it.
-                            if (pinned != null) return ShellResult("", "a pinned request was redirected (to $location), not followed", -1)
-                            val next = redirect(code, target, URL(target, location), sendMethod, sendBody)
-                            if (checkRedirectShareable && !SourceSharingPolicy.isEligibleRedirect(target.toString(), next.url.toString(), pinned)) {
-                                throw NonShareableRedirectException()
-                            }
-                            recordHop(next.url.toString())
-                            target = next.url
-                            sendMethod = next.method
-                            sendBody = next.body
-                            return@repeat
-                        }
-                        val stream = if (code >= 400) connection.errorStream else connection.inputStream
-                        val bytes = stream?.use { it.readUpTo(MAX_HTTP_BYTES + 1) } ?: ByteArray(0)
-                        transferredBytes += bytes.size.toLong()
-                        if (bytes.size > MAX_HTTP_BYTES) return ShellResult("", HTTP_TOO_BIG, -1)
-                        val text = String(bytes, Charsets.UTF_8)
-                        return if (code in 200..299) ShellResult(text.trimEnd(), "", code) else ShellResult(text.trimEnd(), connection.responseMessage.orEmpty(), code)
-                    } finally {
-                        connection.disconnect()
-                    }
-                }
-                return ShellResult("", "too many redirects", -1)
-            } catch (e: IOException) {
-                if (aborted.get()) throw e
-                return ShellResult("", listOfNotNull(e.message ?: e.toString(), LocalNetwork.hint(context, url)).joinToString("; "), -1)
-            } catch (e: IllegalArgumentException) {
-                // A header Android won't send: an empty name, a line break or a control character in one.
-                return ShellResult("", "a header can't be sent: ${e.message ?: e}", -1)
-            } finally {
-                if (transferredBytes > 0L) {
-                    runtime.trafficPolicy.recordBytes(TrafficCategory.WIDGETS, transferredBytes)
-                }
-            }
-        }
-        return if (body == null) {
-            blockingIo(abort = {
-                aborted.set(true)
-                current.get()?.disconnect()
-            }) { request() }
-        } else {
-            withContext(Dispatchers.IO) { request() }
-        }
-    }
 
     override suspend fun webSocket(
         url: String,
@@ -1207,65 +1094,8 @@ class WidgetServices(
         opened: ((String) -> Boolean) -> Unit,
         onText: (String) -> Unit,
         onBinary: () -> Unit,
-    ) {
-        val decision = runtime.trafficPolicy.evaluate(TrafficCategory.WIDGETS)
-        if (decision is TrafficDecision.Deferred) {
-            throw IOException("deferred (${runtime.trafficPolicy.deferReasonText(decision.reason)})")
-        }
-        val pinned = pin?.let { Pins.normalize(it) ?: throw IOException("pin: isn't a SHA-256 (64 hex digits): $it") }
-        if (webSockets.incrementAndGet() > MAX_WEBSOCKETS) {
-            webSockets.decrementAndGet()
-            throw IOException("over $MAX_WEBSOCKETS WebSockets are open at once on the pages around this one")
-        }
-        try {
-            connectWebSocket(url, headers, pinned, opened, onText, onBinary)
-        } catch (e: IOException) {
-            throw withContext(Dispatchers.IO) { LocalNetwork.hint(context, url) }?.let { IOException("${e.message}; $it", e) } ?: e
-        } finally {
-            webSockets.decrementAndGet()
-        }
-    }
+    ) = sockets.run(url, headers, pin, opened, onText, onBinary)
 
-    private val webSockets = AtomicInteger()
-
-    private suspend fun connectWebSocket(
-        url: String,
-        headers: Map<String, String>,
-        pinned: String?,
-        opened: ((String) -> Boolean) -> Unit,
-        onText: (String) -> Unit,
-        onBinary: () -> Unit,
-    ) {
-        val socket = AtomicReference<WebSocket?>()
-        val gone = AtomicBoolean()
-        suspendCancellableCoroutine { cont ->
-            cont.invokeOnCancellation {
-                gone.set(true)
-                socket.get()?.close(1001)
-            }
-            thread(name = "owl-ws", isDaemon = true) {
-                try {
-                    val ws = WebSocket.connect(url, headers, pinned)
-                    socket.set(ws)
-                    if (gone.get()) return@thread ws.cancel()
-                    // Handlers send on the main thread; WebSocket writes on a thread of its own.
-                    opened(ws::send)
-                    val closed = ws.listen(onText) { onBinary() }
-                    // Going away (a server restarting) or no code is how a connection ends; anything else says why.
-                    if (closed.code !in setOf(1000, 1001, 1005)) {
-                        throw IOException("the server closed it with ${closed.code}" + closed.reason.ifEmpty { null }?.let { ": $it" }.orEmpty())
-                    }
-                    cont.resume(Unit)
-                } catch (e: Exception) {
-                    cont.resumeWithException(e as? IOException ?: IOException(e.message ?: e.toString(), e))
-                }
-            }
-        }
-    }
-
-    override fun seal(plain: ByteArray) = SecretBox.seal(plain)
-
-    override fun unseal(sealed: ByteArray) = SecretBox.unseal(sealed)
 
     private val remoteFiles by lazy {
         RemoteFiles(
@@ -1310,54 +1140,16 @@ class WidgetServices(
         }
     }
 
-    private val players = HashMap<Any, MediaPlayer>()
-
-    /** Spoken or played like media: it follows the media volume, and other audio ducks under it. */
-    private val soundAttributes by lazy {
-        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-    }
-    private val soundFocus by lazy {
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(soundAttributes).build()
-    }
-
     override fun sound(
         owner: Any,
         file: File?,
         bytes: ByteArray?,
         failed: (String) -> Unit,
-    ) {
-        scope.launch(Dispatchers.Main) {
-            val audio = context.getSystemService(AudioManager::class.java)
-            fun release(p: MediaPlayer) {
-                if (players[owner] === p) players.remove(owner)
-                p.release()
-                if (players.isEmpty()) audio.abandonAudioFocusRequest(soundFocus)
-            }
-            players[owner]?.let(::release)
-            if (file == null && bytes == null) return@launch
-            val p = MediaPlayer()
-            try {
-                p.setAudioAttributes(soundAttributes)
-                if (file != null) p.setDataSource(file.path) else p.setDataSource(BytesSource(bytes!!))
-                p.setOnPreparedListener {
-                    if (players[owner] !== it) return@setOnPreparedListener
-                    audio.requestAudioFocus(soundFocus)
-                    it.start()
-                }
-                p.setOnCompletionListener(::release)
-                p.setOnErrorListener { mp, what, _ ->
-                    failed("not a sound Android can play (error $what)")
-                    release(mp)
-                    true
-                }
-                players[owner] = p
-                p.prepareAsync()
-            } catch (e: Exception) {
-                failed(e.message ?: e.toString())
-                release(p)
-            }
-        }
-    }
+    ) = sounds.play(owner, file, bytes, failed)
+
+    override fun seal(plain: ByteArray) = SecretBox.seal(plain)
+
+    override fun unseal(sealed: ByteArray) = SecretBox.unseal(sealed)
 
     private fun openAndroidApp(arg: String) {
         val apps = runtime.androidApps
@@ -1416,7 +1208,7 @@ class WidgetServices(
         }
 
     private fun hitOf(key: String): AppHit? {
-        if (key == STORE_APP) return AppHit.Store(runtime.storeLabel)
+        if (key == STORE_APP) return AppHit.Store(runtime.looks.storeLabel)
         val apps = allApps(runtime)
         return apps.firstOrNull { it.key == key } ?: apps.firstOrNull { it.key == "a:$key" }
     }
@@ -1482,50 +1274,4 @@ class WidgetServices(
             Log.w("widgets", "notify: notifications are off for the launcher")
         }
     }
-}
-
-private class NonShareableRedirectException : Exception()
-
-internal class Redirect(
-    val url: URL,
-    val method: String,
-    val body: ByteArray?,
-)
-
-/** A redirect that keeps these keeps the widget's headers. */
-internal fun origin(u: URL) = Triple(u.protocol, u.host.lowercase(), if (u.port == -1) u.defaultPort else u.port)
-
-/** As browsers do: 303 asks for a GET, as 301 and 302 do for a POST; the others send the same again. */
-internal fun redirect(
-    code: Int,
-    from: URL,
-    to: URL,
-    method: String,
-    body: ByteArray?,
-): Redirect {
-    if (to.protocol != "https" && to.protocol != "http") throw IOException("redirected to a URL that isn't http(s), not followed")
-    if (from.protocol == "https" && to.protocol == "http") throw IOException("redirected from https to http (${to.host}), not followed")
-    if (code == 303 || (code == 301 || code == 302) && method == "POST") return Redirect(to, "GET", null)
-    if (body != null && body.isNotEmpty() && origin(to) != origin(from)) throw IOException("redirected to another server (${to.host}), which would get the request's body: not followed")
-    return Redirect(to, method, body)
-}
-
-private class BytesSource(
-    private val bytes: ByteArray,
-) : MediaDataSource() {
-    override fun getSize() = bytes.size.toLong()
-
-    override fun readAt(
-        position: Long,
-        buffer: ByteArray,
-        offset: Int,
-        size: Int,
-    ): Int {
-        if (position >= bytes.size) return -1
-        val n = minOf(size, bytes.size - position.toInt())
-        System.arraycopy(bytes, position.toInt(), buffer, offset, n)
-        return n
-    }
-
-    override fun close() {}
 }

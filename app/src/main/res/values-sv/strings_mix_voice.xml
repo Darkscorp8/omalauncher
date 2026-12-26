@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s vet inte %2$s: en annan igenkännare lyssnar istället.</string>
+    <string name="voice_model_about">%1$s (a %2$s ladda ned)</string>
+    <string name="voice_model_licence">licens: %1$s</string>
+    <string name="voice_model_delete">radera %1$s · %2$s</string>
+    <string name="voice_model_remove">ta bort från listan</string>
+    <string name="voice_find_models">hitta talmodeller för %1$s med ett ombud</string>
+    <string name="voice_find_started">En agent letar efter modeller, vad den hittar visar upp här. Du kan följa det i Aktivitet.</string>
+    <string name="voice_proposals">modeller ett ombud föreslår (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · från %3$s</string>
+    <string name="voice_proposal_add">lägga till och ladda ner · %1$s</string>
+    <string name="voice_proposal_dismiss">avvisa</string>
+    <string name="voice_proposal_refused">vänster ut: %1$s</string>
+    <string name="voice_find_models_job">Talmodeller för %1$s</string>
+    <string name="voice_find_agents">öppna agenter</string>
+    <string name="voice_model_downloading">Laddar ner %1$s</string>
+    <string name="voice_reader_language">%1$s vet inte %2$s: en annan röst läser istället.</string>
+    <string name="voice_find_voices">hitta röster för %1$s med ett ombud</string>
+    <string name="voice_find_voices_job">Röster för %1$s</string>
+    <string name="voice_sample_play">lyssna på ett prov</string>
+    <string name="voice_sample_failed">Provet kan inte spelas.</string>
+    <string name="voice_sample_stop">stoppa</string>
+</resources>

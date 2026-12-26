@@ -147,6 +147,8 @@ fun FilesScreen(
         selected.clear()
     }
 
+    var naming by remember { mutableStateOf(false) }
+
     fun operate(block: () -> Unit) {
         scope.launch {
             val error = withContext(Dispatchers.IO) { runCatching(block).exceptionOrNull() }
@@ -185,6 +187,26 @@ fun FilesScreen(
                     reload++
                 }
             }
+    }
+
+    fun <T> nameIt(
+        block: () -> T,
+        done: (T) -> Unit = {},
+    ) {
+        if (naming) return
+        naming = true
+        val asked = dialog
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching(block) }
+            naming = false
+            result.onFailure { toast(it.message ?: resources.getString(R.string.files_failed)) }
+            result.onSuccess {
+                if (dialog === asked) dialog = null
+                selected.clear()
+                done(it)
+            }
+            reload++
+        }
     }
 
     fun openUri(uri: Uri, name: String, share: Boolean) {
@@ -425,13 +447,7 @@ fun FilesScreen(
                 title = stringResource(R.string.files_new_file),
                 onDismiss = { dialog = null },
                 onConfirm = { name ->
-                    dialog = null
-                    scope.launch {
-                        val created = withContext(Dispatchers.IO) { runCatching { fs.createFile(path, name) } }
-                        created.exceptionOrNull()?.let { toast(it.message ?: resources.getString(R.string.files_failed)) }
-                        reload++
-                        created.getOrNull()?.takeIf { !fs.isPhone(it) }?.let { runtime.edit(it) }
-                    }
+                    nameIt({ fs.createFile(path, name) }) { if (!fs.isPhone(it)) runtime.edit(it) }
                 },
                 confirm = stringResource(R.string.files_create),
             )
@@ -440,8 +456,7 @@ fun FilesScreen(
                 title = stringResource(R.string.files_new_folder),
                 onDismiss = { dialog = null },
                 onConfirm = { name ->
-                    dialog = null
-                    operate { fs.mkdir(path, name) }
+                    nameIt({ fs.mkdir(path, name) })
                 },
                 confirm = stringResource(R.string.files_create),
             )
@@ -450,8 +465,7 @@ fun FilesScreen(
                 title = stringResource(R.string.files_rename),
                 onDismiss = { dialog = null },
                 onConfirm = { name ->
-                    dialog = null
-                    operate { fs.rename(d.entry.path, name) }
+                    nameIt({ fs.rename(d.entry.path, name) })
                 },
                 initial = d.entry.name,
                 confirm = stringResource(R.string.files_rename),

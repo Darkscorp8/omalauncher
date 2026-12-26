@@ -1,8 +1,9 @@
 package dev.omalauncher.ui
 
+import dev.omalauncher.Sources
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class HardcodedTextTest {
     private val call =
@@ -87,7 +88,7 @@ class HardcodedTextTest {
     @Test
     fun noHardcodedText() {
         val hits =
-            File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            Sources.kotlin().flatMap { file ->
                 file.readLines().withIndex().filter { (_, line) -> call.containsMatchIn(line) }.map { (i, line) -> "${file.path}:${i + 1}: ${line.trim()}" }
             }.toList()
         assertTrue("move these into res/values/strings_*.xml:\n" + hits.joinToString("\n"), hits.isEmpty())

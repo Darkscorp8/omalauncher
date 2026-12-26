@@ -28,8 +28,7 @@ import android.content.ContextWrapper
 import android.view.DragEvent
 import android.Manifest
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import dev.omalauncher.ui.rememberAskPermission
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -469,7 +468,7 @@ internal fun PromptBar(
 
     // A press that had to ask Android for the mic first can't still be held.
     val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        rememberAskPermission(Manifest.permission.RECORD_AUDIO) { granted ->
             if (granted) listen(hold = false)
         }
 
@@ -478,7 +477,7 @@ internal fun PromptBar(
         if (context.hasPermission(Manifest.permission.RECORD_AUDIO)) {
             listen(hold)
         } else {
-            permission.launch(Manifest.permission.RECORD_AUDIO)
+            permission()
         }
     }
 

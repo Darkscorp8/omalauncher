@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">fejlsikret tilstand</string>
+    <string name="recovery_intro">Widgets kører ikke i fejlsikret tilstand. Gendan eller deaktiver dem, der brød, og start derefter løfteraket igen.</string>
+    <string name="recovery_crashes">nedbrud siden sidste gode start: %1$d</string>
+    <string name="recovery_start">startraket</string>
+    <string name="recovery_widgets">widgets</string>
+    <string name="recovery_widgets_none">ingen widgets på denne telefon</string>
+    <string name="recovery_apps">apps</string>
+    <string name="recovery_restored">genoprettet den sidste fungerende version</string>
+    <string name="recovery_changed">widget ændret i mellemtiden, så intet blev erstattet</string>
+    <string name="recovery_nothing_to_restore">ingen fungerende version gemt til denne widget</string>
+    <string name="recovery_shortcut_short">fejlsikret tilstand</string>
+    <string name="recovery_shortcut_long">start i sikker tilstand</string>
+</resources>

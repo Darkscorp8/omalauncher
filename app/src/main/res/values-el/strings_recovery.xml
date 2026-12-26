@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">ασφαλής λειτουργία</string>
+    <string name="recovery_intro">Αποκαταστήστε ή απενεργοποιήστε αυτά που έσπασαν, και στη συνέχεια να ξεκινήσει εκτοξευτή και πάλι.</string>
+    <string name="recovery_crashes">συντρίβεται από την τελευταία καλή αρχή: %1$d</string>
+    <string name="recovery_start">εκτοξευτή εκκίνησης</string>
+    <string name="recovery_widgets">widget</string>
+    <string name="recovery_widgets_none">δεν υπάρχουν widgets σε αυτό το τηλέφωνο</string>
+    <string name="recovery_apps">εφαρμογές</string>
+    <string name="recovery_restored">αποκατέστησε την τελευταία έκδοση εργασίας</string>
+    <string name="recovery_changed">το widget άλλαξε εν τω μεταξύ, έτσι ώστε τίποτα δεν αντικαταστάθηκε</string>
+    <string name="recovery_nothing_to_restore">δεν αποθηκεύεται έκδοση εργασίας για αυτό το γραφικό συστατικό</string>
+    <string name="recovery_shortcut_short">ασφαλής λειτουργία</string>
+    <string name="recovery_shortcut_long">έναρξη σε ασφαλή κατάσταση</string>
+</resources>

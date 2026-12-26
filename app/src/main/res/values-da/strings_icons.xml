@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikoner</string>
+    <string name="icons_intro">Erstat ikonet for enhver app. Apps som ikonpakken ikke tegner er listet først. Et skift viser hjemme, skuffen, strip og mapper.</string>
+    <string name="icons_search">søg efter apps</string>
+    <string name="icons_filter_missing">ikke i pakningen (%1$d)</string>
+    <string name="icons_filter_all">alle apps (%1$d)</string>
+    <string name="icons_status_pack">fra pakningen</string>
+    <string name="icons_status_missing">ikke i pakningen</string>
+    <string name="icons_status_failed">pakkens ikon kan ikke læses</string>
+    <string name="icons_status_image">dit billede</string>
+    <string name="icons_status_other_pack">fra %1$s</string>
+    <string name="icons_image">billede</string>
+    <string name="icons_pack">ikonpakke</string>
+    <string name="icons_reset">nulstil</string>
+    <string name="icons_bad_image">Det er ikke et PNG, JPEG eller WebP-billede under 2 MB.</string>
+    <string name="icons_pick_pack">vælg fra en ikonpakke</string>
+    <string name="icons_packs_none">ingen ikon pack er installeret</string>
+    <string name="icons_proposals">forslag fra en agent (%1$d)</string>
+    <string name="icons_proposal_for">for %1$s</string>
+    <string name="icons_proposal_apply">anvend</string>
+    <string name="icons_proposal_dismiss">afvis</string>
+    <string name="icons_proposal_refused">udenfor: %1$s</string>
+    <string name="icons_proposal_not_installed">ikke installeret her</string>
+    <string name="icons_none_missing">hver installeret app har et ikon i pakken</string>
+    <string name="icons_loading">indlæsning</string>
+    <string name="icons_row">app- ikoner</string>
+    <string name="icons_problems">problemer med ikoner/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">ikoner/overrides.toml kan ikke læses, så intet gemmes over det indtil det er rettet</string>
+</resources>

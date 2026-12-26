@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">turvallinen tila</string>
+    <string name="recovery_intro">Widgetit eivät toimi turvallisessa tilassa. Palauta tai poista rikkinäiset ja käynnistä kantoraketti uudelleen.</string>
+    <string name="recovery_crashes">kolarit viimeisen hyvän alun jälkeen: %1$d</string>
+    <string name="recovery_start">käynnistä kantoraketti</string>
+    <string name="recovery_widgets">widgetit</string>
+    <string name="recovery_widgets_none">tässä puhelimessa ei ole widgettejä</string>
+    <string name="recovery_apps">sovellukset</string>
+    <string name="recovery_restored">palautti viimeisen työversion</string>
+    <string name="recovery_changed">widget vaihtui sillä välin, joten mitään ei vaihdettu</string>
+    <string name="recovery_nothing_to_restore">tälle widgetille ei tallennettu toimivaa versiota</string>
+    <string name="recovery_shortcut_short">turvallinen tila</string>
+    <string name="recovery_shortcut_long">aloita turvallisessa tilassa</string>
+</resources>

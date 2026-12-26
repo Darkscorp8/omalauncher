@@ -1,11 +1,13 @@
-# colour: the pressed key label on the accent key cap, background and foreground; the key cap is ExtraKeys' own (07b)
-2 app/src/main/kotlin/dev/omalauncher/ui/ExtraKeys.kt
+# colour: the pressed key label on the accent key cap, background and foreground; the key cap is KeyCap.kt's own (07b)
+2 app/src/main/kotlin/dev/omalauncher/ui/KeyCap.kt
 # DrawScope: the focus ring is drawn in drawBehind/DrawScope (07b)
 3 app/src/main/kotlin/dev/omalauncher/ui/KeyFocus.kt
 # DrawScope: the pull indicator, also used by settings HallOfFame and widgets/render (07b)
 3 app/src/main/kotlin/dev/omalauncher/ui/PullIndicator.kt
+6 app/src/main/kotlin/dev/omalauncher/ui/ShortcutLooks.kt
 # palette plumbing: Palette.current in Mono, Palette.isLight for the system bars, and the tile look frame in Modifier.tile (brief 04, 07b)
-4 app/src/main/kotlin/dev/omalauncher/ui/Theme.kt
+3 app/src/main/kotlin/dev/omalauncher/ui/Theme.kt
+1 app/src/main/kotlin/dev/omalauncher/ui/Tile.kt
 # DrawScope and TextMeasurer: selection highlight and gutter line numbers, and the BasicTextField cursor brush (07b)
 4 app/src/main/kotlin/dev/omalauncher/ui/files/EditorScreen.kt
 # data colour: app label (accent) and the widget default size line (muted), both data (07d2)
@@ -44,18 +46,18 @@
 1 app/src/main/kotlin/dev/omalauncher/ui/settings/PackagesScreen.kt
 # 07c2: diff colours (+ and - counts and lines), data status colours; the kit has no diff component
 5 app/src/main/kotlin/dev/omalauncher/ui/settings/RunChangedFiles.kt
-# 07c2: updateError in red and the update lines' colours (data from the updater)
-2 app/src/main/kotlin/dev/omalauncher/ui/settings/SettingsScreen.kt
 # 07c1: wordmark swatches and the choice card and swatch animated borders (Frame does not animate), the accent uppercase Label (letter-spacing, used once), PrimaryButton, the pending dot and the theme words; the Subtle hint and bold glyphs moved to Text (13a2)
-14 app/src/main/kotlin/dev/omalauncher/ui/settings/Setup.kt
-# 07c2: theme swatch placeholders without details (border, surface fallback) and the words line (muted, data)
-3 app/src/main/kotlin/dev/omalauncher/ui/settings/ThemeCatalogScreen.kt
+6 app/src/main/kotlin/dev/omalauncher/ui/settings/Setup.kt
+8 app/src/main/kotlin/dev/omalauncher/ui/settings/SetupParts.kt
+# 07c2: updateError in red and the update lines' colours (data from the updater)
+2 app/src/main/kotlin/dev/omalauncher/ui/settings/UpdateRows.kt
 # 07c2: Palette.current as the recomposition key of the still render, not a colour
 1 app/src/main/kotlin/dev/omalauncher/ui/settings/WallpaperSection.kt
 # 07a: QR module colour, black or foreground by design
 1 app/src/main/kotlin/dev/omalauncher/ui/store/ShareWidgetScreen.kt
 # 07a: the star glyph colours (rating data, Mark(Color) for the alpha) and an accent ARGB
-3 app/src/main/kotlin/dev/omalauncher/ui/store/StoreScreen.kt
+1 app/src/main/kotlin/dev/omalauncher/ui/store/StoreCards.kt
+2 app/src/main/kotlin/dev/omalauncher/ui/store/StoreDetail.kt
 # 07b: terminal art colour ramp and status line span colours (AnnotatedString needs per-span colours)
 9 app/src/main/kotlin/dev/omalauncher/ui/terminal/LaunchSplash.kt
 # 07a: the frame colour passed to the orb renderer

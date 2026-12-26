@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s vet ikke %2$s: en annen anerkjenning lytter i stedet.</string>
+    <string name="voice_model_about">%1$s (a %2$s last ned)</string>
+    <string name="voice_model_licence">lisens: %1$s</string>
+    <string name="voice_model_delete">slett %1$s · %2$s</string>
+    <string name="voice_model_remove">fjern fra listen</string>
+    <string name="voice_find_models">finne talemodellene for %1$s med agent</string>
+    <string name="voice_find_started">En agent leter etter modeller, hva det finner opp her. Du kan følge den i aktivitet.</string>
+    <string name="voice_proposals">modeller foreslår en agent (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · fra %3$s</string>
+    <string name="voice_proposal_add">legg til og nedlasting · %1$s</string>
+    <string name="voice_proposal_dismiss">avvis</string>
+    <string name="voice_proposal_refused">utenfor: %1$s</string>
+    <string name="voice_find_models_job">Talmodellene for %1$s</string>
+    <string name="voice_find_agents">åpne agenter</string>
+    <string name="voice_model_downloading">Laster ned %1$s</string>
+    <string name="voice_reader_language">%1$s vet ikke %2$s: en annen stemme leser i stedet.</string>
+    <string name="voice_find_voices">finne stemmer for %1$s med agent</string>
+    <string name="voice_find_voices_job">Tal for %1$s</string>
+    <string name="voice_sample_play">lytter på en prøve</string>
+    <string name="voice_sample_failed">Prøven kan ikke spilles.</string>
+    <string name="voice_sample_stop">stopp</string>
+</resources>

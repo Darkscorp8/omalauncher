@@ -51,6 +51,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -204,7 +205,14 @@ fun VoiceScreen(
 
     fun switchTyping() {
         if (!typing) {
-            speech.cancel()
+            val words = speech.cancelKeepingWords()
+            if (words.isNotEmpty()) {
+                draft.edit {
+                    if (length > 0) append(" ")
+                    append(words)
+                    placeCursorAtEnd()
+                }
+            }
             session.type(true)
         } else {
             session.type(false)
@@ -254,6 +262,7 @@ fun VoiceScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         verbatim = true,
+                        shrinkTo = TextSize.Small,
                     )
                     if (picking) {
                         val install = stringResource(R.string.agents_install)
@@ -524,7 +533,7 @@ fun VoiceScreen(
 }
 
 @Composable
-private fun VoiceStatus(
+internal fun VoiceStatus(
     session: VoiceSession,
     speech: Speech,
     speaker: Speaker,

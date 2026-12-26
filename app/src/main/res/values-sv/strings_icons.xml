@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikoner</string>
+    <string name="icons_intro">Ersätt ikonen för någon app. Appar som ikonpaketet inte ritar listas först. En förändring visar hemma, lådan, remsan och mappar.</string>
+    <string name="icons_search">sök efter appar</string>
+    <string name="icons_filter_missing">ej i förpackning (%1$d)</string>
+    <string name="icons_filter_all">alla appar (%1$d)</string>
+    <string name="icons_status_pack">från förpackningen</string>
+    <string name="icons_status_missing">inte i förpackningen</string>
+    <string name="icons_status_failed">packens ikon kan inte läsas</string>
+    <string name="icons_status_image">din bild</string>
+    <string name="icons_status_other_pack">från %1$s</string>
+    <string name="icons_image">bild</string>
+    <string name="icons_pack">ikonpaket</string>
+    <string name="icons_reset">återställ</string>
+    <string name="icons_bad_image">Det är inte en PNG, JPEG eller WebP bild under 2 MB.</string>
+    <string name="icons_pick_pack">välj från ett ikonpaket</string>
+    <string name="icons_packs_none">inget ikonpaket är installerat</string>
+    <string name="icons_proposals">förslag från en agent (%1$d)</string>
+    <string name="icons_proposal_for">för %1$s</string>
+    <string name="icons_proposal_apply">tillämpa</string>
+    <string name="icons_proposal_dismiss">avvisa</string>
+    <string name="icons_proposal_refused">vänster ut: %1$s</string>
+    <string name="icons_proposal_not_installed">inte installerad här</string>
+    <string name="icons_none_missing">varje installerad app har en ikon i paketet</string>
+    <string name="icons_loading">lastning</string>
+    <string name="icons_row">ikoner för app</string>
+    <string name="icons_problems">problem med ikoner/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">ikoner/overrides.toml kan inte läsas, så ingenting sparas över det tills det är fixat</string>
+</resources>

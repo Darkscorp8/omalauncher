@@ -22,9 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.omalauncher.system.Contacts
+import dev.omalauncher.system.AssistantGrants
 import dev.omalauncher.system.changeObserver
 import dev.omalauncher.system.declares
-import dev.omalauncher.system.hasPermission
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
@@ -49,6 +49,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class PhoneSms(
     private val context: Context,
+    private val grants: AssistantGrants,
+    private val confirm: () -> Unit,
 ) {
     var ask: ((permission: String, granted: (Boolean) -> Unit) -> Unit)? = null
 
@@ -58,7 +60,7 @@ class PhoneSms(
 
     private val sent = AtomicInteger()
 
-    private fun check(permission: String) = context.hasPermission(permission)
+    private fun check(permission: String) = grants.allows(permission)
 
     fun recheck() {
         reading = check(Manifest.permission.READ_SMS)
@@ -68,11 +70,13 @@ class PhoneSms(
 
     fun request() {
         recheck()
+        if (ASKED.any(grants::unconfirmed)) return confirm()
         val missing = ASKED.filter { context.declares(it) && !check(it) }
         val ask = ask ?: return
         fun next(i: Int) {
             if (i == missing.size) return recheck()
-            ask(missing[i]) {
+            ask(missing[i]) { granted ->
+                if (granted) grants.agree(missing[i])
                 recheck()
                 next(i + 1)
             }

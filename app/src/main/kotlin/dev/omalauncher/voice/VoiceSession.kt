@@ -33,18 +33,16 @@ import dev.omalauncher.linux.GuestOwner
 import dev.omalauncher.linux.JobState
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.shellQuote
-import dev.omalauncher.storage.AtomicFiles
-import dev.omalauncher.wayland.GuestImages
+import dev.omalauncher.linux.GuestImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.lang.ref.Reference
 import java.util.UUID
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 @MainThread
@@ -191,7 +189,7 @@ class VoiceSession(
 
     fun detach(a: Attachment) {
         attached.remove(a)
-        if (a is Attachment.Picture) files.execute { a.file.delete() }
+        if (a is Attachment.Picture) store.afterWrites { a.file.delete() }
     }
 
     var reply by mutableStateOf("")
@@ -279,43 +277,41 @@ class VoiceSession(
     /** A write to a full pipe blocks. */
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "voice-write").apply { isDaemon = true } }
 
-    private val files = Executors.newSingleThreadExecutor { Thread(it, "voice-files").apply { isDaemon = true } }
-
     val dir get() = File(context.filesDir, "voice")
+
+    private val store = VoiceStore(dir)
 
     /** Not in /tmp, which is emptied as the launcher starts. */
     private fun trace(
         way: Char,
         line: String,
-    ) = files.execute {
+    ) = store.afterWrites {
         runCatching {
             val log = File(proot.home, ".cache/omalauncher/voice-agent.log").apply { parentFile?.mkdirs() }
             if (log.length() > 1_000_000) log.writeText(log.readText().takeLast(500_000))
             log.appendText("${System.currentTimeMillis() % 100_000_000} $way ${line.take(4000)}\n")
         }
     }
-    private val settingsFile get() = File(dir, "settings.json")
 
     /**
      * Compose: the first to ask for the session can be the drawer's snapshotFlow, whose snapshot is read-only, and a
      * write there throws: the states below start with these settings instead of being written in init.
      */
-    private val saved = readJson(settingsFile)
+    private val saved = store.settings()
 
-    // Saved in three letters ("deu") before Speaker named the engine's languages in two.
-    var language by mutableStateOf(saved?.optString("language")?.ifEmpty { null }?.let(AppLanguage::short))
+    var language by mutableStateOf(saved.language)
         private set
 
-    var voice by mutableStateOf(saved?.optString("voice")?.ifEmpty { null })
+    var voice by mutableStateOf(saved.voice)
         private set
 
-    var rate by mutableFloatStateOf(saved?.optDouble("rate", DEFAULT_RATE.toDouble())?.toFloat()?.takeIf { it in 0.5f..2f } ?: DEFAULT_RATE)
+    var rate by mutableFloatStateOf(saved.rate)
         private set
 
-    var sendAfter by mutableLongStateOf(saved?.optLong("sendAfter", DEFAULT_SEND_AFTER)?.takeIf { it in SEND_AFTER } ?: DEFAULT_SEND_AFTER)
+    var sendAfter by mutableLongStateOf(saved.sendAfter)
         private set
 
-    var homeBubble by mutableStateOf(saved?.optBoolean("homeBubble", true) ?: true)
+    var homeBubble by mutableStateOf(saved.homeBubble)
         private set
 
     init {
@@ -349,14 +345,6 @@ class VoiceSession(
         saveSettings()
     }
 
-    private fun transcriptFile(bin: String) = File(dir, "transcript-$bin.json")
-
-    private fun sessionFile(bin: String) = File(dir, "session-$bin.json")
-
-    private fun previousTranscriptFile(bin: String) = File(dir, "previous-transcript-$bin.json")
-
-    private fun previousSessionFile(bin: String) = File(dir, "previous-session-$bin.json")
-
     fun opened() {
         screens++
         seen()
@@ -389,10 +377,10 @@ class VoiceSession(
             }
         }
         if (agent == null) {
-            val settings = readJson(settingsFile)
-            approveAll = settings?.optBoolean("approveAll") == true
-            typing = settings?.optBoolean("typing") == true
-            val pick = wanted?.takeIf { it in voiceAgents } ?: voiceAgents.firstOrNull { it.bin == settings?.optString("agent") } ?: voiceAgents.firstOrNull { it.bin == agents.default?.bin } ?: voiceAgents.firstOrNull()
+            val settings = store.settings()
+            approveAll = settings.approveAll
+            typing = settings.typing
+            val pick = wanted?.takeIf { it in voiceAgents } ?: voiceAgents.firstOrNull { it.bin == settings.agent } ?: voiceAgents.firstOrNull { it.bin == agents.default?.bin } ?: voiceAgents.firstOrNull()
             wanted = null
             pick?.let { load(it, anyAge = anew) }
         }
@@ -616,10 +604,8 @@ class VoiceSession(
     fun resume() {
         val a = agent ?: return
         if (busy || !canResume) return
-        runCatching { files.submit {}.get() }
-        val last = readJson(previousSessionFile(a.bin))?.optString("id")?.ifEmpty { null }
-        val lines = readLines(previousTranscriptFile(a.bin))
-        if (last == null) {
+        val previous = store.previous(a.bin)
+        if (previous == null) {
             canResume = false
             return
         }
@@ -630,15 +616,12 @@ class VoiceSession(
         if (keep != null) {
             keepPrevious(a, keep, transcript.toList())
         } else {
-            files.execute {
-                previousSessionFile(a.bin).delete()
-                previousTranscriptFile(a.bin).delete()
-            }
+            store.dropPrevious(a.bin)
             canResume = false
         }
         transcript.clear()
-        transcript += lines
-        session = last
+        transcript += previous.transcript
+        session = previous.id
         notice = null
         saveTranscript()
         saveSession()
@@ -656,7 +639,7 @@ class VoiceSession(
         transcript.clear()
         aboutNoted = false
         saveTranscript()
-        files.execute { sessionFile(a.bin).delete() }
+        store.dropSession(a.bin)
         session = null
         notice = null
     }
@@ -666,8 +649,7 @@ class VoiceSession(
         id: String,
         lines: List<Entry>,
     ) {
-        writeLines(previousTranscriptFile(a.bin), lines)
-        writeFile(previousSessionFile(a.bin), VoiceFiles.encode(json("id" to id, "at" to System.currentTimeMillis())))
+        store.savePrevious(a.bin, VoiceStore.Previous(id, lines))
         canResume = true
     }
 
@@ -679,18 +661,18 @@ class VoiceSession(
         aboutNoted = false
         notice = null
         transcript.clear()
-        canResume = previousSessionFile(to.bin).isFile
+        canResume = store.hasPrevious(to.bin)
         val pid = activeProjectId
         if (pid != null && projectStore != null) {
             session = projectStore.latestSession(pid, to.bin, jobStore)
             return
         }
-        val last = readJson(sessionFile(to.bin))
-        val fresh = last != null && (anyAge || System.currentTimeMillis() - last.optLong("at") < RESUME_MS)
-        session = if (fresh) last.optString("id").ifEmpty { null } else null
+        val last = store.session(to.bin)
+        val fresh = last != null && (anyAge || System.currentTimeMillis() - last.at < RESUME_MS)
+        session = if (fresh) last.id else null
         if (fresh) {
-            transcript += readLines(transcriptFile(to.bin))
-            if (last.optBoolean("busy")) transcript += Entry("note", str(R.string.voice_note_task_stopped))
+            transcript += store.transcript(to.bin)
+            if (last.busy) transcript += Entry("note", str(R.string.voice_note_task_stopped))
         }
     }
 
@@ -727,7 +709,7 @@ class VoiceSession(
                     onErrorLine = { line -> if (run === started) complain(line) },
                     onExit = { code -> exited(started, code) },
                     onTrace = ::trace,
-                    stopExecutor = files,
+                    stopExecutor = Executor { store.afterWrites(it::run) },
                 )
             }.getOrElse {
                 phase = Phase.Off
@@ -807,7 +789,7 @@ class VoiceSession(
         val wasBusy = busy
         dropWork()
         if (session != null && Regex("no conversation|not found|invalid session").containsMatchIn(said)) {
-            agent?.let { sessionFile(it.bin).delete() }
+            agent?.let { store.dropSession(it.bin) }
             session = null
             transcript += Entry("note", str(R.string.voice_note_cant_continue))
             saveTranscript()
@@ -1017,10 +999,7 @@ class VoiceSession(
     private fun keepImage(guestPath: String) {
         val source = proot.guestFile(guestPath)?.takeIf { it.isFile } ?: return
         endReply()
-        val images = File(dir, "images").apply { mkdirs() }
-        images.listFiles()?.sortedBy { it.name }?.dropLast(29)?.forEach { it.delete() }
-        val copy = File(images, "${System.nanoTime()}.${source.extension.lowercase()}")
-        runCatching { source.copyTo(copy) }.onFailure { return }
+        val copy = store.keepImage(source) ?: return
         transcript.lastOrNull()?.takeIf { it.who == "image" && it.text.substringAfterLast('|') == guestPath }?.let {
             File(it.text.substringBefore('|')).delete()
             transcript.removeAt(transcript.lastIndex)
@@ -1065,39 +1044,16 @@ class VoiceSession(
 
     private fun saveTranscript() {
         val a = agent ?: return
-        writeLines(transcriptFile(a.bin), transcript)
+        store.saveTranscript(a.bin, transcript)
     }
 
     private fun saveSession(busy: Boolean = this.busy) {
         val a = agent ?: return
         val id = session ?: return
-        writeFile(sessionFile(a.bin), VoiceFiles.encode(json("id" to id, "at" to System.currentTimeMillis(), "busy" to busy)))
+        store.saveSession(a.bin, id, busy)
     }
 
-    private fun saveSettings() =
-        writeFile(
-            settingsFile,
-            VoiceFiles.encode(json("agent" to agent?.bin, "approveAll" to approveAll, "typing" to typing, "language" to language, "voice" to voice, "rate" to rate.toDouble(), "sendAfter" to sendAfter, "homeBubble" to homeBubble)),
-        )
-
-    private fun writeFile(
-        file: File,
-        text: String,
-    ) = files.execute {
-        runCatching {
-            AtomicFiles.write(file, text.toByteArray())
-        }
-    }
-
-    private fun readJson(file: File) = VoiceFiles.readFile(file) as? JSONObject
-
-    private fun writeLines(
-        file: File,
-        lines: List<Entry>,
-    ) = writeFile(file, VoiceFiles.encode(JSONArray(lines.takeLast(200).map { json("who" to it.who, "text" to it.text) })))
-
-    private fun readLines(file: File) =
-        (VoiceFiles.readFile(file) as? JSONArray)?.objects()?.map { Entry(it.optString("who"), it.optString("text")) }.orEmpty()
+    private fun saveSettings() = store.save(VoiceStore.Settings(agent?.bin, approveAll, typing, language, voice, rate, sendAfter, homeBubble))
 
     companion object {
         private const val TAG = "voice"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">hem layout kan inte sparas, så ingenting installerades; fixa layouten först</string>
+    <string name="store_home_busy">hem är att spara; prova installationen igen i ett ögonblick</string>
+</resources>

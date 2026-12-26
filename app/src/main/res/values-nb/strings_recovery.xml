@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">sikker modus</string>
+    <string name="recovery_intro">Skjermelementer kjører ikke i sikker måte. Gjenopprett eller slå av dem som ble bryttet, og start starteren igjen.</string>
+    <string name="recovery_crashes">krasjer siden det siste gode startet: %1$d</string>
+    <string name="recovery_start">start oppstarter</string>
+    <string name="recovery_widgets">widgeter</string>
+    <string name="recovery_widgets_none">ingen skjermelement på denne telefonen</string>
+    <string name="recovery_apps">apper</string>
+    <string name="recovery_restored">gjenopprett den siste arbeidsversjonen</string>
+    <string name="recovery_changed">skjermelementet endret i midtentid, så ble det ikke erstattet noe</string>
+    <string name="recovery_nothing_to_restore">ingen arbeidsversjon lagret for dette skjermelementet</string>
+    <string name="recovery_shortcut_short">sikker modus</string>
+    <string name="recovery_shortcut_long">start i sikker modus</string>
+</resources>

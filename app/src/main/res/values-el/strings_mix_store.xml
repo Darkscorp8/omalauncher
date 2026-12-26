@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">Η διάταξη του σπιτιού δεν μπορεί να σωθεί, έτσι ώστε να μην έχει εγκατασταθεί τίποτα; διορθώστε τη διάταξη πρώτα</string>
+    <string name="store_home_busy">σπίτι εξοικονομεί? Δοκίμασε την εγκατάσταση και πάλι σε ένα λεπτό</string>
+</resources>

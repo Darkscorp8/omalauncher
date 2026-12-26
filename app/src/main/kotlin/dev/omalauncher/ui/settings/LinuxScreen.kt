@@ -193,54 +193,6 @@ private fun Installed(runtime: Runtime) {
     }
 }
 
-@Composable
-private fun RunningRow(runtime: Runtime) {
-    val stopped = runtime.linuxStopped
-    val running = runtime.linuxRunning
-    var asked by remember { mutableStateOf(false) }
-    val confirm = asked && running && !stopped
-    Group(card = true) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.linux_session_title), size = TextSize.Item)
-                    val status =
-                        when {
-                            stopped -> R.string.linux_session_stopped
-                            running -> R.string.linux_session_running
-                            else -> R.string.linux_session_starting
-                        }
-                    Text(
-                        stringResource(status),
-                        tone = if (running) TextTone.Positive else TextTone.Muted,
-                        size = TextSize.Small,
-                    )
-                }
-                val passed = Modifier.takesPassedKeys().passesKeys()
-                when {
-                    stopped -> Button(stringResource(R.string.linux_start), runtime::startLinux, passed, variant = ButtonVariant.Primary)
-                    running && !confirm -> Button(stringResource(R.string.linux_stop), { asked = true }, passed, variant = ButtonVariant.Danger)
-                }
-            }
-            if (confirm) {
-                Text(stringResource(R.string.linux_stop_ask), tone = TextTone.Danger)
-                Text(
-                    stringResource(R.string.linux_stop_body),
-                    tone = TextTone.Muted,
-                    size = TextSize.Small,
-                )
-                ButtonRow {
-                    Button(stringResource(R.string.linux_stop_confirm), {
-                        asked = false
-                        runtime.stopLinux()
-                    }, Modifier.takesPassedKeys().passesKeys(), variant = ButtonVariant.Danger)
-                    Button(stringResource(R.string.linux_cancel), { asked = false }, Modifier.passesKeys(), variant = ButtonVariant.Text)
-                }
-            }
-        }
-    }
-}
-
 private fun gpuName(kind: GpuKind) =
     when (kind) {
         GpuKind.MALI -> R.string.linux_gpu_name_mali

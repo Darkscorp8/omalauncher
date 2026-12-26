@@ -2,31 +2,7 @@ package dev.omalauncher.linux
 
 import java.io.File
 
-data class LinuxApp(
-    val name: String,
-    val exec: String,
-    val terminal: Boolean,
-    /** Desktop file id (foot.desktop -> "foot"); GUI apps usually use it as their Wayland app_id. */
-    val id: String,
-    val wmClass: String?,
-    val icon: String? = null,
-    val mimeTypes: List<String> = emptyList(),
-    val rawExec: String = exec,
-    val execArgv: List<String> = emptyList(),
-) {
-    val schemes: List<String>
-        get() = mimeTypes.mapNotNull { if (it.startsWith(SCHEME_PREFIX)) it.removePrefix(SCHEME_PREFIX).takeIf(String::isNotEmpty) else null }
-
-    val hasFileMimeTypes: Boolean
-        get() = mimeTypes.any { !it.startsWith(SCHEME_PREFIX) }
-}
-
-private const val SCHEME_PREFIX = "x-scheme-handler/"
-
-fun LinuxApp.matches(appId: String): Boolean {
-    val id = appId.lowercase()
-    return this.id.lowercase() == id || wmClass?.lowercase() == id || this.id.substringAfterLast('.').lowercase() == id
-}
+internal const val SCHEME_PREFIX = "x-scheme-handler/"
 
 fun LinuxApp.supportsMime(mime: String): Boolean {
     val clean = mime.substringBefore(';').trim().lowercase()
@@ -245,19 +221,27 @@ fun loadLinuxApps(
     rootfs: File,
     applications: File,
 ): List<LinuxApp> {
+    val guestFs = GuestFs(hostOf = { path -> File(rootfs, path.removePrefix("/")) })
     val files =
         listOf(applications, File(rootfs, "usr/share/applications"))
             .flatMap { it.listFiles { f -> f.extension == "desktop" }.orEmpty().toList() }
             .distinctBy { it.name }
     val entries =
-        // An entry may be a link to an absolute guest path (AUR packages link from /opt), which the host can't open.
-        files.mapNotNull { runCatching { parseDesktopEntry(it) }.getOrNull() }
+        files.mapNotNull { file ->
+            runCatching {
+                val source = if (file.isFile) file else guestFs.host("/" + file.relativeTo(rootfs).invariantSeparatorsPath)
+                parseDesktopEntry(source, file.nameWithoutExtension)
+            }.getOrNull()
+        }
     return withCliApps(entries, files.mapTo(HashSet()) { it.nameWithoutExtension }, rootfs)
         .distinctBy { it.name }
         .sortedWith(compareBy<LinuxApp>({ it.name.lowercase() }, { it.id.lowercase() }))
 }
 
-private fun parseDesktopEntry(file: File): LinuxApp? {
+private fun parseDesktopEntry(
+    file: File,
+    id: String,
+): LinuxApp? {
     var inEntry = false
     val fields = mutableMapOf<String, String>()
     file.forEachLine { raw ->
@@ -285,7 +269,7 @@ private fun parseDesktopEntry(file: File): LinuxApp? {
         name = name,
         exec = exec,
         terminal = fields["Terminal"] == "true",
-        id = file.nameWithoutExtension,
+        id = id,
         wmClass = fields["StartupWMClass"],
         icon = fields["Icon"],
         mimeTypes = mimeTypes,

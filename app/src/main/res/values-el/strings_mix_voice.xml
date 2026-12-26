@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s δεν ξέρει %2$s: ένας άλλος γνωστός ακούει αντί γι\' αυτό.</string>
+    <string name="voice_model_about">%1$s (α %2$s λήψη)</string>
+    <string name="voice_model_licence">άδεια: %1$s</string>
+    <string name="voice_model_delete">διαγραφή %1$s · %2$s</string>
+    <string name="voice_model_remove">αφαίρεση από τη λίστα</string>
+    <string name="voice_find_models">βρείτε μοντέλα ομιλίας για %1$s με πράκτορα</string>
+    <string name="voice_find_started">Ένας πράκτορας ψάχνει για μοντέλα, αυτό που βρίσκει εμφανίζεται εδώ.</string>
+    <string name="voice_proposals">μοντέλα που προτείνει ένας πράκτορας (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · από %3$s</string>
+    <string name="voice_proposal_add">προσθήκη και λήψη · %1$s</string>
+    <string name="voice_proposal_dismiss">απόρριψη</string>
+    <string name="voice_proposal_refused">δεν έχει μείνει έξω: %1$s</string>
+    <string name="voice_find_models_job">Μοντέλα λόγου για %1$s</string>
+    <string name="voice_find_agents">ανοικτοί παράγοντες</string>
+    <string name="voice_model_downloading">Λήψη %1$s</string>
+    <string name="voice_reader_language">%1$s δεν ξέρει %2$s: μια άλλη φωνή διαβάζει αντί γι\' αυτό.</string>
+    <string name="voice_find_voices">βρείτε φωνές για %1$s με πράκτορα</string>
+    <string name="voice_find_voices_job">Φωνές για %1$s</string>
+    <string name="voice_sample_play">ακούστε ένα δείγμα</string>
+    <string name="voice_sample_failed">Το δείγμα δεν μπορεί να παιχτεί.</string>
+    <string name="voice_sample_stop">διακοπή</string>
+</resources>

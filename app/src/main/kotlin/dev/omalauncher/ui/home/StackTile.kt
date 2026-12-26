@@ -257,7 +257,7 @@ private fun memberLabel(
     when (item) {
         is WidgetItem -> item.spec.name
         is AndroidWidgetItem -> item.label ?: item.provider.shortClassName.removePrefix(".")
-        is Shortcut -> runtime.shortcutLabel(item)
+        is Shortcut -> runtime.looks.label(item)
         is Folder -> item.name ?: stringResource(R.string.home_folder)
         is StackItem -> item.id
     }

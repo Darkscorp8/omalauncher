@@ -5,6 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import dev.omalauncher.ui.kit.framed
+import dev.omalauncher.ui.kit.FrameLine
+import dev.omalauncher.ui.kit.FrameFill
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -336,3 +341,13 @@ private fun MenuOverlay(
 }
 
 private const val MENU_AHEAD_MS = 3_000L
+
+@Composable
+internal fun EditBar(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .framed(FrameLine.Accent, 2.dp, FrameFill.Background)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { content() }
+}

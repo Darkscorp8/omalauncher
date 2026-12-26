@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">hjem layout kan ikke gemmes, så intet blev installeret; fastsætte layoutet først</string>
+    <string name="store_home_busy">hjem gemmer; prøv installationen igen i et øjeblik</string>
+</resources>

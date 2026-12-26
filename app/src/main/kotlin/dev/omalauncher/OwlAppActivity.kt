@@ -19,7 +19,7 @@ import dev.omalauncher.ui.home.OwlAppWithTerminals
 import dev.omalauncher.ui.showStatusBar
 import dev.omalauncher.widgets.render.LocalInputFocus
 
-class OwlAppActivity : InstantActivity() {
+class OwlAppActivity : LauncherActivity() {
     private var name: String? = null
     private val asks = WidgetAsks(this)
     private val imagePicker = ImagePicker(this) { runtime }
@@ -38,7 +38,7 @@ class OwlAppActivity : InstantActivity() {
                     LaunchedEffect(Unit) { closeInstantly() }
                     return@setInstantContent
                 }
-            val icon = runtime.owlIcon(spec, mono = false)
+            val icon = runtime.looks.owlIcon(spec, mono = false)
             LaunchedEffect(spec.name, icon, Palette.accent) { describeTask(spec.name, icon?.asAndroidBitmap()) }
             val statusBar = inst.showsStatusBar()
             LaunchedEffect(statusBar) { showStatusBar(this@OwlAppActivity, statusBar) }

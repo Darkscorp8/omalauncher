@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_title">säkert läge</string>
+    <string name="recovery_intro">Widgets kör inte i säkert läge. Återställ eller inaktivera de som gick sönder, starta sedan uppskjutningen igen.</string>
+    <string name="recovery_crashes">kraschar sedan den senaste bra starten: %1$d</string>
+    <string name="recovery_start">starta uppskjutning</string>
+    <string name="recovery_widgets">widgetar</string>
+    <string name="recovery_widgets_none">inga grafiska komponenter på telefonen</string>
+    <string name="recovery_apps">appar</string>
+    <string name="recovery_restored">återställd den senaste arbetsversionen</string>
+    <string name="recovery_changed">widgeten ändrades under tiden, så ingenting ersattes</string>
+    <string name="recovery_nothing_to_restore">ingen fungerande version sparad för den här komponenten</string>
+    <string name="recovery_shortcut_short">säkert läge</string>
+    <string name="recovery_shortcut_long">start i säkert läge</string>
+</resources>

@@ -176,6 +176,48 @@ panel "app drawer" {
       settings: "instellingen"; turnOn: "aanzetten"; pause: "onderbreken"; installing: "installeren…"; installLinux: "linux installeren"
       open: "openen"; ask: "vragen"
     }
+    sv {
+      personal: "privat"; work: "jobb"; apps: "appar"; linux: "linux"; shortcuts: "genvägar"; android: "android"
+      workApps: "jobbappar"; workPaused: "jobbappar pausade"; linuxApps: "linux-appar"; appStore: "appbutik"
+      pin: "lägg till på startskärmen"; info: "appinfo"; hide: "dölj"; archive: "arkivera"; uninstall: "avinstallera"; remove: "ta bort"; edit: "redigera"; voice: "redigera med rösten"; share: "dela"
+      settings: "inställningar"; turnOn: "slå på"; pause: "pausa"; installing: "installerar…"; installLinux: "installera linux"
+      open: "öppna"; ask: "fråga"
+    }
+    el {
+      personal: "προσωπικές"; work: "εργασία"; apps: "εφαρμογές"; linux: "linux"; shortcuts: "συντομεύσεις"; android: "android"
+      workApps: "εφαρμογές εργασίας"; workPaused: "εφαρμογές εργασίας σε παύση"; linuxApps: "εφαρμογές linux"; appStore: "κατάστημα εφαρμογών"
+      pin: "προσθήκη στην αρχική"; info: "πληροφορίες εφαρμογής"; hide: "απόκρυψη"; archive: "αρχειοθέτηση"; uninstall: "απεγκατάσταση"; remove: "κατάργηση"; edit: "επεξεργασία"; voice: "επεξεργασία με φωνή"; share: "κοινοποίηση"
+      settings: "ρυθμίσεις"; turnOn: "ενεργοποίηση"; pause: "παύση"; installing: "εγκατάσταση…"; installLinux: "εγκατάσταση linux"
+      open: "άνοιγμα"; ask: "ερώτηση"
+    }
+    da {
+      personal: "personligt"; work: "arbejde"; apps: "apps"; linux: "linux"; shortcuts: "genveje"; android: "android"
+      workApps: "arbejdsapps"; workPaused: "arbejdsapps på pause"; linuxApps: "linux-apps"; appStore: "appbutik"
+      pin: "føj til startskærmen"; info: "appinfo"; hide: "skjul"; archive: "arkiver"; uninstall: "afinstaller"; remove: "fjern"; edit: "rediger"; voice: "rediger med stemmen"; share: "del"
+      settings: "indstillinger"; turnOn: "slå til"; pause: "sæt på pause"; installing: "installerer…"; installLinux: "installer linux"
+      open: "åbn"; ask: "spørg"
+    }
+    fi {
+      personal: "omat"; work: "työ"; apps: "sovellukset"; linux: "linux"; shortcuts: "pikakuvakkeet"; android: "android"
+      workApps: "työsovellukset"; workPaused: "työsovellukset keskeytetty"; linuxApps: "linux-sovellukset"; appStore: "sovelluskauppa"
+      pin: "lisää aloitusnäytölle"; info: "sovelluksen tiedot"; hide: "piilota"; archive: "arkistoi"; uninstall: "poista asennus"; remove: "poista"; edit: "muokkaa"; voice: "muokkaa puhumalla"; share: "jaa"
+      settings: "asetukset"; turnOn: "laita päälle"; pause: "keskeytä"; installing: "asennetaan…"; installLinux: "asenna linux"
+      open: "avaa"; ask: "kysy"
+    }
+    nb {
+      personal: "personlig"; work: "jobb"; apps: "apper"; linux: "linux"; shortcuts: "snarveier"; android: "android"
+      workApps: "jobbapper"; workPaused: "jobbapper på pause"; linuxApps: "linux-apper"; appStore: "appbutikk"
+      pin: "legg til på startskjermen"; info: "appinfo"; hide: "skjul"; archive: "arkiver"; uninstall: "avinstaller"; remove: "fjern"; edit: "rediger"; voice: "rediger med stemmen"; share: "del"
+      settings: "innstillinger"; turnOn: "slå på"; pause: "sett på pause"; installing: "installerer…"; installLinux: "installer linux"
+      open: "åpne"; ask: "spør"
+    }
+    sk {
+      personal: "osobné"; work: "pracovné"; apps: "aplikácie"; linux: "linux"; shortcuts: "skratky"; android: "android"
+      workApps: "pracovné aplikácie"; workPaused: "pracovné aplikácie sú pozastavené"; linuxApps: "linuxové aplikácie"; appStore: "obchod"
+      pin: "pridať na plochu"; info: "informácie o aplikácii"; hide: "skryť"; archive: "archivovať"; uninstall: "odinštalovať"; remove: "odstrániť"; edit: "upraviť"; voice: "upraviť hlasom"; share: "zdieľať"
+      settings: "nastavenia"; turnOn: "zapnúť"; pause: "pozastaviť"; installing: "inštaluje sa…"; installLinux: "nainštalovať linux"
+      open: "otvoriť"; ask: "opýtať sa"
+    }
   }
   source d = android.drawer
   source sr = android.search

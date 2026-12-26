@@ -58,8 +58,8 @@ import dev.omalauncher.ui.kit.ThemeCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.omalauncher.ui.settings.InstallStatus
-import dev.omalauncher.ui.settings.RescanThemes
+import dev.omalauncher.ui.store.InstallStatus
+import dev.omalauncher.ui.store.RescanThemes
 import dev.omalauncher.ui.settings.WallpaperSection
 
 

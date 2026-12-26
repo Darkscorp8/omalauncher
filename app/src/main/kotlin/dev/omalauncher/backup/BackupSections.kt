@@ -97,6 +97,7 @@ object BackupSections {
             Section("prefs-links", Kind.SENSITIVE, Area.LINKS, "prefs/link"),
             Section("prefs-calls", Kind.DEVICE_BOUND, Area.CALLS, "prefs/calls"),
             Section("prefs-steps", Kind.DEVICE_BOUND, Area.WIDGETS, "prefs/steps"),
+            Section("prefs-assistant", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/assistant"),
             Section("prefs-permissions", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/permissions_refused"),
             Section("prefs-identity", Kind.DEVICE_BOUND, Area.PERMISSIONS, "prefs/identity"),
             Section("prefs-hidden-apps", Kind.SENSITIVE, Area.SETTINGS, "prefs/hidden_apps"),

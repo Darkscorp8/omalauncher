@@ -30,6 +30,7 @@ import dev.omalauncher.theme.WallpaperPlace
 import dev.omalauncher.theme.screensaver
 import dev.omalauncher.ui.home.QuietTile
 import dev.omalauncher.ui.kit.FileImage
+import dev.omalauncher.widgets.TilePixels
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.OwlKind
@@ -78,7 +79,7 @@ private fun Picked(runtime: Runtime) {
 private fun DriftingTile(
     spec: WidgetSpec,
     instance: WidgetInstance,
-    shape: WidgetEngine.TileShape,
+    shape: TilePixels,
 ) {
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {

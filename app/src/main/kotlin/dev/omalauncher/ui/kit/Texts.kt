@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.kit
 
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +39,7 @@ fun Text(
     verbatim: Boolean = false,
     weight: FontWeight? = null,
     lineHeight: TextUnit = TextUnit.Unspecified,
+    shrinkTo: TextUnit = TextUnit.Unspecified,
 ) {
     val look = UiLook.current
     val style =
@@ -54,6 +56,7 @@ fun Text(
         maxLines = maxLines,
         overflow = overflow,
         softWrap = softWrap,
+        autoSize = if (shrinkTo.isSpecified) TextAutoSize.StepBased(minFontSize = look.textSize(shrinkTo), maxFontSize = look.textSize(size)) else null,
     )
 }
 

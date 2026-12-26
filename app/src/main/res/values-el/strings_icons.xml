@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">εικονίδια</string>
+    <string name="icons_intro">Αντικαταστήστε το εικονίδιο οποιασδήποτε εφαρμογής. Οι εφαρμογές που το πακέτο εικόνων δεν ζωγραφίζει αναφέρονται πρώτα. Μια αλλαγή δείχνει στο σπίτι, το συρτάρι, την ταινία και τους φακέλους.</string>
+    <string name="icons_search">αναζήτηση εφαρμογών</string>
+    <string name="icons_filter_missing">∆εν είναι σε συσκευασία (%1$d)</string>
+    <string name="icons_filter_all">όλες οι εφαρμογές (%1$d)</string>
+    <string name="icons_status_pack">από την συσκευασία</string>
+    <string name="icons_status_missing">όχι στη συσκευασία</string>
+    <string name="icons_status_failed">το εικονίδιο της αγέλης δεν μπορεί να διαβαστεί</string>
+    <string name="icons_status_image">την εικόνα σου</string>
+    <string name="icons_status_other_pack">από: %1$s</string>
+    <string name="icons_image">εικόνα</string>
+    <string name="icons_pack">πακέτο εικονιδίων</string>
+    <string name="icons_reset">επαναφορά</string>
+    <string name="icons_bad_image">Αυτό δεν είναι μια εικόνα PNG, JPEG ή WebP κάτω από 2 MB.</string>
+    <string name="icons_pick_pack">επιλογή από πακέτο εικονιδίων</string>
+    <string name="icons_packs_none">δεν έχει εγκατασταθεί συσκευασία εικονιδίων</string>
+    <string name="icons_proposals">προτάσεις ενός αντιπροσώπου (%1$d)</string>
+    <string name="icons_proposal_for">αντί %1$s</string>
+    <string name="icons_proposal_apply">εφαρμογή</string>
+    <string name="icons_proposal_dismiss">απόρριψη</string>
+    <string name="icons_proposal_refused">δεν έχει μείνει έξω: %1$s</string>
+    <string name="icons_proposal_not_installed">δεν είναι εγκατεστημένο εδώ</string>
+    <string name="icons_none_missing">κάθε εγκατεστημένη εφαρμογή έχει ένα εικονίδιο στη συσκευασία</string>
+    <string name="icons_loading">φόρτωση</string>
+    <string name="icons_row">εικονίδια εφαρμογήςName</string>
+    <string name="icons_problems">προβλήματα στα εικονίδια/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">εικονίδια/overrides.toml δεν μπορεί να διαβαστεί, οπότε τίποτα δεν σώζεται από πάνω μέχρι να φτιαχτεί</string>
+</resources>

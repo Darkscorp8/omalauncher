@@ -3,9 +3,10 @@ package dev.omalauncher.ui.settings
 import dev.omalauncher.ui.kit.ButtonRow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.style.TextOverflow
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +31,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.Runtime
 import dev.omalauncher.R
@@ -52,7 +52,7 @@ import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.linux.PROTECTED_PACKAGES
+import dev.omalauncher.linux.CorePackages
 import dev.omalauncher.ui.kit.SearchField
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
@@ -81,7 +81,7 @@ fun PackagesScreen(
     }
 
     fun act(block: suspend () -> Boolean) {
-        scope.launch { if (block()) runtime.refreshApps() }
+        scope.launch { if (block()) runtime.packagesChanged() }
     }
 
     OverlayPanel(stringResource(R.string.packages_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
@@ -120,7 +120,7 @@ fun PackagesScreen(
             items(list, key = { "${it.repo}/${it.name}" }) { pkg ->
                 PackageRow(
                     pkg = pkg,
-                    core = pkg.name in PROTECTED_PACKAGES,
+                    core = pkg.name in CorePackages.PROTECTED,
                     state = pacman.states[pkg.name] ?: JobState.Idle,
                     onInstall = { act { pacman.install(pkg) } },
                     onRemove = { act { pacman.remove(pkg.name) } },

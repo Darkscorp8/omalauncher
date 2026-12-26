@@ -294,7 +294,7 @@ take "$omarchy_cfg/backgrounds" launcher/backgrounds backgrounds
 [ -e "$omarchy_data" ] && lose "omarchy-release: rebuilt by the launcher or Linux setup ($omarchy_data)"
 
 unseen launcher-managed voice-settings voice phone-links prefs-links prefs-launcher prefs-widget-grid prefs-shortcuts prefs-themes prefs-modes prefs-editor prefs-announcements prefs-speech
-device_bound widget-secrets setup-records guest-host-key voip-calls prefs-calls prefs-permissions
+device_bound widget-secrets setup-records guest-host-key voip-calls prefs-calls prefs-assistant prefs-permissions
 
 widgets_read=0
 if command -v omalauncher >/dev/null 2>&1; then

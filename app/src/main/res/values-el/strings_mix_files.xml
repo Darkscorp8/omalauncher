@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d διατηρούνται στη θέση τους: οι φάκελοι τηλεφώνου δεν μπορούν να κρατήσουν συνδέσμους ή ειδικά αρχεία</string>
+    <string name="files_transfer_kept_other">%1$s δεν αντιγράφτηκε όπως ήταν, οπότε το πρωτότυπο φυλάσσεται</string>
+    <string name="prompt_hint_explicit">αναζήτηση εφαρμογών ή @ για ερώτηση…</string>
+    <string name="prompt_mode_agent">πράκτορας</string>
+    <string name="prompt_mode_terminal">τερματικό</string>
+    <string name="prompt_mode_action">δράση</string>
+    <string name="prompt_mode_files">αρχεία</string>
+    <string name="prompt_mode_calc">αριθμομηχανή</string>
+    <string name="prompt_mode_settings">ρυθμίσεις</string>
+    <string name="prompt_mode_scenario">σενάριο</string>
+    <string name="prompt_mode_run">εκτέλεση</string>
+    <string name="prompt_mode_save">αποθήκευση</string>
+    <string name="prompt_mode_no_linux">για εκτέλεση εντολών ή πρακτόρων εγκατάστησε το linux</string>
+    <string name="prompt_mode_no_agent">εγκατάστησε έναν πράκτορα στις ρυθμίσεις</string>
+    <string name="prompt_mode_files_off">ενεργοποίηση αναζήτησης αρχείων σε στυλ</string>
+    <string name="prompt_mode_empty_scenarios">μη αποθηκευμένα σενάρια</string>
+    <string name="editor_extract_component">συστατικό εκχύλισμα</string>
+    <string name="editor_local_copy">κάνετε τοπικό αντίγραφο</string>
+    <string name="files_task_copying">Αντιγραφή αρχείων</string>
+    <string name="files_task_moving">Μετακίνηση αρχείων</string>
+    <string name="prompt_web">αναζήτηση στο διαδίκτυο</string>
+    <string name="prompt_background">στο παρασκήνιο</string>
+    <string name="prompt_apps_web">εφαρμογές ή διαδίκτυο</string>
+    <string name="prompt_ai">αναζήτηση με AI</string>
+</resources>

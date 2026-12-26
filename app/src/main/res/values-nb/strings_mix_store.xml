@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">hjemmeutforming kan ikke lagres, så ingenting er installert; sett utformingen først</string>
+    <string name="store_home_busy">hjemme lager; prøv installasjonen igjen i et øyeblikk</string>
+</resources>

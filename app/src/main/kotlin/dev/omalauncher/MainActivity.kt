@@ -294,6 +294,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (application !is App) return
         if (!isHome) return
         state.cancelPendingRestore()
         val nothingOpen =

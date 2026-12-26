@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d hålls på plats: telefonmappar kan inte hålla länkar eller speciella filer</string>
+    <string name="files_transfer_kept_other">%1$s inte kopierades som det var, så originalet behålls</string>
+    <string name="prompt_hint_explicit">sök efter appar eller skriv @ för att fråga…</string>
+    <string name="prompt_mode_agent">agent</string>
+    <string name="prompt_mode_terminal">terminal</string>
+    <string name="prompt_mode_action">åtgärd</string>
+    <string name="prompt_mode_files">filer</string>
+    <string name="prompt_mode_calc">miniräknare</string>
+    <string name="prompt_mode_settings">inställningar</string>
+    <string name="prompt_mode_scenario">scenario</string>
+    <string name="prompt_mode_run">kör</string>
+    <string name="prompt_mode_save">spara</string>
+    <string name="prompt_mode_no_linux">installera linux för att köra kommandon eller agenter</string>
+    <string name="prompt_mode_no_agent">installera en agent i inställningarna</string>
+    <string name="prompt_mode_files_off">aktivera filsökning med stil</string>
+    <string name="prompt_mode_empty_scenarios">inga sparade scenarier</string>
+    <string name="editor_extract_component">extraktionskomponent</string>
+    <string name="editor_local_copy">göra lokal kopia</string>
+    <string name="files_task_copying">Kopierar filer</string>
+    <string name="files_task_moving">Flytta filer</string>
+    <string name="prompt_web">sök på webben</string>
+    <string name="prompt_background">i bakgrunden</string>
+    <string name="prompt_apps_web">apps eller webb</string>
+    <string name="prompt_ai">AI-sökning</string>
+</resources>

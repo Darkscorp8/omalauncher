@@ -256,6 +256,11 @@ internal class Arrange {
 
     var holding by mutableStateOf(false)
 
+    fun backInPlace(
+        from: Int,
+        cell: Cell,
+    ) = page == from && swapWith == null && preview == cell
+
     fun drop() {
         carry = null
         preview = null
@@ -449,6 +454,7 @@ internal fun HomeGrid(
                         var outSince = 0L
                         var stackOn: String? = null
                         var stackSince = 0L
+                        var reordered = false
                         while (true) {
                             val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || (stackSince > 0 && !arrange.stacking)
                             val event = withTimeoutOrNull(if (waiting) 50L else Long.MAX_VALUE) { awaitPointerEvent(PointerEventPass.Initial) }
@@ -476,6 +482,7 @@ internal fun HomeGrid(
                                         to != aim || aimSince == 0L -> aimSince = now
                                         now - aimSince > REORDER_MS -> {
                                             onReorder(item as Shortcut, apps.filter { it.key != item.key }.getOrNull(to)?.key)
+                                            reordered = true
                                             aimSince = 0L
                                         }
                                     }
@@ -570,6 +577,7 @@ internal fun HomeGrid(
                         val drop = arrange.preview
                         val grouping = arrange.grouping
                         val stacking = arrange.stacking
+                        val stayed = if (inFolder) sorting != null && aimSince == 0L && !reordered else arrange.backInPlace(from, cell)
                         arrange.drop()
                         if (app != null && zones.drop(app)) return moved
                         when {
@@ -590,7 +598,7 @@ internal fun HomeGrid(
                             }
                         }
                         layout.save()
-                        return moved
+                        return moved && !stayed
                     }
 
                     suspend fun AwaitPointerEventScope.awaitLongPress(
@@ -818,7 +826,7 @@ internal fun HomeGrid(
                     val covered = remember(homeCovered, pager, slot) { { homeCovered() || pager.layoutInfo.visiblePagesInfo.none { it.index == slot } } }
                     val inSight by remember(pager, slot) { derivedStateOf { pager.layoutInfo.visiblePagesInfo.let { v -> v.isEmpty() && slot == pager.currentPage || v.any { it.index == slot } } } }
                     LaunchedEffect(inSight, shown) { if (inSight) shown.flatMap(itemsOn).forEach { made.make(it.key) } }
-                    CompositionLocalProvider(LocalHomeCovered provides covered) {
+                    CompositionLocalProvider(LocalHomeCovered provides covered, LocalTileRow provides tileRow(grid.cellH, gap, density)) {
                         // Compose sent the first arrow on home to the first page made, which needn't be the one showing.
                         Row(Modifier.fillMaxSize().then(curl.slot(slot)).focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {

@@ -50,7 +50,6 @@ import dev.omalauncher.ui.kit.screenBackground
 
 internal val KeyRowHeight = 40.dp
 internal val KeyGap = 3.dp
-internal val FrameWidth = 2.dp
 
 val ExtraKeysHeight: Dp
     get() =
@@ -88,61 +87,3 @@ internal fun KeybarPreview(inst: WidgetInstance) {
         WidgetKeybar(inst, Modifier.fillMaxWidth())
     }
 }
-
-@Composable
-internal fun RepeatingKeyCap(
-    label: String,
-    icon: Painter?,
-    rotation: Float,
-    repeats: Boolean,
-    modifier: Modifier,
-    onPress: () -> Unit,
-) {
-    val view = LocalView.current
-    val press by rememberUpdatedState(onPress)
-    var pressed by remember { mutableStateOf(false) }
-    Frame(
-        modifier.pointerInput(label, repeats) {
-            presses { scope ->
-                pressed = true
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                val job =
-                    scope.launch {
-                        press()
-                        if (!repeats) return@launch
-                        delay(RepeatDelay)
-                        while (true) {
-                            press()
-                            delay(RepeatInterval)
-                        }
-                    }
-                waitForUpOrCancellation()
-                job.cancel()
-                pressed = false
-            }
-        },
-        radius = 8.dp,
-        line = FrameLine.None,
-        fill = if (pressed) FrameFill.Accent else FrameFill.Surface,
-        contentAlignment = Alignment.Center,
-    ) {
-        val color = if (pressed) Palette.background else Palette.foreground
-        if (icon != null) {
-            Image(icon, label, Modifier.size(20.dp).rotate(rotation), colorFilter = ColorFilter.tint(color))
-        } else {
-            BasicText(label, style = Mono.copy(color = color), maxLines = 1)
-        }
-    }
-}
-
-internal suspend fun PointerInputScope.presses(press: suspend AwaitPointerEventScope.(CoroutineScope) -> Unit) =
-    coroutineScope {
-        val scope = this
-        awaitEachGesture {
-            awaitFirstDown()
-            press(scope)
-        }
-    }
-
-internal const val RepeatDelay = 400L
-internal const val RepeatInterval = 50L

@@ -56,7 +56,7 @@ internal fun appIconOf(
     return when (key.substringBefore(':')) {
         "a", "s" -> runtime.androidApps.icon(id, mono)
         "l" -> (if (mono) runtime.linuxApps.masks else runtime.linuxApps.icons)[id]
-        "o" -> runtime.widgets.apps().firstOrNull { it.file.name == id }?.let { runtime.owlIcon(it, mono) }
+        "o" -> runtime.widgets.apps().firstOrNull { it.file.name == id }?.let { runtime.looks.owlIcon(it, mono) }
         else -> null
     }
 }

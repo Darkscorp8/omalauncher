@@ -1,5 +1,8 @@
 package dev.omalauncher.widgets.runtime
 
+import dev.omalauncher.widgets.lang.WidgetStopped
+import android.os.Looper
+import android.os.Handler
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.annotation.CheckResult
@@ -347,7 +350,13 @@ class WidgetInstance internal constructor(
     EventEndpoint {
     override val widgetId: String get() = owner.id
     override val isPaused: Boolean get() = stopped || frozen || !eventAccepting()
-    override val budget = Budget()
+    private val stoppedNow = mutableStateOf(false)
+
+    val stopped: Boolean get() = disposed || stoppedNow.value
+
+    private val turnLimit = MainTurnLimit.of(onStop = ::stopForNow, onRefused = { stoppedNow.value })
+
+    override val budget = Budget(turn = turnLimit)
     val usage = WidgetUsage()
     val root = Env.root(this)
     private val frameTime = mutableDoubleStateOf(0.0)
@@ -478,7 +487,7 @@ class WidgetInstance internal constructor(
 
     @Volatile private var persistenceFenced = false
 
-    @Volatile private var stopped = false
+    @Volatile private var disposed = false
 
     private fun seal(values: List<Value>) {
         if (persistenceFenced) return
@@ -556,7 +565,7 @@ class WidgetInstance internal constructor(
 
     override fun theme(name: String): Int? =
         when (name) {
-            "accent" -> Palette.accent
+            "accent" -> Palette.themeAccent
             "foreground" -> Palette.foreground
             "background" -> Palette.background
             "muted" -> Palette.themeMuted
@@ -1041,6 +1050,8 @@ class WidgetInstance internal constructor(
     ): T? =
         try {
             f()
+        } catch (e: WidgetStopped) {
+            null
         } catch (e: WidgetError) {
             report("$where: ${e.message}")
             null
@@ -1054,6 +1065,18 @@ class WidgetInstance internal constructor(
             report("$where: out of memory")
             null
         }
+
+    private fun stopForNow() {
+        report(MainTurnLimit.MESSAGE)
+        Handler(Looper.getMainLooper()).post { stoppedNow.value = turnLimit?.stopped == true }
+    }
+
+    @MainThread
+    fun resume() {
+        turnLimit?.resume()
+        retract(MainTurnLimit.MESSAGE)
+        stoppedNow.value = false
+    }
 
     override fun report(message: String) {
         val message = withoutSecrets(message)
@@ -1875,7 +1898,7 @@ class WidgetInstance internal constructor(
     @MainThread
     @CheckResult
     fun stop(): () -> Unit {
-        stopped = true
+        disposed = true
         onStop()
         resources.retire(owner)
         services.sound(this, null, null)

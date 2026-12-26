@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d uchovávané na mieste: telefónne priečinky nemôžu podržať odkazy alebo špeciálne súbory</string>
+    <string name="files_transfer_kept_other">%1$s nebol skopírovaný, ako to bolo, takže originál je uchovávaný</string>
+    <string name="prompt_hint_explicit">hľadajte aplikácie alebo sa opýtajte cez @…</string>
+    <string name="prompt_mode_agent">agent</string>
+    <string name="prompt_mode_terminal">terminál</string>
+    <string name="prompt_mode_action">akcia</string>
+    <string name="prompt_mode_files">súbory</string>
+    <string name="prompt_mode_calc">kalkulačka</string>
+    <string name="prompt_mode_settings">nastavenia</string>
+    <string name="prompt_mode_scenario">scenár</string>
+    <string name="prompt_mode_run">spustiť</string>
+    <string name="prompt_mode_save">uložiť</string>
+    <string name="prompt_mode_no_linux">na spúšťanie príkazov alebo agentov nainštalujte linux</string>
+    <string name="prompt_mode_no_agent">nainštalujte agenta v nastaveniach</string>
+    <string name="prompt_mode_files_off">povoliť vyhľadávanie súborov v štýle</string>
+    <string name="prompt_mode_empty_scenarios">žiadne uložené scenáre</string>
+    <string name="editor_extract_component">zložka extraktu</string>
+    <string name="editor_local_copy">urobiť lokálnu kópiu</string>
+    <string name="files_task_copying">Kopírovanie súborov</string>
+    <string name="files_task_moving">Presun súborov</string>
+    <string name="prompt_web">hľadať na webe</string>
+    <string name="prompt_background">v pozadí</string>
+    <string name="prompt_apps_web">aplikácie alebo web</string>
+    <string name="prompt_ai">vyhľadávanie s AI</string>
+</resources>

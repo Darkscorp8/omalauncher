@@ -261,6 +261,8 @@ fun Modifier.framed(
 
 fun Modifier.screenBackground(): Modifier = background(Palette.background)
 
+fun Modifier.screenFade(): Modifier = background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Palette.background.copy(alpha = 0.9f)))
+
 fun Modifier.screenBackground(alpha: Float): Modifier = background(Palette.background.copy(alpha = alpha))
 
 fun Modifier.frameBorder(

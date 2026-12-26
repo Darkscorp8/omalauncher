@@ -1,12 +1,12 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.storage.LauncherData
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.voice.SpeechModelProposals
 import dev.omalauncher.storage.PhoneStorage
 import dev.omalauncher.upgrade.Managed
@@ -102,13 +102,15 @@ class Proot(
         return File(rootfs, guestPath.removePrefix("/"))
     }
 
-    private val visible by lazy { (listOf(rootfs) + binds.map { it.second }).map { it.canonicalFile } }
+    private val canonicalMounts by lazy { (binds + ("" to rootfs)).map { (guest, host) -> guest to host.canonicalFile } }
+
+    private val visible by lazy { canonicalMounts.map { it.second } }
 
     fun guestVisible(real: File) = visible.any { real.startsWith(it) }
 
     private val storageMount get() = File(rootfs, PhoneStorage.GUEST.removePrefix("/"))
 
-    val guestFs by lazy { GuestFs(::hostFile, ::guestVisible) }
+    val guestFs by lazy { GuestFs(::hostFile, { canonicalGuestPath(it, canonicalMounts) }, ::guestVisible) }
 
     /**
      * Where a guest path that Linux or a widget names is on the Android side, as the guest sees it:

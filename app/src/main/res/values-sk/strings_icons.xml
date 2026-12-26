@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">ikony</string>
+    <string name="icons_intro">Nahradiť ikonu akejkoľvek aplikácie. Aplikácie, ktoré nie sú kreslené, sú uvedené ako prvé. Zmena zobrazenia na dome, zásuvke, páse a priečinkoch.</string>
+    <string name="icons_search">hľadať aplikácie</string>
+    <string name="icons_filter_missing">nie je súčasťou balenia (%1$d)</string>
+    <string name="icons_filter_all">všetky aplikácie (%1$d)</string>
+    <string name="icons_status_pack">z balenia</string>
+    <string name="icons_status_missing">nie je v balení</string>
+    <string name="icons_status_failed">ikona balenia sa nedá prečítať</string>
+    <string name="icons_status_image">váš obrázok</string>
+    <string name="icons_status_other_pack">z aplikácie %1$s</string>
+    <string name="icons_image">obrázok</string>
+    <string name="icons_pack">balík ikon</string>
+    <string name="icons_reset">obnoviť</string>
+    <string name="icons_bad_image">To nie je PNG, JPEG alebo WebP obrázok pod 2 MB.</string>
+    <string name="icons_pick_pack">vybrať z balíka ikon</string>
+    <string name="icons_packs_none">nie je nainštalovaný žiadny balík ikon</string>
+    <string name="icons_proposals">návrhy agenta (%1$d)</string>
+    <string name="icons_proposal_for">namiesto %1$s</string>
+    <string name="icons_proposal_apply">použiť</string>
+    <string name="icons_proposal_dismiss">odmietnuť</string>
+    <string name="icons_proposal_refused">vynechaný: %1$s</string>
+    <string name="icons_proposal_not_installed">tu nie je nainštalovaný</string>
+    <string name="icons_none_missing">každá nainštalovaná aplikácia má v balení ikonu</string>
+    <string name="icons_loading">naloženie</string>
+    <string name="icons_row">ikony aplikácie</string>
+    <string name="icons_problems">problémy v ikonách/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">ikony/overrides.toml nemožno čítať, takže nič nie je uložené nad ním, kým to nebude opravené</string>
+</resources>

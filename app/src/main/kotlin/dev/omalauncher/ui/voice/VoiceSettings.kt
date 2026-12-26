@@ -28,6 +28,8 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.provider.Settings
 import android.text.format.Formatter
+import dev.omalauncher.AssistActivity
+import dev.omalauncher.system.declares
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.ScreenAgent
@@ -135,6 +137,7 @@ internal fun VoiceSettings(
 
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             var pickLanguage by remember { mutableStateOf(false) }
+            Setting(stringResource(R.string.voice_assistant)) { AssistantRow() }
             Setting(stringResource(R.string.voice_language)) {
                 Box {
                     Pick(if (language == null) stringResource(R.string.voice_language_launcher, AppLanguage.name(launcher.language)) else AppLanguage.name(language), verbatim = true) { pickLanguage = true }
@@ -545,3 +548,19 @@ private fun Pick(
 )
 private const val PROPOSALS_POLL_MS = 4_000L
 
+
+@Composable
+private fun AssistantRow() {
+    val context = LocalContext.current
+    var chosen by remember { mutableStateOf(AssistActivity.chosen(context)) }
+    LifecycleResumeEffect(Unit) {
+        chosen = AssistActivity.chosen(context)
+        onPauseOrDispose {}
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Button(stringResource(if (chosen) R.string.gestures_lock_settings else R.string.gestures_lock_allow), onClick = { AssistActivity.choose(context) })
+        if (chosen) Text(stringResource(R.string.voice_assistant_on), tone = TextTone.Accent)
+        else Text(stringResource(R.string.voice_assistant_off, stringResource(R.string.app_name)), tone = TextTone.Muted)
+        if (context.declares(android.Manifest.permission.READ_SMS)) Text(stringResource(R.string.voice_assistant_texts), tone = TextTone.Muted)
+    }
+}

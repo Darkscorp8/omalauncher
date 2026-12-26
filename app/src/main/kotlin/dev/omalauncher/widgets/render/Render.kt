@@ -1,13 +1,21 @@
 package dev.omalauncher.widgets.render
 
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import android.os.Build
 import android.os.SystemClock
+import android.view.Display
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.PressGestureScope
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,75 +27,51 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.PressGestureScope
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import dev.omalauncher.system.traced
-import dev.omalauncher.ui.RepeatDelay
-import dev.omalauncher.ui.RepeatInterval
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.structuralEqualityPolicy
-import android.view.Display
-import androidx.compose.runtime.MonotonicFrameClock
-import androidx.compose.ui.platform.LocalView
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -97,16 +81,18 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import dev.omalauncher.widgets.runtime.OwlProfiler
-import dev.omalauncher.widgets.runtime.PicturePainter
-import dev.omalauncher.widgets.runtime.RasterPainter
-import dev.omalauncher.widgets.runtime.SampleKind
-import dev.omalauncher.widgets.runtime.WidgetImage
-import dev.omalauncher.widgets.runtime.drawAnimated
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -114,99 +100,122 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.modifier.modifierLocalOf
 import androidx.compose.ui.modifier.modifierLocalProvider
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.focus.onFocusChanged
-import dev.omalauncher.ui.activateKeys
-import dev.omalauncher.ui.kit.Group
-import dev.omalauncher.ui.kit.SectionHeader
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import dev.omalauncher.graphics.PixelPainter
-import dev.omalauncher.ui.CornerMaskOverlap
-import dev.omalauncher.ui.LocalScreenShape
-import dev.omalauncher.ui.screenRing
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.NerdSymbols
-import dev.omalauncher.theme.LauncherStyle
-import dev.omalauncher.theme.Palette
-import dev.omalauncher.theme.Style
-import dev.omalauncher.theme.UiLook
-import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.holdsKeys
-import dev.omalauncher.ui.keyActivated
-import dev.omalauncher.widgets.lang.Action
-import dev.omalauncher.widgets.lang.Builtins
-import dev.omalauncher.widgets.lang.Env
-import dev.omalauncher.widgets.lang.KeyedListDiffer
-import dev.omalauncher.widgets.lang.KeyedListSnapshot
-import dev.omalauncher.widgets.lang.MAX_FPS
-import dev.omalauncher.widgets.lang.Gradient
-import dev.omalauncher.widgets.lang.Lst
-import dev.omalauncher.widgets.lang.Null
-import dev.omalauncher.widgets.lang.Num
-import dev.omalauncher.widgets.lang.Obj
-import dev.omalauncher.ui.home.TerminalTiles
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.omalauncher.App
 import dev.omalauncher.R
+import dev.omalauncher.graphics.PixelPainter
 import dev.omalauncher.system.DragGrantHandle
 import dev.omalauncher.system.DropItem
 import dev.omalauncher.system.DropProposal
 import dev.omalauncher.system.DropTargetKind
 import dev.omalauncher.system.DropTargetSpec
+import dev.omalauncher.system.traced
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.UiLook
+import dev.omalauncher.ui.CornerMaskOverlap
 import dev.omalauncher.ui.DropPreviewDialog
+import dev.omalauncher.ui.LauncherDirection
+import dev.omalauncher.ui.LocalScreenShape
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.ui.NerdSymbols
+import dev.omalauncher.ui.RepeatDelay
+import dev.omalauncher.ui.RepeatInterval
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.activateKeys
 import dev.omalauncher.ui.androidDropTarget
 import dev.omalauncher.ui.dropTargetHighlight
+import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.home.TerminalTiles
+import dev.omalauncher.ui.keyActivated
+import dev.omalauncher.ui.kit.Button
+import dev.omalauncher.ui.kit.Group
+import dev.omalauncher.ui.kit.Note
+import dev.omalauncher.ui.kit.SectionHeader
+import dev.omalauncher.ui.kit.Text
+import dev.omalauncher.ui.kit.TextTone
+import dev.omalauncher.ui.screenRing
+import dev.omalauncher.widgets.lang.Action
+import dev.omalauncher.widgets.lang.Builtins
+import dev.omalauncher.widgets.lang.Env
+import dev.omalauncher.widgets.lang.Gradient
+import dev.omalauncher.widgets.lang.KeyedListDiffer
+import dev.omalauncher.widgets.lang.KeyedListSnapshot
+import dev.omalauncher.widgets.lang.Lst
+import dev.omalauncher.widgets.lang.MAX_FPS
+import dev.omalauncher.widgets.lang.Null
+import dev.omalauncher.widgets.lang.Num
+import dev.omalauncher.widgets.lang.Obj
+import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.WNode
 import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.widgets.lang.text
+import dev.omalauncher.widgets.lang.textOrNull
+import dev.omalauncher.widgets.runtime.MainTurnLimit
+import dev.omalauncher.widgets.runtime.OwlProfiler
+import dev.omalauncher.widgets.runtime.PicturePainter
+import dev.omalauncher.widgets.runtime.RasterPainter
+import dev.omalauncher.widgets.runtime.SampleKind
+import dev.omalauncher.widgets.runtime.WidgetImage
 import dev.omalauncher.widgets.runtime.WidgetInstance
+import dev.omalauncher.widgets.runtime.drawAnimated
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.min
-import dev.omalauncher.widgets.lang.textOrNull
 
 val LocalHomeCovered = staticCompositionLocalOf<() -> Boolean> { { false } }
 
@@ -240,6 +249,7 @@ fun WidgetContent(
     insets: WindowInsets? = null,
 ) {
     val program = inst.program
+    if (inst.stopped) return StoppedWidget(inst, if (insets != null) modifier.windowInsetsPadding(insets) else modifier)
     SideEffect { inst.setTile(cells?.first, cells?.second, null, null) }
     ScreenRadius(inst)
     val density = LocalDensity.current.density
@@ -286,6 +296,18 @@ fun WidgetContent(
             }
             AccessRequest(inst, Modifier.align(Alignment.BottomCenter).wrapContentHeight(Alignment.Bottom))
         }
+    }
+}
+
+@Composable
+private fun StoppedWidget(
+    inst: WidgetInstance,
+    modifier: Modifier,
+) = LauncherDirection {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(inst.program.name, tone = TextTone.Danger, verbatim = true)
+        Note(MainTurnLimit.MESSAGE, verbatim = true)
+        if (inst.program.kind != OwlKind.Wallpaper) Button(stringResource(R.string.home_retry), onClick = { inst.resume() })
     }
 }
 
@@ -393,6 +415,7 @@ private fun ScreenNodes(
     keys: Boolean = false,
 ) {
     val nodes = inst.program.screen ?: return
+    if (inst.stopped) return StoppedWidget(inst, modifier)
     ScreenRadius(inst)
     if (inst.program.animated) FrameClock(inst, LocalScreenHidden.current)
     OwnDirection(inst.program.rtl && !keys) {
@@ -869,7 +892,7 @@ private fun Element(
         "Progress" -> {
             val value = p.float("value", 0f)
             val max = p.float("max", 100f)
-            val color = p.color("color") { Palette.accent }
+            val color = p.color("color") { Palette.themeAccent }
             val track = p.color("track") { Palette.surface }
             Spacer(
                 mod.then(if (sized) Modifier else Modifier.fillMaxWidth().height(8.dp)).drawBehind {
@@ -885,7 +908,7 @@ private fun Element(
             val thickness = p.float("thickness", 6f)
             val start = p.float("start", 0f)
             val sweep = p.float("sweep", 360f)
-            val color = p.color("color") { Palette.accent }
+            val color = p.color("color") { Palette.themeAccent }
             val track = p.color("track") { Palette.surface }
             Spacer(
                 mod.then(if (sized) Modifier else Modifier.size(64.dp)).drawBehind {
@@ -900,7 +923,7 @@ private fun Element(
             )
         }
         "Sparkline" -> {
-            val color = p.color("color") { Palette.accent }
+            val color = p.color("color") { Palette.themeAccent }
             val thickness = p.float("thickness", 2f)
             Spacer(
                 mod.then(if (sized) Modifier else Modifier.fillMaxWidth().height(48.dp)).drawBehind {
@@ -1775,7 +1798,7 @@ private fun PopupNode(
         OwnDirection(inst.program.rtl) {
             CompositionLocalProvider(LocalLongPress provides true) {
                 Column(
-                    (if (framed) mod else Modifier.frame(2.dp, Palette.accent, Palette.background).then(mod).then(if (p.has("padding")) Modifier else Modifier.padding(4.dp))).holdsKeys(),
+                    (if (framed) mod else Modifier.frame(2.dp, Palette.themeAccent, Palette.background).then(mod).then(if (p.has("padding")) Modifier else Modifier.padding(4.dp))).holdsKeys(),
                     verticalArrangement = Arrangement.spacedBy(gap),
                     horizontalAlignment = align,
                 ) { Nodes(el.children, env, inst, this) }

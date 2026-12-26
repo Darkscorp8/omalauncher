@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_home_unsaved">domov dispozičné nemôže byť uložený, takže nič nebolo nainštalované; opraviť rozloženie ako prvý</string>
+    <string name="store_home_busy">domov je úspora; skúste inštaláciu znova v okamihu</string>
+</resources>

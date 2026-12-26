@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_model_language">%1$s ei tiedä %2$s: toinen tunnistaja kuuntelee sen sijaan.</string>
+    <string name="voice_model_about">%1$s (a %2$s lataa)</string>
+    <string name="voice_model_licence">lisenssi: %1$s</string>
+    <string name="voice_model_delete">poista %1$s · %2$s</string>
+    <string name="voice_model_remove">poista listalta</string>
+    <string name="voice_find_models">etsi puhemalleja %1$s agentin kanssa</string>
+    <string name="voice_find_started">Agentti etsii malleja, ja se mitä hän löytää näkyy täällä. Voit seurata sitä Activityssä.</string>
+    <string name="voice_proposals">agentin ehdottamia malleja (%1$d)</string>
+    <string name="voice_proposal_meta">%1$s · %2$s · alkaen %3$s</string>
+    <string name="voice_proposal_add">lisää ja lataa · %1$s</string>
+    <string name="voice_proposal_dismiss">hylkää</string>
+    <string name="voice_proposal_refused">jätetty pois: %1$s</string>
+    <string name="voice_find_models_job">Puhemallit %1$s</string>
+    <string name="voice_find_agents">avoimet agentit</string>
+    <string name="voice_model_downloading">Noudetaan %1$s</string>
+    <string name="voice_reader_language">%1$s ei tiedä %2$s: toinen ääni lukee sen sijaan.</string>
+    <string name="voice_find_voices">löydä ääniä %1$s agentin kanssa</string>
+    <string name="voice_find_voices_job">Ääniä %1$s</string>
+    <string name="voice_sample_play">kuuntele näyte</string>
+    <string name="voice_sample_failed">Näytettä ei voi näytellä.</string>
+    <string name="voice_sample_stop">pysäytä</string>
+</resources>

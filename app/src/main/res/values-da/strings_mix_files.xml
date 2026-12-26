@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d holdes på plads: telefon mapper kan ikke holde links eller særlige filer</string>
+    <string name="files_transfer_kept_other">%1$s blev ikke kopieret som det var, så originalen er gemt</string>
+    <string name="prompt_hint_explicit">søg efter apps eller skriv @ for at spørge…</string>
+    <string name="prompt_mode_agent">agent</string>
+    <string name="prompt_mode_terminal">terminal</string>
+    <string name="prompt_mode_action">handling</string>
+    <string name="prompt_mode_files">filer</string>
+    <string name="prompt_mode_calc">lommeregner</string>
+    <string name="prompt_mode_settings">indstillinger</string>
+    <string name="prompt_mode_scenario">scenario</string>
+    <string name="prompt_mode_run">kør</string>
+    <string name="prompt_mode_save">gem</string>
+    <string name="prompt_mode_no_linux">installer linux for at køre kommandoer eller agenter</string>
+    <string name="prompt_mode_no_agent">installer en agent i indstillinger</string>
+    <string name="prompt_mode_files_off">aktiver filer søgning i stil</string>
+    <string name="prompt_mode_empty_scenarios">ingen gemte scenarier</string>
+    <string name="editor_extract_component">ekstraktkomponent</string>
+    <string name="editor_local_copy">lav lokal kopi</string>
+    <string name="files_task_copying">Kopiering af filer</string>
+    <string name="files_task_moving">Flytning af filer</string>
+    <string name="prompt_web">søg på nettet</string>
+    <string name="prompt_background">i baggrunden</string>
+    <string name="prompt_apps_web">apps eller web</string>
+    <string name="prompt_ai">AI-søgning</string>
+</resources>

@@ -98,10 +98,17 @@ interface Host {
     fun retract(message: String) {}
 }
 
+interface TurnLimit {
+    fun enter()
+
+    fun leave()
+}
+
 class Budget(
     private val limit: Int = 200_000,
     /** Each match gives up after half a second, but a map of them held the main thread past Android's five-second ANR. */
     private val regexNanos: Long = 1_000_000_000L,
+    private val turn: TurnLimit? = null,
 ) {
     private data class MemoKey(
         val fn: Any,
@@ -115,6 +122,7 @@ class Budget(
 
     private fun start(): IntArray {
         val depth = depthOnThread.get()
+        if (depth[0] == 0) turn?.enter()
         if (depth[0]++ == 0) {
             steps = 0
             regexLeft = regexNanos
@@ -125,6 +133,7 @@ class Budget(
 
     private fun finish(depth: IntArray) {
         if (--depth[0] == 0) {
+            turn?.leave()
             memo?.clear()
         }
     }

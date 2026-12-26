@@ -26,7 +26,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import dev.omalauncher.theme.Style
-import dev.omalauncher.wayland.GuestImages
+import dev.omalauncher.linux.GuestImages
 import dev.omalauncher.wayland.Keys
 import dev.omalauncher.widgets.lang.KeyNames
 import kotlin.concurrent.thread
@@ -38,19 +38,6 @@ class StickyModifier(
     val code: Int,
 ) {
     var latch by mutableStateOf(Latch.Off)
-}
-
-interface KeyTarget {
-    fun key(
-        code: Int,
-        pressed: Boolean,
-    )
-
-    fun typeCodePoint(cp: Int)
-
-    fun paste(text: String)
-
-    fun composing(text: CharSequence) = Unit
 }
 
 class KeyboardBridge(
@@ -464,12 +451,23 @@ class KeyboardSink(
                 return true
             }
 
+            private var restartAfterEnter = false
+
             override fun sendKeyEvent(event: KeyEvent): Boolean {
                 // Text with no key code, which some IMEs send as one event.
                 if (event.action == KeyEvent.ACTION_MULTIPLE && event.keyCode == KeyEvent.KEYCODE_UNKNOWN) {
                     event.characters?.let(bridge::type)
                 } else {
+                    val enter = event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                    if (enter && event.action == KeyEvent.ACTION_DOWN && (composing.isNotEmpty() || live.shown.isNotEmpty())) {
+                        finishComposing()
+                        restartAfterEnter = true
+                    }
                     bridge.handle(event)
+                    if (enter && event.action == KeyEvent.ACTION_UP && restartAfterEnter) {
+                        restartAfterEnter = false
+                        imm().restartInput(this@KeyboardSink)
+                    }
                 }
                 return true
             }
@@ -512,7 +510,7 @@ class KeyboardSink(
 /** The terminal input's type: plain text, or a password field that hides suggestions and takes raw keys. */
 internal fun terminalInputType(plain: Boolean) =
     if (plain) {
-        InputType.TYPE_CLASS_TEXT
+        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
     } else {
         InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     }

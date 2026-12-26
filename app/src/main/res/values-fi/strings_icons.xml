@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icons_title">kuvakkeet</string>
+    <string name="icons_intro">Korvaa sovelluksen kuvake. Sovellukset, joita kuvakepakkaus ei piirrä, on listattu ensin. Muutos näkyy kotona, laatikossa, kaistaleissa ja kansioissa.</string>
+    <string name="icons_search">hae sovelluksia</string>
+    <string name="icons_filter_missing">ei pakkauksessa (%1$d)</string>
+    <string name="icons_filter_all">kaikki sovellukset (%1$d)</string>
+    <string name="icons_status_pack">pakkauksesta</string>
+    <string name="icons_status_missing">ei pakkauksessa</string>
+    <string name="icons_status_failed">lauman kuvaketta ei voi lukea</string>
+    <string name="icons_status_image">kuvasi</string>
+    <string name="icons_status_other_pack">lähde: %1$s</string>
+    <string name="icons_image">kuva</string>
+    <string name="icons_pack">kuvakepaketti</string>
+    <string name="icons_reset">palauta</string>
+    <string name="icons_bad_image">Tuo ei ole PNG-, JPEG- tai WebP-kuva alle 2 MB:n alla.</string>
+    <string name="icons_pick_pack">valitse kuvakepaketista</string>
+    <string name="icons_packs_none">kuvakepakkausta ei ole asennettu</string>
+    <string name="icons_proposals">agentin ehdotuksia (%1$d)</string>
+    <string name="icons_proposal_for">korvataan %1$s</string>
+    <string name="icons_proposal_apply">käytä</string>
+    <string name="icons_proposal_dismiss">hylkää</string>
+    <string name="icons_proposal_refused">jätetty pois: %1$s</string>
+    <string name="icons_proposal_not_installed">ei ole asennettu tänne</string>
+    <string name="icons_none_missing">jokaisessa asennetussa sovelluksessa on kuvake pakkauksessa</string>
+    <string name="icons_loading">kuormaus</string>
+    <string name="icons_row">sovelluskuvakkeet</string>
+    <string name="icons_problems">ongelmia ikoneissa/overrides.toml (%1$d)</string>
+    <string name="icons_unreadable">kuvakkeet/overrides.toml sitä ei voi lukea, joten sen päälle ei tallenneta mitään ennen kuin se on korjattu</string>
+</resources>

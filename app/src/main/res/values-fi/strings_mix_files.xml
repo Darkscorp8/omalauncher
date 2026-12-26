@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_transfer_progress">%1$d/%2$d: %3$s</string>
+    <string name="files_transfer_kept_link">%1$d pidetty paikoillaan: puhelinkansioissa ei voi pitää linkkejä tai erikoistiedostoja</string>
+    <string name="files_transfer_kept_other">%1$s sitä ei kopioitu sellaisenaan, joten alkuperäinen säilytetään</string>
+    <string name="prompt_hint_explicit">hae sovelluksia tai kysy kirjoittamalla @…</string>
+    <string name="prompt_mode_agent">agentti</string>
+    <string name="prompt_mode_terminal">pääte</string>
+    <string name="prompt_mode_action">toiminta</string>
+    <string name="prompt_mode_files">tiedostot</string>
+    <string name="prompt_mode_calc">laskin</string>
+    <string name="prompt_mode_settings">asetukset</string>
+    <string name="prompt_mode_scenario">skenaario</string>
+    <string name="prompt_mode_run">suorita</string>
+    <string name="prompt_mode_save">tallenna</string>
+    <string name="prompt_mode_no_linux">asenna linux komentojen tai agenttien suorittamista varten</string>
+    <string name="prompt_mode_no_agent">asenna agentti asetuksista</string>
+    <string name="prompt_mode_files_off">ota tiedostohaku käyttöön tyylillä</string>
+    <string name="prompt_mode_empty_scenarios">ei pelastettuja skenaarioita</string>
+    <string name="editor_extract_component">uutteen komponentti</string>
+    <string name="editor_local_copy">tee paikallinen kopio</string>
+    <string name="files_task_copying">Kopioidaan tiedostoja</string>
+    <string name="files_task_moving">Siirtää tiedostoja</string>
+    <string name="prompt_web">hae verkosta</string>
+    <string name="prompt_background">taustalla</string>
+    <string name="prompt_apps_web">sovellukset tai verkko</string>
+    <string name="prompt_ai">tekoälyhaku</string>
+</resources>

@@ -13,8 +13,9 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
-import android.os.Build
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.os.Build
 import android.os.UserHandle
 import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.NotificationListenerService.RankingMap
@@ -72,6 +73,10 @@ class Notifications(
         sbn: StatusBarNotification,
         name: String,
     ) = runCatching { sbn.notification.extras.getCharSequence(name) }.getOrNull()?.toString()?.takeIf { it.isNotBlank() }
+
+    @Suppress("DEPRECATION")
+    private fun sender(sbn: StatusBarNotification) =
+        runCatching { sbn.notification.extras.getParcelable<ApplicationInfo>(EXTRA_APP_INFO) }.getOrNull()
 
     fun value(): Value = value(null)
 
@@ -215,7 +220,7 @@ class Notifications(
             id = sbn.id,
             tag = sbn.tag,
             packageName = sbn.packageName,
-            appName = labels[sbn.packageName],
+            appName = labels.get(sbn.packageName, sender(sbn)),
             profile = profile(sbn.user),
             title = titleRaw?.toString()?.takeIf { it.isNotBlank() }.orEmpty(),
             text = textRaw?.toString()?.takeIf { it.isNotBlank() }.orEmpty(),
@@ -345,7 +350,7 @@ class Notifications(
         return Obj(
             mapOf(
                 "key" to Str(sbn.key),
-                "app" to Str(labels[sbn.packageName]),
+                "app" to Str(labels.get(sbn.packageName, sender(sbn))),
                 "package" to Str(sbn.packageName),
                 "profile" to (kind?.let(::Str) ?: Null),
                 "icon" to Str("app:" + sbn.packageName + (kind?.let { "@$it" } ?: "")),
@@ -692,7 +697,8 @@ class Notifications(
 
     companion object {
         private const val MAX_ITEMS = 50
-        private const val MAX_DETAIL_LINES = 50
+        private const val EXTRA_APP_INFO = "android.appInfo"
+    private const val MAX_DETAIL_LINES = 50
         private const val MAX_DETAIL_MESSAGES = 50
     }
 }
