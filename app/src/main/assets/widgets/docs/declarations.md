@@ -106,6 +106,7 @@ The launcher ships modules of its own (mix 4). The stock drawer and strip are ma
 | module | exports |
 |---|---|
 | `launcher/search` | `SearchResults`, what search finds beyond apps (quick answers, suggestions, settings, files...), each section with its title. It takes `search` (your `source sr = android.search`), `typed`, `marked` (the id of the hit to draw a border around), `up` (`true`: the list grows up from a bar below it) and `onOpen`, which gets the hit's id. `searchSections(search, typed)` and `exactHit(search, typed)` are what it's made of |
+| `launcher/glance` | `Glance`, one thing to read and what can be done with it: `label`, `value`, `unit`, `note`, `share` (0 to 1), `history`, `picture`, `color`, `action`, `onTap`, `onTurn` (mix 6) |
 | `launcher/apps` | `AppIcon` (`a`, an app of `android.drawer` or `android.strip`, `side`, `monochrome`, `badge`, `dot`) and `AppName` (`name`) |
 
 ```
@@ -318,3 +319,25 @@ Any other file stays left to right on every phone, as it was made: one without t
 in English), and one below owl 27, which was never seen mirrored. So adding an `ar` or `fa` set means looking at the
 widget in that language: anything that says "next" or "back" with an arrow or its place (`›`, a bar that fills from
 the left) should follow. `lang()` tells which language it is.
+
+## Widgets for more than the phone (mix 6)
+
+The same language runs on small devices: a round dial with a knob, an e-paper page. One widget can serve them all.
+
+```owl
+widget "light" {
+  meta { owl: 31; mix: 6; forms: ["dial", "page", "tile"] }
+  import Glance from "launcher/glance"
+  state level = 50 persist
+  Glance {
+    label: "Lamp"; value: "${level}"; unit: "%"; share: level / 100
+    onTurn: level = clamp(level + value * 5, 0, 100)
+  }
+}
+```
+
+`Glance` needs `owl: 31` besides the mix. It draws itself for the screen it is on: a tile on the phone, with `−` and `+` for `onTurn`. To draw each screen
+yourself, ask `form` (`"dial"`, `"page"` or `"tile"`; always `"tile"` on a phone) and `knob` (whether there is something to
+turn). `onTurn` gets the steps as `value`, negative for less; a phone has nothing that turns, so give it buttons with
+`if !knob`. `meta { forms: [...] }` lists the screens a widget is made for. In a component, `onTap == null` tells whether its
+user gave that event.

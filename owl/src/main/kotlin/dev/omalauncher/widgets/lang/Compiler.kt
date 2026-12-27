@@ -550,6 +550,16 @@ class Compiler private constructor(
         pos: Int,
     ): Nothing = throw CompileError(msg, pos)
 
+    private fun checkForms(
+        value: Value,
+        pos: Int,
+    ) {
+        val forms = (value as? Lst)?.items
+        if (forms.isNullOrEmpty() || forms.any { form -> FORMS.none { form == Str(it) } }) {
+            fail("$MADE_FOR is a list of the screens it is made for, like [\"${FORMS.joinToString("\", \"")}\"]", pos)
+        }
+    }
+
     private fun program(): Program {
         val body = ast.body
         val levelField = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.firstOrNull { it.name == "owl" }
@@ -738,7 +748,12 @@ class Compiler private constructor(
         val triggers = body.decls.filterIsInstance<Decl.Trigger>().map(::trigger)
 
         val props = body.props.associateBy { it.name }
-        val meta = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.associate { it.name to constant(it.value, "meta values") }
+        val meta =
+            body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.associate { field ->
+                val value = constant(field.value, "meta values")
+                if (field.name == MADE_FOR) checkForms(value, field.pos)
+                field.name to value
+            }
         val requires = requires(body.decls.filterIsInstance<Decl.Requires>().flatMap { it.fields })
         if (ast.kind == OwlKind.App) return app(body, meta, level, requires, globals.map { it!! }, triggers)
         if (ast.kind == OwlKind.Panel) return panel(body, meta, level, requires, globals.map { it!! }, triggers)
@@ -2911,6 +2926,19 @@ class Compiler private constructor(
         ) : Ref
     }
 
+    private fun eventGiven(
+        e: Expr.Binary,
+        s: Scope,
+    ): Ev? {
+        if (e.op != "==" && e.op != "!=") return null
+        val (name, unset) = if (e.a is Expr.Name) e.a to e.b else e.b to e.a
+        if (name !is Expr.Name || unset !is Expr.Lit || unset.value != Null) return null
+        val event = lookupEvent(name.name, s) ?: return null
+        since(EVENT_GIVEN, name.pos)
+        val wanted = e.op == "=="
+        return Ev(null) { env -> bool((env.local(event.depth, event.index) == Null) == wanted) }
+    }
+
     private fun lookupEvent(
         name: String,
         scope: Scope,
@@ -3014,6 +3042,7 @@ class Compiler private constructor(
                 }
             }
             is Expr.Binary -> {
+                eventGiven(e, s)?.let { return it }
                 val check = (e.op == "==" || e.op == "!=") && (isSecret(e.a, s) && isUnset(e.b) || isSecret(e.b, s) && isUnset(e.a))
                 if (e.op == "&&" || e.op == "||" || e.op == "??") {
                     val a = if (check) checking { ex(e.a, s) } else ex(e.a, s)

@@ -95,4 +95,8 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   `appAction("hide", a.key)` and
   `archived` on the apps of `android.drawer`; the launcher word `voice`
 - **mix 5**: `cell` on a `Grid`, the least width of a column, from which it counts its columns (see docs/nodes.md)
-- **mix 6**: the `feed(name)` source, a value published under an open name; with no publisher it is `null` (see docs/declarations.md)
+- **mix 6**: the `feed(name)` source, a value published under an open name; with no publisher it is `null` (see docs/declarations.md);
+  `import Glance from "launcher/glance"`, one thing at a glance on any kind of screen; `form` (`"dial"`, `"page"` or
+  `"tile"`; always `"tile"` on a phone), `knob` (`false` on a phone), the `onTurn` handler and `meta { forms: [...] }`, so
+  that one widget also runs on small devices; `onTap == null` in a component, whether its user gave the event
+  (see docs/declarations.md, Widgets for more than the phone)

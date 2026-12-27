@@ -189,6 +189,10 @@ internal val SINCE_MIX =
         EXPORT_FN to 1,
         LAUNCHER_MODULE to 4,
         FEED_SOURCE to 6,
+        FORM to 6,
+        KNOB to 6,
+        ON_TURN to 6,
+        EVENT_GIVEN to 6,
         "appAction(\"archive\")" to 4,
         "appAction(\"hide\")" to 4,
         PARAM_TYPE to 1,
@@ -334,6 +338,10 @@ internal const val EXPORT_FN = "export fn"
 internal const val LAUNCHER_MODULE = "import from \"launcher/...\""
 
 internal const val EVENT_SLOT = "component event"
+internal const val EVENT_GIVEN = "comparing an event with null"
+internal const val ON_TURN = "onTurn"
+
+val FORMS = listOf("dial", "page", "tile")
 
 internal const val PARAM_TYPE = "component parameter types"
 
@@ -360,6 +368,7 @@ internal val HANDLER_PARAMS =
         "onTitle" to listOf("value"),
         "onProgress" to listOf("value"),
         "onDrop" to listOf("drop"),
+        ON_TURN to listOf("value"),
     )
 
 internal val POSITION = setOf("x", "y")
@@ -498,7 +507,11 @@ internal val ACTION_WORDS =
             ),
     )
 
-internal val TILE = setOf("cols", "rows", "tileWidth", "tileHeight", "screenWidth", "screenHeight", "screenInset", "screenTop", "screenLeft", "screenRight", "screenRadius", "corners", "gapsIn", "gapsOut", "borderWidth", "tileOpacity", "tileFrost", "tileBackground", "tileBorder", "pixelIcons")
+const val FORM = "form"
+const val KNOB = "knob"
+internal const val MADE_FOR = "forms"
+
+internal val TILE = setOf("cols", "rows", "tileWidth", "tileHeight", "screenWidth", "screenHeight", "screenInset", "screenTop", "screenLeft", "screenRight", "screenRadius", "corners", "gapsIn", "gapsOut", "borderWidth", "tileOpacity", "tileFrost", "tileBackground", "tileBorder", "pixelIcons", FORM, KNOB)
 
 internal val NUMBERS = setOf("int", "round", "floor", "ceil", "abs", "fixed", "len", "count", "sum", "min", "max", "clamp")
 

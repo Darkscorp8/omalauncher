@@ -62,6 +62,8 @@ import dev.omalauncher.widgets.deniedAndroidValue
 import dev.omalauncher.widgets.permissionForAndroidSource
 import dev.omalauncher.widgets.lang.Budget
 import dev.omalauncher.widgets.lang.Env
+import dev.omalauncher.widgets.lang.FORM
+import dev.omalauncher.widgets.lang.KNOB
 import dev.omalauncher.widgets.lang.Ev
 import dev.omalauncher.widgets.lang.Global
 import dev.omalauncher.widgets.lang.Host
@@ -759,6 +761,8 @@ class WidgetInstance internal constructor(
         val v =
             when (name) {
                 "linux" -> return bool(linux())
+                FORM -> return Str("tile")
+                KNOB -> return bool(false)
                 "corners" -> return Num(LauncherStyle.cornerScale(look).toDouble())
                 "borderWidth" -> return Num(if (program.kind == OwlKind.Keybar) LauncherStyle.style[Style.KEYBAR_BORDER_WIDTH] else if (glass) LauncherStyle.tileLineWidth(look) else 0.0)
                 "gapsIn", "gapsOut" -> return Num(LauncherStyle.style[frameSetting(name)])

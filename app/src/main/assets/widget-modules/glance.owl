@@ -1,0 +1,168 @@
+// One thing at a glance: what it is, its value and what can be done with it. Say what there is, and every kind of screen shows it
+// its own way: a round one as a dial with the amount along its edge, paper as a page that is read from across the room, a tile
+// as a tile. Leave out what there is none of.
+//
+//   label    what it is: "Lamp"
+//   value    the one thing to read: "21", "14:05"; long words get smaller
+//   unit     after the value, smaller: "°", "min"
+//   note     one line more: "feels like 18"
+//   share    how much, from 0 to 1: along the edge, or as a bar
+//   history  the last values as numbers: a line behind or below the value
+//   picture  behind a dial, beside the value elsewhere
+//   color    of the amount and the action; on paper everything is ink
+//   action   what a tap does, in a word: "start"
+//   onTap    the main action: a tap in the middle, the middle key
+//   onTurn   less or more, with the steps as `value`: the knob, a finger round the edge, the outer keys, or − and +
+
+// Quieter than the value, and still readable at arm's length.
+fn quiet() = alpha(foreground, 0.62)
+
+// So many letters of the full size fit; more of them are smaller.
+fn sized(value, unit, size, letters) = size * min(1, letters / max(len(value) + 0.5 * len(unit), 1))
+
+// A sign belongs to its number, a word stands beside it.
+component Value(value, unit, size, font = "mono", weight = 300, side = "start") {
+  Text {
+    spans: unit == "" ? [{text: value}] : unit == "°" ? [{text: "${value}°"}] : [{text: value}, {text: len(unit) == 1 ? unit : " ${unit}", font: "sans", fontSize: size * 0.4, fontWeight: 400, color: quiet()}]
+    fontSize: size; font: font; fontWeight: weight; color: foreground; align: side; maxLines: 1
+  }
+}
+
+component Turns(onTurn) {
+  Spacer { size: 0; onTurn: onTurn(value) }
+}
+
+component Dial(label, value, unit, note, share, history, picture, color, action, turns, onTap, onTurn) {
+  Box {
+    fill: true
+    align: center
+    clip: true
+    radius: screen
+    ripple: false
+    onTap: onTap(value)
+    if picture != null {
+      Image { src: picture; fill: true; fit: cover }
+      Box { fill: true; background: alpha(background, 0.62) }
+    }
+    if turns {
+      Turns { onTurn: onTurn(value) }
+      Canvas {
+        fill: true
+        for i in range(0, 31) {
+          rotate(225 + i * 9, width / 2, height / 2) {
+            line(width / 2, 25, width / 2, i % 5 == 0 ? 33 : 29, stroke: share != null && i / 30 <= share ? color : border, width: 1.5)
+          }
+        }
+      }
+    }
+    if share != null {
+      Ring {
+        fill: true; padding: 6; thickness: 10; start: 225; sweep: 270
+        value: share; color: color; track: alpha(foreground, 0.08)
+        animate value: spring()
+      }
+    }
+    Column {
+      width: 196; gap: 2; align: center
+      if label != "" { Text { text: label; fontSize: 16; font: sans; color: quiet(); align: center; maxLines: 1 } }
+      Value { value: value; unit: unit; size: sized(value, unit, 68, 5); side: "center" }
+      if note != "" { Text { text: note; fontSize: 16; font: sans; color: quiet(); align: center; maxLines: 2 } }
+      if history != null { Sparkline { values: history; min: min(history); width: 150; height: 40; color: color; thickness: 2.5 } }
+    }
+    if action != "" {
+      Column {
+        fill: true; justify: end; align: center; padding: [0, 0, 0, 30]
+        Row { padding: [16, 5]; radius: 16; background: alpha(color, 0.18); Text { text: action; fontSize: 16; font: sans; bold: true; color: color; maxLines: 1 } }
+      }
+    }
+  }
+}
+
+component Key(text, onTap) {
+  Box {
+    weight: 1; height: 42; align: center; radius: 21; border: 2; borderColor: foreground; onTap: onTap(1)
+    Text { text: text; fontSize: 19; font: sans; bold: true; color: foreground; align: center; maxLines: 1 }
+  }
+}
+
+// Paper is read from across the room, so: the value first and largest, in thin strokes of plain black; its name last and small, in
+// the strip at the foot; a light bar holds together what belongs together; nothing is filled with black, which leaves shadows.
+component Page(label, value, unit, note, share, history, picture, action, acts, turns, onTap, onTurn) {
+  Column {
+    fill: true; padding: [20, 14, 20, 8]; gap: 10
+    onTap: onTap(value)
+    Row {
+      fill: width; weight: 1; gap: 24
+      Row {
+        weight: 1; gap: 12
+        Box { width: 6; height: note == "" ? 96 : 112; radius: 3; background: alpha(foreground, 0.16) }
+        Column {
+          weight: 1; gap: 0
+          Value { value: value; unit: unit; size: history != null || picture != null ? sized(value, unit, 92, 4) : sized(value, unit, note == "" ? 120 : 100, note == "" ? 6.5 : 8); font: "sans"; weight: 400 }
+          if note != "" { Text { text: note; fontSize: 20; font: sans; color: foreground; maxLines: 1 } }
+        }
+      }
+      if picture != null { Image { src: picture; size: 150; radius: 8; clip: true; fit: cover } }
+      if history != null { Sparkline { values: history; min: min(history); weight: 1; height: 110; color: foreground; thickness: 3 } }
+    }
+    if share != null { Progress { value: share; max: 1; fill: width; height: 12; radius: 6; clip: true; color: foreground; track: alpha(foreground, 0.16) } }
+    if turns || acts {
+      Turns { onTurn: onTurn(value) }
+      Row {
+        fill: width; gap: 12
+        if turns { Key { text: "−"; onTap: onTurn(-1) } }
+        if acts { Key { text: action; onTap: onTap(1) } }
+        if turns { Key { text: "+"; onTap: onTurn(1) } }
+      }
+    }
+    if label != "" {
+      Row {
+        fill: width; height: 28; padding: [12, 0]; radius: 8; background: alpha(foreground, 0.16)
+        Text { text: label; fontSize: 16; font: sans; bold: true; color: foreground; weight: 1; maxLines: 1 }
+      }
+    }
+  }
+}
+
+component Step(text, onTap) {
+  Box {
+    size: 34; radius: 17; align: center; background: surface; onTap: onTap(1)
+    Text { text: text; fontSize: 18; font: sans; color: foreground; align: center }
+  }
+}
+
+component Tile(label, value, unit, note, share, history, picture, color, action, turns, onTap, onTurn) {
+  Column {
+    fill: true; padding: 14; gap: 4
+    onTap: onTap(value)
+    if label != "" { Text { text: label; fontSize: 13; font: sans; color: quiet(); maxLines: 1 } }
+    Row {
+      fill: width; gap: 8
+      Value { value: value; unit: unit; size: sized(value, unit, 36, 7) }
+      Spacer { weight: 1 }
+      if picture != null { Image { src: picture; size: 44; radius: 8; clip: true; fit: cover } }
+    }
+    if note != "" { Text { text: note; fontSize: 13; font: sans; color: quiet(); maxLines: 1 } }
+    if history != null { Sparkline { values: history; min: min(history); fill: width; weight: 1; color: color; area: true } } else { Spacer { weight: 1 } }
+    if share != null { Progress { value: share; max: 1; fill: width; height: 5; radius: 3; clip: true; color: color; track: surface; animate value: spring() } }
+    if action != "" || turns && !knob {
+      Row {
+        fill: width; gap: 8
+        if turns && !knob { Step { text: "−"; onTap: onTurn(-1) } }
+        Text { text: action; fontSize: 13; font: sans; bold: true; color: color; weight: 1; align: center; maxLines: 1 }
+        if turns && !knob { Step { text: "+"; onTap: onTurn(1) } }
+      }
+    }
+    if turns { Turns { onTurn: onTurn(value) } }
+  }
+}
+
+export component Glance(label = "", value = "", unit = "", note = "", share = null, history = null, picture = null, color = accent, action = "", onTap = null, onTurn = null) {
+  if form == "dial" {
+    Dial { label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; color: color; action: action; turns: onTurn != null; onTap: onTap(1); onTurn: onTurn(value) }
+  } else if form == "page" {
+    Page { label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; action: action; acts: onTap != null; turns: onTurn != null; onTap: onTap(1); onTurn: onTurn(value) }
+  } else {
+    Tile { label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; color: color; action: action; turns: onTurn != null; onTap: onTap(1); onTurn: onTurn(value) }
+  }
+}
