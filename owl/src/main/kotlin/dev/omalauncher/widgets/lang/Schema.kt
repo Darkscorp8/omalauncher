@@ -193,6 +193,7 @@ internal val SINCE_MIX =
         KNOB to 6,
         ON_TURN to 6,
         EVENT_GIVEN to 6,
+        "act" to 7,
         "appAction(\"archive\")" to 4,
         "appAction(\"hide\")" to 4,
         PARAM_TYPE to 1,

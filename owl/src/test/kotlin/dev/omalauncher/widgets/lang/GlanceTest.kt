@@ -46,6 +46,14 @@ class GlanceTest {
     }
 
     @Test
+    fun actNeedsMix7AndATap() {
+        fun tap(mix: Int, handler: String) = "widget \"w\" {\n meta { owl: ${Compiler.LEVEL}; mix: $mix }\n Text { text: \"x\"; $handler: act(\"node/answer\", {id: 1}) }\n}"
+        assertTrue(error(tap(6, "onTap")).contains("needs mix 7"))
+        assertEquals("", error(tap(7, "onTap")))
+        assertTrue(error(tap(7, "onPress")).contains("only in onTap or onLongPress"))
+    }
+
+    @Test
     fun screensAreNamed() {
         assertEquals("", error(widget("Text { text: form; onTurn: launcher(\"done\") }\n if knob { Text { text: \"k\" } }")))
         assertTrue(error(widget("meta { forms: [\"watch\"] }\n Text { text: \"x\" }")).contains("list of the screens"))

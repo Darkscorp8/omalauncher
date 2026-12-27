@@ -967,6 +967,7 @@ class WidgetServices(
             "settings" -> panels.open(arg, media.playingPackage())
             "androidApp" -> openAndroidApp(arg)
             "copy" -> copy(arg)
+            "act" -> Unit
             "notify" -> notify(arg, args.getOrNull(1).textOrNull())
             "torch" -> modes.torch(args[0])
             "airpods" -> airpods.control(arg, args.getOrNull(1))

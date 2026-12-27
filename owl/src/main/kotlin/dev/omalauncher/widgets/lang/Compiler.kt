@@ -28,7 +28,7 @@ class Compiler private constructor(
 
         const val LEVEL = 35
 
-        const val MIX_LEVEL = 6
+        const val MIX_LEVEL = 7
 
         const val IDENTITY = "owl $LEVEL, mix $MIX_LEVEL"
         private const val MAX_ASSET_BYTES = 2 shl 20
@@ -2504,6 +2504,10 @@ class Compiler private constructor(
                     since(VOLUME_STREAM, call.pos)
                 }
                 if (call.name == "sound") webFile(call.args[0], scope, "sound")
+                if (call.name == "act") {
+                    if (handlerName !in CALL_HANDLERS) fail("act(...) does something for you, so it works only in onTap or onLongPress", call.pos)
+                    commands += "do on the device: " + (c ?: "what the widget names as it runs")
+                }
                 if (call.name == "pressKey") {
                     (args[0].const as? Str)?.v?.let { if (KeyNames.combo(it) == null) fail(KeyNames.help, call.args[0].pos) }
                     commands += "press keys in the Linux window you're typing in: " + ((args[0].const as? Str)?.v ?: "keys built from widget values")
