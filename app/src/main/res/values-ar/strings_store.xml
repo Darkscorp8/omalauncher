@@ -304,4 +304,13 @@
     <string name="store_panel_will_open">تُفتح بـ: %1$s</string>
     <string name="store_wallpaper_needs_android_13">قد تظهر هنا بلون واحد فقط: الخلفيات المرسومة باستخدام shader تحتاج إلى Android 13</string>
     <string name="store_chip_themes">سمات</string>
+    <string name="store_sources">المصادر</string>
+    <string name="store_source_add">إضافة مصدر</string>
+    <string name="store_source_signed">موقَّع، المفتاح ⁨%1$s⁩</string>
+    <string name="store_source_unsigned">غير موقَّع: من يستطيع تغيير ملفاته يستطيع تغيير ما يقدّمه</string>
+    <string name="store_source_trust">إضافة ⁨%1$s⁩؟</string>
+    <string name="store_source_failed">تعذّرت إضافة المصدر: %1$s</string>
+    <string name="store_source_remove">إزالة ⁨%1$s⁩؟ ما جاء منه يبقى، دون تحديثات</string>
+    <string name="store_source_up">نقل لأعلى</string>
+    <string name="store_source_down">نقل لأسفل</string>
 </resources>

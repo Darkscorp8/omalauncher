@@ -271,4 +271,13 @@
     <string name="store_panel_will_open">mở bằng: %1$s</string>
     <string name="store_wallpaper_needs_android_13">ở đây có thể chỉ hiện một màu trơn: hình nền vẽ bằng shader cần Android 13</string>
     <string name="store_chip_themes">chủ đề</string>
+    <string name="store_sources">nguồn</string>
+    <string name="store_source_add">thêm nguồn</string>
+    <string name="store_source_signed">đã ký, khóa %1$s</string>
+    <string name="store_source_unsigned">chưa ký: ai sửa được tệp của nó thì đổi được những gì nó cung cấp</string>
+    <string name="store_source_trust">thêm %1$s?</string>
+    <string name="store_source_failed">không thêm được nguồn: %1$s</string>
+    <string name="store_source_remove">gỡ %1$s? những gì lấy từ đó vẫn còn, không có cập nhật</string>
+    <string name="store_source_up">chuyển lên</string>
+    <string name="store_source_down">chuyển xuống</string>
 </resources>

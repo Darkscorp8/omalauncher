@@ -202,4 +202,13 @@
     <string name="store_panel_will_open">ezzel nyílik meg: %1$s</string>
     <string name="store_wallpaper_needs_android_13">itt lehet, hogy csak egyetlen szín látszik: a shaderrel rajzolt háttérképekhez Android 13 szükséges</string>
     <string name="store_chip_themes">témák</string>
+    <string name="store_sources">források</string>
+    <string name="store_source_add">forrás hozzáadása</string>
+    <string name="store_source_signed">aláírt, kulcs: %1$s</string>
+    <string name="store_source_unsigned">aláíratlan: aki módosíthatja a fájljait, módosíthatja a kínálatát is</string>
+    <string name="store_source_trust">hozzáadod: %1$s?</string>
+    <string name="store_source_failed">nem sikerült hozzáadni a forrást: %1$s</string>
+    <string name="store_source_remove">eltávolítod: %1$s? ami onnan jött, megmarad, frissítések nélkül</string>
+    <string name="store_source_up">mozgatás fel</string>
+    <string name="store_source_down">mozgatás le</string>
 </resources>

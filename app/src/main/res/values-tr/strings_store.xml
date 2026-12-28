@@ -217,4 +217,13 @@
     <string name="store_panel_will_open">açılış: %1$s</string>
     <string name="store_wallpaper_needs_android_13">burada yalnızca düz bir renk görünebilir: shader ile çizilen duvar kâğıtları Android 13 gerektirir</string>
     <string name="store_chip_themes">temalar</string>
+    <string name="store_sources">kaynaklar</string>
+    <string name="store_source_add">kaynak ekle</string>
+    <string name="store_source_signed">imzalı, anahtar %1$s</string>
+    <string name="store_source_unsigned">imzasız: dosyalarını değiştirebilen, sunduklarını da değiştirebilir</string>
+    <string name="store_source_trust">%1$s eklensin mi?</string>
+    <string name="store_source_failed">kaynak eklenemedi: %1$s</string>
+    <string name="store_source_remove">%1$s kaldırılsın mı? oradan gelenler kalır, güncelleme almaz</string>
+    <string name="store_source_up">yukarı taşı</string>
+    <string name="store_source_down">aşağı taşı</string>
 </resources>

@@ -32,13 +32,13 @@ internal object StoreRating {
         entries: List<CatalogEntry>,
         model: String,
     ): Map<String, Double> {
-        if (model == DEFAULT) return entries.mapNotNull { e -> e.stars?.let { e.id to it } }.toMap()
-        return Catalog.stars(entries.mapNotNull { e -> elo(e, model)?.let { e.id to it } }.toMap())
+        if (model == DEFAULT) return entries.mapNotNull { e -> e.stars?.let { e.key to it } }.toMap()
+        return Catalog.stars(entries.mapNotNull { e -> elo(e, model)?.let { e.key to it } }.toMap())
     }
 
     fun byEntry(entries: List<CatalogEntry>): Map<String, Map<String, Double>> {
         val perModel = models(entries).associateWith { starsFor(entries, it) }
-        return entries.associate { e -> e.id to perModel.mapNotNull { (m, s) -> s[e.id]?.let { m to it } }.toMap() }
+        return entries.associate { e -> e.key to perModel.mapNotNull { (m, s) -> s[e.key]?.let { m to it } }.toMap() }
     }
 
     fun average(stars: Collection<Double>): Double? = if (stars.isEmpty()) null else Math.round(stars.average() * 10) / 10.0

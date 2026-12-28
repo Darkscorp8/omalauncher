@@ -285,6 +285,7 @@ class WidgetEngine(
 
     fun connectivitySnapshot() = services.connectivity.snapshot()
 
+    val sources = MarketSources(File(dir, ".market-sources.json"))
     val market = Market(this, OwlKind.Widget)
     val faceMarket = Market(this, OwlKind.Face)
     val appMarket = Market(this, OwlKind.App)
@@ -1512,6 +1513,7 @@ class WidgetEngine(
                 // The guest can write here: a link in the inbox's place must not take what it points to with it.
                 runCatching { LauncherData.deleteTree(inboxDir) }
                 inboxDir.mkdirs()
+                sources.load()
                 markets.forEach { it.load() }
                 runCatching { recovery.revisions.revalidate() }.onFailure { Log.w("widgets", "the source revisions were not checked", it) }
             }

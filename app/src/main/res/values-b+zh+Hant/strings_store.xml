@@ -211,4 +211,13 @@
     <string name="store_panel_will_open">透過%1$s開啟</string>
     <string name="store_wallpaper_needs_android_13">在這支手機上可能只會顯示單一顏色：以著色器繪製的桌布需要 Android 13</string>
     <string name="store_chip_themes">主題</string>
+    <string name="store_sources">來源</string>
+    <string name="store_source_add">新增來源</string>
+    <string name="store_source_signed">已簽署，金鑰 %1$s</string>
+    <string name="store_source_unsigned">未簽署：能改它檔案的人，就能改它提供的內容</string>
+    <string name="store_source_trust">要新增 %1$s 嗎？</string>
+    <string name="store_source_failed">無法新增來源：%1$s</string>
+    <string name="store_source_remove">要移除 %1$s 嗎？從它取得的內容會保留，但不再更新</string>
+    <string name="store_source_up">上移</string>
+    <string name="store_source_down">下移</string>
 </resources>

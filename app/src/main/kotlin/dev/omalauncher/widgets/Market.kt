@@ -28,6 +28,7 @@ import dev.omalauncher.upgrade.strings
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
+import dev.omalauncher.widgets.market.storeKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -113,7 +114,7 @@ class Market(
             }
         }
 
-        private fun isNotFound(e: Exception) = e.message?.startsWith("HTTP 404") == true
+        fun isNotFound(e: Exception) = e.message?.startsWith("HTTP 404") == true
     }
 
     data class Installed(
@@ -126,7 +127,10 @@ class Market(
         val sha256: String? = null,
         /** A face's other pages; none in records kept before faces had pages. */
         val pages: List<PageFile> = emptyList(),
+        val source: String? = null,
     ) {
+        val key get() = storeKey(source, id)
+
         val files get() = listOf(PageFile(file, sha256)) + pages
     }
 
@@ -158,19 +162,32 @@ class Market(
         loading = true
         error = null
         try {
-            entries = withContext(Dispatchers.IO) { Catalog.parse(String(fetchCatalog(catalog, Locale.getDefault()) { httpGet(BASE + it) }), "${kind.word}s") }
-            refreshedAt = System.currentTimeMillis()
-        } catch (e: Exception) {
-            // A catalog the store doesn't publish yet (faces.json, before the first face) is an empty one.
-            if (isNotFound(e)) {
-                entries = emptyList()
-                refreshedAt = System.currentTimeMillis()
-                return
+            val before = entries
+            val found = ArrayList<CatalogEntry>()
+            var failed: StoreMessage? = null
+            val sources = withContext(Dispatchers.IO) { engine.sources.apply { load() }.list.filter { it.on } }
+            for (source in sources) {
+                try {
+                    found += withContext(Dispatchers.IO) { engine.sources.entries(source, catalog, kind.word, Locale.getDefault()) { httpGet(it) } }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A catalog the store doesn't publish yet (faces.json, before the first face) is an empty one.
+                    if (isNotFound(e)) continue
+                    failed = StoreMessage(R.string.store_load_failed, "${source.host}: ${e.message ?: e.toString()}")
+                    found += before.filter { it.source == source.named }
+                }
             }
-            error = StoreMessage(R.string.store_load_failed, e.message ?: e.toString())
+            entries = found
+            error = failed
+            if (failed == null) refreshedAt = System.currentTimeMillis()
         } finally {
             loading = false
         }
+    }
+
+    fun forgetRefresh() {
+        refreshedAt = 0L
     }
 
     suspend fun refreshIfStale() {
@@ -181,15 +198,19 @@ class Market(
     fun fileFor(
         e: CatalogEntry,
         n: Int = 1,
-    ) = (if (kind == OwlKind.Widget) "market-" else "market-${kind.word}-") + "${e.author}-${e.id.substringAfter('/')}" + (if (n > 1) ".$n" else "") + ".owl"
+    ): String {
+        val store = e.source?.let { "market_${sha256Hex(it.toByteArray()).take(8)}-" } ?: "market-"
+        val folder = if (kind == OwlKind.Widget) "" else "${kind.word}-"
+        return "$store$folder${e.author}-${e.id.substringAfter('/')}" + (if (n > 1) ".$n" else "") + ".owl"
+    }
 
     private var removals by mutableIntStateOf(0)
 
     fun installedVersion(e: CatalogEntry): Installed? =
-        installed[e.id]?.takeIf { i -> removals >= 0 && i.files.any { File(engine.dir, it.file).exists() } }
+        installed[e.key]?.takeIf { i -> removals >= 0 && i.files.any { File(engine.dir, it.file).exists() } }
 
     private fun pageFiles(e: CatalogEntry): List<String> {
-        val i = installed[e.id]
+        val i = installed[e.key]
         return (1..1 + e.pages.size).map { n -> i?.files?.getOrNull(n - 1)?.file ?: fileFor(e, n) }
     }
 
@@ -197,7 +218,9 @@ class Market(
 
     fun installedFrom(file: String): Boolean = installed.values.any { i -> i.files.any { it.file == file } }
 
-    fun entryFor(file: String): CatalogEntry? = entries.firstOrNull { e -> installed[e.id]?.files?.any { it.file == file } == true }
+    fun entryFor(file: String): CatalogEntry? = entries.firstOrNull { e -> installed[e.key]?.files?.any { it.file == file } == true }
+
+    fun sourceOf(file: String): String? = installed.values.firstOrNull { i -> i.files.any { it.file == file } }?.source
 
     fun hasUpdate(e: CatalogEntry) = e.supported && installedVersion(e)?.let { Catalog.compareVersions(e.version, it.version) > 0 } == true
 
@@ -245,7 +268,7 @@ class Market(
         @StringRes status: Int,
         which: (Boolean) -> Boolean,
     ): StoreMessage? {
-        busy[e.id] = status
+        busy[e.key] = status
         var published: Published? = null
         var cancelled = false
         val before = HashMap<String, WidgetEngine.Placement>()
@@ -256,7 +279,7 @@ class Market(
             val picked = names.indices.filter { which(exists[it]) }
             val bytes =
                 withContext(Dispatchers.IO) {
-                    picked.associateWith { n -> httpGet(BASE + paths[n].first) }
+                    picked.associateWith { n -> httpGet(paths[n].first) }
                 }
             if (bytes.any { (n, b) -> sha256Hex(b) != paths[n].second }) return StoreMessage(R.string.store_download_mismatch)
             if (!engine.home.writable) return StoreMessage(R.string.store_home_unsaved)
@@ -264,7 +287,7 @@ class Market(
             names.forEach { before[it] = engine.placementOf(it) }
             engine.home.holdingSaves { place(names, exists, picked, page) }
             val entry = installedAfter(e, names, picked)
-            val recordsText = records.encode(installed.toMap() + (e.id to entry))
+            val recordsText = records.encode(installed.toMap() + (e.key to entry))
             val layoutText = engine.home.rendered()
             val outcome =
                 withContext(Dispatchers.IO) {
@@ -304,7 +327,7 @@ class Market(
                 InstallEnding.PUBLISHED ->
                     published?.let { done ->
                         engine.approveMarketInstall(done.files)
-                        installed[e.id] = done.entry
+                        installed[e.key] = done.entry
                         engine.home.adopt(done.layoutText)
                     }
                 InstallEnding.CANCELLED, InstallEnding.FAILED ->
@@ -312,7 +335,7 @@ class Market(
                         engine.home.holdingSaves { before.forEach { (name, was) -> engine.restorePlacement(name, was) } }
                     }
             }
-            busy.remove(e.id)
+            busy.remove(e.key)
         }
     }
 
@@ -360,7 +383,7 @@ class Market(
         names: List<String>,
         written: List<Int>,
     ): Installed {
-        val old = installed[e.id]?.files
+        val old = installed[e.key]?.files
         val hashes = listOf(e.sha256) + e.pages.map { it.sha256 }
         val files =
             names.mapIndexed { n, name ->
@@ -368,7 +391,7 @@ class Market(
                 val kept = old?.getOrNull(n)?.takeIf { it.file == name }
                 PageFile(name, if (n in written || kept == null) hashes[n] else kept.sha256)
             }
-        return Installed(e.id, files[0].file, e.version, e.commands, e.requires, files[0].sha256, files.drop(1))
+        return Installed(e.id, files[0].file, e.version, e.commands, e.requires, files[0].sha256, files.drop(1), e.source)
     }
 
     suspend fun preview(
@@ -419,7 +442,7 @@ class Market(
     }
 
     private fun bytes(path: String): ByteArray? =
-        previews.fetched(path) ?: if (previews.mayFetch(path)) runCatching { httpGet(BASE + path) }.getOrNull().also { previews.fetched(path, it) } else null
+        previews.fetched(path) ?: if (previews.mayFetch(path)) runCatching { httpGet(path) }.getOrNull().also { previews.fetched(path, it) } else null
 
     suspend fun icon(
         e: CatalogEntry,
@@ -431,7 +454,7 @@ class Market(
         val img =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    if (e.icon != null) decodeSvgIcon(e.icon!!, size, accent) else decodeImageIcon(httpGet(BASE + e.iconFile), size)
+                    if (e.icon != null) decodeSvgIcon(e.icon!!, size, accent) else decodeImageIcon(httpGet(e.iconFile!!), size)
                 }.getOrNull()?.asImageBitmap()
             }
         synchronized(icons) { icons[key] = img }
@@ -463,9 +486,11 @@ class MarketRecords(
         loaded = true
         val data = Versioned.readFile(file, VERSION) ?: return
         installed.putAll(
-            data.mapEntries { id, f ->
+            data.mapEntries { key, f ->
+                val source = f.optString("source").ifEmpty { null }
                 Market.Installed(
-                    id = id,
+                    id = if (source == null) key else key.removePrefix("$source "),
+                    source = source,
                     file = f.getString("file"),
                     version = f.getString("version"),
                     commands = f.optJSONArray("commands")?.strings().orEmpty(),
@@ -491,13 +516,14 @@ class MarketRecords(
         val data = JSONObject()
         for (i in all.values) {
             data.put(
-                i.id,
+                i.key,
                 JSONObject()
                     .put("file", i.file)
                     .put("version", i.version)
                     .put("commands", JSONArray(i.commands))
                     .put("requires", JSONObject(i.requires.mapValues { JSONArray(it.value) } as Map<*, *>))
                     .apply { i.sha256?.let { put("sha256", it) } }
+                    .apply { i.source?.let { put("source", it) } }
                     .apply {
                         if (i.pages.isNotEmpty()) {
                             put("pages", JSONArray(i.pages.map { p -> JSONObject().put("file", p.file).apply { p.sha256?.let { put("sha256", it) } } }))

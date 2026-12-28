@@ -199,11 +199,11 @@ internal fun Detail(
     onInstall: () -> Unit,
     onAddPages: () -> Unit,
     onRemove: () -> Unit,
-) = key(e.id) {
+) = key(e.key) {
     val installed = market.installedVersion(e)
     val update = market.hasUpdate(e)
     val preview = rememberPreview(market, e, theme)
-    val busy = market.busy[e.id]
+    val busy = market.busy[e.key]
     val along = companions.filter { it.canInstall && it.key !in skipped }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val appPage = market.kind == OwlKind.App
@@ -232,7 +232,7 @@ internal fun Detail(
                     Text(e.name, Modifier.weight(1f, fill = false), size = TextSize.Title, verbatim = true)
                     if (e.new) NewBadge()
                 }
-                Text("${category(e)} · ${e.author} · v${e.version} · ${e.license}${shapeText(market, e)}", tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
+                Text("${category(e)} · ${e.author} · v${e.version} · ${e.license}${shapeText(market, e)}${sourceText(e)}", tone = TextTone.Muted, size = TextSize.Small, verbatim = true)
                 AiRating(ratings)
             }
         }
@@ -367,7 +367,7 @@ private fun GoesWith(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${c.e.name} · ${category(c.e)}", verbatim = true)
-                    val status = c.market.busy[c.e.id]
+                    val status = c.market.busy[c.e.key]
                     when {
                         status != null -> Text(stringResource(status), tone = TextTone.Accent, size = TextSize.Small)
                         c.installed -> AddedMark(c.market.kind)
@@ -377,7 +377,7 @@ private fun GoesWith(
                     if (!linux && c.e.needsLinux) NeedsLinuxNote(c.market.kind == OwlKind.App)
                 }
             }
-            if (!choosing && c.canInstall && c.market.busy[c.e.id] == null) {
+            if (!choosing && c.canInstall && c.market.busy[c.e.key] == null) {
                 Button(stringResource(R.string.store_install), { onInstall(c) }, variant = ButtonVariant.Primary)
             }
         }

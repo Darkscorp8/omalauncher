@@ -210,4 +210,13 @@
     <string name="store_panel_will_open">%1$s で開きます</string>
     <string name="store_wallpaper_needs_android_13">このスマートフォンでは単色で表示されることがあります：シェーダーで描く壁紙には Android 13 が必要です</string>
     <string name="store_chip_themes">テーマ</string>
+    <string name="store_sources">提供元</string>
+    <string name="store_source_add">提供元を追加</string>
+    <string name="store_source_signed">署名あり、鍵 %1$s</string>
+    <string name="store_source_unsigned">署名なし：ファイルを変更できる人は、提供内容を変更できます</string>
+    <string name="store_source_trust">%1$s を追加しますか？</string>
+    <string name="store_source_failed">提供元を追加できませんでした: %1$s</string>
+    <string name="store_source_remove">%1$s を削除しますか？入手したものは残りますが、更新されません</string>
+    <string name="store_source_up">上へ移動</string>
+    <string name="store_source_down">下へ移動</string>
 </resources>

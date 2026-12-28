@@ -293,4 +293,13 @@
     <string name="store_panel_will_open">otwiera się gestem: %1$s</string>
     <string name="store_wallpaper_needs_android_13">tutaj może być widoczny tylko jeden kolor: tapety rysowane shaderem wymagają Androida 13</string>
     <string name="store_chip_themes">motywy</string>
+    <string name="store_sources">źródła</string>
+    <string name="store_source_add">dodaj źródło</string>
+    <string name="store_source_signed">podpisane, klucz %1$s</string>
+    <string name="store_source_unsigned">bez podpisu: kto może zmienić jego pliki, może zmienić to, co oferuje</string>
+    <string name="store_source_trust">dodać %1$s?</string>
+    <string name="store_source_failed">nie udało się dodać źródła: %1$s</string>
+    <string name="store_source_remove">usunąć %1$s? to, co stamtąd pochodzi, zostanie, bez aktualizacji</string>
+    <string name="store_source_up">przesuń w górę</string>
+    <string name="store_source_down">przesuń w dół</string>
 </resources>

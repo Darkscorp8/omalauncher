@@ -150,13 +150,14 @@ fun StoreScreen(
     val shelves = listOfNotNull(market, faces)
     val marketRatings = remember(market.entries) { StoreRating.byEntry(market.entries) }
     val faceRatings = remember(faces?.entries) { faces?.let { StoreRating.byEntry(it.entries) }.orEmpty() }
-    val ratingsOf = { l: Listed -> (if (l.market === faces) faceRatings else marketRatings)[l.e.id].orEmpty() }
+    val ratingsOf = { l: Listed -> (if (l.market === faces) faceRatings else marketRatings)[l.e.key].orEmpty() }
     val scope = rememberCoroutineScope()
     val chooser = themes?.let { rememberWallpaperChooser(it) }
     var open by remember { mutableStateOf<Pair<OwlKind, String>?>(null) }
     var message by remember { mutableStateOf<StoreMessage?>(null) }
     var viewing by remember { mutableStateOf<Viewed?>(null) }
     var placing by remember { mutableStateOf<List<Placing>>(emptyList()) }
+    var managing by remember { mutableStateOf(false) }
     val filters =
         remember {
             OwlKind.entries.associateWith { StoreFilter() }.also { if (initialKind == OwlKind.Face) it.getValue(OwlKind.Widget).tab = FULL_SCREEN }
@@ -164,7 +165,7 @@ fun StoreScreen(
     val filter = filters.getValue(kind)
     val shelf = remember(market, faces, filter) { Shelf(market, faces, filter) }
     LaunchedEffect(kind) { for (m in shelves) launch { m.refresh() } }
-    val detail = open?.let { (k, id) -> shelves.firstOrNull { it.kind == k }?.let { m -> m.entries.firstOrNull { it.id == id }?.let { Listed(m, it) } } }
+    val detail = open?.let { (k, id) -> shelves.firstOrNull { it.kind == k }?.let { m -> m.entries.firstOrNull { it.key == id }?.let { Listed(m, it) } } }
     val back = {
         open = null
         message = null
@@ -179,6 +180,7 @@ fun StoreScreen(
             scrollsUnderBars = true,
             actions = {
                 if (alone == null) {
+                    Button(stringResource(R.string.store_sources), { managing = true }, variant = ButtonVariant.Text)
                     RefreshButton(shelves.any { it.loading }) { for (m in shelves) scope.launch { m.refresh() } }
                 }
             },
@@ -187,12 +189,12 @@ fun StoreScreen(
                 val paneWidth = (maxWidth * 0.42f).coerceIn(340.dp, 520.dp)
                 val picked = if (wide) detail ?: shelf.first else detail
                 val select = { l: Listed ->
-                    open = l.market.kind to l.e.id
+                    open = l.market.kind to l.e.key
                     message = null
                 }
                 val showDetail = @Composable { l: Listed, modifier: Modifier ->
                     val (market, e) = l
-                    val pick = { open = market.kind to e.id }
+                    val pick = { open = market.kind to e.key }
                     val companions = companionsOf(engine, e)
                     var skipped by remember(l.key) { mutableStateOf(emptySet<String>()) }
                     LaunchedEffect(l.key) { for (m in e.goesWith.map { engine.market(it.kind) }.distinct()) launch { m.refreshIfStale() } }
@@ -286,6 +288,16 @@ fun StoreScreen(
             BackHandler { viewing = null }
             val whole by produceState(it.image, it) { it.whole?.invoke()?.let { b -> value = b } }
             ImageViewer(whole, title = null) { viewing = null }
+        }
+        if (managing) {
+            SourcesDialog(
+                engine.sources,
+                onChanged = {
+                    for (m in engine.markets) m.forgetRefresh()
+                    for (m in shelves) scope.launch { m.refresh() }
+                },
+                onDismiss = { managing = false },
+            )
         }
         placing.firstOrNull()?.let { p ->
             val next = { placing = placing.drop(1) }

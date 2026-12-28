@@ -211,4 +211,13 @@
     <string name="store_panel_will_open">terbuka dengan: %1$s</string>
     <string name="store_wallpaper_needs_android_13">di sini mungkin hanya tampil sebagai satu warna: wallpaper yang digambar dengan shader perlu Android 13</string>
     <string name="store_chip_themes">tema</string>
+    <string name="store_sources">sumber</string>
+    <string name="store_source_add">tambah sumber</string>
+    <string name="store_source_signed">bertanda tangan, kunci %1$s</string>
+    <string name="store_source_unsigned">tanpa tanda tangan: siapa pun yang bisa mengubah filenya bisa mengubah isinya</string>
+    <string name="store_source_trust">tambah %1$s?</string>
+    <string name="store_source_failed">tidak bisa menambah sumber: %1$s</string>
+    <string name="store_source_remove">hapus %1$s? yang sudah diambil tetap ada, tanpa pembaruan</string>
+    <string name="store_source_up">pindah ke atas</string>
+    <string name="store_source_down">pindah ke bawah</string>
 </resources>

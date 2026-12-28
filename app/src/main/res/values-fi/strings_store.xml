@@ -217,4 +217,13 @@
     <string name="store_panel_will_open">avausele: %1$s</string>
     <string name="store_wallpaper_needs_android_13">voi näkyä tässä yhtenä tasaisena värinä: shaderilla piirretyt taustakuvat tarvitsevat Android 13:n</string>
     <string name="store_chip_themes">teemat</string>
+    <string name="store_sources">lähteet</string>
+    <string name="store_source_add">lisää lähde</string>
+    <string name="store_source_signed">allekirjoitettu, avain %1$s</string>
+    <string name="store_source_unsigned">ei allekirjoitusta: se, joka voi muuttaa sen tiedostoja, voi muuttaa sen tarjontaa</string>
+    <string name="store_source_trust">lisätäänkö %1$s?</string>
+    <string name="store_source_failed">lähteen lisääminen ei onnistunut: %1$s</string>
+    <string name="store_source_remove">poistetaanko %1$s? sieltä tulleet jäävät, ilman päivityksiä</string>
+    <string name="store_source_up">siirrä ylös</string>
+    <string name="store_source_down">siirrä alas</string>
 </resources>

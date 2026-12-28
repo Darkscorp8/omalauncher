@@ -211,4 +211,13 @@
     <string name="store_panel_will_open">通过%1$s打开</string>
     <string name="store_wallpaper_needs_android_13">在这部手机上可能只显示单一颜色：用着色器绘制的壁纸需要 Android 13</string>
     <string name="store_chip_themes">主题</string>
+    <string name="store_sources">来源</string>
+    <string name="store_source_add">添加来源</string>
+    <string name="store_source_signed">已签名，密钥 %1$s</string>
+    <string name="store_source_unsigned">未签名：能改它文件的人，就能改它提供的内容</string>
+    <string name="store_source_trust">要添加 %1$s 吗？</string>
+    <string name="store_source_failed">无法添加来源：%1$s</string>
+    <string name="store_source_remove">要移除 %1$s 吗？从它获取的内容会保留，但不再更新</string>
+    <string name="store_source_up">上移</string>
+    <string name="store_source_down">下移</string>
 </resources>

@@ -202,4 +202,13 @@
     <string name="store_panel_will_open">ανοίγει με %1$s</string>
     <string name="store_wallpaper_needs_android_13">εδώ ίσως φαίνεται σαν ένα απλό χρώμα: οι ταπετσαρίες που σχεδιάζονται με shader χρειάζονται Android 13</string>
     <string name="store_chip_themes">θέματα</string>
+    <string name="store_sources">πηγές</string>
+    <string name="store_source_add">προσθήκη πηγής</string>
+    <string name="store_source_signed">υπογεγραμμένη, κλειδί %1$s</string>
+    <string name="store_source_unsigned">χωρίς υπογραφή: όποιος μπορεί να αλλάξει τα αρχεία της, μπορεί να αλλάξει ό,τι προσφέρει</string>
+    <string name="store_source_trust">προσθήκη %1$s;</string>
+    <string name="store_source_failed">αποτυχία προσθήκης της πηγής: %1$s</string>
+    <string name="store_source_remove">αφαίρεση %1$s; ό,τι ήρθε από εκεί μένει, χωρίς ενημερώσεις</string>
+    <string name="store_source_up">μετακίνηση πάνω</string>
+    <string name="store_source_down">μετακίνηση κάτω</string>
 </resources>

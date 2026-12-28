@@ -88,7 +88,7 @@ def main():
             content = content[:end] + "".join(lines) + content[end:]
         else:
             content = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n' + "".join(lines) + "</resources>\n"
-        path.write_text(content, encoding="utf-8")
+        path.write_text(content, encoding="utf-8", newline="\n")
     print(f"added {args.key} to strings_{args.area}.xml in {len(files)} folders")
 
 

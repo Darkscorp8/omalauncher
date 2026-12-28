@@ -276,4 +276,13 @@
     <string name="store_panel_will_open">باز می‌شود با: %1$s</string>
     <string name="store_wallpaper_needs_android_13">شاید اینجا فقط یک رنگ ساده دیده شود: پس‌زمینه‌هایی که با shader کشیده می‌شوند به Android 13 نیاز دارند</string>
     <string name="store_chip_themes">پوسته‌ها</string>
+    <string name="store_sources">منبع‌ها</string>
+    <string name="store_source_add">افزودن منبع</string>
+    <string name="store_source_signed">امضاشده، کلید ⁨%1$s⁩</string>
+    <string name="store_source_unsigned">بدون امضا: هر کس بتواند پرونده‌هایش را تغییر دهد، می‌تواند آنچه عرضه می‌کند را تغییر دهد</string>
+    <string name="store_source_trust">⁨%1$s⁩ افزوده شود؟</string>
+    <string name="store_source_failed">منبع افزوده نشد: %1$s</string>
+    <string name="store_source_remove">⁨%1$s⁩ برداشته شود؟ آنچه از آن آمده می‌ماند، بدون به‌روزرسانی</string>
+    <string name="store_source_up">بردن به بالا</string>
+    <string name="store_source_down">بردن به پایین</string>
 </resources>

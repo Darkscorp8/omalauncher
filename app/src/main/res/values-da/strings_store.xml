@@ -202,4 +202,13 @@
     <string name="store_panel_will_open">åbnes med %1$s</string>
     <string name="store_wallpaper_needs_android_13">vises måske som én ensfarvet flade her: baggrunde, der tegnes med en shader, kræver Android 13</string>
     <string name="store_chip_themes">temaer</string>
+    <string name="store_sources">kilder</string>
+    <string name="store_source_add">tilføj kilde</string>
+    <string name="store_source_signed">signeret, nøgle %1$s</string>
+    <string name="store_source_unsigned">usigneret: den, der kan ændre dens filer, kan ændre, hvad den tilbyder</string>
+    <string name="store_source_trust">tilføj %1$s?</string>
+    <string name="store_source_failed">kunne ikke tilføje kilden: %1$s</string>
+    <string name="store_source_remove">fjern %1$s? det, der kom derfra, bliver, uden opdateringer</string>
+    <string name="store_source_up">flyt op</string>
+    <string name="store_source_down">flyt ned</string>
 </resources>

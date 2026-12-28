@@ -78,7 +78,7 @@ internal data class Listed(
     val market: Market,
     val e: CatalogEntry,
 ) {
-    val key get() = "${market.kind.name}/${e.id}"
+    val key get() = "${market.kind.name}/${e.key}"
 
     val installed get() = market.installedVersion(e) != null
 
@@ -90,7 +90,10 @@ internal data class Listed(
 internal fun companionsOf(
     engine: WidgetEngine,
     e: CatalogEntry,
-) = e.goesWith.mapNotNull { c -> engine.market(c.kind).let { m -> m.entries.firstOrNull { it.id == c.id }?.let { Listed(m, it) } } }
+) = e.goesWith.mapNotNull { c ->
+    val market = engine.market(c.kind)
+    market.entries.firstOrNull { it.id == c.id && it.source == e.source }?.let { Listed(market, it) }
+}
 
 @Composable
 internal fun StoreList(
@@ -206,7 +209,7 @@ internal fun StoreList(
             }
             item(key = "catalog", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Caption(stringResource(R.string.store_reviewed, noun, Market.REPO), verbatim = true)
+                    if (engine.sources.list.any { it.on && it.named == null }) Caption(stringResource(R.string.store_reviewed, noun, Market.REPO), verbatim = true)
                     when {
                         loading && all.isEmpty() -> Text(stringResource(R.string.store_loading), tone = TextTone.Muted)
                         error != null && all.isEmpty() -> Text(error.resolve(), tone = TextTone.Danger, verbatim = true)

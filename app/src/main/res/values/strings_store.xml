@@ -285,4 +285,23 @@
     <string name="store_wallpaper_needs_android_13">may show as one plain color here: wallpapers drawn with a shader need Android 13</string>
     <!-- A short button at the top of the store that opens the community themes, next to widgets, apps, panels and wallpapers. -->
     <string name="store_chip_themes">themes</string>
+    <!-- Button in the store\'s header: the list of places that widgets and apps are taken from. -->
+    <string name="store_sources">sources</string>
+    <!-- Button and title of the field where a web address of such a place is typed. -->
+    <string name="store_source_add">add source</string>
+    <!-- Under a source: its lists are signed. %1$s is a short fingerprint of its key. -->
+    <string name="store_source_signed">signed, key %1$s</string>
+    <!-- Under a source that signs nothing. -->
+    <string name="store_source_unsigned">unsigned: whoever can change its files can change what it offers</string>
+    <!-- Title of a question. %1$s is the host name of the source. -->
+    <string name="store_source_trust">add %1$s?</string>
+    <!-- %1$s is the error. -->
+    <string name="store_source_failed">couldn\'t add the source: %1$s</string>
+    <!-- %1$s is the host name of the source. -->
+    <string name="store_source_remove">remove %1$s? what came from it stays, without updates</string>
+    <!-- Spoken by the screen reader for the arrow that moves a source earlier in the list. -->
+    <string name="store_source_up">move up</string>
+    <!-- Spoken by the screen reader for the arrow that moves a source later in the list. -->
+    <string name="store_source_down">move down</string>
+    <string name="store_source_address" translatable="false">https://</string>
 </resources>

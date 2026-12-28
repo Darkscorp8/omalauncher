@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "generated": "2026-12-28T09:00:38Z",
+  "widgets": [
+    {
+      "id": "probe/greeting", "name": "greeting", "author": "probe", "version": "1.1",
+      "description": "Says which version of it is installed", "license": "MIT",
+      "path": "widgets/probe/greeting/widget.owl", "sha256": "36a7396a3917f66a612768e54864a0d9c91e4eb9317c26e1c6a1e25e8c9b5f1c",
+      "size": [3, 3],
+      "requires": {},
+      "commands": [],
+      "preview": "previews/probe-greeting-knob.png",
+      "owl": 32,
+      "category": "fun",
+      "widgetScreens": {
+        "tokyo-night": ["previews/probe-greeting-knob.png", "previews/probe-greeting-sticky.png", "previews/probe-greeting-phone.png"]
+      }
+    }
+  ]
+}

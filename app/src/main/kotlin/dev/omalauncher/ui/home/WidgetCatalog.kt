@@ -44,6 +44,7 @@ import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.AndroidWidgetItem
+import dev.omalauncher.widgets.MarketSource
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.StackItem
 import dev.omalauncher.widgets.WidgetSpec
@@ -97,7 +98,7 @@ private fun LauncherTab(
         val details =
             listOfNotNull(
                 standing(engine.homePageOf(spec), engine.layout.page(name, Screen.MAIN) == null, off, temporary),
-                market?.let { stringResource(R.string.widgets_from_store) },
+                market?.let { it.sourceOf(name)?.let { at -> MarketSource(at).host } ?: stringResource(R.string.widgets_from_store) },
                 elsewhere[name]?.let { stringResource(R.string.widgets_in_workspaces, it.joinToString(", ")) },
             )
         val picture = engine.previewOf(spec)

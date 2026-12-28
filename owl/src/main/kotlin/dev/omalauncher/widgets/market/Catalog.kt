@@ -44,7 +44,23 @@ data class CatalogEntry(
     /** Launchers from before this field show [elo] and [stars], which stay Claude's. */
     val ratings: Map<String, Int> = emptyMap(),
     val goesWith: List<Partner> = emptyList(),
+    val source: String? = null,
 ) {
+    val key get() = storeKey(source, id)
+
+    fun from(
+        at: String,
+        named: String?,
+    ) = copy(
+        source = named,
+        path = "$at/$path",
+        preview = preview?.let { "$at/$it" },
+        themePreviews = themePreviews.mapValues { "$at/${it.value}" },
+        iconFile = iconFile?.let { "$at/$it" },
+        screens = screens.mapValues { (_, shots) -> shots.map { "$at/$it" } },
+        pages = pages.map { it.copy(path = "$at/${it.path}") },
+    )
+
     fun previewFor(theme: String?) = themePreviews[theme] ?: preview
 
     fun screensFor(theme: String?) = screens[theme] ?: screens[Catalog.DEFAULT_THEME].orEmpty()
@@ -53,6 +69,11 @@ data class CatalogEntry(
 
     val needsLinux get() = requires.isNotEmpty() || commands.any { c -> !PhoneAccess.covers(c) && NO_LINUX.none { c.startsWith(it) } }
 }
+
+fun storeKey(
+    source: String?,
+    id: String,
+) = if (source == null) id else "$source $id"
 
 data class Partner(
     val kind: OwlKind,

@@ -231,4 +231,13 @@
     <string name="store_panel_will_open">открывается: %1$s</string>
     <string name="store_wallpaper_needs_android_13">здесь может быть виден только один цвет: обоям, которые рисует шейдер, нужен Android 13</string>
     <string name="store_chip_themes">темы</string>
+    <string name="store_sources">источники</string>
+    <string name="store_source_add">добавить источник</string>
+    <string name="store_source_signed">подписан, ключ %1$s</string>
+    <string name="store_source_unsigned">без подписи: кто может менять его файлы, тот может менять и то, что он предлагает</string>
+    <string name="store_source_trust">добавить %1$s?</string>
+    <string name="store_source_failed">не удалось добавить источник: %1$s</string>
+    <string name="store_source_remove">убрать %1$s? взятое оттуда останется, но без обновлений</string>
+    <string name="store_source_up">выше</string>
+    <string name="store_source_down">ниже</string>
 </resources>

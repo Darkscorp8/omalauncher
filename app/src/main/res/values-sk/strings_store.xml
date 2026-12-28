@@ -216,4 +216,13 @@
     <string name="store_panel_will_open">otvára sa gestom: %1$s</string>
     <string name="store_wallpaper_needs_android_13">tu sa môže zobraziť iba ako jedna farba: tapety kreslené shaderom vyžadujú Android 13</string>
     <string name="store_chip_themes">motívy</string>
+    <string name="store_sources">zdroje</string>
+    <string name="store_source_add">pridať zdroj</string>
+    <string name="store_source_signed">podpísané, kľúč %1$s</string>
+    <string name="store_source_unsigned">nepodpísané: kto môže meniť jeho súbory, môže meniť aj to, čo ponúka</string>
+    <string name="store_source_trust">pridať %1$s?</string>
+    <string name="store_source_failed">zdroj sa nepodarilo pridať: %1$s</string>
+    <string name="store_source_remove">odstrániť %1$s? čo z neho prišlo, zostane, ale bez aktualizácií</string>
+    <string name="store_source_up">posunúť hore</string>
+    <string name="store_source_down">posunúť dole</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import dev.omalauncher.R
 import dev.omalauncher.widgets.Market
+import dev.omalauncher.widgets.MarketSource
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.CatalogEntry
 import java.util.Locale
@@ -195,6 +196,8 @@ private fun CardLabel(
     }
 }
 
+internal fun sourceText(e: CatalogEntry) = e.source?.let { " · ${MarketSource(it).host}" }.orEmpty()
+
 internal fun starsText(stars: Double) = String.format(Locale.getDefault(), "%.1f", stars)
 
 @Composable
@@ -204,14 +207,14 @@ private fun cardStatus(
     linux: Boolean,
     shape: Boolean = true,
 ): Pair<String, TextTone> {
-    val busy = market.busy[e.id]
+    val busy = market.busy[e.key]
     return when {
         busy != null -> stringResource(busy) to TextTone.Accent
         market.hasUpdate(e) -> stringResource(R.string.store_update_available) to TextTone.Accent
         market.installedVersion(e) != null -> stringResource(R.string.store_installed) to TextTone.Positive
         !e.supported -> stringResource(R.string.store_needs_newer) to TextTone.Danger
         !linux && e.needsLinux -> stringResource(R.string.store_needs_linux) to TextTone.Muted
-        else -> "${category(e)}${if (shape) shapeText(market, e) else pagesText(e)}" to TextTone.Muted
+        else -> "${category(e)}${if (shape) shapeText(market, e) else pagesText(e)}${sourceText(e)}" to TextTone.Muted
     }
 }
 
@@ -276,7 +279,7 @@ internal fun AppRow(
         EntryIcon(market, e, AppRowIconSize)
         CardLabel(market, e, linux, stars, Modifier.weight(1f), shape = false, description = e.description)
         val installed = market.installedVersion(e)
-        if (installed != null && market.busy[e.id] == null && !market.hasUpdate(e) && (linux || !e.needsLinux)) {
+        if (installed != null && market.busy[e.key] == null && !market.hasUpdate(e) && (linux || !e.needsLinux)) {
             Button(stringResource(R.string.store_open), { onOpenApp(installed.file) }, variant = ButtonVariant.Primary)
         }
     }

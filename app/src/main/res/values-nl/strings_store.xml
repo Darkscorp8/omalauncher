@@ -202,4 +202,13 @@
     <string name="store_panel_will_open">opent met %1$s</string>
     <string name="store_wallpaper_needs_android_13">is hier misschien maar één effen kleur: achtergronden die met een shader zijn getekend hebben Android 13 nodig</string>
     <string name="store_chip_themes">thema\'s</string>
+    <string name="store_sources">bronnen</string>
+    <string name="store_source_add">bron toevoegen</string>
+    <string name="store_source_signed">ondertekend, sleutel %1$s</string>
+    <string name="store_source_unsigned">niet ondertekend: wie de bestanden kan wijzigen, kan wijzigen wat hij aanbiedt</string>
+    <string name="store_source_trust">%1$s toevoegen?</string>
+    <string name="store_source_failed">kon de bron niet toevoegen: %1$s</string>
+    <string name="store_source_remove">%1$s verwijderen? wat ervandaan kwam blijft, zonder updates</string>
+    <string name="store_source_up">omhoog</string>
+    <string name="store_source_down">omlaag</string>
 </resources>

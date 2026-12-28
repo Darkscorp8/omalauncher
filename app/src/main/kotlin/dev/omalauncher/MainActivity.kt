@@ -62,6 +62,8 @@ import dev.omalauncher.ui.showStatusBar
 import dev.omalauncher.ui.home.LauncherRoot
 import dev.omalauncher.ui.home.LauncherState
 import dev.omalauncher.ui.home.PromptRequest
+import dev.omalauncher.ui.store.SOURCE_HOST
+import dev.omalauncher.ui.store.SOURCE_SCHEME
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.backup.Backup
@@ -134,11 +136,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || hasLauncherWord(intent) || gestureSlot(intent) != null || hasPinnedLinuxApp(intent))
+        val explicitLaunch = savedInstanceState == null && !fromHistory && (hasDebugExec(intent) || hasSharedWidget(intent) || sourceLink(intent) != null || hasLauncherWord(intent) || gestureSlot(intent) != null || hasPinnedLinuxApp(intent))
         if (savedInstanceState == null && !fromHistory) {
             handleDebugExec(intent)
             handleSharedWidget(intent)
             handleSharedLook(intent)
+            handleSourceLink(intent)
             handleLauncherWord(intent)
             handleGesture(intent)
             handlePinnedLinuxApp(intent)
@@ -244,6 +247,12 @@ class MainActivity : ComponentActivity() {
         state.shared = link
     }
 
+    private fun sourceLink(intent: Intent) = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW && it.scheme == SOURCE_SCHEME && it.host == SOURCE_HOST }
+
+    private fun handleSourceLink(intent: Intent) {
+        state.sourceAsked = sourceLink(intent)?.toString() ?: return
+    }
+
     private fun handleSharedLook(intent: Intent) {
         if (intent.action != Intent.ACTION_VIEW) return
         val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT } ?: return
@@ -298,7 +307,7 @@ class MainActivity : ComponentActivity() {
         if (!isHome) return
         state.cancelPendingRestore()
         val nothingOpen =
-            state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null &&
+            state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && state.shared == null && state.sourceAsked == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && runtime.widgets.quickView == null && state.editing == null
         val homePressed = !away && intent.hasCategory(Intent.CATEGORY_HOME)
         if (homePressed && nothingOpen) state.onHomeAgain()
@@ -322,6 +331,7 @@ class MainActivity : ComponentActivity() {
         handleDebugExec(intent)
         handleSharedWidget(intent)
         handleSharedLook(intent)
+        handleSourceLink(intent)
         handleLauncherWord(intent)
         handleGesture(intent)
         handlePinnedLinuxApp(intent)

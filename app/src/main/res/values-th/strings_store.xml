@@ -195,4 +195,13 @@
     <string name="store_panel_will_open">เปิดด้วยการ%1$s</string>
     <string name="store_wallpaper_needs_android_13">บนโทรศัพท์นี้อาจแสดงเป็นสีพื้นสีเดียว: วอลเปเปอร์ที่วาดด้วย shader ต้องใช้ Android 13</string>
     <string name="store_chip_themes">ธีม</string>
+    <string name="store_sources">แหล่งที่มา</string>
+    <string name="store_source_add">เพิ่มแหล่งที่มา</string>
+    <string name="store_source_signed">มีลายเซ็น, กุญแจ %1$s</string>
+    <string name="store_source_unsigned">ไม่มีลายเซ็น: ใครที่แก้ไฟล์ได้ ก็เปลี่ยนสิ่งที่แหล่งนี้ให้ได้</string>
+    <string name="store_source_trust">เพิ่ม %1$s ไหม</string>
+    <string name="store_source_failed">เพิ่มแหล่งที่มาไม่ได้: %1$s</string>
+    <string name="store_source_remove">นำ %1$s ออกไหม สิ่งที่ได้มาจะยังอยู่ แต่ไม่มีอัปเดต</string>
+    <string name="store_source_up">เลื่อนขึ้น</string>
+    <string name="store_source_down">เลื่อนลง</string>
 </resources>

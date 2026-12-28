@@ -209,4 +209,13 @@
     <string name="store_panel_will_open">se deschide cu %1$s</string>
     <string name="store_wallpaper_needs_android_13">aici poate apărea doar o singură culoare: imaginile de fundal desenate cu un shader au nevoie de Android 13</string>
     <string name="store_chip_themes">teme</string>
+    <string name="store_sources">surse</string>
+    <string name="store_source_add">adaugă sursă</string>
+    <string name="store_source_signed">semnată, cheia %1$s</string>
+    <string name="store_source_unsigned">nesemnată: cine îi poate schimba fișierele poate schimba ce oferă</string>
+    <string name="store_source_trust">adaugi %1$s?</string>
+    <string name="store_source_failed">sursa nu a putut fi adăugată: %1$s</string>
+    <string name="store_source_remove">elimini %1$s? ce a venit de acolo rămâne, fără actualizări</string>
+    <string name="store_source_up">mută în sus</string>
+    <string name="store_source_down">mută în jos</string>
 </resources>
