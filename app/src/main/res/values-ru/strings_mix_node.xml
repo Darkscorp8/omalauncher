@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">мост для устройств</string>
+    <string name="node_about">ваши устройства вне дома выходят на ваши компьютеры через этот телефон. всё, что идёт через него, зашифровано, и прав на телефон они не получают.</string>
+    <string name="node_bridge">мост</string>
+    <string name="node_connected">на связи: %1$s</string>
+    <string name="node_nobody">никого нет на связи</string>
+    <string name="node_this_phone">id этого телефона</string>
+    <string name="node_over_bluetooth">по bluetooth</string>
+    <string name="node_add_title">добавить устройство</string>
+    <string name="node_name">название</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">искать по bluetooth</string>
+    <string name="node_needs_bluetooth">до устройств рядом телефон достаёт по bluetooth, для этого нужно ваше разрешение</string>
+    <string name="node_address">адрес (ip:port)</string>
+    <string name="node_relay">ретранслятор</string>
+    <string name="node_relay_about">для компьютеров, адреса которых у телефона нет: сервер, на котором ждут оба, такой же и в их настройках. всё, что идёт через него, зашифровано.</string>
+</resources>

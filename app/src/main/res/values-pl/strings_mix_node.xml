@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">most dla urządzeń</string>
+    <string name="node_about">twoje urządzenia poza domem łączą się z twoimi komputerami przez ten telefon. to, co przez niego przechodzi, jest szyfrowane, a one nie dostają żadnych praw do telefonu.</string>
+    <string name="node_bridge">most</string>
+    <string name="node_connected">połączone: %1$s</string>
+    <string name="node_nobody">nikt nie jest połączony</string>
+    <string name="node_this_phone">id tego telefonu</string>
+    <string name="node_over_bluetooth">przez bluetooth</string>
+    <string name="node_add_title">dodaj urządzenie</string>
+    <string name="node_name">nazwa</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">szukaj go przez bluetooth</string>
+    <string name="node_needs_bluetooth">z urządzeniami w pobliżu łączy bluetooth, na to potrzebna jest twoja zgoda</string>
+    <string name="node_address">adres (ip:port)</string>
+    <string name="node_relay">przekaźnik</string>
+    <string name="node_relay_about">dla komputerów, których adresu ten telefon nie zna: serwer przekaźnikowy, przy którym czekają obie strony, ten sam w ich ustawieniach. to, co przez niego przechodzi, jest szyfrowane.</string>
+</resources>

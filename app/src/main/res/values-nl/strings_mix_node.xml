@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">apparatenbrug</string>
+    <string name="node_about">je apparaten bereiken je computers via deze telefoon als ze niet thuis zijn. wat erdoor gaat is versleuteld, en ze krijgen geen rechten over de telefoon.</string>
+    <string name="node_bridge">brug</string>
+    <string name="node_connected">verbonden: %1$s</string>
+    <string name="node_nobody">niemand is verbonden</string>
+    <string name="node_this_phone">id van deze telefoon</string>
+    <string name="node_over_bluetooth">via bluetooth</string>
+    <string name="node_add_title">apparaat toevoegen</string>
+    <string name="node_name">naam</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">ernaar zoeken via bluetooth</string>
+    <string name="node_needs_bluetooth">apparaten in de buurt worden via bluetooth bereikt, en daarvoor is je toestemming nodig</string>
+    <string name="node_address">adres (ip:port)</string>
+    <string name="node_relay">relay</string>
+    <string name="node_relay_about">voor computers waarvan deze telefoon geen adres heeft: een relayserver waar beide wachten, dezelfde in hun instellingen. wat erdoorheen gaat is versleuteld.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">γέφυρα συσκευών</string>
+    <string name="node_about">οι συσκευές σου φτάνουν στους υπολογιστές σου μέσω αυτού του τηλεφώνου όταν είναι εκτός σπιτιού. ό,τι περνά είναι κρυπτογραφημένο και δεν αποκτούν κανένα δικαίωμα στο τηλέφωνο.</string>
+    <string name="node_bridge">γέφυρα</string>
+    <string name="node_connected">σε σύνδεση: %1$s</string>
+    <string name="node_nobody">κανείς δεν είναι συνδεδεμένος</string>
+    <string name="node_this_phone">το id αυτού του τηλεφώνου</string>
+    <string name="node_over_bluetooth">μέσω bluetooth</string>
+    <string name="node_add_title">προσθήκη συσκευής</string>
+    <string name="node_name">όνομα</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">αναζήτηση μέσω bluetooth</string>
+    <string name="node_needs_bluetooth">οι κοντινές συσκευές προσεγγίζονται μέσω bluetooth, που χρειάζεται την άδειά σου</string>
+    <string name="node_address">διεύθυνση (ip:port)</string>
+    <string name="node_relay">αναμεταδότης</string>
+    <string name="node_relay_about">για υπολογιστές των οποίων το τηλέφωνο δεν έχει τη διεύθυνση: ένας διακομιστής αναμετάδοσης όπου περιμένουν και οι δύο, ο ίδιος στις ρυθμίσεις τους. ό,τι περνά από αυτόν είναι κρυπτογραφημένο.</string>
+</resources>

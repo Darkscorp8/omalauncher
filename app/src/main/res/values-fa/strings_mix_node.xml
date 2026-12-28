@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">پل دستگاه‌ها</string>
+    <string name="node_about">دستگاه‌های شما وقتی بیرون از خانه‌اند از طریق این تلفن به رایانه‌هایتان می‌رسند. آنچه رد می‌شود رمزگذاری شده است و هیچ دسترسی‌ای به تلفن نمی‌گیرند.</string>
+    <string name="node_bridge">پل</string>
+    <string name="node_connected">متصل: ⁨%1$s⁩</string>
+    <string name="node_nobody">هیچ‌کس متصل نیست</string>
+    <string name="node_this_phone">شناسهٔ این تلفن</string>
+    <string name="node_over_bluetooth">از طریق bluetooth</string>
+    <string name="node_add_title">افزودن دستگاه</string>
+    <string name="node_name">نام</string>
+    <string name="node_id">شناسه</string>
+    <string name="node_bluetooth">جستجوی آن از طریق bluetooth</string>
+    <string name="node_needs_bluetooth">دستگاه‌های نزدیک از طریق bluetooth در دسترس‌اند و این به اجازهٔ شما نیاز دارد</string>
+    <string name="node_address">نشانی (ip:port)</string>
+    <string name="node_relay">رله</string>
+    <string name="node_relay_about">برای رایانه‌هایی که این تلفن نشانی‌شان را ندارد: یک سرور رله که هر دو در آن منتظر می‌مانند و در تنظیمات آن‌ها هم همان است. آنچه از آن رد می‌شود رمزگذاری شده است.</string>
+</resources>

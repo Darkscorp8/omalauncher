@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">eszközhíd</string>
+    <string name="node_about">az eszközeid ezen a telefonon keresztül érik el a számítógépeidet, amikor nincsenek otthon. ami átmegy rajta, titkosított, és semmilyen jogot nem kapnak a telefon felett.</string>
+    <string name="node_bridge">híd</string>
+    <string name="node_connected">csatlakozva: %1$s</string>
+    <string name="node_nobody">senki sincs csatlakozva</string>
+    <string name="node_this_phone">a telefon id-je</string>
+    <string name="node_over_bluetooth">bluetooth-on</string>
+    <string name="node_add_title">eszköz hozzáadása</string>
+    <string name="node_name">név</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">keresés bluetooth-on</string>
+    <string name="node_needs_bluetooth">a közeli eszközök bluetooth-on érhetők el, ehhez az engedélyed kell</string>
+    <string name="node_address">cím (ip:port)</string>
+    <string name="node_relay">átjátszó</string>
+    <string name="node_relay_about">olyan számítógépekhez, amelyek címét a telefon nem ismeri: egy átjátszó szerver, ahol mindkét fél vár, a beállításaikban is ugyanaz. ami átmegy rajta, titkosított.</string>
+</resources>

@@ -15,11 +15,28 @@
     <!-- Widgets' android.steps, only after a tap on steps("request"); the step counter counts only while an app listens.
          Play takes a build with it only after a health apps declaration, so the Play build doesn't have it yet. -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- The bridge to the owner's devices (settings, device bridge) looks for its boards over Bluetooth, never for where
+         the phone is, and runs in a service of its own while it is on. Android 11 and older find a Bluetooth device only
+         with the permission for the location. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
 
     <application>
+        <service
+            android:name="dev.omalauncher.node.NodeService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <!-- Gestures on home and launcher("lock") lock the screen with it, and open the notification shade, quick settings,
              recent apps or the power menu; agents in Linux see and use the screen through it. Play allows an accessibility
              service only with a declaration, so only this build has it. -->

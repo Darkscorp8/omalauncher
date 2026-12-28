@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">บริดจ์อุปกรณ์</string>
+    <string name="node_about">อุปกรณ์ของคุณที่อยู่นอกบ้านจะติดต่อคอมพิวเตอร์ของคุณผ่านโทรศัพท์เครื่องนี้ ข้อมูลที่ผ่านถูกเข้ารหัส และอุปกรณ์ไม่ได้สิทธิ์ใด ๆ บนโทรศัพท์</string>
+    <string name="node_bridge">บริดจ์</string>
+    <string name="node_connected">เชื่อมต่ออยู่: %1$s</string>
+    <string name="node_nobody">ยังไม่มีอุปกรณ์เชื่อมต่อ</string>
+    <string name="node_this_phone">id ของโทรศัพท์เครื่องนี้</string>
+    <string name="node_over_bluetooth">ผ่าน bluetooth</string>
+    <string name="node_add_title">เพิ่มอุปกรณ์</string>
+    <string name="node_name">ชื่อ</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">ค้นหาผ่าน bluetooth</string>
+    <string name="node_needs_bluetooth">การติดต่ออุปกรณ์ใกล้เคียงใช้ bluetooth ซึ่งต้องได้รับอนุญาตจากคุณ</string>
+    <string name="node_address">ที่อยู่ (ip:port)</string>
+    <string name="node_relay">รีเลย์</string>
+    <string name="node_relay_about">สำหรับคอมพิวเตอร์ที่โทรศัพท์เครื่องนี้ไม่มีที่อยู่: เซิร์ฟเวอร์รีเลย์ที่ทั้งสองฝั่งรอกันอยู่ และต้องตั้งค่าเดียวกันบนคอมพิวเตอร์ ข้อมูลที่ผ่านถูกเข้ารหัส</string>
+</resources>

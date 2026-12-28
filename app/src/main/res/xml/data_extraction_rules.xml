@@ -25,6 +25,8 @@
         <!-- Android's step counter counts from this phone's start, so the day's first count means nothing on another. -->
         <exclude domain="sharedpref" path="steps.xml" />
         <exclude domain="sharedpref" path="assistant.xml" />
+        <!-- The key the phone's node is known by: two phones must not have the same one. -->
+        <exclude domain="file" path="node" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="arch" />
@@ -46,5 +48,6 @@
         <exclude domain="file" path="backup" />
         <exclude domain="sharedpref" path="steps.xml" />
         <exclude domain="sharedpref" path="assistant.xml" />
+        <exclude domain="file" path="node" />
     </device-transfer>
 </data-extraction-rules>

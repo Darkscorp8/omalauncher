@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">جسر الأجهزة</string>
+    <string name="node_about">تصل أجهزتك إلى حواسيبك عبر هذا الهاتف عندما تكون خارج المنزل. ما يمرّ مشفَّر، ولا تحصل على أي صلاحيات على الهاتف.</string>
+    <string name="node_bridge">الجسر</string>
+    <string name="node_connected">المتصلة: ⁨%1$s⁩</string>
+    <string name="node_nobody">لا شيء متصل</string>
+    <string name="node_this_phone">معرّف هذا الهاتف</string>
+    <string name="node_over_bluetooth">عبر bluetooth</string>
+    <string name="node_add_title">إضافة جهاز</string>
+    <string name="node_name">الاسم</string>
+    <string name="node_id">المعرّف</string>
+    <string name="node_bluetooth">البحث عنه عبر bluetooth</string>
+    <string name="node_needs_bluetooth">الوصول إلى الأجهزة القريبة يتم عبر bluetooth، وهذا يتطلب إذنك</string>
+    <string name="node_address">العنوان (ip:port)</string>
+    <string name="node_relay">خادم الترحيل</string>
+    <string name="node_relay_about">للحواسيب التي لا يعرف هذا الهاتف عنوانها: خادم ترحيل ينتظر عنده الطرفان، وهو نفسه في إعداداتها. ما يمرّ عبره مشفَّر.</string>
+</resources>

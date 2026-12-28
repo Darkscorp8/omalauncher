@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">most pre zariadenia</string>
+    <string name="node_about">vaše zariadenia sa mimo domova dostanú k vašim počítačom cez tento telefón. čo ním prechádza, je šifrované, a nad telefónom nezískajú žiadne práva.</string>
+    <string name="node_bridge">most</string>
+    <string name="node_connected">pripojené: %1$s</string>
+    <string name="node_nobody">nikto nie je pripojený</string>
+    <string name="node_this_phone">id tohto telefónu</string>
+    <string name="node_over_bluetooth">cez bluetooth</string>
+    <string name="node_add_title">pridať zariadenie</string>
+    <string name="node_name">názov</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">hľadať ho cez bluetooth</string>
+    <string name="node_needs_bluetooth">k zariadeniam v okolí vedie cesta cez bluetooth, na to treba vaše povolenie</string>
+    <string name="node_address">adresa (ip:port)</string>
+    <string name="node_relay">prenosový server</string>
+    <string name="node_relay_about">pre počítače, ktorých adresu tento telefón nepozná: prenosový server, na ktorom čakajú obe strany, rovnaký aj v ich nastaveniach. čo ním prechádza, je šifrované.</string>
+</resources>

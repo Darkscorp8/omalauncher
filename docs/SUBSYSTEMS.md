@@ -538,6 +538,14 @@ An "always" answer on an approval (a job run's card, the task center, voice) is 
 Files: `voice/SpeechModels.kt`, `voice/SpeechModelKinds.kt`, `voice/SpeechModelManifest.kt`, `voice/InstalledSpeechModels.kt`, `voice/SpeechModelProposals.kt`, `voice/SpeechModelSearch.kt`, `voice/ParakeetModel.kt`, `voice/Parakeet.kt`, `voice/SupertonicModel.kt`, `voice/SherpaVoice.kt`, `voice/Speaker.kt`, `voice/SamplePlayer.kt`, `voice/ModelFiles.kt`, `voice/ArchiveExtractor.kt`, `voice/Speech.kt`, `ui/voice/VoiceScreen.kt`
 User docs: README.md (line 47, "recognized by Android"); `widgets/docs/android.md` (`android.speech`)
 
+### The device bridge
+
+The assistant's node inside the app, so that the owner's devices reach their computers through the phone. The library and its Java side come from `scripts/fetch-node.sh`; without them, or without the Bluetooth permissions in the manifest (`NodeBridge.available`), settings have no "device bridge" row. The node takes a device in only with the name and id the user types, with its address when it isn't found by itself, and relay servers can be set for those with neither. It passes traffic on encrypted end to end and gives a device no rights over the phone (`Access::Shared`). Turned on, it runs in `NodeService`, is started again with the app (`App`), and stops when turned off. Invariant: `files/node`, with the node's key, never leaves the phone, so both backup rule files exclude it. How the node and its link over Bluetooth behave is the assistant's part, tested there. ARCHITECTURE.md "The device bridge" has the layout.
+
+Files: `node/AssistantNode.kt`, `node/NodeBridge.kt`, `node/NodeService.kt`, `ui/settings/NodeScreen.kt`, `scripts/fetch-node.sh`, `app/src/foss/AndroidManifest.xml`
+Tests: `NodeDeviceTest`
+User docs: README.md ("Your own devices")
+
 ## Open
 
 - Nothing in the subsystems above has been run on a device; each needs its own pass (rotation, fold, locale change,

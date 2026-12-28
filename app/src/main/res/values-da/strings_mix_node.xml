@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">enhedsbro</string>
+    <string name="node_about">dine enheder når dine computere gennem denne telefon, når de ikke er hjemme. det, der passerer, er krypteret, og de får ingen rettigheder over telefonen.</string>
+    <string name="node_bridge">bro</string>
+    <string name="node_connected">forbundet: %1$s</string>
+    <string name="node_nobody">ingen er forbundet</string>
+    <string name="node_this_phone">denne telefons id</string>
+    <string name="node_over_bluetooth">via bluetooth</string>
+    <string name="node_add_title">tilføj en enhed</string>
+    <string name="node_name">navn</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">søg efter den via bluetooth</string>
+    <string name="node_needs_bluetooth">enheder i nærheden nås via bluetooth, og det kræver din tilladelse</string>
+    <string name="node_address">adresse (ip:port)</string>
+    <string name="node_relay">relæ</string>
+    <string name="node_relay_about">til computere, hvis adresse telefonen ikke har: en relæserver, begge venter på, den samme i deres indstillinger. det, der passerer den, er krypteret.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">passerelle d\'appareils</string>
+    <string name="node_about">tes appareils rejoignent tes ordinateurs par ce téléphone quand ils sont hors de chez toi. ce qui passe est chiffré, et ils n\'ont aucun droit sur le téléphone.</string>
+    <string name="node_bridge">passerelle</string>
+    <string name="node_connected">connectés : %1$s</string>
+    <string name="node_nobody">personne n\'est connecté</string>
+    <string name="node_this_phone">id de ce téléphone</string>
+    <string name="node_over_bluetooth">en bluetooth</string>
+    <string name="node_add_title">ajouter un appareil</string>
+    <string name="node_name">nom</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">le chercher en bluetooth</string>
+    <string name="node_needs_bluetooth">les appareils proches sont joints en bluetooth, ce qui demande ton autorisation</string>
+    <string name="node_address">adresse (ip:port)</string>
+    <string name="node_relay">relais</string>
+    <string name="node_relay_about">pour les ordinateurs dont ce téléphone n\'a pas l\'adresse : un serveur relais où les deux attendent, le même dans leurs réglages. ce qui y passe est chiffré.</string>
+</resources>

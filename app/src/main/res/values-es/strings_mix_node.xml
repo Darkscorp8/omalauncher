@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">puente de dispositivos</string>
+    <string name="node_about">tus dispositivos llegan a tus ordenadores a través de este teléfono cuando están fuera de casa. lo que pasa va cifrado y no obtienen ningún permiso sobre el teléfono.</string>
+    <string name="node_bridge">puente</string>
+    <string name="node_connected">conectados: %1$s</string>
+    <string name="node_nobody">no hay nadie conectado</string>
+    <string name="node_this_phone">id de este teléfono</string>
+    <string name="node_over_bluetooth">por bluetooth</string>
+    <string name="node_add_title">añadir un dispositivo</string>
+    <string name="node_name">nombre</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">buscarlo por bluetooth</string>
+    <string name="node_needs_bluetooth">a los dispositivos cercanos se llega por bluetooth, y para eso hace falta tu permiso</string>
+    <string name="node_address">dirección (ip:port)</string>
+    <string name="node_relay">relé</string>
+    <string name="node_relay_about">para ordenadores de los que este teléfono no tiene dirección: un servidor relé en el que esperan los dos, el mismo en sus ajustes. lo que pasa por él va cifrado.</string>
+</resources>

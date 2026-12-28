@@ -63,7 +63,9 @@ It is installed into the Linux guest when GPU acceleration is turned on for an A
 `scripts/fetch-proot.sh` builds pinned versions of PRoot (GPL-2.0, Termux's fork),
 talloc (LGPL-3.0) and libandroid-shmem (BSD-3-Clause) from source; they are not in this
 repository. `scripts/fetch-sherpa.sh` does the same for sherpa-onnx (Apache-2.0), with a prebuilt
-ONNX Runtime (MIT). The app lists every component it ships, with its license, under
+ONNX Runtime (MIT). `scripts/fetch-node.sh`, optional and not run for releases, builds the
+assistant's node with its Rust crates and the Java classes of
+[btleplug](https://github.com/deviceplug/btleplug) (MIT, Apache-2.0 or BSD-3-Clause). The app lists every component it ships, with its license, under
 settings › licenses (`ui/settings/LicensesScreen.kt`, texts in `app/src/main/assets/licenses/`).
 
 ## Google Play In-App Updates

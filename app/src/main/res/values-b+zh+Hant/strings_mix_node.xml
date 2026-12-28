@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">裝置橋接</string>
+    <string name="node_about">你的裝置不在家時，會透過這支手機連到你的電腦。經過的內容有加密，裝置不會取得手機上的任何權限。</string>
+    <string name="node_bridge">橋接</string>
+    <string name="node_connected">已連線：%1$s</string>
+    <string name="node_nobody">目前沒有任何連線</string>
+    <string name="node_this_phone">這支手機的 id</string>
+    <string name="node_over_bluetooth">透過 bluetooth</string>
+    <string name="node_add_title">新增裝置</string>
+    <string name="node_name">名稱</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">透過 bluetooth 尋找</string>
+    <string name="node_needs_bluetooth">附近的裝置透過 bluetooth 連線，需要你授權</string>
+    <string name="node_address">位址 (ip:port)</string>
+    <string name="node_relay">中繼</string>
+    <string name="node_relay_about">用於這支手機沒有其位址的電腦：雙方都在這台中繼伺服器上等待，電腦的設定裡也填同一個。經過它的內容有加密。</string>
+</resources>

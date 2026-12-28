@@ -11,6 +11,8 @@ val prootScript = rootProject.file("scripts/fetch-proot.sh")
 val ghosttyScript = rootProject.file("scripts/fetch-ghostty-vt.sh")
 val sherpaScript = rootProject.file("scripts/fetch-sherpa.sh")
 val sherpaAar = file("libs/sherpa-onnx.aar")
+val nodeScript = rootProject.file("scripts/fetch-node.sh")
+val nodeJar = file("libs/assistant-node.jar")
 val uploadKey =
     rootProject.file("keystore.properties").takeIf { it.exists() }
         ?.let { f -> Properties().apply { f.inputStream().use(::load) } }
@@ -114,11 +116,16 @@ tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configu
     val libs = file("src/main/jniLibs/arm64-v8a")
     val ghostty = file("src/main/cpp/ghostty-vt")
     val aar = sherpaAar
-    val scripts = listOf(prootScript, ghosttyScript, sherpaScript)
+    val scripts = listOf(prootScript, ghosttyScript, sherpaScript, nodeScript)
     val prootSources =
         listOf(prootScript) + fileTree(rootProject.file("patches/proot")).files.filter { !it.name.startsWith(".") }.sortedBy { it.relativeTo(root).invariantSeparatorsPath }
     inputs.files(scripts + prootSources)
-    doFirst { NativeLibraries.check(release, libs, prootSources, ghostty, scripts[1], aar, scripts[2]) }
+    val node = File(libs, "libassistant_phone.so")
+    val jar = nodeJar
+    doFirst {
+        NativeLibraries.check(release, libs, prootSources, ghostty, scripts[1], aar, scripts[2])
+        NativeLibraries.checkNode(node, jar, scripts[3])
+    }
 }
 
 fun shellValue(
@@ -147,6 +154,15 @@ object NativeLibraries {
         check(built == null || built == sha256(listOf(ghosttyScript))) { "$ghostty was built by an older script; run scripts/fetch-ghostty-vt.sh" }
         check(aar.isFile) { "$aar is missing; run scripts/fetch-sherpa.sh" }
         check(stamp(File(aar.path + ".source")) == sha256(listOf(sherpaScript))) { "$aar was built by an older script; run scripts/fetch-sherpa.sh" }
+    }
+
+    fun checkNode(
+        library: File,
+        jar: File,
+        script: File,
+    ) {
+        check(library.isFile == jar.isFile) { "$library and $jar come together; run scripts/fetch-node.sh" }
+        check(!jar.isFile || stamp(File(jar.path + ".source")) == sha256(listOf(script))) { "$jar was built by an older script; run scripts/fetch-node.sh" }
     }
 
     private fun stamp(file: File) = file.takeIf { it.isFile }?.readText()?.trim()
@@ -260,6 +276,7 @@ dependencies {
     implementation(libs.commons.compress)
     implementation(libs.androidsvg)
     implementation(files(sherpaAar))
+    implementation(fileTree(nodeJar.parentFile) { include(nodeJar.name) })
     implementation(libs.zxing.core)
     "playImplementation"(libs.play.app.update)
     // Play's library brings fragment 1.0.0, too old for registerForActivityResult.

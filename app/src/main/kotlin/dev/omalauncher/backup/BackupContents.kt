@@ -34,7 +34,7 @@ object BackupContents {
             "omarchy", "link", "voice", "voip-calls.json", "shader-guard.json", "announcements.json", "halloffame.txt",
             "workspaces", "home-history", "home-lock.json", "icons", "startup.json", "widget-power.json", "widget-revisions",
             "config-transaction", "transfers", "recovery.json", "jobs", "private-runs", "speech-models", "speech-proposals",
-            "crashes",
+            "crashes", "node",
         )
 
     class Prefs(
@@ -74,7 +74,7 @@ object BackupContents {
             "announcements" to Prefs(BackupPart.Settings),
         )
 
-    val leftOutPrefs = setOf("app_usage", "github", "link", "calls", "steps", "screen_agent", "assistant", "permissions_refused", "identity", "hidden_apps")
+    val leftOutPrefs = setOf("app_usage", "github", "link", "calls", "steps", "screen_agent", "assistant", "permissions_refused", "identity", "hidden_apps", "node")
 
     fun savesFile(path: String): Boolean {
         if (BackupPart.entries.any { path in it.singleFiles }) return true

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">device bridge</string>
+    <string name="node_about">your devices reach your computers through this phone when they are away from home. what passes is encrypted, and they get no rights over the phone.</string>
+    <string name="node_bridge">bridge</string>
+    <string name="node_connected">connected: %1$s</string>
+    <string name="node_nobody">nobody is connected</string>
+    <string name="node_this_phone">this phone\'s id</string>
+    <string name="node_over_bluetooth">over bluetooth</string>
+    <string name="node_add_title">add a device</string>
+    <string name="node_name">name</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">look for it over bluetooth</string>
+    <string name="node_needs_bluetooth">devices nearby are reached over bluetooth, which needs your permission</string>
+    <string name="node_address">address (ip:port)</string>
+    <string name="node_relay">relay</string>
+    <string name="node_relay_about">for computers this phone has no address of: a relay server both wait at, the same in their settings. what passes it is encrypted.</string>
+    <string name="node_relay_example" translatable="false">https://relay.example/</string>
+</resources>
