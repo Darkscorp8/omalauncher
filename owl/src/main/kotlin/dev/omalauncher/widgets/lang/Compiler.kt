@@ -111,7 +111,17 @@ class Compiler private constructor(
         val names: List<String>,
         var visible: Int = names.size,
         val eventParams: Set<String> = emptySet(),
-    )
+    ) {
+        fun visibleIndex(name: String): Int {
+            for (i in visible - 1 downTo 0) if (names[i] == name) return i
+            return -1
+        }
+
+        fun hides(name: String): Boolean {
+            for (i in visible until names.size) if (names[i] == name) return true
+            return false
+        }
+    }
 
     internal class Component(
         val name: String,
@@ -1831,11 +1841,20 @@ class Compiler private constructor(
         var scope: Scope? = s
         while (scope != null) {
             val here = scope
-            if (name in here.names.subList(0, here.visible)) return watched.takeIf { here.parent === root && here.names.take(2) == TRIGGER_PARAMS["on"] }
+            if (here.visibleIndex(name) >= 0) return watched.takeIf { here.parent === root && here.names.take(2) == TRIGGER_PARAMS["on"] }
             scope = here.parent
         }
-        val source = ast.body.decls.firstOrNull { it is Decl.Source && it.name == name } as Decl.Source? ?: return null
-        return (source.expr as? Expr.Member)?.takeIf { (it.e as? Expr.Name)?.name == "android" }?.let { "android.${it.name}" }
+        return androidSourceByName[name]
+    }
+
+    private val androidSourceByName by lazy {
+        HashMap<String, String?>().apply {
+            for (d in ast.body.decls) {
+                if (d is Decl.Source && !containsKey(d.name)) {
+                    this[d.name] = (d.expr as? Expr.Member)?.takeIf { (it.e as? Expr.Name)?.name == "android" }?.let { "android.${it.name}" }
+                }
+            }
+        }
     }
 
     private val speechSources by lazy { androidSources("speech") }
@@ -2975,7 +2994,7 @@ class Compiler private constructor(
         var depth = 0
         while (s != null) {
             if (name in s.eventParams) {
-                val i = s.names.subList(0, s.visible).lastIndexOf(name)
+                val i = s.visibleIndex(name)
                 if (i >= 0) return Ref.Local(depth, i)
             }
             depth++
@@ -2991,7 +3010,7 @@ class Compiler private constructor(
         var s: Scope? = scope
         var depth = 0
         while (s != null) {
-            val i = s.names.subList(0, s.visible).lastIndexOf(name)
+            val i = s.visibleIndex(name)
             if (i >= 0) return Ref.Local(depth, i)
             depth++
             s = s.parent
@@ -3146,11 +3165,7 @@ class Compiler private constructor(
                 val body = ex(e.body, inner)
                 val n = e.params.size
                 Ev(null) { env ->
-                    Fn { args ->
-                        env.host.budget.tick()
-                        // Not env.child(*...): spreading would copy the array.
-                        body(Env(env.host, env, Array<Value>(n) { args.getOrElse(it) { Null } }))
-                    }
+                    Fn(LambdaCall(env, body, n))
                 }
             }
         }
@@ -3225,7 +3240,7 @@ class Compiler private constructor(
         val below = "it's declared below; a let reads only the lets above it, so move it up"
         var f: Scope? = scope
         while (f != null) {
-            if (name in f.names.subList(f.visible, f.names.size)) return below
+            if (f.hides(name)) return below
             f = f.parent
         }
         if (ast.body.decls.any { it is Decl.Let && it.name == name }) return below

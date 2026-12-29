@@ -79,6 +79,7 @@ class WidgetStorage(
     private val cacheRoot = File(filesDir, CACHE_DIR)
     private val locks = ConcurrentHashMap<String, ReentrantLock>()
     private val changes = MutableSharedFlow<String>(extraBufferCapacity = 64)
+    private val metadata = ExactMetaCache<NamespaceMeta>()
 
     fun updates(widgetId: String): Flow<Unit> = changes.filter { it == widgetId }.map { Unit }
 
@@ -377,6 +378,7 @@ class WidgetStorage(
         lockFor(widgetId).withLock {
             val nsDir = namespaceDir(widgetId, scope) ?: return@withLock
             if (nsDir.exists()) nsDir.deleteRecursively()
+            metadata.forget(File(nsDir, META_FILE))
             changes.tryEmit(widgetId)
         }
     }
@@ -430,9 +432,23 @@ class WidgetStorage(
         widgetId: String,
     ): NamespaceMeta? {
         val file = File(nsDir, META_FILE)
-        if (Files.isSymbolicLink(file.toPath())) return null
-        if (!file.exists()) return NamespaceMeta(widgetId, linkedMapOf())
-        val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        if (Files.isSymbolicLink(file.toPath())) {
+            metadata.forget(file)
+            return null
+        }
+        if (!file.exists()) {
+            metadata.forget(file)
+            return NamespaceMeta(widgetId, linkedMapOf())
+        }
+        val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+        if (raw == null) {
+            metadata.forget(file)
+            return null
+        }
+        return metadata.get(file, raw) { parseMeta(raw, widgetId) }
+    }
+
+    private fun parseMeta(raw: String, widgetId: String): NamespaceMeta? {
         val data =
             runCatching {
                 Versioned.read(raw, META_VERSION) { _, obj -> obj } as? JSONObject
@@ -482,7 +498,9 @@ class WidgetStorage(
             JSONObject()
                 .put("widgetId", meta.widgetId)
                 .put("entries", arr)
-        AtomicFiles.write(File(nsDir, META_FILE), Versioned.write(META_VERSION, body).toByteArray(Charsets.UTF_8))
+        val file = File(nsDir, META_FILE)
+        AtomicFiles.write(file, Versioned.write(META_VERSION, body).toByteArray(Charsets.UTF_8))
+        metadata.forget(file)
     }
 
     companion object {

@@ -102,7 +102,6 @@ import dev.omalauncher.ui.kit.StatusBadge
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.uiString
-import dev.omalauncher.widgets.lang.PreparedMatchQuery
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.aspectRatio
@@ -336,17 +335,6 @@ private fun StoreSwitch(
         if (onThemes != null) Chip(stringResource(R.string.store_chip_themes), selected = kind == null, onClick = onThemes, toggle = false)
     }
 }
-
-internal fun searchRank(
-    query: PreparedMatchQuery,
-    e: CatalogEntry,
-): Int =
-    maxOf(
-        query.score(e.name) * 2,
-        query.score(e.category.orEmpty()),
-        query.score(e.author),
-        query.score(e.description),
-    )
 
 @StringRes
 private fun pickText(kind: OwlKind) =

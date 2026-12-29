@@ -36,7 +36,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import dev.omalauncher.App
-import dev.omalauncher.graphics.decodeForScreen
+import dev.omalauncher.graphics.screenDecodeSide
+import dev.omalauncher.graphics.sharedScreenRaster
 import dev.omalauncher.graphics.drawWallpaper
 import dev.omalauncher.graphics.placeWallpaper
 import dev.omalauncher.system.onMainThread
@@ -251,7 +252,7 @@ class OmarchyWallpaperService : WallpaperService() {
                 if (animated != null) return Picture(source, null, animated)
             }
             val same = old.firstOrNull { it.animated == null && it.source.image == source.image }
-            val image = if (same != null) same.image else source.image?.let { withContext(Dispatchers.IO) { decodeForScreen(it, this@OmarchyWallpaperService) } }
+            val image = if (same != null) same.image else source.image?.let { withContext(Dispatchers.IO) { sharedScreenRaster(it, screenDecodeSide(this@OmarchyWallpaperService)) } }
             return Picture(source, image, null)
         }
 

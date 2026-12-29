@@ -676,25 +676,25 @@ object Builtins {
                     val f = a.fn(1)
                     val l = a.list(0)
                     a.tick(l.size)
-                    lst(l.mapIndexed { i, v -> f.call(listOf(v, n(i.toDouble()))) })
+                    lst(l.mapIndexed { i, v -> f.callIndexed(v, i) })
                 },
             "filter" to
                 Builtin(2, 2) { a ->
                     val f = a.fn(1)
                     val l = a.list(0)
                     a.tick(l.size)
-                    lst(l.filterIndexed { i, v -> f.call(listOf(v, n(i.toDouble()))).truthy })
+                    lst(l.filterIndexed { i, v -> f.callIndexed(v, i).truthy })
                 },
-            "find" to Builtin(2, 2) { a -> a.fn(1).let { f -> a.list(0).firstOrNull { f.call(listOf(it)).truthy } ?: Null } },
-            "any" to Builtin(2, 2) { a -> a.fn(1).let { f -> bool(a.list(0).any { f.call(listOf(it)).truthy }) } },
-            "all" to Builtin(2, 2) { a -> a.fn(1).let { f -> bool(a.list(0).all { f.call(listOf(it)).truthy }) } },
-            "count" to Builtin(1, 2) { a -> n(if (a.size > 1) a.fn(1).let { f -> a.list(0).count { f.call(listOf(it)).truthy } }.toDouble() else a.list(0).size.toDouble()) },
-            "sum" to Builtin(1, 2) { a -> n(if (a.size > 1) a.fn(1).let { f -> a.list(0).sumOf { f.call(listOf(it)).num() ?: 0.0 } } else a.list(0).sumOf { it.num() ?: 0.0 }) },
+            "find" to Builtin(2, 2) { a -> a.fn(1).let { f -> a.list(0).firstOrNull { f.callOne(it).truthy } ?: Null } },
+            "any" to Builtin(2, 2) { a -> a.fn(1).let { f -> bool(a.list(0).any { f.callOne(it).truthy }) } },
+            "all" to Builtin(2, 2) { a -> a.fn(1).let { f -> bool(a.list(0).all { f.callOne(it).truthy }) } },
+            "count" to Builtin(1, 2) { a -> n(if (a.size > 1) a.fn(1).let { f -> a.list(0).count { f.callOne(it).truthy } }.toDouble() else a.list(0).size.toDouble()) },
+            "sum" to Builtin(1, 2) { a -> n(if (a.size > 1) a.fn(1).let { f -> a.list(0).sumOf { f.callOne(it).num() ?: 0.0 } } else a.list(0).sumOf { it.num() ?: 0.0 }) },
             "avg" to
                 Builtin(1, 2) { a ->
                     val l = a.list(0)
                     val f = if (a.size > 1) a.fn(1) else null
-                    if (l.isEmpty()) Null else n(l.sumOf { (f?.call(listOf(it)) ?: it).num() ?: 0.0 } / l.size)
+                    if (l.isEmpty()) Null else n(l.sumOf { (f?.callOne(it) ?: it).num() ?: 0.0 } / l.size)
                 },
             "sort" to Builtin(1, 1) { a -> lst(a.list(0).sortedWith(::compare)) },
             "sortBy" to
@@ -702,7 +702,7 @@ object Builtins {
                     val f = a.fn(1)
                     val l = a.list(0)
                     a.tick(l.size * 4)
-                    lst(l.map { it to f.call(listOf(it)) }.sortedWith { x, y -> compare(x.second, y.second) }.map { it.first })
+                    lst(l.map { it to f.callOne(it) }.sortedWith { x, y -> compare(x.second, y.second) }.map { it.first })
                 },
             "reverse" to Builtin(1, 1) { a -> lst(a.list(0).reversed()) },
             "take" to Builtin(2, 2) { a -> a.int(1, 0).let { k -> if (a[0] is Str) Str(a.str(0).take(k.coerceAtLeast(0))) else lst(a.list(0).take(k.coerceAtLeast(0))) } },
@@ -788,7 +788,7 @@ object Builtins {
                     val l = a.list(0)
                     a.tick(l.size)
                     var acc = a[2]
-                    l.forEachIndexed { i, v -> acc = f.call(listOf(acc, v, n(i.toDouble()))) }
+                    l.forEachIndexed { i, v -> acc = f.callFold(acc, v, i) }
                     acc
                 },
             "scan" to
@@ -797,7 +797,7 @@ object Builtins {
                     val l = a.list(0)
                     a.tick(l.size)
                     var acc = a[2]
-                    lst(l.mapIndexed { i, v -> f.call(listOf(acc, v, n(i.toDouble()))).also { acc = it } })
+                    lst(l.mapIndexed { i, v -> f.callFold(acc, v, i).also { acc = it } })
                 },
             "groupBy" to
                 Builtin(2, 2) { a ->
@@ -805,7 +805,7 @@ object Builtins {
                     val l = a.list(0)
                     a.tick(l.size)
                     val out = LinkedHashMap<String, ArrayList<Value>>()
-                    l.forEach { v -> out.getOrPut(f.call(listOf(v)).toString()) { ArrayList() } += v }
+                    l.forEach { v -> out.getOrPut(f.callOne(v).toString()) { ArrayList() } += v }
                     Obj(out.mapValues { Lst(it.value) })
                 },
             "toJson" to Builtin(1, 1) { a -> Str(Json.write(a[0], MAX_TEXT) ?: throw WidgetError("toJson takes numbers, text, lists and maps, not colors or functions")) },

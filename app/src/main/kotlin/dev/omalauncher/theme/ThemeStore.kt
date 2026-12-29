@@ -25,7 +25,8 @@ import dev.omalauncher.net.TrafficCategory
 import dev.omalauncher.net.TrafficDecision
 import dev.omalauncher.net.TrafficPolicyEngine
 import dev.omalauncher.system.assetText
-import dev.omalauncher.graphics.decodeForScreen
+import dev.omalauncher.graphics.screenDecodeSide
+import dev.omalauncher.graphics.sharedScreenRaster
 import dev.omalauncher.upgrade.appStamp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -179,7 +180,7 @@ class ThemeStore(
         wallpaper = if (drawnByLauncher()) wallpaper ?: decodeWallpaper(background) else null
     }
 
-    private suspend fun decodeWallpaper(file: File?) = file?.let { withContext(Dispatchers.IO) { decodeForScreen(it, context)?.asImageBitmap() } }
+    private suspend fun decodeWallpaper(file: File?) = file?.let { withContext(Dispatchers.IO) { sharedScreenRaster(it, screenDecodeSide(context))?.asImageBitmap() } }
 
     /** Android doesn't let apps set a live wallpaper silently. */
     fun liveWallpaperIntent(place: WallpaperPlace): Intent {

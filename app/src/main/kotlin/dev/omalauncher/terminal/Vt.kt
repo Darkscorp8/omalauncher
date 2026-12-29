@@ -300,7 +300,7 @@ class Cells {
     internal var more = IntArray(256)
         private set
 
-    private val clusters = HashMap<Int, String>()
+    private val clusters = GraphemeCells()
 
     internal var from: Vt? = null
 
@@ -332,21 +332,7 @@ class Cells {
         defaultBg = info[Vt.INFO_BG]
         state = info[Vt.INFO_STATE]
         scrolled = info[Vt.INFO_SCROLLED]
-        if (info[Vt.INFO_ALL] != 0) clusters.clear()
-        if (scrolled != 0 && clusters.isNotEmpty()) {
-            val moved = clusters.entries.map { it.key - scrolled * cols to it.value }
-            clusters.clear()
-            for ((cell, text) in moved) if (cell >= 0 && cell < cols * rows) clusters[cell] = text
-        }
-        var i = 0
-        val used = info[Vt.INFO_MORE]
-        while (i + 1 < used) {
-            val cell = more[i]
-            val text = String(more, i + 2, more[i + 1])
-            if (clusters.put(cell, text) != text) changes[cell / cols] = true
-            i += 2 + more[i + 1]
-        }
-        if (clusters.isNotEmpty()) clusters.keys.removeIf { flags[it] and CLUSTER == 0 }
+        clusters.take(cols, rows, info[Vt.INFO_ALL] != 0, scrolled, more, info[Vt.INFO_MORE], flags, changes)
     }
 
     fun changed(row: Int) = changes[row]
@@ -363,7 +349,7 @@ class Cells {
     fun isCluster(index: Int) = flags[index] and CLUSTER != 0
 
     fun text(index: Int): String {
-        if (isCluster(index)) clusters[index]?.let { return it }
+        if (isCluster(index)) clusters.get(index)?.let { return it }
         val c = codepoints[index]
         return if (c == 0) "" else String(Character.toChars(c))
     }

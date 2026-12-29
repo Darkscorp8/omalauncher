@@ -276,9 +276,8 @@ class OwlIconStoreTest {
                 snapshotFlow {
                     val available = queue.available("conditional", look())
                     if (!available) queue.offer("conditional", look(), false, clock)
-                    first.trySend(Unit)
                     available
-                }.collect { }
+                }.collect { first.trySend(Unit) }
             }
         try {
             withTimeout(5_000) { first.receive() }

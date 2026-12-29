@@ -1,12 +1,14 @@
 package dev.omalauncher.graphics
 
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -17,6 +19,7 @@ import com.caverock.androidsvg.RenderOptions
 import com.caverock.androidsvg.SVG
 import java.io.File
 import java.io.FileDescriptor
+import java.util.concurrent.Callable
 import kotlin.math.roundToInt
 
 data class Dimensions(
@@ -163,17 +166,43 @@ fun decodeForScreen(
     file: File,
     context: Context,
 ): Bitmap? {
-    val screen = context.resources.displayMetrics
-    val side = maxOf(screen.widthPixels, screen.heightPixels) * 3 / 4
-    return runCatching {
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-            val (w, h) = info.size.width to info.size.height
-            val scale = screenScale(w, h, side)
-            if (scale < 1f) decoder.setTargetSize((w * scale).roundToInt(), (h * scale).roundToInt())
-            decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
-        }
-    }.getOrNull()
+    val side = screenDecodeSide(context)
+    return runCatching { decodeScreenSource(ImageDecoder.createSource(file), side) }.getOrNull()
 }
+
+internal fun screenDecodeSide(context: Context): Int {
+    val screen = context.resources.displayMetrics
+    return maxOf(screen.widthPixels, screen.heightPixels) * 3 / 4
+}
+
+private fun decodeScreenSource(source: ImageDecoder.Source, side: Int): Bitmap =
+    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        val w = info.size.width
+        val h = info.size.height
+        val scale = screenScale(w, h, side)
+        if (scale < 1f) decoder.setTargetSize((w * scale).roundToInt(), (h * scale).roundToInt())
+        decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
+    }
+
+private val screenRasters by lazy {
+    ScreenRasterCache(
+        probe = ::imageFileRevision,
+        decode = { file, revision, side ->
+            runCatching {
+                ImageFileSource(file, revision).read(discard = Bitmap::recycle) { input ->
+                    val source = ImageDecoder.createSource(Callable {
+                        AssetFileDescriptor(ParcelFileDescriptor.dup(input.fd), 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+                    })
+                    decodeScreenSource(source, side)
+                }
+            }.getOrNull()
+        },
+        usable = { !it.isRecycled },
+        discard = Bitmap::recycle,
+    )
+}
+
+internal suspend fun sharedScreenRaster(file: File, side: Int): Bitmap? = screenRasters.get(file, side)
 
 class WallpaperPosition(
     val scale: Float,

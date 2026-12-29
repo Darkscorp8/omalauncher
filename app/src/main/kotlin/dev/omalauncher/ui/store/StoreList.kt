@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +37,6 @@ import dev.omalauncher.linux.Agent
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.lang.OwlKind
-import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.launch
 import dev.omalauncher.ui.PanelPadding
@@ -50,8 +48,6 @@ import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.widgets.lang.matchScore
-import dev.omalauncher.widgets.lang.PreparedMatchQuery
-import dev.omalauncher.search.rankedSearchRows
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,16 +61,18 @@ internal class StoreFilter {
     val grid = LazyGridState(prefetchStrategy = LazyGridPrefetchStrategy())
 }
 
-internal class Shelf(
-    market: Market,
-    faces: Market?,
-    filter: StoreFilter,
-) {
-    val installedKeys by derivedStateOf { listed(market, faces).filter { it.market.installedVersion(it.e) != null }.mapTo(HashSet()) { it.key } }
-    val updates by derivedStateOf { listed(market, faces).count { it.market.hasUpdate(it.e) } }
-    val shown by derivedStateOf { shownEntries(market, faces, filter) { it.key in installedKeys } }
-    val first by derivedStateOf { shown.firstOrNull() }
-}
+internal fun Shelf(market: Market, faces: Market?, filter: StoreFilter): ShelfRows<Listed> =
+    ShelfRows(
+        allRows = { listed(market, faces) },
+        entry = { it.e },
+        key = { it.key },
+        primary = { it.market === market },
+        apps = market.kind == OwlKind.App,
+        hasFaces = faces != null,
+        installedVersion = { it.market.installedVersion(it.e)?.version },
+        query = { filter.query },
+        tab = { filter.tab },
+    )
 
 internal data class Listed(
     val market: Market,
@@ -106,7 +104,7 @@ internal fun StoreList(
     page: Int,
     theme: String?,
     filter: StoreFilter,
-    shelf: Shelf,
+    shelf: ShelfRows<Listed>,
     ratingsOf: (Listed) -> Map<String, Double>,
     selected: String?,
     modifier: Modifier,
@@ -120,28 +118,13 @@ internal fun StoreList(
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     Column(modifier) {
-        val all = listed(market, faces)
-        val installedKeys = shelf.installedKeys
+        val all = shelf.all
+        val tabs = shelf.tabs
         val updates = shelf.updates
-        val installed = all.filter { it.key in installedKeys }
-        val tabs =
-            buildList {
-                add(ALL to if (apps) market.entries.size - installed.size else market.entries.size)
-                add(NEW to all.count { it.e.new })
-                if (faces != null) add(FULL_SCREEN to faces.entries.size)
-                // Categories the store added after this launcher was built get a tab too.
-                val known = { c: String -> Catalog.CATEGORIES.indexOf(c).takeIf { it >= 0 } ?: Int.MAX_VALUE }
-                market.entries.mapNotNull { it.category }.filter { it != OTHER }.groupingBy { it }.eachCount().entries
-                    .sortedWith(compareBy({ -it.value }, { known(it.key) }, { it.key }))
-                    .forEach { (c, n) -> add(c to n) }
-                market.entries.count { it.category == null }.takeIf { it > 0 }?.let { add(OTHER to it) }
-                add(INSTALLED to installed.size)
-            }
         val q = filter.query.trim().lowercase()
-        val featuring = apps && filter.tab == ALL && q.isEmpty()
-        val notInstalled = { l: Listed -> l.key !in installedKeys }
-        val featured = if (featuring) all.filter { it.e.supported && notInstalled(it) }.take(FEATURED) else emptyList()
-        val shown = shelf.shown.filter { !featuring || notInstalled(it) } - featured.toSet()
+        val featuring = shelf.featuring
+        val featured = shelf.featured
+        val shown = shelf.displayed
         val loading = market.loading || faces?.loading == true
         val error = market.error ?: faces?.error
 
@@ -245,47 +228,6 @@ private fun listed(
 
 internal fun searchMatches(query: String, text: String): Boolean = matchScore(text, query) > 0
 
-private fun shownEntries(
-    market: Market,
-    faces: Market?,
-    filter: StoreFilter,
-    isInstalled: (Listed) -> Boolean,
-): List<Listed> {
-    val q = filter.query.trim()
-    // The store repo sets the catalog's order in order.txt.
-    return listed(market, faces)
-        .filter { l ->
-            val (m, e) = l
-            when (filter.tab) {
-                ALL -> m === market || q.isNotEmpty()
-                NEW -> e.new
-                INSTALLED -> isInstalled(l)
-                FULL_SCREEN -> m === faces
-                OTHER -> m === market && e.category == null
-                else -> m === market && e.category == filter.tab
-            }
-        }.let { l ->
-            when {
-                q.isNotEmpty() -> {
-                    val matcher = PreparedMatchQuery(q)
-                    rankedSearchRows(l) { searchRank(matcher, it.e) }
-                }
-                filter.tab == NEW -> l.sortedByDescending { it.e.added }
-                else -> l
-            }
-        }
-}
-
-private const val ALL = "all"
-
-private const val NEW = "new"
-
-internal const val FULL_SCREEN = "full screen"
-
-private const val OTHER = "other"
-
-private const val INSTALLED = "installed"
-
 @Composable
 private fun tabName(tab: String) =
     when (tab) {
@@ -327,5 +269,3 @@ private fun BuiltInEntry(
         }
     }
 }
-
-private const val FEATURED = 5

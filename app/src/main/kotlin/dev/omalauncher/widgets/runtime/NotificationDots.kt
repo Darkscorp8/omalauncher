@@ -43,36 +43,74 @@ internal class DotTable {
     private class Entry(
         val owner: DotKey,
         var shows: Boolean,
-    )
+    ) {
+        val app = if (owner.shortcut == null) owner else owner.copy(shortcut = null)
+    }
 
     private val entries = HashMap<String, Entry>()
+    private val counts = HashMap<DotKey, Int>()
+    private var cached = emptySet<DotKey>()
+    private var dirty = false
 
     fun post(
         key: String,
         owner: DotKey,
         shows: Boolean,
     ) {
-        entries[key] = Entry(owner, shows)
+        val previous = entries[key]
+        if (previous?.owner == owner) {
+            setShows(previous, shows)
+            return
+        }
+        if (previous != null) setShows(previous, false)
+        val next = Entry(owner, false)
+        entries[key] = next
+        setShows(next, shows)
     }
 
     fun remove(key: String) {
-        entries.remove(key)
+        entries.remove(key)?.let { setShows(it, false) }
     }
 
-    fun clear() = entries.clear()
+    fun clear() {
+        entries.clear()
+        counts.clear()
+        cached = emptySet()
+        dirty = false
+    }
 
     fun rank(shows: (String) -> Boolean) {
-        for ((key, entry) in entries) entry.shows = shows(key)
+        for ((key, entry) in entries) setShows(entry, shows(key))
     }
 
-    fun dots(): Set<DotKey> =
-        buildSet {
-            for (entry in entries.values) {
-                if (!entry.shows) continue
-                add(entry.owner.copy(shortcut = null))
-                add(entry.owner)
-            }
+    fun dots(): Set<DotKey> {
+        if (dirty) {
+            cached = buildSet { addAll(counts.keys) }
+            dirty = false
         }
+        return cached
+    }
+
+    private fun setShows(entry: Entry, shows: Boolean) {
+        if (entry.shows == shows) return
+        entry.shows = shows
+        update(entry.app, shows)
+        if (entry.owner.shortcut != null) update(entry.owner, shows)
+    }
+
+    private fun update(key: DotKey, add: Boolean) {
+        val before = counts[key] ?: 0
+        if (add) {
+            counts[key] = before + 1
+            if (before == 0) dirty = true
+        } else if (before == 1) {
+            counts.remove(key)
+            dirty = true
+        } else {
+            check(before > 1)
+            counts[key] = before - 1
+        }
+    }
 }
 
 object NotificationDots {

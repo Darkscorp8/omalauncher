@@ -127,7 +127,7 @@
 2 app/src/main/kotlin/dev/omalauncher/ui/settings/Setup.kt
 13 app/src/main/kotlin/dev/omalauncher/ui/store/ShareWidgetScreen.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/store/SharedWidgetScreen.kt
-4 app/src/main/kotlin/dev/omalauncher/ui/store/StoreList.kt
+2 app/src/main/kotlin/dev/omalauncher/ui/store/StoreList.kt
 3 app/src/main/kotlin/dev/omalauncher/ui/store/StoreRating.kt
 2 app/src/main/kotlin/dev/omalauncher/ui/store/StoreThemes.kt
 14 app/src/main/kotlin/dev/omalauncher/ui/terminal/BoxDrawing.kt
@@ -247,7 +247,7 @@
 3 owl/src/main/kotlin/dev/omalauncher/widgets/lang/AppSearch.kt
 8 owl/src/main/kotlin/dev/omalauncher/widgets/lang/Bsp.kt
 15 owl/src/main/kotlin/dev/omalauncher/widgets/lang/Builtins.kt
-13 owl/src/main/kotlin/dev/omalauncher/widgets/lang/Compiler.kt
+12 owl/src/main/kotlin/dev/omalauncher/widgets/lang/Compiler.kt
 1 owl/src/main/kotlin/dev/omalauncher/widgets/lang/FastPath.kt
 1 owl/src/main/kotlin/dev/omalauncher/widgets/lang/Json.kt
 16 owl/src/main/kotlin/dev/omalauncher/widgets/lang/MeshKernel.kt

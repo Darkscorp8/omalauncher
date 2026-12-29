@@ -227,6 +227,56 @@ class Env(
     }
 }
 
+internal fun Fn.callOne(value: Value): Value =
+    when (val f = call) {
+        is LambdaCall -> f.one(value)
+        else -> f(listOf(value))
+    }
+
+internal fun Fn.callIndexed(value: Value, index: Int): Value =
+    when (val f = call) {
+        is LambdaCall -> f.indexed(value, index)
+        else -> f(listOf(value, Num(index.toDouble())))
+    }
+
+internal fun Fn.callFold(acc: Value, value: Value, index: Int): Value =
+    when (val f = call) {
+        is LambdaCall -> f.fold(acc, value, index)
+        else -> f(listOf(acc, value, Num(index.toDouble())))
+    }
+
+internal class LambdaCall(
+    private val env: Env,
+    private val body: Ev,
+    private val arity: Int,
+) : (List<Value>) -> Value {
+    private inline fun evaluate(crossinline argument: (Int) -> Value): Value {
+        env.host.budget.tick()
+        return body(Env(env.host, env, Array<Value>(arity) { argument(it) }))
+    }
+
+    override fun invoke(args: List<Value>): Value = evaluate { args.getOrElse(it) { Null } }
+
+    fun one(value: Value): Value = evaluate { if (it == 0) value else Null }
+
+    fun indexed(value: Value, index: Int): Value = evaluate {
+        when (it) {
+            0 -> value
+            1 -> Num(index.toDouble())
+            else -> Null
+        }
+    }
+
+    fun fold(acc: Value, value: Value, index: Int): Value = evaluate {
+        when (it) {
+            0 -> acc
+            1 -> value
+            2 -> Num(index.toDouble())
+            else -> Null
+        }
+    }
+}
+
 data class SourceSite(
     val file: String?,
     val line: Int,

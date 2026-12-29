@@ -228,24 +228,35 @@ private fun isWordChar(c: Int) =
 
 private fun words(s: String) = split(foldAccents(s))
 
+private fun charBits(text: String): Long {
+    var bits = 0L
+    for (c in text) bits = bits or (1L shl ((c.code xor (c.code ushr 6)) and 63))
+    return bits
+}
+
 private class QueryForm(
     val text: String,
     val words: List<String>,
-)
+    indexed: Boolean,
+) {
+    val rawBits = if (indexed) charBits(text) else 0L
+    val requiredBits = if (!indexed || words.isEmpty() || words.singleOrNull() == text) rawBits else words.fold(0L) { bits, word -> bits or charBits(word) }
+}
 
 private class Query(
     raw: String,
+    indexed: Boolean = false,
 ) {
-    val literal = foldAccents(raw.trim()).let { QueryForm(it, split(it)) }
+    val literal = foldAccents(raw.trim()).let { QueryForm(it, split(it), indexed) }
     val layouts: List<QueryForm> =
         LocaleSearchRules.layoutVariants(raw.trim()).map { v ->
             val f = foldAccents(v)
-            QueryForm(f, split(f))
+            QueryForm(f, split(f), indexed)
         }
     val translits: List<QueryForm> =
         LocaleSearchRules.translitVariants(literal.text).map { v ->
             val f = foldAccents(v)
-            QueryForm(f, split(f))
+            QueryForm(f, split(f), indexed)
         }
 }
 
@@ -270,9 +281,11 @@ class SearchCatalog<T> private constructor(
         val foldedAliases: List<String>,
         val aliasWords: List<List<String>>,
         val translits: List<Pair<String, List<String>>>,
+        val baseBits: Long,
+        val translitBits: Long,
     ) {
         fun withItem(newItem: T): Entry<T> =
-            if (item === newItem) this else Entry(newItem, rawLength, terms, foldedName, nameWords, foldedAliases, aliasWords, translits)
+            if (item === newItem) this else Entry(newItem, rawLength, terms, foldedName, nameWords, foldedAliases, aliasWords, translits, baseBits, translitBits)
     }
 
     internal val hasCurrentRules get() = rulesRevision == LocaleSearchRules.revision
@@ -298,12 +311,12 @@ class SearchCatalog<T> private constructor(
     ): List<Pair<T, Int>> {
         require(limit >= 0)
         if (limit == 0 || entries.isEmpty()) return emptyList()
-        val q = Query(query)
+        val q = Query(query, indexed = true)
         if (q.literal.text.isEmpty()) return emptyList()
         val hits = ArrayList<Pair<T, Int>>(minOf(limit, entries.size))
         for (e in entries) {
             if (!include(e.item)) continue
-            val score = evaluate(e.foldedName, e.nameWords, e.foldedAliases, e.aliasWords, e.translits, q).score
+            val score = evaluate(e.foldedName, e.nameWords, e.foldedAliases, e.aliasWords, e.translits, q, baseBits = e.baseBits, translitBits = e.translitBits).score
             if (score <= 0) continue
             var low = 0
             var high = hits.size
@@ -359,6 +372,8 @@ class SearchCatalog<T> private constructor(
                 foldedAliases = fa,
                 aliasWords = fa.map(::split),
                 translits = tr,
+                baseBits = fa.fold(charBits(fn)) { bits, alias -> bits or charBits(alias) },
+                translitBits = tr.fold(0L) { bits, (text, _) -> bits or charBits(text) },
             )
         }
     }
@@ -376,6 +391,17 @@ class PreparedMatchQuery(query: String) {
     private val prepared = Query(query)
 
     fun score(name: String, aliases: List<String> = emptyList()): Int = scorePrepared(name, prepared, aliases)
+
+    fun score(text: PreparedMatchText): Int =
+        if (prepared.literal.text.isEmpty()) 0 else evaluate(text.folded, text.words, emptyList(), emptyList(), null, prepared, text).score
+}
+
+class PreparedMatchText(text: String) {
+    internal val folded = foldAccents(text)
+    internal val words = split(folded)
+    private val revision = LocaleSearchRules.revision
+    private val prepared by lazy { LocaleSearchRules.translitVariants(folded).map { it to split(it) } }
+    internal fun translits() = if (revision == LocaleSearchRules.revision) prepared else null
 }
 
 private fun scorePrepared(name: String, q: Query, aliases: List<String>): Int {
@@ -403,16 +429,22 @@ private fun evaluate(
     aliasWords: List<List<String>>,
     nameTranslits: List<Pair<String, List<String>>>?,
     query: Query,
+    preparedText: PreparedMatchText? = null,
+    baseBits: Long = -1L,
+    translitBits: Long = -1L,
 ): EvalResult {
-    var lit = scoreForm(foldedName, nameWords, query.literal)
-    for (i in foldedAliases.indices) {
-        val s = scoreForm(foldedAliases[i], aliasWords[i], query.literal)
-        if (s > lit) lit = s
+    if ((baseBits and query.literal.requiredBits) == query.literal.requiredBits) {
+        var lit = scoreForm(foldedName, nameWords, query.literal)
+        for (i in foldedAliases.indices) {
+            val s = scoreForm(foldedAliases[i], aliasWords[i], query.literal)
+            if (s > lit) lit = s
+        }
+        if (lit > 0) return EvalResult(lit, MatchKind.LITERAL)
     }
-    if (lit > 0) return EvalResult(lit, MatchKind.LITERAL)
 
     var layoutBest = 0
     for (lf in query.layouts) {
+        if ((baseBits and lf.requiredBits) != lf.requiredBits) continue
         var s = scoreForm(foldedName, nameWords, lf)
         for (i in foldedAliases.indices) {
             val sa = scoreForm(foldedAliases[i], aliasWords[i], lf)
@@ -424,6 +456,7 @@ private fun evaluate(
 
     var translitBest = 0
     for (tf in query.translits) {
+        if ((baseBits and tf.requiredBits) != tf.requiredBits) continue
         var s = scoreForm(foldedName, nameWords, tf)
         for (i in foldedAliases.indices) {
             val sa = scoreForm(foldedAliases[i], aliasWords[i], tf)
@@ -431,29 +464,36 @@ private fun evaluate(
         }
         if (s > translitBest) translitBest = s
     }
-    val translits = nameTranslits ?: (listOf(foldedName) + foldedAliases)
-        .flatMap { LocaleSearchRules.translitVariants(it) }.distinct().map { it to split(it) }
-    for ((tn, tw) in translits) {
-        val s = scoreForm(tn, tw, query.literal)
-        if (s > translitBest) translitBest = s
+    if ((translitBits and query.literal.requiredBits) == query.literal.requiredBits) {
+        val translits = nameTranslits ?: preparedText?.translits() ?: (listOf(foldedName) + foldedAliases)
+            .flatMap { LocaleSearchRules.translitVariants(it) }.distinct().map { it to split(it) }
+        for ((tn, tw) in translits) {
+            val s = scoreForm(tn, tw, query.literal)
+            if (s > translitBest) translitBest = s
+        }
     }
     if (translitBest > 0) return EvalResult(translitBest.coerceAtMost(WORD_PREFIX), MatchKind.TRANSLIT)
 
     if (query.literal.words.size == 1 && query.literal.text.length >= 4) {
         val qWord = query.literal.text
-        if (matchesTypo(qWord, foldedName, nameWords) || foldedAliases.indices.any { i -> matchesTypo(qWord, foldedAliases[i], aliasWords[i]) }) {
+        val maxDist = typoDistance(qWord)
+        if (java.lang.Long.bitCount(query.literal.rawBits and baseBits.inv()) <= maxDist &&
+            (matchesTypo(qWord, foldedName, nameWords) || foldedAliases.indices.any { i -> matchesTypo(qWord, foldedAliases[i], aliasWords[i]) })
+        ) {
             return EvalResult(SUBSEQUENCE, MatchKind.TYPO)
         }
     }
     return EvalResult.NONE
 }
 
+private fun typoDistance(q: String) = if (q.length >= 7) 2 else 1
+
 private fun matchesTypo(
     q: String,
     target: String,
     targetWords: List<String>,
 ): Boolean {
-    val maxDist = if (q.length >= 7) 2 else 1
+    val maxDist = typoDistance(q)
     if (withinEditDistance(q, target, maxDist)) return true
     for (w in targetWords) {
         if (w != target && w.length >= 3 && withinEditDistance(q, w, maxDist)) return true
@@ -544,11 +584,11 @@ fun <T> rankMatches(
     query: String,
     boost: (T) -> Int = { 0 },
 ): List<Pair<T, Int>> {
-    val q = Query(query)
+    val q = Query(query, indexed = true)
     if (q.literal.text.isEmpty()) return emptyList()
     val hits = ArrayList<Ranked<T>>()
     for (entry in catalog.entries) {
-        val res = evaluate(entry.foldedName, entry.nameWords, entry.foldedAliases, entry.aliasWords, entry.translits, q)
+        val res = evaluate(entry.foldedName, entry.nameWords, entry.foldedAliases, entry.aliasWords, entry.translits, q, baseBits = entry.baseBits, translitBits = entry.translitBits)
         if (res.score > 0) {
             hits += Ranked(entry.item, res.score, res.score + boost(entry.item).coerceIn(0, 99), res.kind.rank, entry.rawLength, entry.foldedName)
         }
@@ -562,12 +602,12 @@ fun <T> firstRankedMatch(
     query: String,
     boost: (T) -> Int = { 0 },
 ): Pair<T, Int>? {
-    val q = Query(query)
+    val q = Query(query, indexed = true)
     if (q.literal.text.isEmpty()) return null
     var best: Ranked<T>? = null
     val comparator = rankedOrder<T>()
     for (entry in catalog.entries) {
-        val res = evaluate(entry.foldedName, entry.nameWords, entry.foldedAliases, entry.aliasWords, entry.translits, q)
+        val res = evaluate(entry.foldedName, entry.nameWords, entry.foldedAliases, entry.aliasWords, entry.translits, q, baseBits = entry.baseBits, translitBits = entry.translitBits)
         if (res.score <= 0) continue
         val candidate = Ranked(entry.item, res.score, res.score + boost(entry.item).coerceIn(0, 99), res.kind.rank, entry.rawLength, entry.foldedName)
         if (best == null || comparator.compare(candidate, best) < 0) best = candidate

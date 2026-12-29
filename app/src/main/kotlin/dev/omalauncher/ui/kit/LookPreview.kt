@@ -19,13 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.SettingsPage
 import dev.omalauncher.ui.Icons
-import dev.omalauncher.graphics.decodeForScreen
+import dev.omalauncher.graphics.screenDecodeSide
+import dev.omalauncher.graphics.sharedScreenRaster
 import dev.omalauncher.theme.MenuStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.theme.UiLook
@@ -43,9 +45,11 @@ internal fun PreviewBackdrop(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(null, wallpaper, context) {
+    LocalConfiguration.current
+    val side = screenDecodeSide(context)
+    val image by produceState<ImageBitmap?>(null, wallpaper, context, side) {
         value = null
-        value = wallpaper?.let { withContext(Dispatchers.IO) { decodeForScreen(it, context)?.asImageBitmap() } }
+        value = wallpaper?.let { withContext(Dispatchers.IO) { sharedScreenRaster(it, side)?.asImageBitmap() } }
     }
     val backdrop = remember(wallpaper) { Backdrop({ wallpaper }, { Backdrop.CENTERED }) }
     val shown = image
