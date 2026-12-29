@@ -7,6 +7,10 @@ import dev.omalauncher.widgets.lang.sha256Hex
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
 
 class SourceRevisions(
     val dir: File,
@@ -46,33 +50,76 @@ class SourceRevisions(
         val cursor: Int,
     )
 
+    private sealed interface Content {
+        data class Valid(val bytes: ByteArray) : Content
+
+        data object Invalid : Content
+
+        data object Unavailable : Content
+    }
+
+    private data class Validated(
+        val history: History,
+        val readable: Set<String>,
+        val positions: List<Int>,
+    )
+
     @Synchronized
     fun record(
         name: String,
         bytes: ByteArray,
         compiler: String,
     ) {
-        val before = history(name)
+        val original = history(name)
         val digest = sha256Hex(bytes)
+        if (original.entries.indexOfFirst { it.digest == digest } == original.cursor &&
+            original.entries.getOrNull(original.cursor)?.digest == digest &&
+            matches(name, digest, bytes)
+        ) return
+        val checked = validate(name, original)
+        val before = checked.history
         val at = before.entries.indexOfFirst { it.digest == digest }
-        val after = if (at >= 0) before.copy(cursor = at) else insert(name, before, bytes, Revision(digest, compiler, clock(), draft = false))
-        if (after != before) commit(name, before, after)
+        val after =
+            if (at >= 0) {
+                if (digest !in checked.readable) AtomicFiles.write(content(name, digest), bytes)
+                before.copy(cursor = at)
+            } else {
+                val revision = Revision(digest, compiler, clock(), draft = false)
+                keepContent(name, digest, bytes)
+                insert(before, revision)
+            }
+        if (after != original) commit(name, original, after)
     }
 
     @Synchronized
-    fun list(name: String): List<Revision> = history(name).entries
+    fun list(name: String): List<Revision> = revalidated(name, bestEffort = true).entries
 
     @Synchronized
     fun latestUsable(name: String): Revision? {
-        val h = history(name)
-        return h.entries.take(h.cursor + 1).lastOrNull { !it.draft }
+        val before = history(name)
+        val invalid = HashSet<Int>()
+        var latest: Revision? = null
+        for (i in before.cursor downTo 0) {
+            val revision = before.entries[i]
+            if (revision.draft) continue
+            when (inspect(name, revision)) {
+                is Content.Valid -> {
+                    latest = revision
+                    break
+                }
+                Content.Invalid -> invalid += i
+                Content.Unavailable -> Unit
+            }
+        }
+        prune(name, before, withoutInvalid(before, invalid), bestEffort = true)
+        return latest
     }
 
     @Synchronized
     fun read(
         name: String,
         revision: Revision,
-    ): ByteArray? = content(name, revision.digest).takeIf { it.isFile }?.readBytes()?.takeIf { sha256Hex(it) == revision.digest }
+    ): ByteArray? = (inspect(name, revision) as? Content.Valid)?.bytes
 
     @Synchronized
     fun step(
@@ -82,12 +129,20 @@ class SourceRevisions(
     ): Step {
         val h = history(name)
         val from = h.entries.getOrNull(h.cursor) ?: return Step.None
-        val to = h.entries.getOrNull(h.cursor + delta) ?: return Step.None
+        val selected = h.cursor + delta
+        val to = h.entries.getOrNull(selected) ?: return Step.None
         val current = runCatching { file.readBytes() }.getOrNull() ?: return Step.Changed
         if (sha256Hex(current) != from.digest) return Step.Changed
         val wanted = read(name, to) ?: return Step.Unavailable
+        val checked = validate(name, h)
+        val next = checked.history
+        val cursor = checked.positions.indexOf(selected)
+        if (from.digest !in checked.readable || to.digest !in checked.readable || checked.positions.getOrNull(next.cursor) != h.cursor || cursor < 0) {
+            return Step.Unavailable
+        }
+        if (!matches(file, current)) return Step.Changed
         AtomicFiles.write(file, wanted)
-        commit(name, h, h.copy(cursor = h.cursor + delta))
+        commit(name, h, next.copy(cursor = cursor))
         return Step.Moved(to)
     }
 
@@ -103,37 +158,102 @@ class SourceRevisions(
         val digest = sha256Hex(current)
         if (digest != seen) return Restore.Changed
         val wanted = read(key, revision) ?: return Restore.Unavailable
-        val before = history(key)
-        val kept = if (digest != revision.digest) insert(key, before, current, Revision(digest, compiler, clock(), draft = true)) else before
+        val original = history(key)
+        val checked = validate(key, original)
+        if (revision.digest !in checked.readable) return Restore.Unavailable
+        val before = checked.history
+        val kept = if (digest != revision.digest) insert(before, Revision(digest, compiler, clock(), draft = true)) else before
         val at = kept.entries.indexOfFirst { it.digest == revision.digest }
         if (at < 0) return Restore.Unavailable
+        if (!matches(file, current)) return Restore.Changed
+        if (digest != revision.digest) keepContent(key, digest, current)
+        if (!matches(file, current)) return Restore.Changed
         AtomicFiles.write(file, wanted)
-        commit(key, before, kept.copy(cursor = at))
+        commit(key, original, kept.copy(cursor = at))
         return Restore.Done(digest)
     }
 
     @Synchronized
     fun revalidate() {
-        dir.listFiles().orEmpty().filter { it.isDirectory }.forEach { revalidate(it.name) }
+        dir.listFiles().orEmpty().filter { it.isDirectory }.forEach { revalidated(it.name) }
     }
 
-    private fun revalidate(name: String) {
+    private fun revalidated(name: String, bestEffort: Boolean = false): History {
         val before = history(name)
-        val valid = before.entries.indices.filter { read(name, before.entries[it]) != null }
-        if (valid.size == before.entries.size) return
-        val cursor = valid.count { it <= before.cursor } - 1
-        commit(name, before, History(valid.map { before.entries[it] }, cursor))
+        val after = validate(name, before).history
+        prune(name, before, after, bestEffort)
+        return after
     }
 
-    private fun insert(
-        name: String,
-        history: History,
-        bytes: ByteArray,
-        revision: Revision,
-    ): History {
+    private fun prune(name: String, before: History, after: History, bestEffort: Boolean) {
+        if (after == before) return
+        try {
+            commit(name, before, after)
+        } catch (e: IOException) {
+            if (!bestEffort) throw e
+        } catch (e: SecurityException) {
+            if (!bestEffort) throw e
+        }
+    }
+
+    private fun validate(name: String, history: History): Validated {
+        val invalid = HashSet<Int>()
+        val readable = HashSet<String>()
+        for ((i, revision) in history.entries.withIndex()) {
+            when (inspect(name, revision)) {
+                is Content.Valid -> readable += revision.digest
+                Content.Invalid -> invalid += i
+                Content.Unavailable -> Unit
+            }
+        }
+        val positions = history.entries.indices.filter { it !in invalid }
+        return Validated(withoutInvalid(history, invalid), readable, positions)
+    }
+
+    private fun withoutInvalid(history: History, invalid: Set<Int>): History {
+        if (invalid.isEmpty()) return history
+        val kept = history.entries.indices.filter { it !in invalid }
+        return History(kept.map { history.entries[it] }, kept.count { it <= history.cursor } - 1)
+    }
+
+    private fun inspect(name: String, revision: Revision): Content {
+        if (!validDigest(revision.digest)) return Content.Invalid
+        val path = content(name, revision.digest).toPath()
+        return try {
+            if (!Files.readAttributes(path, BasicFileAttributes::class.java).isRegularFile) return Content.Invalid
+            val bytes = Files.readAllBytes(path)
+            if (sha256Hex(bytes) == revision.digest) Content.Valid(bytes) else Content.Invalid
+        } catch (_: NoSuchFileException) {
+            Content.Invalid
+        } catch (_: IOException) {
+            Content.Unavailable
+        } catch (_: SecurityException) {
+            Content.Unavailable
+        }
+    }
+
+    private fun matches(name: String, digest: String, bytes: ByteArray): Boolean =
+        validDigest(digest) && matches(content(name, digest), bytes)
+
+    private fun matches(file: File, bytes: ByteArray): Boolean =
+        try {
+            Files.readAllBytes(file.toPath()).contentEquals(bytes)
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+
+    private fun validDigest(digest: String) =
+        digest.length == 64 && digest.all { it in '0'..'9' || it in 'a'..'f' }
+
+    private fun keepContent(name: String, digest: String, bytes: ByteArray) {
+        val file = content(name, digest)
+        if (!matches(file, bytes)) AtomicFiles.write(file, bytes)
+    }
+
+    private fun insert(history: History, revision: Revision): History {
         if (history.entries.any { it.digest == revision.digest }) return history
-        val file = content(name, revision.digest)
-        if (!file.isFile || sha256Hex(file.readBytes()) != revision.digest) AtomicFiles.write(file, bytes)
         val kept = (history.entries.take(history.cursor + 1) + revision).takeLast(KEEP)
         return History(kept, kept.lastIndex)
     }
@@ -144,7 +264,7 @@ class SourceRevisions(
         after: History,
     ) {
         save(name, after)
-        before.entries.filter { r -> after.entries.none { it.digest == r.digest } }.forEach { content(name, it.digest).delete() }
+        before.entries.filter { r -> validDigest(r.digest) && after.entries.none { it.digest == r.digest } }.forEach { content(name, it.digest).delete() }
     }
 
     private fun history(name: String): History {

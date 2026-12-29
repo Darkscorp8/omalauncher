@@ -351,9 +351,9 @@ class Compiler private constructor(
             else -> null
         }
 
-    private fun computeSourceDigest(): String {
-        if (dependencies.isEmpty()) return sha256Hex(src.toByteArray())
-        val sb = StringBuilder(sha256Hex(src.toByteArray()))
+    private fun computeSourceDigest(rootDigest: String): String {
+        if (dependencies.isEmpty()) return rootDigest
+        val sb = StringBuilder(rootDigest)
         for ((name, digest) in dependencies.entries.sortedBy { it.key }) {
             sb.append(';').append(name).append('=').append(digest)
         }
@@ -790,6 +790,7 @@ class Compiler private constructor(
                 ((p.value as? Expr.Lit)?.value as? Bool)?.v ?: fail("edge is true or false, not an expression", p.pos)
             } ?: false
         val required = finish(level)
+        val rootDigest = sha256Hex(src.toByteArray())
         return Program(
             name = ast.name ?: "widget",
             meta = meta,
@@ -828,7 +829,10 @@ class Compiler private constructor(
             browser = browser,
             shaders = shaders,
             nodeCount = tileNodes,
-            sourceDigest = computeSourceDigest(),
+            sourceDigest = computeSourceDigest(rootDigest),
+            rootSourceSha256 = rootDigest,
+            compilationLanguage = language,
+            compilationCompiler = IDENTITY,
         )
     }
 
@@ -1096,6 +1100,7 @@ class Compiler private constructor(
         val onBack = onBackHandler?.let { handler(it, root) }
         val fps = body.props.firstOrNull { it.name == "fps" }?.let(::frameRate)
         val required = finish(level)
+        val rootDigest = sha256Hex(src.toByteArray())
         return Program(
             name = ast.name ?: "app",
             meta = meta,
@@ -1129,6 +1134,9 @@ class Compiler private constructor(
             kind = ast.kind,
             icon = icon,
             iconImage = iconImage,
+            rootSourceSha256 = rootDigest,
+            compilationLanguage = language,
+            compilationCompiler = IDENTITY,
         )
     }
 
@@ -1180,6 +1188,7 @@ class Compiler private constructor(
             }
         val fps = body.props.firstOrNull { it.name == "fps" }?.let(::frameRate)
         val required = finish(level)
+        val rootDigest = sha256Hex(src.toByteArray())
         return Program(
             name = ast.name ?: "panel",
             meta = meta,
@@ -1211,6 +1220,9 @@ class Compiler private constructor(
             shaders = shaders,
             nodeCount = nodes,
             kind = ast.kind,
+            rootSourceSha256 = rootDigest,
+            compilationLanguage = language,
+            compilationCompiler = IDENTITY,
         )
     }
 
@@ -1240,6 +1252,7 @@ class Compiler private constructor(
             fail("screen() and close() open and close a widget's screen { }; " + if (keys) "the key bar comes and goes with the keyboard" else "the strip stays on home", it)
         }
         val required = finish(level)
+        val rootDigest = sha256Hex(src.toByteArray())
         return Program(
             name = ast.name ?: ast.kind.word,
             meta = meta,
@@ -1264,6 +1277,9 @@ class Compiler private constructor(
             shaders = shaders,
             nodeCount = nodes,
             kind = ast.kind,
+            rootSourceSha256 = rootDigest,
+            compilationLanguage = language,
+            compilationCompiler = IDENTITY,
         )
     }
 
@@ -1284,6 +1300,7 @@ class Compiler private constructor(
         val padding = props["padding"]?.let { constant(it.value, "padding").num() } ?: 0.0
         val fps = props["fps"]?.let(::frameRate)
         val required = finish(level)
+        val rootDigest = sha256Hex(src.toByteArray())
         return Program(
             name = ast.name ?: ast.kind.word,
             meta = meta,
@@ -1306,6 +1323,10 @@ class Compiler private constructor(
             shaders = shaders,
             nodeCount = nodes,
             kind = ast.kind,
+            rootSourceSha256 = rootDigest,
+            compilationLanguage = language,
+            compilationCompiler = IDENTITY,
+            dependencies = dependencies.toMap(),
         )
     }
 

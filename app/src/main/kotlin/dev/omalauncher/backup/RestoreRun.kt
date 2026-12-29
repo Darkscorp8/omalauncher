@@ -60,6 +60,7 @@ class RestoreRun(
     private val installed: () -> Boolean,
     private val managed: (File) -> Boolean,
     private val onRestoreBlocked: (Boolean) -> Unit = {},
+    private val onPackagesChanged: () -> Unit = {},
 ) {
     private val recovery = RecoverySnapshot.forApp(context)
     private val env = AndroidEnv()
@@ -190,12 +191,16 @@ class RestoreRun(
             val list = lock.withLock { restore.packageList() }
             if (list.isEmpty()) return@launch
             val (ok, _) =
-                proot.trackedJob(
-                    R.string.backup_packages_job,
-                    pacmanInstall(list, refresh = true),
-                    GuestOwner.System(Subsystem.BACKUP),
-                    pacman.lock,
-                ) { _packages.value = it }
+                try {
+                    proot.trackedJob(
+                        R.string.backup_packages_job,
+                        pacmanInstall(list, refresh = true),
+                        GuestOwner.System(Subsystem.BACKUP),
+                        pacman.lock,
+                    ) { _packages.value = it }
+                } finally {
+                    onPackagesChanged()
+                }
             if (ok) {
                 lock.withLock {
                     restore.packagesInstalled()

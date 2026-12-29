@@ -271,6 +271,7 @@ class Bootstrap(
             _state.value = LinuxState.Removing
             backlog = emptyList()
             pacman.lock.withLock {
+                provisioner.awaitIdle()
                 try {
                     LauncherData.deleteTree(proot.rootfs)
                 } catch (e: Exception) {

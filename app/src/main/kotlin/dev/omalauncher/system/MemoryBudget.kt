@@ -248,13 +248,21 @@ class MemoryBudget(
                 pressureLevel = level
                 val cacheCap = max(0L, totalLimitBytes - headroomBytes)
                 when {
-                    level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE || level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> 0L to true
-                    level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE || level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> (cacheCap / 4L) to false
-                    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW || level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> (cacheCap / 2L) to false
+                    level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> 0L to true
+                    level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> (cacheCap / 4L) to false
+                    level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> (cacheCap / 2L) to false
+                    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> 0L to true
+                    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> (cacheCap / 2L) to false
                     else -> cacheCap to false
                 }
             }
         return reclaimToTarget(target, aggressive)
+    }
+
+    fun onUiVisible() {
+        synchronized(lock) {
+            if (pressureLevel >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) pressureLevel = 0
+        }
     }
 
     fun resetPressure() {

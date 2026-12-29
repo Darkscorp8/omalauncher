@@ -44,7 +44,7 @@ object Native {
 
     @JvmStatic external fun windowCanary(window: Long): Long
 
-    @JvmStatic external fun windowClear(window: Long, dirty: IntArray, fills: IntArray, count: Int, background: Int)
+    @JvmStatic external fun windowClear(window: Long, dirty: IntArray, dirtyCount: Int, fills: IntArray, count: Int, background: Int)
 
     @JvmStatic external fun storeOpaque(store: Long): Boolean
 

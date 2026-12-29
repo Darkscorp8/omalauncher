@@ -15,7 +15,7 @@ import dev.omalauncher.system.hasPermission
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.wayland.XdgToplevel
 import dev.omalauncher.widgets.lang.SearchCatalog
-import dev.omalauncher.widgets.lang.rankMatches
+import dev.omalauncher.widgets.lang.firstRankedMatch
 import dev.omalauncher.widgets.lang.isExactMatch
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
@@ -376,8 +376,7 @@ class AppActionsSearchSource(
     override suspend fun query(text: String): List<SearchHit> {
         val q = text.trim()
         if (q.isEmpty() || !canListShortcuts()) return emptyList()
-        val ranked = rankMatches(catalog.forItems(apps().filterNot { isPaused(it.profile) }), q)
-        val best = ranked.firstOrNull() ?: return emptyList()
+        val best = firstRankedMatch(catalog.forItems(apps().filterNot { isPaused(it.profile) }), q) ?: return emptyList()
         if (!dev.omalauncher.widgets.lang.isStrongMatch(best.second, q)) return emptyList()
         val app = best.first
         val offered = withContext(Dispatchers.IO) { runCatching { loadOffered(app) }.getOrDefault(emptyList()) }

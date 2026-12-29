@@ -2,6 +2,7 @@ package dev.omalauncher.widgets
 
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
+import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,11 +14,14 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeHistoryTest {
@@ -124,18 +128,178 @@ class HomeHistoryTest {
     }
 
     @Test
-    fun aDamagedRevisionIsDroppedAtStart() {
+    fun unchangedStartupDoesNotDiscardAnOlderDamagedRevisionUntilItIsSelected() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        val c = text(TilePage(listOf(tile("a.owl", 2))))
+        store().apply {
+            record(a)
+            record(b)
+            record(c)
+        }
+        val damaged = File(dir, contentOf(b) + ".toml").apply { writeText("garbage") }
+        val reopened = store()
+        assertFalse(reopened.record(c))
+        assertEquals(listOf(contentOf(a), contentOf(b), contentOf(c)), reopened.list.map { it.digest })
+        assertTrue(damaged.exists())
+        assertEquals(2, reopened.current)
+        assertEquals(HomeHistory.Step.Unavailable, reopened.step(-1, c))
+        assertEquals(listOf(contentOf(a), contentOf(c)), reopened.list.map { it.digest })
+        assertEquals(1, reopened.current)
+        assertFalse(damaged.exists())
+        assertEquals(a, reopened.step(-1, c).text())
+    }
+
+    @Test
+    fun aDamagedCurrentArchiveIsRebuiltFromTheLiveLayout() {
         val a = text(TilePage(listOf(tile("a.owl", 0))))
         val b = text(TilePage(listOf(tile("a.owl", 1))))
         store().apply {
             record(a)
             record(b)
         }
+        val damaged = File(dir, contentOf(b) + ".toml").apply { writeText("garbage") }
+        val reopened = store()
+        assertTrue(reopened.record(b))
+        assertEquals(b, damaged.readText())
+        assertEquals(listOf(contentOf(a), contentOf(b)), reopened.list.map { it.digest })
+        assertEquals(a, reopened.step(-1, b).text())
+    }
+
+    @Test
+    fun aValidSelectedTargetDoesNotVisitAnotherDamagedRevision() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        val c = text(TilePage(listOf(tile("a.owl", 2))))
+        store().apply {
+            record(a)
+            record(b)
+            record(c)
+        }
+        val damaged = File(dir, contentOf(a) + ".toml").apply { writeText("garbage") }
+        val reopened = store()
+        assertFalse(reopened.record(c))
+        val selected = reopened.step(-1, c) as HomeHistory.Step.To
+        assertEquals(1, selected.index)
+        assertEquals(b, selected.text)
+        reopened.seek(selected.index)
+        assertEquals(1, reopened.current)
+        assertTrue(damaged.exists())
+        assertEquals(c, reopened.step(1, b).text())
+    }
+
+    @Test
+    fun anUnreadableSelectedRevisionIsNotDropped() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        store().apply {
+            record(a)
+            record(b)
+        }
+        val blocked = File(dir, contentOf(a) + ".toml")
+        assertTrue(blocked.delete())
+        assertTrue(blocked.mkdir())
+        val reopened = store()
+        assertFalse(reopened.record(b))
+        assertEquals(HomeHistory.Step.Unavailable, reopened.step(-1, b))
+        assertEquals(listOf(contentOf(a), contentOf(b)), reopened.list.map { it.digest })
+        assertEquals(1, reopened.current)
+        assertTrue(blocked.delete())
+        blocked.writeText(a)
+        assertEquals(a, reopened.step(-1, b).text())
+    }
+
+    @Test
+    fun firstChangedRecordingCleansKnownDamageButKeepsUnavailableRevisions() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        val c = text(TilePage(listOf(tile("a.owl", 2))))
+        val d = text(TilePage(listOf(tile("a.owl", 3))))
+        store().apply {
+            record(a)
+            record(b)
+            record(c)
+        }
+        val blocked = File(dir, contentOf(a) + ".toml")
+        assertTrue(blocked.delete())
+        assertTrue(blocked.mkdir())
+        val damaged = File(dir, contentOf(b) + ".toml").apply { writeText("garbage") }
+        val reopened = store()
+        assertTrue(reopened.record(d))
+        assertEquals(listOf(contentOf(a), contentOf(c), contentOf(d)), reopened.list.map { it.digest })
+        assertTrue(blocked.isDirectory)
+        assertFalse(damaged.exists())
+        assertEquals(c, reopened.step(-1, d).text())
+    }
+
+    @Test
+    fun duplicateDamagedContentIsRemovedWithoutMovingTheSelectedCursorToAnotherEntry() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        val c = text(TilePage(listOf(tile("a.owl", 2))))
+        val d = text(TilePage(listOf(tile("a.owl", 3))))
+        store().apply {
+            record(a)
+            record(b)
+            record(c)
+            record(b)
+            record(d)
+        }
         File(dir, contentOf(b) + ".toml").writeText("garbage")
         val reopened = store()
-        assertEquals(listOf(contentOf(a)), reopened.list.map { it.digest })
+        assertFalse(reopened.record(d))
+        assertEquals(HomeHistory.Step.Unavailable, reopened.step(-1, d))
+        assertEquals(listOf(contentOf(a), contentOf(c), contentOf(d)), reopened.list.map { it.digest })
+        assertEquals(2, reopened.current)
+        assertEquals(c, reopened.step(-1, d).text())
+    }
+
+    @Test
+    fun invalidDigestRowsCannotReferOutsideHistoryAndDoNotShiftTheLiveCursor() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        val c = text(TilePage(listOf(tile("a.owl", 2))))
+        store().apply {
+            record(a)
+            record(b)
+            record(c)
+            seek(1)
+        }
+        val index = File(dir, "index.json")
+        val data = Versioned.read(index.readText(), HomeHistory.VERSION) as JSONObject
+        data.getJSONArray("entries").getJSONObject(0).put("digest", "../outside")
+        Versioned.writeFile(index, HomeHistory.VERSION, data)
+        val outside = File(tmp.root, "outside.toml").apply { writeText("untouched") }
+        val reopened = store()
+        assertEquals(listOf(contentOf(b), contentOf(c)), reopened.list.map { it.digest })
         assertEquals(0, reopened.current)
-        assertFalse(File(dir, contentOf(b) + ".toml").exists())
+        assertFalse(reopened.record(b))
+        assertEquals(c, reopened.step(1, b).text())
+        assertEquals("untouched", outside.readText())
+        assertTrue(File(dir, contentOf(a) + ".toml").exists())
+    }
+
+    @Test
+    fun temporarilyUnreadableIndexDoesNotOverwriteExistingHistory() {
+        val a = text(TilePage(listOf(tile("a.owl", 0))))
+        val b = text(TilePage(listOf(tile("a.owl", 1))))
+        store().apply {
+            record(a)
+            record(b)
+        }
+        val index = File(dir, "index.json")
+        val saved = index.readText()
+        assertTrue(index.delete())
+        assertTrue(index.mkdir())
+        val reopened = store()
+        assertThrows(IOException::class.java) { reopened.record(b) }
+        assertTrue(File(dir, contentOf(a) + ".toml").isFile)
+        assertTrue(index.isDirectory)
+        assertTrue(index.delete())
+        index.writeText(saved)
+        assertFalse(reopened.record(b))
+        assertEquals(a, reopened.step(-1, b).text())
+        assertEquals(saved, index.readText())
     }
 
     @Test

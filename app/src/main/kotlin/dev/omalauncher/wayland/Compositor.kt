@@ -66,7 +66,7 @@ class PixelStore(
     var ptr = Native.storeAlloc(width, height)
         private set
 
-    private var damage: IntArray? = null
+    private var damage: DamageRegion? = null
 
     fun addDamage(
         x: Int,
@@ -74,16 +74,11 @@ class PixelStore(
         w: Int,
         h: Int,
     ) {
-        val d = damage
-        damage =
-            if (d == null) {
-                intArrayOf(x, y, x + w, y + h)
-            } else {
-                intArrayOf(minOf(d[0], x), minOf(d[1], y), maxOf(d[2], x + w), maxOf(d[3], y + h))
-            }
+        val d = damage ?: DamageRegion().also { damage = it }
+        d.add(x, y, x + w, y + h)
     }
 
-    fun takeDamage(): IntArray? = damage.also { damage = null }
+    internal fun takeDamage(): DamageRegion? = damage.also { damage = null }
 
     @Synchronized
     fun free() {

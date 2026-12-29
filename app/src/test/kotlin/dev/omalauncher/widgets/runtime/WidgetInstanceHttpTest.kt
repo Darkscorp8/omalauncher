@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -178,14 +179,21 @@ class WidgetInstanceHttpTest {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val stats = SharedSourceStats()
             val upstream = AtomicInteger()
+            val completed = AtomicInteger()
+            val weatherGate = CompletableDeferred<Unit>()
+            val statusGate = CompletableDeferred<Unit>()
+            suspend fun awaitReady(ready: () -> Boolean) = withTimeout(5_000L) {
+                while (!ready()) delay(5)
+            }
             val weatherPayload = """{"current":{"temperature_2m":21.5,"weather_code":1}}"""
             val statusPayload = """{"items":[{"id":"build-1","ok":true}]}"""
             val (svc, registry) =
                 sharedTestServices(scope, stats) { url, _, _, _, _, _, _ ->
                     upstream.incrementAndGet()
-                    delay(120)
-                    val body = if ("open-meteo" in url) weatherPayload else statusPayload
-                    ShellResult(body, "", 200)
+                    val weather = "open-meteo" in url
+                    if (weather) weatherGate.await() else statusGate.await()
+                    completed.incrementAndGet()
+                    ShellResult(if (weather) weatherPayload else statusPayload, "", 200)
                 }
 
             val weatherProg =
@@ -208,35 +216,40 @@ class WidgetInstanceHttpTest {
             val weatherWidgets = List(5) { WidgetInstance(weatherProg, svc, { }) }
             val statusWidgets = List(5) { WidgetInstance(statusProg, svc, { }) }
 
-            weatherWidgets.forEach { it.start(scope, timer, active = { true }, refreshing = { true }) }
-            delay(300)
-            assertEquals(1, upstream.get())
-            assertTrue(weatherWidgets.all { it.read(wxSlot) != Null })
+            try {
+                weatherWidgets.forEach { it.start(scope, timer, active = { true }, refreshing = { true }) }
+                awaitReady { upstream.get() >= 1 && stats.snapshot().duplicatesAvoided >= 4 }
+                assertEquals(1, upstream.get())
+                assertEquals(4L, stats.snapshot().duplicatesAvoided)
+                weatherGate.complete(Unit)
+                awaitReady { weatherWidgets.all { it.read(wxSlot) != Null } }
 
-            statusWidgets.forEachIndexed { idx, w ->
-                delay(idx * 10L)
-                w.start(scope, timer, active = { true }, refreshing = { true })
+                statusWidgets.forEachIndexed { idx, w ->
+                    delay(idx * 10L)
+                    w.start(scope, timer, active = { true }, refreshing = { true })
+                }
+                awaitReady { upstream.get() >= 2 && stats.snapshot().duplicatesAvoided >= 8 }
+                assertEquals(2, upstream.get())
+                assertEquals(8L, stats.snapshot().duplicatesAvoided)
+                statusGate.complete(Unit)
+                awaitReady { statusWidgets.all { it.read(feedSlot) != Null } && registry.activeCount() == 0 }
+
+                weatherWidgets.forEach { it.refreshNow() }
+                awaitReady { completed.get() >= 7 }
+                assertEquals(7, upstream.get())
+
+                val snap = stats.snapshot()
+                assertEquals(2L, snap.requestsMade)
+                assertEquals(8L, snap.duplicatesAvoided)
+                assertEquals(10L, snap.deliveries)
+                assertEquals(
+                    (weatherPayload.toByteArray().size + statusPayload.toByteArray().size).toLong(),
+                    snap.sharedBytes,
+                )
+            } finally {
+                (weatherWidgets + statusWidgets).forEach { it.stop() }
+                scope.cancel()
             }
-            delay(300)
-            assertEquals(2, upstream.get())
-            assertTrue(statusWidgets.all { it.read(feedSlot) != Null })
-            assertEquals(0, registry.activeCount())
-
-            weatherWidgets.forEach { it.refreshNow() }
-            delay(300)
-            assertEquals(7, upstream.get())
-
-            val snap = stats.snapshot()
-            assertEquals(2L, snap.requestsMade)
-            assertEquals(8L, snap.duplicatesAvoided)
-            assertEquals(10L, snap.deliveries)
-            assertEquals(
-                (weatherPayload.toByteArray().size + statusPayload.toByteArray().size).toLong(),
-                snap.sharedBytes,
-            )
-
-            (weatherWidgets + statusWidgets).forEach { it.stop() }
-            scope.cancel()
         }
 
     @Test fun differingContextInactiveWidgetsAndPostActionsStayIndependent() =

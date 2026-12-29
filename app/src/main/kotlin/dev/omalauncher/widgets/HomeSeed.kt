@@ -39,11 +39,17 @@ class HomeSeed(
             start: HomeAuthority.Start,
             file: String?,
             saved: SavedCopies,
+        ): HomeSeed = start(start, file) { saved }
+
+        fun start(
+            start: HomeAuthority.Start,
+            file: String?,
+            saved: () -> SavedCopies,
         ): HomeSeed =
             when (start) {
                 HomeAuthority.Start.Current -> fromText(file.orEmpty())
                 HomeAuthority.Start.Missing, HomeAuthority.Start.Damaged -> EMPTY
-                else -> fromSaved(saved)
+                else -> fromSaved(saved())
             }
 
         fun fromText(text: String): HomeSeed = fromFile(HomeFile.decode(Toml.parse(text), CLASSIC_COLUMNS))

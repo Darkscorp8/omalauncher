@@ -53,7 +53,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.core.graphics.createBitmap
 import dev.omalauncher.App
@@ -86,6 +85,12 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import dev.omalauncher.graphics.PixelPainter
 import dev.omalauncher.graphics.pixelTile
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
+import java.lang.ref.WeakReference
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
 
@@ -97,17 +102,10 @@ private const val MAX_SOLIDS = 256
 
 private const val MAX_KEPT = 256
 
-private const val MAX_TEXT_LAYOUTS = 64
-
-private class InstanceTexts {
-    var density = Float.NaN
-    var fontScale = Float.NaN
-    var direction: LayoutDirection? = null
-    val ops = IdentityHashMap<WNode.Draw, TextLayouts<TextLayoutResult>>()
-}
+private const val MAX_TEXT_LAYOUTS = 256
 
 @get:MainThread
-private val instanceTexts = WeakHashMap<WidgetInstance, InstanceTexts>()
+private val instanceTexts = WeakHashMap<WidgetInstance, TextLayouts<TextLayoutResult>>()
 
 private class Kept {
     val solids = HashMap<Int, SolidColor>()
@@ -120,9 +118,10 @@ private class Kept {
 
     val modelArgs = IdentityHashMap<WNode.Draw, ModelArgs>()
 
-    val scene by lazy { Scene3d(NativeKernel.create()) }
+    val scene = CanvasScene()
 
     val textures = Textures(unit = false)
+    val pixelPainters = BoundedIdentityCache<PixelPainter>(32, 32L) { 1L }
 
     var playing = false
     val animated = HashSet<WidgetImage.Animated>()
@@ -262,21 +261,28 @@ internal fun CanvasNode(
     p: Props,
     modifier: Modifier,
 ) {
-    val measurer = rememberTextMeasurer(256)
+    val measurer = rememberTextMeasurer(0)
     val inst = p.inst
-    val kept = remember { Kept() }
+    DisposableEffect(inst, measurer) {
+        onDispose { instanceTexts[inst]?.forget(measurer) }
+    }
     val graphics = LocalGraphicsContext.current
+    val kept = remember(graphics) { Kept() }
     val runs = remember(graphics) { Runs(graphics) }
-    DisposableEffect(runs) {
+    DisposableEffect(runs, kept) {
         runs.observer.start()
         onDispose {
-            runs.observer.stop()
-            runs.clear()
+            try {
+                runs.observer.stop()
+                runs.clear()
+            } finally {
+                kept.scene.close()
+            }
         }
     }
     val seen = rememberSeen()
     val playing = playsWhile(seen.value)
-    DisposableEffect(playing) {
+    DisposableEffect(playing, kept) {
         kept.playing = playing
         runs.clear()
         runs.version.intValue++
@@ -556,18 +562,8 @@ private class Painter(
         return size
     }
 
-    private fun textLayouts(n: WNode.Draw): TextLayouts<TextLayoutResult> {
-        val texts = instanceTexts.getOrPut(inst) { InstanceTexts() }
-        val ops = texts.ops
-        if (texts.density != outer.density || texts.fontScale != outer.fontScale || texts.direction != outer.layoutDirection) {
-            ops.clear()
-            texts.density = outer.density
-            texts.fontScale = outer.fontScale
-            texts.direction = outer.layoutDirection
-        }
-        ops[n]?.let { return it }
-        if (ops.size >= MAX_KEPT) ops.clear()
-        return TextLayouts<TextLayoutResult>(MAX_TEXT_LAYOUTS).also { ops[n] = it }
+    private val textLayouts by lazy {
+        instanceTexts.getOrPut(inst) { TextLayouts(MAX_TEXT_LAYOUTS) }
     }
 
     private fun palette(palette: Obj): HashMap<Char, Brush?> {
@@ -652,7 +648,7 @@ private class Painter(
             "text" -> {
                 val color = Builtins.argb(n.arg("color", env) ?: n.arg("fill", env) ?: Num(0.0), inst)?.let { androidx.compose.ui.graphics.Color(it) } ?: Palette.foreground
                 val styled = inst.program.level >= 10
-                val layouts = textLayouts(n)
+                val layouts = textLayouts
                 val style =
                     layouts.style(
                         if (styled) fontFamily(n.arg("font", env), inst) else LauncherStyle.font,
@@ -662,10 +658,17 @@ private class Painter(
                         (if (styled) textUnit(n.arg("letterSpacing", env)) else null) ?: TextUnit.Unspecified,
                     )
                 val text: CharSequence = if (styled && first is Lst) spans(first, inst) else first.text()
-                val layout =
-                    layouts[text] ?: measurer
-                        .measure(text as? AnnotatedString ?: AnnotatedString(text.toString()), style, layoutDirection = outer.layoutDirection, density = Density(outer.density, outer.fontScale))
-                        .also { layouts[text] = it }
+                val layout = layouts.measure(
+                    measurer,
+                    text,
+                    style,
+                    outer.density,
+                    outer.fontScale,
+                    outer.layoutDirection,
+                    stale = { it.multiParagraph.intrinsics.hasStaleResolvedFonts },
+                ) {
+                    measurer.measure(text as? AnnotatedString ?: AnnotatedString(text.toString()), style, layoutDirection = outer.layoutDirection, density = Density(outer.density, outer.fontScale))
+                }
                 val w = layout.size.width / density
                 val h = layout.size.height / density
                 val x =
@@ -699,7 +702,7 @@ private class Painter(
                     }
                     is WidgetImage.Pixels ->
                         translate(v[1], v[2]) {
-                            with(PixelPainter(image.art)) {
+                            with(checkNotNull(kept.pixelPainters.getOrCreate(image.art) { PixelPainter(image.art) })) {
                                 draw(Size(v[3], v[4]), colorFilter = ColorFilter.tint(androidx.compose.ui.graphics.Color(color ?: Palette.foreground.toArgb())))
                             }
                         }
@@ -814,7 +817,7 @@ private class Painter(
         env: Env,
         camera: Value,
     ) {
-        val s = kept.scene
+        val s = kept.scene.get() ?: return
         val light = n.arg("light", env)?.let { Meshes.vec3(it, 0f, FloatArray(3)) } ?: DEFAULT_LIGHT
         s.begin(Camera.of(camera), width, height, light, n.arg("ambient", env)?.num()?.toFloat() ?: 0.35f, n.arg("fog", env)?.let { Builtins.argb(it, inst) })
         keptInside = null
@@ -869,7 +872,7 @@ private class Painter(
         var tw = 0f
         var th = 0f
         args.image?.let { eval(it, env) }?.takeIf { it != Null }?.let { src ->
-            texture(src.toString())?.let { (sh, bitmap) ->
+            texture(src.toString())?.let { (bitmap, sh) ->
                 shader = sh
                 tw = bitmap.width.toFloat()
                 th = bitmap.height.toFloat()
@@ -914,9 +917,8 @@ private class Painter(
         return out
     }
 
-    private fun texture(src: String): Pair<android.graphics.BitmapShader, android.graphics.Bitmap>? {
-        val bitmap = kept.textures.bitmap(inst.image(src, IntSize.Zero) ?: return null) ?: return null
-        return kept.textures.shader(bitmap) to bitmap
+    private fun texture(src: String): ResolvedTexture<android.graphics.Bitmap, android.graphics.BitmapShader>? {
+        return kept.textures.resolve(inst.image(src, IntSize.Zero) ?: return null)
     }
 
     private fun fadesAlone(n: WNode.Draw) =
@@ -935,40 +937,73 @@ private class Painter(
     private fun snap(v: Float) = Math.round(v * density) / density
 }
 
+internal object TextureRasters : MemoryPool {
+    private val cache = TextureCache<android.graphics.Bitmap, android.graphics.BitmapShader>(
+        maxEntries = 64,
+        maxBytes = 8L * 1024 * 1024,
+        weight = { it.allocationByteCount.toLong() },
+        shader = ::tileShader,
+    )
+
+    override val id = "widget-textures"
+    override val role = PoolRole.CACHE
+    override val accuracy = AccountingAccuracy.EXACT
+    override val stage = ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED
+
+    fun register(budget: MemoryBudget) = budget.registerPool(this)
+
+    override fun bytes() = cache.bytes()
+    override fun entries() = cache.entries()
+    override fun reclaim(targetBytes: Long, aggressive: Boolean) = cache.reclaim(targetBytes, aggressive)
+
+    fun resolve(image: WidgetImage.Pixels, unit: Boolean) =
+        cache.resolve(image.art, unit) {
+            pixelTile(image.art, SVG_TEXTURE_SIDE, 0, image.art.rows.flatMap { it.toSet() }.associateWith { android.graphics.Color.WHITE })
+        }
+
+    fun resolve(image: WidgetImage.Vector, unit: Boolean) =
+        cache.resolve(image.picture, unit) {
+            val picture = image.picture
+            if (picture.width <= 0 || picture.height <= 0) null else {
+                val scale = SVG_TEXTURE_SIDE.toFloat() / maxOf(picture.width, picture.height)
+                val bitmap = createBitmap(maxOf(1, (picture.width * scale).toInt()), maxOf(1, (picture.height * scale).toInt()))
+                drawPicture(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+                bitmap
+            }
+        }
+}
+
+private fun tileShader(bitmap: android.graphics.Bitmap, unit: Boolean) =
+    android.graphics.BitmapShader(bitmap, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT).apply {
+        if (unit) setLocalMatrix(android.graphics.Matrix().apply { setScale(1f / bitmap.width, 1f / bitmap.height) })
+    }
+
 private class Textures(
     private val unit: Boolean,
 ) {
-    private val shaders = IdentityHashMap<android.graphics.Bitmap, android.graphics.BitmapShader>()
-    private val svgs = IdentityHashMap<android.graphics.Picture, android.graphics.Bitmap>()
+    private val borrowedShaders = WeakHashMap<android.graphics.Bitmap, WeakReference<android.graphics.BitmapShader>>()
     private val frames = WeakHashMap<WidgetImage.Animated, android.graphics.Bitmap>()
 
-    fun bitmap(image: WidgetImage): android.graphics.Bitmap? =
+    fun resolve(image: WidgetImage): ResolvedTexture<android.graphics.Bitmap, android.graphics.BitmapShader>? =
         when (image) {
-            is WidgetImage.Raster -> image.bitmap.asAndroidBitmap()
-            is WidgetImage.Pixels -> pixelTile(image.art, SVG_TEXTURE_SIDE, 0, image.art.rows.flatMap { it.toSet() }.associateWith { android.graphics.Color.WHITE })
-            is WidgetImage.Vector -> svgBitmap(image)
-            is WidgetImage.Animated -> animatedBitmap(image)
+            is WidgetImage.Raster -> borrowed(image.bitmap.asAndroidBitmap())
+            is WidgetImage.Pixels -> TextureRasters.resolve(image, unit)
+            is WidgetImage.Vector -> TextureRasters.resolve(image, unit)
+            is WidgetImage.Animated -> animatedBitmap(image)?.let(::borrowed)
         }
 
-    fun shader(bitmap: android.graphics.Bitmap): android.graphics.BitmapShader {
-        if (shaders.size >= MAX_KEPT) shaders.clear()
-        return shaders.getOrPut(bitmap) {
-            android.graphics.BitmapShader(bitmap, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT).apply {
-                if (unit) setLocalMatrix(android.graphics.Matrix().apply { setScale(1f / bitmap.width, 1f / bitmap.height) })
+    fun borrowed(bitmap: android.graphics.Bitmap): ResolvedTexture<android.graphics.Bitmap, android.graphics.BitmapShader> {
+        val shader = borrowedShaders[bitmap]?.get() ?: tileShader(bitmap, unit).also {
+            if (borrowedShaders.size >= MAX_KEPT) {
+                val entries = borrowedShaders.entries.iterator()
+                if (entries.hasNext()) {
+                    entries.next()
+                    entries.remove()
+                }
             }
+            borrowedShaders[bitmap] = WeakReference(it)
         }
-    }
-
-    private fun svgBitmap(image: WidgetImage.Vector): android.graphics.Bitmap? {
-        val picture = image.picture
-        svgs[picture]?.let { return it }
-        if (picture.width <= 0 || picture.height <= 0) return null
-        val scale = SVG_TEXTURE_SIDE.toFloat() / maxOf(picture.width, picture.height)
-        val bitmap = createBitmap(maxOf(1, (picture.width * scale).toInt()), maxOf(1, (picture.height * scale).toInt()))
-        drawPicture(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
-        if (svgs.size >= MAX_KEPT) svgs.clear()
-        svgs[picture] = bitmap
-        return bitmap
+        return ResolvedTexture(bitmap, shader)
     }
 
     private fun animatedBitmap(image: WidgetImage.Animated): android.graphics.Bitmap? {
@@ -1045,7 +1080,7 @@ internal fun ShaderNode(
                 // Android needs a shader for every image before drawing.
                 for (name in images) {
                     val src = uniforms[name]?.takeIf { it != Null }?.toString()
-                    val sampler = textures.shader(src?.let { inst.image(it, IntSize.Zero) }?.let(textures::bitmap) ?: CLEAR_PIXEL)
+                    val sampler = (src?.let { inst.image(it, IntSize.Zero) }?.let(textures::resolve) ?: textures.borrowed(CLEAR_PIXEL)).shader
                     // The regex also matches a name in a comment; Android throws for one the code doesn't declare.
                     try {
                         shader.setInputShader(name, sampler)

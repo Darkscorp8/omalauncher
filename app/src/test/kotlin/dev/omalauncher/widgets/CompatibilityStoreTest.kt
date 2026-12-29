@@ -3,6 +3,7 @@ package dev.omalauncher.widgets
 import dev.omalauncher.storage.ConfigTransaction
 import dev.omalauncher.widgets.lang.CompatibilityStatus
 import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.sha256Hex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,6 +71,51 @@ class CompatibilityStoreTest {
 
             val second = store.checkDirectory(widgets, components, "en", "owl ${Compiler.LEVEL}, launcher 56")
             assertEquals(CompatibilityStatus.PRE_EXISTING_FAILURE, second.entries.first { it.name == "broken.owl" }.status)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun compatibilityAndRuntimeUseTheSameSourceSnapshot() {
+        val root = createTempDirectory("compat-snapshot").toFile()
+        try {
+            val widgets = File(root, "widgets").apply { mkdirs() }
+            val components = File(widgets, "components").apply { mkdirs() }
+            val a = File(widgets, "a.owl")
+            val b = File(widgets, "b.owl")
+            a.writeText("""widget "a" { Text { text: "first" } }""")
+            b.writeText("""widget "b" { Text { text: "second" } }""")
+            val store = CompatibilityStore(File(root, CompatibilityStore.FILE_NAME))
+            val sources = SourceReads()
+            val original = sources.source(a).bytes
+            val prepared = HashMap<String, Program>()
+            val calls = mutableListOf<String>()
+            a.writeText("""widget "a" { Text { text: "edited" } }""")
+            val first = store.checkDirectory(
+                widgets, components, "en", Compiler.IDENTITY,
+                sources = sources,
+                onCompiled = { name, program -> prepared[name] = program; calls += name },
+            )
+            assertTrue(first.ok)
+            assertEquals(listOf("a.owl", "b.owl"), calls)
+            assertEquals(sha256Hex(original), first.entries[0].sourceSha256)
+            assertEquals(first.entries[0].sourceSha256, prepared.getValue("a.owl").rootSourceSha256)
+            calls.clear()
+            val second = store.checkDirectory(
+                widgets, components, "en", Compiler.IDENTITY,
+                prepared = prepared,
+                onCompiled = { name, program -> prepared[name] = program; calls += name },
+            )
+            assertTrue(second.ok)
+            assertEquals(listOf("a.owl"), calls)
+            assertEquals(sha256Hex(a.readBytes()), second.entries[0].sourceSha256)
+            b.delete()
+            calls.clear()
+            val third = store.checkDirectory(widgets, components, "en", Compiler.IDENTITY, prepared = prepared, onCompiled = { name, _ -> calls += name })
+            assertEquals(listOf("a.owl"), third.entries.map { it.name })
+            assertEquals(listOf("a.owl"), store.read()!!.entries.map { it.name })
+            assertTrue(calls.isEmpty())
         } finally {
             root.deleteRecursively()
         }

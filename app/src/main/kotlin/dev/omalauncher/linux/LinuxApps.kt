@@ -220,31 +220,45 @@ private val MULTI_SPACE = Regex("\\s+")
 fun loadLinuxApps(
     rootfs: File,
     applications: File,
+): List<LinuxApp> = loadLinuxApps(rootfs, applications, null)
+
+internal fun loadLinuxApps(
+    rootfs: File,
+    applications: File,
+    cache: DesktopEntryCache?,
 ): List<LinuxApp> {
     val guestFs = GuestFs(hostOf = { path -> File(rootfs, path.removePrefix("/")) })
     val files =
         listOf(applications, File(rootfs, "usr/share/applications"))
             .flatMap { it.listFiles { f -> f.extension == "desktop" }.orEmpty().toList() }
             .distinctBy { it.name }
+    val ids = files.mapTo(HashSet()) { it.nameWithoutExtension }
+    cache?.retain(ids)
     val entries =
         files.mapNotNull { file ->
             runCatching {
                 val source = if (file.isFile) file else guestFs.host("/" + file.relativeTo(rootfs).invariantSeparatorsPath)
-                parseDesktopEntry(source, file.nameWithoutExtension)
+                val id = file.nameWithoutExtension
+                if (cache == null) parseDesktopEntry(source, id) else cache.parse(source, id)
             }.getOrNull()
         }
-    return withCliApps(entries, files.mapTo(HashSet()) { it.nameWithoutExtension }, rootfs)
+    return withCliApps(entries, ids, rootfs)
         .distinctBy { it.name }
         .sortedWith(compareBy<LinuxApp>({ it.name.lowercase() }, { it.id.lowercase() }))
 }
 
-private fun parseDesktopEntry(
+internal fun parseDesktopEntry(
     file: File,
+    id: String,
+): LinuxApp? = file.useLines { parseDesktopEntry(it, id) }
+
+internal fun parseDesktopEntry(
+    lines: Sequence<String>,
     id: String,
 ): LinuxApp? {
     var inEntry = false
     val fields = mutableMapOf<String, String>()
-    file.forEachLine { raw ->
+    lines.forEach { raw ->
         val line = raw.trim()
         if (line.startsWith("[")) {
             inEntry = line == "[Desktop Entry]"

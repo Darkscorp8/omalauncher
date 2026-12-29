@@ -115,6 +115,21 @@ class ThemeDirsTest {
         assertEquals("a.jpg", dirs.load("bare")!!.preview.name)
     }
 
+    @Test fun inventoryLeavesPreviewResolutionUntilFirstUse() {
+        repeat(40) { i ->
+            write("builtin/theme-$i/colors.toml", colors("#101010"))
+            write("builtin/theme-$i/backgrounds/0-base.webp")
+        }
+        val inventory = dirs.scan()
+        assertEquals(40, inventory.size)
+        val recent = write("builtin/theme-17/preview.png")
+        val card = inventory.single { it.name == "theme-17" }
+        assertEquals(recent, card.preview)
+        recent.delete()
+        assertEquals(recent, card.preview)
+        assertEquals("0-base.webp", dirs.scan().single { it.name == "theme-17" }.preview.name)
+    }
+
     @Test fun findsARenumberedBackground() {
         write("builtin/tokyo-night/colors.toml", colors("#1a1b26"))
         for (f in listOf("0-liftoff.webp", "1-winding-road.webp", "2-quattro.webp", "3-2-swirl.webp")) write("builtin/tokyo-night/backgrounds/$f")

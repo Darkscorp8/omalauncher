@@ -69,6 +69,8 @@ interface TranslitRule {
 object LocaleSearchRules {
     private val layouts = ArrayList<LayoutPair>()
     private val translits = ArrayList<TranslitRule>()
+    @Volatile internal var revision = 0L
+        private set
 
     init {
         registerLayout(
@@ -98,11 +100,17 @@ object LocaleSearchRules {
     }
 
     fun registerLayout(pair: LayoutPair) {
-        if (layouts.none { it.id == pair.id }) layouts += pair
+        if (layouts.none { it.id == pair.id }) {
+            layouts += pair
+            revision++
+        }
     }
 
     fun registerTranslit(rule: TranslitRule) {
-        if (translits.none { it.id == rule.id }) translits += rule
+        if (translits.none { it.id == rule.id }) {
+            translits += rule
+            revision++
+        }
     }
 
     fun layoutVariants(raw: String): List<String> = layouts.mapNotNull { it.convert(raw) }.distinct()
@@ -241,20 +249,46 @@ private class Query(
         }
 }
 
-class SearchCatalog<T>(
-    items: List<T>,
-    name: (T) -> String,
-    aliases: (T) -> List<String> = { emptyList() },
+class SearchCatalog<T> private constructor(
+    private val rulesRevision: Long,
+    internal val entries: List<Entry<T>>,
 ) {
+    constructor(
+        items: List<T>,
+        name: (T) -> String,
+        aliases: (T) -> List<String> = { emptyList() },
+    ) : this(LocaleSearchRules.revision, prepare(items, name, aliases, reusable = false))
+
+    internal data class Terms(val name: String, val aliases: List<String>)
+
     internal class Entry<T>(
         val item: T,
         val rawLength: Int,
+        val terms: Terms?,
         val foldedName: String,
         val nameWords: List<String>,
         val foldedAliases: List<String>,
         val aliasWords: List<List<String>>,
         val translits: List<Pair<String, List<String>>>,
-    )
+    ) {
+        fun withItem(newItem: T): Entry<T> =
+            if (item === newItem) this else Entry(newItem, rawLength, terms, foldedName, nameWords, foldedAliases, aliasWords, translits)
+    }
+
+    internal val hasCurrentRules get() = rulesRevision == LocaleSearchRules.revision
+
+    internal fun refresh(
+        items: List<T>,
+        name: (T) -> String,
+        aliases: (T) -> List<String>,
+    ): SearchCatalog<T> {
+        val revision = LocaleSearchRules.revision
+        val comparableSize = entries.size.toLong() <= items.size.toLong() * 2 && items.size.toLong() <= entries.size.toLong() * 2
+        val previous = if (rulesRevision == revision && comparableSize) {
+            buildMap<Terms, Entry<T>>(entries.size) { for (entry in this@SearchCatalog.entries) entry.terms?.let { put(it, entry) } }
+        } else emptyMap()
+        return SearchCatalog(revision, prepare(items, name, aliases, reusable = true, previous = previous))
+    }
 
     fun bestMatches(
         query: String,
@@ -289,19 +323,37 @@ class SearchCatalog<T>(
         return hits
     }
 
-    internal val entries: List<Entry<T>> =
-        items.map { item ->
+    companion object {
+        internal fun <T> reusable(
+            items: List<T>,
+            name: (T) -> String,
+            aliases: (T) -> List<String>,
+        ): SearchCatalog<T> = SearchCatalog(LocaleSearchRules.revision, prepare(items, name, aliases, reusable = true))
+
+        private fun <T> prepare(
+            items: List<T>,
+            name: (T) -> String,
+            aliases: (T) -> List<String>,
+            reusable: Boolean,
+            previous: Map<Terms, Entry<T>> = emptyMap(),
+        ): List<Entry<T>> = items.map { item ->
             val rawName = name(item)
+            val rawAliases = aliases(item)
+            val old = if (previous.isEmpty()) null else previous[Terms(rawName, rawAliases)]
+            old?.withItem(item) ?: prepareEntry(item, rawName, rawAliases, reusable)
+        }
+
+        private fun <T> prepareEntry(item: T, rawName: String, rawAliases: List<String>, reusable: Boolean): Entry<T> {
             val fn = foldAccents(rawName)
-            val fa = aliases(item).map { foldAccents(it) }.filter { it.isNotEmpty() }
-            val tr =
-                (listOf(fn) + fa)
-                    .flatMap { LocaleSearchRules.translitVariants(it) }
-                    .distinct()
-                    .map { it to split(it) }
-            Entry(
+            val fa = rawAliases.map { foldAccents(it) }.filter { it.isNotEmpty() }
+            val tr = (listOf(fn) + fa)
+                .flatMap { LocaleSearchRules.translitVariants(it) }
+                .distinct()
+                .map { it to split(it) }
+            return Entry(
                 item = item,
                 rawLength = rawName.length,
+                terms = if (reusable) Terms(rawName, rawAliases.toList()) else null,
                 foldedName = fn,
                 nameWords = split(fn),
                 foldedAliases = fa,
@@ -309,6 +361,7 @@ class SearchCatalog<T>(
                 translits = tr,
             )
         }
+    }
 }
 
 fun matchScore(
@@ -322,8 +375,7 @@ fun matchScore(
     val nw = split(fn)
     val fa = aliases.map { foldAccents(it) }.filter { it.isNotEmpty() }
     val aw = fa.map(::split)
-    val tr = (listOf(fn) + fa).flatMap { LocaleSearchRules.translitVariants(it) }.distinct().map { it to split(it) }
-    return evaluate(fn, nw, fa, aw, tr, q).score
+    return evaluate(fn, nw, fa, aw, null, q).score
 }
 
 private data class EvalResult(
@@ -340,7 +392,7 @@ private fun evaluate(
     nameWords: List<String>,
     foldedAliases: List<String>,
     aliasWords: List<List<String>>,
-    nameTranslits: List<Pair<String, List<String>>>,
+    nameTranslits: List<Pair<String, List<String>>>?,
     query: Query,
 ): EvalResult {
     var lit = scoreForm(foldedName, nameWords, query.literal)
@@ -370,7 +422,9 @@ private fun evaluate(
         }
         if (s > translitBest) translitBest = s
     }
-    for ((tn, tw) in nameTranslits) {
+    val translits = nameTranslits ?: (listOf(foldedName) + foldedAliases)
+        .flatMap { LocaleSearchRules.translitVariants(it) }.distinct().map { it to split(it) }
+    for ((tn, tw) in translits) {
         val s = scoreForm(tn, tw, query.literal)
         if (s > translitBest) translitBest = s
     }
@@ -391,35 +445,31 @@ private fun matchesTypo(
     targetWords: List<String>,
 ): Boolean {
     val maxDist = if (q.length >= 7) 2 else 1
-    if (boundedEditDistance(q, target, maxDist) <= maxDist) return true
+    if (withinEditDistance(q, target, maxDist)) return true
     for (w in targetWords) {
-        if (w.length >= 3 && boundedEditDistance(q, w, maxDist) <= maxDist) return true
+        if (w != target && w.length >= 3 && withinEditDistance(q, w, maxDist)) return true
     }
     return false
 }
 
-private fun boundedEditDistance(
-    a: String,
-    b: String,
-    maxDist: Int,
-): Int {
-    if (abs(a.length - b.length) > maxDist) return maxDist + 1
-    var prev = IntArray(b.length + 1) { it }
-    var curr = IntArray(b.length + 1)
-    for (i in 1..a.length) {
-        curr[0] = i
-        var rowMin = curr[0]
-        for (j in 1..b.length) {
-            val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-            curr[j] = minOf(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
-            if (curr[j] < rowMin) rowMin = curr[j]
-        }
-        if (rowMin > maxDist) return maxDist + 1
-        val tmp = prev
-        prev = curr
-        curr = tmp
+internal fun withinEditDistance(a: String, b: String, maxDist: Int): Boolean {
+    require(maxDist in 0..2)
+    return withinEditDistance(a, b, 0, 0, maxDist)
+}
+
+private fun withinEditDistance(a: String, b: String, startA: Int, startB: Int, remaining: Int): Boolean {
+    if (abs((a.length - startA) - (b.length - startB)) > remaining) return false
+    var i = startA
+    var j = startB
+    while (i < a.length && j < b.length && a[i] == b[j]) {
+        i++
+        j++
     }
-    return prev[b.length]
+    if (i == a.length || j == b.length) return a.length - i + b.length - j <= remaining
+    if (remaining == 0) return false
+    return withinEditDistance(a, b, i + 1, j + 1, remaining - 1) ||
+        withinEditDistance(a, b, i + 1, j, remaining - 1) ||
+        withinEditDistance(a, b, i, j + 1, remaining - 1)
 }
 
 private fun scoreForm(
@@ -494,9 +544,29 @@ fun <T> rankMatches(
             hits += Ranked(entry.item, res.score, res.score + boost(entry.item).coerceIn(0, 99), res.kind.rank, entry.rawLength, entry.foldedName)
         }
     }
-    hits.sortWith(compareByDescending<Ranked<T>> { it.order }.thenByDescending { it.kindRank }.thenBy { it.length }.thenBy { it.folded })
+    hits.sortWith(rankedOrder())
     return hits.map { it.item to it.score }
 }
+
+fun <T> firstRankedMatch(
+    catalog: SearchCatalog<T>,
+    query: String,
+    boost: (T) -> Int = { 0 },
+): Pair<T, Int>? {
+    val q = Query(query)
+    if (q.literal.text.isEmpty()) return null
+    var best: Ranked<T>? = null
+    val comparator = rankedOrder<T>()
+    for (entry in catalog.entries) {
+        val res = evaluate(entry.foldedName, entry.nameWords, entry.foldedAliases, entry.aliasWords, entry.translits, q)
+        if (res.score <= 0) continue
+        val candidate = Ranked(entry.item, res.score, res.score + boost(entry.item).coerceIn(0, 99), res.kind.rank, entry.rawLength, entry.foldedName)
+        if (best == null || comparator.compare(candidate, best) < 0) best = candidate
+    }
+    return best?.let { it.item to it.score }
+}
+
+private fun <T> rankedOrder() = compareByDescending<Ranked<T>> { it.order }.thenByDescending { it.kindRank }.thenBy { it.length }.thenBy { it.folded }
 
 private class Ranked<T>(
     val item: T,

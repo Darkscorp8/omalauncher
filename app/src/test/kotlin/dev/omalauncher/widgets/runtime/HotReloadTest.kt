@@ -346,17 +346,18 @@ class HotReloadTest {
                       source s = android.battery every 60s
                       when s < 10 { notify("low") }
                       when s > 50 { notify("high") }
+                      when s > 70 { notify("ready") }
                       Text { text: s }
                     }
                     """.trimIndent(),
                 )
 
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val scope = CoroutineScope(coroutineContext + SupervisorJob())
             val timer = DueTimer(scope)
             val old = testInstance(p1, services, ownerId = "w-trig")
             old.start(scope, timer, active = { true }, refreshing = { true })
             try {
-                updates.tryEmit(dev.omalauncher.widgets.lang.Num(80.0))
+                assertTrue(updates.tryEmit(dev.omalauncher.widgets.lang.Num(80.0)))
                 withTimeout(5_000) {
                     while (actions.isEmpty()) {
                         androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
@@ -370,9 +371,31 @@ class HotReloadTest {
                 next.commitHotReload(old, plan)
                 old.stop()
                 next.start(scope, timer, active = { true }, refreshing = { true })
-                delay(100)
+                withTimeout(5_000) {
+                    while ("notify:ready" !in actions) {
+                        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+                assertEquals(listOf("notify:high", "notify:ready"), actions)
 
-                assertEquals(listOf("notify:high"), actions)
+                assertTrue(updates.tryEmit(dev.omalauncher.widgets.lang.Num(5.0)))
+                withTimeout(5_000) {
+                    while ("notify:low" !in actions) {
+                        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+                assertEquals(listOf("notify:high", "notify:ready", "notify:low"), actions)
+
+                assertTrue(updates.tryEmit(dev.omalauncher.widgets.lang.Num(60.0)))
+                withTimeout(5_000) {
+                    while (actions.size < 4) {
+                        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+                assertEquals(listOf("notify:high", "notify:ready", "notify:low", "notify:high"), actions)
                 next.stop()()
             } finally {
                 scope.cancel()

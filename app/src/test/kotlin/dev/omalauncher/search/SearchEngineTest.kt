@@ -4,11 +4,15 @@ import dev.omalauncher.widgets.stockModules
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.WNode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -141,6 +145,53 @@ class SearchEngineTest {
         assertEquals(listOf("calc", "web"), ids(engine.snapshot))
         engine.results("  ", setOf("calc")).collect {}
         assertEquals(SearchSnapshot.EMPTY, engine.snapshot)
+    }
+
+    @Test fun readySourcesDoNotBlockEachOtherOrDeferredSources() = runTest {
+        val sources = listOf(Fake("slowLocal", wait = 1200), Fake("calc"), Fake("remote", deferred = true, wait = 10))
+        val engine = SearchEngine(sources) { "" }
+        val seen = mutableListOf<Pair<Long, List<String>>>()
+        engine.results("cat", sources.map { it.id }.toSet()).collect { seen += currentTime to ids(it) }
+        assertEquals(
+            listOf(0L to listOf("calc"), SearchEngine.TYPING_PAUSE_MS + 10 to listOf("calc", "remote"), 1200L to listOf("slowLocal", "calc", "remote")),
+            seen,
+        )
+    }
+
+    @Test fun newQueryInvalidatesPreviousHitsBeforeSlowSourceCompletes() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val source = object : SearchSource {
+            override val id = "local"
+            override val labelRes = 0
+            override suspend fun query(text: String): List<SearchHit> {
+                if (text == "slow") gate.await()
+                return listOf(SearchHit(text, id, text, onOpen = {}))
+            }
+        }
+        val engine = SearchEngine(listOf(source)) { "" }
+        engine.results("old", setOf(source.id)).collect {}
+        assertTrue(engine.open("old"))
+        val stale = mutableListOf<SearchSnapshot>()
+        val older = launch { engine.results("slow", setOf(source.id)).collect { stale += it } }
+        runCurrent()
+        assertFalse(engine.open("old"))
+        engine.results("new", setOf(source.id)).collect {}
+        gate.complete(Unit)
+        older.join()
+        assertEquals("slow", stale.single().query)
+        assertEquals("new", engine.snapshot.query)
+        assertTrue(engine.open("new"))
+        assertFalse(engine.open("slow"))
+    }
+
+    @Test fun aQueryWithoutAnyMatchesPublishesEmptySections() = runTest {
+        val sources = listOf(Fake("emptyLocal", wait = 50, answer = { null }), Fake("emptyRemote", deferred = true, answer = { null }))
+        val engine = SearchEngine(sources) { "" }
+        val seen = mutableListOf<SearchSnapshot>()
+        engine.results("cat", sources.map { it.id }.toSet()).collect { seen += it }
+        assertEquals(1, seen.size)
+        assertEquals("cat", seen.single().query)
+        assertTrue(seen.single().sections.isEmpty())
     }
 
     private fun findIcon(nodes: List<WNode>): WNode.Use? {

@@ -48,7 +48,7 @@ internal class WidgetImages(
 
     private val waiting = LinkedHashSet<String>()
 
-    private val loading = HashSet<String>()
+    private val demands = ImageDemandGate(maxPending = MAX_IMAGES + MAX_VECTORS, maxFailures = MAX_IMAGES + MAX_VECTORS)
 
     @Volatile private var closed = false
 
@@ -91,16 +91,16 @@ internal class WidgetImages(
         shown.remove(src)
         loaded[src]?.key?.let { decoded.release(it, obsolete = false) }
         waiting.remove(src)
+        dropUntracked(src)
         if (waiting.isEmpty()) return
         scope?.launch {
             delay(UNUSED_MS)
             for (w in waiting.toList()) {
                 if (w !in shown || w in requests) {
                     waiting.remove(w)
-                } else if (makeRoom(w)) {
-                    waiting.remove(w)
-                    requests.add(w)
-                    load(w)
+                    dropUntracked(w)
+                } else {
+                    load(w, recheck = true)
                 }
             }
         }
@@ -127,20 +127,20 @@ internal class WidgetImages(
         used[src] = android.os.SystemClock.uptimeMillis()
         val need = ImageSizing.needed(src, want)
         wanted[src] = need
-        if (src !in requests) {
-            scope?.launch {
-                if (src in requests) return@launch
-                if (!makeRoom(src)) {
-                    if (src in shown) waiting.add(src)
-                    return@launch
-                }
-                requests.add(src)
-                load(src)
-            }
-        } else if (!ImageSizing.covers(loaded[src]?.target, need)) {
+        val current = loaded[src]
+        val raster = current?.key?.let { decoded.peek(it)?.value }
+        if (src !in requests || !ImageSizing.covers(current?.target, need) || current?.key != null && raster == null) {
             load(src)
+            dropUntracked(src)
         }
-        return loaded[src]?.let { l -> l.vector ?: l.key?.let { decoded.peek(it)?.value } }
+        return current?.vector ?: raster
+    }
+
+    private fun dropUntracked(src: String) {
+        if (src !in requests && src !in waiting && !demands.pending(src)) {
+            wanted.remove(src)
+            used.remove(src)
+        }
     }
 
     private fun makeRoom(src: String): Boolean {
@@ -149,7 +149,7 @@ internal class WidgetImages(
         if (kept.size < if (vector) MAX_VECTORS else MAX_IMAGES) return true
         val now = android.os.SystemClock.uptimeMillis()
         if (used.size > 4 * MAX_VECTORS) used.keys.retainAll(requests + shown.keys)
-        val unused = kept.filter { it !in shown && now - (used[it] ?: 0L) >= UNUSED_MS }.minByOrNull { used[it] ?: 0L }
+        val unused = kept.filter { it !in shown && !demands.pending(it) && now - (used[it] ?: 0L) >= UNUSED_MS }.minByOrNull { used[it] ?: 0L }
         if (unused != null) {
             forget { it == unused }
             return true
@@ -167,6 +167,7 @@ internal class WidgetImages(
         val gone = requests.filter(which)
         requests.removeAll(gone.toSet())
         for (src in gone) {
+            demands.forget(src)
             loaded.remove(src)
             wanted.remove(src)
             used.remove(src)
@@ -175,25 +176,44 @@ internal class WidgetImages(
 
     private var mediaArt: Pair<android.graphics.Bitmap, WidgetImage.Raster>? = null
 
-    private fun load(src: String) {
+    private fun load(src: String, recheck: Boolean = false) {
         val scope = scope ?: return
-        scope.launch {
-            if (closed || !loading.add(src)) return@launch
-            val settled =
-                try {
-                    loadNow(src)
-                } finally {
-                    loading.remove(src)
+        if (closed) return
+        val ticket = demands.begin(src, android.os.SystemClock.uptimeMillis(), recheck) ?: return
+        val job = scope.launch {
+            if (closed) return@launch
+            if (src !in requests) {
+                if (!makeRoom(src)) {
+                    if (src in shown && waiting.size < MAX_IMAGES + MAX_VECTORS) waiting.add(src)
+                    demands.complete(ticket, succeeded = false, needsLarger = false, trackFailure = true, now = android.os.SystemClock.uptimeMillis())
+                    dropUntracked(src)
+                    return@launch
                 }
-            val need = wanted[src] ?: return@launch
-            if (settled && !ImageSizing.covers(loaded[src]?.target, need)) load(src)
+                waiting.remove(src)
+                requests.add(src)
+            }
+            val succeeded = loadNow(src)
+            val need = wanted[src]
+            val again = demands.complete(
+                ticket,
+                succeeded = succeeded,
+                needsLarger = need != null && !ImageSizing.covers(loaded[src]?.target, need),
+                trackFailure = true,
+                now = android.os.SystemClock.uptimeMillis(),
+            )
+            dropUntracked(src)
+            if (again) load(src)
         }
+        job.invokeOnCompletion { demands.finish(ticket) }
     }
 
     private suspend fun loadNow(src: String): Boolean {
         val need = wanted[src] ?: return true
         val before = loaded[src]
-        if (src.startsWith("https://") && before?.identity != null && ImageSizing.covers(before.target, need)) return true
+        if (
+            src.startsWith("https://") && before?.identity != null && ImageSizing.covers(before.target, need) &&
+            (before.vector != null || before.key?.let { decoded.peek(it)?.value } != null)
+        ) return true
         val prio = priority()
         val source = withContext(Dispatchers.IO) { runCatching { locate(src) }.getOrNull() } ?: return failedLoad(src, need, before)
         val kind = withContext(Dispatchers.IO) { runCatching { kindOf(source) }.getOrNull() } ?: return failedLoad(src, need, before)
@@ -228,10 +248,11 @@ internal class WidgetImages(
         size: Dimensions,
         prio: WorkPriority,
     ): Boolean {
-        val sample = ImageSizing.sample(size, need)
         val sameSource = before != null && before.identity == source.identity
-        if (before != null && sameSource && before.key != null && before.sample <= sample) {
-            keep(src, Loaded(before.identity, before.sample, before.key, null, ImageSizing.union(before.target, need)))
+        val target = ImageSizing.union(if (sameSource) before?.target else null, need)
+        val sample = ImageSizing.sample(size, target)
+        if (before != null && sameSource && before.key != null && before.sample <= sample && decoded.peek(before.key)?.value != null) {
+            keep(src, Loaded(before.identity, before.sample, before.key, null, target))
             return true
         }
         val key = "${source.identity}#$sample"
@@ -240,12 +261,12 @@ internal class WidgetImages(
             try {
                 decoded.load(key, prio) { runCatching { decodeRaster(src, source, size, sample, intrinsic) }.getOrNull() }
             } catch (refusal: AdmissionRefused) {
-                requests.remove(src)
+                if (before == null) requests.remove(src)
                 return false
             }
         if (raster == null) return failedLoad(src, need, before)
         retract(failureMessage(src))
-        settle(src, before, Loaded(source.identity, sample, key, null, ImageSizing.union(if (sameSource) before?.target else null, need)))
+        settle(src, before, Loaded(source.identity, sample, key, null, target))
         return true
     }
 
@@ -254,10 +275,12 @@ internal class WidgetImages(
         need: IntSize,
         before: Loaded?,
     ): Boolean {
+        if (closed) return false
         report(failureMessage(src))
-        if (before != null && (before.key != null || before.vector != null)) return true
-        settle(src, before, Loaded(null, 1, null, null, need))
-        return true
+        if (before == null || before.key == null && before.vector == null) {
+            settle(src, before, Loaded(null, 1, null, null, need))
+        }
+        return false
     }
 
     private fun keep(
@@ -413,12 +436,13 @@ internal class WidgetImages(
         val due = now - checked >= if (kind == "cmd" || kind == "file") 0 else if (kind == "stream") STREAM_RECHECK_MS else RECHECK_MS
         if (due) {
             checked = now
-            for (src in requests) if (!src.startsWith("asset:")) load(src)
+            for (src in requests) if (!src.startsWith("asset:")) load(src, recheck = true)
         }
     }
 
     fun close() {
         closed = true
+        demands.clear()
         if (ownerId.isNotEmpty()) imageDecoder?.cancelOwner(ownerId)
         for ((src, l) in loaded) {
             val key = l.key ?: continue

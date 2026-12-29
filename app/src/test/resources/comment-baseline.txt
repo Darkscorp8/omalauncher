@@ -32,10 +32,10 @@
 3 app/src/main/kotlin/dev/omalauncher/graphics/Images.kt
 1 app/src/main/kotlin/dev/omalauncher/graphics/PixelsNative.kt
 80 app/src/main/kotlin/dev/omalauncher/linux/Agents.kt
-7 app/src/main/kotlin/dev/omalauncher/linux/AudioBridge.kt
+6 app/src/main/kotlin/dev/omalauncher/linux/AudioBridge.kt
 2 app/src/main/kotlin/dev/omalauncher/linux/Aur.kt
 18 app/src/main/kotlin/dev/omalauncher/linux/Bootstrap.kt
-30 app/src/main/kotlin/dev/omalauncher/linux/ComputerLink.kt
+29 app/src/main/kotlin/dev/omalauncher/linux/ComputerLink.kt
 3 app/src/main/kotlin/dev/omalauncher/linux/CorePackages.kt
 1 app/src/main/kotlin/dev/omalauncher/linux/DefaultApps.kt
 10 app/src/main/kotlin/dev/omalauncher/linux/DeviceSync.kt
@@ -150,7 +150,7 @@
 4 app/src/main/kotlin/dev/omalauncher/voice/AgentLink.kt
 7 app/src/main/kotlin/dev/omalauncher/voice/ClaudeLink.kt
 9 app/src/main/kotlin/dev/omalauncher/voice/CodexLink.kt
-13 app/src/main/kotlin/dev/omalauncher/voice/Parakeet.kt
+11 app/src/main/kotlin/dev/omalauncher/voice/Parakeet.kt
 1 app/src/main/kotlin/dev/omalauncher/voice/ParakeetModel.kt
 11 app/src/main/kotlin/dev/omalauncher/voice/PiLink.kt
 1 app/src/main/kotlin/dev/omalauncher/voice/RpcLink.kt
@@ -198,7 +198,7 @@
 10 app/src/main/kotlin/dev/omalauncher/widgets/runtime/AirPods.kt
 3 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Battery.kt
 1 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Files.kt
-12 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Media.kt
+11 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Media.kt
 14 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Modes.kt
 2 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Motion.kt
 3 app/src/main/kotlin/dev/omalauncher/widgets/runtime/NotificationDots.kt
@@ -209,7 +209,6 @@
 2 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Sim.kt
 2 app/src/main/kotlin/dev/omalauncher/widgets/runtime/SystemPanels.kt
 13 app/src/main/kotlin/dev/omalauncher/widgets/runtime/Volume.kt
-4 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetFonts.kt
 1 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetImage.kt
 28 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WidgetInstance.kt
 1 app/src/main/kotlin/dev/omalauncher/widgets/runtime/WsInbox.kt

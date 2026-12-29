@@ -100,12 +100,33 @@ object LauncherShortcuts {
     private var shares = emptyList<ShortcutInfo>()
     private var linux = emptyList<Pair<LinuxApp, Bitmap?>>()
 
+    private data class LinuxShortcutKey(
+        val id: String,
+        val label: String,
+        val bitmap: Bitmap?,
+        val generation: Int?,
+    )
+
+    private data class Desired(
+        val activityLabel: String,
+        val agentLabel: String,
+        val linux: List<LinuxShortcutKey>,
+    )
+
+    private val publication = ShortcutPublishMemo<Desired>()
+
+    private fun observe(manager: ShortcutManager): List<PublishedShortcut>? =
+        runCatching {
+            manager.dynamicShortcuts.map { PublishedShortcut(it.id, it.shortLabel.toString(), it.rank) }
+        }.getOrNull()
+
     @Synchronized
     fun publishShares(
         context: Context,
         shortcuts: List<ShortcutInfo>,
     ) {
         shares = shortcuts
+        publication.invalidate()
         publish(context, linux)
     }
 
@@ -115,6 +136,7 @@ object LauncherShortcuts {
         shortcut: ShortcutInfo,
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        publication.invalidate()
         if (conversations.put(shortcut.id, shortcut) != null) return
         val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
         runCatching { mgr.pushDynamicShortcut(shortcut) }
@@ -126,6 +148,7 @@ object LauncherShortcuts {
         id: String,
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || conversations.remove(id) == null) return
+        publication.invalidate()
         val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
         runCatching {
             mgr.removeDynamicShortcuts(listOf(id))
@@ -137,12 +160,23 @@ object LauncherShortcuts {
     fun publish(
         context: Context,
         linuxApps: List<Pair<LinuxApp, Bitmap?>> = emptyList(),
+        skipUnchanged: Boolean = false,
     ) {
         linux = linuxApps
-        val mgr = context.getSystemService(ShortcutManager::class.java) ?: return
+        val mgr = context.getSystemService(ShortcutManager::class.java) ?: run {
+            publication.invalidate()
+            return
+        }
+        val activityLabel = context.getString(R.string.shortcut_activity)
+        val agentLabel = context.getString(R.string.shortcut_ask_agent)
+        val limit = (mgr.maxShortcutCountPerActivity - 2 - conversations.size - shares.size).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
+        val selected = linuxApps.take(limit)
+        val desired = Desired(activityLabel, agentLabel, selected.map { (app, bitmap) -> LinuxShortcutKey(app.id, app.name, bitmap, bitmap?.generationId) })
+        if (skipUnchanged && publication.unchanged(desired) { observe(mgr) }) return
+        publication.invalidate()
         val activityShortcut =
             ShortcutInfo.Builder(context, "activity")
-                .setShortLabel(context.getString(R.string.shortcut_activity))
+                .setShortLabel(activityLabel)
                 .setIcon(Icon.createWithResource(context, R.drawable.ic_notification))
                 .setIntent(
                     Intent(context, MainActivity::class.java)
@@ -152,7 +186,7 @@ object LauncherShortcuts {
                 .build()
         val agentShortcut =
             ShortcutInfo.Builder(context, "ask-agent")
-                .setShortLabel(context.getString(R.string.shortcut_ask_agent))
+                .setShortLabel(agentLabel)
                 .setIcon(Icon.createWithResource(context, R.drawable.ic_notification))
                 .setIntent(
                     Intent(context, MainActivity::class.java)
@@ -160,9 +194,8 @@ object LauncherShortcuts {
                         .putExtra(EXTRA_LAUNCHER_ACTION, "agents"),
                 )
                 .build()
-        val limit = (mgr.maxShortcutCountPerActivity - 2 - conversations.size - shares.size).coerceIn(0, LinuxAssociationsStore.MAX_PINNED_SHORTCUTS)
         val pinnedShortcuts =
-            linuxApps.take(limit).map { (app, bitmap) ->
+            selected.map { (app, bitmap) ->
                 val icon = bitmap?.let(Icon::createWithBitmap) ?: Icon.createWithResource(context, R.drawable.ic_notification)
                 ShortcutInfo.Builder(context, "linux:${app.id}")
                     .setShortLabel(app.name)
@@ -174,6 +207,8 @@ object LauncherShortcuts {
                     )
                     .build()
             }
-        runCatching { mgr.dynamicShortcuts = listOf(activityShortcut, agentShortcut) + conversations.values + shares + pinnedShortcuts }
+        val shortcuts = listOf(activityShortcut, agentShortcut) + conversations.values + shares + pinnedShortcuts
+        val succeeded = runCatching { mgr.setDynamicShortcuts(shortcuts) }.getOrDefault(false)
+        publication.remember(desired, shortcuts.map { it.id to it.shortLabel.toString() }, succeeded) { observe(mgr) }
     }
 }

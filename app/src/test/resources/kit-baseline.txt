@@ -4,7 +4,7 @@
 3 app/src/main/kotlin/dev/omalauncher/ui/KeyFocus.kt
 # DrawScope: the pull indicator, also used by settings HallOfFame and widgets/render (07b)
 3 app/src/main/kotlin/dev/omalauncher/ui/PullIndicator.kt
-6 app/src/main/kotlin/dev/omalauncher/ui/ShortcutLooks.kt
+5 app/src/main/kotlin/dev/omalauncher/ui/ShortcutLooks.kt
 # palette plumbing: Palette.current in Mono, Palette.isLight for the system bars, and the tile look frame in Modifier.tile (brief 04, 07b)
 3 app/src/main/kotlin/dev/omalauncher/ui/Theme.kt
 1 app/src/main/kotlin/dev/omalauncher/ui/Tile.kt

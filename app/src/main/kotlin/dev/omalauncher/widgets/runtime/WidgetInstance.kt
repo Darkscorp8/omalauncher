@@ -372,7 +372,7 @@ class WidgetInstance internal constructor(
     private val cells = arrayOfNulls<State<Value>>(program.globals.size)
     private val picked = pickedDir?.let(::PickedImages)
     private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority, imageDecoder, owner.id) { src -> picked?.file(src) }
-    private val fonts = WidgetFonts(program, services, ::report)
+    private val fonts = WidgetFonts(program, services, ::report, ::retract)
 
     private var scope: CoroutineScope? = null
 
@@ -1873,6 +1873,7 @@ class WidgetInstance internal constructor(
             terminals.clear()
         }
         if (WidgetPermission.NETWORK in revoked) {
+            fonts.revokeRemote()
             browsers.values.forEach { it.close() }
             browsers.clear()
             services.invalidateRemoteFiles("")
@@ -1904,6 +1905,7 @@ class WidgetInstance internal constructor(
     @CheckResult
     fun stop(): () -> Unit {
         disposed = true
+        fonts.close()
         onStop()
         resources.retire(owner)
         services.sound(this, null, null)

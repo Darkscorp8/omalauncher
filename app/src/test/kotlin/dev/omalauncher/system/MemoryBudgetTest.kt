@@ -25,6 +25,7 @@ class MemoryBudgetTest {
         var currentBytes = initialBytes
         var currentEntries = initialEntries
         var reclaimCalls = 0
+        val aggressiveCalls = mutableListOf<Boolean>()
 
         override fun bytes(): Long = currentBytes
 
@@ -35,6 +36,7 @@ class MemoryBudgetTest {
             aggressive: Boolean,
         ): Long {
             reclaimCalls++
+            aggressiveCalls += aggressive
             if (role != PoolRole.CACHE) return 0L
             val next = if (aggressive) 0L else minOf(currentBytes, targetBytes)
             val freed = currentBytes - next
@@ -105,6 +107,56 @@ class MemoryBudgetTest {
         assertEquals(0L, stage2.currentBytes)
         assertEquals(500L, live.currentBytes)
         assertEquals(300L, persistent.currentBytes)
+    }
+
+    @Test
+    fun eachTrimLevelKeepsTheDocumentedCacheFractionAndProtectsLivePools() {
+        val cases = listOf(
+            Triple(0, 800L, false),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE, 800L, false),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW, 400L, false),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, 0L, true),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, 400L, false),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND, 200L, false),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_MODERATE, 200L, false),
+            Triple(ComponentCallbacks2.TRIM_MEMORY_COMPLETE, 0L, true),
+            Triple(14, 400L, false), Triple(19, 0L, true), Triple(39, 400L, false), Triple(79, 200L, false), Triple(81, 0L, true),
+        )
+        for ((level, retained, aggressive) in cases) {
+            val budget = MemoryBudget(totalLimitBytes = 1_000L, headroomBytes = 200L)
+            val early = FakePool("early", PoolRole.CACHE, AccountingAccuracy.EXACT, ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED, 100L)
+            val late = FakePool("late", PoolRole.CACHE, AccountingAccuracy.EXACT, ReclaimStage.STAGE_2_COLD_ARTIFACTS, 700L)
+            val live = FakePool("live", PoolRole.LIVE, AccountingAccuracy.EXACT, ReclaimStage.NONE, 500L)
+            val persistent = FakePool("state", PoolRole.PERSISTENT, AccountingAccuracy.EXACT, ReclaimStage.NONE, 300L)
+            listOf(late, early, live, persistent).forEach(budget::registerPool)
+            assertEquals("level $level freed", 800L - retained, budget.onTrimMemory(level))
+            assertEquals("level $level retained", retained, early.currentBytes + late.currentBytes)
+            assertEquals("level $level stage1", if (retained == 800L) 100L else 0L, early.currentBytes)
+            assertTrue((early.aggressiveCalls + late.aggressiveCalls).all { it == aggressive })
+            assertEquals(500L, live.currentBytes)
+            assertEquals(300L, persistent.currentBytes)
+            assertEquals(0, live.reclaimCalls)
+            assertEquals(0, persistent.reclaimCalls)
+            assertEquals(level, budget.snapshot().pressureLevel)
+        }
+    }
+
+    @Test
+    fun visibleReturnReenablesOptionalAllocationsWithoutIgnoringActivePressure() {
+        val levels = listOf(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, ComponentCallbacks2.TRIM_MEMORY_BACKGROUND, ComponentCallbacks2.TRIM_MEMORY_MODERATE, ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+        for (level in levels) {
+            val budget = MemoryBudget(totalLimitBytes = 1_000L, headroomBytes = 200L)
+            budget.onTrimMemory(level)
+            assertNull(budget.tryReserve("img", 1L, WorkPriority.NEARBY))
+            budget.tryReserve("img", 1L, WorkPriority.INTERACTIVE)!!.close()
+            budget.onUiVisible()
+            assertEquals(0, budget.snapshot().pressureLevel)
+            budget.tryReserve("img", 1L, WorkPriority.NEARBY)!!.close()
+            budget.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+            budget.onUiVisible()
+            assertEquals(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, budget.snapshot().pressureLevel)
+            assertNull(budget.tryReserve("img", 1L, WorkPriority.NEARBY))
+        }
     }
 
     @Test

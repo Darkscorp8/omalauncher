@@ -72,7 +72,7 @@ User docs: none
 
 ### Home layout history and undo
 
-The home layout is written only to `files/home/layout.toml` (`widgets/HomeStore.kt`, `HomeFile.kt`, version 2, app records as `[[item]]`). `HomeSource.kt` picks the start from that file and the `home_layout_in_file` flag. Older preference copies are read only on a legacy start. `widgets/HomeHistory.kt` keeps up to 50 digest-named text entries in `files/home-history` (Versioned index, 1 MiB cap). Undo and Redo (`ui/home/HomeMenu.kt`) refuse when the file no longer holds the current entry. `widgets/HomeLock.kt` (`files/home-lock.json`) blocks layout edits and undo while locked. Source undo is in `recovery/SourceRevisions.kt` (`files/widget-revisions`, last 10) and has no UI.
+The home layout is written only to `files/home/layout.toml` (`widgets/HomeStore.kt`, `HomeFile.kt`, version 2, app records as `[[item]]`). `HomeSource.kt` picks the start from that file and the `home_layout_in_file` flag. Older preference copies are read only on fresh, legacy or unreadable starts. `widgets/HomeHistory.kt` keeps up to 50 digest-named text entries in `files/home-history` (Versioned index, 1 MiB cap). Startup checks only the current archived layout; the first changed recording validates retained history. Undo and Redo (`ui/home/HomeMenu.kt`) refuse when the file no longer holds the current entry, and verify the selected revision before applying it. A missing or damaged selected revision is removed without skipping to another revision in the same action; temporarily unreadable revisions are retained. `widgets/HomeLock.kt` (`files/home-lock.json`) blocks layout edits and undo while locked. Source undo is in `recovery/SourceRevisions.kt` (`files/widget-revisions`, last 10) and has no UI.
 
 Files: `widgets/HomeStore.kt`, `widgets/HomeFile.kt`, `widgets/HomeSource.kt`, `widgets/HomeHistory.kt`, `widgets/HomeLock.kt`, `recovery/SourceRevisions.kt`, `ui/home/HomeMenu.kt`, `storage/LauncherData.kt`
 Tests: `widgets/HomeHistoryTest`, `widgets/HomeLockTest`, `widgets/HomeAuthorityTest`, `widgets/HomeFileTest`, `recovery/SourceRevisionsTest`
@@ -127,17 +127,37 @@ Files: `ui/EffectQuality.kt`, `widgets/render/Frost.kt`, `ui/terminal/LaunchSpla
 User docs: none found.
 
 ### Image memory
-Widget images are decoded at the pixel size of their box and shared through `DecodedImages`. One decode runs per key while pending, held entries are protected, unheld entries sit in an LRU up to 48 MiB (`IMAGE_BUDGET_BYTES`, on `IconBudget`), and superseded or disposed entries are dropped. Decodes go through `Admission("image-decodes")`, and a refused decode is requested again at the next composition. Intrinsic size stays the legacy header-derived size (`RasterPainter`), so layout does not depend on the sample. Per widget: at most 64 images on show and 32 MiB per decoded image (`WidgetImages`). Guarded by `DecodedImagesTest` and `ImageSizingTest`; decoding itself is checked only on a device.
-Files: `widgets/runtime/DecodedImages.kt`, `widgets/runtime/ImageSizing.kt`, `widgets/runtime/WidgetImage.kt`, `widgets/runtime/WidgetImages.kt`, `widgets/render/Render.kt`, `apps/IconBudget.kt`
+Widget images are decoded at the pixel size of their box and shared through `DecodedImages`. One decode runs per key while pending, held entries are protected, unheld entries sit in an LRU up to 48 MiB (`IMAGE_BUDGET_BYTES`, on `IconBudget`), and superseded or disposed entries are dropped. Decodes go through `Admission("image-decodes")`. Pending image demands are deduplicated before launch and bounded at 192 per widget; a failed upgrade keeps the old valid image without a recursive retry. Draw-driven retries have a one-second cooldown and explicit source checks can retry sooner. A raster evicted from the shared cache is demanded again at its retained target size. Failed decode keys use a separate 256-entry LRU and memory trim clears the zero-byte failure metadata. Intrinsic size stays the legacy header-derived size (`RasterPainter`), so layout does not depend on the sample. Per widget: at most 64 images on show and 32 MiB per decoded image (`WidgetImages`). Guarded by `DecodedImagesTest`, `ImageDemandGateTest` and `ImageSizingTest`; decoding itself is checked only on a device.
+Files: `widgets/runtime/DecodedImages.kt`, `widgets/runtime/ImageDemandGate.kt`, `widgets/runtime/ImageSizing.kt`, `widgets/runtime/WidgetImage.kt`, `widgets/runtime/WidgetImages.kt`, `widgets/render/Render.kt`, `apps/IconBudget.kt`
 User docs: `assets/widgets/README.md` "Limits" (64 images on show); `assets/widgets/docs/nodes.md` "Images from the web".
 
+### Generated drawing textures
+
+Pixel-art and SVG texture rasters are reused by drawing identity, with separate immutable shader variants for normalized and native coordinates. The `widget-textures` cache retains at most 64 generated bitmaps and 8 MiB of their actual allocationByteCount, excluding shader/GPU overhead and references kept by a live drawing after eviction. Raster images borrowed from the decoded-image pool are not accounted twice; their shader handles use weak references. Eviction drops cache references rather than recycling objects a recorded draw may still use. Guarded by `TextureCacheTest` and the native scene batch parity test.
+
+Files: `widgets/render/Canvas.kt`, `widgets/render/TextureCache.kt`, `Runtime.kt`
+
+### Widget fonts
+
+Each live widget admits at most eight distinct font sources; a ninth uses the existing fallback rather than resetting and reloading the cache. Two shared workers bound outstanding source reads. Owner disposal or network permission revocation cancels pending requests and rejects obsolete results. The SFNT weight metadata reader reads only checked table/axis records, not the whole file; Android validates the actual font file as before. Guarded by `FontRequestQueueTest`, `FontReadMetadataTest` and `WidgetFontsTest`.
+
+Files: `widgets/runtime/WidgetFonts.kt`, `widgets/runtime/FontRequestQueue.kt`, `widgets/runtime/FontReadMetadata.kt`
+
+### Canvas text and scene ownership
+
+A widget shares up to 256 text layout results and 64 interned styles across its draw nodes, rather than holding a separate layout cache per node and another inside Compose. A layout matches the exact text/spans, style, density, font scale, layout direction and current TextMeasurer identity (the pinned Compose API recreates it on resolver/locale/environment change). Stale resolved fonts trigger a new measure; disposing a Canvas clears that measurer's layouts. The draw color remains separate. `TextLayoutsTest` checks bound, LRU, spans, alternating styles and environment changes.
+
+The native 3D kernel is allocated only on first scene draw. The Canvas owner closes it when its graphics context/effect is disposed; close is idempotent and later native calls refuse an invalid handle. `SceneNativeTest` exercises the JNI backend over repeated create/draw/close cycles and Kotlin fallback. Real Android GPU residency and native PSS are not measured.
+
+Files: `widgets/render/Canvas.kt`, `widgets/render/TextLayouts.kt`, `widgets/render/SceneNative.kt`
+
 ### Memory budget
-`system/MemoryBudget` is the engine's accounting point. Each pool registers an accuracy label (`EXACT`, `ESTIMATED`, `UNKNOWN`) and a role (`CACHE`, `LIVE`, `PERSISTENT`). Only `CACHE` pools are reclaimed, in stage order: obsolete previews first, then the owl compile cache. Limits are 96 MiB total with 16 MiB headroom. Optional reservations are refused at `TRIM_MEMORY_RUNNING_LOW` and above. `onTrimMemory` sets the cache target to half (running low, UI hidden), a quarter (moderate, background) or zero (critical, complete). Registered pools: app icons, fonts, glyph atlases, the Frost blur cache, live widgets, obsolete previews, owl compile cache and widget images. Guarded by `MemoryBudgetTest`. Device totals are not measured.
+`system/MemoryBudget` is the engine's accounting point. Each pool registers an accuracy label (`EXACT`, `ESTIMATED`, `UNKNOWN`) and a role (`CACHE`, `LIVE`, `PERSISTENT`). Only `CACHE` pools are reclaimed, in stage order, starting with unused in-memory images and fonts, then the owl compile cache. Limits are 96 MiB total with 16 MiB headroom. Optional reservations are refused at `TRIM_MEMORY_RUNNING_LOW` and above. `onTrimMemory` sets the cache target to half (running low, UI hidden), a quarter (moderate, background) or zero (critical, complete). Registered pools: Android and OWL app icons, fonts, glyph atlases, the Frost blur cache, live widgets, owl compile cache, widget images and generated widget textures. Generated preview PNG files are disk artifacts, not RAM; obsolete generated previews are cleaned on a worker after a complete widget listing changes. Guarded by `MemoryBudgetTest`. Device totals are not measured.
 Files: `system/MemoryBudget.kt`, `Runtime.kt`, `widgets/render/Frost.kt`, `ui/terminal/GlyphAtlas.kt`, `linux/LauncherFont.kt`, `apps/AndroidApps.kt`, `widgets/WidgetEngine.kt`, `widgets/runtime/DecodedImages.kt`
 User docs: none found.
 
 ### Frame scheduling
-`widgets/render/FrameCoordinator` is one frame source per display, built on Compose's `withFrameNanos`, to which animated widgets register. It dispatches frames only to registered consumers, each at its own requested rate. A consumer unread for three frames (`unread >= 3`, unless it runs every frame) is parked. `Render.kt` registers a widget's clock while it is on screen and unregisters it when covered, so a static or covered page keeps no frame callback. Guarded by `FrameCoordinatorTest`, which uses a fake driver. Device traces, multi-display handoff and input latency were not measured.
+`widgets/render/FrameCoordinator` is one frame source per display and Compose MonotonicFrameClock identity, to which animated widgets register. A parked window cannot supply the clock for another active window on the same display. Leases keep the coordinator while an effect is alive and dispose it when the last effect ends. It dispatches frames only to registered consumers, each at its own requested rate. A consumer unread for three frames (`unread >= 3`, unless it runs every frame) is parked. `Render.kt` registers a widget's clock while it is on screen and unregisters it when covered, so a static or covered page keeps no frame callback. Guarded by `FrameCoordinatorTest`, which uses fake drivers and independently stalled/live clocks. Device traces, multi-display handoff and input latency were not measured.
 Files: `widgets/render/FrameCoordinator.kt`, `widgets/render/Render.kt`, `widgets/runtime/WidgetInstance.kt`
 User docs: `assets/widgets/README.md` "Limits" (a widget that draws slowly animates at half rate).
 
@@ -145,6 +165,12 @@ User docs: `assets/widgets/README.md` "Limits" (a widget that draws slowly anima
 Image decoding runs in `ImageWorkerService`, declared `android:isolatedProcess="true"` in `app/src/main/AndroidManifest.xml`, behind `ImageDecodeCoordinator`. `InProcessImageWorker` is the fallback (`WidgetEngine.kt`). The isolated process contains native decoder crashes and out-of-memory kills. It gives no permissions and is not a security sandbox. `ImageWorkerLimits` bounds input (8 MiB), output (32 MiB), time (5 s), side (4096 px) and restarts (3 per 60 s). An input that fails three times is blocked. Replies that arrive after a cancel are discarded. Guarded by `ImageWorkerTest`.
 Files: `widgets/runtime/ImageDecodeCoordinator.kt`, `widgets/runtime/IsolatedImageWorker.kt`, `widgets/runtime/ImageWorkerService.kt`, `widgets/runtime/ImageWorkerContract.kt`, `widgets/runtime/InProcessImageWorker.kt`, `app/src/main/AndroidManifest.xml`
 User docs: none found.
+
+### Linked computer lifecycle
+
+The ComputerLink SSH supervisor parks on a desired-state flow while stopped rather than polling every 500 ms. Each process attempt owns an identity and one kill request; stale launches or readiness callbacks cannot advertise after a stop or replace the state of a later attempt. Authorization remains durably written before enabling a new link; write failure stops it. While paused the optional widget digest polling parks, and stopping Linux cancels and joins the theme writer. After the existing proot stop/killAll, removal waits for the owned Link process exit and kill completion; timeout refuses to delete the rootfs and leaves the launcher stopped. This is a guard on the owned process, not evidence all guest descendants have exited. In the exceptional case where process exit cannot be observed, the supervisor fails closed and may require restarting the app process. `LinkSupervisorTest` uses fake start/kill/exit and virtual time; actual Android NSD and proot lifecycle are unverified.
+
+Files: `linux/ComputerLink.kt`, `linux/LinkSupervisor.kt`, `linux/LinkDigest.kt`, `Runtime.kt`
 
 ### Guest priority
 `GuestPriorityController` (`linux/GuestPriority.kt`) lowers the nice value of launcher-owned background processes to 10 while an interactive source is active: a focused terminal or Linux window, visible Linux windows, audio, or terminal input in the last 2 s. It also does so when the phone is hot. It restores them when the source ends. It acts only on processes it registered, after checking same UID and start time. It acts only after a probe shows the change can be reverted (`OsPrioritySupport`). Otherwise it keeps launcher-side scheduling: job runs and deferrable shell commands drop to one while busy. Policy is `adaptive` (default), `scheduling` or `off`, set in Settings > Linux and saved in `guest-priority.json`. Guarded by `GuestPriorityTest`.
@@ -268,6 +294,12 @@ Fixes in the existing contract, in `Notifications.kt` and the stock `controls.ow
 Files: `app/src/main/kotlin/dev/omalauncher/widgets/runtime/Notifications.kt`, `app/src/main/kotlin/dev/omalauncher/widgets/runtime/Media.kt`, `app/src/main/assets/widgets/controls.owl`
 User docs: `docs/android.md` (`android.notifications`).
 
+### Media sampling
+
+The shared media source selects the playing session (or the first available session) from a single ordered state scan. Playback still reconciles every second while playing and every five seconds while idle. A selected controller's metadata is invalidated by callbacks, session changes and direct reads; while playing, an otherwise healthy callback cache is refreshed at least every five seconds. Registration or metadata failures do not reuse cached details. Subscription disposal and observed permission loss clear listeners and details. `MediaMonitorTest` checks the sampling counts, callbacks, selection and cancellation on a fake backend; device IPC and artwork memory have not been measured.
+
+Files: `widgets/runtime/Media.kt`, `widgets/runtime/MediaMonitor.kt`
+
 ### Network source (android.connectivity)
 `android.connectivity` (SINCE_MIX 1) is event-driven. `Connectivity` (`widgets/runtime/Connectivity.kt`) registers a default-network callback only while a widget collects it, and `WidgetServices` shares that one flow per source name. Its state is none, unknown, reachable or validated, plus transports, VPN, metered and Wi-Fi quality (`signal`, `rssi`, `linkSpeed`, `rxLinkSpeed`, `frequency`) read from `WifiInfo`. SSID and BSSID are never read. Only `ACCESS_NETWORK_STATE` is needed (manifest and play allowlist). `WidgetServices` also keeps one start-up default-network callback that bumps the shared-HTTP network generation. Test: `ConnectivityTest` (5 tests).
 Files: `app/src/main/kotlin/dev/omalauncher/widgets/runtime/Connectivity.kt`, `app/src/main/kotlin/dev/omalauncher/widgets/WidgetServices.kt`, `owl/src/main/kotlin/dev/omalauncher/widgets/lang/Schema.kt`
@@ -335,7 +367,9 @@ User docs: `assets/widgets/docs/handlers.md` (`launcher("workspaces")`, `launche
 
 ### Search
 
-The drawer's search runs the sources in `search/SearchSources.kt` (`SearchSource`: windows, workspaces, actions, settings, calculator, contacts, files, answers, suggest, packages, web) through `search/SearchEngine.kt`, off the main thread. `SearchEngine.results` emits the local sources at once and each `deferred` source (the network ones and packages) as it replies, after a 275 ms pause in typing; a new query cancels the old one with its connections, and `CachedFetch` keeps replies in memory for ten minutes. `answers` and `suggest` (`search/OnlineSources.kt`) ask nothing for text `OnlineQuery.allowed` refuses. `AppSearch` in `owl/src/main/kotlin/dev/omalauncher/widgets/lang/AppSearch.kt` scores every hit, so apps rank first. A non-app hit takes Enter only when it is exact and no app is a strong match. The `calc` builtin (`owl/.../lang/Calc.kt`) is a pure parser with no eval. Contacts and files are off by default (`search.sources`). The file index (`search/FileSearchIndex.kt`) is rebuildable. Invariant: Enter on an app never opens a contact or a file.
+The drawer's search runs the sources in `search/SearchSources.kt` (`SearchSource`: windows, workspaces, actions, settings, calculator, contacts, files, answers, suggest, packages, web) through `search/SearchEngine.kt`, off the main thread. `SearchEngine.results` emits each local source as it replies, maintaining configured section order; deferred sources (the network ones and packages) begin after a 275 ms typing pause independently of slow local sources. The latest query owns the open-hit snapshot; a new query cancels the old one with its connections, and `CachedFetch` keeps replies in memory for ten minutes. `answers` and `suggest` (`search/OnlineSources.kt`) ask nothing for text `OnlineQuery.allowed` refuses. `AppSearch` in `owl/src/main/kotlin/dev/omalauncher/widgets/lang/AppSearch.kt` scores every hit, so apps rank first. App action lookup selects the first ranked match without sorting all matches; shortcut searches fetch metadata only, while explicit icon menus request icons. The shortcut cache is bounded and rejects results invalidated during loading. A non-app hit takes Enter only when it is exact and no app is a strong match. The `calc` builtin (`owl/.../lang/Calc.kt`) is a pure parser with no eval. Contacts and files are off by default (`search.sources`). The file index (`search/FileSearchIndex.kt`) is rebuildable. Invariant: Enter on an app never opens a contact or a file.
+
+The target row indexes the first visible primary app by package, captures one clock per ranking, computes each target score once, and caches the ranking against the observed app/usage/style states.
 
 A search target is an app or site that opens with the typed text: `[[target]]` tables in `assets/search/builtin.toml` and the user's or an agent's `style/search/*.toml`, merged by id (`search/SearchTargets.kt`) and reloaded when the folder changes (`SearchTargetStore`). They are the row above the prompt bar, the `!` codes and the names typed in front of the text. A mistake leaves out one target and is written to errors.txt as `search/<file>: …`. A link always goes to the target's own package, which opens it even where Android hasn't verified the domain for that app. Invariant: nothing but these files and `search.*` in style.toml names an app or site, so an agent can change all of it; `omalauncher apps` tells it which apps there are and what they take.
 
@@ -374,6 +408,12 @@ User docs: `assets/widgets/docs/android.md` (`icons.monochrome-drawer`, shape an
 Files: `apps/AppTransition.kt`, `apps/AppOpenAnimation.kt`, `InstantActivity.kt`, `LinuxWindowActivity.kt`, `OwlAppActivity.kt`, `ui/home/Launcher.kt`, `theme/Style.kt`
 Tests: `AppTransitionTest`
 User docs: `defaults.toml` only (`animation.*`, `home.app-animation`)
+
+### Theme previews
+
+The theme inventory loads metadata/colors first without listing each theme's preview/background folders. The LazyRow card requests its own preview path on IO with a placeholder and keys it to the current theme instance. The full inventory readiness and selected theme restore ordering remain unchanged. `ThemeDirsTest` checks lazy preview resolution and rescan identity.
+
+Files: `theme/OmarchyTheme.kt`, `ui/kit/Previews.kt`
 
 ### Wallpaper behind home and system sync
 

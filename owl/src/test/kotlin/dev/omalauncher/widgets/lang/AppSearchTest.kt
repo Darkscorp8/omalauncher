@@ -20,6 +20,20 @@ class AppSearchTest {
         }
     }
 
+    @Test fun firstRankedMatchExactlyMatchesStableFullRanking() {
+        data class Item(val name: String, val aliases: List<String>, val boost: Int, val id: Int)
+        val random = kotlin.random.Random(17)
+        val names = listOf("Map", "Maps", "mail", "Mail", "ma", "Måp", "Карта", "Карты", "Settings", "Настройки", "Visual Studio Code", "Telegram")
+        val queries = listOf("", "  ", "ma", "map", "мфз", "кар", "kart", "vsc", "st", "телега", "telegam", "настр", "qwerty")
+        repeat(30) {
+            val items = List(100) { id -> Item(names.random(random), listOf(names.random(random)), random.nextInt(-30, 160), id) }
+            val catalog = SearchCatalog(items, Item::name, Item::aliases)
+            for (q in queries) {
+                assertEquals(rankMatches(catalog, q, Item::boost).firstOrNull(), firstRankedMatch(catalog, q, Item::boost))
+            }
+        }
+    }
+
     private val apps = listOf("Firefox", "Visual Studio Code", "Files", "Claude Code", "Settings", "btop", "Calculator", "Calendar")
 
     private fun top(query: String) = rankMatches(apps, query, { it }).firstOrNull()

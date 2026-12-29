@@ -564,6 +564,9 @@ class Program(
     val inputs: List<PortSpec> = emptyList(),
     val outputs: List<PortSpec> = emptyList(),
     val sourceDigest: String = "",
+    val rootSourceSha256: String = "",
+    val compilationLanguage: String? = null,
+    val compilationCompiler: String? = null,
 ) {
     val iconKey: String? by lazy { icon ?: iconImage?.let { "image:" + it.contentHashCode() } }
 

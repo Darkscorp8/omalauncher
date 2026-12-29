@@ -1,11 +1,13 @@
 package dev.omalauncher
 
+import android.app.Activity
 import android.app.Application
-import dev.omalauncher.node.NodeBridge
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
+import android.os.Bundle
 import android.os.StrictMode
 import android.util.Log
 import android.os.Handler
@@ -15,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.omalauncher.backup.Backup
 import dev.omalauncher.backup.RecoverySnapshot
+import dev.omalauncher.node.NodeBridge
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.SourceRevisions
 import dev.omalauncher.recovery.StartupGuard
@@ -54,10 +57,11 @@ class App : Application() {
         }
     }
 
-    val runtime by lazy {
+    private val runtimeHolder = lazy {
         started.await()
         Runtime(this, recovery)
     }
+    val runtime by runtimeHolder
 
     @Volatile var safeMode = false
         private set
@@ -94,6 +98,19 @@ class App : Application() {
             started.countDown()
             return
         }
+        registerActivityLifecycleCallbacks(
+            object : Application.ActivityLifecycleCallbacks {
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+                override fun onActivityStarted(activity: Activity) {
+                    if (runtimeHolder.isInitialized()) runtime.memory.onUiVisible()
+                }
+                override fun onActivityResumed(activity: Activity) = Unit
+                override fun onActivityPaused(activity: Activity) = Unit
+                override fun onActivityStopped(activity: Activity) = Unit
+                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+                override fun onActivityDestroyed(activity: Activity) = Unit
+            },
+        )
         MeshKernels.kernel = NativeMeshKernel
         NodeBridge.resume(this)
         val snapshot = RecoverySnapshot.forApp(this)
@@ -144,6 +161,27 @@ class App : Application() {
     override fun getResources(): Resources {
         val base = super.getResources()
         return if (isMainProcess(baseContext)) AppLanguage.resources(baseContext, base) else base
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (runtimeHolder.isInitialized()) {
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+                runtime.androidApps.pauseSpeculativeIcons()
+                runtime.looks.pauseSpeculativeIcons()
+            }
+            runtime.memory.onTrimMemory(level)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        if (runtimeHolder.isInitialized()) {
+            runtime.androidApps.pauseSpeculativeIcons()
+            runtime.looks.pauseSpeculativeIcons()
+            runtime.memory.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

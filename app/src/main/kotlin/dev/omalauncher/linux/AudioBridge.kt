@@ -61,31 +61,40 @@ class AudioBridge(
             .build()
     }
 
-    private var running = false
-    private val runLock = Object()
+    private val runGate = AudioRunGate()
+    private val pipeEvents = AudioPipeEvents()
     private var started = false
 
     fun start() {
-        synchronized(runLock) {
-            running = true
-            runLock.notify()
+        if (started) {
+            runGate.start()
+            pipeEvents.signal()
+            return
         }
-        if (started) return
-        started = true
         proot.hostFile("/tmp/pulse.pa").writeText(config)
         File(proot.runtimeDir, "pulse").mkdirs()
+        started = true
+        runGate.start()
         thread(name = "pulseaudio", isDaemon = true) { superviseDaemon() }
         thread(name = "audio-bridge", isDaemon = true) { pump() }
         thread(name = "audio-idle", isDaemon = true) { pauseWhenIdle() }
     }
 
-    fun stop() = synchronized(runLock) { running = false }
+    fun stop() {
+        runGate.stop()
+        pipeEvents.signal()
+    }
 
     /** Keeps PulseAudio running; it runs as the (fake) root under proot, which it warns about harmlessly. */
     private fun superviseDaemon() {
         var backoff = 1000L
+        var previousRun = 0L
         while (true) {
-            synchronized(runLock) { while (!running) runLock.wait() }
+            val run = runGate.awaitRunning()
+            if (run != previousRun) {
+                backoff = 1000L
+                previousRun = run
+            }
             val started = SystemClock.elapsedRealtime()
             val code =
                 runCatching {
@@ -93,44 +102,52 @@ class AudioBridge(
                         Log.i(TAG, "[pulseaudio] $it")
                     }
                 }.getOrElse { -1 }
+            pipeEvents.signal()
+            if (!runGate.isCurrent(run)) continue
             if (SystemClock.elapsedRealtime() - started > MAX_BACKOFF_MS) backoff = 1000L
             Log.w(TAG, "pulseaudio exited $code; restarting in ${backoff / 1000} s")
-            Thread.sleep(backoff)
-            backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
+            if (runGate.retryAfter(run, backoff)) backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
         }
     }
 
     /** Copies the sink's FIFO into the track; PulseAudio (re)creates the FIFO when it loads the sink. */
     private fun pump() {
-        val buf = ByteArray(RATE * FRAME_BYTES / 50)
+        val pump = AudioPipePump(runGate, pipeEvents, FRAME_BYTES, RATE * FRAME_BYTES / 50)
         while (true) {
-            if (!fifo.exists()) {
-                Thread.sleep(500)
-                continue
-            }
+            val run = runGate.awaitRunning()
             try {
-                // Opening a FIFO for reading blocks until PulseAudio opens it for writing.
-                fifo.inputStream().use { input ->
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        if (n == 0) continue
-                        lastData = SystemClock.uptimeMillis()
-                        synchronized(lock) {
-                            if (!playing) {
-                                track.play()
-                                playing = true
-                                onPlayingChanged(true)
-                                lock.notify()
-                            }
-                        }
-                        track.write(buf, 0, n - n % FRAME_BYTES)
-                    }
+                AndroidAudioPipe(fifo, pipeEvents).use { session ->
+                    pump.transfer(run, session) { bytes, count -> writePcm(run, bytes, count) }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "audio pipe failed", e)
-                Thread.sleep(1000)
+                if (runGate.isCurrent(run)) {
+                    Log.w(TAG, "audio pipe failed", e)
+                    runGate.retryAfter(run, 1000)
+                }
             }
+        }
+    }
+
+    private fun writePcm(run: Long, bytes: ByteArray, count: Int) {
+        if (!runGate.isCurrent(run)) return
+        lastData = SystemClock.uptimeMillis()
+        synchronized(lock) {
+            if (!runGate.isCurrent(run)) return
+            if (!playing) {
+                track.play()
+                playing = true
+                onPlayingChanged(true)
+                lock.notify()
+            }
+        }
+        var offset = 0
+        while (offset < count && runGate.isCurrent(run)) {
+            val written = track.write(bytes, offset, count - offset)
+            if (written <= 0 || written > count - offset) {
+                if (runGate.isCurrent(run)) Log.w(TAG, "audio track write failed: $written")
+                return
+            }
+            offset += written
         }
     }
 

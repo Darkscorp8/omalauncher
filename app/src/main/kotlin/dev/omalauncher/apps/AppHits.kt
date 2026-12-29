@@ -166,8 +166,8 @@ internal fun AppHit.icons(runtime: Runtime): Pair<ImageBitmap?, ImageBitmap?> =
     when (this) {
         is AppHit.Linux -> runtime.linuxApps.icon(app.id, mono = false) to runtime.linuxApps.icon(app.id, mono = true)
         is AppHit.Owl -> runtime.looks.owlIcon(spec, mono = false) to runtime.looks.owlIcon(spec, mono = true)
-        is AppHit.Android -> runtime.androidApps.icons[app.key] to runtime.androidApps.masks[app.key]
-        is AppHit.Shortcut -> runtime.androidApps.icons[shortcut.key] to runtime.androidApps.masks[shortcut.key]
+        is AppHit.Android -> runtime.androidApps.icon(app.key, mono = false) to runtime.androidApps.icon(app.key, mono = true)
+        is AppHit.Shortcut -> runtime.androidApps.icon(shortcut.key, mono = false) to runtime.androidApps.icon(shortcut.key, mono = true)
         is AppHit.Store -> runtime.looks.storeIcon(mono = false) to runtime.looks.storeIcon(mono = true)
     }
 
@@ -197,7 +197,7 @@ internal fun appIconOf(
             if (requestIfMissing) runtime.androidApps.icon(id, mono)
             else (if (mono) runtime.androidApps.masks else runtime.androidApps.icons)[id]
         "l" -> runtime.linuxApps.icon(id, mono)
-        "o" -> runtime.widgets.apps().firstOrNull { it.file.name == id }?.let { runtime.looks.owlIcon(it, mono) }
+        "o" -> runtime.widgets.appSpec(id)?.let { runtime.looks.owlIcon(it, mono, requestIfMissing) }
         else -> null
     }
 }
@@ -209,6 +209,7 @@ internal fun appHasIcon(
 ): Boolean =
     when (key.substringBefore(':')) {
         "a", "s" -> runtime.androidApps.hasIcon(key.substringAfter(':'))
+        "o" -> runtime.widgets.appSpec(key.substringAfter(':'))?.let(runtime.looks::owlHasIcon) == true
         else -> appIconOf(runtime, key, mono) != null
     }
 

@@ -9,7 +9,7 @@ import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.ConfigTransaction
 import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.widgets.lang.sha256Hex
-import android.content.ComponentCallbacks2
+import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
 import android.os.FileObserver
@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import dev.omalauncher.system.AndroidNotifyBackend
 import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.system.Notify
@@ -201,6 +202,9 @@ class WidgetEngine(
     private val stateDir = identity.stateDir
     private val pickedDir = File(context.filesDir, "widget-picked")
     val specs = mutableStateListOf<WidgetSpec>()
+    private val namedSpecs = NamedStateList(specs) { it.file.name }
+
+    internal fun specFor(name: String): WidgetSpec? = namedSpecs[name]
     /**
      * Observed: Linux coming up after the first load recomposes a tile that needs it before the reload starts its
      * instance, and when that reload changes no spec nothing else would draw the tile again.
@@ -374,7 +378,7 @@ class WidgetEngine(
     fun isApp(name: String) = instances[name]?.program?.kind == OwlKind.App
 
     fun appInstance(name: String): Pair<WidgetSpec, WidgetInstance>? {
-        val spec = specs.app(name) ?: return null
+        val spec = specFor(name)?.takeIf { it.kind == OwlKind.App } ?: return null
         return instances[name]?.takeIf { it.program.kind == OwlKind.App }?.let { spec to it }
     }
 
@@ -391,14 +395,20 @@ class WidgetEngine(
 
     val appCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
-    fun apps(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.App && it.program != null && !waitsForLinux(it) }
+    private val availableApps by derivedStateOf(structuralEqualityPolicy()) {
+        specs.filter { it.kind == OwlKind.App && it.program != null && !waitsForLinux(it) }
+    }
+
+    fun apps(): List<WidgetSpec> = availableApps
+
+    internal fun appSpec(name: String): WidgetSpec? = specFor(name)?.takeIf { it.kind == OwlKind.App && it.program != null && !waitsForLinux(it) }
 
     fun panels(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.Panel && it.file.name != STOCK_DRAWER }
 
     fun drawerPanel(): String? = listOf(LauncherStyle.style[Style.SWIPE_UP], DRAWER, STOCK_DRAWER).firstOrNull { panelInstance(it) != null }
 
     fun panelInstance(name: String): Pair<WidgetSpec, WidgetInstance>? {
-        val spec = specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Panel } ?: return null
+        val spec = specFor(name)?.takeIf { it.kind == OwlKind.Panel } ?: return null
         if (waitsForLinux(spec)) return null
         return instances[name]?.takeIf { it.program.kind == OwlKind.Panel }?.let { spec to it }
     }
@@ -410,7 +420,7 @@ class WidgetEngine(
     private fun gesturePanels() = setOfNotNull(drawerPanel(), LauncherStyle.style[Style.SWIPE_DOWN])
 
     fun keybarInstance(): WidgetInstance? =
-        listOf(KEYBAR, STOCK_KEYBAR).firstNotNullOfOrNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Keybar }?.let(::instance) }
+        listOf(KEYBAR, STOCK_KEYBAR).firstNotNullOfOrNull { name -> specFor(name)?.takeIf { it.kind == OwlKind.Keybar }?.let(::instance) }
 
     private var keybarShown by mutableIntStateOf(0)
 
@@ -418,7 +428,7 @@ class WidgetEngine(
         keybarShown += if (shown) 1 else -1
     }
 
-    fun stripSpec(): WidgetSpec? = listOf(STRIP, STOCK_STRIP).firstNotNullOfOrNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Strip && it.program != null } }
+    fun stripSpec(): WidgetSpec? = listOf(STRIP, STOCK_STRIP).firstNotNullOfOrNull { name -> specFor(name)?.takeIf { it.kind == OwlKind.Strip && it.program != null } }
 
     fun stripInstance(): WidgetInstance? = stripSpec()?.let(::instance)
 
@@ -550,7 +560,7 @@ class WidgetEngine(
 
     fun screenInstance(): Pair<WidgetSpec, WidgetInstance>? {
         val name = openScreen ?: return null
-        val spec = specs.firstOrNull { it.file.name == name } ?: return null
+        val spec = specFor(name) ?: return null
         return instance(spec)?.takeIf { it.program.screen != null }?.let { spec to it }
     }
 
@@ -578,7 +588,7 @@ class WidgetEngine(
     }
 
     fun previewFromGesture(name: String) {
-        val spec = specs.firstOrNull { it.file.name == name } ?: return
+        val spec = specFor(name) ?: return
         if (instance(spec)?.program?.screen == null) return
         if (canQuickView(spec) && onActivePage(spec)) showQuickView(spec) else openScreen = name
     }
@@ -648,8 +658,11 @@ class WidgetEngine(
     fun allAndroidWidgetIds(): Set<String> =
         (androidWidgets.map { it.id } + stacks.flatMap { it.members }.filterIsInstance<AndroidWidgetItem>().map { it.id } + preservedAndroidWidgetIds()).toSet()
 
-    private fun stackedWidgetNames(): Set<String> =
+    private val stackedNames by derivedStateOf(structuralEqualityPolicy()) {
         stacks.flatMapTo(HashSet()) { it.members.filterIsInstance<WidgetItem>().map { w -> w.key } }
+    }
+
+    private fun stackedWidgetNames(): Set<String> = stackedNames
 
     private val stackByMember by derivedStateOf {
         buildMap {
@@ -688,13 +701,12 @@ class WidgetEngine(
 
     fun stacksOn(screen: Screen = layout.screen): List<StackItem> {
         if (screen != layout.screen) layout.pageStamp
-        val byName = specs.associateBy { it.file.name }
         return stacks.map { stack ->
             val p = if (screen == layout.screen) stack.page else (layout.page(stack.key, screen) ?: screen.fromMain(stack.page))
             val resolved =
                 stack.members.map { member ->
                     when (member) {
-                        is WidgetItem -> WidgetItem((byName[member.key] ?: member.spec).onPage(p))
+                        is WidgetItem -> WidgetItem((specFor(member.key) ?: member.spec).onPage(p))
                         is AndroidWidgetItem -> member.copy(page = p)
                         is Shortcut -> member.copy(page = p)
                         is Folder -> member.copy(page = p, apps = member.apps.map { it.copy(page = p) })
@@ -1126,7 +1138,7 @@ class WidgetEngine(
         val specPage: Int?,
     )
 
-    fun placementOf(fileName: String) = Placement(layout.page(fileName), specs.firstOrNull { it.file.name == fileName }?.page)
+    fun placementOf(fileName: String) = Placement(layout.page(fileName), specFor(fileName)?.page)
 
     fun restorePlacement(
         fileName: String,
@@ -1464,30 +1476,6 @@ class WidgetEngine(
         )
         runtime.memory.registerPool(
             object : MemoryPool {
-                override val id = "obsolete-previews"
-                override val role = PoolRole.CACHE
-                override val accuracy = AccountingAccuracy.EXACT
-                override val stage = ReclaimStage.STAGE_1_OBSOLETE_AND_UNUSED
-
-                override fun bytes(): Long = obsoletePreviewFiles().sumOf { it.length() }
-
-                override fun entries(): Int = obsoletePreviewFiles().size
-
-                override fun reclaim(
-                    targetBytes: Long,
-                    aggressive: Boolean,
-                ): Long {
-                    var freed = 0L
-                    for (file in obsoletePreviewFiles()) {
-                        val size = file.length()
-                        if (file.delete()) freed += size
-                    }
-                    return freed
-                }
-            },
-        )
-        runtime.memory.registerPool(
-            object : MemoryPool {
                 override val id = "owl-compile-cache"
                 override val role = PoolRole.CACHE
                 override val accuracy = AccountingAccuracy.ESTIMATED
@@ -1515,7 +1503,6 @@ class WidgetEngine(
                 inboxDir.mkdirs()
                 sources.load()
                 markets.forEach { it.load() }
-                runCatching { recovery.revisions.revalidate() }.onFailure { Log.w("widgets", "the source revisions were not checked", it) }
             }
             // owl-check asks for a new preview by writing the file's hash to <file>.want, and takes the preview that's there once that's gone.
             DirectoryWatcher.shared.watch(checks.dir, FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO) { _, path ->
@@ -1574,22 +1561,17 @@ class WidgetEngine(
                 }
             }
             context.registerComponentCallbacks(
-                object : ComponentCallbacks2 {
+                object : ComponentCallbacks {
                     override fun onConfigurationChanged(newConfig: Configuration) {
                         if (textsLanguage() != language) changes.trySend(false)
                     }
 
-                    override fun onTrimMemory(level: Int) {
-                        runtime.memory.onTrimMemory(level)
-                    }
-
                     @Deprecated("Deprecated in Java")
-                    override fun onLowMemory() {
-                        runtime.memory.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
-                    }
+                    override fun onLowMemory() = Unit
                 },
             )
             changes.trySend(false)
+            var previewCatalog: Set<String>? = null
             for (written in changes) {
                 // Editors write in several steps (truncate, write, rename); let them finish.
                 if (written) delay(200)
@@ -1614,6 +1596,14 @@ class WidgetEngine(
                     reload(files, sources, existingBeforeMigration = resolvedExisting)
                 }
                 if (restored) home.followRestore(::reloadAll) else reloadAll()
+                if (restored || previewCatalog != listing) {
+                    val protected = listing + previews.busyNames()
+                    withContext(Dispatchers.IO) {
+                        runCatching { removeObsoletePreviews(dir, previewDir, protected) }
+                            .onFailure { Log.w("widgets", "could not clean old previews", it) }
+                    }
+                    previewCatalog = listing
+                }
                 if (outcome.renames.isNotEmpty() || outcome.orphaned.isNotEmpty()) home.changed()
             }
         }
@@ -1628,16 +1618,6 @@ class WidgetEngine(
             if (isHomeKind(spec) && !referenced(name) && !temporary.has(name)) layout.setPage(name, spec.page)
         }
         withContext(Dispatchers.IO) { identity.markOffered(arrived.mapTo(HashSet()) { it.file.name }) }
-    }
-
-    private fun obsoletePreviewFiles(): List<File> {
-        if (!previewDir.isDirectory) return emptyList()
-        val live = specs.mapTo(HashSet()) { it.file.name }
-        return previewDir.listFiles { f ->
-            if (!f.isFile || !f.name.endsWith(".png")) return@listFiles false
-            val base = f.name.removeSuffix(".screen.png").removeSuffix(".png")
-            base !in live && !previews.busy(base)
-        }?.toList().orEmpty()
     }
 
     private fun widgetFiles() = dir.listFiles { f -> isWidgetFile(f) }.orEmpty().sortedBy { it.name }
@@ -1726,9 +1706,17 @@ class WidgetEngine(
                 libChanged = currentLibDigest != lastLibDigest
                 lastLibDigest = currentLibDigest
                 checks.libDigest = currentLibDigest
+                val checkedPrograms = HashMap<String, Program>()
                 if (complete && (!loaded || libChanged)) {
                     checkLauncherModules(resolver, sources, currentLibDigest)
-                    compatibility.checkDirectory(dir, componentsDir, language, compilerIdentity)
+                    compatibility.checkDirectory(
+                        dir, componentsDir, language, compilerIdentity,
+                        sources = sources,
+                        resolver = resolver,
+                        prepared = if (relanguaged) emptyMap() else old.values.successfulPrograms(),
+                        cache = compileCache,
+                        onCompiled = { name, program -> checkedPrograms[name] = program },
+                    )
                 }
                 files.mapCompiling { f ->
                         val id = identity.resolve(f.name)
@@ -1736,7 +1724,7 @@ class WidgetEngine(
                         val depsOk = if (prev?.program != null) dependenciesUnchanged(prev.program.dependencies, resolver) else !libChanged
                         val spec =
                             prev?.takeIf { !relanguaged && it.id == id && it.stamp == f.lastModified() && f.name !in forced && depsOk }
-                                ?: compile(f, prev, sources, resolver, currentLibDigest)
+                                ?: compile(f, prev, sources, resolver, currentLibDigest, checkedPrograms[f.name])
                         val starts = spec.program?.takeIf { running[f.name] !== it && (linuxNow || !it.needsLinux) }
                         spec to starts?.let { stateFiles.kept(it, services, spec.id) }
                 }
@@ -1755,9 +1743,9 @@ class WidgetEngine(
             }
         }
         val changed = parsed.filter { old[it.file.name] !== it }.map { it.file.name }
-        if (complete && loaded && !libChanged && changed.isNotEmpty()) {
+        if (complete && loaded && !libChanged && (changed.isNotEmpty() || parsed.size != old.size)) {
             withContext(Dispatchers.IO) {
-                compatibility.checkDirectory(dir, componentsDir, language, compilerIdentity)
+                compatibility.checkDirectory(dir, componentsDir, language, compilerIdentity, sources = sources, prepared = parsed.successfulPrograms())
             }
         }
         if (complete) {
@@ -1771,10 +1759,9 @@ class WidgetEngine(
                 verifiedBundled = verifiedBundled,
             )
         }
-        specs.clear()
-        specs += parsed.sortedWith(compareBy({ it.page }, { it.order }, { it.file.name }))
+        runtime.looks.retainOwlIcons(parsed)
+        namedSpecs.replace(parsed.sortedWith(compareBy({ it.page }, { it.order }, { it.file.name })))
         val previous = HashMap(instances)
-        instances.clear()
         for (spec in parsed) {
             val program = spec.program ?: continue
             if (program.needsLinux && !linux) continue
@@ -1788,10 +1775,8 @@ class WidgetEngine(
             val frozen = spec.error != null || recovery.startup.isQuarantined(name)
             val cold = coldReloads.remove(name)
             val prev = previous.remove(name)
-            if (prev?.program === program && prev.frozen == frozen && prev.lease == lease && !cold) {
-                instances[name] = prev
-                continue
-            }
+            if (prev?.program === program && prev.frozen == frozen && prev.lease == lease && !cold) continue
+            if (prev != null) instances.remove(name)
             val plan =
                 if (prev != null && !frozen && prev.lease == lease) {
                     planHotReload(prev, program, spec.id, cold = cold)
@@ -1801,7 +1786,7 @@ class WidgetEngine(
             val fence = persistenceFences.getOrPut(spec.id) { PersistenceFence() }
             if (plan !is HotReloadPlan.Hot) prev?.let(stateFiles::stop)
             val gen = fence.advance()
-            val current = { specs.firstOrNull { it.file.name == name } ?: spec }
+            val current = { specFor(name) ?: spec }
             val inst =
                 WidgetInstance(
                     program,
@@ -1869,8 +1854,9 @@ class WidgetEngine(
                 },
             )
         }
+        previous.keys.forEach(instances::remove)
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
-        if (quickView?.let { name -> specs.firstOrNull { it.file.name == name }?.takeIf { canQuickView(it) && onActivePage(it) } } == null) quickView = null
+        if (quickView?.let { name -> specFor(name)?.takeIf { canQuickView(it) && onActivePage(it) } } == null) quickView = null
         previous.values.forEach(stateFiles::stop)
         dropAppTasks(previous.filterValues { it.program.kind == OwlKind.App }.keys.toSet())
         if (allLoaded) changed.forEach(previews::request)
@@ -1881,7 +1867,6 @@ class WidgetEngine(
         }
         if (!complete) return
         if (!allLoaded) {
-            runtime.looks.drawOwlIcons(parsed.filter { it.kind == OwlKind.App })
             allLoaded = true
             home.loaded()
             scope.launch {
@@ -1902,7 +1887,7 @@ class WidgetEngine(
         val text = withContext(Dispatchers.IO) { runCatching { request.readText() }.getOrNull().also { request.delete() } } ?: return
         val parts = text.split("\n", limit = 4)
         val name = parts[0]
-        val spec = specs.firstOrNull { it.file.name == name }
+        val spec = specFor(name)
         val inst = spec?.let(::instance)
         val reply =
             when {
@@ -1927,7 +1912,7 @@ class WidgetEngine(
     private fun foregroundOf(name: String) = (ownWindows[name] ?: 0) > 0 || openScreen == name || quickView == name || name in shownPanels
 
     private fun priorityOf(name: String): WorkPriority {
-        val spec = specs.firstOrNull { it.file.name == name } ?: return WorkPriority.DEFERRABLE
+        val spec = specFor(name) ?: return WorkPriority.DEFERRABLE
         val page = stackPageOf(name) ?: spec.page
         val onView = !onHome(spec) || page in visiblePages
         return when {
@@ -1954,12 +1939,16 @@ class WidgetEngine(
         return here < 0 || there < 0 || kotlin.math.abs(here - there) <= 1
     }
 
+    private fun Collection<WidgetSpec>.successfulPrograms(): Map<String, Program> =
+        mapNotNull { spec -> spec.program?.takeIf { spec.error == null }?.let { spec.file.name to it } }.toMap()
+
     private fun compile(
         file: File,
         previous: WidgetSpec?,
         sources: SourceReads,
         resolver: ModuleResolver = moduleResolver(sources),
         lib: String = lastLibDigest,
+        checked: Program? = null,
     ): WidgetSpec {
         val id = identity.resolve(file.name)
         val source = runCatching { sources.source(file) }.getOrElse { return broken(file, id, previous, file.lastModified(), it.message ?: "can't read", "", lib = lib) }
@@ -1969,7 +1958,10 @@ class WidgetEngine(
         checks.hashes[file.name] = hash
         val isCancelled = compileRevisions.begin(file.name, hash)
         return try {
-            val p = compileCache.compile(text, language, resolver, isCancelled)
+            val p = checked?.takeIf {
+                it.rootSourceSha256 == hash && it.compilationLanguage == language && it.compilationCompiler == Compiler.IDENTITY &&
+                    dependenciesUnchanged(it.dependencies, resolver)
+            } ?: compileCache.compile(text, language, resolver, isCancelled)
             if (!compileRevisions.isCurrent(file.name, hash)) {
                 return previous ?: WidgetSpec(file, id, file.nameWithoutExtension, layout.pageOn(file.name, OwlKind.of(text).let { if (it == OwlKind.Face) FACE_PAGE else 1 }), 999, null, null, null, 1 to 1, stamp, OwlKind.of(text))
             }

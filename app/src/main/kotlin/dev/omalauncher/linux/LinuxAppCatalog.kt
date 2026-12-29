@@ -1,6 +1,8 @@
 package dev.omalauncher.linux
 
 import android.content.Context
+import android.system.Os
+import android.system.OsConstants
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -17,8 +19,6 @@ import dev.omalauncher.graphics.decodeIcon
 import dev.omalauncher.graphics.pixelTile
 import dev.omalauncher.theme.LauncherStyle
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -45,20 +45,31 @@ class LinuxAppCatalog(
     var removals by mutableStateOf(emptyMap<String, AppRemoval>())
         private set
 
-    private val appRemovals = AppRemovals(proot.rootfs, proot.applications)
+    private val appRemovals = AppRemovals(proot.rootfs, proot.applications, ::androidManifestStamp)
 
     private val iconFiles = HashMap<String, File>()
 
     var listed by mutableStateOf(false)
 
-    private val refreshing = Mutex()
+    private val desktopEntries = DesktopEntryCache()
+    private val refreshing = CatalogRefreshGate()
 
-    suspend fun refresh() = refreshing.withLock { rescan() }
+    suspend fun refresh(publish: () -> Unit = {}) = refreshing.refresh {
+        rescan()
+        publish()
+    }
+
+    fun invalidateRemovals() = appRemovals.invalidate()
+
+    suspend fun verifiedRemovalIds(app: LinuxApp, removal: AppRemoval): Set<String>? =
+        withContext(Dispatchers.IO) {
+            verifiedRemovalIds(proot.rootfs, proot.applications, app, removal, ::androidManifestStamp)
+        }
 
     private suspend fun rescan() {
         val (loaded, removable) =
             withContext(Dispatchers.IO) {
-                val found = loadLinuxApps(proot.rootfs, proot.applications)
+                val found = loadLinuxApps(proot.rootfs, proot.applications, desktopEntries)
                 found to appRemovals.of(found)
             }
         removals = removable
@@ -102,7 +113,9 @@ class LinuxAppCatalog(
         return tile.asImageBitmap() to bitmapMask(tile).asImageBitmap()
     }
 
-    fun clear() {
+    suspend fun clear() = refreshing.clear {
+        desktopEntries.clear()
+        appRemovals.clear()
         pixelTiles.clear()
         apps.clear()
         removals = emptyMap()
@@ -117,3 +130,18 @@ private val PIXEL_TILES = listOf("files", "editor", "voice", "omaterminal").asso
 private const val TILE_PLATE = 0xFF1A1B26.toInt()
 
 private val TILE_COLORS = mapOf('m' to 0xFF7AA2F7.toInt(), 'k' to 0xFFBB9AF7.toInt())
+
+private fun androidManifestStamp(file: File): ManifestStamp? =
+    runCatching {
+        val stat = Os.stat(file.path)
+        if (!OsConstants.S_ISREG(stat.st_mode)) return null
+        ManifestStamp(
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_ctim.tv_sec,
+            stat.st_ctim.tv_nsec,
+            stat.st_mtim.tv_sec,
+            stat.st_mtim.tv_nsec,
+        )
+    }.getOrNull()

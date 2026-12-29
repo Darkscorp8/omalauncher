@@ -33,13 +33,22 @@ import java.io.File
 class SearchTargetStore(
     private val context: Context,
     private val style: StyleStore,
-    private val apps: () -> List<AndroidApp>,
+    apps: () -> List<AndroidApp>,
     private val usage: AppUsage,
 ) {
     private val dir = File(LauncherData.styleDir(context), SearchTargets.DIR)
 
     var targets by mutableStateOf(emptyList<SearchTarget>())
         private set
+
+    private val index = SearchTargetIndex(
+        visibleApps = apps,
+        primaryPackageOf = { app -> app.component.packageName.takeIf { app.profile == null } },
+        appUsageKey = { "a:${it.key}" },
+        targets = { targets },
+        disabled = { off },
+        score = usage::score,
+    )
 
     fun managed(): List<Managed> = listOf(Managed.asset(context, SearchTargets.BUILT_IN_FILE, File(dir, SearchTargets.BUILT_IN), Policy.Owned))
 
@@ -66,26 +75,31 @@ class SearchTargetStore(
 
     fun appOf(target: SearchTarget): AndroidApp? = target.pkg?.let(::appOf)
 
-    private fun appOf(pkg: String): AndroidApp? = apps().firstOrNull { it.profile == null && it.component.packageName == pkg }
+    private fun appOf(pkg: String): AndroidApp? = index.primaryApps[pkg]
 
     fun installed(pkg: String): Boolean = appOf(pkg) != null
 
     private val off: List<String> get() = style.style[Style.SEARCH_APPS_OFF]
 
-    fun find(text: String): SearchTargets.Found? = SearchTargets.find(text, targets) { it.id !in off && it.reachable(::installed) }
+    fun find(text: String): SearchTargets.Found? {
+        val apps by lazy { index.primaryApps }
+        val disabled = off.toHashSet()
+        return SearchTargets.find(text, targets) { it.id !in disabled && it.reachable(apps::containsKey) }
+    }
 
-    fun suggested(): Map<TargetKind, List<SearchTarget>> = SearchTargets.suggested(targets, off, ::installed, ::score)
+    fun suggested(): Map<TargetKind, List<SearchTarget>> = index.suggested
 
-    fun withLink(template: String): SearchTarget? = targets.firstOrNull { it.pkg != null && it.url == template.trim() && installed(it.pkg) }
-
-    private fun score(target: SearchTarget): Double = usage.score(usageKey(target)) * OWN_USE + (appOf(target)?.let { usage.score("a:${it.key}") } ?: 0.0)
+    fun withLink(template: String): SearchTarget? {
+        val url = template.trim()
+        return targets.firstOrNull { it.pkg != null && it.url == url && installed(it.pkg) }
+    }
 
     fun open(
         target: SearchTarget,
         query: String,
     ): Boolean {
         val opened = appIntents(target, query.trim()).any(::start) || target.webUrl(query)?.let(context::openUrl) == true
-        if (opened) usage.record(usageKey(target))
+        if (opened) usage.record(targetUsageKey(target))
         return opened
     }
 
@@ -148,10 +162,8 @@ class SearchTargetStore(
     }
 
     companion object {
-        private const val OWN_USE = 10
         private val EDITED = setOf("intent", "package", "codes")
         private const val FILE_CHANGES = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE
 
-        private fun usageKey(target: SearchTarget) = "search-target:${target.id}"
     }
 }

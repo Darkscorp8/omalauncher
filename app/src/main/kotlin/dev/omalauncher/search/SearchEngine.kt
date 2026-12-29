@@ -1,14 +1,10 @@
 package dev.omalauncher.search
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
-import java.util.concurrent.atomic.AtomicLong
 
 data class SearchSnapshot(
     val query: String,
@@ -27,7 +23,7 @@ class SearchEngine(
     private val sources: List<SearchSource>,
     private val label: (Int) -> String,
 ) {
-    private val generation = AtomicLong(0L)
+    private var generation = 0L
 
     @Volatile
     var snapshot: SearchSnapshot = SearchSnapshot.EMPTY
@@ -38,25 +34,36 @@ class SearchEngine(
         enabledIds: Set<String>,
     ): Flow<SearchSnapshot> =
         flow {
-            val gen = generation.incrementAndGet()
             val q = query.trim()
+            val gen = begin(q)
             if (q.isEmpty()) {
                 emit(publish(SearchSnapshot.EMPTY, gen))
                 return@flow
             }
             val active = sources.filter { it.id in enabledIds && it.available() }
-            val (deferred, ready) = active.partition { it.deferred }
             val found = HashMap<String, SearchSection>()
+            var readyRemaining = active.count { !it.deferred }
+            var emitted = false
 
-            fun snapshotNow() = publish(SearchSnapshot(q, gen, active.mapNotNull { found[it.id] }), gen)
+            suspend fun emitSnapshot() {
+                emitted = true
+                emit(publish(SearchSnapshot(q, gen, active.mapNotNull { found[it.id] }), gen))
+            }
 
-            coroutineScope { ready.map { async { section(it, q) } }.awaitAll() }.filterNotNull().forEach { found[it.id] = it }
-            emit(snapshotNow())
-            if (deferred.isEmpty()) return@flow
-            delay(TYPING_PAUSE_MS)
-            deferred.map { source -> flow { section(source, q)?.let { emit(it) } } }.merge().collect { section ->
-                found[section.id] = section
-                emit(snapshotNow())
+            if (readyRemaining == 0) emitSnapshot()
+            active.map { source ->
+                flow {
+                    if (source.deferred) delay(TYPING_PAUSE_MS)
+                    emit(source.deferred to section(source, q))
+                }
+            }.merge().collect { (deferred, section) ->
+                if (!deferred) readyRemaining--
+                if (section != null) {
+                    found[section.id] = section
+                    emitSnapshot()
+                } else if (readyRemaining == 0 && !emitted) {
+                    emitSnapshot()
+                }
             }
         }
 
@@ -66,11 +73,19 @@ class SearchEngine(
         return true
     }
 
+    @Synchronized
+    private fun begin(query: String): Long {
+        generation++
+        snapshot = if (query.isEmpty()) SearchSnapshot.EMPTY else SearchSnapshot(query, generation, emptyList())
+        return generation
+    }
+
+    @Synchronized
     private fun publish(
         result: SearchSnapshot,
         gen: Long,
     ): SearchSnapshot {
-        if (generation.get() == gen) snapshot = result
+        if (generation == gen) snapshot = result
         return result
     }
 

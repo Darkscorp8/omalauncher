@@ -89,7 +89,7 @@ class ThemeStore(
     proot: Proot,
     private val style: StyleStore,
     private val isLinux: () -> Boolean,
-    private val onConfigChanged: () -> Unit,
+    private val onConfigChanged: suspend () -> Unit,
     private val trafficPolicy: TrafficPolicyEngine? = null,
 ) {
     private val release =

@@ -139,17 +139,27 @@ sealed interface AppRemoval {
 
 private val LAUNCHER_COMMANDS = setOf(FILES_COMMAND, VOICE_COMMAND, TERMINAL_COMMAND, OMATERMINAL_COMMAND, EDIT_COMMAND)
 
-class AppRemovals(
+class AppRemovals internal constructor(
     private val rootfs: File,
     private val applications: File,
+    stamp: (File) -> ManifestStamp?,
 ) {
-    private val localDb = File(rootfs, "var/lib/pacman/local")
+    constructor(rootfs: File, applications: File) : this(rootfs, applications, ::unixManifestStamp)
 
-    private var read: Triple<Set<String>, Set<String>, Map<String, String>>? = null
+    private val owners = PackageOwnerCache(File(rootfs, "var/lib/pacman/local"), stamp)
+
+    internal fun clear() = owners.clear()
+
+    internal fun invalidate() = owners.invalidate()
 
     fun of(apps: List<LinuxApp>): Map<String, AppRemoval> {
-        val owners = owners(apps.flatMapTo(HashSet()) { listOf(it.entryPath, it.programPath) })
+        val owners = owners.owners(apps.flatMapTo(HashSet()) { listOf(it.entryPath, it.programPath) })
         return apps.mapNotNull { app -> removal(app, owners)?.let { app.id to it } }.toMap()
+    }
+
+    internal fun verifiedOf(apps: List<LinuxApp>): Map<String, AppRemoval>? {
+        val found = owners.verifiedOwners(apps.flatMapTo(HashSet()) { listOf(it.entryPath, it.programPath) }) ?: return null
+        return apps.mapNotNull { app -> removal(app, found)?.let { app.id to it } }.toMap()
     }
 
     private val LinuxApp.entryPath get() = "usr/share/applications/$id.desktop"
@@ -168,17 +178,18 @@ class AppRemovals(
         if (owner != null) return AppRemoval.Package(owner).takeIf { owner !in CorePackages.PROTECTED }
         return File(applications, "${app.id}.desktop").takeIf { !app.isCli && it.existsOrIsLink() }?.let(AppRemoval::Entry)
     }
+}
 
-    @Synchronized
-    private fun owners(paths: Set<String>): Map<String, String> {
-        val packages = localDb.list().orEmpty().toSet()
-        read?.let { (db, asked, found) -> if (db == packages && asked == paths) return found }
-        val found = HashMap<String, String>()
-        for (dir in packages) {
-            val files = File(localDb, "$dir/files").takeIf { it.isFile } ?: continue
-            files.forEachLine { if (it in paths) found[it] = packageName(dir) }
-        }
-        read = Triple(packages, paths, found)
-        return found
-    }
+internal fun verifiedRemovalIds(
+    rootfs: File,
+    applications: File,
+    app: LinuxApp,
+    removal: AppRemoval,
+    stamp: (File) -> ManifestStamp? = ::unixManifestStamp,
+): Set<String>? {
+    val current = loadLinuxApps(rootfs, applications)
+    if (current.firstOrNull { it.id == app.id } != app) return null
+    val removable = AppRemovals(rootfs, applications, stamp).verifiedOf(current) ?: return null
+    if (removable[app.id] != removal || current != loadLinuxApps(rootfs, applications)) return null
+    return removable.filterValues { it == removal }.keys + app.id
 }

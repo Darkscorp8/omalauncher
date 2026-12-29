@@ -471,11 +471,12 @@ private fun FrameClock(
     val refreshHz = display?.refreshRate ?: 60f
     LaunchedEffect(inst, covered, displayId) {
         val clock = coroutineContext[MonotonicFrameClock] ?: return@LaunchedEffect
-        val coordinator = DisplayFrameCoordinators.forDisplay(displayId, clock, refreshHz)
         val target = WidgetFrameTarget(inst)
         val consumer = FrameConsumer(target, covered)
-        launch { snapshotFlow { inst.frameRate() }.collect { target.rate = it } }
+        val lease = DisplayFrameCoordinators.acquire(displayId, clock, refreshHz)
+        val coordinator = lease.coordinator
         try {
+            launch { snapshotFlow { inst.frameRate() }.collect { target.rate = it } }
             while (true) {
                 if (covered()) {
                     coordinator.unregister(consumer)
@@ -499,7 +500,9 @@ private fun FrameClock(
                 }
             }
         } finally {
+            consumer.onPark = null
             coordinator.unregister(consumer)
+            lease.close()
         }
     }
 }
