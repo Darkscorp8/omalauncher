@@ -12,10 +12,11 @@
 //   picture  behind a dial, beside the value elsewhere
 //   facts    more of the same kind, up to three, where there is room for them, which is on paper: {label, value}
 //   color    of the amount, the sign and the action; on paper everything is ink
-//   action   what a tap does, in a word: "Start"
+//   action   what the button does, in a word: "Start". On glass and on paper only the button takes the action, so that a
+//            finger that lands beside it does nothing; without a word for it a tap anywhere does
 //   actionIcon  a sign before that word
-//   onTap    the main action: a tap in the middle, the middle key
-//   careful  the action cannot be taken back: only its own button takes it, not a tap anywhere else
+//   onTap    the main action: the button, the middle key
+//   careful  the action cannot be taken back: in a tile, which is one button as a whole, only the button takes it then
 //   onTurn   less or more, with the steps as `value`: the knob, a finger round the edge, the outer keys, or − and +
 
 // So many letters of the full size fit; more of them are smaller.
@@ -42,36 +43,32 @@ component Turns(onTurn) {
 
 component FootWords(text, icon) {
   Row {
-    gap: 5; align: center; padding: [0, 0, 0, 6]
-    if icon != "" { Sign { icon: icon; size: 19; color: background } }
-    Text { text: text; fontSize: 16; font: sans; fontWeight: 600; color: background; maxLines: 1 }
+    gap: 5; align: center; padding: [0, 0, 0, 4]
+    if icon != "" { Sign { icon: icon; size: 17; color: background } }
+    Text { text: text; fontSize: 15; font: sans; fontWeight: 600; color: background; maxLines: 1 }
   }
 }
 
 // The one main action at the foot of a round glass: a button that follows its edge. It fills all of the screen and takes
-// only what is on the button; without `onTap` it only shows what a tap anywhere does.
+// only what is on the button.
 export component Foot(text, icon = "", color = accent, onTap = null) {
   Box {
     fill: true; padding: 6
     Column {
       fill: true; radius: screen; clip: true; justify: end; align: center
-      if onTap != null {
-        Box { width: 140; height: 54; radius: 22; background: color; align: center; onTap: onTap(1); FootWords { text: text; icon: icon } }
-      } else {
-        Box { width: 140; height: 54; radius: 22; background: color; align: center; FootWords { text: text; icon: icon } }
-      }
+      Box { width: 118; height: 44; radius: 20; background: color; align: center; onTap: onTap(1); FootWords { text: text; icon: icon } }
     }
   }
 }
 
 component Round(text, onTap) {
   Box {
-    size: 48; radius: 24; background: surface; align: center; onTap: onTap(1)
-    Text { text: text; fontSize: 24; font: sans; color: foreground; align: center }
+    size: 44; radius: 22; background: surface; align: center; onTap: onTap(1)
+    Text { text: text; fontSize: 22; font: sans; color: foreground; align: center }
   }
 }
 
-component Dial(icon, label, value, unit, note, share, history, picture, color, action, actionIcon, turns, careful, onTap, onTurn) {
+component Dial(icon, label, value, unit, note, share, history, picture, color, action, actionIcon, turns, onTap, onTurn) {
   // Where there is no knob, − and + stand at the sides.
   let side = turns && !knob ? 66 : 38
   Box {
@@ -91,10 +88,10 @@ component Dial(icon, label, value, unit, note, share, history, picture, color, a
         animate value: spring()
       }
     }
-    // Above the button, below the arrow back.
+    // Above the button.
     Column {
       fill: true; justify: center; align: center; gap: 4
-      padding: [side, 46, side, action == "" ? 34 : 64]
+      padding: [side, 34, side, action == "" ? 34 : 54]
       if isFigure(value) {
         if icon != "" { Sign { icon: icon; size: 24; color: color } }
         if label != "" { Text { text: label; fontSize: 16; font: sans; fontWeight: 500; color: muted; align: center; maxLines: 1 } }
@@ -107,11 +104,10 @@ component Dial(icon, label, value, unit, note, share, history, picture, color, a
       if note != "" { Text { text: note; fontSize: 15; font: sans; color: muted; align: center; maxLines: 2 } }
       if history != null { Sparkline { values: history; min: min(history); width: 140; height: 34; color: color; thickness: 2.5 } }
     }
+    // Before − and +: the press of a key takes the first.
+    if action != "" { Foot { text: action; icon: actionIcon; color: color; onTap: onTap(1) } }
     if turns && !knob {
       Row { fill: width; padding: [20, 0]; justify: spaceBetween; align: center; Round { text: "−"; onTap: onTurn(-1) } Round { text: "+"; onTap: onTurn(1) } }
-    }
-    if action != "" {
-      if careful { Foot { text: action; icon: actionIcon; color: color; onTap: onTap(1) } } else { Foot { text: action; icon: actionIcon; color: color } }
     }
   }
 }
@@ -126,7 +122,7 @@ export component Key(text, icon = "", wide = false, main = false, height, onTap)
   }
 }
 
-// The line at the head of a page: what it is of, over a rule. Beside the arrow back, where there is one.
+// The line at the head of a page: what it is of, over a rule.
 export component Head(icon = "", label = "", size = 18) {
   Column {
     fill: width; gap: size * 0.3
@@ -171,22 +167,24 @@ export component Numeral(value, unit = "", room, most) {
 // them, so only the button takes the action.
 export component Story(label = "", title = "", text = "", color = accent, action = "", actionIcon = "", onTap = null) {
   if form == "page" {
+    // The same in a part of a page, smaller.
+    let low = screenHeight < 300
     Column {
-      fill: true; padding: [20, 8, 20, 20]; gap: 14
-      if label != "" { Head { label: label } }
+      fill: true; padding: low ? [20, 6, 20, 12] : [20, 8, 20, 20]; gap: low ? 6 : 14
+      if label != "" { Head { label: label; size: low ? 15 : 18 } }
       Column {
-        fill: width; weight: 1; scroll: true; padding: [0, 0, 14, 0]; gap: 12
-        if title != "" { Text { text: title; fontSize: 30; font: serif; fontWeight: 600; color: foreground } }
-        if text != "" { Text { text: text; fontSize: len(title) + len(text) > 260 ? 23 : 26; font: serif; color: foreground } }
+        fill: width; weight: 1; scroll: true; padding: [0, 0, low ? 8 : 14, 0]; gap: low ? 6 : 12
+        if title != "" { Text { text: title; fontSize: low ? 19 : 30; font: serif; fontWeight: 600; color: foreground } }
+        if text != "" { Text { text: text; fontSize: low ? 17 : len(title) + len(text) > 260 ? 23 : 26; font: serif; color: foreground } }
       }
-      if action != "" { Row { fill: width; Key { text: action; icon: actionIcon; wide: true; main: true; height: 60; onTap: onTap(1) } } }
+      if action != "" { Row { fill: width; Key { text: action; icon: actionIcon; wide: true; main: true; height: low ? 38 : 48; onTap: onTap(1) } } }
     }
   } else {
     let round = form == "dial"
     Box {
       fill: true
       Column {
-        fill: true; padding: round ? [38, 50, 38, action == "" ? 38 : 66] : 14; gap: 8
+        fill: true; padding: round ? [36, 34, 36, action == "" ? 36 : 56] : 14; gap: 8
         Column {
           fill: width; weight: 1; scroll: true; gap: 6
           if label != "" { Text { text: label; fontSize: 14; font: sans; fontWeight: 500; color: muted; align: round ? "center" : "start"; fill: width; maxLines: 2 } }
@@ -203,64 +201,88 @@ export component Story(label = "", title = "", text = "", color = accent, action
 }
 
 // Paper is read from across the room, as a printed page: a name over a rule, the value as large as the room allows in the
-// letters of a book, a ruler for the amount, and one black button. A part of a page is the same, smaller.
-component Page(icon, label, value, unit, note, share, history, picture, facts, action, actionIcon, acts, turns, careful, onTap, onTurn) {
-  let whole = screenHeight >= 300
+// letters of a book, a ruler for the amount, and one black button.
+component Page(icon, label, value, unit, note, share, history, picture, facts, action, actionIcon, turns, onTap, onTurn) {
   let figure = isFigure(value)
   let room = screenWidth - 40
-  let height = whole ? 60 : 44
-  let named = acts && action != ""
+  Box {
+    fill: true; padding: [20, 8, 20, 20]
+    // The button stands at the foot and comes first: it is what the keys of the case show before they take it.
+    if action != "" { Column { fill: true; justify: end; Row { fill: width; Key { text: action; icon: actionIcon; wide: true; main: true; height: 48; onTap: onTap(1) } } } }
+    Column {
+      fill: true; gap: 16; padding: [0, 0, 0, action == "" ? 0 : 64]
+      if label != "" { Head { icon: figure ? icon : ""; label: label } }
+      Row {
+        fill: width; weight: 1; gap: 20; align: figure ? "start" : "center"
+        Column {
+          weight: 1; gap: 14; justify: figure ? "start" : "center"; align: start; padding: [0, figure ? 10 : 0, 0, 0]
+          if figure {
+            Numeral { value: value; unit: unit; room: picture != null ? room - 140 : room; most: 150 }
+          } else {
+            if icon != "" { Row { Sign { icon: icon; size: 60; color: foreground } } }
+            Text { text: value; fontSize: len(value) > 60 ? 27 : len(value) > 24 ? 33 : 42; font: serif; fontWeight: 600; color: foreground; maxLines: 6 }
+          }
+          if note != "" { Text { text: note; fontSize: 21; font: serif; color: foreground; maxLines: 5 } }
+        }
+        if picture != null { Image { src: picture; size: 120; radius: 8; clip: true; fit: cover } }
+      }
+      if history != null {
+        Column { fill: width; Sparkline { values: history; min: min(history); fill: width; height: 100; color: foreground; thickness: 3; area: true } Box { height: 1; fill: width; background: foreground } }
+      }
+      if len(facts) > 0 {
+        Row {
+          fill: width; gap: 12
+          for f in take(facts, 3) {
+            Column { weight: 1; Text { text: f.value; fontSize: 28; font: serif; fontWeight: 500; color: foreground; maxLines: 1 } Text { text: f.label; fontSize: 15; font: sans; color: foreground; maxLines: 1 } }
+          }
+        }
+      }
+      // Less and more stand at the ends of the ruler they move along.
+      if turns { Turns { onTurn: onTurn(value) } }
+      if turns || share != null {
+        Row {
+          fill: width; gap: 12; align: center
+          if turns { Key { text: "−"; height: 44; onTap: onTurn(-1) } }
+          if share != null { Scale { share: share; height: 32 } } else { Spacer { weight: 1 } }
+          if turns { Key { text: "+"; height: 44; onTap: onTurn(1) } }
+        }
+      }
+    }
+  }
+}
+
+// A part of a page is the same, smaller: what it says and its one button. What it is turned by has room in the whole of
+// it, which a tap beside the button opens; a knob turns it here too.
+component Part(icon, label, value, unit, note, share, history, picture, action, actionIcon, turns, onTap, onTurn) {
+  let narrow = screenWidth < 240
+  let figure = isFigure(value)
+  let room = screenWidth - 40
+  // A low part with a button has room for the value beside it and no more.
+  let bare = action != "" && screenHeight < 180
+  // Beside the value where the part is wide, below it otherwise.
+  let below = narrow && history != null && action == ""
+  let more = below || bare && (figure || len(value) > (narrow ? 14 : 28)) ? "" : note
   Column {
-    fill: true; padding: whole ? [20, 8, 20, 20] : [20, 6, 20, 12]; gap: whole ? 16 : 8
-    if label != "" { Head { icon: figure || !whole ? icon : ""; label: label; size: whole ? 18 : 16 } }
+    fill: true; padding: [20, 6, 20, 12]; gap: 8
+    if label != "" { Head { icon: icon; label: label; size: 15 } }
     Row {
-      fill: width; weight: 1; gap: 20; align: whole && figure ? "start" : "center"
+      fill: width; weight: 1; gap: 16; align: center
       Column {
-        weight: 1; gap: whole ? 14 : 6; justify: whole && figure ? "start" : "center"; align: start; padding: [0, whole && figure ? 10 : 0, 0, 0]
+        weight: 1; gap: 5; justify: center; align: start
         if figure {
-          Numeral { value: value; unit: unit; room: picture != null ? room - (whole ? 140 : 100) : !whole && history != null ? room / 2 : room; most: whole ? 150 : min(screenHeight * 0.28, 76) }
+          Numeral { value: value; unit: unit; room: picture != null ? room - 90 : !narrow && history != null ? room / 2 : room; most: min(screenHeight * 0.3, 60) }
         } else {
-          if whole && icon != "" { Row { Sign { icon: icon; size: 60; color: foreground } } }
-          Text { text: value; fontSize: !whole ? 25 : len(value) > 60 ? 27 : len(value) > 24 ? 33 : 42; font: serif; fontWeight: 600; color: foreground; maxLines: whole ? 6 : 2 }
+          Text { text: value; fontSize: narrow ? 17 : 25; font: serif; fontWeight: 600; color: foreground; maxLines: action == "" && more == "" ? 3 : 2 }
         }
-        if note != "" { Text { text: note; fontSize: whole ? 21 : 16; font: whole ? "serif" : "sans"; color: foreground; maxLines: whole ? 5 : 1 } }
+        if more != "" { Text { text: more; fontSize: 15; font: sans; color: foreground; maxLines: action == "" ? 2 : 1 } }
       }
-      if picture != null { Image { src: picture; size: whole ? 120 : 80; radius: 8; clip: true; fit: cover } }
-      if !whole && history != null { Sparkline { values: history; min: min(history); weight: 1; height: 60; color: foreground; thickness: 3 } }
+      if picture != null && !narrow { Image { src: picture; size: 74; radius: 8; clip: true; fit: cover } }
+      if !narrow && history != null { Sparkline { values: history; min: min(history); weight: 1; height: 60; color: foreground; thickness: 3 } }
     }
-    if whole && history != null {
-      Column { fill: width; Sparkline { values: history; min: min(history); fill: width; height: 100; color: foreground; thickness: 3; area: true } Box { height: 1; fill: width; background: foreground } }
-    }
-    if whole && len(facts) > 0 {
-      Row {
-        fill: width; gap: 12
-        for f in take(facts, 3) {
-          Column { weight: 1; Text { text: f.value; fontSize: 28; font: serif; fontWeight: 500; color: foreground; maxLines: 1 } Text { text: f.label; fontSize: 15; font: sans; color: foreground; maxLines: 1 } }
-        }
-      }
-    }
-    // Less and more stand at the ends of the ruler they move along. In a part of a page everything is in one row.
     if turns { Turns { onTurn: onTurn(value) } }
-    if whole && (turns || share != null) {
-      Row {
-        fill: width; gap: 12; align: center
-        if turns { Key { text: "−"; height: 52; onTap: onTurn(-1) } }
-        if share != null { Scale { share: share; height: 36 } } else { Spacer { weight: 1 } }
-        if turns { Key { text: "+"; height: 52; onTap: onTurn(1) } }
-      }
-    }
-    if !whole && share != null { Row { fill: width; Scale { share: share; height: 14 } } }
-    // A tap that has no word for it is still taken by the whole page.
-    if named || turns && !whole {
-      Row {
-        fill: width; gap: 8; align: center
-        // An action that asks for care comes first: it is what the keys of the case show before they take it.
-        if named && careful { Key { text: action; icon: actionIcon; wide: true; main: true; height: height; onTap: onTap(1) } }
-        if turns && !whole { Key { text: "−"; wide: !named; height: height; onTap: onTurn(-1) } }
-        if named && !careful { Key { text: action; icon: actionIcon; wide: true; main: true; height: height; onTap: onTap(1) } }
-        if turns && !whole { Key { text: "+"; wide: !named; height: height; onTap: onTurn(1) } }
-      }
-    }
+    if below { Sparkline { values: history; min: min(history); fill: width; height: 30; color: foreground; thickness: 2.5 } }
+    if share != null && !bare { Row { fill: width; Scale { share: share; height: 12 } } }
+    if action != "" { Row { fill: width; Key { text: action; icon: actionIcon; wide: true; main: true; height: 38; onTap: onTap(1) } } }
   }
 }
 
@@ -310,12 +332,14 @@ component Tile(icon, label, value, unit, note, share, history, picture, color, a
   }
 }
 
-// Every kind of screen in its own way. The whole of it takes the main action, unless that asks for care.
-component Shown(icon, label, value, unit, note, share, history, picture, facts, color, action, actionIcon, acts, turns, careful, onTap, onTurn) {
+// Every kind of screen in its own way.
+component Shown(icon, label, value, unit, note, share, history, picture, facts, color, action, actionIcon, turns, careful, onTap, onTurn) {
   if form == "dial" {
-    Dial { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; color: color; action: action; actionIcon: actionIcon; turns: turns; careful: careful; onTap: onTap(1); onTurn: onTurn(value) }
+    Dial { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; color: color; action: action; actionIcon: actionIcon; turns: turns; onTap: onTap(1); onTurn: onTurn(value) }
+  } else if form == "page" && screenHeight >= 300 {
+    Page { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; facts: facts; action: action; actionIcon: actionIcon; turns: turns; onTap: onTap(1); onTurn: onTurn(value) }
   } else if form == "page" {
-    Page { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; facts: facts; action: action; actionIcon: actionIcon; acts: acts; turns: turns; careful: careful; onTap: onTap(1); onTurn: onTurn(value) }
+    Part { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; action: action; actionIcon: actionIcon; turns: turns; onTap: onTap(1); onTurn: onTurn(value) }
   } else {
     Tile { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; color: color; action: action; turns: turns; careful: careful; onTap: onTap(1); onTurn: onTurn(value) }
   }
@@ -324,14 +348,15 @@ component Shown(icon, label, value, unit, note, share, history, picture, facts, 
 export component Glance(icon = "", label = "", value = "", unit = "", note = "", share = null, history = null, picture = null, facts = [], color = accent, action = "", actionIcon = "", careful = false, turns = true, onTap = null, onTurn = null) {
   // More words than there is room for are read as a story, unless the knob is taken.
   let words = isFigure(value) ? 0 : len(value) + len(note)
+  let named = onTap == null && form != "tile" ? "" : action
   if words > (form == "page" ? 150 : 80) && !(turns && onTurn != null) {
     Story { label: label; title: value; text: note; color: color; action: onTap == null ? "" : action; actionIcon: actionIcon; onTap: onTap(1) }
-  } else if careful {
-    Shown { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; facts: facts; color: color; action: action; actionIcon: actionIcon; acts: onTap != null; turns: turns && onTurn != null; careful: true; onTap: onTap(1); onTurn: onTurn(value) }
+  } else if onTap == null || (form == "tile" ? careful : named != "") {
+    Shown { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; facts: facts; color: color; action: named; actionIcon: actionIcon; turns: turns && onTurn != null; careful: careful; onTap: onTap(1); onTurn: onTurn(value) }
   } else {
     Box {
-      fill: true; ripple: form != "dial"; onTap: onTap(1)
-      Shown { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; facts: facts; color: color; action: action; actionIcon: actionIcon; acts: onTap != null; turns: turns && onTurn != null; careful: false; onTap: onTap(1); onTurn: onTurn(value) }
+      fill: true; ripple: form == "tile"; onTap: onTap(1)
+      Shown { icon: icon; label: label; value: value; unit: unit; note: note; share: share; history: history; picture: picture; facts: facts; color: color; action: named; actionIcon: actionIcon; turns: turns && onTurn != null; careful: false; onTap: onTap(1); onTurn: onTurn(value) }
     }
   }
 }

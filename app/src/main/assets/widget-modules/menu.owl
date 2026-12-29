@@ -12,9 +12,9 @@
 component Toggle(on, off) {
   let ink = form == "page"
   Box {
-    width: 44; height: 26; radius: 13; padding: 4; opacity: off ? 0.6 : 1; align: on ? "end" : "start"
+    width: 40; height: 24; radius: 12; padding: 4; opacity: off ? 0.6 : 1; align: on ? "end" : "start"
     background: on ? (ink ? foreground : accent) : background; border: on ? 0 : 2; borderColor: ink ? foreground : muted
-    Box { size: 18; radius: 9; background: on ? background : ink ? foreground : muted }
+    Box { size: 16; radius: 8; background: on ? background : ink ? foreground : muted }
   }
 }
 
@@ -26,13 +26,13 @@ component Sign(icon, size, color) {
 component Face(icon, label, value, on, off, main) {
   if form == "dial" {
     Row {
-      fill: width; radius: 26; padding: [16, 7]; gap: 8; align: center
+      fill: width; radius: 21; padding: [14, 4]; gap: 7; align: center
       background: main ? accent : surface
-      if icon != "" { Sign { icon: icon; size: 24; color: main ? background : off ? muted : accent } }
+      if icon != "" { Sign { icon: icon; size: 21; color: main ? background : off ? muted : accent } }
       Column {
         weight: 1; gap: 0
-        Text { text: label; fontSize: 17; font: sans; fontWeight: 500; color: main ? background : foreground; maxLines: 2; padding: [0, value == "" ? 8 : 0] }
-        if value != "" { Text { text: value; fontSize: 14; font: sans; color: main ? background : muted; maxLines: 1 } }
+        Text { text: label; fontSize: 16; font: sans; fontWeight: 500; color: main ? background : foreground; maxLines: 2; padding: [0, value == "" ? 8 : 0] }
+        if value != "" { Text { text: value; fontSize: 13; font: sans; color: main ? background : muted; maxLines: 1 } }
       }
       if on != null { Toggle { on: on; off: off } }
     }
@@ -41,12 +41,12 @@ component Face(icon, label, value, on, off, main) {
     Column {
       fill: width; padding: [10, 0]
       Row {
-        fill: width; padding: [0, value == "" ? 17 : 10]; gap: 12; align: center
-        if icon != "" { Sign { icon: icon; size: 28; color: foreground } }
+        fill: width; padding: [0, value == "" ? 11 : 6]; gap: 10; align: center
+        if icon != "" { Sign { icon: icon; size: 24; color: foreground } }
         Column {
           weight: 1; gap: 0
-          Text { text: label; fontSize: 21; font: sans; fontWeight: main ? 700 : 500; color: foreground; maxLines: 2 }
-          if value != "" { Text { text: value; fontSize: 17; font: sans; color: foreground; maxLines: 1 } }
+          Text { text: label; fontSize: 19; font: sans; fontWeight: main ? 700 : 500; color: foreground; maxLines: 2 }
+          if value != "" { Text { text: value; fontSize: 15; font: sans; color: foreground; maxLines: 1 } }
         }
         if on != null { Toggle { on: on; off: off } }
       }
@@ -69,9 +69,9 @@ component Empty(icon, text) {
     // A low part of a page has room for the words only.
     let low = screenHeight < 300
     Column {
-      fill: true; justify: center; gap: 14; padding: low ? [20, 60, 20, 4] : 20
+      fill: true; justify: center; gap: 14; padding: low ? [20, 44, 20, 4] : 20
       if icon != "" && !low { Text { text: icon; font: icon; fontSize: 60; color: foreground; maxLines: 1 } }
-      Text { text: text; fontSize: low ? 25 : 38; font: serif; fontWeight: 600; color: foreground }
+      Text { text: text; fontSize: screenWidth < 240 ? 17 : low ? 25 : 38; font: serif; fontWeight: 600; color: foreground }
     }
   } else {
     Column {
@@ -90,13 +90,15 @@ component Empty(icon, text) {
 
 component Title(title, note) {
   if form == "page" {
+    // The name of a whole page is large; in a part of one, and over a question, it is small.
+    let large = note == "" && screenHeight >= 300
     Column {
       fill: width; padding: [10, 0]
       Row {
-        fill: width; height: note == "" ? 52 : 34; align: center
-        Text { text: title; fontSize: note == "" ? 32 : 18; font: note == "" ? "serif" : "sans"; fontWeight: 600; color: foreground; maxLines: 1 }
+        fill: width; height: large ? 44 : 30; align: center
+        Text { text: title; fontSize: large ? 28 : 16; font: large ? "serif" : "sans"; fontWeight: 600; color: foreground; maxLines: 1 }
       }
-      if note != "" { Text { text: note; fontSize: 28; font: serif; fontWeight: 600; color: foreground; padding: [0, 6, 0, 16] } }
+      if note != "" { Text { text: note; fontSize: screenHeight < 300 ? 19 : 25; font: serif; fontWeight: 600; color: foreground; padding: [0, 4, 0, 12] } }
       Box { height: 2; fill: width; background: foreground }
     }
   } else {
@@ -114,19 +116,51 @@ export component Menu(title = "", note = "", rows = [], empty = "", emptyIcon = 
     if len(rows) == 0 && empty != "" { Empty { icon: emptyIcon; text: empty } }
     Column {
       fill: true; scroll: true
-      gap: form == "page" ? 0 : 6
+      gap: form == "page" ? 0 : 5
       // On a round glass there is room under the last row, so that it can be read in the middle.
-      padding: form == "dial" ? [24, 50, 24, 84] : form == "page" ? [10, 8, 10, 12] : 10
+      padding: form == "dial" ? [22, 26, 22, 64] : form == "page" ? [10, 8, 10, 12] : 10
       if title != "" || note != "" { Title { title: title; note: note } }
       for r in rows key r.id {
         if r.off == true {
           Face { icon: r.icon ?? ""; label: r.label; value: r.value ?? ""; on: r.on; off: true; main: false }
         } else {
           Box {
-            fill: width; radius: form == "dial" ? 26 : 0; onTap: onTap(r)
+            fill: width; radius: form == "dial" ? 21 : 0; onTap: onTap(r)
             Face { icon: r.icon ?? ""; label: r.label; value: r.value ?? ""; on: r.on; off: false; main: r.main == true }
           }
         }
+      }
+    }
+  }
+}
+
+component Pick(icon, label, main, size, width, onTap) {
+  let ink = form == "page"
+  Column {
+    // On paper the frame of what the keys stand on goes around both.
+    width: width; align: center; gap: 3; padding: [0, ink ? 8 : 0]; onTap: onTap(1)
+    Box {
+      size: size; radius: size / 2; align: center
+      background: main ? (ink ? foreground : accent) : ink ? background : surface; border: ink && !main ? 2 : 0; borderColor: foreground
+      Sign { icon: icon; size: size * 0.48; color: main ? background : ink ? foreground : accent }
+    }
+    Text { text: label; fontSize: ink ? 13 : 12; font: sans; fontWeight: 500; color: foreground; align: center; maxLines: 1 }
+  }
+}
+
+// Things that are picked by their sign, as in the quick panel of a phone: round buttons in rows, three across a round glass,
+// four across paper, and as many rows as it takes. The last row stands in the middle of a glass.
+//
+//   items   {id, icon, label, main}: a `main` one stands out
+//   onTap   one was taken: it is `value`
+export component Signs(items, onTap = null) {
+  let ink = form == "page"
+  Column {
+    fill: width; align: ink ? "start" : "center"; gap: ink ? 0 : 8
+    for line in chunk(items, form == "dial" ? 3 : 4) {
+      Row {
+        gap: ink ? 0 : 2
+        for it in line { Pick { icon: it.icon; label: it.label; main: it.main == true; size: ink ? 52 : 48; width: ink ? (screenWidth - 20) / 4 : 72; onTap: onTap(it) } }
       }
     }
   }
