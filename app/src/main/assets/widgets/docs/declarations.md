@@ -106,7 +106,8 @@ The launcher ships modules of its own (mix 4). The stock drawer and strip are ma
 | module | exports |
 |---|---|
 | `launcher/search` | `SearchResults`, what search finds beyond apps (quick answers, suggestions, settings, files...), each section with its title. It takes `search` (your `source sr = android.search`), `typed`, `marked` (the id of the hit to draw a border around), `up` (`true`: the list grows up from a bar below it) and `onOpen`, which gets the hit's id. `searchSections(search, typed)` and `exactHit(search, typed)` are what it's made of |
-| `launcher/glance` | `Glance`, one thing to read and what can be done with it: `label`, `value`, `unit`, `note`, `share` (0 to 1), `history`, `picture`, `color`, `action`, `onTap`, `onTurn` (mix 6) |
+| `launcher/glance` | `Glance`, one thing to read and what can be done with it: `icon`, `label`, `value`, `unit`, `note`, `share` (0 to 1), `history`, `picture`, `facts` (up to three of `{label, value}`, shown on paper), `color`, `action`, `actionIcon`, `careful` (`true`: only its own button takes the action), `onTap`, `onTurn`, `turns` (`false`: nothing to turn now); `Story` (`label`, `title`, `text`, `action`, `onTap`), words that scroll above their button; and the parts it's made of, for a screen of your own: `Foot`, the button at the foot of a round screen, `Key`, `Head` and `Numeral`, a button, the head and the figures of a page (mix 6) |
+| `launcher/menu` | `Menu`, a list each screen shows its own way: `title`, `note` (the question the rows answer), `rows` (`{id, icon, label, value, on, off, main}`: `on` draws a switch, `off` can't be picked, `main` stands out), `empty` and `emptyIcon` for when there are none, and `onTap`, which gets the row as `value` (mix 7) |
 | `launcher/apps` | `AppIcon` (`a`, an app of `android.drawer` or `android.strip`, `side`, `monochrome`, `badge`, `dot`) and `AppName` (`name`) |
 
 ```
@@ -336,7 +337,7 @@ widget "light" {
 }
 ```
 
-`Glance` needs `owl: 31` besides the mix. It draws itself for the screen it is on: a tile on the phone, with `−` and `+` for `onTurn`. To draw each screen
+`Glance` and `Menu` need `owl: 31` besides the mix; the icons of both are signs of `font: icon` (see docs/nodes.md). Both draw themselves for the screen they are on: `Glance` is a tile on the phone, with `−` and `+` for `onTurn`. To draw each screen
 yourself, ask `form` (`"dial"`, `"page"` or `"tile"`; always `"tile"` on a phone) and `knob` (whether there is something to
 turn). `onTurn` gets the steps as `value`, negative for less; a phone has nothing that turns, so give it buttons with
 `if !knob`. `meta { forms: [...] }` lists the screens a widget is made for. In a component, `onTap == null` tells whether its

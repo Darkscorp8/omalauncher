@@ -65,7 +65,7 @@ class LauncherModulesTest {
     }
 
     @Test fun theLaunchersOwnModulesFitTheirOwnContract() {
-        for (name in listOf("search", "apps")) {
+        for (name in listOf("search", "apps", "glance", "menu")) {
             val text = stockModules.resolve("launcher/$name")!!.text
             val copy =
                 LauncherModules(

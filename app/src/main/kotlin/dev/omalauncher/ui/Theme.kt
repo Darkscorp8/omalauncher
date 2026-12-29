@@ -100,8 +100,8 @@ object TextSize {
 }
 
 /**
- * The few Nerd Font glyphs omarchy uses that Android lacks: weather (U+E300–E3E3, see
- * weatherIcon()) plus the launcher's own [Glyph]s. A subset of Symbols Nerd Font 3.5.1, made
+ * The Nerd Font glyphs Android lacks: weather (U+E300–E3E3, see weatherIcon()), the launcher's own [Glyph]s
+ * and the Material Design Icons widgets show, the same as on small devices. A subset of Symbols Nerd Font 3.5.1, made
  * with pyftsubset; Weather Icons by Erik Flowers, SIL OFL 1.1; Material Design Icons, Apache 2.0.
  */
 private val SmoothSymbols = FontFamily(Font(R.font.nerd_symbols))

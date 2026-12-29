@@ -101,4 +101,5 @@ runs only on the fork. The `owl` level of such a file is the highest upstream le
   that one widget also runs on small devices; `onTap == null` in a component, whether its user gave the event
   (see docs/declarations.md, Widgets for more than the phone)
 - **mix 7**: `act(name, value)`, does what the device offers under a name, only in `onTap` and `onLongPress`; this launcher
-  offers nothing under any name yet, so it does nothing here (see docs/handlers.md)
+  offers nothing under any name yet, so it does nothing here (see docs/handlers.md); `import Menu from "launcher/menu"`,
+  a list on any kind of screen (see docs/declarations.md, The launcher's modules)

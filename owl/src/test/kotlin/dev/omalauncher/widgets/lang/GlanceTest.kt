@@ -6,19 +6,11 @@ import org.junit.Test
 import java.io.File
 
 class GlanceTest {
-    private val stock = File("../app/src/main/assets/widget-modules/glance.owl")
-
-    private val modules =
-        ModuleResolver { name ->
-            if (name.removeSuffix(".owl") != "launcher/glance") return@ModuleResolver null
-            ResolvedModule(name, stock.path, stock.readText(), "stock", fromLauncher = true)
-        }
-
     private fun widget(body: String) = "widget \"w\" {\n meta { owl: ${Compiler.LEVEL}; mix: 6 }\n $body\n}"
 
     private fun error(src: String): String =
         try {
-            Compiler.compile(src, "en", modules)
+            Compiler.compile(src, "en", stockModules)
             ""
         } catch (e: CompileError) {
             e.message.orEmpty()
@@ -33,6 +25,28 @@ class GlanceTest {
                 import Glance from "launcher/glance"
                 state level = 5
                 Glance { label: "Lamp"; value: "${'$'}{level}"; share: level / 100; action: "off"; onTap: level = 0; onTurn: level = level + value }
+                """,
+            )
+        assertEquals("", error(src))
+    }
+
+    @Test
+    fun aWidgetOfEveryPartOfTheModulesCompiles() {
+        val src =
+            widget(
+                """
+                import Glance, Story, Foot, Key, Head, Numeral from "launcher/glance"
+                import Menu from "launcher/menu"
+                state on = false
+                Column {
+                  Glance { icon: "x"; label: "Lamp"; value: "off"; facts: [{label: "min", value: "1"}]; action: "on"; actionIcon: "x"; careful: true; turns: on; onTap: on = true; onTurn: on = value > 0 }
+                  Story { label: "Mail"; title: "Hello"; text: "words"; action: "close"; onTap: on = false }
+                  Foot { text: "ok"; onTap: on = true }
+                  Key { text: "ok"; height: 40; main: true; onTap: on = true }
+                  Head { label: "Lamp" }
+                  Numeral { value: "12"; unit: "%"; room: 200; most: 100 }
+                  Menu { title: "Lamps"; rows: [{id: "a", icon: "x", label: "Kitchen", on: on}]; empty: "none"; onTap: on = value.id == "a" }
+                }
                 """,
             )
         assertEquals("", error(src))
