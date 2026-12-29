@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">ponte de dispositivos</string>
+    <string name="node_about">seus dispositivos chegam aos seus computadores por este telefone quando estão fora de casa. o que passa é criptografado, e eles não ganham nenhum direito sobre o telefone.</string>
+    <string name="node_bridge">ponte</string>
+    <string name="node_connected">conectados: %1$s</string>
+    <string name="node_nobody">ninguém está conectado</string>
+    <string name="node_this_phone">id deste telefone</string>
+    <string name="node_over_bluetooth">por bluetooth</string>
+    <string name="node_add_title">adicionar um dispositivo</string>
+    <string name="node_name">nome</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">procurar por bluetooth</string>
+    <string name="node_needs_bluetooth">dispositivos próximos são alcançados por bluetooth, e isso precisa da sua permissão</string>
+    <string name="node_address">endereço (ip:port)</string>
+    <string name="node_relay">retransmissor</string>
+    <string name="node_relay_about">para computadores cujo endereço este telefone não tem: um servidor retransmissor onde os dois esperam, o mesmo nas configurações deles. o que passa por ele é criptografado.</string>
+</resources>

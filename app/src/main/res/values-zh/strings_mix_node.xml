@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">设备桥接</string>
+    <string name="node_about">你的设备不在家时，会通过这部手机连到你的电脑。经过的内容是加密的，设备不会获得手机上的任何权限。</string>
+    <string name="node_bridge">桥接</string>
+    <string name="node_connected">已连接：%1$s</string>
+    <string name="node_nobody">没有任何连接</string>
+    <string name="node_this_phone">这部手机的 id</string>
+    <string name="node_over_bluetooth">通过 bluetooth</string>
+    <string name="node_add_title">添加设备</string>
+    <string name="node_name">名称</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">通过 bluetooth 查找</string>
+    <string name="node_needs_bluetooth">附近的设备通过 bluetooth 连接，需要你授权</string>
+    <string name="node_address">地址 (ip:port)</string>
+    <string name="node_relay">中继</string>
+    <string name="node_relay_about">用于这部手机没有其地址的电脑：双方都在这台中继服务器上等待，电脑的设置里也填同一个。经过它的内容是加密的。</string>
+</resources>

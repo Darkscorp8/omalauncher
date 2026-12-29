@@ -133,7 +133,9 @@ private fun SettingsPage(
                 onPrivacy = { stack.push(SettingsPage.Privacy) },
                 onActivity = { stack.push(SettingsPage.Activity) },
                 onTraffic = { stack.push(SettingsPage.Traffic) },
+                onBridge = { stack.push(SettingsPage.Bridge) },
             )
+        SettingsPage.Bridge -> NodeScreen(onDismiss = close)
         SettingsPage.Diagnostics ->
             DiagnosticsScreen(
                 runtime,

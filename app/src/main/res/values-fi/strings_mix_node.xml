@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">laitesilta</string>
+    <string name="node_about">laitteesi tavoittavat tietokoneesi tämän puhelimen kautta, kun ne ovat poissa kotoa. läpi kulkeva on salattua, eivätkä ne saa puhelimeen mitään oikeuksia.</string>
+    <string name="node_bridge">silta</string>
+    <string name="node_connected">yhteydessä: %1$s</string>
+    <string name="node_nobody">kukaan ei ole yhteydessä</string>
+    <string name="node_this_phone">tämän puhelimen id</string>
+    <string name="node_over_bluetooth">bluetoothilla</string>
+    <string name="node_add_title">lisää laite</string>
+    <string name="node_name">nimi</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">etsi sitä bluetoothilla</string>
+    <string name="node_needs_bluetooth">lähellä olevat laitteet tavoitetaan bluetoothilla, ja siihen tarvitaan lupasi</string>
+    <string name="node_address">osoite (ip:port)</string>
+    <string name="node_relay">välityspalvelin</string>
+    <string name="node_relay_about">tietokoneille, joiden osoitetta puhelimella ei ole: välityspalvelin, jolla molemmat odottavat, sama niiden asetuksissa. sen läpi kulkeva on salattua.</string>
+</resources>

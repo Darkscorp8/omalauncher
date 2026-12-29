@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">enhetsbrygga</string>
+    <string name="node_about">dina enheter når dina datorer genom den här telefonen när de är borta hemifrån. det som går igenom är krypterat, och de får inga rättigheter över telefonen.</string>
+    <string name="node_bridge">brygga</string>
+    <string name="node_connected">anslutna: %1$s</string>
+    <string name="node_nobody">ingen är ansluten</string>
+    <string name="node_this_phone">den här telefonens id</string>
+    <string name="node_over_bluetooth">via bluetooth</string>
+    <string name="node_add_title">lägg till en enhet</string>
+    <string name="node_name">namn</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">sök efter den via bluetooth</string>
+    <string name="node_needs_bluetooth">enheter i närheten nås via bluetooth, och det kräver ditt tillstånd</string>
+    <string name="node_address">adress (ip:port)</string>
+    <string name="node_relay">relä</string>
+    <string name="node_relay_about">för datorer som telefonen saknar adressen till: en reläserver där båda väntar, samma i deras inställningar. det som går genom den är krypterat.</string>
+</resources>

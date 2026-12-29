@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">jembatan perangkat</string>
+    <string name="node_about">perangkatmu menjangkau komputermu lewat ponsel ini saat sedang di luar rumah. yang lewat dienkripsi, dan perangkat itu tidak mendapat hak apa pun atas ponsel.</string>
+    <string name="node_bridge">jembatan</string>
+    <string name="node_connected">terhubung: %1$s</string>
+    <string name="node_nobody">belum ada yang terhubung</string>
+    <string name="node_this_phone">id ponsel ini</string>
+    <string name="node_over_bluetooth">lewat bluetooth</string>
+    <string name="node_add_title">tambah perangkat</string>
+    <string name="node_name">nama</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">cari lewat bluetooth</string>
+    <string name="node_needs_bluetooth">perangkat di dekatmu dijangkau lewat bluetooth, dan itu butuh izinmu</string>
+    <string name="node_address">alamat (ip:port)</string>
+    <string name="node_relay">relai</string>
+    <string name="node_relay_about">untuk komputer yang alamatnya tidak dimiliki ponsel ini: server relai tempat keduanya menunggu, sama di pengaturannya. yang melewatinya dienkripsi.</string>
+</resources>

@@ -85,6 +85,7 @@ each is fixed in its own repository.
   icons the user chose for single apps (`IconOverrides`, `overrides.toml` and its
   images) and the proposals agents leave in `icons/proposals` (`IconProposals`)
 - `net/`: HTTPS with pinning, WebSocket, the local network
+- `node/`: the device bridge, the assistant's node inside the app (see below)
 - `storage/`: the launcher's own data directories (`LauncherData`), the
   phone's folders and shared storage that Files and Linux reach, and file
   names' MIME types
@@ -526,6 +527,29 @@ already open, and stays loaded while Voice is in sight.
 (`SherpaVoice.kt`: Supertonic or one the user added) when one is downloaded
 for the language, otherwise with Android's text-to-speech. Both directions take
 models the user adds from a `model.toml`, see SUBSYSTEMS.md "Speech models".
+
+## The device bridge
+
+The owner's small devices reach the computers at home through the phone when
+they are away from it. The phone runs the assistant's node, the same program
+those computers run, as a library: `scripts/fetch-node.sh` builds it from a
+checkout of the assistant beside this repository into `jniLibs`, with the Java
+classes its Bluetooth calls in `app/libs/assistant-node.jar`. The app builds
+without both and then has no bridge; releases don't carry them yet. The script
+needs what the other native builds need and `cargo` with the target
+(`rustup target add aarch64-linux-android`). `ASSISTANT_SOURCE` names another
+checkout, `ABI=x86_64` builds for an emulator, and `CARGO_TARGET_DIR` keeps
+what was compiled for the next run.
+
+- `node/AssistantNode.kt` declares the library's functions, and
+  `node/NodeBridge.kt` calls them on one thread of its own, as they block.
+- `node/NodeService.kt`, a `connectedDevice` foreground service, holds the node
+  while the bridge is on: it has to run with no screen of the launcher in sight.
+- The node's key, names and list of devices are its own files in
+  `files/node`, left out of backups and device transfers: a second phone with
+  the same key would be taken for this one.
+- The Bluetooth permissions and the service are in the foss manifest only, so
+  the play build shows no bridge.
 
 ## Two builds
 

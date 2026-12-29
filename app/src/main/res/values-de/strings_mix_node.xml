@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">gerätebrücke</string>
+    <string name="node_about">deine geräte erreichen deine computer über dieses telefon, wenn sie nicht zu hause sind. was durchläuft, ist verschlüsselt, und sie bekommen keine rechte am telefon.</string>
+    <string name="node_bridge">brücke</string>
+    <string name="node_connected">verbunden: %1$s</string>
+    <string name="node_nobody">niemand ist verbunden</string>
+    <string name="node_this_phone">id dieses telefons</string>
+    <string name="node_over_bluetooth">über bluetooth</string>
+    <string name="node_add_title">gerät hinzufügen</string>
+    <string name="node_name">name</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">über bluetooth danach suchen</string>
+    <string name="node_needs_bluetooth">geräte in der nähe werden über bluetooth erreicht, dafür braucht es deine erlaubnis</string>
+    <string name="node_address">adresse (ip:port)</string>
+    <string name="node_relay">relay</string>
+    <string name="node_relay_about">für computer, deren adresse dieses telefon nicht hat: ein relay-server, bei dem beide warten, derselbe in ihren einstellungen. was darüber läuft, ist verschlüsselt.</string>
+</resources>

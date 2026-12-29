@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">cihaz köprüsü</string>
+    <string name="node_about">cihazların evden uzaktayken bilgisayarlarına bu telefon üzerinden ulaşır. geçen her şey şifrelidir ve telefonda hiçbir yetki almazlar.</string>
+    <string name="node_bridge">köprü</string>
+    <string name="node_connected">bağlı: %1$s</string>
+    <string name="node_nobody">bağlı kimse yok</string>
+    <string name="node_this_phone">bu telefonun id\'si</string>
+    <string name="node_over_bluetooth">bluetooth ile</string>
+    <string name="node_add_title">cihaz ekle</string>
+    <string name="node_name">ad</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">bluetooth ile ara</string>
+    <string name="node_needs_bluetooth">yakındaki cihazlara bluetooth ile ulaşılır, bunun için iznin gerekir</string>
+    <string name="node_address">adres (ip:port)</string>
+    <string name="node_relay">aktarma sunucusu</string>
+    <string name="node_relay_about">bu telefonun adresini bilmediği bilgisayarlar için: ikisinin de beklediği bir aktarma sunucusu; ayarlarında da aynısı olmalı. üzerinden geçen her şey şifrelidir.</string>
+</resources>

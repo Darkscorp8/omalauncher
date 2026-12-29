@@ -116,6 +116,8 @@ SECTIONS = [
     section("prefs-identity", "DEVICE_BOUND", ["prefs/identity"]),
     section("prefs-hidden-apps", "SENSITIVE", ["prefs/hidden_apps"]),
     section("prefs-screen-agent", "DEVICE_BOUND", ["prefs/screen_agent"]),
+    section("node", "DEVICE_BOUND", ["node"]),
+    section("prefs-node", "DEVICE_BOUND", ["prefs/node"]),
     section("startup", "INCLUDE", ["startup.json"]),
     section("widget-identity", "INCLUDE", ["widget-identity.json"]),
     section("widget-permissions", "DEVICE_BOUND", ["widget-permissions.json"]),

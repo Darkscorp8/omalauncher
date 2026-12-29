@@ -1,4 +1,8 @@
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+# The node's library finds these by name.
+-keep class com.nonpolynomial.btleplug.** { *; }
+-keep class io.github.gedgygedgy.rust.** { *; }
+-keep class dev.omalauncher.node.AssistantNode { *; }
 # sherpa's JNI calls the TTS callback's typed invoke([F)Ljava/lang/Integer; by name.
 -keepclassmembers class dev.omalauncher.voice.SherpaVoice$** { java.lang.Integer invoke(float[]); }
 # R8 sometimes narrows emitAbort's Continuation parameter to ContinuationImpl and sometimes not, depending on the

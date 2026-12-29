@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.setValue
 import dev.omalauncher.actions.LauncherWord
 import dev.omalauncher.actions.runOnHome
+import dev.omalauncher.node.NodeBridge
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import android.app.role.RoleManager
 import android.content.Intent
@@ -104,6 +105,7 @@ fun SettingsScreen(
     onPrivacy: () -> Unit,
     onActivity: () -> Unit,
     onTraffic: () -> Unit = {},
+    onBridge: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val linux by runtime.bootstrap.state.collectAsState()
@@ -182,6 +184,11 @@ fun SettingsScreen(
         val access =
             listOfNotNull(
                 SettingsRow(R.string.link_computers_title, linkedComputersStatus(runtime), onComputers),
+                if (NodeBridge.available(context)) {
+                    SettingsRow(R.string.node_title, stringResource(if (NodeBridge.isOn(context)) R.string.kit_on else R.string.kit_off), onBridge)
+                } else {
+                    null
+                },
                 if (notHome) {
                     SettingsRow(R.string.settings_home_app, stringResource(R.string.settings_home_app_subtitle)) {
                         askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))

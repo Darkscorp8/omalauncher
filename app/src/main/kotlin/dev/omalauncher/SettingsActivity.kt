@@ -128,6 +128,8 @@ enum class SettingsPage {
 
     Computers,
 
+    Bridge,
+
     HallOfFame,
 
     PanelStore,

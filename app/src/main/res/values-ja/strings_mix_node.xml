@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">デバイスブリッジ</string>
+    <string name="node_about">外出中のデバイスは、このスマートフォンを通してコンピュータにつながります。通信は暗号化され、デバイスはスマートフォンに対する権限を持ちません。</string>
+    <string name="node_bridge">ブリッジ</string>
+    <string name="node_connected">接続中: %1$s</string>
+    <string name="node_nobody">接続はありません</string>
+    <string name="node_this_phone">このスマートフォンの id</string>
+    <string name="node_over_bluetooth">bluetooth 経由</string>
+    <string name="node_add_title">デバイスを追加</string>
+    <string name="node_name">名前</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">bluetooth で探す</string>
+    <string name="node_needs_bluetooth">近くのデバイスには bluetooth でつなぐため、許可が必要です</string>
+    <string name="node_address">アドレス (ip:port)</string>
+    <string name="node_relay">リレー</string>
+    <string name="node_relay_about">このスマートフォンがアドレスを知らないコンピュータ用です。両方が待ち合わせるリレーサーバーで、コンピュータの設定にも同じものを指定します。通過する内容は暗号化されます。</string>
+</resources>

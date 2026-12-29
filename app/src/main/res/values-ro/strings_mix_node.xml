@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">punte pentru dispozitive</string>
+    <string name="node_about">dispozitivele tale ajung la calculatoarele tale prin acest telefon când sunt plecate de acasă. ce trece este criptat, iar ele nu primesc niciun drept asupra telefonului.</string>
+    <string name="node_bridge">punte</string>
+    <string name="node_connected">conectate: %1$s</string>
+    <string name="node_nobody">nu e nimeni conectat</string>
+    <string name="node_this_phone">id-ul acestui telefon</string>
+    <string name="node_over_bluetooth">prin bluetooth</string>
+    <string name="node_add_title">adaugă un dispozitiv</string>
+    <string name="node_name">nume</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">caută-l prin bluetooth</string>
+    <string name="node_needs_bluetooth">la dispozitivele din apropiere se ajunge prin bluetooth, pentru care e nevoie de permisiunea ta</string>
+    <string name="node_address">adresa (ip:port)</string>
+    <string name="node_relay">releu</string>
+    <string name="node_relay_about">pentru calculatoare a căror adresă telefonul nu o are: un server releu la care așteaptă amândouă, același în setările lor. ce trece prin el este criptat.</string>
+</resources>

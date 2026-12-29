@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">міст для пристроїв</string>
+    <string name="node_about">ваші пристрої поза домом виходять на ваші комп\'ютери через цей телефон. усе, що йде через нього, зашифровано, і прав на телефон вони не отримують.</string>
+    <string name="node_bridge">міст</string>
+    <string name="node_connected">на зв\'язку: %1$s</string>
+    <string name="node_nobody">нікого немає на зв\'язку</string>
+    <string name="node_this_phone">id цього телефона</string>
+    <string name="node_over_bluetooth">по bluetooth</string>
+    <string name="node_add_title">додати пристрій</string>
+    <string name="node_name">назва</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">шукати по bluetooth</string>
+    <string name="node_needs_bluetooth">до пристроїв поруч телефон дістається по bluetooth, для цього потрібен ваш дозвіл</string>
+    <string name="node_address">адреса (ip:port)</string>
+    <string name="node_relay">ретранслятор</string>
+    <string name="node_relay_about">для комп\'ютерів, адрес яких телефон не має: сервер, на якому чекають обидва, такий самий і в їхніх налаштуваннях. усе, що йде через нього, зашифровано.</string>
+</resources>

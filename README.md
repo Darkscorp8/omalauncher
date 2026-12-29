@@ -168,6 +168,16 @@ text becomes a small `shared-<date>-<time>.txt` file.
 Touch input in Linux windows: tap is a left click, long press is a right
 click, drag scrolls; apps with touch support (foot, GTK) get real touch.
 
+### Your own devices
+
+With the assistant's node built in (see Building; not in releases yet), the
+phone passes your own small devices on to your computers while they are away
+from home, over Bluetooth to the ones nearby. Turn on settings, device bridge,
+and add each computer and device by its name and id; give them this phone's id
+in return. A computer in another network needs its address too, or a relay
+server set on both. What passes is encrypted end to end, and a device gets no rights
+over the phone.
+
 ### Keyboard and gamepad
 
 | Keys | Where | What it does |
@@ -263,6 +273,7 @@ of archive are restored the same way.
 ```sh
 ./scripts/fetch-proot.sh          # Termux's proot, built with patches/proot -> app/src/main/jniLibs (needs bsdtar, python3)
 JAVA_HOME=<JDK 17> ./scripts/fetch-sherpa.sh  # sherpa-onnx, voice's speech recognition -> app/libs (needs unzip)
+./scripts/fetch-node.sh           # optional: the device bridge, from ../esp-assistant (needs cargo and its Android target)
 ./gradlew :app:installFossDebug
 # optional: skip the 830 MB download on the device
 adb push ArchLinuxARM-aarch64-latest.tar.gz /sdcard/Android/data/dev.omalauncher/files/

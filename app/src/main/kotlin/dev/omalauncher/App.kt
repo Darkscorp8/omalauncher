@@ -1,6 +1,7 @@
 package dev.omalauncher
 
 import android.app.Application
+import dev.omalauncher.node.NodeBridge
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -94,6 +95,7 @@ class App : Application() {
             return
         }
         MeshKernels.kernel = NativeMeshKernel
+        NodeBridge.resume(this)
         val snapshot = RecoverySnapshot.forApp(this)
         if (snapshot.due()) {
             thread(name = "recovery-copy") {

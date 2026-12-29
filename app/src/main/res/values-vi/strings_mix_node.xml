@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_title">cầu nối thiết bị</string>
+    <string name="node_about">khi ở xa nhà, thiết bị của bạn kết nối với máy tính của bạn qua điện thoại này. dữ liệu đi qua được mã hóa, và thiết bị không có quyền gì trên điện thoại.</string>
+    <string name="node_bridge">cầu nối</string>
+    <string name="node_connected">đang kết nối: %1$s</string>
+    <string name="node_nobody">chưa có gì kết nối</string>
+    <string name="node_this_phone">id của điện thoại này</string>
+    <string name="node_over_bluetooth">qua bluetooth</string>
+    <string name="node_add_title">thêm thiết bị</string>
+    <string name="node_name">tên</string>
+    <string name="node_id">id</string>
+    <string name="node_bluetooth">tìm qua bluetooth</string>
+    <string name="node_needs_bluetooth">thiết bị ở gần được kết nối qua bluetooth, việc này cần bạn cho phép</string>
+    <string name="node_address">địa chỉ (ip:port)</string>
+    <string name="node_relay">máy chủ chuyển tiếp</string>
+    <string name="node_relay_about">cho những máy tính mà điện thoại này không có địa chỉ: một máy chủ chuyển tiếp nơi cả hai cùng chờ, giống trong cài đặt của chúng. dữ liệu đi qua nó được mã hóa.</string>
+</resources>
