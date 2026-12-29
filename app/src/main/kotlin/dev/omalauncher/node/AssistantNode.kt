@@ -49,6 +49,12 @@ object AssistantNode {
         relays: String,
     )
 
+    @JvmStatic external fun setWidgetSources(
+        folder: String,
+        name: String,
+        sources: String,
+    )
+
     @JvmStatic external fun peers(): String
 
     @JvmStatic external fun publish(

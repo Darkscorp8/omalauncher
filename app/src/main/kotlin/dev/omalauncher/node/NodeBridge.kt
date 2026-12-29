@@ -9,12 +9,14 @@ import android.util.Log
 import androidx.core.content.edit
 import dev.omalauncher.system.declares
 import dev.omalauncher.system.hasPermission
+import dev.omalauncher.widgets.MarketSource
 import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 
 data class NodeDevice(
     val id: String,
@@ -80,6 +82,9 @@ object NodeBridge {
         runCatching { context.startForegroundService(Intent(context, NodeService::class.java)) }
             .onFailure { Log.w(TAG, "the bridge can't start", it) }
     }
+
+    fun widgetSources(sources: List<MarketSource>): String =
+        JSONArray(sources.filter { it.on }.map { JSONObject().put("at", it.at).putOpt("key", it.key) }).toString()
 
     fun folder(context: Context): String = File(context.filesDir, "node").path
 
