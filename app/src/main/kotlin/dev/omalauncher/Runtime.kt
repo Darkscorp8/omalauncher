@@ -167,6 +167,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -805,7 +807,7 @@ class Runtime(
                 endedText = { code -> terminalEndedText(context, code) },
             )
         scope.launch(Dispatchers.Main) { terminalWindows.states.collect(terminalTasks::sync) }
-        dev.omalauncher.system.LauncherShortcuts.publish(context)
+        scope.launch(Dispatchers.IO) { LauncherShortcuts.publishCurrent(context) }
         // Saved, so removing Linux later doesn't bring the first-run screen back.
         if (launcherReady) prefs.edit { putBoolean(SETUP_DONE, true) }
         scope.launch(Dispatchers.Main) {
@@ -817,13 +819,11 @@ class Runtime(
                 snapshotFlow { linuxApps.icons },
             ) { projects, selected, (installed, default), _ -> shareTargets(projects, selected, installed, default) }
                 .collect { targets ->
-                    LauncherShortcuts.publishShares(
-                        context,
-                        targets.mapIndexed { rank, target ->
-                            val agent = agents.installed.firstOrNull { it.bin == target.agent }
-                            target.shortcut(context, rank, agent?.let { iconNamed(it.name) }?.asAndroidBitmap())
-                        },
-                    )
+                    val shortcuts = targets.mapIndexed { rank, target ->
+                        val agent = agents.installed.firstOrNull { it.bin == target.agent }
+                        target.shortcut(context, rank, agent?.let { iconNamed(it.name) }?.asAndroidBitmap())
+                    }
+                    withContext(Dispatchers.IO) { LauncherShortcuts.publishShares(context, shortcuts) }
                 }
         }
         // Android's share sheet lists Linux only while it's installed; ShareInActivity's alias starts off
@@ -860,21 +860,23 @@ class Runtime(
             snapshotFlow { style.style[Style.HOME_BACKGROUND] }.drop(1).collect { themes.refreshWallpaper() }
         }
         scope.launch { reportWallpaperProblems() }
-        androidApps.visibleIcons = { widgets.visibleShortcuts().mapNotNullTo(HashSet(), looks::androidKeyOf) }
-        androidApps.iconsFirst = {
-            usage.recent.take(20).filter { it.startsWith("a:") }.mapTo(HashSet()) { it.substringAfter(':') } + widgets.shortcuts.items.mapNotNull(looks::androidKeyOf)
+        scope.launch(Dispatchers.Main.immediate) {
+            androidApps.visibleIcons = { widgets.visibleShortcuts().mapNotNullTo(HashSet(), looks::androidKeyOf) }
+            androidApps.iconsFirst = {
+                usage.recent.take(20).filter { it.startsWith("a:") }.mapTo(HashSet()) { it.substringAfter(':') } + widgets.shortcuts.items.mapNotNull(looks::androidKeyOf)
+            }
+            androidApps.iconPack = style.style[Style.ICON_PACK]
+            androidApps.iconLook = IconLook.of(style.style)
+            iconOverrides.onChanged = { keys -> androidApps.overridesChanged(keys) }
+            iconOverrides.start()
+            androidApps.start()
+            scope.launch {
+                snapshotFlow { style.style[Style.ICON_PACK] }.collect { androidApps.iconPack = it }
+            }
+            scope.launch {
+                snapshotFlow { IconLook.of(style.style) }.collect { androidApps.iconLook = it }
+            }
         }
-        androidApps.iconPack = style.style[Style.ICON_PACK]
-        scope.launch {
-            snapshotFlow { style.style[Style.ICON_PACK] }.drop(1).collect { androidApps.iconPack = it }
-        }
-        androidApps.iconLook = IconLook.of(style.style)
-        scope.launch {
-            snapshotFlow { IconLook.of(style.style) }.drop(1).collect { androidApps.iconLook = it }
-        }
-        iconOverrides.onChanged = { keys -> androidApps.overridesChanged(keys) }
-        iconOverrides.start()
-        androidApps.start()
         keyboard.onShortcut = { code ->
             when (code) {
                 KeyEvent.KEYCODE_ENTER -> true.also { terminal(null, "Terminal") }
@@ -1949,11 +1951,13 @@ class Runtime(
 
     fun togglePinnedLinuxShortcut(appId: String): Boolean {
         val added = linuxAssociations.togglePinnedShortcut(appId)
-        publishLinuxShortcuts()
+        scope.launch { publishLinuxShortcuts() }
         return added
     }
 
-    fun publishLinuxShortcuts() {
+    private val shortcutPublishLock = Mutex()
+
+    private suspend fun publishLinuxShortcuts() = shortcutPublishLock.withLock {
         val apps = linuxApps.apps
         val resolved =
             linuxAssociations.pinnedShortcutIds.mapNotNull { id ->
@@ -1965,10 +1969,10 @@ class Runtime(
                         }
                 match?.let { it to linuxApps.icons[it.id]?.asAndroidBitmap() }
             }
-        dev.omalauncher.system.LauncherShortcuts.publish(context, resolved, skipUnchanged = true)
+        withContext(Dispatchers.IO) { LauncherShortcuts.publish(context, resolved, skipUnchanged = true) }
     }
 
-    fun launchPinnedLinuxApp(desktopId: String): Boolean {
+    suspend fun launchPinnedLinuxApp(desktopId: String): Boolean {
         val apps = linuxApps.apps
         val exact = apps.firstOrNull { it.id == desktopId }
         val match =

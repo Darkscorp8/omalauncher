@@ -157,6 +157,9 @@ object LauncherShortcuts {
     }
 
     @Synchronized
+    fun publishCurrent(context: Context) = publish(context, linux)
+
+    @Synchronized
     fun publish(
         context: Context,
         linuxApps: List<Pair<LinuxApp, Bitmap?>> = emptyList(),

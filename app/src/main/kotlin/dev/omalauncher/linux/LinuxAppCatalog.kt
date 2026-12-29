@@ -54,7 +54,7 @@ class LinuxAppCatalog(
     private val desktopEntries = DesktopEntryCache()
     private val refreshing = CatalogRefreshGate()
 
-    suspend fun refresh(publish: () -> Unit = {}) = refreshing.refresh {
+    suspend fun refresh(publish: suspend () -> Unit = {}) = refreshing.refresh {
         rescan()
         publish()
     }
