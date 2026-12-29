@@ -19,6 +19,7 @@ import kotlinx.coroutines.async
 internal const val IMAGE_BUDGET_BYTES = 48L * 1024 * 1024
 
 private const val AGING_NANOS = 5_000_000_000L
+private const val FAILED_DECODE_LIMIT = 256
 
 internal class Decoded<T : Any>(
     val value: T,
@@ -46,9 +47,11 @@ internal class DecodedImages<T : Any>(
     private val admission: Admission =
         Admission(name = "image-decodes", slots = 2, reserved = 1, maxDeferred = 16, agingNanos = AGING_NANOS),
     private val memoryBudget: MemoryBudget? = null,
+    private val failedLimit: Int = FAILED_DECODE_LIMIT,
 ) {
     private val lock = Any()
     private val entries = HashMap<String, Cached<T>>()
+    private val failed = LinkedHashMap<String, Cached<T>>(16, 0.75f, true)
     private val pending = HashMap<String, Deferred<Cached<T>>>()
     private val holds = HashMap<String, Int>()
     private val stale = HashSet<String>()
@@ -60,6 +63,7 @@ internal class DecodedImages<T : Any>(
     private var peakBytes = 0L
 
     init {
+        require(failedLimit >= 0)
         memoryBudget?.registerPool(
             object : MemoryPool {
                 override val id = "widget-images"
@@ -69,7 +73,7 @@ internal class DecodedImages<T : Any>(
 
                 override fun bytes(): Long = synchronized(lock) { budget.total }
 
-                override fun entries(): Int = synchronized(lock) { entries.size }
+                override fun entries(): Int = synchronized(lock) { entries.size + failed.size }
 
                 override fun reclaim(
                     targetBytes: Long,
@@ -78,6 +82,7 @@ internal class DecodedImages<T : Any>(
                     synchronized(lock) {
                         val before = budget.total
                         trim(if (aggressive) 0L else targetBytes)
+                        failed.clear()
                         (before - budget.total).coerceAtLeast(0L)
                     }
             },
@@ -96,6 +101,10 @@ internal class DecodedImages<T : Any>(
                     touch(key, it)
                     return it.value
                 }
+                failed[key]?.let {
+                    hits++
+                    return it.value
+                }
                 pending[key]?.also { joins++ } ?: start(key, priority, make).also {
                     pending[key] = it
                     decodes++
@@ -106,7 +115,7 @@ internal class DecodedImages<T : Any>(
 
     fun peek(key: String): Cached<T>? =
         synchronized(lock) {
-            entries[key]?.also { touch(key, it) }
+            entries[key]?.also { touch(key, it) } ?: failed[key]
         }
 
     fun hold(key: String) {
@@ -144,12 +153,15 @@ internal class DecodedImages<T : Any>(
     }
 
     fun trimMemory() {
-        synchronized(lock) { trim(0L) }
+        synchronized(lock) {
+            trim(0L)
+            failed.clear()
+        }
     }
 
     fun stats(): DecodedStats =
         synchronized(lock) {
-            DecodedStats(decodes, joins, hits, refused, entries.size, budget.total, peakBytes)
+            DecodedStats(decodes, joins, hits, refused, entries.size + failed.size, budget.total, peakBytes)
         }
 
     private fun start(
@@ -185,10 +197,17 @@ internal class DecodedImages<T : Any>(
                 }
             synchronized(lock) {
                 pending.remove(key)
-                entries[key] = cached
                 if (cached.value != null) {
+                    entries[key] = cached
                     budget.touch(key, cached.bytes)
                     peakBytes = maxOf(peakBytes, budget.total)
+                } else if (failedLimit > 0) {
+                    failed[key] = cached
+                    while (failed.size > failedLimit) {
+                        val oldest = failed.keys.iterator()
+                        oldest.next()
+                        oldest.remove()
+                    }
                 }
                 trim(budgetBytes)
             }
@@ -204,6 +223,7 @@ internal class DecodedImages<T : Any>(
 
     private fun drop(key: String) {
         entries.remove(key)
+        failed.remove(key)
         budget.remove(key)
     }
 

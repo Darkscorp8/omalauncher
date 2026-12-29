@@ -77,8 +77,10 @@ internal fun fitScale(
 private fun whole(
     rect: IntArray,
     out: IntArray,
+    rectAt: Int = 0,
+    outAt: Int = 0,
 ): Int {
-    rect.copyInto(out, 0, 0, 4)
+    rect.copyInto(out, outAt * 4, rectAt * 4, rectAt * 4 + 4)
     return 1
 }
 
@@ -89,17 +91,22 @@ internal fun uncovered(
     right: Int,
     bottom: Int,
     out: IntArray,
+    rectAt: Int = 0,
+    outAt: Int = 0,
 ): Int {
-    val (l, t, r, b) = rect
+    val l = rect[rectAt * 4]
+    val t = rect[rectAt * 4 + 1]
+    val r = rect[rectAt * 4 + 2]
+    val b = rect[rectAt * 4 + 3]
     val cl = maxOf(left, l)
     val ct = maxOf(top, t)
     val cr = minOf(right, r)
     val cb = minOf(bottom, b)
-    if (cl >= cr || ct >= cb) return whole(rect, out)
-    var n = put(out, 0, l, t, r, ct)
+    if (cl >= cr || ct >= cb) return whole(rect, out, rectAt, outAt)
+    var n = put(out, outAt, l, t, r, ct)
     n = put(out, n, l, ct, cl, cb)
     n = put(out, n, cr, ct, r, cb)
-    return put(out, n, l, cb, r, b)
+    return put(out, n, l, cb, r, b) - outAt
 }
 
 private fun put(
@@ -163,8 +170,8 @@ class WindowRenderer(
 
     @Volatile
     private var redrawAll = true
-    private val dirty = IntArray(4)
-    private val fills = IntArray(16)
+    private val dirty = DamageRegion()
+    private val fills = IntArray(DamageRegion.CAPACITY * 16)
 
     private var buffers = BufferDamage()
     private val callback = Choreographer.FrameCallback(::frame)
@@ -260,31 +267,14 @@ class WindowRenderer(
     }
 
     private fun collectDirty(layers: List<Layer>): Boolean {
-        var l = Int.MAX_VALUE
-        var t = Int.MAX_VALUE
-        var r = Int.MIN_VALUE
-        var b = Int.MIN_VALUE
+        dirty.clear()
         for (layer in layers) {
             val store = layer.store ?: continue
             val d = synchronized(store) { store.takeDamage() } ?: continue
-            val sx = layer.width.toFloat() / store.width
-            val sy = layer.height.toFloat() / store.height
-            l = minOf(l, layer.x + (d[0] * sx).toInt())
-            t = minOf(t, layer.y + (d[1] * sy).toInt())
-            r = maxOf(r, layer.x + kotlin.math.ceil(d[2] * sx).toInt())
-            b = maxOf(b, layer.y + kotlin.math.ceil(d[3] * sy).toInt())
+            dirty.addScaled(d, store.width, store.height, layer.x, layer.y, layer.width, layer.height, width, height)
         }
-        if (redrawAll || layers != drawn) {
-            l = 0
-            t = 0
-            r = width
-            b = height
-        }
-        dirty[0] = l.coerceAtLeast(0)
-        dirty[1] = t.coerceAtLeast(0)
-        dirty[2] = r.coerceAtMost(width)
-        dirty[3] = b.coerceAtMost(height)
-        return dirty[0] < dirty[2] && dirty[1] < dirty[3]
+        if (redrawAll || layers != drawn) dirty.reset(0, 0, width, height)
+        return dirty.count > 0
     }
 
     private fun draw(layers: List<Layer>): Boolean {
@@ -298,8 +288,16 @@ class WindowRenderer(
                 val live = store.ptr != 0L
                 if (!cleared) {
                     val covers = live && (store.opaque || Native.storeOpaque(store.ptr))
-                    val n = if (covers) uncovered(dirty, layer.x, layer.y, layer.x + layer.width, layer.y + layer.height, fills) else whole(dirty, fills)
-                    Native.windowClear(native, dirty, fills, n, background)
+                    var n = 0
+                    for (i in 0 until dirty.count) {
+                        n +=
+                            if (covers) {
+                                uncovered(dirty.rects, layer.x, layer.y, layer.x + layer.width, layer.y + layer.height, fills, i, n)
+                            } else {
+                                whole(dirty.rects, fills, i, n)
+                            }
+                    }
+                    Native.windowClear(native, dirty.rects, dirty.count, fills, n, background)
                     cleared = true
                 }
                 if (live) {
@@ -309,7 +307,7 @@ class WindowRenderer(
                 }
             }
         }
-        if (!cleared) Native.windowClear(native, dirty, fills, whole(dirty, fills), background)
+        if (!cleared) Native.windowClear(native, dirty.rects, dirty.count, dirty.rects, dirty.count, background)
         buffers.drawn(buffer, Native.windowCanary(native))
         traced("wl.end") { Native.windowEnd(native) }
         return true

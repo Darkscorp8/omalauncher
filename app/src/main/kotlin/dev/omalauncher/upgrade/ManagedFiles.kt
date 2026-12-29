@@ -4,8 +4,11 @@ import android.content.Context
 import android.util.Log
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.widgets.lang.sha256Hex
+import dev.omalauncher.widgets.lang.hex
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
+import java.util.WeakHashMap
 
 enum class Policy {
     /** Launcher plumbing (shims, scripts): always rewritten to the current version. */
@@ -24,6 +27,7 @@ class Managed(
     val policy: Policy,
     val executable: Boolean = false,
     val assetDigest: String? = null,
+    internal val onContentDigest: ((String) -> Unit)? = null,
     val content: () -> ByteArray,
 ) {
     companion object {
@@ -41,7 +45,32 @@ class Managed(
             policy: Policy,
             executable: Boolean = false,
             digest: String? = null,
-        ) = Managed(file, policy, executable, digest) { context.assets.open(path).use { it.readBytes() } }
+        ): Managed {
+            val assets = context.assets
+            val known = digest ?: learnedAssetDigests.get(assets, path)
+            return Managed(file, policy, executable, known, { learnedAssetDigests.remember(assets, path, it) }) {
+                assets.open(path).use { it.readBytes() }
+            }
+        }
+
+        private val learnedAssetDigests = ManagedAssetDigests()
+    }
+}
+
+internal class ManagedAssetDigests {
+    private val indexes = WeakHashMap<Any, MutableMap<String, String>>()
+
+    @Synchronized
+    fun get(assetManager: Any, path: String): String? = indexes[assetManager]?.get(path)
+
+    @Synchronized
+    fun remember(assetManager: Any, path: String, sha: String) {
+        val index = indexes.getOrPut(assetManager) { HashMap() }
+        if (path in index || index.size < MAX_PATHS) index[path] = sha
+    }
+
+    private companion object {
+        const val MAX_PATHS = 2048
     }
 }
 
@@ -57,14 +86,15 @@ class ManagedFiles(
     private val base: File,
     private val manifest: File,
 ) {
-    fun sync(desired: List<Managed>) {
+    fun sync(desired: List<Managed>): Boolean {
         val recorded = load()
+        val hashBuffer = ByteArray(DEFAULT_BUFFER_SIZE)
         val next = HashMap<String, String>()
         var failed = false
         for (m in desired) {
             val key = key(m.file)
             val before = recorded[key]
-            val current = hash(m.file)
+            val current = hash(m.file, hashBuffer)
             val write =
                 when (m.policy) {
                     Policy.Owned -> true
@@ -83,6 +113,7 @@ class ManagedFiles(
                 }
                 val bytes = m.content()
                 val sha = sha256Hex(bytes)
+                m.onContentDigest?.invoke(sha)
                 if (current != sha) AtomicFiles.write(m.file, bytes, m.executable)
                 next[key] = sha
             } catch (e: Exception) {
@@ -92,12 +123,19 @@ class ManagedFiles(
                 before?.let { next[key] = it }
             }
         }
-        if (failed) return save(recorded + next)
+        if (failed) {
+            save(recorded + next)
+            return false
+        }
         for ((key, sha) in recorded - next.keys) {
             val file = File(base, key)
-            if (hash(file) == sha) file.delete()
+            if (hash(file, hashBuffer) == sha && !file.delete() && file.exists()) {
+                next[key] = sha
+                failed = true
+            }
         }
         if (next != recorded) save(next)
+        return !failed
     }
 
     fun forgetAll() = manifest.delete()
@@ -119,6 +157,17 @@ class ManagedFiles(
     private companion object {
         const val VERSION = 1
 
-        fun hash(file: File): String? = if (file.isFile) sha256Hex(file.readBytes()) else null
+        fun hash(file: File, buffer: ByteArray = ByteArray(DEFAULT_BUFFER_SIZE)): String? {
+            if (!file.isFile) return null
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            return digest.digest().hex()
+        }
     }
 }

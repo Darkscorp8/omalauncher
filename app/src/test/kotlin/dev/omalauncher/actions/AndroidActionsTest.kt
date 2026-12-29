@@ -165,4 +165,36 @@ class AndroidActionsTest {
         cache.invalidateAll()
         assertNull(cache.get(kOther))
     }
+    @Test
+    fun metadataCacheCannotStandInForIconsOrPublishAfterInvalidation() {
+        val cache = OfferedShortcutCache<String>(clock = { 0L })
+        val full = OfferedCacheKey(null, "com.example.app", "Main")
+        val meta = full.copy(withIcons = false)
+        val rev = cache.revision()
+        assertTrue(cache.putIfCurrent(meta, listOf("metadata"), rev))
+        assertNull(cache.get(full))
+        assertEquals(listOf("metadata"), cache.get(meta))
+        cache.invalidatePackage(null, full.packageName)
+        assertFalse(cache.putIfCurrent(full, listOf("image"), rev))
+        assertNull(cache.get(meta))
+        assertNull(cache.get(full))
+        assertTrue(cache.putIfCurrent(full, listOf("fresh"), cache.revision()))
+        assertEquals(listOf("fresh"), cache.get(full))
+    }
+
+    @Test
+    fun offeredCacheBoundsRetainedEntriesAndKeepsRecentHits() {
+        val cache = OfferedShortcutCache<String>(clock = { 0L }, maxEntries = 2)
+        val a = OfferedCacheKey(null, "a")
+        val b = OfferedCacheKey(null, "b", withIcons = false)
+        val c = OfferedCacheKey(null, "c")
+        cache.put(a, listOf("a"))
+        cache.put(b, listOf("b"))
+        assertNotNull(cache.get(a))
+        cache.put(c, listOf("c"))
+        assertNull(cache.get(b))
+        assertNotNull(cache.get(a))
+        assertNotNull(cache.get(c))
+    }
+
 }

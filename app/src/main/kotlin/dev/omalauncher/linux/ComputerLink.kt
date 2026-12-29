@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
@@ -33,12 +34,9 @@ import dev.omalauncher.widgets.lang.hex
 import dev.omalauncher.widgets.lang.sha256Hex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -51,7 +49,6 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
-import kotlin.concurrent.thread
 
 private const val TAG = "link"
 
@@ -193,10 +190,15 @@ class ComputerLink(
 
     private var themeWriter: kotlinx.coroutines.Job? = null
 
-    fun linuxChanged(up: Boolean) {
+    suspend fun linuxChanged(up: Boolean) {
         linux = up
         update()
-        if (up && themeWriter == null) {
+        if (!up) {
+            themeWriter?.cancelAndJoin()
+            themeWriter = null
+            return
+        }
+        if (themeWriter == null) {
             themeWriter =
                 scope.launch {
                     combine(
@@ -217,33 +219,26 @@ class ComputerLink(
         }
     }
 
+    suspend fun awaitStopped() = supervisor.awaitStopped(10_000L)
+
     private fun widgetChanges(): Flow<String> =
-        flow {
-            while (true) {
-                if (computers.isEmpty() && !following()) {
-                    emit("")
-                    snapshotFlow { computers.isNotEmpty() || following() }.first { it }
+        linkDigests(snapshotFlow { !paused && (computers.isNotEmpty() || following()) }) {
+            val followed = withContext(Dispatchers.IO) { File(proot.rootfs, "root/.local/state/omalauncher/sync").listFiles { f -> f.name.startsWith("synced-") }.orEmpty().flatMap { runCatching { it.readLines() }.getOrDefault(emptyList()) } }
+            val names = (computers.flatMap { it.widgets } + followed.filter(::validName)).toSortedSet()
+            if (names.isEmpty()) {
+                ""
+            } else {
+                withContext(Dispatchers.IO) {
+                    sha256Hex(
+                        names.joinToString("\n") { n ->
+                            val f = File(widgetsDir, n)
+                            val s = engine.persistedFile(n)
+                            "$n ${f.lastModified()} ${f.length()} ${s?.lastModified() ?: 0} ${s?.length() ?: 0}"
+                        }.toByteArray(),
+                    ).take(12)
                 }
-                val followed = withContext(Dispatchers.IO) { File(proot.rootfs, "root/.local/state/omalauncher/sync").listFiles { f -> f.name.startsWith("synced-") }.orEmpty().flatMap { runCatching { it.readLines() }.getOrDefault(emptyList()) } }
-                val names = (computers.flatMap { it.widgets } + followed.filter(::validName)).toSortedSet()
-                val digest =
-                    if (names.isEmpty()) {
-                        ""
-                    } else {
-                        withContext(Dispatchers.IO) {
-                            sha256Hex(
-                                names.joinToString("\n") { n ->
-                                    val f = File(widgetsDir, n)
-                                    val s = engine.persistedFile(n)
-                                    "$n ${f.lastModified()} ${f.length()} ${s?.lastModified() ?: 0} ${s?.length() ?: 0}"
-                                }.toByteArray(),
-                            ).take(12)
-                        }
-                    }
-                emit(digest)
-                delay(2000)
             }
-        }.distinctUntilChanged()
+        }
 
     /** No command here lets a key in: accepting a device stays a tap on the device that scans the code. */
     internal suspend fun devices(
@@ -639,103 +634,114 @@ class ComputerLink(
 
     private fun badName(name: String) = PhoneAnswer.Usage("'$name' isn't a widget's file name (name.owl: letters, digits, . _ -)")
 
-    private var process: Process? = null
-    private var supervisor: Thread? = null
-
-    @Volatile
-    private var wanted = false
+    private val supervisor =
+        LinkSupervisor(
+            scope = scope,
+            dispatcher = Dispatchers.IO,
+            clockMs = SystemClock::elapsedRealtime,
+            start = {
+                guestDir.mkdirs()
+                AtomicFiles.write(File(guestDir, "sshd_config"), SSHD_CONFIG.toByteArray())
+                proot.process(START, GuestOwner.System(Subsystem.COMPUTER_LINK)).start()
+            },
+            run = { process: Process, ready ->
+                process.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { line ->
+                        Log.i(TAG, "[sshd] $line")
+                        if (line.startsWith("Server listening")) ready()
+                    }
+                }
+                process.waitFor()
+            },
+            kill = { process: Process -> killTree(process) },
+            awaitExit = { process ->
+                while (process.isAlive) {
+                    try {
+                        process.waitFor()
+                    } catch (_: InterruptedException) {
+                        if (!process.isAlive) break
+                    }
+                }
+            },
+            failure = { Log.w(TAG, "sshd failed", it) },
+            retry = { code, delay -> Log.w(TAG, "sshd exited $code; restarting in ${delay / 1000} s") },
+        )
 
     @MainThread
     private fun update() {
-        wanted = linux && !paused && computers.isNotEmpty()
+        val wanted = linux && !paused && computers.isNotEmpty()
         val keys = authorizedKeys(if (paused) emptyList() else computers)
-        if (linux) {
-            // Read on every login, so a link or unlink counts at once, with no restart.
-            runCatching {
-                guestDir.mkdirs()
-                AtomicFiles.write(File(guestDir, "authorized_keys"), keys.toByteArray())
-            }.onFailure { Log.w(TAG, "authorized_keys", it) }
-        }
-        if (wanted && supervisor == null) {
-            supervisor = thread(name = "link-sshd", isDaemon = true) { supervise() }
-        } else if (!wanted) {
-            // The whole tree: a proot killed alone leaves sshd running untraced, still letting computers in.
-            process?.let { p -> thread(name = "link-stop", isDaemon = true) { killTree(p) } }
-        }
-    }
-
-    private fun supervise() {
-        var backoff = 1000L
-        while (true) {
-            if (!wanted) {
-                Thread.sleep(500)
-                continue
-            }
-            val started = System.currentTimeMillis()
-            val code =
+        updateLinkAuthorization(
+            linux,
+            wanted,
+            publish = {
+                // Read on every login, so a link or unlink counts at once, with no restart.
                 runCatching {
                     guestDir.mkdirs()
-                    AtomicFiles.write(File(guestDir, "sshd_config"), SSHD_CONFIG.toByteArray())
-                    val p = proot.process(START, GuestOwner.System(Subsystem.COMPUTER_LINK)).start()
-                    process = p
-                    p.inputStream.bufferedReader().forEachLine { line ->
-                        Log.i(TAG, "[sshd] $line")
-                        if (line.startsWith("Server listening") && !listening) announce(true)
-                    }
-                    p.waitFor()
-                }.getOrElse {
-                    if (wanted) Log.w(TAG, "sshd failed", it)
-                    -1
-                }
-            process = null
-            announce(false)
-            if (!wanted) continue
-            if (System.currentTimeMillis() - started > MAX_BACKOFF_MS) backoff = 1000L
-            Log.w(TAG, "sshd exited $code; restarting in ${backoff / 1000} s")
-            Thread.sleep(backoff)
-            backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
-        }
+                    AtomicFiles.write(File(guestDir, "authorized_keys"), keys.toByteArray())
+                }.onFailure { Log.w(TAG, "authorized_keys", it) }.isSuccess
+            },
+            setWanted = supervisor::setWanted,
+        )
     }
 
     private var registration: NsdManager.RegistrationListener? = null
 
-    private fun announce(on: Boolean) {
-        scope.launch {
-            listening = on
-            val nsd = context.getSystemService(NsdManager::class.java) ?: return@launch
-            registration?.let { runCatching { nsd.unregisterService(it) } }
+    init {
+        scope.launch { supervisor.announcement.collect { announce(it) } }
+    }
+
+    @MainThread
+    private fun announce(ticket: Long?) {
+        if (supervisor.announcement.value != ticket) return
+        listening = ticket != null
+        val nsd = context.getSystemService(NsdManager::class.java) ?: return
+        registration?.let { runCatching { nsd.unregisterService(it) } }
+        registration = null
+        if (ticket == null || supervisor.announcement.value != ticket) {
+            listening = false
+            return
+        }
+        val info =
+            NsdServiceInfo().apply {
+                serviceName = "Omalauncher ${phoneName()}"
+                serviceType = SERVICE_TYPE
+                port = PORT
+                setAttribute("id", phoneId)
+                setAttribute("v", "1")
+            }
+        val listener =
+            object : NsdManager.RegistrationListener {
+                override fun onServiceRegistered(info: NsdServiceInfo) {
+                    val registered = this
+                    scope.launch {
+                        if (registration === registered && supervisor.announcement.value == ticket) {
+                            Log.i(TAG, "announced as ${info.serviceName}")
+                        } else {
+                            runCatching { nsd.unregisterService(registered) }
+                        }
+                    }
+                }
+
+                override fun onRegistrationFailed(info: NsdServiceInfo, error: Int) {
+                    val failed = this
+                    scope.launch {
+                        if (registration === failed && supervisor.announcement.value == ticket) {
+                            Log.w(TAG, "not announced: $error")
+                        }
+                    }
+                }
+
+                override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
+
+                override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
+            }
+        registration = listener
+        runCatching { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }.onFailure { Log.w(TAG, "not announced", it) }
+        if (supervisor.announcement.value != ticket && registration === listener) {
             registration = null
-            if (!on) return@launch
-            val info =
-                NsdServiceInfo().apply {
-                    serviceName = "Omalauncher ${phoneName()}"
-                    serviceType = SERVICE_TYPE
-                    port = PORT
-                    setAttribute("id", phoneId)
-                    setAttribute("v", "1")
-                }
-            val listener =
-                object : NsdManager.RegistrationListener {
-                    override fun onServiceRegistered(info: NsdServiceInfo) {
-                        Log.i(TAG, "announced as ${info.serviceName}")
-                    }
-
-                    override fun onRegistrationFailed(
-                        info: NsdServiceInfo,
-                        error: Int,
-                    ) {
-                        Log.w(TAG, "not announced: $error")
-                    }
-
-                    override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
-
-                    override fun onUnregistrationFailed(
-                        info: NsdServiceInfo,
-                        error: Int,
-                    ) = Unit
-                }
-            registration = listener
-            runCatching { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }.onFailure { Log.w(TAG, "not announced", it) }
+            listening = false
+            runCatching { nsd.unregisterService(listener) }
         }
     }
 
@@ -828,7 +834,6 @@ class ComputerLink(
                 id != null && id.startsWith("$SELF:") -> id.removePrefix("$SELF:")
                 else -> null
             }
-        private const val MAX_BACKOFF_MS = 60_000L
         private const val MAX_NAME = 60
         private const val MIN_SECRET = 16
 

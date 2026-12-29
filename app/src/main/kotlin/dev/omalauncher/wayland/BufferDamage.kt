@@ -8,7 +8,7 @@ internal class BufferDamage {
     private val ids = LongArray(SIZE)
     private val canaries = LongArray(SIZE)
 
-    private val pending = Array(SIZE) { IntArray(4) }
+    private val pending = Array(SIZE) { DamageRegion() }
 
     private val used = LongArray(SIZE)
     private var clock = 0L
@@ -16,35 +16,24 @@ internal class BufferDamage {
     fun repaint(
         id: Long,
         canary: Long,
-        dirty: IntArray,
+        dirty: DamageRegion,
         width: Int,
         height: Int,
     ) {
         var at = -1
         for (i in 0 until SIZE) {
             if (used[i] == 0L) continue
-            val p = pending[i]
-            if (p[0] >= p[2] || p[1] >= p[3]) {
-                dirty.copyInto(p)
-            } else {
-                p[0] = minOf(p[0], dirty[0])
-                p[1] = minOf(p[1], dirty[1])
-                p[2] = maxOf(p[2], dirty[2])
-                p[3] = maxOf(p[3], dirty[3])
-            }
+            pending[i].add(dirty)
             if (ids[i] == id) at = i
         }
         if (at >= 0 && canaries[at] == canary) {
-            pending[at].copyInto(dirty)
+            dirty.copyFrom(pending[at])
         } else {
             if (at < 0) at = (0 until SIZE).minBy { used[it] }
             ids[at] = id
-            dirty[0] = 0
-            dirty[1] = 0
-            dirty[2] = width
-            dirty[3] = height
+            dirty.reset(0, 0, width, height)
         }
-        pending[at].fill(0)
+        pending[at].clear()
         used[at] = ++clock
     }
 

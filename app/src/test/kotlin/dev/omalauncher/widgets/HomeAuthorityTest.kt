@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets
 
 import dev.omalauncher.widgets.lang.sha256Hex
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -42,5 +43,25 @@ class HomeAuthorityTest {
 
     @Test fun aVersionOneFileAfterTheTakeoverIsReconciledAgain() {
         assertEquals(HomeAuthority.Start.Legacy(edited = true), HomeAuthority.decide(legacy, tookOver = true, writtenHash = null))
+    }
+    @Test
+    fun authoritativeStartsDoNotReadLegacyCopies() {
+        val current = HomeSeed.start(HomeAuthority.Start.Current, "version = 2") { error("legacy preferences read") }
+        assertEquals(CLASSIC_COLUMNS, current.mainColumns)
+        assertTrue(HomeSeed.start(HomeAuthority.Start.Missing, null) { error("legacy preferences read") } === HomeSeed.EMPTY)
+        assertTrue(HomeSeed.start(HomeAuthority.Start.Damaged, "bad") { error("legacy preferences read") } === HomeSeed.EMPTY)
+    }
+
+    @Test
+    fun legacyStartsReadSavedCopiesExactlyOnce() {
+        for (start in listOf(HomeAuthority.Start.Fresh, HomeAuthority.Start.Legacy(false), HomeAuthority.Start.Legacy(true), HomeAuthority.Start.Unreadable)) {
+            var reads = 0
+            val seed = HomeSeed.start(start, null) {
+                reads++
+                SavedCopies(null, null, null)
+            }
+            assertEquals(1, reads)
+            assertEquals(CLASSIC_COLUMNS, seed.mainColumns)
+        }
     }
 }

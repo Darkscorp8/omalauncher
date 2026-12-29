@@ -2,13 +2,16 @@ package dev.omalauncher.widgets.render
 
 import androidx.compose.runtime.MonotonicFrameClock
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.coroutineContext
 
 internal interface FrameTarget {
     val runsEachFrame: Boolean
@@ -69,13 +72,14 @@ internal class FrameConsumer(
 }
 
 internal class FrameCoordinator(
-    private var driver: FrameDriver,
+    private val driver: FrameDriver,
     refreshHz: Float = 60f,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val consumers = LinkedHashSet<FrameConsumer>()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private var loopJob: Job? = null
+    private var disposed = false
 
     @Volatile
     var vsyncNanos: Long = toVsyncNanos(refreshHz)
@@ -84,12 +88,12 @@ internal class FrameCoordinator(
     var frameCallbacks: Long = 0L
         private set
 
-    fun updateDisplay(
-        driver: FrameDriver,
-        refreshHz: Float,
-    ) {
-        this.driver = driver
-        vsyncNanos = toVsyncNanos(refreshHz)
+    fun updateRefreshRate(refreshHz: Float) {
+        val nanos = toVsyncNanos(refreshHz)
+        if (vsyncNanos != nanos) {
+            vsyncNanos = nanos
+            wake.trySend(Unit)
+        }
     }
 
     fun activeCount(): Int = consumers.size
@@ -97,13 +101,22 @@ internal class FrameCoordinator(
     fun isRunning(): Boolean = loopJob?.isActive == true
 
     fun register(consumer: FrameConsumer) {
+        check(!disposed)
         if (!consumer.active) {
             consumer.active = true
             consumers.add(consumer)
         }
         wake.trySend(Unit)
         if (loopJob?.isActive != true) {
-            loopJob = scope.launch { runLoop() }
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    runLoop()
+                } finally {
+                    if (loopJob === coroutineContext[Job]) loopJob = null
+                }
+            }
+            loopJob = job
+            job.start()
         }
     }
 
@@ -112,14 +125,30 @@ internal class FrameCoordinator(
             consumer.active = false
             consumers.remove(consumer)
         }
-        if (consumers.isEmpty()) {
-            loopJob?.cancel()
-            loopJob = null
+        if (consumers.isEmpty()) stopLoop()
+    }
+
+    fun dispose() {
+        if (disposed) return
+        disposed = true
+        for (consumer in consumers) {
+            consumer.active = false
+            consumer.onPark = null
         }
+        consumers.clear()
+        stopLoop()
+        wake.close()
+    }
+
+    private fun stopLoop() {
+        val job = loopJob
+        loopJob = null
+        job?.cancel()
     }
 
     private suspend fun runLoop() {
         while (consumers.isNotEmpty()) {
+            coroutineContext.ensureActive()
             while (wake.tryReceive().isSuccess) Unit
             val sleepMs = nextSleepMs(driver.nowNanos())
             if (sleepMs > 0L) {
@@ -127,11 +156,11 @@ internal class FrameCoordinator(
                 continue
             }
             val now = driver.awaitFrameNanos()
+            coroutineContext.ensureActive()
             frameCallbacks++
             dispatch(now)
             if (consumers.isEmpty()) break
         }
-        loopJob = null
     }
 
     internal fun nextSleepMs(nowNanos: Long): Long {
@@ -200,22 +229,67 @@ internal class FrameCoordinator(
     }
 }
 
-internal object DisplayFrameCoordinators {
-    private val byDisplay = ConcurrentHashMap<Int, FrameCoordinator>()
-
-    fun forDisplay(
-        displayId: Int,
-        clock: MonotonicFrameClock,
-        refreshHz: Float,
-    ): FrameCoordinator {
-        val driver = ComposeFrameDriver(clock)
-        return byDisplay.compute(displayId) { _, existing ->
-            if (existing == null) {
-                FrameCoordinator(driver, refreshHz)
-            } else {
-                existing.updateDisplay(driver, refreshHz)
-                existing
-            }
-        }!!
+internal class FrameCoordinatorRegistry(
+    private val create: (MonotonicFrameClock, Float) -> FrameCoordinator = { clock, hz ->
+        FrameCoordinator(ComposeFrameDriver(clock), hz)
+    },
+) {
+    private class Key(
+        val displayId: Int,
+        val clock: MonotonicFrameClock,
+    ) {
+        override fun equals(other: Any?) = other is Key && displayId == other.displayId && clock === other.clock
+        override fun hashCode() = 31 * displayId + System.identityHashCode(clock)
     }
+
+    private class Entry(
+        val coordinator: FrameCoordinator,
+        var leases: Int = 0,
+    )
+
+    class Lease internal constructor(
+        val coordinator: FrameCoordinator,
+        private val release: () -> Unit,
+    ) : AutoCloseable {
+        private val closed = AtomicBoolean(false)
+
+        override fun close() {
+            if (closed.compareAndSet(false, true)) release()
+        }
+    }
+
+    private val entries = HashMap<Key, Entry>()
+
+    fun acquire(displayId: Int, clock: MonotonicFrameClock, refreshHz: Float): Lease {
+        val key = Key(displayId, clock)
+        val entry = synchronized(entries) {
+            entries.getOrPut(key) { Entry(create(clock, refreshHz)) }.also { it.leases++ }
+        }
+        entry.coordinator.updateRefreshRate(refreshHz)
+        return Lease(entry.coordinator) { release(key, entry) }
+    }
+
+    private fun release(key: Key, entry: Entry) {
+        val removed = synchronized(entries) {
+            if (entries[key] !== entry) false else {
+                entry.leases--
+                if (entry.leases == 0) {
+                    entries.remove(key)
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        if (removed) entry.coordinator.dispose()
+    }
+
+    fun size(): Int = synchronized(entries) { entries.size }
+}
+
+internal object DisplayFrameCoordinators {
+    private val registry = FrameCoordinatorRegistry()
+
+    fun acquire(displayId: Int, clock: MonotonicFrameClock, refreshHz: Float): FrameCoordinatorRegistry.Lease =
+        registry.acquire(displayId, clock, refreshHz)
 }

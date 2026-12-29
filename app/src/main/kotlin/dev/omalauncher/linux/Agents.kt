@@ -14,6 +14,7 @@ import dev.omalauncher.upgrade.Policy
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -353,7 +354,7 @@ fun headlessInvocation(
 class AgentStore(
     private val proot: Proot,
     private val text: (Int, String) -> String,
-    private val onChanged: () -> Unit,
+    private val onChanged: suspend () -> Unit,
 ) {
     private val mise get() = File(proot.home, ".local/bin/mise")
     private val shims get() = File(proot.home, ".local/share/mise/shims")
@@ -397,7 +398,9 @@ class AgentStore(
         try {
             run(agent, R.string.linux_job_installing) { installScript(agent) }
         } finally {
-            if (isInstalled(agent)) onInstalled(agent)
+            withContext(NonCancellable + Dispatchers.IO) {
+                if (isInstalled(agent)) onInstalled(agent)
+            }
         }
 
     fun installScript(agent: Agent) =
@@ -409,10 +412,11 @@ class AgentStore(
             }
 
     /** Call after [installScript] succeeded: makes the agent show up in the drawer. */
-    fun onInstalled(agent: Agent) {
-        refresh()
-        onChanged()
-    }
+    suspend fun onInstalled(agent: Agent) =
+        withContext(NonCancellable + Dispatchers.IO) {
+            refresh()
+            onChanged()
+        }
 
     /**
      * mise locks its config and its installs while it works, and a second `mise use` at the same time fails on
@@ -433,8 +437,10 @@ class AgentStore(
             try {
                 run(agent, R.string.linux_job_removing) { agent.own?.remove ?: "mise unuse -g ${shellQuote(agent.pkg)} && $MISE_PRUNE" }
             } finally {
-                refresh()
-                onChanged()
+                withContext(NonCancellable + Dispatchers.IO) {
+                    refresh()
+                    onChanged()
+                }
             }
         if (ok && isInstalled(agent)) states[agent.bin] = JobState.Failed(listOf(text(R.string.agents_still_running, agent.name)))
         return ok && !isInstalled(agent)

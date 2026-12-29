@@ -43,6 +43,58 @@ class ManagedFilesTest {
         assertEquals(1, reads)
     }
 
+    @Test fun learnedAssetDigestsAvoidRereadsButNeverSurviveAssetManagerChange() {
+        val cache = ManagedAssetDigests()
+        val firstManager = Any()
+        val secondManager = Any()
+        val path = "icons/example.png"
+        val file = File(base, "icon.png")
+        var reads = 0
+        fun asset(owner: Any, content: String) = Managed(file, Policy.Owned,
+            assetDigest = cache.get(owner, path),
+            onContentDigest = { cache.remember(owner, path, it) },
+        ) {
+            reads++
+            content.toByteArray()
+        }
+        assertTrue(files.sync(listOf(asset(firstManager, "one"))))
+        assertTrue(files.sync(listOf(asset(firstManager, "one"))))
+        assertEquals(1, reads)
+        file.writeText("edited")
+        assertTrue(files.sync(listOf(asset(firstManager, "one"))))
+        assertEquals("one", file.readText())
+        assertEquals(2, reads)
+        assertTrue(files.sync(listOf(asset(secondManager, "two"))))
+        assertEquals("two", file.readText())
+        assertEquals(3, reads)
+        assertTrue(files.sync(listOf(asset(secondManager, "two"))))
+        assertEquals(3, reads)
+    }
+
+    @Test fun largeFilesUseTheSameHashAndDetectEqualSizeEdits() {
+        val name = "large.bin"
+        val original = ByteArray(2 * 1024 * 1024) { (it * 13).toByte() }
+        val file = File(base, name)
+        val originalHash = dev.omalauncher.widgets.lang.sha256Hex(original)
+        var reads = 0
+        val seeded = Managed(file, Policy.Seeded, assetDigest = originalHash) {
+            reads++
+            original
+        }
+        assertTrue(files.sync(listOf(seeded)))
+        assertTrue(files.sync(listOf(seeded)))
+        assertTrue(files.isUntouched(file))
+        assertEquals(1, reads)
+        val modified = original.clone().apply { this[lastIndex] = (this[lastIndex] + 1).toByte() }
+        val originalTime = file.lastModified()
+        file.writeBytes(modified)
+        file.setLastModified(originalTime)
+        assertFalse(files.isUntouched(file))
+        assertTrue(files.sync(listOf(seeded)))
+        assertTrue(modified.contentEquals(file.readBytes()))
+        assertEquals(1, reads)
+    }
+
     @Test fun writesNewFiles() {
         files.sync(listOf(seeded("a.conf", "v1"), owned("bin/shim", "#!/bin/sh")))
         assertEquals("v1", read("a.conf"))
@@ -110,7 +162,7 @@ class ManagedFilesTest {
     @Test fun aFailedWriteRemovesNothingAndRetries() {
         files.sync(listOf(seeded("a.conf", "v1"), seeded("b.conf", "x")))
         val broken = Managed(File(base, "a.conf"), Policy.Seeded) { error("asset missing") }
-        files.sync(listOf(broken))
+        assertFalse(files.sync(listOf(broken)))
         assertEquals("x", read("b.conf"))
         files.sync(listOf(seeded("a.conf", "v2")))
         assertEquals("v2", read("a.conf"))

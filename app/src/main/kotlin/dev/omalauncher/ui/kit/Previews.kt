@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.kit
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -164,7 +166,16 @@ internal fun ThemeCard(
             .frame(2.dp, if (selected) Palette.accent else Palette.border, bg, radius = 12.dp)
             .clickable(onClick = onClick),
     ) {
-        Thumbnail(theme.preview, selected = false, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f), onClick = null)
+        key(theme) {
+            val preview by produceState<File?>(null) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { theme.preview }
+                        .onFailure { Log.w("themes", "no preview for ${theme.name}", it) }
+                        .getOrNull()
+                }
+            }
+            Thumbnail(preview, selected = false, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f), onClick = null)
+        }
         Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(theme.title, Modifier.weight(1f), style = Mono.copy(color = theme.colors["foreground"].toColor(), fontSize = TextSize.Small), maxLines = 1)
             for (key in listOf("accent", "red", "green", "yellow")) {
@@ -176,7 +187,7 @@ internal fun ThemeCard(
 
 @Composable
 internal fun Thumbnail(
-    file: File,
+    file: File?,
     selected: Boolean,
     modifier: Modifier,
     onClick: (() -> Unit)?,
@@ -203,7 +214,7 @@ internal fun Thumbnail(
                 },
             ),
     ) {
-        FileImage(file, Modifier.fillMaxSize())
+        if (file != null) FileImage(file, Modifier.fillMaxSize())
     }
 }
 

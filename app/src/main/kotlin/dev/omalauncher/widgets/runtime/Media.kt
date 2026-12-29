@@ -33,19 +33,15 @@ import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.widgets.lang.textOrNull
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /** Android requires notification access before an app may see other apps' media sessions. */
 class MediaListener : NotificationListenerService() {
@@ -132,7 +128,8 @@ class Media(
 
     private var artTrack: List<Any?>? = null
     private var artSerial = 0
-    private val metadataChanged = AtomicBoolean()
+    private val artLock = Any()
+    private val detailsRevision = AtomicLong()
 
     fun art(src: String): Bitmap? = art?.takeIf { it.first == src }?.second
 
@@ -149,19 +146,65 @@ class Media(
             ?: all.firstOrNull()
     }
 
-    fun value(): Value {
-        val c = controller()
-        shown = c?.sessionToken
-        if (c == null) return Obj(mapOf("available" to bool(granted), "playing" to bool(false)))
-        val m = c.metadata
-        val s = c.playbackState
-        val playing = s?.state == PlaybackState.STATE_PLAYING
-        val position =
-            s?.let {
-                val drift = if (playing && it.lastPositionUpdateTime > 0) (SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed else 0f
-                ((it.position + drift) / 1000.0).coerceAtLeast(0.0)
+    private data class Details(
+        val title: Value,
+        val artist: Value,
+        val album: Value,
+        val duration: Value,
+        val bitmap: Bitmap?,
+        val artKey: List<Any?>?,
+        val reusable: Boolean,
+    )
+
+    private val backend = object : MediaBackend<MediaController, PlaybackState, MediaSession.Token, Details> {
+        override fun granted() = runCatching { this@Media.granted }.getOrDefault(false)
+
+        override fun active() = runCatching { sessions.getActiveSessions(component) }.getOrNull()
+
+        override fun state(controller: MediaController) = runCatching { controller.playbackState }.getOrNull()
+
+        override fun playing(state: PlaybackState?) = state?.state == PlaybackState.STATE_PLAYING
+
+        override fun token(controller: MediaController) = controller.sessionToken
+
+        override fun details(controller: MediaController) = this@Media.details(controller)
+
+        override fun reusable(details: Details) = details.reusable
+
+        override fun listenSessions(changed: () -> Unit): AutoCloseable? {
+            val listener = MediaSessionManager.OnActiveSessionsChangedListener { changed() }
+            return if (runCatching { sessions.addOnActiveSessionsChangedListener(listener, component, main) }.isSuccess) {
+                AutoCloseable { runCatching { sessions.removeOnActiveSessionsChangedListener(listener) } }
+            } else {
+                null
             }
-        val duration = m?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0 }?.let { it / 1000.0 }
+        }
+
+        override fun listenController(
+            controller: MediaController,
+            changed: () -> Unit,
+            metadataChanged: () -> Unit,
+        ): AutoCloseable? {
+            val callback =
+                object : MediaController.Callback() {
+                    override fun onPlaybackStateChanged(state: PlaybackState?) = changed()
+
+                    override fun onMetadataChanged(metadata: MediaMetadata?) = metadataChanged()
+
+                    override fun onSessionDestroyed() = changed()
+                }
+            return if (runCatching { controller.registerCallback(callback, main) }.isSuccess) {
+                AutoCloseable { runCatching { controller.unregisterCallback(callback) } }
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun details(controller: MediaController): Details {
+        val metadata = runCatching { controller.metadata }
+        val m = metadata.getOrNull()
+        val duration = m?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0 }?.let { Num(Math.floor(it / 1000.0)) } ?: Null
         val bitmap =
             m?.let {
                 it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
@@ -173,26 +216,65 @@ class Media(
         val artKey =
             bitmap?.let { b ->
                 val track = listOf(MediaMetadata.METADATA_KEY_MEDIA_ID, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM).map { m.getString(it) }
-                listOf(c.packageName, track, b.width, b.height)
+                listOf(controller.sessionToken, controller.packageName, track, b.width, b.height)
             }
-        val newPixels = metadataChanged.getAndSet(false) && bitmap != null && art?.second?.sameAs(bitmap) == false
-        if (artKey != artTrack || newPixels) {
-            artTrack = artKey
-            art = bitmap?.let { "media:art:${++artSerial}" to it }
+        return Details(
+            text(MediaMetadata.METADATA_KEY_TITLE).takeIf { it != Null } ?: text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
+            text(MediaMetadata.METADATA_KEY_ARTIST).takeIf { it != Null } ?: text(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
+            text(MediaMetadata.METADATA_KEY_ALBUM),
+            duration,
+            bitmap,
+            artKey,
+            metadata.isSuccess,
+        )
+    }
+
+    private fun artSource(details: Details?): String? =
+        synchronized(artLock) {
+            val bitmap = details?.bitmap
+            val key = details?.artKey
+            val old = art?.second
+            val newPixels = key == artTrack && bitmap != null && old != null && old !== bitmap && !runCatching { old.sameAs(bitmap) }.getOrDefault(false)
+            if (key != artTrack || newPixels) {
+                artTrack = key
+                art = bitmap?.let { "media:art:${++artSerial}" to it }
+            }
+            art?.first
         }
-        val artSrc = art?.first
+
+    fun value(): Value {
+        val sample = sampleMedia(backend)
+        val details = sample.controller?.let(backend::details)
+        detailsRevision.incrementAndGet()
+        if (details != null && !details.reusable && !backend.granted()) return value(MediaReading(MediaSelection(false, null, null), null))
+        return value(MediaReading(sample, details))
+    }
+
+    private fun value(reading: MediaReading<MediaController, PlaybackState, Details>): Value {
+        val c = reading.selection.controller
+        shown = c?.sessionToken
+        val details = reading.details
+        val artSrc = artSource(details)
+        if (c == null || details == null) return Obj(mapOf("available" to bool(reading.selection.granted), "playing" to bool(false)))
+        val s = reading.selection.state
+        val playing = backend.playing(s)
+        val position =
+            s?.let {
+                val drift = if (playing && it.lastPositionUpdateTime > 0) (SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed else 0f
+                ((it.position + drift) / 1000.0).coerceAtLeast(0.0)
+            }
         val app = labels[c.packageName]
         return Obj(
             mapOf(
                 "available" to bool(true),
                 "playing" to bool(playing),
-                "title" to (text(MediaMetadata.METADATA_KEY_TITLE).takeIf { it != Null } ?: text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)),
-                "artist" to (text(MediaMetadata.METADATA_KEY_ARTIST).takeIf { it != Null } ?: text(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)),
-                "album" to text(MediaMetadata.METADATA_KEY_ALBUM),
+                "title" to details.title,
+                "artist" to details.artist,
+                "album" to details.album,
                 "app" to Str(app),
                 "package" to Str(c.packageName),
                 "position" to (position?.let { Num(Math.floor(it)) } ?: Null),
-                "duration" to (duration?.let { Num(Math.floor(it)) } ?: Null),
+                "duration" to details.duration,
                 "art" to (artSrc?.let(::Str) ?: Null),
                 // Android's media notification shows a seek bar only for a session that can seek.
                 "canSeek" to bool(s != null && s.actions and PlaybackState.ACTION_SEEK_TO != 0L),
@@ -203,72 +285,12 @@ class Media(
     }
 
     fun updates(): Flow<Value> =
-        callbackFlow {
-            var current: MediaController? = null
-            val callback =
-                object : MediaController.Callback() {
-                    override fun onPlaybackStateChanged(state: PlaybackState?) {
-                        trySend(Unit)
-                    }
-
-                    override fun onMetadataChanged(metadata: MediaMetadata?) {
-                        metadataChanged.set(true)
-                        trySend(Unit)
-                    }
-
-                    override fun onSessionDestroyed() {
-                        trySend(Unit)
-                    }
-                }
-
-            fun rebind(next: MediaController?) {
-                if (next?.sessionToken == current?.sessionToken) return
-                current?.unregisterCallback(callback)
-                current = next
-                next?.registerCallback(callback, main)
-            }
-            val changed =
-                MediaSessionManager.OnActiveSessionsChangedListener {
-                    launch {
-                        rebind(controller())
-                        trySend(Unit)
-                    }
-                }
-            var listening = false
-
-            fun listen() {
-                if (listening || !granted) return
-                listening = runCatching { sessions.addOnActiveSessionsChangedListener(changed, component, main) }.isSuccess
-                rebind(controller())
-            }
-            listen()
-            trySend(Unit)
-            val ticker =
-                launch {
-                    var wasGranted = granted
-                    while (true) {
-                        delay(if (current?.playbackState?.state == PlaybackState.STATE_PLAYING) 1000 else 5000)
-                        val now = granted
-                        if (now != wasGranted) {
-                            wasGranted = now
-                            listen()
-                            trySend(Unit)
-                        }
-                        // A session may start playing without the active list changing order.
-                        if (listening) rebind(controller())
-                        if (current?.playbackState?.state == PlaybackState.STATE_PLAYING) trySend(Unit)
-                    }
-                }
-            awaitClose {
-                ticker.cancel()
-                current?.unregisterCallback(callback)
-                if (listening) sessions.removeOnActiveSessionsChangedListener(changed)
-            }
-        }
-            .flowOn(worker)
-            .conflate()
-            .map { withContext(worker) { value() } }
-            .distinctUntilChanged()
+        mediaReadings(
+            backend,
+            SystemClock::elapsedRealtime,
+            detailsRevision::get,
+            MediaListener.changes.map { MediaListener.connected }.distinctUntilChanged().drop(1).map { Unit },
+        ).map(::value).flowOn(worker).conflate().distinctUntilChanged()
 
     fun control(
         command: String,

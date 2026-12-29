@@ -244,12 +244,15 @@ object SearchTargets {
         off: List<String>,
         installed: (String) -> Boolean,
         score: (SearchTarget) -> Double,
-    ): Map<TargetKind, List<SearchTarget>> =
-        targets
-            .filter { it.suggest && it.id !in off && it.reachable(installed) }
-            .sortedByDescending(score)
-            .groupBy { it.kind }
+    ): Map<TargetKind, List<SearchTarget>> {
+        val disabled = off.toHashSet()
+        return targets
+            .filter { it.suggest && it.id !in disabled && it.reachable(installed) }
+            .map { it to score(it) }
+            .sortedByDescending { it.second }
+            .groupBy({ it.first.kind }, { it.first })
             .toSortedMap()
+    }
 
     fun idOf(
         name: String,

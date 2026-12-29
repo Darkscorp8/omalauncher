@@ -939,8 +939,8 @@ private var cachedRankCatalog: Pair<List<Value>, SearchCatalog<Value>>? = null
 
 private fun rankCatalogFor(list: List<Value>): SearchCatalog<Value> {
     val cached = cachedRankCatalog
-    if (cached != null && cached.first === list) return cached.second
-    val catalog = SearchCatalog(list, ::rankName, ::rankAliases)
+    if (cached != null && cached.first === list && cached.second.hasCurrentRules) return cached.second
+    val catalog = cached?.second?.refresh(list, ::rankName, ::rankAliases) ?: SearchCatalog.reusable(list, ::rankName, ::rankAliases)
     cachedRankCatalog = list to catalog
     return catalog
 }

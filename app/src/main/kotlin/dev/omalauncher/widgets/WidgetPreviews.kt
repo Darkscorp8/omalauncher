@@ -232,7 +232,7 @@ class WidgetPreviews(
 
     fun showing(name: String) = name in previewing
 
-    fun busy(name: String) = name in previewing || name in queued
+    fun busyNames(): Set<String> = queued + previewing
 
     fun forget(fileName: String) {
         File(dir, "$fileName.png").delete()

@@ -75,6 +75,7 @@ import dev.omalauncher.system.ScreenApps
 import dev.omalauncher.linux.ComputerLink
 import dev.omalauncher.linux.DeviceSync
 import dev.omalauncher.linux.Pacman
+import dev.omalauncher.linux.ProcShimActivity
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.SessionBus
 import dev.omalauncher.linux.StartupSettings
@@ -122,6 +123,7 @@ import dev.omalauncher.terminal.TerminalHost
 import dev.omalauncher.terminal.TerminalLibrary
 import dev.omalauncher.ui.WindowManager
 import dev.omalauncher.ui.ShortcutLooks
+import dev.omalauncher.upgrade.GuestProvisioningEpoch
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.system.Capabilities
 import dev.omalauncher.system.Capability
@@ -248,6 +250,7 @@ class Runtime(
     val resources = ResourceLedger()
     val memory = MemoryBudget().also {
         dev.omalauncher.widgets.render.FrostCache.register(it)
+        dev.omalauncher.widgets.render.TextureRasters.register(it)
         dev.omalauncher.ui.terminal.GlyphAtlas.register(it)
     }
     val terminals = TerminalTiles(this)
@@ -388,7 +391,7 @@ class Runtime(
                     apps = { androidApps.shownApps },
                     isPaused = androidApps::paused,
                     canListShortcuts = { androidApps.listsShortcuts },
-                    loadOffered = androidApps::offered,
+                    loadOffered = androidApps::offeredMetadata,
                     openShortcut = { s -> androidApps.openIfAvailable(s.ref, androidApps.apps.firstOrNull { it.user == s.user }?.profile) },
                 ),
                 CalculatorSearchSource(context) { localCalc },
@@ -651,14 +654,14 @@ class Runtime(
 
     val backups by lazy { BackupRun(context, proot, scope, installed = { bootstrap.isInstalled }, running = { linuxRunning && !linuxStopped }) }
 
-    val restore by lazy { RestoreRun(context, proot, pacman, scope, installed = { bootstrap.isInstalled }, managed = provisioner::isManaged, onRestoreBlocked = widgets::setRestoreBlocked) }
+    val restore by lazy { RestoreRun(context, proot, pacman, scope, installed = { bootstrap.isInstalled }, managed = provisioner::isManaged, onRestoreBlocked = widgets::setRestoreBlocked, onPackagesChanged = linuxApps::invalidateRemovals) }
 
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
 
     val terminalHandoff = TerminalHandoff()
 
-    val looks = ShortcutLooks(context, androidApps, linuxApps, widgets, scope)
+    val looks = ShortcutLooks(context, androidApps, linuxApps, widgets, scope).also { it.register(memory) }
 
     val terminalWindows = TerminalWindows.forProot(proot, scope, FontFilesCache { File(context.cacheDir, "terminal-fonts") }, guestPriority, terminalHandoff)
 
@@ -684,6 +687,7 @@ class Runtime(
     var launcherReady by mutableStateOf(prefs.getBoolean(SETUP_DONE, false) || bootstrap.wanted)
         private set
 
+    private val guestConfigEpoch = GuestProvisioningEpoch()
     private var linux by mutableStateOf(false)
     val isLinuxRunning: Boolean get() = linux
     val isLinuxInstalled: Boolean get() = linux
@@ -1094,7 +1098,7 @@ class Runtime(
             themes.load()
             style.start()
             searchTargets.start(scope)
-            if (bootstrap.wanted) scope.launch { linuxApps.refresh(); publishLinuxShortcuts() } else linuxApps.listed = true
+            if (bootstrap.wanted) scope.launch { linuxApps.refresh(::publishLinuxShortcuts) } else linuxApps.listed = true
             if (launcherReady) scope.launch { themes.ensureReleaseRetrying() }
             when {
                 !bootstrap.wanted -> bootstrap.run()
@@ -1188,7 +1192,7 @@ class Runtime(
         linuxJob =
             scope.launch {
                 before?.join()
-                linux = false
+                setLinuxRunning(false)
                 widgets.linuxChanged(false)
                 audio.stop()
                 dbusNotifications.stop()
@@ -1197,9 +1201,11 @@ class Runtime(
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
                 withContext(Dispatchers.IO) {
+                    provisioner.awaitIdle()
                     proot.stop()
                     guestPriority.onLinuxStopped()
                 }
+                if (!computerLink.awaitStopped()) reportLinkStopFailure(R.string.linux_stop)
                 terminals.closeAll()
                 terminalHandoff.onLinuxStopped()
                 setService(false)
@@ -1222,7 +1228,7 @@ class Runtime(
         if (!bootstrap.isInstalled || linuxJob?.isActive == true) return
         linuxJob =
             scope.launch {
-                linux = false
+                setLinuxRunning(false)
                 launcherFont.forget()
                 widgets.linuxChanged(false)
                 audio.stop()
@@ -1231,7 +1237,19 @@ class Runtime(
                 sessionBus.stop()
                 computerLink.linuxChanged(false)
                 deviceSync.linuxChanged(false)
-                withContext(Dispatchers.IO) { proot.killAll() }
+                saveStopped(true)
+                withContext(Dispatchers.IO) {
+                    proot.stopped = true
+                    proot.killAll()
+                }
+                if (!computerLink.awaitStopped()) {
+                    withContext(Dispatchers.IO) { guestPriority.onLinuxStopped() }
+                    terminals.closeAll()
+                    terminalHandoff.onLinuxStopped()
+                    setService(false)
+                    reportLinkStopFailure(R.string.linux_remove)
+                    return@launch
+                }
                 bootstrap.remove()
                 withContext(Dispatchers.IO) {
                     linuxDocuments.rotateInstallation()
@@ -1244,6 +1262,11 @@ class Runtime(
                 saveStopped(false)
                 proot.stopped = false
             }
+    }
+
+    private fun reportLinkStopFailure(action: Int) {
+        Log.e(TAG, "Computer link did not stop; keeping Linux files")
+        Toast.makeText(context, context.getString(R.string.diagnostics_recovery_failed, context.getString(action)), Toast.LENGTH_LONG).show()
     }
 
     private fun setService(on: Boolean) {
@@ -1259,10 +1282,11 @@ class Runtime(
         runCatching { LinuxService.syncOwners(context, desired) }.onFailure { Log.w(TAG, "cannot start the service", it) }
     }
 
-    private fun syncGuest() {
-        if (linux) {
-            provisioner.sync()
-            dbusPortal.notifyThemeChanged()
+    private suspend fun syncGuest() {
+        val token = guestConfigEpoch.token() ?: return
+        withContext(Dispatchers.IO) {
+            provisioner.syncIf { guestConfigEpoch.isCurrent(token) }
+            if (guestConfigEpoch.isCurrent(token)) dbusPortal.notifyThemeChanged()
         }
     }
 
@@ -1315,7 +1339,7 @@ class Runtime(
         } else {
             terminalFont.write()
         }
-        linux = true
+        setLinuxRunning(true)
         scope.launch { launcherFont.apply() }
         scope.launch { launcherFont.applyUi() }
         scope.launch { refreshApps() }
@@ -1333,6 +1357,7 @@ class Runtime(
         widgets.linuxChanged(true)
         computerLink.linuxChanged(true)
         deviceSync.linuxChanged(true)
+        linuxApps.invalidateRemovals()
         refreshApps()
         withContext(Dispatchers.IO) { updates.load() }
         scope.launch {
@@ -1356,6 +1381,7 @@ class Runtime(
     fun updateSystem() {
         scope.launch {
             updates.updateAll()
+            linuxApps.invalidateRemovals()
             refreshApps()
         }
     }
@@ -1542,16 +1568,21 @@ class Runtime(
         if (linux) scope.launch { bootstrap.runBacklog() }
     }
 
-    private var screens = 0
+    private val procActivity = ProcShimActivity { proot.procShim.setActive(it) }
+
+    private fun setLinuxRunning(on: Boolean) {
+        guestConfigEpoch.linuxChanged(on)
+        linux = on
+        procActivity.linuxChanged(on)
+    }
 
     fun screenStarted() {
-        if (screens++ == 0) proot.procShim.setActive(true)
+        procActivity.screenStarted()
         if (linux) scope.launch { updates.check() }
     }
 
     fun screenStopped() {
-        screens = (screens - 1).coerceAtLeast(0)
-        if (screens == 0) proot.procShim.setActive(false)
+        procActivity.screenStopped()
     }
 
     val appsListed get() = androidApps.listed && linuxApps.listed && widgets.allLoaded
@@ -1564,14 +1595,21 @@ class Runtime(
     }
 
     suspend fun packagesChanged() {
+        linuxApps.invalidateRemovals()
         widgets.recheckDependencies()
         refreshApps()
     }
 
+    private var catalogPackagesRevision = -1
+
     suspend fun refreshApps() {
         if (linux) {
-            linuxApps.refresh()
-            publishLinuxShortcuts()
+            val revision = pacman.revision.intValue
+            if (catalogPackagesRevision != revision) {
+                catalogPackagesRevision = revision
+                linuxApps.invalidateRemovals()
+            }
+            linuxApps.refresh(::publishLinuxShortcuts)
         }
     }
 
@@ -1579,21 +1617,25 @@ class Runtime(
         app: LinuxApp,
         removal: AppRemoval,
     ) {
-        val sameRemoval = linuxApps.removals.filterValues { it == removal }.keys + app.id
         scope.launch {
-            val removed =
-                when (removal) {
-                    is AppRemoval.Package -> pacman.remove(removal.name)
-                    is AppRemoval.Program -> withContext(Dispatchers.IO) { removal.file.delete() }
-                    is AppRemoval.Entry -> withContext(Dispatchers.IO) { removal.file.delete() }
+            val verified =
+                pacman.withRemovalLock((removal as? AppRemoval.Package)?.name) { owner ->
+                    val ids = linuxApps.verifiedRemovalIds(app, removal) ?: return@withRemovalLock null
+                    val removed =
+                        when (removal) {
+                            is AppRemoval.Package -> pacman.removeLocked(removal.name, owner)
+                            is AppRemoval.Program -> withContext(Dispatchers.IO) { removal.file.delete() }
+                            is AppRemoval.Entry -> withContext(Dispatchers.IO) { removal.file.delete() }
+                        }
+                    ids.takeIf { removed }
                 }
             packagesChanged()
-            if (!removed) {
+            if (verified == null) {
                 Toast.makeText(context, context.getString(R.string.linux_app_uninstall_failed, app.name), Toast.LENGTH_LONG).show()
                 return@launch
             }
             val listed = linuxApps.apps.mapTo(HashSet()) { it.id }
-            for (id in sameRemoval - listed) widgets.shortcuts.removeLinux(id)
+            for (id in verified - listed) widgets.shortcuts.removeLinux(id)
         }
     }
 
@@ -1864,9 +1906,10 @@ class Runtime(
     fun setDesktopPortalEnabled(on: Boolean) {
         desktopPortal.setEnabled(on)
         proot.portalEnabled = on
-        if (!linux) return
+        val token = guestConfigEpoch.token() ?: return
         scope.launch(Dispatchers.IO) {
-            provisioner.sync()
+            provisioner.syncIf { guestConfigEpoch.isCurrent(token) }
+            if (!guestConfigEpoch.isCurrent(token) || desktopPortal.enabled != on) return@launch
             if (on) {
                 dbusPortal.start()
                 if (!bootstrap.isPortalInstalled()) {
@@ -1921,7 +1964,7 @@ class Runtime(
                         }
                 match?.let { it to linuxApps.icons[it.id]?.asAndroidBitmap() }
             }
-        dev.omalauncher.system.LauncherShortcuts.publish(context, resolved)
+        dev.omalauncher.system.LauncherShortcuts.publish(context, resolved, skipUnchanged = true)
     }
 
     fun launchPinnedLinuxApp(desktopId: String): Boolean {

@@ -44,7 +44,7 @@ internal fun AppTargetRow(
     runtime: Runtime,
     onOpen: (SearchTarget) -> Unit,
 ) {
-    val groups = remember(runtime.searchTargets.targets, runtime.androidApps.apps.toList(), runtime.style.style) { runtime.searchTargets.suggested() }
+    val groups = runtime.searchTargets.suggested()
     if (groups.isEmpty()) return
     var all by remember { mutableStateOf(false) }
     Row(

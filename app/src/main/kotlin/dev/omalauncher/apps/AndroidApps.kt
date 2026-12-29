@@ -17,10 +17,9 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.content.ComponentCallbacks2
-import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.os.UserHandle
@@ -51,6 +50,8 @@ import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.theme.LauncherStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -187,11 +188,13 @@ data class OfferedCacheKey(
     val profile: Long?,
     val packageName: String,
     val activityClass: String = "",
+    val withIcons: Boolean = true,
 )
 
 class OfferedShortcutCache<T>(
     private val ttlMs: Long = DEFAULT_TTL_MS,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
+    private val maxEntries: Int = 32,
 ) {
     private data class Entry<T>(
         val items: List<T>,
@@ -199,7 +202,16 @@ class OfferedShortcutCache<T>(
     )
 
     private val lock = Any()
-    private val entries = HashMap<OfferedCacheKey, Entry<T>>()
+    private val entries = LinkedHashMap<OfferedCacheKey, Entry<T>>(16, 0.75f, true)
+    private var revision = 0L
+
+    fun revision(): Long = synchronized(lock) { revision }
+
+    fun putIfCurrent(key: OfferedCacheKey, items: List<T>, expected: Long): Boolean = synchronized(lock) {
+        if (revision != expected) return@synchronized false
+        remember(key, items)
+        true
+    }
 
     fun get(key: OfferedCacheKey): List<T>? =
         synchronized(lock) {
@@ -216,8 +228,13 @@ class OfferedShortcutCache<T>(
         items: List<T>,
     ) {
         synchronized(lock) {
-            entries[key] = Entry(items, clock())
+            remember(key, items)
         }
+    }
+
+    private fun remember(key: OfferedCacheKey, items: List<T>) {
+        entries[key] = Entry(items, clock())
+        while (entries.size > maxEntries.coerceAtLeast(0)) entries.remove(entries.keys.first())
     }
 
     fun invalidatePackage(
@@ -225,18 +242,21 @@ class OfferedShortcutCache<T>(
         packageName: String,
     ) {
         synchronized(lock) {
+            revision++
             entries.keys.removeAll { it.profile == profile && it.packageName == packageName }
         }
     }
 
     fun invalidateProfile(profile: Long?) {
         synchronized(lock) {
+            revision++
             entries.keys.removeAll { it.profile == profile }
         }
     }
 
     fun invalidateAll() {
         synchronized(lock) {
+            revision++
             entries.clear()
         }
     }
@@ -317,7 +337,11 @@ class AndroidAppCatalog(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val iconDispatcher = Dispatchers.IO.limitedParallelism(4)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val archiveDispatcher = Dispatchers.IO.limitedParallelism(1)
     private var loading: Job? = null
+    private var archiveJob: Job? = null
+    private val archiveEligibility = ArchiveEligibility()
 
     var listsShortcuts by mutableStateOf(false)
         private set
@@ -357,21 +381,48 @@ class AndroidAppCatalog(
     private val drawnIcons = DrawnIcons()
     private var dayRead: LocalDate? = null
 
+    private class IconLoad(
+        val key: String,
+        val profile: Long?,
+        val clone: Boolean,
+        val look: DrawnIcons.Look?,
+        val drawable: () -> Drawable?,
+    )
+
     private class Landed(
+        val ticket: IconWorkQueue.Ticket<IconLoad>,
         val icon: ImageBitmap,
         val mask: ImageBitmap,
-        val drawn: () -> Unit,
     )
+
+    private val iconQueue = IconWorkQueue<IconLoad>(maxPrefetch = MAX_PREFETCH)
+    private val iconRetries = IconRetryGate()
+    private var iconRetryJob: Job? = null
+    private var prefetchSuppressedUntil = 0L
+    private val waitingIcons = LinkedHashSet<String>()
+    private var listingIcons = false
+    private var calendarApps = emptySet<String>()
+    private val shortcutRequests = HashMap<PackageUser, Long>()
+    private var shortcutRequestSerial = 0L
 
     private val landing =
         Batched<String, Landed>(scope, ICONS_EVERY_MS) { batch ->
+            val accepted = batch.filterValues { iconQueue.isCurrent(it.ticket) }
             Snapshot.withMutableSnapshot {
-                for ((key, l) in batch) {
+                for ((key, l) in accepted) {
                     icons[key] = l.icon
                     masks[key] = l.mask
+                    iconless.remove(key)
                 }
             }
-            batch.values.forEach { it.drawn() }
+            for ((key, l) in accepted) {
+                if (iconQueue.publish(l.ticket)) {
+                    val bytes = l.icon.asAndroidBitmap().allocationByteCount.toLong() + l.mask.asAndroidBitmap().allocationByteCount
+                    iconBudget.touch(key, bytes)
+                    iconRetries.clear(key)
+                    l.ticket.value.look?.let { drawnIcons.drew(key, it) }
+                }
+            }
             trimIcons(ICON_BUDGET_BYTES)
         }
 
@@ -384,8 +435,6 @@ class AndroidAppCatalog(
     private var generation = 0
 
     private val iconBudget = IconBudget()
-
-    private val iconsAsked = HashSet<String>()
 
     private val offeredCache = OfferedShortcutCache<OfferedShortcut>()
 
@@ -430,18 +479,6 @@ class AndroidAppCatalog(
                 }
             }
         context.registerNotExported(changed) { reload() }
-        context.registerComponentCallbacks(
-            object : ComponentCallbacks2 {
-                override fun onConfigurationChanged(newConfig: Configuration) = Unit
-
-                override fun onTrimMemory(level: Int) {
-                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) trimIcons(limit = 0)
-                }
-
-                @Deprecated("Deprecated in Java")
-                override fun onLowMemory() = trimIcons(limit = 0)
-            },
-        )
         val clock =
             IntentFilter().apply {
                 addAction(Intent.ACTION_DATE_CHANGED)
@@ -458,6 +495,11 @@ class AndroidAppCatalog(
     ) {
         offeredCache.invalidatePackage(serialOf(user), packageName)
         pendingPackages += PackageUser(packageName, user)
+        if (user == Process.myUserHandle()) {
+            archiveJob?.cancel()
+            archiveEligibility.packageChanged(packageName)
+            applyArchiveEligibility(packageName)
+        }
         settling?.cancel()
         settling = scope.launch {
             delay(PACKAGE_SETTLE_MS)
@@ -475,8 +517,15 @@ class AndroidAppCatalog(
             return reload()
         }
         if (loading?.isActive == true) return reload()
-        val gen = ++generation
-        loading = scope.launch { refreshPackages(batch, gen) }
+        archiveListing(full = false)
+        val gen = beginIconListing()
+        loading = scope.launch {
+            try {
+                refreshPackages(batch, gen)
+            } finally {
+                finishIconListing(gen)
+            }
+        }
     }
 
     private suspend fun refreshPackages(
@@ -527,16 +576,24 @@ class AndroidAppCatalog(
         }
         val wanted = iconPack
         val drawing = pack
-        for (listing in replacedApps) {
-            for ((info, app) in listing.activities.orEmpty()) {
-                scope.loadIcon(app.key, app.profile, app.clone, gen, drawn = { drawnIcons.drew(app.key, DrawnIcons.Look(wanted, null)) }) { appDrawable(app, dpi, drawing) { info.getIcon(0) } }
+        val loads = buildList {
+            for (listing in replacedApps) {
+                for ((info, app) in listing.activities.orEmpty()) {
+                    add(IconLoad(app.key, app.profile, app.clone, appLook(app, wanted)) { appDrawable(app, dpi, drawing) { info.getIcon(0) } })
+                }
+            }
+            for (listing in replacedShortcuts) {
+                for ((info, shortcut) in listing.shortcuts.orEmpty()) {
+                    add(IconLoad(shortcut.key, shortcut.profile, shortcut.clone, null) { launcherApps.getShortcutIconDrawable(info, dpi) })
+                }
             }
         }
-        for (listing in replacedShortcuts) {
-            for ((info, shortcut) in listing.shortcuts.orEmpty()) {
-                scope.loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, dpi) }
-            }
-        }
+        prefetchIcons(loads, allowExtra = false)
+        archiveEligibility.listedPartial(
+            replacedApps.filter { it.target.user == me }.mapTo(HashSet()) { it.target.packageName },
+            pendingPersonalPackages(),
+        )
+        enrichArchiveEligibility()
     }
 
     private class Listing(
@@ -547,7 +604,70 @@ class AndroidAppCatalog(
 
     private val archive = AppArchive(context)
 
-    fun archive(app: AndroidApp) = archive.archive(app.component.packageName)
+    private val ownUser = Process.myUserHandle()
+
+    private fun archiveSubject(app: AndroidApp) =
+        ArchiveSubject(
+            packageName = app.component.packageName,
+            personal = app.profile == null && app.user == ownUser,
+            system = app.system,
+            archived = app.archived,
+        )
+
+    private val archiveSupported get() = Build.VERSION.SDK_INT >= 35
+
+    private fun pendingPersonalPackages() =
+        pendingPackages.filter { it.user == ownUser }.mapTo(HashSet()) { it.packageName }
+
+    private fun archiveListing(full: Boolean) {
+        archiveJob?.cancel()
+        archiveEligibility.listing(full)
+        if (full) applyArchiveEligibility()
+    }
+
+    private fun enrichArchiveEligibility() {
+        archiveJob?.cancel()
+        val plan = archiveEligibility.plan(apps.map(::archiveSubject), archiveSupported)
+        applyArchiveEligibility()
+        if (plan.packages.isEmpty()) return
+        archiveJob = scope.launch {
+            val results = withContext(archiveDispatcher) {
+                val ctx = currentCoroutineContext()
+                plan.read({ ctx.ensureActive() }, archive::canArchive)
+            }
+            if (archiveEligibility.complete(plan, results)) applyArchiveEligibility()
+        }
+    }
+
+    private fun applyArchiveEligibility(packageName: String? = null) {
+        Snapshot.withMutableSnapshot {
+            archiveEligibility.updateRows(
+                apps,
+                archiveSupported,
+                packageName,
+                ::archiveSubject,
+                AndroidApp::archivable,
+            ) { app, allowed -> app.copy(archivable = allowed) }
+        }
+    }
+
+    fun archive(app: AndroidApp) {
+        val current = byKey[app.key] ?: return
+        if (current.user != app.user || !current.archivable) return
+        val permit = archiveEligibility.permit(archiveSubject(current), archiveSupported) ?: return
+        scope.launch {
+            val packageName = current.component.packageName
+            val allowed = withContext(Dispatchers.IO) { archive.canArchive(packageName) }
+            if (!allowed) {
+                if (archiveEligibility.withdraw(permit)) applyArchiveEligibility(packageName)
+                return@launch
+            }
+            val fresh = byKey[app.key] ?: return@launch
+            if (fresh.user == app.user && fresh.archivable && archiveEligibility.current(permit, archiveSubject(fresh), archiveSupported)) {
+                archive.archive(packageName)
+            }
+        }
+    }
 
     @WorkerThread
     private fun androidApp(
@@ -565,7 +685,6 @@ class AndroidAppCatalog(
             system = system,
             clone = clone,
             archived = archived,
-            archivable = profile == null && !system && !archived && archive.canArchive(info.componentName.packageName),
         )
     }
 
@@ -666,10 +785,21 @@ class AndroidAppCatalog(
     }
 
     @WorkerThread
-    fun offered(app: AndroidApp): List<OfferedShortcut> {
-        if (!listsShortcuts || paused(app.profile)) return emptyList()
-        val cacheKey = OfferedCacheKey(app.profile, app.component.packageName, app.component.className)
-        offeredCache.get(cacheKey)?.let { return it }
+    fun offered(app: AndroidApp): List<OfferedShortcut> = offered(app, withIcons = true)
+
+    @WorkerThread
+    fun offeredMetadata(app: AndroidApp): List<OfferedShortcut> = offered(app, withIcons = false)
+
+    @WorkerThread
+    private fun offered(app: AndroidApp, withIcons: Boolean): List<OfferedShortcut> {
+        if (!listsShortcuts || !canListShortcuts() || paused(app.profile)) return emptyList()
+        val revision = offeredCache.revision()
+        val fullKey = OfferedCacheKey(app.profile, app.component.packageName, app.component.className)
+        offeredCache.get(fullKey)?.let { cached ->
+            return if (withIcons) cached else cached.map { OfferedShortcut(it.label, it.ref, it.user, null, null) }
+        }
+        val cacheKey = fullKey.copy(withIcons = withIcons)
+        if (!withIcons) offeredCache.get(cacheKey)?.let { return it }
         val query =
             ShortcutQuery()
                 .setPackage(app.component.packageName)
@@ -679,18 +809,21 @@ class AndroidAppCatalog(
             runCatching { launcherApps.getShortcuts(query, app.user) }
                 .onFailure { Log.w(TAG, "cannot list the shortcuts of ${app.component}", it) }
                 .getOrNull()
-                .orEmpty()
-                .filter { it.isEnabled }
+                ?.filter { it.isEnabled }
+                ?: return emptyList()
         val density = context.resources.displayMetrics.densityDpi
         val result =
             offeredOrder(infos, { it.isDynamic }, { it.rank }).map { info ->
                 val icon =
-                    runCatching { launcherApps.getShortcutIconDrawable(info, density)?.let { render(it, app.profile, app.clone) } }
-                        .onFailure { Log.w(TAG, "cannot load the icon of ${info.id}", it) }
-                        .getOrNull()
+                    if (withIcons) {
+                        runCatching { launcherApps.getShortcutIconDrawable(info, density)?.let { render(it, app.profile, app.clone) } }
+                            .onFailure { Log.w(TAG, "cannot load the icon of ${info.id}", it) }
+                            .getOrNull()
+                    } else null
                 OfferedShortcut(shortcutLabel(info), ShortcutRef(info.`package`, info.id), app.user, icon?.first, icon?.second)
             }
-        offeredCache.put(cacheKey, result)
+        if (!listsShortcuts || !canListShortcuts() || paused(app.profile)) return emptyList()
+        if (!offeredCache.putIfCurrent(cacheKey, result, revision)) return emptyList()
         return result
     }
 
@@ -804,98 +937,103 @@ class AndroidAppCatalog(
         offeredCache.invalidateAll()
         loading?.cancel()
         pendingPackages.clear()
-        val gen = ++generation
+        archiveListing(full = true)
+        val gen = beginIconListing()
         loading =
             scope.launch {
-                landing.flush()
-                val wanted = iconPack
-                val day = LocalDate.now()
-                dayRead = day
-                if (wanted != packRead) {
-                    pack = wanted?.let { withContext(Dispatchers.IO) { packs.get(it) } }
-                    packRead = wanted
-                    drawnIcons.clear()
-                }
-                val iconPack = pack
-                val dpi = context.resources.displayMetrics.densityDpi
-                var paused = emptySet<Long>()
-                var clones = emptySet<Long>()
-                var works = emptySet<Long>()
-                var canList = false
-                var made = emptyList<Pair<ShortcutInfo?, AndroidShortcut>>()
-                var calendars = emptySet<String>()
-                val listed = shortcuts.toList()
-                // The system can fail a call partway: a label's lookup threw BadParcelableException on a Galaxy A15
-                // when its process died or binder ran out of buffer.
-                val infos =
-                    retrying(LIST_AGAIN_MS, failed = { Log.w(TAG, "cannot list apps", it) }) {
-                        paused = emptySet()
-                        clones = emptySet()
-                        works = emptySet()
-                        made = emptyList()
-                        withContext(Dispatchers.IO) {
-                            val me = Process.myUserHandle()
-                            // The system lists the profiles it lets a launcher see, ours included.
-                            val profiles = listOf(me) + runCatching { launcherApps.profiles }.getOrDefault(emptyList()).filter { it != me }
-                            canList = canListShortcuts()
-                            calendars = calendarPackages()
-                            profiles
-                                .flatMap { user ->
-                                    val profile = if (user == me) null else userManager.getSerialNumberForUser(user)
-                                    val clone = profile != null && isClone(user)
-                                    if (profile != null && userManager.isQuietModeEnabled(user)) paused += profile
-                                    if (profile != null && clone) clones += profile
-                                    if (profile != null && !clone) works += profile
-                                    // Android can't list a paused profile's shortcuts.
-                                    if (canList) made += if (profile != null && profile in paused) listed.filter { it.profile == profile }.map { null to it } else pinnedShortcuts(user, profile, clone)
-                                    runCatching { launcherApps.getActivityList(null, user) }
-                                        .onFailure { Log.w(TAG, "cannot list apps in $user", it) }
-                                        .getOrDefault(emptyList())
-                                        .filter { it.componentName.packageName != context.packageName }
-                                        .also { if (user == me) check(it.isNotEmpty()) { "Android listed no apps" } }
-                                        .map { it to androidApp(it, profile, clone) }
-                                }
-                                .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
-                        }
-                    } ?: return@launch
-                listsShortcuts = canList
-                pausedProfiles = paused
-                cloneProfiles = clones
-                workProfiles = works
-                val list = infos.map { it.second }
-                if (list != apps.toList()) {
-                    apps.clear()
-                    apps += list
-                }
-                made = made.sortedWith(compareBy(shortcutOrder) { it.second })
-                val pinned = made.map { it.second }
-                if (pinned != shortcuts.toList()) {
-                    shortcuts.clear()
-                    shortcuts += pinned
-                }
-                this@AndroidAppCatalog.listed = true
-                overrides.listed(list.mapTo(HashSet()) { it.key })
-                val present = (list.map { it.key } + pinned.map { it.key }).toHashSet()
-                discardIcons(icons.keys.filterNotTo(HashSet()) { it in present })
-                val visible = visibleIcons() + iconsAsked
-                val first = iconsFirst() + visible
-                fun priority(key: String) = when (key) {
-                    in visible -> 0
-                    in first -> 1
-                    else -> 2
-                }
-                for ((info, shortcut) in made.sortedBy { priority(it.second.key) }) {
-                    if (info != null && shortcut.key in first) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen, now = true) { launcherApps.getShortcutIconDrawable(info, dpi) }
-                }
-                for ((info, app) in infos.sortedBy { priority(it.second.key) }) {
-                    val look = DrawnIcons.Look(wanted, day.takeIf { app.component.packageName in calendars })
-                    if (app.key !in icons || drawnIcons.outdated(app.key, look)) {
-                        loadIcon(app.key, app.profile, app.clone, gen, now = app.key in first, drawn = { drawnIcons.drew(app.key, look) }) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } }
+                try {
+                    val wanted = iconPack
+                    val day = LocalDate.now()
+                    dayRead = day
+                    if (wanted != packRead) {
+                        pack = wanted?.let { withContext(Dispatchers.IO) { packs.get(it) } }
+                        packRead = wanted
+                        drawnIcons.clear()
                     }
-                }
-                // Apps change a shortcut's icon without an update.
-                for ((info, shortcut) in made) {
-                    if (info != null && shortcut.key !in first) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, gen) { launcherApps.getShortcutIconDrawable(info, dpi) }
+                    val iconPack = pack
+                    val dpi = context.resources.displayMetrics.densityDpi
+                    var paused = emptySet<Long>()
+                    var clones = emptySet<Long>()
+                    var works = emptySet<Long>()
+                    var canList = false
+                    var made = emptyList<Pair<ShortcutInfo?, AndroidShortcut>>()
+                    var calendars = emptySet<String>()
+                    val listed = shortcuts.toList()
+                    // The system can fail a call partway: a label's lookup threw BadParcelableException on a Galaxy A15
+                    // when its process died or binder ran out of buffer.
+                    val infos =
+                        retrying(LIST_AGAIN_MS, failed = { Log.w(TAG, "cannot list apps", it) }) {
+                            paused = emptySet()
+                            clones = emptySet()
+                            works = emptySet()
+                            made = emptyList()
+                            withContext(Dispatchers.IO) {
+                                val me = Process.myUserHandle()
+                                // The system lists the profiles it lets a launcher see, ours included.
+                                val profiles = listOf(me) + runCatching { launcherApps.profiles }.getOrDefault(emptyList()).filter { it != me }
+                                canList = canListShortcuts()
+                                calendars = calendarPackages()
+                                profiles
+                                    .flatMap { user ->
+                                        val profile = if (user == me) null else userManager.getSerialNumberForUser(user)
+                                        val clone = profile != null && isClone(user)
+                                        if (profile != null && userManager.isQuietModeEnabled(user)) paused += profile
+                                        if (profile != null && clone) clones += profile
+                                        if (profile != null && !clone) works += profile
+                                        // Android can't list a paused profile's shortcuts.
+                                        if (canList) made += if (profile != null && profile in paused) listed.filter { it.profile == profile }.map { null to it } else pinnedShortcuts(user, profile, clone)
+                                        runCatching { launcherApps.getActivityList(null, user) }
+                                            .onFailure { Log.w(TAG, "cannot list apps in $user", it) }
+                                            .getOrDefault(emptyList())
+                                            .filter { it.componentName.packageName != context.packageName }
+                                            .also { if (user == me) check(it.isNotEmpty()) { "Android listed no apps" } }
+                                            .map { it to androidApp(it, profile, clone) }
+                                    }
+                                    .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
+                            }
+                        } ?: return@launch
+                    if (gen != generation) return@launch
+                    listsShortcuts = canList
+                    pausedProfiles = paused
+                    cloneProfiles = clones
+                    workProfiles = works
+                    val list = infos.map { it.second }
+                    if (list != apps.toList()) {
+                        apps.clear()
+                        apps += list
+                    }
+                    made = made.sortedWith(compareBy(shortcutOrder) { it.second })
+                    val pinned = made.map { it.second }
+                    if (pinned != shortcuts.toList()) {
+                        shortcuts.clear()
+                        shortcuts += pinned
+                    }
+                    this@AndroidAppCatalog.listed = true
+                    overrides.listed(list.mapTo(HashSet()) { it.key })
+                    val present = (list.map { it.key } + pinned.map { it.key }).toHashSet()
+                    calendarApps = calendars
+                    val stale = icons.keys.filterNotTo(HashSet()) { it in present }
+                    for ((_, app) in infos) {
+                        if (app.key in icons && drawnIcons.outdated(app.key, appLook(app, wanted))) stale += app.key
+                    }
+                    // Apps can change a pinned shortcut's icon without a package update.
+                    for ((info, shortcut) in made) if (info != null) stale += shortcut.key
+                    discardIcons(stale)
+                    iconless.clear()
+                    iconRetries.clear()
+                    val loads = buildList {
+                        for ((info, shortcut) in made) {
+                            if (info != null) add(IconLoad(shortcut.key, shortcut.profile, shortcut.clone, null) { launcherApps.getShortcutIconDrawable(info, dpi) })
+                        }
+                        for ((info, app) in infos) {
+                            if (app !in hidden) add(IconLoad(app.key, app.profile, app.clone, appLook(app, wanted)) { appDrawable(app, dpi, iconPack) { info.getIcon(0) } })
+                        }
+                    }
+                    prefetchIcons(loads, allowExtra = true)
+                    archiveEligibility.listedFull(pendingPersonalPackages())
+                    enrichArchiveEligibility()
+                } finally {
+                    finishIconListing(gen)
                 }
             }
     }
@@ -907,12 +1045,17 @@ class AndroidAppCatalog(
 
     private fun discardIcons(keys: Set<String>) {
         if (keys.isEmpty()) return
+        waitingIcons += iconQueue.invalidate(keys)
+        waitingIcons += iconRetries.demanded(keys)
         icons.keys.removeAll(keys)
         masks.keys.removeAll(keys)
         drawnIcons.removeAll(keys)
-        iconsAsked.removeAll(keys)
         iconless.removeAll(keys)
-        keys.forEach(iconBudget::remove)
+        keys.forEach {
+            iconBudget.remove(it)
+            iconRetries.clear(it)
+        }
+        if (!listingIcons) replayIconRequests()
     }
 
     @WorkerThread
@@ -929,8 +1072,9 @@ class AndroidAppCatalog(
         masks.clear()
         drawnIcons.clear()
         iconBudget.clear()
-        iconsAsked.clear()
         iconless.clear()
+        waitingIcons += iconRetries.demanded()
+        iconRetries.clear()
         reload()
     }
     @WorkerThread
@@ -945,22 +1089,33 @@ class AndroidAppCatalog(
         user: UserHandle,
     ) {
         if (loading?.isActive == true || !listsShortcuts) return reload()
+        val target = PackageUser(packageName, user)
+        val serial = ++shortcutRequestSerial
+        shortcutRequests[target] = serial
         scope.launch {
+            val gen = generation
             val profile = serialOf(user)
             val clone = cloned(profile)
             val made = withContext(Dispatchers.IO) { pinnedShortcuts(user, profile, clone, packageName) }
-            if (loading?.isActive == true) return@launch
+            if (gen != generation || loading?.isActive == true || shortcutRequests[target] != serial) return@launch
+            shortcutRequests.remove(target)
+            val oldKeys = shortcuts.filter { it.ref.packageName == packageName && it.user == user }.mapTo(HashSet()) { it.key }
             val others = shortcuts.filterNot { it.ref.packageName == packageName && it.user == user }
             val pinned = (others + made.map { it.second }).sortedWith(shortcutOrder)
             if (pinned != shortcuts.toList()) {
                 shortcuts.clear()
                 shortcuts += pinned
             }
-            val present = pinned.mapTo(HashSet()) { it.key }
             landing.flush()
-            val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
-            discardIcons(gone)
-            for ((info, shortcut) in made) loadIcon(shortcut.key, shortcut.profile, shortcut.clone, generation) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+            oldKeys += made.map { it.second.key }
+            discardIcons(oldKeys)
+            prefetchIcons(
+                made.map { (info, shortcut) ->
+                    IconLoad(shortcut.key, shortcut.profile, shortcut.clone, null) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+                },
+                allowExtra = false,
+            )
+            pumpIcons()
         }
     }
 
@@ -978,32 +1133,69 @@ class AndroidAppCatalog(
             .filter { it.isEnabled }
             .map { it to AndroidShortcut(shortcutLabel(it), ShortcutRef(it.`package`, it.id), user, profile, clone) }
 
-    private fun CoroutineScope.loadIcon(
-        key: String,
-        profile: Long?,
-        clone: Boolean,
-        gen: Int,
-        now: Boolean = false,
-        drawn: () -> Unit = {},
-        drawable: () -> Drawable?,
-    ) = launch {
-        val rendered = withContext(iconDispatcher) { runCatching { drawable()?.let { render(it, profile, clone) } }.getOrNull() }
-        if (gen != generation) {
-            iconsAsked.remove(key)
-            return@launch
+    private fun appLook(app: AndroidApp, wanted: String?) =
+        DrawnIcons.Look(wanted, dayRead.takeIf { app.component.packageName in calendarApps })
+
+    private fun beginIconListing(): Int {
+        listingIcons = true
+        shortcutRequests.clear()
+        waitingIcons += iconQueue.invalidate()
+        waitingIcons += iconRetries.demanded()
+        landing.flush()
+        return ++generation
+    }
+
+    private fun finishIconListing(gen: Int) {
+        if (gen != generation) return
+        listingIcons = false
+        replayIconRequests()
+        pumpIcons()
+    }
+
+    private fun replayIconRequests() {
+        if (listingIcons) return
+        val requested = waitingIcons.toList()
+        waitingIcons.clear()
+        for (key in requested) requestIcon(key)
+    }
+
+    private fun prefetchIcons(loads: List<IconLoad>, allowExtra: Boolean) {
+        val visible = visibleIcons() + waitingIcons
+        val eligible = shownApps.mapTo(HashSet()) { it.key }.apply { addAll(shownShortcuts.map { it.key }) }
+        val first = iconsFirst() + shortcuts.map { it.key }
+        val extraSlots = ((ICON_BUDGET_BYTES - iconBudget.total).coerceAtLeast(0L) / (iconPx.toLong() * iconPx * 8)).coerceAtMost(MAX_PREFETCH.toLong()).toInt()
+        var remaining = if (SystemClock.uptimeMillis() < prefetchSuppressedUntil) 0 else extraSlots
+        for (load in loads.sortedBy { when (it.key) { in visible -> 0; in first -> 1; else -> 2 } }) {
+            val key = load.key
+            if (key in icons || key in iconless) continue
+            val demand = key in visible
+            if (!demand && (key !in eligible || remaining <= 0 || (!allowExtra && key !in first))) continue
+            if (iconQueue.offer(key, load, demand) && remaining > 0) remaining--
         }
-        if (rendered == null) iconless += key else iconless -= key
-        if (rendered != null) {
-            val bytes = rendered.first.asAndroidBitmap().allocationByteCount.toLong() + rendered.second.asAndroidBitmap().allocationByteCount
-            landing.put(
-                key,
-                Landed(rendered.first, rendered.second) {
-                    iconBudget.touch(key, bytes)
-                    iconsAsked.remove(key)
-                    drawn()
-                },
-                now,
-            )
+    }
+
+    private fun pumpIcons() {
+        if (listingIcons) return
+        while (true) {
+            val ticket = iconQueue.take() ?: return
+            scope.launch {
+                val load = ticket.value
+                val rendered = withContext(iconDispatcher) {
+                    runCatching { load.drawable()?.let { render(it, load.profile, load.clone) } }.getOrNull()
+                }
+                if (iconQueue.rendered(ticket)) {
+                    if (rendered == null) {
+                        if (iconQueue.publish(ticket)) {
+                            iconRetries.failed(load.key, ticket.demand, SystemClock.uptimeMillis())
+                            iconless += load.key
+                            scheduleIconRetry()
+                        }
+                    } else {
+                        landing.put(load.key, Landed(ticket, rendered.first, rendered.second), ticket.demand)
+                    }
+                }
+                pumpIcons()
+            }
         }
     }
 
@@ -1012,22 +1204,50 @@ class AndroidAppCatalog(
         mono: Boolean,
     ): ImageBitmap? {
         val drawn = if (mono) masks[key] else icons[key]
-        if (drawn != null) iconBudget.accessed(key) else if (iconsAsked.add(key)) reloadIcon(key)
+        if (drawn != null) {
+            iconBudget.accessed(key)
+        } else if (Looper.myLooper() == Looper.getMainLooper()) {
+            requestIcon(key)
+        } else {
+            scope.launch { requestIcon(key) }
+        }
         return drawn
     }
 
-    private fun reloadIcon(key: String) {
+    private fun scheduleIconRetry() {
+        if (iconRetryJob?.isActive == true || iconRetries.nextAutomatic() == null) return
+        iconRetryJob = scope.launch {
+            while (true) {
+                val at = iconRetries.nextAutomatic() ?: break
+                delay((at - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+                for (key in iconRetries.due(SystemClock.uptimeMillis())) requestIcon(key)
+            }
+        }
+    }
+
+    private fun requestIcon(key: String) {
+        if (key in icons) return
+        if (listingIcons || !listed) {
+            if (byKey.containsKey(key) || shortcuts.any { it.key == key } || (!listed && waitingIcons.size < MAX_PREFETCH)) waitingIcons += key
+            return
+        }
+        if (iconQueue.promote(key)) {
+            pumpIcons()
+            return
+        }
+        if (!iconRetries.allowed(key, SystemClock.uptimeMillis())) return
         val app = byKey[key]
         val shortcut = shortcuts.firstOrNull { it.key == key }
-        val gen = generation
         val dpi = context.resources.displayMetrics.densityDpi
         val drawing = pack
-        when {
-            app != null ->
-                scope.loadIcon(key, app.profile, app.clone, gen) { appDrawable(app, dpi, drawing) { activityInfo(app)?.getIcon(dpi) } }
-            shortcut != null ->
-                scope.loadIcon(key, shortcut.profile, shortcut.clone, gen) { pinnedInfo(shortcut)?.let { launcherApps.getShortcutIconDrawable(it, dpi) } }
+        val load = when {
+            app != null -> IconLoad(key, app.profile, app.clone, appLook(app, iconPack)) { appDrawable(app, dpi, drawing) { activityInfo(app)?.getIcon(dpi) } }
+            shortcut != null -> IconLoad(key, shortcut.profile, shortcut.clone, null) { pinnedInfo(shortcut)?.let { launcherApps.getShortcutIconDrawable(it, dpi) } }
+            else -> return
         }
+        iconRetries.requested(key)
+        iconQueue.offer(key, load, demand = true)
+        pumpIcons()
     }
 
     private fun activityInfo(app: AndroidApp): LauncherActivityInfo? =
@@ -1064,15 +1284,20 @@ class AndroidAppCatalog(
         )
     }
 
+    fun pauseSpeculativeIcons() {
+        prefetchSuppressedUntil = SystemClock.uptimeMillis() + 30_000L
+        iconQueue.cancelPrefetch()
+    }
+
     fun trimIcons(limit: Long) {
+        if (limit < ICON_BUDGET_BYTES) pauseSpeculativeIcons()
         if (iconBudget.total <= limit) return
-        val keep = iconsFirst() + shortcuts.mapTo(HashSet()) { it.key }
+        val keep = iconsFirst() + visibleIcons() + shortcuts.mapTo(HashSet()) { it.key }
         for (key in iconBudget.evictions(limit, keep)) {
             icons.remove(key)
             masks.remove(key)
             drawnIcons.removeAll(setOf(key))
             iconBudget.remove(key)
-            iconsAsked.remove(key)
         }
     }
 
@@ -1139,6 +1364,7 @@ class AndroidAppCatalog(
     companion object {
         private const val TAG = "apps"
         private const val ICONS_EVERY_MS = 16L
+        private const val MAX_PREFETCH = 48
         private val LIST_AGAIN_MS = listOf(1_000L, 2_000L, 5_000L, 15_000L, 60_000L)
 
         private val shortcutOrder = compareBy<AndroidShortcut>({ it.label.lowercase() }, { it.profile != null })

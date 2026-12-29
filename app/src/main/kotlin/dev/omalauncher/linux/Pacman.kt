@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -139,6 +140,22 @@ class Pacman(
 
     suspend fun remove(name: String) = run(name, R.string.linux_job_removing, "pacman -Rns --noconfirm ${shellQuote(name)}")
 
+    internal suspend fun <T> withRemovalLock(name: String?, action: suspend (Any) -> T): T {
+        val owner = Any()
+        val waiting = JobState.Working(R.string.linux_job_waiting, emptyList())
+        if (name != null) states[name] = waiting
+        return try {
+            lock.withLock(owner) { action(owner) }
+        } finally {
+            if (name != null && states[name] === waiting) states.remove(name)
+        }
+    }
+
+    internal suspend fun removeLocked(name: String, owner: Any): Boolean {
+        check(lock.holdsLock(owner))
+        return run(name, R.string.linux_job_removing, "pacman -Rns --noconfirm ${shellQuote(name)}", jobLock = null)
+    }
+
     private val shell = GuestShell(proot, GuestOwner.System(Subsystem.PACKAGES))
 
     private suspend fun output(script: String): String =
@@ -152,8 +169,9 @@ class Pacman(
         @StringRes action: Int,
         script: String,
         publish: (JobState) -> Unit = { if (it == JobState.Idle) states.remove(name) else states[name] = it },
+        jobLock: Mutex? = lock,
     ): Boolean {
-        val (ok, _) = proot.trackedJob(action, script, GuestOwner.System(Subsystem.PACKAGES), lock, publish)
+        val (ok, _) = proot.trackedJob(action, script, GuestOwner.System(Subsystem.PACKAGES), jobLock, publish)
         Log.i(TAG, "${context.getString(action)} $name: ${if (ok) "ok" else "failed"}")
         revision.intValue++
         return ok

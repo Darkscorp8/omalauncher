@@ -1,0 +1,130 @@
+package dev.omalauncher.wayland
+
+import dev.omalauncher.HostNative
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.util.Random
+
+class WaylandNativeDamageTest {
+    private external fun render(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        stride: Int,
+        translucent: Boolean,
+        background: Int,
+        dirty: IntArray,
+        fills: IntArray,
+        layers: IntArray,
+        source: IntArray,
+    )
+
+    @Before fun load() {
+        assumeTrue("wlbridge host test needs Linux", System.getProperty("os.name").startsWith("Linux"))
+        HostNative.load("../../test/cpp/wayland_damage_test.c", extra = listOf("-I${File("src/test/cpp").absolutePath}"))
+    }
+
+    private fun draw(
+        pixels: IntArray,
+        translucent: Boolean,
+        dirty: DamageRegion,
+        source: IntArray,
+        layers: IntArray,
+        firstOpaque: Boolean,
+    ) {
+        val fills = IntArray(dirty.count * 16)
+        var n = 0
+        for (i in 0 until dirty.count) {
+            if (firstOpaque) {
+                n += uncovered(dirty.rects, layers[3], layers[4], layers[3] + layers[5], layers[4] + layers[6], fills, i, n)
+            } else {
+                dirty.rects.copyInto(fills, n++ * 4, i * 4, i * 4 + 4)
+            }
+        }
+        render(pixels, W, H, STRIDE, translucent, 0xA0703010.toInt(), dirty.rects.copyOf(dirty.count * 4), fills.copyOf(n * 4), layers, source)
+    }
+
+    @Test fun sparseDamageWithAlphaAndScalingMatchesWholeFrameOverBufferHistory() {
+        val random = Random(8983)
+        for (translucent in listOf(false, true)) for (firstOpaque in listOf(false, true)) {
+            val nativeBuffers = Array(3) { IntArray(STRIDE * H) { PAD } }
+            val history = BufferDamage()
+            val sw = 31
+            val sh = 23
+            val pw = 11
+            val ph = 17
+            val src = IntArray(sw * sh + pw * ph)
+            val layers =
+                intArrayOf(
+                    0, sw, sh, -2, 3, 49, 33, if (firstOpaque) 1 else 0,
+                    sw * sh, pw, ph, 37, -4, 19, 26, 0,
+                )
+            val full = DamageRegion().apply { add(0, 0, W, H) }
+            fun color(opaque: Boolean): Int {
+                val a = if (opaque) 255 else random.nextInt(256)
+                return (a shl 24) or (random.nextInt(a + 1) shl 16) or (random.nextInt(a + 1) shl 8) or random.nextInt(a + 1)
+            }
+            for (i in src.indices) src[i] = color(firstOpaque && i < sw * sh)
+            repeat(70) { tick ->
+                val dirty = DamageRegion()
+                for (i in 0..1) {
+                    val p = i * 8
+                    val w = layers[p + 1]
+                    val h = layers[p + 2]
+                    val l = if (i == 0) 1 else w - 3
+                    val t = if (i == 0) h - 3 else 3
+                    val changed = DamageRegion()
+                    repeat(if (tick % 11 == 0) 17 else 1) { j ->
+                        val x = if (j == 0) l else random.nextInt(w)
+                        val y = if (j == 0) t else random.nextInt(h)
+                        val r = minOf(x + 2, w)
+                        val b = minOf(y + 2, h)
+                        changed.add(x, y, r, b)
+                        for (sy in y until b) for (sx in x until r) src[layers[p] + sy * w + sx] = color(i == 0 && firstOpaque)
+                    }
+                    dirty.addScaled(changed, w, h, layers[p + 3], layers[p + 4], layers[p + 5], layers[p + 6], W, H)
+                }
+                if (tick % 14 == 0) {
+                    layers[11] = if (layers[11] == 37) 27 else 37
+                    dirty.copyFrom(full)
+                }
+                val index = tick % nativeBuffers.size
+                val buffer = nativeBuffers[index]
+                val id = index.toLong() + 1
+                val canary = if (tick == 32) 0L else id
+                if (tick == 32) buffer.fill(PAD)
+                history.repaint(id, canary, dirty, W, H)
+                draw(buffer, translucent, dirty, src, layers, firstOpaque)
+                history.drawn(id, id)
+                val expected = IntArray(STRIDE * H) { PAD }
+                draw(expected, translucent, full, src, layers, firstOpaque)
+                assertArrayEquals("translucent=$translucent firstOpaque=$firstOpaque tick=$tick", expected, buffer)
+            }
+        }
+    }
+
+    @Test fun twoDisjointClipRectsLeaveTheGapAndRowPaddingUntouched() {
+        val pixels = IntArray(STRIDE * H) { PAD }
+        val dirty = DamageRegion().apply {
+            add(0, 0, 2, 3)
+            add(W - 2, H - 3, W, H)
+        }
+        val source = intArrayOf(0xFF020304.toInt())
+        draw(pixels, false, dirty, source, intArrayOf(0, 1, 1, 0, 0, W, H, 1), firstOpaque = true)
+        for (y in 0 until H) for (x in 0 until STRIDE) {
+            val inDamage = (x < 2 && y < 3) || (x in W - 2 until W && y >= H - 3)
+            assertEquals(if (inDamage) source[0] else PAD, pixels[y * STRIDE + x])
+        }
+    }
+
+    private companion object {
+        const val W = 61
+        const val H = 41
+        const val STRIDE = W + 7
+        const val PAD = 0x5A5A5A5A
+    }
+}

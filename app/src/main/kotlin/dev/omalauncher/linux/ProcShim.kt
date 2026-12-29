@@ -45,7 +45,7 @@ class ProcShim(
     private val lock = Object()
 
     @Volatile
-    private var active = true
+    private var active = false
     private val wakeCount = AtomicLong()
 
     val wakes: Long get() = wakeCount.get()
@@ -72,22 +72,24 @@ class ProcShim(
             val now = SystemClock.uptimeMillis()
             val idle = !reading(now, lastRead)
             lastRead = now
-            if (idle) synchronized(lock) { lock.notify() }
+            if (idle) synchronized(lock) { if (active) lock.notify() }
         }
         thread(name = "proc-shim", isDaemon = true) {
             while (true) {
                 synchronized(lock) { while (!active) lock.wait() }
                 wakeCount.incrementAndGet()
                 runCatching { update() }
-                synchronized(lock) { lock.wait(UPDATE_MS) }
+                synchronized(lock) { if (active) lock.wait(UPDATE_MS) }
             }
         }
     }
 
     fun setActive(on: Boolean) =
         synchronized(lock) {
-            active = on
-            lock.notify()
+            if (active != on) {
+                active = on
+                lock.notify()
+            }
         }
 
     companion object {

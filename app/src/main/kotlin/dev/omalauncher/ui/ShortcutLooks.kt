@@ -1,12 +1,13 @@
 package dev.omalauncher.ui
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import dev.omalauncher.R
@@ -19,21 +20,26 @@ import dev.omalauncher.graphics.decodeImageIcon
 import dev.omalauncher.graphics.decodeSvgIcon
 import dev.omalauncher.graphics.pixelTile
 import dev.omalauncher.linux.LinuxAppCatalog
+import dev.omalauncher.system.AccountingAccuracy
+import dev.omalauncher.system.MemoryBudget
+import dev.omalauncher.system.MemoryPool
+import dev.omalauncher.system.PoolRole
+import dev.omalauncher.system.ReclaimStage
 import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.theme.Palette
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.app
+import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.runtime.NotificationDots
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class ShortcutLooks(
     private val context: Context,
@@ -48,7 +54,7 @@ class ShortcutLooks(
     ): ImageBitmap? {
         if (shortcut.isStore) return storeIcon(mono)
         androidKeyOf(shortcut)?.let { return androidApps.icon(it, mono) }
-        shortcut.owl?.let { file -> return widgets.specs.app(file)?.let { owlIcon(it, mono) } }
+        shortcut.owl?.let { file -> return widgets.specFor(file)?.takeIf { it.kind == OwlKind.App }?.let { owlIcon(it, mono) } }
         val id = shortcut.linux?.id ?: return null
         return linuxApps.icon(id, mono)
     }
@@ -92,53 +98,120 @@ class ShortcutLooks(
         return icon.asImageBitmap() to bitmapMask(bag).asImageBitmap()
     }
 
-    private val owlIcons = mutableStateMapOf<Pair<String, Int>, Pair<ImageBitmap, ImageBitmap>>()
+    private val owlIcons =
+        OwlIconStore<Program, Pair<ImageBitmap, ImageBitmap>> { (icon, mask) ->
+            icon.asAndroidBitmap().allocationByteCount.toLong() + mask.asAndroidBitmap().allocationByteCount
+        }
 
-    private val owlIconsAsked = ConcurrentHashMap.newKeySet<Pair<String, Int>>()
+    private val owlWake = Channel<Unit>(Channel.CONFLATED)
+
+    init {
+        scope.launch {
+            while (isActive) {
+                owlIcons.resumeOptional(SystemClock.uptimeMillis())
+                pumpOwlIcons()
+                val wait = owlIcons.nextWake(SystemClock.uptimeMillis())
+                if (wait == null) owlWake.receive() else withTimeoutOrNull(wait) { owlWake.receive() }
+            }
+        }
+    }
+
+    private fun lookOf(program: Program): OwlIconLook<Program>? {
+        if (program.icon == null && program.iconImage == null) return null
+        val size = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        return OwlIconLook(program, Palette.accent.toArgb(), size)
+    }
 
     fun owlIcon(
         spec: WidgetSpec,
         mono: Boolean,
+        requestIfMissing: Boolean = true,
     ): ImageBitmap? {
-        val program = spec.program ?: return null
-        val key = program.iconKey ?: return null
-        val accent = Palette.accent.toArgb()
-        val drawn =
-            owlIcons[key to accent] ?: run {
-                if (owlIconsAsked.add(key to accent)) {
-                    scope.launch {
-                        val icon = withContext(Dispatchers.Default) { drawOwlIcon(program, accent) } ?: return@launch
-                        owlIcons[key to accent] = icon
-                        owlIcons.keys.removeAll { it.first == key && it.second != accent }
-                        owlIconsAsked.removeAll { it.first == key && it.second != accent }
-                    }
-                }
-                owlIcons.entries.firstOrNull { it.key.first == key }?.value
-            }
+        val look = spec.program?.let(::lookOf) ?: return null
+        val name = spec.file.name
+        val drawn = owlIcons.peek(name, look)
+        if (requestIfMissing) requestOwlIcon(name, look, demand = true)
         return if (mono) drawn?.second else drawn?.first
     }
 
-    suspend fun drawOwlIcons(specs: List<WidgetSpec>) {
-        val accent = Palette.accent.toArgb()
-        val programs = specs.mapNotNull { it.program }.filter { p -> p.iconKey.let { it != null && owlIconsAsked.add(it to accent) } }
-        val drawn = withContext(Dispatchers.Default) { programs.map { p -> async { p.iconKey!! to drawOwlIcon(p, accent) } }.awaitAll() }
-        for ((key, icon) in drawn) if (icon != null) owlIcons[key to accent] = icon
+    internal fun owlHasIcon(spec: WidgetSpec): Boolean {
+        val look = spec.program?.let(::lookOf) ?: return false
+        val name = spec.file.name
+        val available = owlIcons.available(name, look)
+        if (!available) requestOwlIcon(name, look, demand = false)
+        return available
     }
 
-    private fun drawOwlIcon(
-        program: Program,
-        accent: Int,
-    ): Pair<ImageBitmap, ImageBitmap>? {
-        val size = (52 * context.resources.displayMetrics.density).toInt()
+    internal fun retainOwlIcons(specs: List<WidgetSpec>) {
+        val sources = specs.mapNotNull { spec -> spec.program?.takeIf { spec.kind == OwlKind.App }?.let { spec.file.name to it } }.toMap()
+        owlIcons.retain(sources)
+        owlWake.trySend(Unit)
+    }
+
+    private fun requestOwlIcon(
+        name: String,
+        look: OwlIconLook<Program>,
+        demand: Boolean,
+    ) {
+        if (owlIcons.offer(name, look, demand, SystemClock.uptimeMillis())) owlWake.trySend(Unit)
+    }
+
+    private fun validLook(ticket: OwlIconStore.Ticket<Program>): Boolean =
+        widgets.specFor(ticket.name)?.program?.let(::lookOf) == ticket.look
+
+    private fun pumpOwlIcons() {
+        while (true) {
+            val ticket = owlIcons.take(SystemClock.uptimeMillis()) ?: return
+            scope.launch {
+                var rendered: Pair<ImageBitmap, ImageBitmap>? = null
+                try {
+                    if (owlIcons.isCurrent(ticket) && validLook(ticket)) {
+                        rendered = withContext(Dispatchers.Default) { runCatching { drawOwlIcon(ticket.look) }.getOrNull() }
+                    }
+                } finally {
+                    owlIcons.finish(ticket, rendered, isActive && validLook(ticket), SystemClock.uptimeMillis())
+                    owlWake.trySend(Unit)
+                }
+            }
+        }
+    }
+
+    private fun drawOwlIcon(look: OwlIconLook<Program>): Pair<ImageBitmap, ImageBitmap>? {
+        val program = look.source
         val image = program.iconImage
-        val bmp = if (image != null) decodeImageIcon(image, size) else decodeSvgIcon(program.icon!!, size, accent)
+        val bmp = if (image != null) decodeImageIcon(image, look.size) else decodeSvgIcon(program.icon!!, look.size, look.accent)
         return bmp?.let { it.asImageBitmap() to bitmapMask(it).asImageBitmap() }
+    }
+
+    fun register(memory: MemoryBudget) {
+        memory.registerPool(
+            object : MemoryPool {
+                override val id = "owl-app-icons"
+                override val role = PoolRole.CACHE
+                override val accuracy = AccountingAccuracy.EXACT
+                override val stage = ReclaimStage.STAGE_2_COLD_ARTIFACTS
+
+                override fun bytes(): Long = owlIcons.bytes
+
+                override fun entries(): Int = owlIcons.entries
+
+                override fun reclaim(
+                    targetBytes: Long,
+                    aggressive: Boolean,
+                ): Long = owlIcons.trim(if (aggressive) 0 else targetBytes, SystemClock.uptimeMillis()).also { owlWake.trySend(Unit) }
+            },
+        )
+    }
+
+    fun pauseSpeculativeIcons() {
+        owlIcons.pauseOptional(SystemClock.uptimeMillis())
+        owlWake.trySend(Unit)
     }
 
     fun label(shortcut: Shortcut) =
         storeLabel.takeIf { shortcut.isStore }
             ?: androidKeyOf(shortcut)?.let { androidApps.labels[it] }
-            ?: shortcut.owl?.let { widgets.specs.app(it)?.name }
+            ?: shortcut.owl?.let { widgets.specFor(it)?.takeIf { spec -> spec.kind == OwlKind.App }?.name }
             ?: shortcut.label
 
     fun hasDot(shortcut: Shortcut) =

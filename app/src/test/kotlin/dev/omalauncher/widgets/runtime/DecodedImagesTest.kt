@@ -3,6 +3,7 @@ package dev.omalauncher.widgets.runtime
 import dev.omalauncher.system.Admission
 import dev.omalauncher.system.AdmissionRefused
 import dev.omalauncher.system.WorkPriority
+import dev.omalauncher.system.MemoryBudget
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -207,5 +208,67 @@ class DecodedImagesTest {
             assertEquals(0L, stats.retainedBytes)
             assertEquals(500L, stats.peakBytes)
             assertEquals(0, stats.entries)
+        }
+    @Test
+    fun failedEntriesAreBoundedByRecentUseAndEvictedFailureMayRecover() =
+        runBlocking {
+            val images = DecodedImages<String>(budgetBytes = 100, failedLimit = 2)
+            images.fetch("held", 90)
+            images.hold("held")
+            images.load("a", WorkPriority.NEARBY) { null }
+            images.load("b", WorkPriority.NEARBY) { null }
+            assertNotNull(images.peek("a"))
+            images.load("c", WorkPriority.NEARBY) { null }
+            assertNull(images.peek("b"))
+            assertNotNull(images.peek("a"))
+            assertNotNull(images.peek("c"))
+            repeat(100) { images.load("broken-$it", WorkPriority.NEARBY) { null } }
+            assertEquals(3, images.stats().entries)
+            assertEquals(90L, images.stats().retainedBytes)
+            assertEquals("held", images.peek("held")?.value)
+            assertNull(images.peek("a"))
+            assertEquals("a", images.fetch("a", 5))
+            assertEquals(95L, images.stats().retainedBytes)
+        }
+
+    @Test
+    fun trimMemoryClearsFailedKeysWithoutDroppingHeldImages() =
+        runBlocking {
+            val images = cache()
+            images.fetch("held", 100)
+            images.hold("held")
+            images.load("bad", WorkPriority.NEARBY) { null }
+            assertEquals(2, images.stats().entries)
+            images.trimMemory()
+            assertNull(images.peek("bad"))
+            assertEquals("held", images.peek("held")?.value)
+            assertEquals(100L, images.stats().retainedBytes)
+            assertEquals("bad", images.fetch("bad"))
+        }
+
+    @Test
+    fun aggressiveCentralReclaimClearsZeroByteFailedEntries() =
+        runBlocking {
+            val memory = MemoryBudget()
+            val images = DecodedImages<String>(memoryBudget = memory, failedLimit = 3)
+            repeat(3) { images.load("bad-$it", WorkPriority.INTERACTIVE) { null } }
+            assertEquals(3, images.stats().entries)
+            assertEquals(0L, memory.reclaimToTarget(0L, aggressive = true))
+            assertEquals(0, images.stats().entries)
+            assertEquals("bad-0", images.fetch("bad-0"))
+        }
+
+    @Test
+    fun explicitDiscardRemovesFailureAndZeroFailedCapacityRetainsNoNegativeEntries() =
+        runBlocking {
+            val images = cache()
+            images.load("bad", WorkPriority.NEARBY) { null }
+            images.discard("bad")
+            assertNull(images.peek("bad"))
+            assertEquals("bad", images.fetch("bad"))
+            val none = DecodedImages<String>(failedLimit = 0)
+            none.load("bad", WorkPriority.NEARBY) { null }
+            assertEquals(0, none.stats().entries)
+            assertEquals("bad", none.fetch("bad"))
         }
 }

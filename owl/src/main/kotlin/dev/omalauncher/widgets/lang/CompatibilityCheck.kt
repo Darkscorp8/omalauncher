@@ -80,6 +80,8 @@ object CompatibilityChecker {
         compilerIdentity: String = Compiler.IDENTITY,
         limits: CompatibilityLimits = CompatibilityLimits(),
         cache: CompileCache? = null,
+        prepared: Map<String, Program> = emptyMap(),
+        onCompiled: ((String, Program) -> Unit)? = null,
     ): CompatibilityReport {
         val startNs = limits.clock()
         val deadlineNs = startNs + limits.timeoutMs.coerceAtLeast(0L) * 1_000_000L
@@ -110,7 +112,7 @@ object CompatibilityChecker {
                 entries += skippedEntry(target, "total checked source exceeds ${limits.maxTotalBytes} bytes", "Reduce total widget source size")
                 continue
             }
-            entries += checkOne(target, modules, language, limits.clock, cache)
+            entries += checkOne(target, modules, language, limits.clock, cache, prepared[target.name], onCompiled)
         }
 
         val elapsedMs = ((limits.clock() - startNs).coerceAtLeast(0L)) / 1_000_000L
@@ -155,9 +157,19 @@ object CompatibilityChecker {
         language: String,
         clock: () -> Long,
         cache: CompileCache? = null,
+        prepared: Program? = null,
+        onCompiled: ((String, Program) -> Unit)? = null,
     ): CompatibilityEntry {
         val startNs = clock()
         val sourceSha = sha256Hex(target.bytes)
+        if (prepared != null && prepared.rootSourceSha256 == sourceSha && prepared.compilationLanguage == language &&
+            prepared.compilationCompiler == Compiler.IDENTITY &&
+            runCatching {
+                prepared.dependencies.all { (name, digest) -> modules?.resolve(name)?.digest == digest }
+            }.getOrDefault(false)
+        ) {
+            return success(target, sourceSha, prepared, startNs, clock)
+        }
         val text = target.bytes.decodeToString()
         val kind = OwlKind.of(text)
         val declaredLevel = parseDeclaredLevel(text)
@@ -171,21 +183,8 @@ object CompatibilityChecker {
 
         return try {
             val program = Compiler.compile(text, language, recordingResolver, cache)
-            val elapsedMs = ((clock() - startNs).coerceAtLeast(0L)) / 1_000_000L
-            CompatibilityEntry(
-                name = target.name,
-                kind = program.kind,
-                status = CompatibilityStatus.OK,
-                compilerLevel = Compiler.LEVEL,
-                sourceSha256 = sourceSha,
-                dependencyDigests = program.dependencies,
-                declaredLevel = program.level,
-                location = null,
-                message = null,
-                repair = null,
-                warnings = program.warnings,
-                elapsedMs = elapsedMs,
-            )
+            onCompiled?.invoke(target.name, program)
+            success(target, sourceSha, program, startNs, clock)
         } catch (e: CompileError) {
             val elapsedMs = ((clock() - startNs).coerceAtLeast(0L)) / 1_000_000L
             val loc = locationOf(target.name, text, e)
@@ -230,6 +229,28 @@ object CompatibilityChecker {
             )
         }
     }
+
+    private fun success(
+        target: CompatibilityTarget,
+        sourceSha: String,
+        program: Program,
+        startNs: Long,
+        clock: () -> Long,
+    ): CompatibilityEntry =
+        CompatibilityEntry(
+            name = target.name,
+            kind = program.kind,
+            status = CompatibilityStatus.OK,
+            compilerLevel = Compiler.LEVEL,
+            sourceSha256 = sourceSha,
+            dependencyDigests = program.dependencies,
+            declaredLevel = program.level,
+            location = null,
+            message = null,
+            repair = null,
+            warnings = program.warnings,
+            elapsedMs = (clock() - startNs).coerceAtLeast(0L) / 1_000_000L,
+        )
 
     private fun skippedEntry(
         target: CompatibilityTarget,

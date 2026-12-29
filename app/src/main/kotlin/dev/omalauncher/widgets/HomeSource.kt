@@ -51,7 +51,7 @@ class HomeSource(
     val start: HomeAuthority.Start =
         HomeAuthority.decide(text, prefs.getBoolean(HomeAuthority.TOOK_OVER, false), prefs.getString(HomeStore.WRITTEN, null))
 
-    val seed: HomeSeed = HomeSeed.start(start, text, savedCopies(context))
+    val seed: HomeSeed = HomeSeed.start(start, text) { savedCopies(context) }
 
     fun tookOver() = prefs.edit { putBoolean(HomeAuthority.TOOK_OVER, true) }
 

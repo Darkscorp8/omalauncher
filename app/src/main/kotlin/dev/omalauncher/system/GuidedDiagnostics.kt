@@ -217,7 +217,7 @@ fun captureDiagnosticInput(
         linuxInstalled = installed,
         linuxStopped = runtime.linuxStopped,
         linuxStarting = runtime.linuxStarting,
-        linuxRunning = installed && !runtime.linuxStopped && runtime.proot.procShim.isActive,
+        linuxRunning = installed && !runtime.linuxStopped && runtime.linuxRunning,
         linuxFailedMessage = failedState?.message,
         linuxFailedStage = failedState?.stage?.name,
         setupComplete = runtime.bootstrap.wanted && failedState == null && bootstrapState != LinuxState.NotInstalled,

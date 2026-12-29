@@ -13,6 +13,8 @@ import dev.omalauncher.widgets.lang.Scene3d
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.WidgetError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.BeforeClass
@@ -147,6 +149,36 @@ class SceneNativeTest {
         }
     }
 
+    @Test fun sharedTextureCacheKeepsIdenticalGeometryAndCoalescesBatches() {
+        val cam = Camera.of(Obj(mapOf("eye" to v(0.0, 0.0, 5.0), "look" to v(0.0, 0.0, 0.0))))
+        val plane = Meshes.plane(1)
+        val source = Any()
+        val cache = TextureCache<Any, Any>(64, 8L * 1024 * 1024, { 256L * 256 * 4 }) { _, _ -> Any() }
+        var made = 0
+        fun models(shared: Boolean) = List(40) {
+            val texture = if (shared) checkNotNull(cache.resolve(source, false) { made++; Any() }).shader else Any()
+            Model(plane, floatArrayOf(0f, 0f, 0f), floatArrayOf(90f, 0f, 0f), floatArrayOf(1f, 1f, 1f), 0xff000000.toInt() or it, null, 1f, false, true, texture)
+        }
+        val separate = Scene3d()
+        draw(separate, cam, null, models(false))
+        val sharedModels = models(true)
+        val kotlin = Scene3d()
+        val c = Scene3d(kernel())
+        draw(kotlin, cam, null, sharedModels)
+        draw(c, cam, null, sharedModels)
+        assertSame("shared cached texture", kotlin, c)
+        assertEquals(80, separate.triangles)
+        assertEquals(separate.triangles, kotlin.triangles)
+        assertTrue(separate.batches in 40..80)
+        assertEquals(1, kotlin.batches)
+        assertEquals(1, made)
+        for (i in 0 until kotlin.triangles * 6) {
+            assertEquals(separate.verts[i].toRawBits(), kotlin.verts[i].toRawBits())
+            assertEquals(separate.texs[i].toRawBits(), kotlin.texs[i].toRawBits())
+        }
+        for (i in 0 until kotlin.triangles * 3) assertEquals(separate.colors[i], kotlin.colors[i])
+    }
+
     @Test fun sameDepthsForATreeOfManyFaces() {
         val obj = StringBuilder()
         val slabs = 6
@@ -178,6 +210,66 @@ class SceneNativeTest {
             draw(c, cam, null, models)
             assertSame("round $round", kotlin, c)
         }
+    }
+
+    @Test fun disposingUnusedCanvasDoesNotAllocateKernel() {
+        var created = 0
+        val owner = CanvasScene { created++; kernel() }
+        owner.close()
+        owner.close()
+        assertNull(owner.get())
+        assertEquals(0, created)
+    }
+
+    @Test fun nativeCanvasDisposalReleasesKernelAndNeverRecreatesIt() {
+        val cam = Camera.of(Obj(mapOf("eye" to v(0.0, 30.0, 0.1), "look" to v(0.0, 0.0, 0.0))))
+        val plane = Meshes.plane(32)
+        val models = listOf(Model(plane, floatArrayOf(0f, 0f, 0f), floatArrayOf(0f, 0f, 0f), floatArrayOf(10f, 10f, 10f), -1, null, 1f, false, true, null))
+        val reference = Scene3d()
+        draw(reference, cam, null, models)
+        assertEquals(plane.triangles, reference.triangles)
+        var created = 0
+        lateinit var native: NativeKernel
+        var prior: Scene3d? = null
+        repeat(48) {
+            val owner = CanvasScene {
+                created++
+                kernel().also { native = it }
+            }
+            val scene = checkNotNull(owner.get())
+            assertNotSame(prior, scene)
+            assertTrue(scene === owner.get())
+            draw(scene, cam, null, models)
+            assertSame("lifecycle $it", reference, scene)
+            owner.close()
+            owner.close()
+            native.close()
+            assertNull(owner.get())
+            assertNull(owner.get())
+            try {
+                native.reset()
+                fail("closed native kernel accepted reset")
+            } catch (_: IllegalStateException) {
+            }
+            try {
+                native.finish(FloatArray(0), FloatArray(0), IntArray(0), IntArray(0))
+                fail("closed native kernel accepted finish")
+            } catch (_: IllegalStateException) {
+            }
+            prior = scene
+        }
+        assertEquals(48, created)
+    }
+
+    @Test fun kotlinCanvasFallbackUsesSameLazyLifecycle() {
+        var created = 0
+        val owner = CanvasScene { created++; null }
+        val scene = checkNotNull(owner.get())
+        assertTrue(scene === owner.get())
+        assertEquals(1, created)
+        owner.close()
+        assertNull(owner.get())
+        assertEquals(1, created)
     }
 
     @Test fun tooManyTrianglesIsAnError() {

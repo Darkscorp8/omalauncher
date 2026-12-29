@@ -441,7 +441,11 @@ No timings or memory figures are recorded here: they need a device trace.
   cursor's revision; an edit made after an undo drops the revisions it undid.
   Restore re-checks the digest, refuses when the file changed since it was
   shown, and saves the replaced text as a draft. Backup section
-  `widget-revisions` (SENSITIVE). `revalidate` runs on each start.
+  `widget-revisions` (SENSITIVE). A successful compile of the unchanged
+  current source checks that revision only. History entries are validated when
+  queried, selected or changed; `revalidate` remains available for a full
+  integrity check. Safe mode verifies the selected revision without starting the
+  widget engine.
 - **Startup guard** (`StartupGuard`, `files/recovery.json`, device-bound, left
   out of Android backups). The app's uncaught-exception handler counts a
   failure. A start is good once Home has been usable for 15 s. After two

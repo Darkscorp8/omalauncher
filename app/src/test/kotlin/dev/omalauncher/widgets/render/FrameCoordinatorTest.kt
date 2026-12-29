@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets.render
 
+import androidx.compose.runtime.MonotonicFrameClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -7,6 +8,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -285,5 +288,169 @@ class FrameCoordinatorTest {
             now += 16_666_666L
         }
         assertTrue(screen.times.size >= 6)
+    }
+    private class SuspendedClock : MonotonicFrameClock {
+        private val frames = Channel<Long>()
+        var awaiting = 0
+            private set
+
+        override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+            awaiting++
+            try {
+                return onFrame(frames.receive())
+            } finally {
+                awaiting--
+            }
+        }
+
+        fun tick(nanos: Long = System.nanoTime()) {
+            assertTrue("clock has no receiver", frames.trySend(nanos).isSuccess)
+        }
+
+        override fun equals(other: Any?) = other is SuspendedClock
+        override fun hashCode() = 1
+    }
+
+    private fun registry() = FrameCoordinatorRegistry { clock, refreshHz ->
+        FrameCoordinator(ComposeFrameDriver(clock), refreshHz, testScope())
+    }
+
+    @Test
+    fun sameDisplayDifferentClockLifecyclesDoNotBlockEachOther() {
+        val registry = registry()
+        val stalled = SuspendedClock()
+        val live = SuspendedClock()
+        assertEquals(stalled, live)
+        val old = registry.acquire(0, stalled, 60f)
+        val firstTarget = FakeTarget()
+        val first = FrameConsumer(firstTarget) { false }
+        old.coordinator.register(first)
+        assertEquals(1, stalled.awaiting)
+
+        val current = registry.acquire(0, live, 120f)
+        val secondTarget = FakeTarget()
+        val second = FrameConsumer(secondTarget) { false }
+        current.coordinator.register(second)
+        assertNotSame(old.coordinator, current.coordinator)
+        assertEquals(2, registry.size())
+        assertEquals(1, live.awaiting)
+        live.tick()
+        assertEquals(1, secondTarget.times.size)
+        assertEquals(0, firstTarget.times.size)
+        assertEquals(1L, current.coordinator.frameCallbacks)
+        assertEquals(0L, old.coordinator.frameCallbacks)
+
+        old.coordinator.unregister(first)
+        old.close()
+        assertEquals(0, stalled.awaiting)
+        assertEquals(1, registry.size())
+        assertTrue(current.coordinator.isRunning())
+        current.coordinator.unregister(second)
+        current.close()
+        assertEquals(0, live.awaiting)
+        assertEquals(0, registry.size())
+    }
+
+    @Test
+    fun sameClockAndDisplayShareCallbacksAndFinalLeaseDisposes() {
+        val registry = registry()
+        val clock = SuspendedClock()
+        val first = registry.acquire(0, clock, 60f)
+        val second = registry.acquire(0, clock, 120f)
+        assertSame(first.coordinator, second.coordinator)
+        assertEquals(8_333_333L, second.coordinator.vsyncNanos)
+        val a = FakeTarget()
+        val b = FakeTarget()
+        val one = FrameConsumer(a) { false }
+        val two = FrameConsumer(b) { false }
+        first.coordinator.register(one)
+        second.coordinator.register(two)
+        assertEquals(1, clock.awaiting)
+        clock.tick()
+        assertEquals(a.times, b.times)
+        assertEquals(1L, first.coordinator.frameCallbacks)
+        first.coordinator.unregister(one)
+        first.close()
+        first.close()
+        assertEquals(1, registry.size())
+        assertTrue(second.coordinator.isRunning())
+        second.coordinator.unregister(two)
+        second.close()
+        assertEquals(0, clock.awaiting)
+        assertFalse(second.coordinator.isRunning())
+        assertEquals(0, registry.size())
+        val fresh = registry.acquire(0, clock, 60f)
+        assertNotSame(second.coordinator, fresh.coordinator)
+        fresh.close()
+        assertEquals(0, registry.size())
+    }
+
+    @Test
+    fun parkedLeaseMayRegisterAgainButHistoricalDisplaysAreNotRetained() {
+        val registry = registry()
+        val clock = SuspendedClock()
+        val lease = registry.acquire(0, clock, 60f)
+        val target = FakeTarget()
+        var covered = true
+        val consumer = FrameConsumer(target) { covered }
+        lease.coordinator.register(consumer)
+        clock.tick()
+        assertEquals(0, lease.coordinator.activeCount())
+        assertEquals(1, registry.size())
+        assertFalse(lease.coordinator.isRunning())
+        assertEquals(0, clock.awaiting)
+        covered = false
+        lease.coordinator.register(consumer)
+        clock.tick()
+        assertEquals(1, target.times.size)
+        lease.coordinator.unregister(consumer)
+        lease.close()
+
+        repeat(1000) {
+            val now = registry.acquire(it, SuspendedClock(), 60f)
+            assertEquals(1, registry.size())
+            now.close()
+            assertEquals(0, registry.size())
+        }
+    }
+
+    @Test
+    fun twoDisplaysWithSameClockRemainSeparate() {
+        val registry = registry()
+        val clock = SuspendedClock()
+        val one = registry.acquire(0, clock, 60f)
+        val two = registry.acquire(1, clock, 120f)
+        assertNotSame(one.coordinator, two.coordinator)
+        assertEquals(2, registry.size())
+        two.close()
+        one.close()
+        assertEquals(0, registry.size())
+    }
+
+    @Test
+    fun synchronousParkAndReregisterDoesNotLoseNewLoopOwnership() {
+        val registry = registry()
+        val clock = SuspendedClock()
+        val lease = registry.acquire(0, clock, 60f)
+        val target = FakeTarget()
+        var covered = true
+        val consumer = FrameConsumer(target) { covered }
+        consumer.onPark = {
+            covered = false
+            lease.coordinator.register(consumer)
+        }
+        lease.coordinator.register(consumer)
+        clock.tick()
+        assertEquals(1, lease.coordinator.activeCount())
+        assertTrue(lease.coordinator.isRunning())
+        assertEquals(1, clock.awaiting)
+        clock.tick()
+        assertEquals(1, target.times.size)
+        assertEquals(2L, lease.coordinator.frameCallbacks)
+        lease.coordinator.unregister(consumer)
+        lease.close()
+        assertFalse(lease.coordinator.isRunning())
+        assertEquals(0, clock.awaiting)
+        assertEquals(0, registry.size())
     }
 }

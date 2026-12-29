@@ -16,6 +16,8 @@
 
 #define TAG "wlbridge"
 #define MAX_FDS 28
+#define MAX_DAMAGE_RECTS 8
+#define MAX_FILL_RECTS (MAX_DAMAGE_RECTS * 4)
 #define FN(name) Java_dev_omalauncher_wayland_Native_##name
 
 static inline int min_i(int a, int b) { return a < b ? a : b; }
@@ -224,7 +226,8 @@ JNIEXPORT jint JNICALL FN(storeCopy)(JNIEnv *env, jclass cls, jlong shm, jint of
 typedef struct {
     ANativeWindow *window;
     ANativeWindow_Buffer buf;
-    ARect dirty;
+    ARect dirty[MAX_DAMAGE_RECTS];
+    int dirty_count;
     int locked;
     int translucent;
 } Window;
@@ -257,7 +260,7 @@ JNIEXPORT jlong JNICALL FN(windowBegin)(JNIEnv *env, jclass cls, jlong ptr) {
     Window *win = (Window *) (intptr_t) ptr;
     if (ANativeWindow_lock(win->window, &win->buf, NULL) != 0) return 0;
     win->locked = 1;
-    win->dirty = (ARect) {0, 0, 0, 0};
+    win->dirty_count = 0;
     return (jlong) (intptr_t) win->buf.bits;
 }
 
@@ -280,17 +283,17 @@ JNIEXPORT jlong JNICALL FN(windowCanary)(JNIEnv *env, jclass cls, jlong ptr) {
     return (jlong) h;
 }
 
-// Blits are clipped to dirty (left, top, right, bottom). The first count rects of fills (the same form) are filled
+// Blits are clipped to the dirty rects (left, top, right, bottom). The first count rects of fills (the same form) are filled
 // with background, 0xAARRGGBB, whose alpha only a translucent window keeps.
-JNIEXPORT void JNICALL FN(windowClear)(JNIEnv *env, jclass cls, jlong ptr, jintArray jdirty, jintArray jfills, jint count,
-                                       jint background) {
-    Window *win = (Window *) (intptr_t) ptr;
-    if (!win->locked) return;
-    jint d[4];
-    (*env)->GetIntArrayRegion(env, jdirty, 0, 4, d);
-    ARect r = {.left = max_i(d[0], 0), .top = max_i(d[1], 0), .right = min_i(d[2], win->buf.width), .bottom = min_i(d[3], win->buf.height)};
-    win->dirty = r;
-    if (count <= 0 || (*env)->GetArrayLength(env, jfills) < count * 4) return;
+static void clear_rects(Window *win, const jint *dirty, int dirty_count, const jint *fills, int count, jint background) {
+    win->dirty_count = dirty_count;
+    for (int i = 0; i < dirty_count; i++) {
+        const jint *d = dirty + i * 4;
+        win->dirty[i] = (ARect) {
+            .left = max_i(d[0], 0), .top = max_i(d[1], 0),
+            .right = min_i(d[2], win->buf.width), .bottom = min_i(d[3], win->buf.height)
+        };
+    }
 
     uint32_t bg = (uint32_t) background;
     uint32_t fill = 0xff000000u | ((bg & 0xffu) << 16) | (bg & 0xff00u) | ((bg >> 16) & 0xffu);
@@ -300,18 +303,33 @@ JNIEXPORT void JNICALL FN(windowClear)(JNIEnv *env, jclass cls, jlong ptr, jintA
         uint32_t g = ((fill & 0x0000ff00u) * a + 0x00008000u) >> 8 & 0x0000ff00u;
         fill = (a << 24) | rb | g;
     }
-    jint *fills = (*env)->GetIntArrayElements(env, jfills, NULL);
-    if (!fills) return;
     uint32_t *px = win->buf.bits;
-    for (int i = 0; i < count; i++) {
-        int x0 = max_i(fills[i * 4], r.left), y0 = max_i(fills[i * 4 + 1], r.top);
-        int x1 = min_i(fills[i * 4 + 2], r.right), y1 = min_i(fills[i * 4 + 3], r.bottom);
-        for (int y = y0; y < y1; y++) {
-            uint32_t *row = px + (size_t) y * win->buf.stride;
-            for (int x = x0; x < x1; x++) row[x] = fill;
+    for (int j = 0; j < dirty_count; j++) {
+        ARect r = win->dirty[j];
+        for (int i = 0; i < count; i++) {
+            int x0 = max_i(fills[i * 4], r.left), y0 = max_i(fills[i * 4 + 1], r.top);
+            int x1 = min_i(fills[i * 4 + 2], r.right), y1 = min_i(fills[i * 4 + 3], r.bottom);
+            if (x0 >= x1) continue;
+            for (int y = y0; y < y1; y++) {
+                uint32_t *row = px + (size_t) y * win->buf.stride;
+                for (int x = x0; x < x1; x++) row[x] = fill;
+            }
         }
     }
-    (*env)->ReleaseIntArrayElements(env, jfills, fills, JNI_ABORT);
+}
+
+JNIEXPORT void JNICALL FN(windowClear)(JNIEnv *env, jclass cls, jlong ptr, jintArray jdirty, jint dirty_count,
+                                       jintArray jfills, jint count, jint background) {
+    Window *win = (Window *) (intptr_t) ptr;
+    if (!win->locked) return;
+    win->dirty_count = 0;
+    if (dirty_count <= 0 || dirty_count > MAX_DAMAGE_RECTS || count < 0 || count > MAX_FILL_RECTS ||
+        (*env)->GetArrayLength(env, jdirty) < dirty_count * 4 ||
+        (*env)->GetArrayLength(env, jfills) < count * 4) return;
+    jint dirty[MAX_DAMAGE_RECTS * 4], fills[MAX_FILL_RECTS * 4];
+    (*env)->GetIntArrayRegion(env, jdirty, 0, dirty_count * 4, dirty);
+    if (count > 0) (*env)->GetIntArrayRegion(env, jfills, 0, count * 4, fills);
+    clear_rects(win, dirty, dirty_count, fills, count, background);
 }
 
 JNIEXPORT jboolean JNICALL FN(storeOpaque)(JNIEnv *env, jclass cls, jlong store) {
@@ -319,15 +337,10 @@ JNIEXPORT jboolean JNICALL FN(storeOpaque)(JNIEnv *env, jclass cls, jlong store)
     return st && !st->translucent;
 }
 
-JNIEXPORT void JNICALL FN(windowBlit)(JNIEnv *env, jclass cls, jlong ptr, jlong store, jint dx, jint dy, jint dw, jint dh,
-                                      jboolean opaque) {
-    Window *win = (Window *) (intptr_t) ptr;
-    Store *st = (Store *) (intptr_t) store;
-    if (!win->locked || !st || dw <= 0 || dh <= 0) return;
-    int x0 = max_i(dx, win->dirty.left), y0 = max_i(dy, win->dirty.top);
-    int x1 = min_i(dx + dw, win->dirty.right), y1 = min_i(dy + dh, win->dirty.bottom);
+static void blit_rect(Window *win, const Store *st, int dx, int dy, int dw, int dh, int opaque, ARect dirty) {
+    int x0 = max_i(dx, dirty.left), y0 = max_i(dy, dirty.top);
+    int x1 = min_i(dx + dw, dirty.right), y1 = min_i(dy + dh, dirty.bottom);
     if (x0 >= x1 || y0 >= y1) return;
-    opaque = opaque || !st->translucent;
     uint32_t *px = win->buf.bits;
     int scaled = dw != st->width || dh != st->height;
     uint32_t sx = ((uint32_t) st->width << 16) / (uint32_t) dw;
@@ -367,6 +380,17 @@ JNIEXPORT void JNICALL FN(windowBlit)(JNIEnv *env, jclass cls, jlong ptr, jlong 
             }
             x++;
         }
+    }
+}
+
+JNIEXPORT void JNICALL FN(windowBlit)(JNIEnv *env, jclass cls, jlong ptr, jlong store, jint dx, jint dy, jint dw, jint dh,
+                                      jboolean opaque) {
+    Window *win = (Window *) (intptr_t) ptr;
+    Store *st = (Store *) (intptr_t) store;
+    if (!win->locked || !st || dw <= 0 || dh <= 0) return;
+    opaque = opaque || !st->translucent;
+    for (int i = 0; i < win->dirty_count; i++) {
+        blit_rect(win, st, dx, dy, dw, dh, opaque, win->dirty[i]);
     }
 }
 
