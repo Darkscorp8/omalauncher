@@ -13,7 +13,11 @@ internal object DependencyCheck {
         packages: Collection<String>,
         programs: Collection<String>,
     ): String =
-        (if (packages.isEmpty()) "" else "pacman -T ${packages.joinToString(" ") { shellQuote(it) }} | sed 's/^/pkg /'; ") +
+        (if (packages.isEmpty()) "" else {
+            "command -v pacman >/dev/null || exit 1; deps=\$(pacman -T ${packages.joinToString(" ") { shellQuote(it) }}); status=\$?; " +
+                "if [ \"\$status\" -ne 0 ] && { [ \"\$status\" -ne 127 ] || [ -z \"\$deps\" ]; }; then exit 1; fi; " +
+                "if [ -n \"\$deps\" ]; then printf '%s\\n' \"\$deps\" | sed 's/^/pkg /' || exit 1; fi; "
+        }) +
             (if (programs.isEmpty()) "" else "for c in ${programs.joinToString(" ") { shellQuote(it) }}; do command -v \"\$c\" >/dev/null || echo \"bin \$c\"; done; ") +
             "true"
 

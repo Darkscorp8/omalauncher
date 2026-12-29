@@ -1,6 +1,13 @@
 package dev.omalauncher.linux
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import java.io.Reader
+import java.io.PipedReader
+import java.io.PipedWriter
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.junit.Test
 
 class OutputTailTest {
@@ -56,5 +63,51 @@ class OutputTailTest {
 
     @Test fun blankLinesAndUnfinishedLastLine() {
         assertEquals(listOf("a", "b", "c"), tail("a\n\n\rb\n  \nc"))
+    }
+
+    @Test fun framingPreservesEmptyLinesCarriageReturnsAndUnterminatedTail() {
+        val longLine = "я🙂".repeat(6000)
+        val input = "\n\r\r\n$longLine\rshort\nlast"
+        val expected = listOf("", "\r", "\r", "", "$longLine\r", "short", "last")
+        for (chunk in listOf(1, 2, 3, 7, 8191, 8192, 8193)) {
+            val actual = ArrayList<String>()
+            val reader = object : Reader() {
+                var at = 0
+                override fun close() = Unit
+                override fun read(cbuf: CharArray, off: Int, len: Int): Int {
+                    if (at == input.length) return -1
+                    val n = minOf(chunk, len, input.length - at)
+                    input.toCharArray(cbuf, off, at, at + n)
+                    at += n
+                    return n
+                }
+            }
+            forEachOutputLine(reader, actual::add)
+            assertEquals("chunk=$chunk", expected, actual)
+        }
+    }
+
+    @Test fun streamingProgressIsDeliveredBeforeEndOfInput() {
+        val reader = PipedReader()
+        val writer = PipedWriter(reader)
+        val delivered = CountDownLatch(1)
+        val actual = ArrayList<String>()
+        val worker = thread {
+            reader.buffered().use {
+                forEachOutputLine(it) { line ->
+                    actual += line
+                    delivered.countDown()
+                }
+            }
+        }
+        try {
+            writer.write("progress\r")
+            writer.flush()
+            assertTrue(delivered.await(2, TimeUnit.SECONDS))
+        } finally {
+            writer.close()
+            worker.join(2000)
+        }
+        assertEquals(listOf("progress\r"), actual)
     }
 }

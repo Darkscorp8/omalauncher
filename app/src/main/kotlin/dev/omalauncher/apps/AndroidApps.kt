@@ -76,6 +76,8 @@ data class AndroidApp(
     /** Stable across restarts and unique across profiles; icons, usage and pinned apps go by it. */
     val key get() = androidAppKey(component, profile)
 
+    internal val sortLabel = label.lowercase()
+
     val spoken get() = spokenLabel(label, profile, clone)
 
     val work get() = profile != null && !clone
@@ -113,6 +115,8 @@ data class AndroidShortcut(
 ) {
     val key get() = androidShortcutKey(ref, profile)
 
+    internal val sortLabel = label.lowercase()
+
     val spoken get() = spokenLabel(label, profile, clone)
 
     val work get() = profile != null && !clone
@@ -135,7 +139,7 @@ private data class PackageUser(
 private const val PACKAGE_SETTLE_MS = 150L
 private const val ICON_BUDGET_BYTES = 24L * 1024 * 1024
 
-private val appOrder = compareBy<AndroidApp>({ it.label.lowercase() }, { it.profile != null })
+private val appOrder = compareBy<AndroidApp>({ it.sortLabel }, { it.profile != null })
 
 /** Looking up a label is a binder call. */
 class AppLabels(
@@ -305,6 +309,8 @@ class AndroidAppCatalog(
     val labels by derivedStateOf { apps.associate { it.key to it.label } + shortcuts.associate { it.key to it.label } }
 
     internal val byKey by derivedStateOf { apps.associateBy { it.key } }
+
+    internal val personalPackages = PersonalPackages(apps, { it.profile == null }, { it.component.packageName }, { it.key })
 
     /**
      * Apps that let you pick another icon (Duolingo, X) do it by switching to another launcher activity, and an update
@@ -554,25 +560,30 @@ class AndroidAppCatalog(
         if (gen != generation) return
         val replacedApps = listings.filter { it.activities != null }
         val replacedShortcuts = listings.filter { it.shortcuts != null }
-        val staleKeys =
-            apps.filter { app -> replacedApps.any { it.target == PackageUser(app.component.packageName, app.user) } }.map { it.key } +
-                shortcuts.filter { s -> replacedShortcuts.any { it.target == PackageUser(s.ref.packageName, s.user) } }.map { it.key }
+        val nextApps = replaceCatalogRows(
+            apps.toList(),
+            replacedApps.mapTo(HashSet()) { it.target },
+            replacedApps.flatMap { listing -> listing.activities.orEmpty().map { it.second } },
+            { PackageUser(it.component.packageName, it.user) },
+            appOrder,
+        )
+        val nextShortcuts = replaceCatalogRows(
+            shortcuts.toList(),
+            replacedShortcuts.mapTo(HashSet()) { it.target },
+            replacedShortcuts.flatMap { listing -> listing.shortcuts.orEmpty().map { it.second } },
+            { PackageUser(it.ref.packageName, it.user) },
+            shortcutOrder,
+        )
+        val staleKeys = (nextApps.removed.map { it.key } + nextShortcuts.removed.map { it.key }).toSet()
         landing.flush()
-        discardIcons(staleKeys.toSet())
-        val nextApps =
-            apps.filterNot { app -> replacedApps.any { it.target == PackageUser(app.component.packageName, app.user) } } +
-                replacedApps.flatMap { listing -> listing.activities.orEmpty().map { it.second } }
-        val sortedApps = nextApps.sortedWith(appOrder)
-        if (sortedApps != apps.toList()) {
+        discardIcons(staleKeys)
+        if (nextApps.rows != apps.toList()) {
             apps.clear()
-            apps += sortedApps
+            apps += nextApps.rows
         }
-        val nextShortcuts =
-            (shortcuts.filterNot { s -> replacedShortcuts.any { it.target == PackageUser(s.ref.packageName, s.user) } } +
-                replacedShortcuts.flatMap { listing -> listing.shortcuts.orEmpty().map { it.second } }).sortedWith(shortcutOrder)
-        if (nextShortcuts != shortcuts.toList()) {
+        if (nextShortcuts.rows != shortcuts.toList()) {
             shortcuts.clear()
-            shortcuts += nextShortcuts
+            shortcuts += nextShortcuts.rows
         }
         val wanted = iconPack
         val drawing = pack
@@ -989,7 +1000,7 @@ class AndroidAppCatalog(
                                             .also { if (user == me) check(it.isNotEmpty()) { "Android listed no apps" } }
                                             .map { it to androidApp(it, profile, clone) }
                                     }
-                                    .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
+                                    .sortedWith(compareBy(appOrder) { it.second })
                             }
                         } ?: return@launch
                     if (gen != generation) return@launch
@@ -1099,12 +1110,17 @@ class AndroidAppCatalog(
             val made = withContext(Dispatchers.IO) { pinnedShortcuts(user, profile, clone, packageName) }
             if (gen != generation || loading?.isActive == true || shortcutRequests[target] != serial) return@launch
             shortcutRequests.remove(target)
-            val oldKeys = shortcuts.filter { it.ref.packageName == packageName && it.user == user }.mapTo(HashSet()) { it.key }
-            val others = shortcuts.filterNot { it.ref.packageName == packageName && it.user == user }
-            val pinned = (others + made.map { it.second }).sortedWith(shortcutOrder)
-            if (pinned != shortcuts.toList()) {
+            val next = replaceCatalogRows(
+                shortcuts.toList(),
+                setOf(target),
+                made.map { it.second },
+                { PackageUser(it.ref.packageName, it.user) },
+                shortcutOrder,
+            )
+            val oldKeys = next.removed.mapTo(HashSet()) { it.key }
+            if (next.rows != shortcuts.toList()) {
                 shortcuts.clear()
-                shortcuts += pinned
+                shortcuts += next.rows
             }
             landing.flush()
             oldKeys += made.map { it.second.key }
@@ -1367,7 +1383,7 @@ class AndroidAppCatalog(
         private const val MAX_PREFETCH = 48
         private val LIST_AGAIN_MS = listOf(1_000L, 2_000L, 5_000L, 15_000L, 60_000L)
 
-        private val shortcutOrder = compareBy<AndroidShortcut>({ it.label.lowercase() }, { it.profile != null })
+        private val shortcutOrder = compareBy<AndroidShortcut>({ it.sortLabel }, { it.profile != null })
 
         /** Material's "work" glyph, 24 units square. */
         private val briefcase by lazy {

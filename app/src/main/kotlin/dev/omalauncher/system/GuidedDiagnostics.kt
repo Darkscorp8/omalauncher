@@ -2,6 +2,7 @@ package dev.omalauncher.system
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.annotation.MainThread
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
@@ -13,6 +14,8 @@ import dev.omalauncher.widgets.WidgetHealth
 import dev.omalauncher.widgets.lang.Compiler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
@@ -168,82 +171,134 @@ data class DiagnosticReport(
                 ?: DiagnosticStatus.OK
 }
 
-fun captureDiagnosticInput(
+data class DiagnosticCapture(
+    val metrics: DiagnosticsSnapshot,
+    val input: DiagnosticInput,
+)
+
+private data class WidgetDiagnosticSeed(
+    val id: String,
+    val stamp: Long,
+    val programDigest: String?,
+    val item: WidgetDiagnosticItem,
+)
+
+private data class DiagnosticSeed(
+    val metrics: DiagnosticsSnapshot,
+    val input: DiagnosticInput,
+    val widgets: List<WidgetDiagnosticSeed>,
+)
+
+private fun widgetDiagnosticSeeds(runtime: Runtime): List<WidgetDiagnosticSeed> =
+    runtime.widgets.specs.mapNotNull { spec ->
+        val health = runtime.widgets.health(spec)
+        if (health == WidgetHealth.RUNNING) null
+        else WidgetDiagnosticSeed(
+            id = spec.id,
+            stamp = spec.stamp,
+            programDigest = spec.program?.rootSourceSha256,
+            item = WidgetDiagnosticItem(
+                fileName = spec.file.name,
+                health = health,
+                errorSummary = spec.error?.lineSequence()?.firstOrNull(),
+                canRestoreRevision = false,
+            ),
+        )
+    }
+
+@MainThread
+suspend fun captureDiagnosticInput(
     runtime: Runtime,
     clockMs: () -> Long = System::currentTimeMillis,
-): DiagnosticInput {
-    val now = clockMs()
-    val bootstrapState = runtime.bootstrap.state.value
-    val installed = bootstrapState == LinuxState.Installed
-    val failedState = bootstrapState as? LinuxState.Failed
-    val updateJob = runtime.bootstrap.updates.value
-    val updateFailed = updateJob as? JobState.Failed
-    val resources = runtime.resources.snapshot()
-    val memory = runtime.memory.snapshot()
-    val widgetStats = runtime.widgets.diagnostics()
-    val startupSnap = runtime.recovery.startup.snapshot()
-    val taskList = runtime.taskCenter.tasks.value
-    val widgetItems =
-        runtime.widgets.specs.mapNotNull { spec ->
-            val health = runtime.widgets.health(spec)
-            if (health == WidgetHealth.RUNNING) {
-                null
-            } else {
-                WidgetDiagnosticItem(
-                    fileName = spec.file.name,
-                    health = health,
-                    errorSummary = spec.error?.lineSequence()?.firstOrNull(),
-                    canRestoreRevision = runtime.recovery.revisions.latestUsable(spec.id) != null,
-                )
-            }
-        }
+): DiagnosticCapture? {
     val archDir = runtime.proot.rootfs
-    val pacmanLocalDir = File(archDir, "var/lib/pacman/local")
-    val pacmanLock = File(archDir, "var/lib/pacman/db.lck")
-    val deniedCaps =
-        runtime.capabilities
-            .readAll()
-            .filterValues { it.state == CapabilityState.BLOCKED && it.reason == CapabilityReason.PERMISSION }
-            .keys
-            .map { it.wire }
-            .sorted()
-
-    return DiagnosticInput(
-        capturedAtMs = now,
-        appVersionName = BuildConfig.VERSION_NAME,
-        appVersionCode = BuildConfig.VERSION_CODE,
-        owlLevel = Compiler.LEVEL,
-        androidSdk = android.os.Build.VERSION.SDK_INT,
-        linuxInstalled = installed,
-        linuxStopped = runtime.linuxStopped,
-        linuxStarting = runtime.linuxStarting,
-        linuxRunning = installed && !runtime.linuxStopped && runtime.linuxRunning,
-        linuxFailedMessage = failedState?.message,
-        linuxFailedStage = failedState?.stage?.name,
-        setupComplete = runtime.bootstrap.wanted && failedState == null && bootstrapState != LinuxState.NotInstalled,
-        setupBacklogFailed = updateFailed != null,
-        setupBacklogError = updateFailed?.log?.lastOrNull(),
-        packageMetadataPresent = !installed || (pacmanLocalDir.isDirectory && !pacmanLocalDir.list().isNullOrEmpty()),
-        pacmanLockPresent = installed && pacmanLock.exists(),
-        pacmanJobActive = updateJob is JobState.Working || runtime.updates.job is JobState.Working,
-        freeSpaceBytes = runtime.proot.filesDir.usableSpace,
-        serviceActive = !runtime.linuxStopped && installed,
-        bridgeFailed = false,
-        staleWindowCount = 0,
-        failedTaskCount = taskList.count { it.state == TaskState.FAILED },
-        interruptedTaskCount = taskList.count { it.state == TaskState.INTERRUPTED },
-        loadedWidgets = widgetStats.loadedWidgets,
-        widgets = widgetItems,
-        startupFailures = startupSnap.failures,
-        overdueResources = resources.overdueCount,
-        heldRuns = widgetStats.widgets.sumOf { it.heldRuns },
-        memoryUsedBytes = memory.accountedBytes,
-        memoryBudgetBytes = memory.totalLimitBytes,
-        gpuSupported = runtime.gpu.supported,
-        gpuWanted = runtime.gpu.wanted,
-        gpuActive = runtime.gpu.active,
-        deniedCapabilities = deniedCaps,
-    )
+    val filesDir = runtime.proot.filesDir
+    val capabilities = runtime.capabilities
+    val revisions = runtime.recovery.revisions
+    val captured = captureStableDiagnostic(
+        snapshot = {
+            val metrics = captureDiagnostics(runtime, clockMs)
+            val bootstrapState = runtime.bootstrap.state.value
+            val installed = bootstrapState == LinuxState.Installed
+            val failedState = bootstrapState as? LinuxState.Failed
+            val updateJob = runtime.bootstrap.updates.value
+            val updateFailed = updateJob as? JobState.Failed
+            val startupSnap = runtime.recovery.startup.snapshot()
+            val taskList = runtime.taskCenter.tasks.value
+            val widgetSeeds = widgetDiagnosticSeeds(runtime)
+            DiagnosticSeed(
+                metrics,
+                DiagnosticInput(
+                    capturedAtMs = metrics.capturedAtMs,
+                    appVersionName = BuildConfig.VERSION_NAME,
+                    appVersionCode = BuildConfig.VERSION_CODE,
+                    owlLevel = Compiler.LEVEL,
+                    androidSdk = android.os.Build.VERSION.SDK_INT,
+                    linuxInstalled = installed,
+                    linuxStopped = runtime.linuxStopped,
+                    linuxStarting = runtime.linuxStarting,
+                    linuxRunning = installed && !runtime.linuxStopped && runtime.linuxRunning,
+                    linuxFailedMessage = failedState?.message,
+                    linuxFailedStage = failedState?.stage?.name,
+                    setupComplete = runtime.bootstrap.wanted && failedState == null && bootstrapState != LinuxState.NotInstalled,
+                    setupBacklogFailed = updateFailed != null,
+                    setupBacklogError = updateFailed?.log?.lastOrNull(),
+                    pacmanJobActive = updateJob is JobState.Working || runtime.updates.job is JobState.Working,
+                    freeSpaceBytes = 0L,
+                    serviceActive = !runtime.linuxStopped && installed,
+                    bridgeFailed = false,
+                    staleWindowCount = 0,
+                    failedTaskCount = taskList.count { it.state == TaskState.FAILED },
+                    interruptedTaskCount = taskList.count { it.state == TaskState.INTERRUPTED },
+                    loadedWidgets = metrics.widgets.loadedWidgets,
+                    startupFailures = startupSnap.failures,
+                    overdueResources = metrics.linux.overdueResources,
+                    heldRuns = metrics.widgets.widgets.sumOf { it.heldRuns },
+                    memoryUsedBytes = metrics.memory.accountedBytes,
+                    memoryBudgetBytes = metrics.memory.totalLimitBytes,
+                    gpuSupported = runtime.gpu.supported,
+                    gpuWanted = runtime.gpu.wanted,
+                    gpuActive = runtime.gpu.active,
+                ),
+                widgetSeeds,
+            )
+        },
+        probe = { seed ->
+            val installed = seed.input.linuxInstalled
+            val pacmanLocalDir = File(archDir, "var/lib/pacman/local")
+            val pacmanLock = File(archDir, "var/lib/pacman/db.lck")
+            val deniedCaps = Capability.entries.filter { it.permission != null }.mapNotNull { capability ->
+                capabilities.read(capability).takeIf { it.state == CapabilityState.BLOCKED && it.reason == CapabilityReason.PERMISSION }?.let { capability.wire }
+            }.sorted()
+            seed.input.copy(
+                packageMetadataPresent = !installed || (pacmanLocalDir.isDirectory && !pacmanLocalDir.list().isNullOrEmpty()),
+                pacmanLockPresent = installed && pacmanLock.exists(),
+                freeSpaceBytes = filesDir.usableSpace,
+                widgets = seed.widgets.map { widget ->
+                    coroutineContext.ensureActive()
+                    widget.item.copy(canRestoreRevision = revisions.latestUsable(widget.id) != null)
+                },
+                deniedCapabilities = deniedCaps,
+            )
+        },
+        stillCurrent = { seed ->
+            val bootstrapState = runtime.bootstrap.state.value
+            val installed = bootstrapState == LinuxState.Installed
+            val failed = bootstrapState as? LinuxState.Failed
+            val updateJob = runtime.bootstrap.updates.value
+            seed.widgets == widgetDiagnosticSeeds(runtime) &&
+                seed.input.linuxInstalled == installed &&
+                seed.input.linuxStopped == runtime.linuxStopped &&
+                seed.input.linuxStarting == runtime.linuxStarting &&
+                seed.input.linuxRunning == (installed && !runtime.linuxStopped && runtime.linuxRunning) &&
+                seed.input.linuxFailedMessage == failed?.message &&
+                seed.input.linuxFailedStage == failed?.stage?.name &&
+                seed.input.setupComplete == (runtime.bootstrap.wanted && failed == null && bootstrapState != LinuxState.NotInstalled) &&
+                seed.input.setupBacklogFailed == (updateJob is JobState.Failed) &&
+                seed.input.pacmanJobActive == (updateJob is JobState.Working || runtime.updates.job is JobState.Working)
+        },
+    ) ?: return null
+    return DiagnosticCapture(captured.first.metrics, captured.second)
 }
 
 fun buildLocalReport(
@@ -720,7 +775,7 @@ interface RecoveryOps {
 
     fun isolateWidget(fileName: String): Boolean
 
-    fun restoreWidgetRevision(fileName: String): Boolean
+    suspend fun restoreWidgetRevision(fileName: String): Boolean
 
     fun openPermissions(): Boolean
 
@@ -758,7 +813,7 @@ class RecoveryExecutor(
             when (option.kind) {
                 RecoveryActionKind.RETRY_SETUP_STEP -> ops.retrySetupStep()
                 RecoveryActionKind.ISOLATE_WIDGET -> option.target?.let(ops::isolateWidget) ?: false
-                RecoveryActionKind.RESTORE_WIDGET_REVISION -> option.target?.let(ops::restoreWidgetRevision) ?: false
+                RecoveryActionKind.RESTORE_WIDGET_REVISION -> option.target?.let { ops.restoreWidgetRevision(it) } ?: false
                 RecoveryActionKind.OPEN_PERMISSIONS -> ops.openPermissions()
                 RecoveryActionKind.OPEN_LINUX_SETTINGS -> ops.openLinuxSettings()
                 RecoveryActionKind.OPEN_ACTIVITY -> ops.openActivity()

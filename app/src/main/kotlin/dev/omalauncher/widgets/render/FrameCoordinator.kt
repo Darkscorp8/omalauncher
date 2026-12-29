@@ -96,6 +96,17 @@ internal class FrameCoordinator(
         }
     }
 
+    fun targetRateChanged(consumer: FrameConsumer) {
+        if (disposed || consumer.active && consumer !in consumers) return
+        val fps = consumer.target.frameRate()
+        val due = if (
+            fps <= 0.0 || consumer.startNanos == Long.MIN_VALUE || consumer.lastNanos == Long.MIN_VALUE
+        ) Long.MIN_VALUE else consumer.lastNanos + tickNanos(fps)
+        if (consumer.dueNanos == due) return
+        consumer.pacer.restart(due)
+        if (consumer.active) wake.trySend(Unit)
+    }
+
     fun activeCount(): Int = consumers.size
 
     fun isRunning(): Boolean = loopJob?.isActive == true
@@ -203,13 +214,14 @@ internal class FrameCoordinator(
                 c.onPark?.invoke()
                 continue
             }
-            val tick = (1e9 / fps).toLong().coerceAtLeast(1L)
+            val tick = tickNanos(fps)
             if (!c.pacer.ticks(now, tick)) continue
             if (c.target.slow && c.slowFrameCount++ % 2 != 0L) continue
             c.unread = if (c.target.timeRead) 0 else c.unread + 1
             c.target.timeRead = false
-            c.target.onFrame((now - c.startNanos) / 1e9, (now - c.lastNanos) / 1e9)
+            val dt = (now - c.lastNanos) / 1e9
             c.lastNanos = now
+            c.target.onFrame((now - c.startNanos) / 1e9, dt)
             if (c.unread >= 3 && !c.target.runsEachFrame) {
                 unregister(c)
                 c.onPark?.invoke()
@@ -221,6 +233,8 @@ internal class FrameCoordinator(
         private const val MIN_SLEEP_MARGIN_NANOS = 16_000_000L
         private const val SLEEP_JITTER_NANOS = 4_000_000L
         private const val MIN_SLEEP_NANOS = 5_000_000L
+
+        private fun tickNanos(fps: Double) = (1e9 / fps).toLong().coerceAtLeast(1L)
 
         private fun toVsyncNanos(refreshHz: Float): Long {
             val hz = if (refreshHz.isFinite() && refreshHz >= 1f) refreshHz else 60f

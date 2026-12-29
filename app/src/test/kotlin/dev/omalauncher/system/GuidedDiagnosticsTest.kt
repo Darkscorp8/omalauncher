@@ -4,6 +4,7 @@ import dev.omalauncher.R
 import dev.omalauncher.widgets.WidgetHealth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -153,7 +154,7 @@ class GuidedDiagnosticsTest {
                         return true
                     }
 
-                    override fun restoreWidgetRevision(fileName: String): Boolean = false
+                    override suspend fun restoreWidgetRevision(fileName: String): Boolean = false
 
                     override fun openPermissions(): Boolean = true
 
@@ -184,6 +185,37 @@ class GuidedDiagnosticsTest {
             assertTrue(secondAttempt.stoppedAfterFailure)
             assertEquals(1, setupRetried)
         }
+
+    @Test
+    fun restoreRecoveryDoesNotReportVerifiedWhileTheOperationIsPending() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val result = CompletableDeferred<Boolean>()
+        val ops = object : RecoveryOps {
+            override suspend fun retrySetupStep() = false
+            override fun isolateWidget(fileName: String) = false
+            override suspend fun restoreWidgetRevision(fileName: String): Boolean {
+                started.complete(Unit)
+                return result.await()
+            }
+            override fun openPermissions() = true
+            override fun openLinuxSettings() = true
+            override fun openActivity() = true
+        }
+        val option = RecoveryOption(
+            "restore", RecoveryActionKind.RESTORE_WIDGET_REVISION, "bad.owl",
+            DiagText.Raw("restore"), DiagText.Raw("restore revision"), requiresConfirmation = true,
+        )
+        val executor = RecoveryExecutor(ops)
+        val operation = async { executor.execute(option) }
+        started.await()
+        assertFalse(operation.isCompleted)
+        result.complete(false)
+        val outcome = operation.await()
+        assertFalse(outcome.succeeded)
+        assertFalse(outcome.verified)
+        assertTrue(outcome.stoppedAfterFailure)
+        assertTrue(executor.execute(option).stoppedAfterFailure)
+    }
 
     @Test
     fun dismissalsPersistThroughVersionedStorage() {

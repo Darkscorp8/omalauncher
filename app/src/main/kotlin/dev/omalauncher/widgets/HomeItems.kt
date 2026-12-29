@@ -151,6 +151,7 @@ class Shortcuts(
 ) : FileKeyed {
     val items = mutableStateListOf<Shortcut>()
     private val folderEntries = mutableStateListOf<FolderEntry>()
+    private val gridRows = HomeShortcutRows(items, Shortcut::folder, Shortcut::stack)
 
     init {
         items += initial.items.map { it.toShortcut() }
@@ -160,11 +161,11 @@ class Shortcuts(
     }
 
     fun onGrid(screen: Screen = layout.screen): List<HomeItem> {
-        if (screen == Screen.MAIN) return items.filter { it.folder == null && it.stack == null } + folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name, f.together) }
+        if (screen == Screen.MAIN) return gridRows.loose() + folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, f.page, gridRows.inFolder(f.key), f.name, f.together) }
         // Compose: reading it makes a page chosen on this screen recompute home's items.
         layout.pageStamp
-        return items.filter { it.folder == null && it.stack == null }.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
-            folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name, f.together) }
+        return gridRows.loose().map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
+            folderEntries.filter { it.stack == null }.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), gridRows.inFolder(f.key), f.name, f.together) }
     }
 
     fun group(

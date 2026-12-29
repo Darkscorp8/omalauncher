@@ -319,10 +319,13 @@ class Compiler private constructor(
         val text = currentSrc
         val starts =
             lineStartsCache.getOrPut(text) {
-                val list = ArrayList<Int>(64)
-                list += 0
-                for (i in text.indices) if (text[i] == '\n') list += i + 1
-                list.toIntArray()
+                var starts = IntArray(64)
+                var count = 1
+                for (i in text.indices) if (text[i] == '\n') {
+                    if (count == starts.size) starts = starts.copyOf(starts.size * 2)
+                    starts[count++] = i + 1
+                }
+                starts.copyOf(count)
             }
         val clamped = pos.coerceIn(0, text.length)
         var lo = 0
@@ -681,7 +684,7 @@ class Compiler private constructor(
                         compRawRefs[d.name] = refs
                         compDigests[d.name] = sha256Hex(canonical.toByteArray())
                         val (curLine, curCol) = lineColAt(d.pos)
-                        val key = "decl:comp:$LEVEL:$language:${d.name}:${sha256Hex(canonical.toByteArray())}:${envSignature(refs)}"
+                        val key = "decl:comp:$LEVEL:$language:${d.name}:${compDigests[d.name]}:${envSignature(refs)}"
                         val hit = c.getDecl(key)
                         val comp =
                             if (hit != null && hit.value is Component && hit.baseCol == curCol && canReuseEffects(hit.effects, level)) {
@@ -725,7 +728,7 @@ class Compiler private constructor(
                         if (c != null) {
                             val canonical = d.canonical()
                             declDigests[d.name] = sha256Hex(canonical.toByteArray())
-                            val key = "decl:str:$LEVEL:$language:${sha256Hex(canonical.toByteArray())}"
+                            val key = "decl:str:$LEVEL:$language:${declDigests[d.name]}"
                             val hit = c.getDecl(key)
                             if (hit != null && hit.value is Global && canReuseEffects(hit.effects, level)) {
                                 texts = selectedTexts(d)
@@ -863,7 +866,7 @@ class Compiler private constructor(
         targetFunctions[d.name] = FnEntry(d.name, d, scope)
     }
 
-    private fun lineAt(pos: Int): Int = currentSrc.take(pos.coerceIn(0, currentSrc.length)).count { it == '\n' } + 1
+    private fun lineAt(pos: Int): Int = lineColAt(pos).first
 
     private fun compileFn(
         entry: FnEntry,
@@ -1847,7 +1850,7 @@ class Compiler private constructor(
     private fun isEventParam(name: String) = name.startsWith("on") && name.length > 2 && name[2].isUpperCase()
 
     private fun locAt(pos: Int): String {
-        val (line, col) = Source(currentSrc).lineCol(pos)
+        val (line, col) = lineColAt(pos)
         return currentFile?.let { "$it:$line:$col" } ?: "$line:$col"
     }
 

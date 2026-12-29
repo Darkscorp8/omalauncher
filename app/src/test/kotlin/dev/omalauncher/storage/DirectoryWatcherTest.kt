@@ -39,6 +39,53 @@ class DirectoryWatcherTest {
     private val dir = File("build/watched")
 
     @Test
+    fun `failed initial watch does not leave an orphan subscriber`() {
+        val existing = temp.newFolder()
+        var fail = true
+        val started = mutableListOf<Started>()
+        val watcher = DirectoryWatcher { dir, mask, deliver ->
+            if (fail) throw IllegalStateException("watch unavailable")
+            val observation = Started(dir, mask, deliver).also(started::add)
+            DirectoryWatcher.Observation { observation.stopped = true }
+        }
+        var orphan = 0
+        assertTrue(runCatching { watcher.watch(existing, SOURCES) { _, _ -> orphan++ } }.isFailure)
+        fail = false
+        val valid = watcher.watch(existing, SOURCES) { _, _ -> }
+        started.single().deliver(FileObserver.CLOSE_WRITE, "selected.owl")
+        assertEquals(0, orphan)
+        valid.close()
+        assertTrue(started.single().stopped)
+    }
+
+    @Test
+    fun `failed mask expansion restores previous subscribers and remains closable`() {
+        val existing = temp.newFolder()
+        val installed = mutableListOf<Started>()
+        val watcher = DirectoryWatcher { dir, mask, deliver ->
+            if (mask and FileObserver.MODIFY != 0) throw IllegalStateException("new mask unavailable")
+            val observation = Started(dir, mask, deliver).also(installed::add)
+            DirectoryWatcher.Observation { observation.stopped = true }
+        }
+        var good = 0
+        var orphan = 0
+        val original = watcher.watch(existing, FileObserver.CLOSE_WRITE) { _, _ -> good++ }
+        val stale = installed.single()
+        assertTrue(runCatching { watcher.watch(existing, FileObserver.MODIFY) { _, _ -> orphan++ } }.isFailure)
+        assertTrue(stale.stopped)
+        stale.deliver(FileObserver.CLOSE_WRITE, "old")
+        assertEquals(0, good)
+        val active = installed.single { !it.stopped }
+        active.deliver(FileObserver.CLOSE_WRITE, "new")
+        active.deliver(FileObserver.MODIFY, "new")
+        assertEquals(1, good)
+        assertEquals(0, orphan)
+        assertTrue(original.covers(existing))
+        original.close()
+        assertTrue(installed.all { it.stopped })
+    }
+
+    @Test
     fun `two watchers of one folder both hear its changes`() {
         val launcher = ArrayList<String?>()
         val reader = ArrayList<String?>()

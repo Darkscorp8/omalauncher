@@ -328,63 +328,203 @@ class CompileCache(
     }
 }
 
-internal fun Body.canonical(): String {
-    val sb = StringBuilder()
-    sb.append("B(")
-    props.forEach { sb.append(it.name).append(':').append(it.value.canonical()).append(';') }
-    sb.append('|')
-    handlers.forEach { h ->
-        sb.append(h.name).append('{')
-        h.stmts.forEach { sb.append(it.canonical()).append(';') }
-        sb.append('}')
+internal fun Body.canonical(): String = buildString { appendCanonical(this@canonical) }
+
+internal fun Stmt.canonical(): String = buildString { appendCanonical(this@canonical) }
+
+internal fun Item.canonical(): String = buildString { appendCanonical(this@canonical) }
+
+internal fun Decl.canonical(): String = buildString { appendCanonical(this@canonical) }
+
+private fun StringBuilder.appendCanonical(body: Body) {
+    append("B(")
+    body.props.forEach {
+        append(it.name).append(':')
+        appendCanonical(it.value)
+        append(';')
     }
-    sb.append('|')
-    animations.forEach { sb.append(it.name).append(':').append(it.value.canonical()).append(';') }
-    sb.append('|')
-    items.forEach { sb.append(it.canonical()).append(';') }
-    sb.append('|')
-    decls.forEach { sb.append(it.canonical()).append(';') }
-    sb.append(')')
-    return sb.toString()
+    append('|')
+    body.handlers.forEach { h ->
+        append(h.name).append('{')
+        h.stmts.forEach {
+            appendCanonical(it)
+            append(';')
+        }
+        append('}')
+    }
+    append('|')
+    body.animations.forEach {
+        append(it.name).append(':')
+        appendCanonical(it.value)
+        append(';')
+    }
+    append('|')
+    body.items.forEach {
+        appendCanonical(it)
+        append(';')
+    }
+    append('|')
+    body.decls.forEach {
+        appendCanonical(it)
+        append(';')
+    }
+    append(')')
 }
 
-internal fun Stmt.canonical(): String =
-    when (this) {
-        is Stmt.Assign -> "set:$name=${value.canonical()}"
-        is Stmt.Do -> "do:${call.canonical()}"
-        is Stmt.If -> "if:${cond.canonical()}{${then.joinToString(";") { it.canonical() }}}{${orElse.joinToString(";") { it.canonical() }}}"
-        is Stmt.Let -> "let:$name=${value.canonical()}"
-        is Stmt.Atomic -> "atomic{${body.joinToString(";") { it.canonical() }}}"
-    }
-
-internal fun Item.canonical(): String =
-    when (this) {
-        is Item.Node -> "N:$type{${body.canonical()}}"
-        is Item.If -> "I:${cond.canonical()}{${then.canonical()}}{${orElse?.canonical().orEmpty()}}"
-        is Item.For -> "F:$name,$index,${list.canonical()},${key?.canonical().orEmpty()}{${body.canonical()}}"
-        is Item.Call -> "C:${call.canonical()}{${body?.canonical().orEmpty()}}"
-        is Item.Let -> "L:$name=${value.canonical()}"
-    }
-
-internal fun Decl.canonical(): String =
-    when (this) {
-        is Decl.Source -> "src:$name:${expr.canonical()}:${every?.canonical()}:$json:${timeout?.canonical()}:$status:$optional"
-        is Decl.State -> "st:$name:${init.canonical()}:$persist:$secret"
-        is Decl.Let -> "let:$name:${value.canonical()}:$persist"
-        is Decl.Asset -> "asset:$name:$base64"
-        is Decl.Component -> {
-            val ps = params.joinToString(",") { "${it.name}:${it.type?.label().orEmpty()}=${it.default?.canonical().orEmpty()}" }
-            "comp:$exported:$name($ps){${body.canonical()}}"
+private fun StringBuilder.appendCanonical(stmt: Stmt) {
+    when (stmt) {
+        is Stmt.Assign -> {
+            append("set:").append(stmt.name).append('=')
+            appendCanonical(stmt.value)
         }
-        is Decl.Fn -> "fn:$exported:$name(${params.joinToString(",")}){${body.canonical()}}"
-        is Decl.Import -> "imp:$from(${entries.joinToString(",") { "${it.name}->${it.localName}" }})"
-        is Decl.Meta -> "meta(${fields.joinToString(",") { "${it.name}:${it.value.canonical()}" }})"
-        is Decl.Trigger -> "trig:$kind:$first:$each:${expr.canonical()}{${stmts.joinToString(";") { it.canonical() }}}"
-        is Decl.Strings -> "str(${sets.joinToString(";") { (lang, props) -> "$lang{${props.joinToString(",") { "${it.name}:${it.value.canonical()}" }}}" }})"
-        is Decl.Requires -> "req(${fields.joinToString(",") { "${it.name}:${it.value.canonical()}" }})"
-        is Decl.InputPort -> "in:$name:${type?.label().orEmpty()}"
-        is Decl.OutputPort -> "out:$name:${type?.label().orEmpty()}:${requires.sorted().joinToString(",")}"
+        is Stmt.Do -> {
+            append("do:")
+            appendCanonical(stmt.call)
+        }
+        is Stmt.If -> {
+            append("if:")
+            appendCanonical(stmt.cond)
+            append('{')
+            appendSeparated(stmt.then, ';') { appendCanonical(it) }
+            append("}{")
+            appendSeparated(stmt.orElse, ';') { appendCanonical(it) }
+            append('}')
+        }
+        is Stmt.Let -> {
+            append("let:").append(stmt.name).append('=')
+            appendCanonical(stmt.value)
+        }
+        is Stmt.Atomic -> {
+            append("atomic{")
+            appendSeparated(stmt.body, ';') { appendCanonical(it) }
+            append('}')
+        }
     }
+}
+
+private fun StringBuilder.appendCanonical(item: Item) {
+    when (item) {
+        is Item.Node -> {
+            append("N:").append(item.type).append('{')
+            appendCanonical(item.body)
+            append('}')
+        }
+        is Item.If -> {
+            append("I:")
+            appendCanonical(item.cond)
+            append('{')
+            appendCanonical(item.then)
+            append("}{")
+            item.orElse?.let { appendCanonical(it) }
+            append('}')
+        }
+        is Item.For -> {
+            append("F:").append(item.name).append(',').append(item.index).append(',')
+            appendCanonical(item.list)
+            append(',')
+            item.key?.let { appendCanonical(it) }
+            append('{')
+            appendCanonical(item.body)
+            append('}')
+        }
+        is Item.Call -> {
+            append("C:")
+            appendCanonical(item.call)
+            append('{')
+            item.body?.let { appendCanonical(it) }
+            append('}')
+        }
+        is Item.Let -> {
+            append("L:").append(item.name).append('=')
+            appendCanonical(item.value)
+        }
+    }
+}
+
+private fun StringBuilder.appendCanonical(decl: Decl) {
+    when (decl) {
+        is Decl.Source -> {
+            append("src:").append(decl.name).append(':')
+            appendCanonical(decl.expr)
+            append(':')
+            if (decl.every == null) append("null") else appendCanonical(decl.every)
+            append(':').append(decl.json).append(':')
+            if (decl.timeout == null) append("null") else appendCanonical(decl.timeout)
+            append(':').append(decl.status).append(':').append(decl.optional)
+        }
+        is Decl.State -> {
+            append("st:").append(decl.name).append(':')
+            appendCanonical(decl.init)
+            append(':').append(decl.persist).append(':').append(decl.secret)
+        }
+        is Decl.Let -> {
+            append("let:").append(decl.name).append(':')
+            appendCanonical(decl.value)
+            append(':').append(decl.persist)
+        }
+        is Decl.Asset -> append("asset:").append(decl.name).append(':').append(decl.base64)
+        is Decl.Component -> {
+            append("comp:").append(decl.exported).append(':').append(decl.name).append('(')
+            appendSeparated(decl.params, ',') {
+                append(it.name).append(':').append(it.type?.label().orEmpty()).append('=')
+                it.default?.let { value -> appendCanonical(value) }
+            }
+            append("){")
+            appendCanonical(decl.body)
+            append('}')
+        }
+        is Decl.Fn -> {
+            append("fn:").append(decl.exported).append(':').append(decl.name).append('(')
+            appendSeparated(decl.params, ',') { append(it) }
+            append("){")
+            appendCanonical(decl.body)
+            append('}')
+        }
+        is Decl.Import -> {
+            append("imp:").append(decl.from).append('(')
+            appendSeparated(decl.entries, ',') { append(it.name).append("->").append(it.localName) }
+            append(')')
+        }
+        is Decl.Meta -> {
+            append("meta(")
+            appendFields(decl.fields)
+            append(')')
+        }
+        is Decl.Trigger -> {
+            append("trig:").append(decl.kind).append(':').append(decl.first).append(':').append(decl.each).append(':')
+            appendCanonical(decl.expr)
+            append('{')
+            appendSeparated(decl.stmts, ';') { appendCanonical(it) }
+            append('}')
+        }
+        is Decl.Strings -> {
+            append("str(")
+            appendSeparated(decl.sets, ';') { (lang, props) ->
+                append(lang).append('{')
+                appendFields(props)
+                append('}')
+            }
+            append(')')
+        }
+        is Decl.Requires -> {
+            append("req(")
+            appendFields(decl.fields)
+            append(')')
+        }
+        is Decl.InputPort -> append("in:").append(decl.name).append(':').append(decl.type?.label().orEmpty())
+        is Decl.OutputPort -> {
+            append("out:").append(decl.name).append(':').append(decl.type?.label().orEmpty()).append(':')
+            appendSeparated(decl.requires.sorted(), ',') { append(it) }
+        }
+    }
+}
+
+private fun StringBuilder.appendFields(fields: List<Prop>) {
+    appendSeparated(fields, ',') {
+        append(it.name).append(':')
+        appendCanonical(it.value)
+    }
+}
 
 internal fun collectReferencedNames(
     expr: Expr,

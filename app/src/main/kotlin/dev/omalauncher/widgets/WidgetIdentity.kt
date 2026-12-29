@@ -45,6 +45,8 @@ class WidgetIdentity(
     )
 
     private val records = mutableListOf<Record>()
+    private val linked = HashMap<String, String>()
+    private var dirty = true
     private var move: Move? = null
     private var loaded = false
     private var written: String? = null
@@ -52,9 +54,9 @@ class WidgetIdentity(
     @Synchronized
     fun resolve(file: String): String {
         load()
-        records.firstOrNull { it.orphanedAt == null && it.file == file }?.let { return it.id }
+        linked[file]?.let { return it }
         val record = Record(newId(), file)
-        records += record
+        append(record)
         save()
         return record.id
     }
@@ -62,7 +64,7 @@ class WidgetIdentity(
     @Synchronized
     fun linkedId(file: String): String? {
         load()
-        return records.firstOrNull { it.orphanedAt == null && it.file == file }?.id
+        return linked[file]
     }
 
     @Synchronized
@@ -75,9 +77,10 @@ class WidgetIdentity(
     fun markOffered(files: Set<String>) {
         load()
         var changed = false
-        for (record in records.toList()) {
+        for (index in records.indices) {
+            val record = records[index]
             if (record.orphanedAt != null || record.offered || record.file !in files) continue
-            replace(record, record.copy(offered = true))
+            replace(index, record.copy(offered = true))
             changed = true
         }
         if (changed) save()
@@ -93,20 +96,21 @@ class WidgetIdentity(
     fun reconcile(listing: Set<String>): Outcome {
         load()
         val now = clock()
-        move?.let { settle(it, listing) }
-        move = null
+        move?.let {
+            settle(it, listing)
+            setMove(null)
+        }
         if (listing.isNotEmpty()) {
-            for (record in records.toList()) {
+            for (index in records.indices) {
+                val record = records[index]
                 if (record.orphanedAt != null || record.file in listing) continue
-                replace(record, record.copy(orphanedAt = now, forgetPending = true))
+                replace(index, record.copy(orphanedAt = now, forgetPending = true))
             }
-            val linked = records.filter { it.orphanedAt == null }.map { it.file }.toHashSet()
-            for (file in listing.sorted()) if (file !in linked) records += Record(newId(), file)
+            for (file in listing.sorted()) if (file !in linked) append(Record(newId(), file))
         }
         val ids = records.filter { it.orphanedAt == null && it.file in listing }.associate { it.file to it.id }
         if (listing.isNotEmpty()) {
-            for ((file, id) in ids) migrateLegacy(file, id)
-            discardLegacy(listing)
+            migrateLegacyFiles(ids, listing)
         }
         save()
         val renames = records.mapNotNull { r -> r.renamedFrom?.let { Move(r.id, it, r.file) } }
@@ -121,14 +125,14 @@ class WidgetIdentity(
     ) {
         load()
         val record = records.firstOrNull { it.id == id && it.orphanedAt == null } ?: error("no widget with identity $id")
-        move = Move(id, record.file, to)
+        setMove(Move(id, record.file, to))
         save()
     }
 
     @Synchronized
     fun cancel() {
         load()
-        move = null
+        setMove(null)
         save()
     }
 
@@ -151,22 +155,27 @@ class WidgetIdentity(
     @Synchronized
     fun acknowledge(id: String) {
         load()
-        records.firstOrNull { it.id == id && it.renamedFrom != null }?.let { replace(it, it.copy(renamedFrom = null)) }
+        val index = records.indexOfFirst { it.id == id && it.renamedFrom != null }
+        if (index >= 0) replace(index, records[index].copy(renamedFrom = null))
         save()
     }
 
     @Synchronized
     fun acknowledgeOrphan(id: String) {
         load()
-        records.firstOrNull { it.id == id && it.forgetPending }?.let { replace(it, it.copy(forgetPending = false)) }
+        val index = records.indexOfFirst { it.id == id && it.forgetPending }
+        if (index >= 0) replace(index, records[index].copy(forgetPending = false))
         save()
     }
 
     @Synchronized
     fun remove(id: String) {
         load()
-        records.removeAll { it.id == id }
-        if (move?.id == id) move = null
+        if (records.removeAll { it.id == id }) {
+            linked.entries.removeAll { it.value == id }
+            dirty = true
+        }
+        if (move?.id == id) setMove(null)
         save()
         File(stateDir, "$id.json").delete()
         File(stateDir, "$id.secret").delete()
@@ -177,24 +186,53 @@ class WidgetIdentity(
         pending: Move,
         listing: Set<String>,
     ) {
-        val record = records.firstOrNull { it.id == pending.id } ?: return
+        val index = records.indexOfFirst { it.id == pending.id }
+        if (index < 0) return
+        val record = records[index]
         if (record.orphanedAt != null || record.file != pending.from) return
         if (pending.to in listing && pending.from !in listing) {
             val now = clock()
-            for (other in records.toList()) {
+            for (otherIndex in records.indices) {
+                val other = records[otherIndex]
                 if (other.id != record.id && other.orphanedAt == null && other.file == pending.to) {
-                    replace(other, other.copy(orphanedAt = now, forgetPending = true))
+                    replace(otherIndex, other.copy(orphanedAt = now, forgetPending = true))
                 }
             }
-            replace(record, record.copy(file = pending.to, renamedFrom = pending.from))
+            replace(index, record.copy(file = pending.to, renamedFrom = pending.from))
         }
     }
 
-    private fun replace(
-        old: Record,
-        new: Record,
-    ) {
-        records[records.indexOf(old)] = new
+    private fun append(record: Record) {
+        records += record
+        if (record.orphanedAt == null) linked[record.file] = record.id
+        dirty = true
+    }
+
+    private fun replace(index: Int, new: Record) {
+        val old = records[index]
+        if (old == new) return
+        if (old.orphanedAt == null) linked.remove(old.file)
+        records[index] = new
+        if (new.orphanedAt == null) linked[new.file] = new.id
+        dirty = true
+    }
+
+    private fun setMove(next: Move?) {
+        if (move == next) return
+        move = next
+        dirty = true
+    }
+
+    private fun migrateLegacyFiles(ids: Map<String, String>, listing: Set<String>) {
+        val stateFiles = stateDir.list()
+        val revisionFiles = revisionsDir.list()
+        if (stateFiles != null && revisionFiles != null &&
+            ids.keys.all { it.endsWith(".owl") && '/' !in it } &&
+            stateFiles.none { LEGACY_STATE.containsMatchIn(it) } &&
+            revisionFiles.none { it.endsWith(".owl") }
+        ) return
+        for ((file, id) in ids) migrateLegacy(file, id)
+        discardLegacy(listing)
     }
 
     private fun migrateLegacy(
@@ -249,7 +287,7 @@ class WidgetIdentity(
             val id = if (seenIds.add(r.id)) r.id else newId().also { seenIds += it }
             val linked = r.orphanedAt == null
             val kept = if (!linked || seenFiles.add(r.file)) r else r.copy(orphanedAt = clock())
-            records += kept.copy(id = id)
+            append(kept.copy(id = id))
         }
         move = data.optJSONObject(MOVE)?.let { m ->
             Move(m.optString(ID), m.optString(FROM), m.optString(TO)).takeIf { it.id.isNotEmpty() && it.from.isNotEmpty() && it.to.isNotEmpty() }
@@ -257,6 +295,7 @@ class WidgetIdentity(
     }
 
     private fun save() {
+        if (!dirty) return
         val widgets = JSONArray()
         for (r in records) {
             widgets.put(
@@ -271,9 +310,11 @@ class WidgetIdentity(
         val data = JSONObject().put(WIDGETS, widgets)
         move?.let { m -> data.put(MOVE, JSONObject().put(ID, m.id).put(FROM, m.from).put(TO, m.to)) }
         val text = Versioned.write(VERSION, data)
-        if (text == written) return
-        AtomicFiles.write(store, text.toByteArray())
-        written = text
+        if (text != written) {
+            AtomicFiles.write(store, text.toByteArray())
+            written = text
+        }
+        dirty = false
     }
 
     private fun record(o: JSONObject): Record? {

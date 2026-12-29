@@ -8,6 +8,8 @@ import dev.omalauncher.system.ResourceLedger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -18,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -26,6 +29,9 @@ import java.io.OutputStream
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class StreamsTest {
@@ -114,6 +120,107 @@ class StreamsTest {
             a.cancelAndJoin()
             b.cancelAndJoin()
             c.cancelAndJoin()
+        }
+
+
+    @Test fun finiteCommandsRetireTheirSharingJobsRatherThanRetainingAnIdleFlowPerCommand() =
+        within {
+            val finite = Streams(scope, ledger, LINGER_MS, { _, _ ->
+                starts.incrementAndGet()
+                FakeProcess(ByteArrayInputStream("line\n".toByteArray()))
+            }, { kills.incrementAndGet() })
+            repeat(100) { i ->
+                val lines = ArrayList<String>()
+                finite.collect("w1", "feed-$i") { lines += it }
+                assertEquals(listOf("line"), lines)
+            }
+            eventually { scope.coroutineContext[Job]!!.children.count() == 0 }
+            assertEquals(100, starts.get())
+            assertEquals(100, kills.get())
+            assertEquals(0, open(ResourceKind.STREAM_PROCESS))
+        }
+
+    @Test fun rejoiningAndLeavingAgainRestartsOnlyTheLatestLingerDeadline() =
+        within {
+            val pipes = ConcurrentHashMap<Process, PipedOutputStream>()
+            val live = Streams(scope, ledger, 1_000L, { _, _ ->
+                val writer = PipedOutputStream()
+                starts.incrementAndGet()
+                FakeProcess(PipedInputStream(writer)).also { pipes[it] = writer }
+            }, { process ->
+                pipes.remove(process)?.close()
+                kills.incrementAndGet()
+            })
+            try {
+                val first = launch(Dispatchers.Default) { live.collect("w1", "feed") {} }
+                eventually { open(ResourceKind.STREAM_PROCESS) == 1 }
+                first.cancelAndJoin()
+                delay(600L)
+                val second = launch(Dispatchers.Default) { live.collect("w2", "feed") {} }
+                eventually { ledger.snapshot().shared.single().claimants == 1 }
+                second.cancelAndJoin()
+                delay(500L)
+                val third = launch(Dispatchers.Default) { live.collect("w3", "feed") {} }
+                eventually { ledger.snapshot().shared.single().claimants == 1 }
+                assertEquals(1, starts.get())
+                assertEquals(0, kills.get())
+                third.cancelAndJoin()
+                eventually { kills.get() == 1 && open(ResourceKind.STREAM_PROCESS) == 0 }
+                eventually { scope.coroutineContext[Job]!!.children.count() == 0 }
+            } finally {
+                pipes.values.forEach { it.close() }
+            }
+        }
+
+    @Test fun aReplacementWaitsForTheOldProcessReaderAndKillToComplete() =
+        within {
+            val pipes = ConcurrentHashMap<Process, PipedOutputStream>()
+            val killEntered = CompletableDeferred<Unit>()
+            val allowKill = CountDownLatch(1)
+            val live = Streams(scope, ledger, LINGER_MS, { _, _ ->
+                val writer = PipedOutputStream()
+                starts.incrementAndGet()
+                FakeProcess(PipedInputStream(writer)).also { pipes[it] = writer }
+            }, { process ->
+                if (kills.incrementAndGet() == 1) {
+                    killEntered.complete(Unit)
+                    check(allowKill.await(5, TimeUnit.SECONDS))
+                }
+                pipes.remove(process)?.close()
+            })
+            try {
+                val first = launch(Dispatchers.Default) { live.collect("w1", "feed") {} }
+                eventually { starts.get() == 1 && open(ResourceKind.STREAM_PROCESS) == 1 }
+                first.cancelAndJoin()
+                killEntered.await()
+                val replacement = launch(Dispatchers.Default) { live.collect("w2", "feed") {} }
+                delay(100L)
+                assertEquals(1, starts.get())
+                assertEquals(1, open(ResourceKind.STREAM_PROCESS))
+                allowKill.countDown()
+                eventually { starts.get() == 2 && open(ResourceKind.STREAM_PROCESS) == 1 }
+                replacement.cancelAndJoin()
+                eventually { scope.coroutineContext[Job]!!.children.count() == 0 }
+                assertEquals(2, kills.get())
+                assertEquals(0, open(ResourceKind.STREAM_PROCESS))
+            } finally {
+                allowKill.countDown()
+                pipes.values.forEach { it.close() }
+            }
+        }
+
+    @Test fun anOpenProcessIsReleasedIfRegisteringItsResourceFails() =
+        within {
+            val values = runCatching {
+                processLines(
+                    kill = { kills.incrementAndGet() },
+                    started = { error("registration failed") },
+                    start = { FakeProcess(ByteArrayInputStream("".toByteArray())) },
+                ).toList()
+            }
+            assertTrue(values.isFailure)
+            assertEquals("registration failed", values.exceptionOrNull()?.message)
+            assertEquals(1, kills.get())
         }
 
     private class FakeProcess(

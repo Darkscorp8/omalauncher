@@ -102,7 +102,7 @@ import dev.omalauncher.ui.kit.StatusBadge
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.uiString
-import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.widgets.lang.PreparedMatchQuery
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.aspectRatio
@@ -338,14 +338,14 @@ private fun StoreSwitch(
 }
 
 internal fun searchRank(
-    query: String,
+    query: PreparedMatchQuery,
     e: CatalogEntry,
 ): Int =
     maxOf(
-        matchScore(e.name, query) * 2,
-        matchScore(e.category.orEmpty(), query),
-        matchScore(e.author, query),
-        matchScore(e.description, query),
+        query.score(e.name) * 2,
+        query.score(e.category.orEmpty()),
+        query.score(e.author),
+        query.score(e.description),
     )
 
 @StringRes

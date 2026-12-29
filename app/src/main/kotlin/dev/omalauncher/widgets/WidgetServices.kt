@@ -201,13 +201,14 @@ class WidgetServices(
     private val proot: Proot,
     private val runtime: Runtime,
     private val scope: CoroutineScope,
-) : Services, SharedServices {
+) : Services, SharedServices, ScopedRemoteFileAccess {
     val shells = ShellPool(proot, GuestOwner.WidgetAction(null), size = 3, reserved = 1, guestPriority = runtime.guestPriority)
 
     private val actionShell = GuestShell(proot, GuestOwner.WidgetAction(null))
     private val streams = Streams(proot, scope, runtime.resources)
 
     val media = Media(context)
+    private val mediaFeeds = media.feeds(scope)
     private val notifications = Notifications(context, media, ::profileKind)
     val volume = Volume(context)
     private val alarm = Alarm(context)
@@ -334,15 +335,16 @@ class WidgetServices(
         name: String,
         arg: Value?,
     ): Flow<Value>? =
-        if (name == "notifications" && arg != null) {
-            notifications.updates(arg).shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1)
-        } else {
-            shared.getOrPut(name) { updatesOf(name)?.shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1) }
+        when {
+            name == "media" -> mediaFeeds.full()
+            name == "notifications" && arg != null -> notifications.updates(arg)
+            else -> shared.getOrPut(name) { updatesOf(name)?.shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1) }
         }
+
+    override fun mediaPlaybackUpdates(): Flow<Value> = mediaFeeds.playback()
 
     private fun updatesOf(name: String): Flow<Value>? =
         when (name) {
-            "media" -> media.updates()
             "notifications" -> notifications.updates()
             "volume" -> volume.updates()
             "alarm" -> alarm.updates()
@@ -403,7 +405,7 @@ class WidgetServices(
         widgetId: String?,
         arg: Value?,
     ): Flow<Value>? =
-        notifications.updates(arg, readerWidgetId = widgetId).shareIn(scope, SharingStarted.WhileSubscribed(0, 0), replay = 1)
+        notifications.updates(arg, readerWidgetId = widgetId)
 
     override fun notificationControl(args: List<Value>): Value = notifications.controlWithOutcome(args)
 
@@ -1110,7 +1112,10 @@ class WidgetServices(
     override suspend fun remoteFile(
         url: String,
         scopeKey: String,
-    ): File? = if (url.startsWith("https://")) remoteFiles.get(url, scopeKey) else null
+    ): File? = remoteFileScoped(url, scopeKey) { true }
+
+    override suspend fun remoteFileScoped(url: String, scopeKey: String, allowed: () -> Boolean): File? =
+        if (url.startsWith("https://")) remoteFiles.get(url, scopeKey, allowed) else null
 
     override fun invalidateRemoteFiles(scopeKey: String) {
         remoteFiles.invalidate(scopeKey)

@@ -74,25 +74,93 @@ sealed interface Expr {
     ) : Expr
 }
 
-internal fun Expr.canonical(): String =
-    when (this) {
-        is Expr.Lit -> "lit:$value"
-        is Expr.Name -> "name:$name"
-        is Expr.Interp -> parts.joinToString(",", "interp(", ")") { it.canonical() }
-        is Expr.ListLit -> items.joinToString(",", "[", "]") { it.canonical() }
-        is Expr.MapLit -> entries.joinToString(",", "{", "}") { "${it.first}:${it.second.canonical()}" }
-        is Expr.Unary -> "($op${e.canonical()})"
-        is Expr.Binary -> "(${a.canonical()}$op${b.canonical()})"
-        is Expr.Cond -> "(${c.canonical()}?${a.canonical()}:${b.canonical()})"
-        is Expr.Member -> "${e.canonical()}.$name"
-        is Expr.Index -> "${e.canonical()}[${index.canonical()}]"
-        is Expr.Call -> {
-            val pos = args.joinToString(",") { it.canonical() }
-            val kw = named.sortedBy { it.first }.joinToString(",") { "${it.first}=${it.second.canonical()}" }
-            "$name($pos;$kw)"
-        }
-        is Expr.Lambda -> "(${params.joinToString(",")}->${body.canonical()})"
+internal fun Expr.canonical(): String = buildString { appendCanonical(this@canonical) }
+
+internal inline fun <T> StringBuilder.appendSeparated(
+    values: Iterable<T>,
+    separator: Char,
+    appendValue: StringBuilder.(T) -> Unit,
+) {
+    var first = true
+    for (value in values) {
+        if (!first) append(separator)
+        first = false
+        appendValue(value)
     }
+}
+
+internal fun StringBuilder.appendCanonical(expr: Expr) {
+    when (expr) {
+        is Expr.Lit -> append("lit:").append(expr.value)
+        is Expr.Name -> append("name:").append(expr.name)
+        is Expr.Interp -> {
+            append("interp(")
+            appendSeparated(expr.parts, ',') { appendCanonical(it) }
+            append(')')
+        }
+        is Expr.ListLit -> {
+            append('[')
+            appendSeparated(expr.items, ',') { appendCanonical(it) }
+            append(']')
+        }
+        is Expr.MapLit -> {
+            append('{')
+            appendSeparated(expr.entries, ',') { (key, value) ->
+                append(key).append(':')
+                appendCanonical(value)
+            }
+            append('}')
+        }
+        is Expr.Unary -> {
+            append('(').append(expr.op)
+            appendCanonical(expr.e)
+            append(')')
+        }
+        is Expr.Binary -> {
+            append('(')
+            appendCanonical(expr.a)
+            append(expr.op)
+            appendCanonical(expr.b)
+            append(')')
+        }
+        is Expr.Cond -> {
+            append('(')
+            appendCanonical(expr.c)
+            append('?')
+            appendCanonical(expr.a)
+            append(':')
+            appendCanonical(expr.b)
+            append(')')
+        }
+        is Expr.Member -> {
+            appendCanonical(expr.e)
+            append('.').append(expr.name)
+        }
+        is Expr.Index -> {
+            appendCanonical(expr.e)
+            append('[')
+            appendCanonical(expr.index)
+            append(']')
+        }
+        is Expr.Call -> {
+            append(expr.name).append('(')
+            appendSeparated(expr.args, ',') { appendCanonical(it) }
+            append(';')
+            appendSeparated(expr.named.sortedBy { it.first }, ',') { (key, value) ->
+                append(key).append('=')
+                appendCanonical(value)
+            }
+            append(')')
+        }
+        is Expr.Lambda -> {
+            append('(')
+            appendSeparated(expr.params, ',') { append(it) }
+            append("->")
+            appendCanonical(expr.body)
+            append(')')
+        }
+    }
+}
 
 sealed interface Stmt {
     val pos: Int

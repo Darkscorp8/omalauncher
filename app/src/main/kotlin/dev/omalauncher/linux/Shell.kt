@@ -137,18 +137,25 @@ internal fun forEachOutputLine(
     onLine: (String) -> Unit,
 ) {
     val line = StringBuilder()
+    val chars = CharArray(8192)
     while (true) {
-        val c = reader.read()
-        if (c < 0) break
-        when (c.toChar()) {
-            '\n' -> onLine(line.toString())
-            '\r' -> onLine(line.append('\r').toString())
-            else -> {
-                line.append(c.toChar())
-                continue
+        val count = reader.read(chars)
+        if (count < 0) break
+        var start = 0
+        for (i in 0 until count) {
+            val c = chars[i]
+            if (c != '\n' && c != '\r') continue
+            val end = if (c == '\r') i + 1 else i
+            if (line.isEmpty()) {
+                onLine(String(chars, start, end - start))
+            } else {
+                line.append(chars, start, end - start)
+                onLine(line.toString())
+                line.clear()
             }
+            start = i + 1
         }
-        line.clear()
+        if (start < count) line.append(chars, start, count - start)
     }
     if (line.isNotEmpty()) onLine(line.toString())
 }

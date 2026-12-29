@@ -143,6 +143,29 @@ class WidgetRenameStoresTest {
         assertEquals("Dropping into same folder must not save again", 1, saveCount)
     }
 
+    @Test fun homeGridUsesCurrentFolderOrderAndExternalPagesAfterMoves() {
+        val grid = layout()
+        val folders = listOf(FolderEntry("folder", 2), FolderEntry("empty", 3), FolderEntry("hidden", 4, stack = "stack"))
+        val shortcuts = Shortcuts(grid, HomeSeed(folders = folders))
+        val top = Shortcut("app:top", 1, "Top")
+        val a = Shortcut("app:a", 2, "A", folder = "folder")
+        val b = Shortcut("app:b", 2, "B", profile = 3L, folder = "folder")
+        val stacked = Shortcut("app:stacked", 1, "Stacked", stack = "stack")
+        val hidden = Shortcut("app:hidden", 4, "Hidden", folder = "hidden")
+        shortcuts.items.addAll(listOf(top, a, b, stacked, hidden))
+        assertEquals(listOf(top, Folder("folder", 2, listOf(a, b)), Folder("empty", 3, emptyList())), shortcuts.onGrid(Screen.MAIN))
+        grid.setPage(top.key, 8, Screen.LANDSCAPE)
+        grid.setPage("folder", 9, Screen.LANDSCAPE)
+        val alternate = shortcuts.onGrid(Screen.LANDSCAPE)
+        assertEquals(top.copy(page = 8), alternate.first())
+        assertEquals(Folder("folder", 9, listOf(a, b)), alternate[1])
+        shortcuts.items.remove(b)
+        shortcuts.items.add(1, b)
+        assertEquals(Folder("folder", 2, listOf(b, a)), shortcuts.onGrid(Screen.MAIN)[1])
+        shortcuts.items[1] = b.copy(folder = null)
+        assertEquals(listOf(top, b.copy(folder = null), Folder("folder", 2, listOf(a)), Folder("empty", 3, emptyList())), shortcuts.onGrid(Screen.MAIN))
+    }
+
     @Test fun review_folderDropSurvivesSerializationAndHistoryUndo() {
         val key = "app:demo@10"
         val cell = Cell(1, 1, 1, 1)

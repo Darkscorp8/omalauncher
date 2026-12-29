@@ -143,13 +143,15 @@ class GuestProcesses {
         exe: (File) -> String? = ProcFs::exe,
         myUid: Int = AndroidProcess.myUid(),
         self: Int = AndroidProcess.myPid(),
-    ): GuestSnapshot {
+    ): GuestSnapshot = scan(proc, exe, myUid, self, liveRegistrations(proc))
+
+    private fun liveRegistrations(proc: File): Map<Int, Registration> {
         val known = registrations.toMap()
         val live = known.filter { (pid, registration) -> ProcFs.stat(processDir(proc, pid))?.startTimeTicks == registration.startTimeTicks }
         for ((pid, registration) in known) {
             if (pid !in live) registrations.remove(pid, registration)
         }
-        return scan(proc, exe, myUid, self, live)
+        return live
     }
 
     fun refOf(
@@ -165,10 +167,9 @@ class GuestProcesses {
     fun groupRef(
         owner: GuestOwner,
         proc: File = ProcFs.ROOT,
-        exe: (File) -> String? = ProcFs::exe,
-        myUid: Int = AndroidProcess.myUid(),
-        self: Int = AndroidProcess.myPid(),
-    ): GuestRef? = snapshot(proc, exe, myUid, self).groups.filterIsInstance<OwnedGroup>().singleOrNull { it.owner == owner }?.proot
+    ): GuestRef? =
+        liveRegistrations(proc).entries.singleOrNull { it.value.owner == owner }
+            ?.let { GuestRef(it.key, it.value.startTimeTicks) }
 
     fun stop(
         ref: GuestRef,

@@ -1,6 +1,6 @@
 package dev.omalauncher.widgets.render
 
-import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import android.graphics.ImageDecoder
+import android.os.ParcelFileDescriptor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -34,12 +35,16 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.omalauncher.graphics.ImageFileRevision
+import dev.omalauncher.graphics.ImageFileSource
 import dev.omalauncher.graphics.PixelsNative
+import dev.omalauncher.graphics.imageFileRevision
 import dev.omalauncher.ui.LocalEffectQuality
 import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.system.AccountingAccuracy
@@ -47,10 +52,11 @@ import dev.omalauncher.system.MemoryBudget
 import dev.omalauncher.system.MemoryPool
 import dev.omalauncher.system.PoolRole
 import dev.omalauncher.system.ReclaimStage
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.Callable
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -68,12 +74,16 @@ val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 internal object FrostCache {
     private data class Key(
-        val file: String,
-        val radius: Int,
-        val scale: Int,
+        val file: File,
+        val revision: ImageFileRevision,
+        val side: Int,
     )
 
-    private val made = HashMap<Key, CompletableDeferred<ImageBitmap?>>()
+    private val rasters = FrostRasters(
+        decode = ::decodeBase,
+        make = ::make,
+        discard = { it.asAndroidBitmap().recycle() },
+    )
 
     fun register(budget: MemoryBudget) {
         budget.registerPool(
@@ -85,7 +95,7 @@ internal object FrostCache {
 
                 override fun bytes(): Long = totalBytes()
 
-                override fun entries(): Int = synchronized(made) { made.size }
+                override fun entries(): Int = rasters.entries()
 
                 override fun reclaim(
                     targetBytes: Long,
@@ -95,124 +105,54 @@ internal object FrostCache {
         )
     }
 
-    fun totalBytes(): Long =
-        synchronized(made) {
-            var sum = 0L
-            for (job in made.values) {
-                val bmp = runCatching { if (job.isCompleted && !job.isCancelled) job.getCompleted() else null }.getOrNull() ?: continue
-                sum += bmp.width.toLong() * bmp.height.toLong() * 4L
-            }
-            sum
+    fun totalBytes(): Long = rasters.bytes()
+
+    fun trimMemory(): Long = rasters.trim()
+
+    suspend fun get(file: File, radius: Int, side: Int): ImageBitmap? =
+        withContext(Dispatchers.Default) {
+            val revision = imageFileRevision(file) ?: return@withContext null
+            val image = rasters.get(Key(file, revision, side), radius)
+            image?.takeIf { imageFileRevision(file) == revision }
         }
 
-    fun trimMemory(): Long =
-        synchronized(made) {
-            var freed = 0L
-            for (job in made.values) {
-                val bmp = runCatching { if (job.isCompleted && !job.isCancelled) job.getCompleted() else null }.getOrNull() ?: continue
-                freed += bmp.width.toLong() * bmp.height.toLong() * 4L
-            }
-            made.clear()
-            freed
-        }
-
-    suspend fun get(
-        file: File,
-        radius: Int,
-        scale: Int,
-        context: Context,
-    ): ImageBitmap? {
-        val key = Key("${file.path}:${file.lastModified()}", radius, scale)
-        val (job, mine) =
-            synchronized(made) {
-                made[key]?.let { it to false } ?: run {
-                    made.keys.removeAll { it.file != key.file }
-                    CompletableDeferred<ImageBitmap?>().also { made[key] = it } to true
+    private fun decodeBase(key: Key): FrostPixels? =
+        runCatching {
+            val source = ImageFileSource(key.file, key.revision)
+            if (!source.current()) return null
+            ParcelFileDescriptor.open(key.file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                if (!source.opened(fd.fileDescriptor)) return null
+                val decoderSource = ImageDecoder.createSource(Callable {
+                    AssetFileDescriptor(ParcelFileDescriptor.dup(fd.fileDescriptor), 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+                })
+                val bitmap = ImageDecoder.decodeBitmap(decoderSource) { decoder, info, _ ->
+                    val (w, h) = frostTarget(info.size.width, info.size.height, key.side) ?: throw IOException("wallpaper dimensions exceed memory limits")
+                    decoder.setTargetSize(w, h)
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+                try {
+                    if (!source.opened(fd.fileDescriptor) || !source.current()) return null
+                    val w = bitmap.width
+                    val h = bitmap.height
+                    val pixels = IntArray(w * h)
+                    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+                    FrostPixels(w, h, pixels)
+                } finally {
+                    bitmap.recycle()
                 }
             }
-        if (mine) {
-            try {
-                job.complete(withContext(Dispatchers.Default) { runCatching { make(file, radius, scale, context) }.getOrNull() })
-            } finally {
-                if (!job.isCompleted) {
-                    synchronized(made) { if (made[key] === job) made.remove(key) }
-                    job.complete(null)
-                }
-            }
-        }
-        return job.await()
-    }
+        }.getOrNull()
 
-    private fun make(
-        file: File,
-        radius: Int,
-        scale: Int,
-        context: Context,
-    ): ImageBitmap {
-        val screen = context.resources.displayMetrics
-        val side = min(screen.widthPixels, screen.heightPixels) / scale
-        val bmp =
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-                val factor = side.toFloat() / min(info.size.width, info.size.height)
-                decoder.setTargetSize(max(1, (info.size.width * factor).roundToInt()), max(1, (info.size.height * factor).roundToInt()))
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            }
-        val w = bmp.width
-        val h = bmp.height
-        val px = IntArray(w * h)
-        bmp.getPixels(px, 0, w, 0, 0, w, h)
-        if (!PixelsNative.frostBlur(px, w, h, radius)) blur(px, w, h, radius)
-        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
-    }
+    private fun make(pixels: FrostPixels, radius: Int): FrostValue<ImageBitmap>? =
+        runCatching {
+            val (w, h, px) = pixels
+            if (!PixelsNative.frostBlur(px, w, h, radius)) blur(px, w, h, radius)
+            val bitmap = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+            FrostValue(bitmap.asImageBitmap(), bitmap.allocationByteCount.toLong())
+        }.getOrNull()
 
     /** Three box blurs come close to a gaussian. cpp/pixels.c does the same. */
-    fun blur(
-        px: IntArray,
-        w: Int,
-        h: Int,
-        radius: Int,
-    ) {
-        val tmp = IntArray(w * h)
-        repeat(3) {
-            box(px, tmp, w, h, radius, 1, w)
-            box(tmp, px, h, w, radius, w, 1)
-        }
-    }
-
-    private fun box(
-        src: IntArray,
-        dst: IntArray,
-        len: Int,
-        lines: Int,
-        r: Int,
-        step: Int,
-        stride: Int,
-    ) {
-        val n = 2 * r + 1
-        for (line in 0 until lines) {
-            val base = line * stride
-            var a = 0
-            var red = 0
-            var g = 0
-            var b = 0
-            for (i in -r..r) {
-                val c = src[base + i.coerceIn(0, len - 1) * step]
-                a += c ushr 24
-                red += (c shr 16) and 0xFF
-                g += (c shr 8) and 0xFF
-                b += c and 0xFF
-            }
-            for (i in 0 until len) {
-                dst[base + i * step] = ((a / n) shl 24) or ((red / n) shl 16) or ((g / n) shl 8) or (b / n)
-                val out = src[base + (i - r).coerceIn(0, len - 1) * step]
-                val inn = src[base + (i + r + 1).coerceIn(0, len - 1) * step]
-                a += (inn ushr 24) - (out ushr 24)
-                red += ((inn shr 16) and 0xFF) - ((out shr 16) and 0xFF)
-                g += ((inn shr 8) and 0xFF) - ((out shr 8) and 0xFF)
-                b += (inn and 0xFF) - (out and 0xFF)
-            }
-        }
-    }
+    fun blur(px: IntArray, w: Int, h: Int, radius: Int) = blurFrostPixels(px, w, h, radius)
 
     fun radius(
         dp: Double,
@@ -240,7 +180,10 @@ fun Modifier.frost(
     val scale = quality.blurScale
     val radius = FrostCache.radius(dp, LocalDensity.current.density, scale)
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(null, file, radius, scale) { value = FrostCache.get(file, radius, scale, context) }
+    LocalConfiguration.current
+    val screen = context.resources.displayMetrics
+    val side = min(screen.widthPixels, screen.heightPixels) / scale
+    val image by produceState<ImageBitmap?>(null, file, radius, side) { value = FrostCache.get(file, radius, side) }
     return then(FrostElement(image ?: return this, backdrop, corner, refract && quality.glassEffects))
 }
 
@@ -297,63 +240,15 @@ private class FrostNode(
     }
 }
 
-internal fun glassSample(
-    x: Float,
-    y: Float,
-    width: Float,
-    height: Float,
-    radius: Float,
-    band: Float,
-): Offset {
-    if (band <= 0f || radius <= 0f) return Offset(x, y)
-    val dx = x - x.coerceIn(radius, max(radius, width - radius))
-    val dy = y - y.coerceIn(radius, max(radius, height - radius))
-    val length = kotlin.math.sqrt(dx * dx + dy * dy)
-    if (length == 0f || radius - length >= band) return Offset(x, y)
-    val t = (1f - (radius - length) / band).coerceIn(0f, 1f)
-    val displacement = 0.85f * band * t * t / length
-    return Offset(x + dx * displacement, y + dy * displacement)
-}
-
 private class GlassLens(bitmap: Bitmap) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
         shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
     }
-    private val positions = FloatArray(SIDE * SIDE * 2)
-    private val texture = FloatArray(positions.size)
+    private val mesh = GlassMesh()
 
     fun draw(canvas: Canvas, width: Float, height: Float, radius: Float, band: Float, placement: BackdropPlacement, pos: Offset) {
-        var i = 0
-        for (row in 0 until SIDE) {
-            val y = coordinate(row, height, radius)
-            for (col in 0 until SIDE) {
-                val x = coordinate(col, width, radius)
-                val sample = glassSample(x, y, width, height, radius, band)
-                positions[i] = x
-                texture[i++] = placement.left + (pos.x + sample.x) / placement.scale
-                positions[i] = y
-                texture[i++] = placement.top + (pos.y + sample.y) / placement.scale
-            }
-        }
-        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, positions.size, positions, 0, texture, 0, null, 0, indices, 0, indices.size, paint)
-    }
-
-    private fun coordinate(i: Int, extent: Float, radius: Float): Float =
-        if (i <= STEPS) radius * i / STEPS else extent - radius * (SIDE - 1 - i) / STEPS
-
-    companion object {
-        private const val STEPS = 8
-        private const val SIDE = 2 * (STEPS + 1)
-        private val indices = ShortArray((SIDE - 1) * (SIDE - 1) * 6) { i ->
-            val cell = i / 6
-            val top = cell + cell / (SIDE - 1)
-            when (i % 6) {
-                0 -> top
-                1, 4 -> top + SIDE
-                2, 3 -> top + 1
-                else -> top + SIDE + 1
-            }.toShort()
-        }
+        mesh.update(width, height, radius, band, placement.left, placement.top, placement.scale, pos.x, pos.y)
+        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, mesh.positions.size, mesh.positions, 0, mesh.texture, 0, null, 0, GlassMesh.indices, 0, GlassMesh.indices.size, paint)
     }
 }
 

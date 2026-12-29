@@ -20,6 +20,7 @@ import org.junit.Assert.fail
 import org.junit.BeforeClass
 import org.junit.Test
 import java.util.Random
+import kotlin.random.Random as KotlinRandom
 
 class SceneNativeTest {
     private fun kernel() = NativeKernel(SceneNative.create())
@@ -146,6 +147,85 @@ class SceneNativeTest {
             draw(c, cam, null, models)
             assertEquals(2 * count, kotlin.triangles)
             assertSame("$count planes", kotlin, c)
+        }
+    }
+
+    @Test fun sceneReusesOrderedAndScrambledDepthPathsWithoutChangingTextureRuns() {
+        val cam = Camera.of(Obj(mapOf("eye" to v(0.0, 0.0, 5.0), "look" to v(0.0, 0.0, 0.0))))
+        val plane = Meshes.plane(1)
+        val textures = List(3) { Any() }
+        val sorted = List(600) { index ->
+            Model(
+                plane,
+                floatArrayOf(0f, 0f, -4f + (index / 3) * 0.02f),
+                floatArrayOf(90f, 0f, 0f),
+                floatArrayOf(0.4f, 0.4f, 0.4f),
+                0xff000000.toInt() or index,
+                null,
+                1f,
+                false,
+                true,
+                textures[index % textures.size],
+            )
+        }
+        val kotlin = Scene3d()
+        kernel().use { native ->
+            val c = Scene3d(native)
+            for ((i, models) in listOf(sorted, sorted.shuffled(KotlinRandom(721)), sorted, sorted.asReversed(), sorted).withIndex()) {
+                draw(kotlin, cam, null, models)
+                draw(c, cam, null, models)
+                assertEquals(1200, c.triangles)
+                assertTrue(c.batches > 300)
+                assertSame("ordered/random reuse $i", kotlin, c)
+            }
+        }
+    }
+
+    @Test fun finishRetryKeepsEqualDepthBatchOrderAndResetsBetweenFrames() {
+        val transform = FloatArray(Scene3d.KERNEL_FLOATS).apply {
+            this[0] = 1f; this[4] = 1f; this[8] = 1f
+            this[12] = 1f; this[16] = 1f; this[20] = 1f
+            this[21] = 1f; this[22] = 20f; this[23] = 1f; this[24] = 1f
+            this[25] = 300f; this[26] = 800f; this[27] = 600f
+            this[30] = 1f; this[31] = 1f; this[36] = 32f; this[37] = 32f
+        }
+        val points = floatArrayOf(0f, 0f, 3f, 0.1f, 0f, 3f, 0f, 0.1f, 3f)
+        val tris = intArrayOf(0, 1, 2)
+        val normals = floatArrayOf(0f, 0f, -1f)
+        val uv = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f)
+        val colorIndex = intArrayOf(0)
+        val palette = intArrayOf(0xff224466.toInt())
+        kernel().use { native ->
+            val verts = FloatArray(24)
+            val texs = FloatArray(24)
+            val colors = IntArray(12)
+            val batches = IntArray(12)
+            val textures = listOf(0, 0, -1, 1)
+            repeat(3) {
+                native.reset()
+                textures.forEachIndexed { i, texture ->
+                    val size = native.add(
+                        transform, 0xff102030.toInt() or i, Scene3d.KERNEL_TWO_SIDED,
+                        texture, 1, points, tris, normals, null, uv, colorIndex,
+                        if (i == 2) null else palette, null, null, 0f, 0f, 0f,
+                    )
+                    assertEquals(i + 1, size)
+                }
+                assertEquals(-1, native.finish(FloatArray(0), texs, colors, batches))
+                assertEquals(3, native.finish(verts, texs, colors, IntArray(0)))
+                val firstVerts = verts.copyOf()
+                val firstTexs = texs.copyOf()
+                val firstColors = colors.copyOf()
+                assertEquals(3, native.finish(verts, texs, colors, batches))
+                org.junit.Assert.assertArrayEquals(intArrayOf(0, 2, 0, 2, 1, -1, 3, 1, 1), batches.copyOf(9))
+                org.junit.Assert.assertArrayEquals(firstVerts, verts, 0f)
+                org.junit.Assert.assertArrayEquals(firstTexs, texs, 0f)
+                org.junit.Assert.assertArrayEquals(firstColors, colors)
+                assertEquals(0xff102032.toInt(), colors[6])
+                assertEquals(0xff224466.toInt(), colors[9])
+                assertEquals(0f, texs[12], 0f)
+                assertEquals(32f, texs[20], 0f)
+            }
         }
     }
 

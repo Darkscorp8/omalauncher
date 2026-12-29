@@ -5,6 +5,9 @@ import androidx.annotation.WorkerThread
 import androidx.core.content.edit
 import dev.omalauncher.recovery.Recovery
 import dev.omalauncher.recovery.compilerIdentity
+import dev.omalauncher.recovery.restoreCompatibleRevision
+import dev.omalauncher.recovery.RevisionCompilation
+import dev.omalauncher.recovery.awaitRestoredCompilation
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.ConfigTransaction
 import dev.omalauncher.storage.DirectoryWatcher
@@ -94,6 +97,8 @@ import dev.omalauncher.widgets.runtime.WidgetUsage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -357,10 +362,7 @@ class WidgetEngine(
     fun linuxChanged(on: Boolean) {
         if (linux == on) return
         linux = on
-        if (!on) {
-            missing.clear()
-            installs.clear()
-        }
+        if (!on) dependencies.clear()
         changes.trySend(false)
     }
 
@@ -1070,7 +1072,7 @@ class WidgetEngine(
             if (!module.startsWith("${LauncherModules.FOLDER}/")) return false
             if (assetDigests["$MODULE_ASSETS/${module.substringAfter('/')}.owl"] != digest) return false
         }
-        return runCatching { sha256Hex(sources.source(spec.file).bytes) == expected }.getOrDefault(false)
+        return sourceReadResult { sources.source(spec.file).digest == expected }.getOrDefault(false)
     }
 
     fun isOwnWidget(spec: WidgetSpec): Boolean {
@@ -1347,9 +1349,8 @@ class WidgetEngine(
         (specs.filter { onHome(it) && it.file.name !in stacked }.map(::WidgetItem) + shortcuts.onGrid() + androidWidgetsOn() + stacksOn()).groupBy { it.page }
     }
 
-    private val pageList by derivedStateOf {
-        val stacked = stackedWidgetNames()
-        (specs.filter { onHome(it) && it.file.name !in stacked }.map { it.page } + shortcuts.onGrid().map { it.page } + androidWidgetsOn().map { it.page } + stacksOn().map { it.page }).distinct().sorted().ifEmpty { listOf(1) }
+    private val pageList by derivedStateOf(structuralEqualityPolicy()) {
+        itemsByPage.keys.sorted().ifEmpty { listOf(1) }
     }
 
     val pages: List<Int> get() = pageList
@@ -1416,18 +1417,47 @@ class WidgetEngine(
 
     fun restore(spec: WidgetSpec) {
         val seen = checks.hashes[spec.file.name] ?: return
-        scope.launch(Dispatchers.IO) {
-            val revision = recovery.revisions.latestUsable(spec.id) ?: return@launch
-            val wanted = recovery.revisions.read(spec.id, revision) ?: return@launch
-            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(spec.file.name, wanted)), LauncherModules.inFolder(componentsDir), language)
-            if (!check.ok) {
-                val fail = check.failures.firstOrNull()
-                val msg = listOfNotNull(fail?.message, fail?.repair?.let { "repair: $it" }).joinToString("\n")
-                if (msg.isNotEmpty()) checks.error(spec.file, msg)
-                return@launch
-            }
-            recovery.revisions.restore(spec.id, spec.file, revision, seen, compilerIdentity)
-        }
+        scope.launch { restoreAndVerify(spec, seen) }
+    }
+
+    @MainThread
+    suspend fun restoreAndVerify(spec: WidgetSpec): Boolean {
+        val seen = checks.hashes[spec.file.name] ?: return false
+        return restoreAndVerify(spec, seen)
+    }
+
+    @MainThread
+    private suspend fun restoreAndVerify(spec: WidgetSpec, seen: String): Boolean {
+        val name = spec.file.name
+        val checkedLanguage = language
+        val revision = restoreCompatibleRevision(
+            recovery.revisions, spec.id, spec.file, seen, compilerIdentity,
+            compatible = { wanted ->
+                val check = CompatibilityChecker.check(listOf(CompatibilityTarget(name, wanted)), LauncherModules.inFolder(componentsDir), checkedLanguage)
+                if (!check.ok) {
+                    val fail = check.failures.firstOrNull()
+                    val msg = listOfNotNull(fail?.message, fail?.repair?.let { "repair: $it" }).joinToString("\n")
+                    if (msg.isNotEmpty()) checks.error(spec.file, msg)
+                }
+                check.ok
+            },
+            stillCurrent = {
+                withContext(Dispatchers.Main.immediate) {
+                    specFor(name)?.id == spec.id && checks.hashes[name] == seen && language == checkedLanguage
+                }
+            },
+            onFailure = { Log.w("widgets", "can't restore $name", it) },
+        ) ?: return false
+        if (specFor(name)?.id != spec.id) return false
+        retry(spec)
+        val compiled = awaitRestoredCompilation(spec.id, revision.digest, snapshotFlow {
+            val current = specFor(name)
+            RevisionCompilation(current?.id, current?.program?.rootSourceSha256, current?.error != null)
+        })
+        return compiled && withContext(Dispatchers.IO) {
+            runCatching { recovery.revisions.isRestored(spec.id, spec.file, revision) }.getOrDefault(false)
+        } &&
+            specFor(name)?.let { it.id == spec.id && it.error == null && it.program?.rootSourceSha256 == revision.digest } == true
     }
 
     fun stepSource(
@@ -1578,19 +1608,22 @@ class WidgetEngine(
                 changes.tryReceive()
                 restoreBlocked.first { !it }
                 val restored = restoreToFollow.getAndSet(false)
-                val hadIdentities = identity.records().isNotEmpty()
-                val existingBeforeMigration = if (!loaded && hadIdentities) identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id } else emptySet()
-                val files = withContext(Dispatchers.IO) { widgetFiles() }
-                val listing = files.mapTo(HashSet()) { it.name }
-                val outcome = withContext(Dispatchers.IO) { identity.reconcile(listing) }
-                val resolvedExisting =
-                    if (!loaded && !hadIdentities) {
-                        identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id }
-                    } else {
-                        existingBeforeMigration
+                val wasLoaded = loaded
+                val (files, outcome, resolvedExisting) = withContext(Dispatchers.IO) {
+                    val before = if (wasLoaded) emptyList() else identity.records()
+                    val files = widgetFiles()
+                    val result = identity.reconcile(files.mapTo(HashSet()) { it.name })
+                    val existing = when {
+                        wasLoaded -> emptySet()
+                        before.isEmpty() -> identity.records().filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id }
+                        else -> before.filter { it.orphanedAt == null }.mapTo(HashSet()) { it.id }
                     }
+                    Triple(files, result, existing)
+                }
+                val listing = files.mapTo(HashSet()) { it.name }
                 home.holdingSaves { applyIdentity(outcome, listing) }
-                val sources = SourceReads()
+                val passContext = currentCoroutineContext()
+                val sources = SourceReads(checkActive = { passContext.ensureActive() })
                 suspend fun reloadAll() {
                     if (!loaded) reload(withContext(Dispatchers.IO) { files.filter { !isApp(it, sources) } }, sources, complete = false, existingBeforeMigration = resolvedExisting)
                     reload(files, sources, existingBeforeMigration = resolvedExisting)
@@ -1626,12 +1659,12 @@ class WidgetEngine(
     private fun isApp(
         file: File,
         sources: SourceReads,
-    ) = runCatching { OwlKind.of(String(sources.source(file).bytes)) == OwlKind.App }.getOrDefault(false)
+    ) = sourceReadResult { OwlKind.of(sources.source(file).text) == OwlKind.App }.getOrDefault(false)
 
     private val unsized = HashSet<String>()
 
     private fun moduleResolver(sources: SourceReads) =
-        LauncherModules.inFolder(componentsDir) { file -> sources.source(file).bytes }
+        LauncherModules.inPreparedFolder(componentsDir) { file -> sources.source(file).prepared }
 
     @WorkerThread
     private fun checkLauncherModules(
@@ -1650,7 +1683,7 @@ class WidgetEngine(
             modules.resolve(module)
             val problem = modules.rejections[module]
             checks.error(own, problem)
-            checks.result(own, sha256Hex(sources.source(own).bytes), if (problem == null) "ok" else "error", lib = lib)
+            checks.result(own, sources.source(own).digest, if (problem == null) "ok" else "error", lib = lib)
         }
     }
 
@@ -1666,7 +1699,7 @@ class WidgetEngine(
             buildString {
                 for (f in files) {
                     val rel = f.relativeTo(componentsDir).invariantSeparatorsPath
-                    val hash = sha256Hex(sources.source(f).bytes)
+                    val hash = sources.source(f).digest
                     append(rel).append(':').append(hash).append('\n')
                 }
             }
@@ -1951,10 +1984,10 @@ class WidgetEngine(
         checked: Program? = null,
     ): WidgetSpec {
         val id = identity.resolve(file.name)
-        val source = runCatching { sources.source(file) }.getOrElse { return broken(file, id, previous, file.lastModified(), it.message ?: "can't read", "", lib = lib) }
+        val source = sourceReadResult { sources.source(file) }.getOrElse { return broken(file, id, previous, file.lastModified(), it.message ?: "can't read", "", lib = lib) }
         val stamp = source.stamp
-        val text = String(source.bytes)
-        val hash = sha256Hex(source.bytes)
+        val text = source.text
+        val hash = source.digest
         checks.hashes[file.name] = hash
         val isCancelled = compileRevisions.begin(file.name, hash)
         return try {
@@ -1975,11 +2008,13 @@ class WidgetEngine(
         } catch (_: CompileCancelledException) {
             previous ?: WidgetSpec(file, id, file.nameWithoutExtension, layout.pageOn(file.name, OwlKind.of(text).let { if (it == OwlKind.Face) FACE_PAGE else 1 }), 999, null, null, null, 1 to 1, stamp, OwlKind.of(text))
         } catch (e: CompileError) {
-            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.bytes, compatibility.priorOutcomes()[file.name])), resolver, language, cache = compileCache)
+            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.prepared, compatibility.priorOutcomes()[file.name])), resolver, language, cache = compileCache)
             val entry = check.entries.firstOrNull()
             val formatted = Source(text).format(e)
             val msg = listOfNotNull(formatted, entry?.repair?.let { "repair: $it" }).joinToString("\n")
             broken(file, id, previous, stamp, msg, hash, OwlKind.of(text), lib = lib)
+        } catch (e: java.util.concurrent.CancellationException) {
+            throw e
         } catch (e: RuntimeException) {
             broken(file, id, previous, stamp, e.toString(), hash, OwlKind.of(text), lib = lib)
         }

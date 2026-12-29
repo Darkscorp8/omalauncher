@@ -77,6 +77,8 @@ class Token(
     val pair: Pair<Double, Double>? = null,
     val parts: List<StrPart> = emptyList(),
 ) {
+    internal var sourceEnd: Int = pos + text.length
+
     fun isP(p: String) = type == T.Punct && text == p
 
     fun isId(w: String) = type == T.Ident && text == w
@@ -96,6 +98,17 @@ class Lexer(
 ) {
     private val out = ArrayList<Token>()
     private var nl = false
+    private var keepStringSpelling = true
+
+    internal fun runForParser(): List<Token> {
+        keepStringSpelling = false
+        return run()
+    }
+
+    private fun stringToken(start: Int, parts: List<StrPart>) {
+        val spelling = if (keepStringSpelling) src.substring(start, i) else ""
+        add(Token(T.Str, spelling, start, nl, parts = parts).also { it.sourceEnd = i })
+    }
 
     fun run(): List<Token> {
         while (true) {
@@ -115,16 +128,26 @@ class Lexer(
                 c == '#' -> {
                     i++
                     while (i < end && src[i].isLetterOrDigit()) i++
-                    if (parseHex(src.substring(start, i)) == null) throw CompileError("bad color '${src.substring(start, i)}'", start)
-                    add(Token(T.Num, src.substring(start, i), start, nl))
+                    val text = src.substring(start, i)
+                    if (parseHex(text) == null) throw CompileError("bad color '$text'", start)
+                    add(Token(T.Num, text, start, nl))
                 }
                 c == '"' && src.startsWith("\"\"\"", i) -> rawString()
                 c == '"' -> string()
                 c == '\'' -> singleQuoted()
                 else -> {
-                    val two = if (i + 1 < end) src.substring(i, i + 2) else ""
-                    val p = if (two in TWO) two else c.toString()
-                    if (p.length == 1 && c !in ONE) throw CompileError("unexpected character '$c'", i)
+                    val next = if (i + 1 < end) src[i + 1] else '\u0000'
+                    val p = when {
+                        c == '=' && next == '=' -> "=="
+                        c == '!' && next == '=' -> "!="
+                        c == '<' && next == '=' -> "<="
+                        c == '>' && next == '=' -> ">="
+                        c == '&' && next == '&' -> "&&"
+                        c == '|' && next == '|' -> "||"
+                        c == '?' && next == '?' -> "??"
+                        c == '=' && next == '>' -> "=>"
+                        else -> ONE_TEXT.getOrNull(c.code) ?: throw CompileError("unexpected character '$c'", i)
+                    }
                     i += p.length
                     add(Token(T.Punct, p, start, nl))
                 }
@@ -150,7 +173,11 @@ class Lexer(
                 src.startsWith("/*", i) -> {
                     val close = src.indexOf("*/", i + 2)
                     if (close < 0 || close >= end) throw CompileError("unterminated comment", i)
-                    if (src.substring(i, close).contains('\n')) nl = true
+                    if (!nl) {
+                        var j = i
+                        while (j < close && src[j] != '\n') j++
+                        if (j < close) nl = true
+                    }
                     i = close + 2
                 }
                 else -> return
@@ -225,8 +252,21 @@ class Lexer(
     private fun string() {
         val start = i
         i++
+        val contentStart = i
+        while (i < end) {
+            val c = src[i]
+            if (c == '"') {
+                val literal = src.substring(contentStart, i)
+                i++
+                stringToken(start, listOf(StrPart.Lit(literal)))
+                return
+            }
+            if (c == '\n') throw CompileError("unterminated string", start)
+            if (c == '\\' || (c == '$' && src.getOrNull(i + 1) == '{')) break
+            i++
+        }
         val parts = ArrayList<StrPart>()
-        val buf = StringBuilder()
+        val buf = StringBuilder().append(src, contentStart, i)
         while (true) {
             if (i >= end || src[i] == '\n') throw CompileError("unterminated string", start)
             val c = src[i]
@@ -250,7 +290,7 @@ class Lexer(
             }
         }
         if (buf.isNotEmpty() || parts.isEmpty()) parts += StrPart.Lit(buf.toString())
-        add(Token(T.Str, src.substring(start, i), start, nl, parts = parts))
+        stringToken(start, parts)
     }
 
     private fun matchBrace(from: Int): Int {
@@ -297,7 +337,7 @@ class Lexer(
                 }
             }
         }
-        add(Token(T.Str, src.substring(start, i), start, nl, parts = listOf(StrPart.Lit(buf.toString()))))
+        stringToken(start, listOf(StrPart.Lit(buf.toString())))
     }
 
     private fun rawString() {
@@ -306,11 +346,14 @@ class Lexer(
         if (close < 0 || close >= end) throw CompileError("unterminated \"\"\" string", start)
         val body = src.substring(i + 3, close).trimIndent().removePrefix("\n")
         i = close + 3
-        add(Token(T.Str, src.substring(start, i), start, nl, parts = listOf(StrPart.Lit(body))))
+        stringToken(start, listOf(StrPart.Lit(body)))
     }
 
     companion object {
         val TWO = setOf("==", "!=", "<=", ">=", "&&", "||", "??", "=>")
         private const val ONE = "{}()[],;:.?=<>+-*/%!"
+        private val ONE_TEXT = arrayOfNulls<String>(128).apply {
+            for (c in ONE) this[c.code] = c.toString()
+        }
     }
 }

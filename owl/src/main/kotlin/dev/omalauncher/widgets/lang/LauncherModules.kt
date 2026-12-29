@@ -6,24 +6,34 @@ import java.util.concurrent.ConcurrentHashMap
 class LauncherModules private constructor(
     private val files: ModuleResolver,
     private val rejected: MutableMap<String, String>,
-    private val picked: MutableMap<String, ResolvedModule>,
+    private val picked: MutableMap<String, PickedModule>,
     private val trying: Set<String>,
 ) : ModuleResolver {
     constructor(files: ModuleResolver) : this(files, ConcurrentHashMap(), ConcurrentHashMap(), emptySet())
 
     val rejections: Map<String, String> get() = rejected
 
+    private class PickedModule(val sourceName: String, val resolved: ResolvedModule)
+
     override fun resolve(name: String): ResolvedModule? {
+        if (ModuleResolver.validateName(name) != null) return null
         val module = name.removeSuffix(".owl")
         if (!module.startsWith(PREFIX)) return files.resolve(name)
         if (module in trying) return files.resolve(module)
-        picked[module]?.let { return it }
+        picked[module]?.let {
+            if ((files as? FileModuleResolver)?.authorized(it.sourceName) != false) return it.resolved
+            picked.remove(module, it)
+        }
         val own = files.resolve(module)
-        val stock = files.resolve(STOCK_PREFIX + module.removePrefix(PREFIX)) ?: return own
+        val stockName = STOCK_PREFIX + module.removePrefix(PREFIX)
+        val stock = files.resolve(stockName) ?: return own
         val problem = own?.let { problemOf(module, it, stock) }
-        if (problem != null) rejected[module] = problem
-        val chosen = if (own != null && problem == null) own else stock
-        return ResolvedModule(name, chosen.path, chosen.text, chosen.digest, fromLauncher = true).also { picked[module] = it }
+        if (problem != null) rejected[module] = problem else rejected.remove(module)
+        val useOwn = own != null && problem == null
+        val chosen = if (useOwn) checkNotNull(own) else stock
+        val resolved = ResolvedModule(name, chosen.path, chosen.text, chosen.digest, fromLauncher = true)
+        picked[module] = PickedModule(if (useOwn) module else stockName, resolved)
+        return resolved
     }
 
     private fun problemOf(
@@ -31,9 +41,15 @@ class LauncherModules private constructor(
         own: ResolvedModule,
         stock: ResolvedModule,
     ): String? {
-        val missing = missingFrom(own, stock)
-        if (missing != null) return missing
+        val offered =
+            try {
+                exports(own.text)
+            } catch (e: CompileError) {
+                return "${own.path}: ${Source(own.text).format(e)}"
+            }
         val names = exports(stock.text)
+        val missing = missingFrom(own, stock, offered, names)
+        if (missing != null) return missing
         val probe = "widget \"probe\" {\n  meta { owl: ${Compiler.LEVEL}; mix: ${Compiler.MIX_LEVEL} }\n  import ${names.keys.joinToString()} from \"$module\"\n  Text { text: \"\" }\n}\n"
         return try {
             Compiler.compile(probe, "en", LauncherModules(files, ConcurrentHashMap(), ConcurrentHashMap(), trying + module))
@@ -46,14 +62,10 @@ class LauncherModules private constructor(
     private fun missingFrom(
         own: ResolvedModule,
         stock: ResolvedModule,
+        offered: Map<String, Export>,
+        expected: Map<String, Export>,
     ): String? {
-        val offered =
-            try {
-                exports(own.text)
-            } catch (e: CompileError) {
-                return "${own.path}: ${Source(own.text).format(e)}"
-            }
-        for ((name, wanted) in exports(stock.text)) {
+        for ((name, wanted) in expected) {
             val has = offered[name] ?: return "${own.path}: it has to export '$name', as ${stock.path} does"
             if (has.component != wanted.component) return "${own.path}: '$name' has to be a ${if (wanted.component) "component" else "function"}, as in ${stock.path}"
             if (!wanted.component) {
@@ -92,5 +104,8 @@ class LauncherModules private constructor(
             components: File,
             readBytes: (File) -> ByteArray = File::readBytes,
         ) = LauncherModules(FileModuleResolver(components, readBytes))
+
+        fun inPreparedFolder(components: File, read: (File) -> PreparedSourceBytes) =
+            LauncherModules(FileModuleResolver.fromPrepared(components, read))
     }
 }

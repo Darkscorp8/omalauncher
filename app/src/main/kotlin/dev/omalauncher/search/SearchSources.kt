@@ -19,7 +19,7 @@ import dev.omalauncher.widgets.lang.firstRankedMatch
 import dev.omalauncher.widgets.lang.isExactMatch
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
-import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.widgets.lang.PreparedMatchQuery
 import dev.omalauncher.widgets.runtime.SystemPanels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -40,12 +40,13 @@ class WindowSearchSource(
     override val labelRes = R.string.search_source_windows
 
     override suspend fun query(text: String): List<SearchHit> {
+        val matcher = PreparedMatchQuery(text)
         val windows = wm.appWindows.toList()
         return windows
             .mapNotNull { w ->
                 val handle = wm.handleOf(w) ?: return@mapNotNull null
                 val title = w.title.ifBlank { w.appId }
-                val score = maxOf(matchScore(title, text), matchScore(w.appId, text))
+                val score = maxOf(matcher.score(title), matcher.score(w.appId))
                 if (score <= 0) return@mapNotNull null
                 SearchHit(
                     id = "$ID:$handle",
@@ -74,12 +75,15 @@ class SettingsSearchSource(
     override val id = ID
     override val labelRes = R.string.search_source_settings
 
-    override suspend fun query(text: String): List<SearchHit> = (launcherPages(text) + systemPages(text)).sortedByDescending { it.score }.take(MAX_HITS)
+    override suspend fun query(text: String): List<SearchHit> {
+        val matcher = PreparedMatchQuery(text)
+        return (launcherPages(matcher) + systemPages(matcher)).sortedByDescending { it.score }.take(MAX_HITS)
+    }
 
-    private fun launcherPages(text: String): List<SearchHit> =
+    private fun launcherPages(matcher: PreparedMatchQuery): List<SearchHit> =
         LauncherPages.ALL.mapNotNull { page ->
             val title = context.getString(page.label)
-            val score = maxOf(matchScore(title, text), matchScore(page.word, text))
+            val score = maxOf(matcher.score(title), matcher.score(page.word))
             if (score <= 0) return@mapNotNull null
             SearchHit(
                 id = "$ID:page:${page.word}",
@@ -92,10 +96,10 @@ class SettingsSearchSource(
             )
         }
 
-    private fun systemPages(text: String): List<SearchHit> =
+    private fun systemPages(matcher: PreparedMatchQuery): List<SearchHit> =
         SystemPanels.PAGES.keys
             .mapNotNull { page ->
-                val score = matchScore(page, text)
+                val score = matcher.score(page)
                 if (score <= 0) return@mapNotNull null
                 SearchHit(
                     id = "$ID:$page",
@@ -255,6 +259,7 @@ class PackagesSearchSource(
 
     override suspend fun query(text: String): List<SearchHit> {
         if (!available() || text.trim().length < 2) return emptyList()
+        val matcher = PreparedMatchQuery(text)
         return runCatching { pacman.search(text) }
             .getOrDefault(emptyList())
             .take(MAX_HITS)
@@ -264,7 +269,7 @@ class PackagesSearchSource(
                     sourceId = id,
                     title = pkg.name,
                     subtitle = pkg.description.ifBlank { pkg.repo.orEmpty() },
-                    score = matchScore(pkg.name, text),
+                    score = matcher.score(pkg.name),
                     exact = false,
                     onOpen = { onInstall(pkg.name) },
                 )
@@ -407,10 +412,11 @@ class WorkspaceSearchSource(
     override val labelRes = R.string.search_source_workspaces
 
     override suspend fun query(text: String): List<SearchHit> {
+        val matcher = PreparedMatchQuery(text)
         val current = activeId()
         return listWorkspaces()
             .mapNotNull { ws ->
-                val score = maxOf(matchScore(ws.name, text), matchScore(ws.id, text))
+                val score = maxOf(matcher.score(ws.name), matcher.score(ws.id))
                 if (score <= 0) return@mapNotNull null
                 SearchHit(
                     id = "$ID:${ws.id}",

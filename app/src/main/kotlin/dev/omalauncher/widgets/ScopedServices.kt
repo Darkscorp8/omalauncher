@@ -118,9 +118,15 @@ class ScopedServices(
         url: String,
         scopeKey: String,
     ): File? {
-        if (!permissions.allowsUrl(widgetId, url)) return null
-        val file = delegate.remoteFile(url, widgetId)
-        return if (permissions.allowsUrl(widgetId, url)) file else null
+        val allowed = { permissions.allowsUrl(widgetId, url) }
+        if (!allowed()) return null
+        val file =
+            if (delegate is ScopedRemoteFileAccess) {
+                delegate.remoteFileScoped(url, widgetId, allowed)
+            } else {
+                delegate.remoteFile(url, widgetId)
+            }
+        return if (allowed()) file else null
     }
 
     override fun invalidateRemoteFiles(scopeKey: String) = delegate.invalidateRemoteFiles(widgetId)
@@ -191,19 +197,20 @@ class ScopedServices(
     override fun androidUpdates(
         name: String,
         arg: Value?,
-    ): Flow<Value>? {
-        val perm = permissionForAndroidSource(name) ?: return delegate.androidUpdates(name, arg)
+    ): Flow<Value>? = permittedUpdates(name, arg) {
+        if (name == "notifications" && arg != null && permissionForAndroidSource(name) != null) delegate.notificationsUpdatesFor(widgetId, arg)
+        else delegate.androidUpdates(name, arg)
+    }
+
+    override fun mediaPlaybackUpdates(): Flow<Value>? = permittedUpdates("media", null, delegate::mediaPlaybackUpdates)
+
+    private fun permittedUpdates(name: String, arg: Value?, source: () -> Flow<Value>?): Flow<Value>? {
+        val perm = permissionForAndroidSource(name) ?: return source()
         return permissions.observe(widgetId, perm).flatMapLatest { allowed ->
             if (!allowed) {
                 flowOf(deniedAndroidValue(name, arg))
             } else {
-                val flow =
-                    if (name == "notifications" && arg != null) {
-                        delegate.notificationsUpdatesFor(widgetId, arg)
-                    } else {
-                        delegate.androidUpdates(name, arg)
-                    }
-                flow?.map { v ->
+                source()?.map { v ->
                     if (permissions.allows(widgetId, perm)) v else deniedAndroidValue(name, arg)
                 } ?: emptyFlow()
             }

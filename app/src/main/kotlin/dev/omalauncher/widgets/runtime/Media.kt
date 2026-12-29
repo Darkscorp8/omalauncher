@@ -32,11 +32,10 @@ import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.widgets.lang.textOrNull
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.drop
@@ -123,15 +122,10 @@ class Media(
 
     private val worker = Dispatchers.Default.limitedParallelism(1)
 
-    @Volatile
-    private var art: Pair<String, Bitmap>? = null
-
-    private var artTrack: List<Any?>? = null
-    private var artSerial = 0
-    private val artLock = Any()
+    private val artwork = MediaArtwork<List<Any?>, Bitmap>(usable = { !it.isRecycled }) { old, new -> old.sameAs(new) }
     private val detailsRevision = AtomicLong()
 
-    fun art(src: String): Bitmap? = art?.takeIf { it.first == src }?.second
+    fun art(src: String): Bitmap? = artwork.image(src)
 
     fun playingPackage(): String? = controller()?.packageName
 
@@ -151,7 +145,7 @@ class Media(
         val artist: Value,
         val album: Value,
         val duration: Value,
-        val bitmap: Bitmap?,
+        var bitmap: Bitmap?,
         val artKey: List<Any?>?,
         val reusable: Boolean,
     )
@@ -229,18 +223,11 @@ class Media(
         )
     }
 
-    private fun artSource(details: Details?): String? =
-        synchronized(artLock) {
-            val bitmap = details?.bitmap
-            val key = details?.artKey
-            val old = art?.second
-            val newPixels = key == artTrack && bitmap != null && old != null && old !== bitmap && !runCatching { old.sameAs(bitmap) }.getOrDefault(false)
-            if (key != artTrack || newPixels) {
-                artTrack = key
-                art = bitmap?.let { "media:art:${++artSerial}" to it }
-            }
-            art?.first
-        }
+    private fun artSource(details: Details?): String? {
+        val published = artwork.publish(details?.artKey, details?.bitmap)
+        if (published != null && details != null) details.bitmap = published.bitmap
+        return published?.source
+    }
 
     fun value(): Value {
         val sample = sampleMedia(backend)
@@ -284,13 +271,27 @@ class Media(
         )
     }
 
-    fun updates(): Flow<Value> =
-        mediaReadings(
-            backend,
-            SystemClock::elapsedRealtime,
-            detailsRevision::get,
-            MediaListener.changes.map { MediaListener.connected }.distinctUntilChanged().drop(1).map { Unit },
-        ).map(::value).flowOn(worker).conflate().distinctUntilChanged()
+    internal fun feeds(scope: CoroutineScope): MediaFeeds<Value> =
+        MediaFeeds(scope) { demand ->
+            mediaReadings(
+                backend,
+                SystemClock::elapsedRealtime,
+                detailsRevision::get,
+                MediaListener.changes.map { MediaListener.connected }.distinctUntilChanged().drop(1).map { Unit },
+                demand,
+            ).map { reading ->
+                val full = if (reading.detailsEpoch != null) value(reading) else null
+                if (full == null) {
+                    val token = reading.selection.controller?.sessionToken
+                    shown = token
+                    artwork.invalidateUnless { token != null && it.firstOrNull() == token }
+                }
+                val playback =
+                    if (full != null) onlyWhetherPlaying(full)
+                    else Obj(mapOf("available" to bool(reading.selection.granted), "playing" to bool(backend.playing(reading.selection.state))))
+                MediaUpdate(playback, full, reading.detailsEpoch)
+            }.flowOn(worker)
+        }
 
     fun control(
         command: String,

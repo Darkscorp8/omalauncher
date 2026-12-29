@@ -5,12 +5,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
+import dev.omalauncher.graphics.ChangedImageSource
 import dev.omalauncher.graphics.Dimensions
+import dev.omalauncher.graphics.ImageFileSource
+import dev.omalauncher.graphics.imageFileRevision
 import dev.omalauncher.graphics.decodeAt
 import dev.omalauncher.graphics.imageDimensions
 import dev.omalauncher.system.AdmissionRefused
 import dev.omalauncher.system.WorkPriority
+import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.lang.Program
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,24 +62,20 @@ internal class WidgetImages(
     private var checked = 0L
 
     private class Loaded(
-        val identity: String?,
+        val metadata: ImageMetadata?,
         val sample: Int,
         val key: String?,
         val vector: WidgetImage.Vector?,
         val target: IntSize,
-    )
+    ) {
+        val identity get() = metadata?.identity
+    }
 
     private class Source(
         val identity: String,
-        val file: File?,
+        val file: ImageFileSource?,
         val bytes: ByteArray?,
     )
-
-    private sealed interface Kind {
-        object Vector : Kind
-
-        class Raster(val size: Dimensions) : Kind
-    }
 
     fun show(src: String) {
         val n = (shown[src] ?: 0) + 1
@@ -215,11 +216,16 @@ internal class WidgetImages(
             (before.vector != null || before.key?.let { decoded.peek(it)?.value } != null)
         ) return true
         val prio = priority()
-        val source = withContext(Dispatchers.IO) { runCatching { locate(src) }.getOrNull() } ?: return failedLoad(src, need, before)
-        val kind = withContext(Dispatchers.IO) { runCatching { kindOf(source) }.getOrNull() } ?: return failedLoad(src, need, before)
-        return when (kind) {
-            is Kind.Vector -> vectorLoad(src, need, before, source)
-            is Kind.Raster -> rasterLoad(src, need, before, source, kind.size, prio)
+        val (source, metadata) = withContext(Dispatchers.IO) {
+            runCatching {
+                val source = locate(src) ?: return@runCatching null
+                val metadata = ImageMetadata.resolve(source.identity, before?.metadata) { kindOf(source) } ?: return@runCatching null
+                source to metadata
+            }.getOrNull()
+        } ?: return failedLoad(src, need, before)
+        return when (val kind = metadata.kind) {
+            is ImageKind.Vector -> vectorLoad(src, need, before, source, metadata)
+            is ImageKind.Raster -> rasterLoad(src, need, before, source, metadata, kind.size, prio)
         }
     }
 
@@ -228,15 +234,16 @@ internal class WidgetImages(
         need: IntSize,
         before: Loaded?,
         source: Source,
+        metadata: ImageMetadata,
     ): Boolean {
         val sameSource = before != null && before.identity == source.identity
         if (before != null && sameSource && before.vector != null) {
-            keep(src, Loaded(before.identity, 1, null, before.vector, ImageSizing.union(before.target, need)))
+            keep(src, Loaded(metadata, 1, null, before.vector, ImageSizing.union(before.target, need)))
             return true
         }
         val vector = withContext(Dispatchers.IO) { runCatching { vectorOf(source) }.getOrNull() } ?: return failedLoad(src, need, before)
         retract(failureMessage(src))
-        settle(src, before, Loaded(source.identity, 1, null, vector, ImageSizing.union(if (sameSource) before?.target else null, need)))
+        settle(src, before, Loaded(metadata, 1, null, vector, ImageSizing.union(if (sameSource) before?.target else null, need)))
         return true
     }
 
@@ -245,6 +252,7 @@ internal class WidgetImages(
         need: IntSize,
         before: Loaded?,
         source: Source,
+        metadata: ImageMetadata,
         size: Dimensions,
         prio: WorkPriority,
     ): Boolean {
@@ -252,21 +260,34 @@ internal class WidgetImages(
         val target = ImageSizing.union(if (sameSource) before?.target else null, need)
         val sample = ImageSizing.sample(size, target)
         if (before != null && sameSource && before.key != null && before.sample <= sample && decoded.peek(before.key)?.value != null) {
-            keep(src, Loaded(before.identity, before.sample, before.key, null, target))
+            keep(src, Loaded(metadata, before.sample, before.key, null, target))
             return true
         }
         val key = "${source.identity}#$sample"
         val intrinsic = ImageSizing.intrinsic(size, src)
         val raster: WidgetImage.Raster? =
             try {
-                decoded.load(key, prio) { runCatching { decodeRaster(src, source, size, sample, intrinsic) }.getOrNull() }
+                decoded.load(key, prio) {
+                    try {
+                        decodeRaster(src, source, size, sample, intrinsic)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: ChangedImageSource) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (source.file?.current() == false) throw ChangedImageSource()
+                        null
+                    }
+                }
+            } catch (_: ChangedImageSource) {
+                return failedLoad(src, need, before)
             } catch (refusal: AdmissionRefused) {
                 if (before == null) requests.remove(src)
                 return false
             }
-        if (raster == null) return failedLoad(src, need, before)
+        if (raster == null || source.file != null && !withContext(Dispatchers.IO) { source.file.current() }) return failedLoad(src, need, before)
         retract(failureMessage(src))
-        settle(src, before, Loaded(source.identity, sample, key, null, target))
+        settle(src, before, Loaded(metadata, sample, key, null, target))
         return true
     }
 
@@ -325,16 +346,25 @@ internal class WidgetImages(
                 src.startsWith(PickedImages.PREFIX) -> pickedFile(src) ?: return null
                 else -> services.guestFile(src)
             }
-        if (file != null) return Source(fileIdentity(file), file, null)
+        if (file != null) return fileSource(file) {
+            if (src.startsWith(PickedImages.PREFIX)) pickedFile(src) else services.guestFile(src)
+        }
         if (remote) {
             if (program.level < 8) return null
-            return services.remoteFile(src)?.let { Source(fileIdentity(it), it, null) }
+            return services.remoteFile(src)?.let { fileSource(it) }
         }
         val bytes = program.asset(src.removePrefix("asset:")) ?: return null
         return Source(assetIdentity(src, bytes), null, bytes)
     }
 
-    private fun fileIdentity(file: File) = "file:${file.path}:${file.lastModified()}:${file.length()}"
+    private fun fileSource(file: File, resolve: (() -> File?)? = null): Source? {
+        val revision = imageFileRevision(file) ?: return null
+        if (revision.size !in 0 until MAX_FILE_BYTES.toLong()) return null
+        val source = ImageFileSource(file, revision, readPath = { path ->
+            if (resolve == null || resolve()?.path == path.path) imageFileRevision(path) else null
+        })
+        return Source(source.identity, source, null)
+    }
 
     private fun assetIdentity(
         name: String,
@@ -344,32 +374,23 @@ internal class WidgetImages(
         return ImageSizing.contentIdentity(bytes).also { assetIdentities[name] = bytes to it }
     }
 
-    private fun kindOf(source: Source): Kind? {
-        val file = source.file
-        if (file != null && file.length() >= MAX_FILE_BYTES) return null
-        if (isSvg(head(source))) return Kind.Vector
-        val size = file?.let { imageDimensions(it) } ?: source.bytes?.let { imageDimensions(it) }
-        return size?.let { Kind.Raster(it) }
-    }
-
-    private fun head(source: Source): ByteArray {
+    private fun kindOf(source: Source): ImageKind? {
         val file = source.file
         if (file != null) {
-            return file.inputStream().use { stream ->
-                val buffer = ByteArray(HEAD_BYTES)
-                buffer.copyOf(maxOf(0, stream.read(buffer)))
-            }
+            return file.inspect(::isSvg) { imageDimensions(it.fd) }
         }
-        val bytes = source.bytes ?: return ByteArray(0)
-        return bytes.copyOf(minOf(HEAD_BYTES, bytes.size))
+        val bytes = source.bytes ?: return null
+        if (isSvg(bytes.copyOf(minOf(HEAD_BYTES, bytes.size)))) return ImageKind.Vector
+        return imageDimensions(bytes)?.let { ImageKind.Raster(it) }
     }
 
     private fun vectorOf(source: Source): WidgetImage.Vector? {
         val file = source.file
-        if (file != null && file.length() >= MAX_FILE_BYTES) return null
-        val bytes = file?.readBytes() ?: source.bytes ?: return null
-        if (bytes.size > MAX_SVG_BYTES) return null
-        return decodeSvg(bytes)?.let { WidgetImage.Vector(it) }
+        if (file != null && file.revision.size > MAX_SVG_BYTES) return null
+        val bytes = if (file != null) file.read { it.readUpTo(MAX_SVG_BYTES + 1) } else source.bytes
+        if (bytes == null || bytes.size > MAX_SVG_BYTES) return null
+        val vector = decodeSvg(bytes)?.let { WidgetImage.Vector(it) } ?: return null
+        return vector.takeIf { file == null || file.current() }
     }
 
     private suspend fun decodeRaster(
@@ -384,8 +405,10 @@ internal class WidgetImages(
             val revision = coordinator.nextRevision(ownerId, src)
             val outcome =
                 when {
-                    source.file != null ->
-                        ParcelFileDescriptor.open(source.file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                    source.file != null -> {
+                        if (!source.file.current()) throw ChangedImageSource()
+                        ParcelFileDescriptor.open(source.file.file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                            if (!source.file.opened(fd.fileDescriptor)) throw ChangedImageSource()
                             coordinator.decode(
                                 ImageDecodeRequest(
                                     owner = ownerId,
@@ -398,8 +421,15 @@ internal class WidgetImages(
                                 slotKey = src,
                                 allow = { !closed },
                                 isCancelled = { closed },
-                            )
+                            ).let { result ->
+                                if (!source.file.opened(fd.fileDescriptor) || !source.file.current()) {
+                                    (result as? ImageDecodeOutcome.Success)?.payload?.bitmap?.recycle()
+                                    throw ChangedImageSource()
+                                }
+                                result
+                            }
                         }
+                    }
                     source.bytes != null ->
                         coordinator.decode(
                             ImageDecodeRequest(
@@ -424,10 +454,13 @@ internal class WidgetImages(
             return Decoded(WidgetImage.Raster(bitmap.asImageBitmap(), intrinsic), bitmap.byteCount.toLong())
         }
         val bitmap =
-            source.file?.let { decodeAt(it, size, sample, MAX_IMAGE_BYTES.toLong()) }
+            source.file?.read(discard = android.graphics.Bitmap::recycle, changed = { throw ChangedImageSource() }) { decodeAt(it.fd, size, sample, MAX_IMAGE_BYTES.toLong()) }
                 ?: source.bytes?.let { decodeAt(it, size, sample, MAX_IMAGE_BYTES.toLong()) }
                 ?: return null
-        if (bitmap.byteCount > MAX_IMAGE_BYTES) return null
+        if (bitmap.byteCount > MAX_IMAGE_BYTES) {
+            bitmap.recycle()
+            return null
+        }
         return Decoded(WidgetImage.Raster(bitmap.asImageBitmap(), intrinsic), bitmap.byteCount.toLong())
     }
 

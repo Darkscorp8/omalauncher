@@ -16,6 +16,7 @@ import androidx.core.graphics.createBitmap
 import com.caverock.androidsvg.RenderOptions
 import com.caverock.androidsvg.SVG
 import java.io.File
+import java.io.FileDescriptor
 import kotlin.math.roundToInt
 
 data class Dimensions(
@@ -24,6 +25,8 @@ data class Dimensions(
 )
 
 fun imageDimensions(file: File): Dimensions? = dimensionsOf { options -> BitmapFactory.decodeFile(file.path, options) }
+
+fun imageDimensions(fd: FileDescriptor): Dimensions? = dimensionsOf { options -> BitmapFactory.decodeFileDescriptor(fd, null, options) }
 
 fun imageDimensions(bytes: ByteArray): Dimensions? = dimensionsOf { options -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
 
@@ -71,6 +74,13 @@ fun decodeAt(
     sample: Int,
     maxBytes: Long = Long.MAX_VALUE,
 ): Bitmap? = decodeChecked(size, sample, maxBytes) { options -> BitmapFactory.decodeFile(file.path, options) }
+
+fun decodeAt(
+    fd: FileDescriptor,
+    size: Dimensions,
+    sample: Int,
+    maxBytes: Long = Long.MAX_VALUE,
+): Bitmap? = decodeChecked(size, sample, maxBytes) { options -> BitmapFactory.decodeFileDescriptor(fd, null, options) }
 
 fun decodeAt(
     bytes: ByteArray,

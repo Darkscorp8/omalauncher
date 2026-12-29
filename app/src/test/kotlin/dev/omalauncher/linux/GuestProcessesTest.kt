@@ -146,7 +146,33 @@ class GuestProcessesTest {
         assertNull(processes.refOf(777, fake.root))
     }
 
-    private fun groupRef(owner: GuestOwner): GuestRef? = processes.groupRef(owner, fake.root, fake::exe, TEST_UID, self)
+    @Test
+    fun ownerLookupDoesNotNeedGuestStatusOrCommandLineButRejectsAmbiguousAndReusedPids() {
+        registeredProot(500)
+        registeredProot(600)
+        assertNull(groupRef(owner))
+        fake.process(600, ppid = 1, exe = PROOT_EXE, start = 999L)
+        assertEquals(GuestRef(500, 100L), groupRef(owner))
+        fake.process(600, ppid = 1, exe = PROOT_EXE, start = 100L)
+        assertEquals(GuestRef(500, 100L), groupRef(owner))
+        java.io.File(fake.root, "500").deleteRecursively()
+        assertNull(groupRef(owner))
+    }
+
+    @Test
+    fun ownerLookupUsesCurrentRegistrationAndReturnedRefIsRevalidatedBeforeStop() {
+        registeredProot(500)
+        val original = groupRef(owner)!!
+        val terminal = GuestOwner.Terminal("new")
+        fake.process(500, ppid = 1, exe = PROOT_EXE, start = 999L)
+        processes.register(500, terminal, 999L)
+        assertNull(groupRef(owner))
+        assertEquals(GuestRef(500, 999L), groupRef(terminal))
+        stop(original)
+        assertTrue(killed.isEmpty())
+    }
+
+    private fun groupRef(owner: GuestOwner): GuestRef? = processes.groupRef(owner, fake.root)
 
     private fun stop(ref: GuestRef) = processes.stop(ref, fake.root, self) { killed += it }
 }

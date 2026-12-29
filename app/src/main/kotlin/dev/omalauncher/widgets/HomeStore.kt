@@ -537,18 +537,14 @@ class HomeStore(
 
     private fun fileKey(key: String): String {
         if (!key.startsWith(APP)) return key
-        val app = key.removePrefix(APP)
-        if ('@' in app) return app
-        val pkg = app.substringBefore('/')
-        val drawer = runtime.androidApps.apps.filter { it.profile == null && it.component.packageName == pkg }
-        return if (drawer.size == 1 && drawer[0].key == app) pkg else app
+        return runtime.androidApps.personalPackages.fileKey(key.removePrefix(APP))
     }
 
     private fun shortcutKey(name: String): String? {
         val n = name.trim()
         if (PREFIXES.any { n.startsWith(it) }) return n
         if ('/' in n) return APP + n
-        runtime.androidApps.apps.firstOrNull { it.profile == null && it.component.packageName == n }?.let { return APP + it.key }
+        runtime.androidApps.personalPackages.first(n)?.let { return APP + it.key }
         return shortcuts.items.firstOrNull { it.key.startsWith(APP) && it.profile == null && it.component?.packageName == n }?.key
     }
 

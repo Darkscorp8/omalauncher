@@ -7,9 +7,9 @@ class Parser private constructor(
     private var p = 0
 
     companion object {
-        fun parse(src: String): WidgetAst = Parser(src, Lexer(src).run()).widget()
+        fun parse(src: String): WidgetAst = Parser(src, Lexer(src).runForParser()).widget()
 
-        fun parseModule(src: String): ModuleAst = Parser(src, Lexer(src).run()).module()
+        fun parseModule(src: String): ModuleAst = Parser(src, Lexer(src).runForParser()).module()
 
         private val BLOCK_DECLS = setOf("meta", "requires", "strings")
 
@@ -309,7 +309,7 @@ class Parser private constructor(
                 punct(")")
                 punct("=")
                 val body = expr()
-                val endPos = tokens[(p - 1).coerceAtLeast(0)].let { it.pos + it.text.length }
+                val endPos = tokens[(p - 1).coerceAtLeast(0)].sourceEnd
                 Decl.Fn(name, params, body, kw.pos, endPos, exported = exported)
             }
             "input" -> {
@@ -645,7 +645,7 @@ class Parser private constructor(
                 when (part) {
                     is StrPart.Lit -> Expr.Lit(Str(part.text), tok.pos)
                     is StrPart.Code -> {
-                        val sub = Parser(src, Lexer(src, part.start, part.end).run())
+                        val sub = Parser(src, Lexer(src, part.start, part.end).runForParser())
                         sub.expr().also { sub.expect(T.Eof) }
                     }
                 }

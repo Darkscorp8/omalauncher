@@ -1095,10 +1095,11 @@ class Runtime(
                 agents.load()
             }
             widgets.start()
-            themes.load()
+            themes.loadStartup()
             style.start()
             searchTargets.start(scope)
             if (bootstrap.wanted) scope.launch { linuxApps.refresh(::publishLinuxShortcuts) } else linuxApps.listed = true
+            themes.awaitStartupCatalog()
             if (launcherReady) scope.launch { themes.ensureReleaseRetrying() }
             when {
                 !bootstrap.wanted -> bootstrap.run()

@@ -15,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.edit
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.storage.AtomicFiles
+import dev.omalauncher.storage.DirectoryWatcher
 import dev.omalauncher.theme.ThemeDirs
 import dev.omalauncher.theme.ThemeRepo
 import dev.omalauncher.theme.ThemeStore
@@ -23,6 +24,7 @@ import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapObjects
 import dev.omalauncher.widgets.WidgetEngine
+import dev.omalauncher.widgets.WidgetIdentity
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
@@ -222,21 +224,30 @@ class ComputerLink(
     suspend fun awaitStopped() = supervisor.awaitStopped(10_000L)
 
     private fun widgetChanges(): Flow<String> =
-        linkDigests(snapshotFlow { !paused && (computers.isNotEmpty() || following()) }) {
-            val followed = withContext(Dispatchers.IO) { File(proot.rootfs, "root/.local/state/omalauncher/sync").listFiles { f -> f.name.startsWith("synced-") }.orEmpty().flatMap { runCatching { it.readLines() }.getOrDefault(emptyList()) } }
-            val names = (computers.flatMap { it.widgets } + followed.filter(::validName)).toSortedSet()
-            if (names.isEmpty()) {
-                ""
-            } else {
-                withContext(Dispatchers.IO) {
-                    sha256Hex(
-                        names.joinToString("\n") { n ->
-                            val f = File(widgetsDir, n)
-                            val s = engine.persistedFile(n)
+        observedLinkDigests(
+            selection = snapshotFlow {
+                if (paused || (computers.isEmpty() && !following())) null
+                else computers.flatMap { it.widgets }.toSet()
+            },
+            openWatch = { notify -> LinkFileWatch(context.filesDir, DirectoryWatcher.shared, notify) },
+        ) { selected, watch, reconcile ->
+            withContext(Dispatchers.IO) {
+                val syncDir = File(proot.rootfs, "root/.local/state/omalauncher/sync")
+                val identity = File(context.filesDir, WidgetIdentity.FILE_NAME)
+                val listsHealthy = watch.refreshSources(identity, syncDir, reconcile)
+                val followed = syncDir.listFiles { f -> f.name.startsWith("synced-") }.orEmpty()
+                    .flatMap { runCatching { it.readLines() }.getOrDefault(emptyList()) }
+                val names = (selected + followed.filter(::validName)).toSortedSet()
+                val entries = names.map { n -> Triple(n, File(widgetsDir, n), engine.persistedFile(n)) }
+                val sources = entries.flatMap { (_, source, state) -> listOfNotNull(source, state) }
+                val filesHealthy = watch.refreshEntries(sources + identity, syncDir)
+                val digest =
+                    if (entries.isEmpty()) "" else sha256Hex(
+                        entries.joinToString("\n") { (n, f, s) ->
                             "$n ${f.lastModified()} ${f.length()} ${s?.lastModified() ?: 0} ${s?.length() ?: 0}"
                         }.toByteArray(),
                     ).take(12)
-                }
+                LinkDigestScan(digest, listsHealthy && filesHealthy)
             }
         }
 

@@ -345,6 +345,25 @@ static void blit_rect(Window *win, const Store *st, int dx, int dy, int dw, int 
     int scaled = dw != st->width || dh != st->height;
     uint32_t sx = ((uint32_t) st->width << 16) / (uint32_t) dw;
     uint32_t sy = ((uint32_t) st->height << 16) / (uint32_t) dh;
+    if (scaled && opaque) {
+        int previousY = -1;
+        size_t bytes = (size_t) (x1 - x0) * 4;
+        for (int y = y0; y < y1; y++) {
+            int srcY = (int) (((uint32_t) (y - dy) * sy) >> 16);
+            const uint32_t *src = st->px + (size_t) srcY * st->width;
+            uint32_t *dst = px + (size_t) y * win->buf.stride + x0;
+            if (dw == st->width) {
+                memcpy(dst, src + (x0 - dx), bytes);
+            } else if (srcY == previousY) {
+                memcpy(dst, dst - win->buf.stride, bytes);
+            } else {
+                uint32_t sample = (uint32_t) (x0 - dx) * sx;
+                for (int x = x0; x < x1; x++, sample += sx) *dst++ = src[sample >> 16];
+            }
+            previousY = srcY;
+        }
+        return;
+    }
     for (int y = y0; y < y1; y++) {
         int srcY = scaled ? (int) (((uint32_t) (y - dy) * sy) >> 16) : y - dy;
         const uint32_t *src = st->px + (size_t) srcY * st->width;

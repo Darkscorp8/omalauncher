@@ -453,4 +453,160 @@ class FrameCoordinatorTest {
         assertEquals(0, clock.awaiting)
         assertEquals(0, registry.size())
     }
+    private class ObservedDriver(clock: MonotonicFrameClock) : FrameDriver {
+        private val compose = ComposeFrameDriver(clock)
+        var sleeps = 0
+            private set
+
+        override fun nowNanos() = compose.nowNanos()
+        override suspend fun awaitFrameNanos() = compose.awaitFrameNanos()
+
+        override suspend fun waitOrWake(waitMs: Long, wake: Channel<Unit>) {
+            sleeps++
+            compose.waitOrWake(waitMs, wake)
+        }
+    }
+
+    @Test
+    fun lowToHighRateWakesExistingSleepAndRecomputesDeadline() {
+        val clock = SuspendedClock()
+        val driver = ObservedDriver(clock)
+        val coordinator = FrameCoordinator(driver, 60f, testScope())
+        val target = FakeTarget(fps = 1.0)
+        val consumer = FrameConsumer(target) { false }
+        coordinator.register(consumer)
+        val first = System.nanoTime()
+        clock.tick(first)
+        assertEquals(1, target.times.size)
+        assertEquals(first + 1_000_000_000L, consumer.dueNanos)
+        assertEquals(1, driver.sleeps)
+        assertEquals(0, clock.awaiting)
+
+        target.fps = 60.0
+        coordinator.targetRateChanged(consumer)
+        assertEquals(first + 16_666_666L, consumer.dueNanos)
+        assertEquals(1, clock.awaiting)
+        clock.tick(first + 20_000_000L)
+        assertEquals(2, target.times.size)
+        assertEquals(0.020, target.dts.last(), 1e-9)
+        coordinator.unregister(consumer)
+        coordinator.dispose()
+    }
+
+    @Test
+    fun highToLowRateSkipsPendingVsyncThenSleepsWithoutRepeatedWakes() {
+        val clock = SuspendedClock()
+        val driver = ObservedDriver(clock)
+        val coordinator = FrameCoordinator(driver, 60f, testScope())
+        val target = FakeTarget(fps = 60.0)
+        val consumer = FrameConsumer(target) { false }
+        coordinator.register(consumer)
+        val first = System.nanoTime()
+        clock.tick(first)
+        assertEquals(1, clock.awaiting)
+
+        target.fps = 1.0
+        coordinator.targetRateChanged(consumer)
+        assertEquals(first + 1_000_000_000L, consumer.dueNanos)
+        clock.tick(first + 20_000_000L)
+        assertEquals(1, target.times.size)
+        assertEquals(2L, coordinator.frameCallbacks)
+        assertEquals(0, clock.awaiting)
+        assertEquals(1, driver.sleeps)
+        repeat(1000) { coordinator.targetRateChanged(consumer) }
+        assertEquals(1, driver.sleeps)
+        assertEquals(2L, coordinator.frameCallbacks)
+        coordinator.unregister(consumer)
+        coordinator.dispose()
+    }
+
+    @Test
+    fun changingOneConsumerRateDoesNotResetPeers() {
+        val clock = SuspendedClock()
+        val coordinator = FrameCoordinator(ComposeFrameDriver(clock), 60f, testScope())
+        val fast = FakeTarget(fps = 60.0)
+        val slow = FakeTarget(fps = 1.0)
+        val a = FrameConsumer(fast) { false }
+        val b = FrameConsumer(slow) { false }
+        coordinator.register(a)
+        coordinator.register(b)
+        val first = System.nanoTime()
+        clock.tick(first)
+        val originalFastDue = a.dueNanos
+        slow.fps = 2.0
+        coordinator.targetRateChanged(b)
+        assertEquals(originalFastDue, a.dueNanos)
+        assertEquals(first + 500_000_000L, b.dueNanos)
+        clock.tick(first + 20_000_000L)
+        assertEquals(2, fast.times.size)
+        assertEquals(1, slow.times.size)
+        coordinator.unregister(a)
+        coordinator.unregister(b)
+        coordinator.dispose()
+    }
+
+    @Test
+    fun zeroRateWakesSleepingConsumerToParkAndInactiveChangesDoNotRestart() {
+        val clock = SuspendedClock()
+        val driver = ObservedDriver(clock)
+        val coordinator = FrameCoordinator(driver, 60f, testScope())
+        val target = FakeTarget(fps = 1.0)
+        val consumer = FrameConsumer(target) { false }
+        var parked = 0
+        consumer.onPark = { parked++ }
+        coordinator.register(consumer)
+        val first = System.nanoTime()
+        clock.tick(first)
+        assertEquals(1, driver.sleeps)
+        target.fps = 0.0
+        coordinator.targetRateChanged(consumer)
+        assertEquals(1, clock.awaiting)
+        clock.tick(first + 20_000_000L)
+        assertEquals(1, parked)
+        assertFalse(coordinator.isRunning())
+        assertFalse(consumer.active)
+        assertEquals(Long.MIN_VALUE, target.clockStart)
+
+        target.fps = 60.0
+        coordinator.targetRateChanged(consumer)
+        assertEquals(0, clock.awaiting)
+        assertFalse(coordinator.isRunning())
+        coordinator.register(consumer)
+        clock.tick(first + 40_000_000L)
+        assertEquals(2, target.times.size)
+        coordinator.unregister(consumer)
+        coordinator.dispose()
+        target.fps = 1.0
+        coordinator.targetRateChanged(consumer)
+        assertFalse(coordinator.isRunning())
+        assertEquals(0, clock.awaiting)
+    }
+
+    @Test
+    fun rateChangeInsideFrameUsesCurrentDeliveredTimestamp() {
+        val clock = SuspendedClock()
+        val coordinator = FrameCoordinator(ComposeFrameDriver(clock), 60f, testScope())
+        val base = FakeTarget()
+        lateinit var consumer: FrameConsumer
+        val target = object : FrameTarget by base {
+            override fun onFrame(timeSeconds: Double, dtSeconds: Double) {
+                base.onFrame(timeSeconds, dtSeconds)
+                if (base.times.size == 2) {
+                    base.fps = 1.0
+                    coordinator.targetRateChanged(consumer)
+                }
+            }
+        }
+        consumer = FrameConsumer(target) { false }
+        coordinator.register(consumer)
+        val first = System.nanoTime()
+        val second = first + 20_000_000L
+        clock.tick(first)
+        clock.tick(second)
+        assertEquals(second + 1_000_000_000L, consumer.dueNanos)
+        assertEquals(0.020, base.dts.last(), 1e-9)
+        assertEquals(0, clock.awaiting)
+        coordinator.unregister(consumer)
+        coordinator.dispose()
+    }
 }

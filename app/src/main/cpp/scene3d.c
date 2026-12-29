@@ -130,9 +130,36 @@ static int sortRoom(Scene *s) {
 }
 
 // A NaN, which Java's Float.compare puts above every number whatever its sign, leaves the sort to qsort.
+static uint32_t orderedDepthKey(float depth) {
+    uint32_t bits;
+    memcpy(&bits, &depth, 4);
+    return ~(bits ^ (bits >> 31 ? 0xffffffffu : 0x80000000u));
+}
+
+static uint32_t sceneDepthKey(float depth) {
+    uint32_t bits;
+    memcpy(&bits, &depth, 4);
+    return ~(bits ^ 0x80000000u);
+}
+
 static int sortDepths(Scene *s, int first) {
     int n = s->n - first;
     float *depth = s->depth + first;
+    uint32_t previous = 0;
+    int sorted = 1;
+    for (int i = 0; i < n; i++) {
+        if (depth[i] != depth[i]) {
+            qsort(depth, n, sizeof(float), farFirst);
+            return 1;
+        }
+        uint32_t k = orderedDepthKey(depth[i]);
+        if (k < previous) {
+            sorted = 0;
+            break;
+        }
+        previous = k;
+    }
+    if (sorted) return 1;
     if (!sortRoom(s)) return 0;
     uint32_t *key = s->key[0], *key2 = s->key[1];
     for (int i = 0; i < n; i++) {
@@ -140,9 +167,7 @@ static int sortDepths(Scene *s, int first) {
             qsort(depth, n, sizeof(float), farFirst);
             return 1;
         }
-        uint32_t bits;
-        memcpy(&bits, &depth[i], 4);
-        key[i] = ~(bits ^ (bits >> 31 ? 0xffffffffu : 0x80000000u));
+        key[i] = orderedDepthKey(depth[i]);
     }
     if (n < 48) {
         for (int i = 1; i < n; i++) {
@@ -338,15 +363,26 @@ static int add(Scene *s, const float *v, int32_t color, int flags, int32_t texIn
 
 // Ties in the order they came in: the depths are positive, so a radix sort of their bits sorts them as the numbers
 // do, and as Kotlin's sort of them as longs does.
+enum { SORT_FAILED = 0, SORT_INDEXED = 1, SORT_IDENTITY = 2 };
+
 static int sort(Scene *s) {
     int n = s->n;
-    if (!sortRoom(s)) return 0;
+    uint32_t previous = 0;
+    int sorted = 1;
+    for (int i = 0; i < n; i++) {
+        uint32_t k = sceneDepthKey(s->depth[i]);
+        if (k < previous) {
+            sorted = 0;
+            break;
+        }
+        previous = k;
+    }
+    if (sorted) return SORT_IDENTITY;
+    if (!sortRoom(s)) return SORT_FAILED;
     uint32_t *key = s->key[0], *key2 = s->key[1];
     int32_t *idx = s->idx[0], *idx2 = s->idx[1];
     for (int i = 0; i < n; i++) {
-        uint32_t bits;
-        memcpy(&bits, &s->depth[i], 4);
-        key[i] = ~(bits ^ 0x80000000u);
+        key[i] = sceneDepthKey(s->depth[i]);
         idx[i] = i;
     }
     if (n < 48) {
@@ -361,7 +397,7 @@ static int sort(Scene *s) {
             key[j + 1] = k;
             idx[j + 1] = x;
         }
-        return 1;
+        return SORT_INDEXED;
     }
     static const int SHIFT[3] = {0, 11, 22};
     static const int BITS[3] = {11, 11, 10};
@@ -393,7 +429,7 @@ static int sort(Scene *s) {
     s->key[1] = key2;
     s->idx[0] = idx;
     s->idx[1] = idx2;
-    return 1;
+    return SORT_INDEXED;
 }
 
 JNIEXPORT jlong JNICALL FN(create)(JNIEnv *env, jclass cls) { return (jlong)(intptr_t)calloc(1, sizeof(Scene)); }
@@ -437,20 +473,24 @@ JNIEXPORT jint JNICALL FN(add)(JNIEnv *env, jclass cls, jlong ptr, jfloatArray j
         (juvs && (*env)->GetArrayLength(env, juvs) < 6 * triangles) || (jci && (*env)->GetArrayLength(env, jci) < triangles) ||
         (!jplanes != !jnodes) || (jnodes && (*env)->GetArrayLength(env, jplanes) < (*env)->GetArrayLength(env, jnodes)))
         return -2;
+    jsize count = jnodes ? (*env)->GetArrayLength(env, jnodes) / 4 : 0;
+    float v[V_COUNT];
+    (*env)->GetFloatArrayRegion(env, jv, 0, V_COUNT, v);
+    if ((*env)->ExceptionCheck(env)) return -1;
     // Nothing between here and the releases calls back into the VM.
-    float *v = (*env)->GetPrimitiveArrayCritical(env, jv, NULL);
     float *pts = (*env)->GetPrimitiveArrayCritical(env, jpoints, NULL);
     int32_t *tris = (*env)->GetPrimitiveArrayCritical(env, jtris, NULL);
     float *fn = (*env)->GetPrimitiveArrayCritical(env, jfn, NULL);
     float *cn = jcn ? (*env)->GetPrimitiveArrayCritical(env, jcn, NULL) : NULL;
-    float *uvs = juvs ? (*env)->GetPrimitiveArrayCritical(env, juvs, NULL) : NULL;
-    int32_t *ci = jci ? (*env)->GetPrimitiveArrayCritical(env, jci, NULL) : NULL;
-    int32_t *palette = jpalette ? (*env)->GetPrimitiveArrayCritical(env, jpalette, NULL) : NULL;
-    jsize count = jnodes ? (*env)->GetArrayLength(env, jnodes) / 4 : 0;
+    int textured = juvs && texIndex >= 0;
+    int colored = jci && paletteSize > 0;
+    float *uvs = textured ? (*env)->GetPrimitiveArrayCritical(env, juvs, NULL) : NULL;
+    int32_t *ci = colored ? (*env)->GetPrimitiveArrayCritical(env, jci, NULL) : NULL;
+    int32_t *palette = colored ? (*env)->GetPrimitiveArrayCritical(env, jpalette, NULL) : NULL;
     float *planes = jplanes ? (*env)->GetPrimitiveArrayCritical(env, jplanes, NULL) : NULL;
     int32_t *nodes = jnodes ? (*env)->GetPrimitiveArrayCritical(env, jnodes, NULL) : NULL;
     int walked = nodes && planes ? walk(s, planes, nodes, count, triangles, ex, ey, ez) : 1;
-    int ok = walked > 0 && v && pts && tris && fn && (!jcn || cn) && (!juvs || uvs) && (!jci || ci) && (!jpalette || palette) &&
+    int ok = walked > 0 && pts && tris && fn && (!jcn || cn) && (!textured || uvs) && (!colored || (ci && palette)) &&
              (!jnodes || (planes && nodes)) &&
              add(s, v, color, flags, texIndex, triangles, points, pts, tris, fn, cn, uvs, ci, palette, paletteSize, jnodes ? s->order : NULL);
     if (nodes) (*env)->ReleasePrimitiveArrayCritical(env, jnodes, nodes, JNI_ABORT);
@@ -462,8 +502,30 @@ JNIEXPORT jint JNICALL FN(add)(JNIEnv *env, jclass cls, jlong ptr, jfloatArray j
     if (fn) (*env)->ReleasePrimitiveArrayCritical(env, jfn, fn, JNI_ABORT);
     if (tris) (*env)->ReleasePrimitiveArrayCritical(env, jtris, tris, JNI_ABORT);
     if (pts) (*env)->ReleasePrimitiveArrayCritical(env, jpoints, pts, JNI_ABORT);
-    if (v) (*env)->ReleasePrimitiveArrayCritical(env, jv, v, JNI_ABORT);
     return walked < 0 ? -2 : ok ? s->n : -1;
+}
+
+static int reserveBatches(Scene *s, int need) {
+    if (need <= s->bcap) return 1;
+    int cap = s->bcap ? s->bcap * 2 : 16;
+    while (cap < need) cap *= 2;
+    int32_t *batch = realloc(s->batch, sizeof(int32_t) * 3 * cap);
+    if (!batch) return 0;
+    s->batch = batch;
+    s->bcap = cap;
+    return 1;
+}
+
+static int countBatches(Scene *s, const int32_t *idx, int k, int count) {
+    int32_t last = count ? s->batch[3 * count - 1] : 0;
+    for (; k < s->n; k++) {
+        int32_t texture = s->tex[idx[k]];
+        if (count == 0 || texture != last) {
+            count++;
+            last = texture;
+        }
+    }
+    return count;
 }
 
 // Into verts, texs and colors, which have room for them (six floats and three colors each), and their runs by texture
@@ -477,44 +539,63 @@ JNIEXPORT jint JNICALL FN(finish)(JNIEnv *env, jclass cls, jlong ptr, jfloatArra
         (*env)->GetArrayLength(env, jcolors) < 3 * n)
         return -1;
     if (n > 0 && s->batches == 0) {
-        if (!sort(s)) return -1;
-        float *verts = (*env)->GetPrimitiveArrayCritical(env, jverts, NULL);
-        float *texs = (*env)->GetPrimitiveArrayCritical(env, jtexs, NULL);
-        int32_t *colors = (*env)->GetPrimitiveArrayCritical(env, jcolors, NULL);
-        int ok = verts && texs && colors;
-        const int32_t *idx = s->idx[0];
-        int32_t last = INT32_MIN;
-        for (int k = 0; ok && k < n; k++) {
-            int i = idx[k];
-            memcpy(verts + 6 * k, s->sxy + 6 * i, sizeof(float) * 6);
-            memcpy(texs + 6 * k, s->uv + 6 * i, sizeof(float) * 6);
-            memcpy(colors + 3 * k, s->cols + 3 * i, sizeof(int32_t) * 3);
-            if (s->tex[i] != last) {
-                if (s->batches == s->bcap) {
-                    int cap = s->bcap ? s->bcap * 2 : 16;
-                    int32_t *batch = realloc(s->batch, sizeof(int32_t) * 3 * cap);
-                    if (!batch) {
-                        ok = 0;
-                        break;
-                    }
-                    s->batch = batch;
-                    s->bcap = cap;
+        int sorted = sort(s);
+        if (sorted == SORT_FAILED) return -1;
+        const int32_t *idx = sorted == SORT_IDENTITY ? NULL : s->idx[0];
+        int batches = 0;
+        if (!idx) {
+            for (int k = 0; k < n; k++) {
+                if (batches == 0 || s->tex[k] != s->batch[3 * batches - 1]) {
+                    if (batches == s->bcap && !reserveBatches(s, batches + 1)) return -1;
+                    s->batch[3 * batches] = k;
+                    s->batch[3 * batches + 1] = 0;
+                    s->batch[3 * batches + 2] = s->tex[k];
+                    batches++;
                 }
-                last = s->tex[i];
-                s->batch[3 * s->batches] = k;
-                s->batch[3 * s->batches + 1] = 0;
-                s->batch[3 * s->batches + 2] = last;
-                s->batches++;
+                s->batch[3 * batches - 2]++;
             }
-            s->batch[3 * s->batches - 2]++;
+            float *verts = (*env)->GetPrimitiveArrayCritical(env, jverts, NULL);
+            float *texs = (*env)->GetPrimitiveArrayCritical(env, jtexs, NULL);
+            int32_t *colors = (*env)->GetPrimitiveArrayCritical(env, jcolors, NULL);
+            int ok = verts && texs && colors;
+            if (ok) {
+                memcpy(verts, s->sxy, sizeof(float) * 6 * n);
+                memcpy(texs, s->uv, sizeof(float) * 6 * n);
+                memcpy(colors, s->cols, sizeof(int32_t) * 3 * n);
+            }
+            if (colors) (*env)->ReleasePrimitiveArrayCritical(env, jcolors, colors, 0);
+            if (texs) (*env)->ReleasePrimitiveArrayCritical(env, jtexs, texs, 0);
+            if (verts) (*env)->ReleasePrimitiveArrayCritical(env, jverts, verts, 0);
+            if (!ok) return -1;
+        } else {
+            int k = 0;
+            while (k < n) {
+                if (batches == s->bcap && !reserveBatches(s, countBatches(s, idx, k, batches))) return -1;
+                float *verts = (*env)->GetPrimitiveArrayCritical(env, jverts, NULL);
+                float *texs = (*env)->GetPrimitiveArrayCritical(env, jtexs, NULL);
+                int32_t *colors = (*env)->GetPrimitiveArrayCritical(env, jcolors, NULL);
+                int ok = verts && texs && colors;
+                for (; ok && k < n; k++) {
+                    int i = idx[k];
+                    if (batches == 0 || s->tex[i] != s->batch[3 * batches - 1]) {
+                        if (batches == s->bcap) break;
+                        s->batch[3 * batches] = k;
+                        s->batch[3 * batches + 1] = 0;
+                        s->batch[3 * batches + 2] = s->tex[i];
+                        batches++;
+                    }
+                    s->batch[3 * batches - 2]++;
+                    memcpy(verts + 6 * k, s->sxy + 6 * i, sizeof(float) * 6);
+                    memcpy(texs + 6 * k, s->uv + 6 * i, sizeof(float) * 6);
+                    memcpy(colors + 3 * k, s->cols + 3 * i, sizeof(int32_t) * 3);
+                }
+                if (colors) (*env)->ReleasePrimitiveArrayCritical(env, jcolors, colors, 0);
+                if (texs) (*env)->ReleasePrimitiveArrayCritical(env, jtexs, texs, 0);
+                if (verts) (*env)->ReleasePrimitiveArrayCritical(env, jverts, verts, 0);
+                if (!ok) return -1;
+            }
         }
-        if (colors) (*env)->ReleasePrimitiveArrayCritical(env, jcolors, colors, 0);
-        if (texs) (*env)->ReleasePrimitiveArrayCritical(env, jtexs, texs, 0);
-        if (verts) (*env)->ReleasePrimitiveArrayCritical(env, jverts, verts, 0);
-        if (!ok) {
-            s->batches = 0;
-            return -1;
-        }
+        s->batches = batches;
     }
     if ((*env)->GetArrayLength(env, jbatches) >= 3 * s->batches)
         (*env)->SetIntArrayRegion(env, jbatches, 0, 3 * s->batches, s->batch);

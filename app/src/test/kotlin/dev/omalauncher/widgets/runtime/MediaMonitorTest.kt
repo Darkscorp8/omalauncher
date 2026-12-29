@@ -1,8 +1,10 @@
 package dev.omalauncher.widgets.runtime
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -392,6 +394,156 @@ class MediaMonitorTest {
         assertNull(readings.last().details)
         assertEquals(1, b.mediaCloses)
         collector.cancelAndJoin()
+    }
+
+    private fun feeds(scope: CoroutineScope, b: Backend, clock: () -> Long, access: MutableSharedFlow<Unit>? = null): MediaFeeds<String> =
+        MediaFeeds(scope) { demand ->
+            mediaReadings(b, clock, accessEvents = access, demand = demand).map { reading ->
+                val status = if (!reading.selection.granted) "denied" else if (b.playing(reading.selection.state)) "playing" else "paused"
+                val full = reading.detailsEpoch?.let { reading.details?.text ?: status }
+                MediaUpdate(status, full, reading.detailsEpoch)
+            }
+        }
+
+    @Test
+    fun wallpaperOnlyPlayingHourNeverReadsMetadataAndIgnoresMetadataEvents() = runTest {
+        val b = Backend()
+        val values = mutableListOf<String>()
+        val f = feeds(backgroundScope, b, { currentTime })
+        val wallpaper = backgroundScope.launch { f.playback().collect { values += it } }
+        runCurrent()
+        assertEquals(listOf("playing"), values)
+        assertEquals(1, b.activeReads)
+        repeat(50) { b.metadataEvent!!.invoke(); runCurrent() }
+        assertEquals(1, b.activeReads)
+        advanceTimeBy(3_600_000)
+        assertEquals(3600, b.activeReads)
+        assertEquals(3600, b.stateReads)
+        assertEquals(0, b.metadataReads)
+        assertEquals(listOf("playing"), values)
+        wallpaper.cancelAndJoin()
+        runCurrent()
+        assertEquals(1, b.listCloses)
+        assertEquals(1, b.mediaCloses)
+    }
+
+    @Test
+    fun fullAndWallpaperShareOneMonitorAndFullDetailsAreFreshOnEveryNewDemand() = runTest {
+        val b = Backend().apply { states[1] = Play.PAUSED }
+        val f = feeds(backgroundScope, b, { currentTime })
+        val playback = mutableListOf<String>()
+        val full = mutableListOf<String>()
+        val wallpaper = backgroundScope.launch { f.playback().collect { playback += it } }
+        runCurrent()
+        assertEquals(0, b.metadataReads)
+        val widget = backgroundScope.launch { f.full().collect { full += it } }
+        runCurrent()
+        assertEquals(listOf("first"), full)
+        assertEquals(listOf("paused"), playback)
+        assertEquals(1, b.metadataReads)
+        assertEquals(1, b.listOpens)
+        assertEquals(1, b.mediaOpens)
+        val secondValues = mutableListOf<String>()
+        val widget2 = backgroundScope.launch { f.full().collect { secondValues += it } }
+        runCurrent()
+        assertEquals(listOf("first"), secondValues)
+        assertEquals(1, b.metadataReads)
+        widget.cancelAndJoin()
+        runCurrent()
+        b.info[1] = Details("second")
+        b.metadataEvent!!.invoke()
+        runCurrent()
+        assertEquals(listOf("first", "second"), secondValues)
+        assertEquals(2, b.metadataReads)
+        assertEquals(1, b.listOpens)
+        widget2.cancelAndJoin()
+        runCurrent()
+        assertEquals(0, b.listCloses)
+        b.info[1] = Details("fresh after status-only")
+        b.metadataEvent!!.invoke()
+        runCurrent()
+        assertEquals(2, b.metadataReads)
+        val restarted = mutableListOf<String>()
+        val widget3 = backgroundScope.launch { f.full().collect { restarted += it } }
+        runCurrent()
+        assertEquals(listOf("fresh after status-only"), restarted)
+        assertEquals(3, b.metadataReads)
+        assertEquals(1, b.listOpens)
+        assertEquals(1, b.mediaOpens)
+        wallpaper.cancelAndJoin()
+        runCurrent()
+        assertEquals(0, b.listCloses)
+        widget3.cancelAndJoin()
+        runCurrent()
+        assertEquals(1, b.listCloses)
+        assertEquals(1, b.mediaCloses)
+    }
+
+    @Test
+    fun addingWallpaperDoesNotAddPollingToFullMediaAndRevokeStillWakesBoth() = runTest {
+        val b = Backend()
+        val access = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        val f = feeds(backgroundScope, b, { currentTime }, access)
+        val full = mutableListOf<String>()
+        val playback = mutableListOf<String>()
+        val widget = backgroundScope.launch { f.full().collect { full += it } }
+        runCurrent()
+        val wallpaper = backgroundScope.launch { f.playback().collect { playback += it } }
+        runCurrent()
+        assertEquals(1, b.activeReads)
+        assertEquals(1, b.metadataReads)
+        advanceTimeBy(60_000)
+        assertEquals(60, b.activeReads)
+        assertEquals(12, b.metadataReads)
+        assertEquals(listOf("first"), full)
+        assertEquals(listOf("playing"), playback)
+        b.allowed = false
+        assertTrue(access.tryEmit(Unit))
+        runCurrent()
+        assertEquals("denied", full.last())
+        assertEquals("denied", playback.last())
+        assertEquals(1, b.listCloses)
+        assertEquals(1, b.mediaCloses)
+        widget.cancelAndJoin()
+        runCurrent()
+        b.info[1] = Details("granted again")
+        b.allowed = true
+        assertTrue(access.tryEmit(Unit))
+        runCurrent()
+        assertEquals("playing", playback.last())
+        assertEquals(12, b.metadataReads)
+        val restarted = mutableListOf<String>()
+        val widget2 = backgroundScope.launch { f.full().collect { restarted += it } }
+        runCurrent()
+        assertEquals(listOf("granted again"), restarted)
+        assertEquals(13, b.metadataReads)
+        widget2.cancelAndJoin()
+        wallpaper.cancelAndJoin()
+        runCurrent()
+    }
+
+    @Test
+    fun wallpaperDetectsOtherSessionStartingWithoutReadingMetadataWhenIdle() = runTest {
+        val b = Backend().apply {
+            sessions = listOf(Controller(1), Controller(2))
+            states[1] = Play.PAUSED
+            states[2] = Play.PAUSED
+        }
+        val f = feeds(backgroundScope, b, { currentTime })
+        val playback = mutableListOf<String>()
+        val wallpaper = backgroundScope.launch { f.playback().collect { playback += it } }
+        runCurrent()
+        b.states[2] = Play.PLAYING
+        advanceTimeBy(4_999)
+        runCurrent()
+        assertEquals(listOf("paused"), playback)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf("paused", "playing"), playback)
+        assertEquals(0, b.metadataReads)
+        assertEquals(2, b.mediaOpens)
+        wallpaper.cancelAndJoin()
+        runCurrent()
     }
 
 }

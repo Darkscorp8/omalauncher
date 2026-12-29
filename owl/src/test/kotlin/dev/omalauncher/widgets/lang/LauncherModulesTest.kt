@@ -2,6 +2,9 @@ package dev.omalauncher.widgets.lang
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import java.io.File
+import kotlin.io.path.createTempDirectory
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -73,6 +76,33 @@ class LauncherModulesTest {
                 )
             copy.resolve("launcher/$name")
             assertEquals(emptyMap<String, String>(), copy.rejections)
+        }
+    }
+
+    @Test fun cachedOverrideCannotOutliveAuthorizationOfItsChosenFile() {
+        val root = createTempDirectory("owl-override-prepared").toFile()
+        try {
+            val components = File(root, "components").apply { mkdirs() }
+            val stockFile = File(components, "launcher-stock/search.owl").apply { parentFile.mkdirs(); writeText(stock) }
+            val ownText = stock.replace("n * 2", "n + n")
+            val ownFile = File(components, "launcher/search.owl").apply { parentFile.mkdirs(); writeText(ownText) }
+            val ownPayload = PreparedSourceBytes(ownFile.readBytes())
+            val stockPayload = PreparedSourceBytes(stockFile.readBytes())
+            val modules = LauncherModules.inPreparedFolder(components) { if (it == ownFile) ownPayload else stockPayload }
+            assertEquals(ownPayload.digest, modules.resolve("launcher/search")!!.digest)
+            ownFile.delete()
+            val outside = File(root, "outside.owl").apply { writeText(ownText) }
+            try {
+                java.nio.file.Files.createSymbolicLink(ownFile.toPath(), outside.toPath())
+            } catch (e: Exception) {
+                org.junit.Assume.assumeNoException(e)
+            }
+            assertEquals(stockPayload.digest, modules.resolve("launcher/search")!!.digest)
+            stockFile.delete()
+            java.nio.file.Files.createSymbolicLink(stockFile.toPath(), outside.toPath())
+            assertNull(modules.resolve("launcher/search"))
+        } finally {
+            root.deleteRecursively()
         }
     }
 }

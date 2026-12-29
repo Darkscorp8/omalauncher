@@ -141,6 +141,7 @@ class ThemeStore(
     }
 
     suspend fun applyPicked(): Boolean {
+        awaitLoaded()
         val theme = themes.firstOrNull { it.name == picked } ?: return false
         val backgrounds = theme.backgrounds()
         val bgName = style.style[Style.BACKGROUND]
@@ -217,17 +218,34 @@ class ThemeStore(
     var loaded by mutableStateOf(false)
         private set
 
-    suspend fun load() {
-        try {
-            restoreSaved()
-        } finally {
-            loaded = true
-        }
+    private val catalogLifecycle by lazy {
+        ThemeCatalogLifecycle(
+            scope = scope,
+            scan = { withContext(Dispatchers.IO) { scan() } },
+            publish = { themes = it },
+            settled = { loaded = true },
+            failed = { Log.w(TAG, "theme catalog did not load", it) },
+        )
     }
 
-    private suspend fun restoreSaved() {
-        themes = withContext(Dispatchers.IO) { scan() }
-        val theme = themes.firstOrNull { it.name == picked } ?: return
+    suspend fun loadStartup() {
+        catalogLifecycle.start(
+            picked = { picked },
+            selected = { name ->
+                withContext(Dispatchers.IO) {
+                    runCatching { dirs.load(name) }.onFailure { Log.w(TAG, "bad theme $name", it) }.getOrNull()
+                }
+            },
+            restore = ::restoreSaved,
+        )
+    }
+
+    private suspend fun awaitLoaded() = catalogLifecycle.awaitReady()
+
+    suspend fun awaitStartupCatalog() = catalogLifecycle.awaitStartupSuccess()
+
+    private suspend fun restoreSaved(theme: OmarchyTheme?) {
+        if (theme == null) return
         current = theme
         Palette.apply(theme.colors)
         if (isLinux() && prefs.getString(RENDERED_BY, null) != appStamp(context)) {
@@ -243,13 +261,12 @@ class ThemeStore(
 
     suspend fun reload() {
         prefs.edit { remove(RENDERED_BY) }
-        load()
+        rescan()
+        restoreSaved(themes.firstOrNull { it.name == picked })
         onConfigChanged()
     }
 
-    suspend fun rescan() {
-        themes = withContext(Dispatchers.IO) { scan() }
-    }
+    suspend fun rescan() = withContext(Dispatchers.Main) { catalogLifecycle.refresh() }
 
     private fun scan(): List<OmarchyTheme> = dirs.scan { name, e -> Log.w(TAG, "bad theme $name", e) }
 
@@ -274,6 +291,7 @@ class ThemeStore(
     fun prefetch(name: String): Deferred<String?> {
         prefetches[name]?.let { if (!it.isCompleted || it.getCompleted() == null) return it }
         return scope.async(Dispatchers.IO) {
+            awaitLoaded()
             if (complete || dirs.hasColors(name)) return@async null
             try {
                 release.downloadTheme(name, firstBackgrounds[name])
@@ -286,9 +304,10 @@ class ThemeStore(
     }
 
     suspend fun fetchPicked(): String? {
+        awaitLoaded()
         prefetch(picked).await()?.let { return it }
         downloading.withLock {
-            themes = withContext(Dispatchers.IO) { scan() }
+            rescan()
             applyPicked()
         }
         return null
@@ -296,6 +315,7 @@ class ThemeStore(
 
     suspend fun ensureRelease(): Boolean =
         downloading.withLock {
+            awaitLoaded()
             if (hasCurrentRelease()) return@withLock true
             // A single-theme fetch writing into the directory the release replaces could fail the swap.
             prefetches.values.toList().forEach { it.join() }
@@ -341,7 +361,7 @@ class ThemeStore(
                 val files = ReleaseFiles.parse(context.assetText(RELEASE_FILES))
                 check(files.ref == RELEASE) { "$RELEASE_FILES is for ${files.ref}, rerun scripts/fetch-theme-colors.sh" }
                 release.download(files, picked, dirs.user) { download = ThemeDownload.Running(it) }
-                themes = scan()
+                rescan()
                 complete = true
                 download = ThemeDownload.Idle
                 true
@@ -359,6 +379,7 @@ class ThemeStore(
 
     /** Like omarchy-theme-install. What it may hand to Linux is limited; see [ThemeDirs.isFromRepo]. */
     suspend fun install(url: String) {
+        awaitLoaded()
         if (installing is ThemeInstall.Running) return
         val repo = ThemeRepo.parse(url)
         if (repo == null) {
@@ -416,6 +437,7 @@ class ThemeStore(
 
     /** Like omarchy-theme-remove. */
     suspend fun remove(theme: OmarchyTheme) {
+        awaitLoaded()
         val own = theme.own ?: return
         withContext(Dispatchers.IO) { LauncherData.deleteTree(own) }
         rescan()
@@ -430,6 +452,7 @@ class ThemeStore(
     }
 
     suspend fun apply(theme: OmarchyTheme) {
+        awaitLoaded()
         style.update { it.withTheme(theme.name) }
         show(theme, theme.backgrounds().firstOrNull())
     }
@@ -529,7 +552,7 @@ class ThemeStore(
 
     /**
      * Guest configs for Omarchy's apps, in the current theme's colors. Before
-     * [load] ran, the saved theme's: leaving them out would count as removing them.
+     * [loadStartup] ran, the saved theme's: leaving them out would count as removing them.
      */
     fun managed() = guest.managed(current ?: savedTheme())
 

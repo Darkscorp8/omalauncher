@@ -24,15 +24,17 @@ internal enum class ThemeSort { LISTED, NEWEST, RATING }
 internal fun sortThemes(
     themes: List<CatalogTheme>,
     sort: ThemeSort,
-): List<CatalogTheme> {
-    if (sort == ThemeSort.LISTED) return themes
+): List<CatalogTheme> = themeSortOrder(sort)?.let { themes.sortedWith(it) } ?: themes
+
+internal fun themeSortOrder(sort: ThemeSort): Comparator<CatalogTheme>? {
+    if (sort == ThemeSort.LISTED) return null
     fun value(theme: CatalogTheme) =
         when (sort) {
             ThemeSort.NEWEST -> theme.created
             ThemeSort.RATING -> theme.stars
             ThemeSort.LISTED -> null
         }
-    return themes.sortedWith(compareBy<CatalogTheme> { value(it) == null }.thenByDescending { value(it) ?: 0 })
+    return compareBy<CatalogTheme> { value(it) == null }.thenByDescending { value(it) ?: 0 }
 }
 
 class CatalogTheme(

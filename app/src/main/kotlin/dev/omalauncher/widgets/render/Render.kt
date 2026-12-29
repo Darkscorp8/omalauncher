@@ -475,8 +475,13 @@ private fun FrameClock(
         val consumer = FrameConsumer(target, covered)
         val lease = DisplayFrameCoordinators.acquire(displayId, clock, refreshHz)
         val coordinator = lease.coordinator
+        fun updateRate(rate: Double) {
+            if (target.rate == rate) return
+            target.rate = rate
+            coordinator.targetRateChanged(consumer)
+        }
         try {
-            launch { snapshotFlow { inst.frameRate() }.collect { target.rate = it } }
+            launch { snapshotFlow { inst.frameRate() }.collect { updateRate(it) } }
             while (true) {
                 if (covered()) {
                     coordinator.unregister(consumer)
@@ -490,7 +495,7 @@ private fun FrameClock(
                 if (inst.standsStill) {
                     coordinator.unregister(consumer)
                     snapshotFlow { inst.standsStill }.first { !it }
-                    target.rate = inst.frameRate()
+                    updateRate(inst.frameRate())
                 }
                 suspendCancellableCoroutine<Unit> { cont ->
                     consumer.onPark = {

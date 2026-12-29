@@ -38,6 +38,7 @@ import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.system.DeepProbeResult
 import dev.omalauncher.system.DiagText
 import dev.omalauncher.system.DiagnosticDismissals
+import dev.omalauncher.system.DiagnosticInput
 import dev.omalauncher.system.DiagnosticStatus
 import dev.omalauncher.system.DiagnosticsInterval
 import dev.omalauncher.system.DiagnosticsScope
@@ -74,6 +75,7 @@ import dev.omalauncher.widgets.runtime.OwlProfiler
 import dev.omalauncher.widgets.runtime.ProfileEntry
 import dev.omalauncher.widgets.runtime.RevisionProfile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -97,11 +99,19 @@ fun DiagnosticsScreen(
     val uiScope = rememberCoroutineScope()
     val dismissals = remember(context) { DiagnosticDismissals(File(context.filesDir, DiagnosticDismissals.FILE_NAME)) }
     var dismissedIds by remember { mutableStateOf(dismissals.all()) }
-    var diagnosticInput by remember { mutableStateOf(captureDiagnosticInput(runtime)) }
+    var diagnosticInput by remember(runtime) { mutableStateOf<DiagnosticInput?>(null) }
+    var refreshGeneration by remember(runtime) { mutableStateOf(0L) }
+    var refreshing by remember(runtime) { mutableStateOf(true) }
+    fun refreshHealth() {
+        diagnosticInput = null
+        refreshing = true
+        refreshGeneration++
+    }
     var deepProbe by remember { mutableStateOf<DeepProbeResult?>(null) }
     var deepProbeJob by remember { mutableStateOf<Job?>(null) }
     var pendingConfirm by remember { mutableStateOf<RecoveryOption?>(null) }
     var recoveryMessage by remember { mutableStateOf<DiagText?>(null) }
+    var recoveryBusy by remember { mutableStateOf(false) }
     var showExportPreview by remember { mutableStateOf(false) }
     var exportSections by remember { mutableStateOf(ShareableDiagnosticsReport.ExportSection.entries.toSet()) }
     var pendingShareFile by remember { mutableStateOf<File?>(null) }
@@ -137,11 +147,9 @@ fun DiagnosticsScreen(
                         return runtime.recovery.startup.isQuarantined(fileName)
                     }
 
-                    override fun restoreWidgetRevision(fileName: String): Boolean {
+                    override suspend fun restoreWidgetRevision(fileName: String): Boolean {
                         val spec = runtime.widgets.specs.firstOrNull { it.file.name == fileName } ?: return false
-                        if (runtime.recovery.revisions.latestUsable(spec.id) == null) return false
-                        runtime.widgets.restore(spec)
-                        return true
+                        return runtime.widgets.restoreAndVerify(spec)
                     }
 
                     override fun openPermissions(): Boolean {
@@ -162,20 +170,53 @@ fun DiagnosticsScreen(
             )
         }
 
-    LaunchedEffect(interval) {
-        val ms = interval.refreshMs ?: return@LaunchedEffect
-        while (true) {
-            delay(ms)
-            current = captureDiagnostics(runtime)
-            diagnosticInput = captureDiagnosticInput(runtime)
-            if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
+    fun executeRecovery(option: RecoveryOption) {
+        if (recoveryBusy) return
+        recoveryBusy = true
+        uiScope.launch {
+            try {
+                val outcome = recoveryExecutor.execute(option)
+                recoveryMessage = outcome.message
+                refreshHealth()
+            } finally {
+                recoveryBusy = false
+            }
         }
     }
 
+    LaunchedEffect(runtime, interval, scope, refreshGeneration) {
+        do {
+            if (scope == DiagnosticsScope.ALL) {
+                refreshing = true
+                diagnosticInput = null
+                try {
+                    val captured = captureDiagnosticInput(runtime)
+                    if (captured != null) {
+                        current = captured.metrics
+                        diagnosticInput = captured.input
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("diagnostics", "can't capture local diagnostic report", e)
+                }
+                refreshing = false
+            } else {
+                current = captureDiagnostics(runtime)
+                diagnosticInput = null
+                refreshing = false
+            }
+            if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
+            val ms = interval.refreshMs ?: break
+            delay(ms)
+        } while (true)
+    }
+
     val delta = remember(current, baseline) { current.since(baseline) }
+    val input = diagnosticInput
     val report =
-        remember(diagnosticInput, dismissedIds, deepProbe) {
-            buildLocalReport(diagnosticInput, dismissedIds, deepProbe)
+        remember(input, dismissedIds, deepProbe) {
+            input?.let { buildLocalReport(it, dismissedIds, deepProbe) }
         }
 
     OverlayPanel(stringResource(R.string.diagnostics_title), onDismiss, contentWidth = ReadingWidth) {
@@ -207,9 +248,7 @@ fun DiagnosticsScreen(
                         control = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(stringResource(R.string.diagnostics_refresh), {
-                                    current = captureDiagnostics(runtime)
-                                    diagnosticInput = captureDiagnosticInput(runtime)
-                                    if (BuildConfig.DEBUG) profile = OwlProfiler.snapshot()
+                                    refreshHealth()
                                 })
                                 Button(stringResource(R.string.diagnostics_reset), {
                                     val snap = captureDiagnostics(runtime)
@@ -238,6 +277,19 @@ fun DiagnosticsScreen(
             }
 
             if (scope == DiagnosticsScope.ALL) {
+                if (recoveryBusy) Text(stringResource(R.string.pages_loading), tone = TextTone.Muted, size = TextSize.Small)
+                recoveryMessage?.let { msg ->
+                    BasicText(msg.resolve(context), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
+                }
+            }
+            if (scope == DiagnosticsScope.ALL && input == null) {
+                Text(
+                    stringResource(if (refreshing) R.string.pages_loading else R.string.diagnostics_status_unavailable),
+                    tone = TextTone.Muted,
+                    size = TextSize.Small,
+                )
+            }
+            if (scope == DiagnosticsScope.ALL && input != null && report != null) {
                 Group(card = true) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         LabelRow(
@@ -258,8 +310,8 @@ fun DiagnosticsScreen(
                                         uiScope.launch {
                                             val res =
                                                 runDeepProbe(
-                                                    installed = diagnosticInput.linuxInstalled,
-                                                    stopped = diagnosticInput.linuxStopped,
+                                                    installed = input.linuxInstalled,
+                                                    stopped = input.linuxStopped,
                                                 ) {
                                                     withContext(Dispatchers.IO) {
                                                         val proc = runtime.proot.process("pacman -Qk --quiet 2>&1 | head -n 20", GuestOwner.System(Subsystem.DIAGNOSTICS)).start()
@@ -285,9 +337,6 @@ fun DiagnosticsScreen(
                                 stringResource(if (showExportPreview) R.string.diagnostics_export_hide else R.string.diagnostics_export_preview),
                                 { showExportPreview = !showExportPreview },
                             )
-                        }
-                        recoveryMessage?.let { msg ->
-                            BasicText(msg.resolve(context), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
                         }
                         deepProbe?.let { probe ->
                             BasicText(
@@ -322,18 +371,14 @@ fun DiagnosticsScreen(
                                         )
                                     }
                                 }
-                                if (finding.recovery.isNotEmpty() || finding.dismissible) {
+                                if (!recoveryBusy && (finding.recovery.isNotEmpty() || finding.dismissible)) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         for (option in finding.recovery) {
                                             Button(option.label.resolve(context), {
                                                 if (option.requiresConfirmation) {
                                                     pendingConfirm = option
                                                 } else {
-                                                    uiScope.launch {
-                                                        val outcome = recoveryExecutor.execute(option)
-                                                        recoveryMessage = outcome.message
-                                                        diagnosticInput = captureDiagnosticInput(runtime)
-                                                    }
+                                                    executeRecovery(option)
                                                 }
                                             })
                                         }
@@ -348,8 +393,8 @@ fun DiagnosticsScreen(
                             }
                         }
                         if (showExportPreview) {
-                            val preview = remember(report, diagnosticInput, exportSections) {
-                                ShareableDiagnosticsReport.buildExport(report, diagnosticInput, exportSections)
+                            val preview = remember(report, input, exportSections) {
+                                ShareableDiagnosticsReport.buildExport(report, input, exportSections)
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (section in ShareableDiagnosticsReport.ExportSection.entries) {
@@ -703,11 +748,7 @@ fun DiagnosticsScreen(
                 onConfirm = {
                     val chosen = option
                     pendingConfirm = null
-                    uiScope.launch {
-                        val outcome = recoveryExecutor.execute(chosen)
-                        recoveryMessage = outcome.message
-                        diagnosticInput = captureDiagnosticInput(runtime)
-                    }
+                    executeRecovery(chosen)
                 },
             )
         }

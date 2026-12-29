@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -248,6 +249,53 @@ class ModuleTest {
             assertNotNull(res.resolve("stats"))
             assertNull(res.resolve("../outside"))
             assertNull(res.resolve("/outside"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun preparedFileResolverChecksThePathBeforeConsultingItsSource() {
+        val root = createTempDirectory("owl-prepared-mod").toFile()
+        try {
+            val compDir = File(root, "components").apply { mkdirs() }
+            val inside = File(compDir, "inside.owl").apply { writeText("export fn value() = 1") }
+            val outside = File(root, "outside.owl").apply { writeText("export fn value() = 2") }
+            val link = File(compDir, "linked.owl")
+            try {
+                java.nio.file.Files.createSymbolicLink(link.toPath(), inside.toPath())
+            } catch (e: Exception) {
+                org.junit.Assume.assumeNoException(e)
+            }
+            val payload = PreparedSourceBytes(inside.readBytes())
+            var calls = 0
+            val prepared = FileModuleResolver.fromPrepared(compDir) { calls++; payload }
+            val first = prepared.resolve("linked")!!
+            assertEquals(inside.readText(), first.text)
+            assertEquals(sha256Hex(inside.readBytes()), first.digest)
+            assertTrue(first.text === prepared.resolve("linked")!!.text)
+            assertEquals(2, calls)
+            java.nio.file.Files.delete(link.toPath())
+            java.nio.file.Files.createSymbolicLink(link.toPath(), outside.toPath())
+            assertNull(prepared.resolve("linked"))
+            assertNull(prepared.resolve("../outside"))
+            assertEquals(2, calls)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun preparedResolverAndCompatibilityDoNotTurnCancellationIntoMissingModule() {
+        val root = createTempDirectory("owl-prepared-cancel").toFile()
+        try {
+            File(root, "m.owl").writeText("export fn value() = 1")
+            val source = "widget { meta { owl: 32; mix: 1 }; import value from \"m\"; Text { text: value() } }"
+            val resolver = FileModuleResolver.fromPrepared(root) { throw java.util.concurrent.CancellationException("pass stopped") }
+            try {
+                CompatibilityChecker.check(listOf(CompatibilityTarget("w.owl", PreparedSourceBytes(source.toByteArray()))), resolver, "en")
+                fail("a cancelled pass became a compile report")
+            } catch (e: java.util.concurrent.CancellationException) {
+                assertEquals("pass stopped", e.message)
+            }
         } finally {
             root.deleteRecursively()
         }

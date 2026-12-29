@@ -12,7 +12,9 @@ import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.WidgetInstance
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -249,6 +251,41 @@ class WidgetPermissionsTest {
         perms.setPermission("w1", WidgetPermission.NETWORK, false)
         s1.invalidateRemoteFiles("w1")
         assertFalse(f1!!.exists())
+    }
+
+
+    @Test
+    fun scopedRemotePublicationRechecksTheActualGrantAfterFetch() = runTest {
+        val cacheDir = tmp.newFolder("owl-files")
+        val started = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val rf = RemoteFiles(cacheDir, { 1000L }, { 1000L }) {
+            started.complete(Unit)
+            finish.await()
+            "protected".toByteArray()
+        }
+        val perms = WidgetPermissions(tmp.newFile("perms.json"))
+        val p = Compiler.compile(
+            """
+            widget "img" {
+                meta { owl: 30 }
+                Image { src: "https://cdn.example.com/a.png" }
+            }
+            """.trimIndent(),
+        )
+        perms.approveInstall("w1", WidgetOrigin.STORE, RequestedAccess.from(p))
+        val unguarded = fakeServices(remoteFile = { _, _ -> error("scoped publication must receive the grant callback") })
+        val base = object : Services by unguarded, ScopedRemoteFileAccess {
+            override suspend fun remoteFileScoped(url: String, scopeKey: String, allowed: () -> Boolean): File? =
+                rf.get(url, scopeKey, allowed)
+        }
+        val scoped = ScopedServices("w1", base, perms)
+        val pending = async { scoped.remoteFile("https://cdn.example.com/a.png") }
+        started.await()
+        perms.setPermission("w1", WidgetPermission.NETWORK, false)
+        finish.complete(Unit)
+        assertNull(pending.await())
+        assertFalse(cacheDir.resolve("w1").exists())
     }
 
     @Test

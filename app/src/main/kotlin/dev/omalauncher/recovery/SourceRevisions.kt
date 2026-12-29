@@ -174,6 +174,14 @@ class SourceRevisions(
     }
 
     @Synchronized
+    fun isRestored(key: String, file: File, revision: Revision): Boolean {
+        val h = history(key)
+        if (h.entries.getOrNull(h.cursor)?.digest != revision.digest) return false
+        val wanted = read(key, revision) ?: return false
+        return matches(file, wanted)
+    }
+
+    @Synchronized
     fun revalidate() {
         dir.listFiles().orEmpty().filter { it.isDirectory }.forEach { revalidated(it.name) }
     }

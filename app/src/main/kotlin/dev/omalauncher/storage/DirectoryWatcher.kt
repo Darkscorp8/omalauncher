@@ -50,6 +50,13 @@ class DirectoryWatcher(
                 keyOf(dir) == key && subscriber in w.subscribers && w.observation != null && w.id != null && w.id == identity(dir)
             }
 
+        internal fun renewIfExclusive() {
+            synchronized(watched) {
+                val w = watched[key] ?: return
+                if (w.subscribers.singleOrNull() === subscriber) restart(w, w.mask)
+            }
+        }
+
         override fun close() = release(key, subscriber)
     }
 
@@ -62,8 +69,29 @@ class DirectoryWatcher(
         val subscriber = Subscriber(mask, listener)
         synchronized(watched) {
             val w = watched.getOrPut(key) { Watched(File(key)) }
+            val previousMask = w.mask
             w.subscribers += subscriber
-            if (w.observation == null || w.id != identity(w.dir) || w.mask or mask != w.mask) restart(w, w.mask or mask)
+            try {
+                if (w.observation == null || w.id != identity(w.dir) || w.mask or mask != w.mask) restart(w, w.mask or mask)
+            } catch (failure: Exception) {
+                w.subscribers.remove(subscriber)
+                if (w.subscribers.isEmpty()) {
+                    try {
+                        stop(w)
+                    } catch (cleanup: Exception) {
+                        failure.addSuppressed(cleanup)
+                    } finally {
+                        watched.remove(key)
+                    }
+                } else if (w.observation == null) {
+                    try {
+                        restart(w, previousMask)
+                    } catch (restore: Exception) {
+                        failure.addSuppressed(restore)
+                    }
+                }
+                throw failure
+            }
         }
         return Watch(key, subscriber)
     }

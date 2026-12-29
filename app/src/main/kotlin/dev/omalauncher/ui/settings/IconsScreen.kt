@@ -53,7 +53,7 @@ import dev.omalauncher.ui.kit.ButtonVariant
 import dev.omalauncher.ui.kit.Group
 import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
-import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.search.iconSearchRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -149,17 +149,7 @@ fun IconsScreen(
         }
 
     val filterMissing = packName != null && !showAll
-    val missingCount = apps.count { missing(it) }
-    val q = query.trim()
-    val rows =
-        apps
-            .filter { q.isEmpty() || matchScore(it.label, q) > 0 }
-            .filter { !filterMissing || missing(it) }
-            .sortedWith(
-                compareByDescending<AndroidApp> { missing(it) }
-                    .thenByDescending { if (q.isEmpty()) 0 else matchScore(it.label, q) }
-                    .thenBy { it.label.lowercase() },
-            )
+    val (rows, missingCount) = iconSearchRows(apps, query.trim(), filterMissing, { it.label }, { it.sortLabel }, ::missing)
 
     OverlayPanel(stringResource(R.string.icons_title), onDismiss, contentWidth = ReadingWidth) {
         SearchField(query, onChange = { query = it }, onGo = {}, placeholder = stringResource(R.string.icons_search))

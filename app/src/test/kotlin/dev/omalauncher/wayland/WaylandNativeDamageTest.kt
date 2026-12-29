@@ -121,6 +121,38 @@ class WaylandNativeDamageTest {
         }
     }
 
+    @Test fun opaqueScaledBlitsMatchNearestNeighbourAcrossClippedRowsAndPadding() {
+        val random = Random(17429)
+        repeat(250) { tick ->
+            val sw = 1 + random.nextInt(W * 2)
+            val sh = 1 + random.nextInt(H * 2)
+            val dw = if (tick % 3 == 0) sw else 1 + random.nextInt(W * 2)
+            val dh = if (tick % 4 == 0) sh else 1 + random.nextInt(H * 2)
+            val dx = random.nextInt(W) - W / 2
+            val dy = random.nextInt(H) - H / 2
+            val source = IntArray(sw * sh) { random.nextInt() or 0xFF000000.toInt() }
+            val pixels = IntArray(STRIDE * H) { PAD }
+            val full = DamageRegion().apply {
+                add(0, 0, W, H / 2)
+                add(1, H / 2 + 1, W - 1, H)
+            }
+            draw(pixels, true, full, source, intArrayOf(0, sw, sh, dx, dy, dw, dh, 1), firstOpaque = true)
+            val sx = (sw.toLong() shl 16) / dw
+            val sy = (sh.toLong() shl 16) / dh
+            for (y in 0 until H) for (x in 0 until STRIDE) {
+                val damaged = (x < W && y < H / 2) || (x in 1 until W - 1 && y > H / 2)
+                val covered = x in dx until dx + dw && y in dy until dy + dh
+                if (!damaged) {
+                    assertEquals("padding/gap tick=$tick x=$x y=$y", PAD, pixels[y * STRIDE + x])
+                } else if (covered) {
+                    val srcX = (((x - dx) * sx) shr 16).toInt()
+                    val srcY = (((y - dy) * sy) shr 16).toInt()
+                    assertEquals("sample tick=$tick x=$x y=$y", source[srcY * sw + srcX], pixels[y * STRIDE + x])
+                }
+            }
+        }
+    }
+
     private companion object {
         const val W = 61
         const val H = 41

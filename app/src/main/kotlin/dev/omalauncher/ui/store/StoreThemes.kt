@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import dev.omalauncher.theme.ThemeSort
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.hexColor
 import dev.omalauncher.theme.sortThemes
+import dev.omalauncher.theme.themeSortOrder
 import dev.omalauncher.ui.LocalPanelBack
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import dev.omalauncher.ui.Mono
@@ -81,7 +83,8 @@ import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.color
 import dev.omalauncher.ui.kit.framed
 import dev.omalauncher.ui.kit.uiString
-import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.widgets.lang.PreparedMatchQuery
+import dev.omalauncher.search.rankedSearchRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,13 +140,10 @@ internal fun ThemeShelf(
         }
         switch()
         val q = query.trim()
-        val matched = catalog.entries.filter { q.isEmpty() || matchScore(it.title, q) > 0 || matchScore(it.repo.label, q) > 0 }
-        val shown =
-            if (q.isEmpty()) {
-                sortThemes(matched, sort)
-            } else {
-                sortThemes(matched, sort).sortedByDescending { maxOf(matchScore(it.title, q), matchScore(it.repo.label, q)) }
-            }
+        val shown = if (q.isEmpty()) sortThemes(catalog.entries, sort) else {
+            val matcher = PreparedMatchQuery(q)
+            rankedSearchRows(catalog.entries, themeSortOrder(sort)) { maxOf(matcher.score(it.title), matcher.score(it.repo.label)) }
+        }
         SearchField(query, { query = it }, onGo = { keyboard?.hide() }, placeholder = pluralStringResource(R.plurals.store_theme_search, catalog.entries.size, catalog.entries.size))
         Spacer(Modifier.height(8.dp))
         LazyVerticalGrid(
@@ -285,9 +285,18 @@ private fun Thumb(
     file: suspend () -> File?,
     onClick: () -> Unit,
 ) {
-    val image by produceState(Thumbnails.cached(name, 200)) {
-        val f = file() ?: return@produceState
-        value = withContext(Dispatchers.IO) { runCatching { Thumbnails.load(name, f, 200) }.getOrNull() }
+    val image = key(name) {
+        val loaded by produceState(Thumbnails.cached(name, 200)) {
+            val f = file()
+            value =
+                if (f == null) {
+                    Thumbnails.forget(name, 200)
+                    null
+                } else {
+                    withContext(Dispatchers.IO) { Thumbnails.load(name, f, 200) }
+                }
+        }
+        loaded
     }
     Box(
         Modifier
@@ -346,9 +355,18 @@ private fun CatalogCard(
     status: Pair<String, TextTone>,
     onClick: () -> Unit,
 ) {
-    val image by produceState(Thumbnails.cached(theme.thumb, 400), theme.thumb) {
-        val file = store.catalog.thumb(theme) ?: return@produceState
-        value = withContext(Dispatchers.IO) { Thumbnails.load(theme.thumb, file, 400) }
+    val image = key(theme.thumb) {
+        val loaded by produceState(Thumbnails.cached(theme.thumb, 400)) {
+            val file = store.catalog.thumb(theme)
+            value =
+                if (file == null) {
+                    Thumbnails.forget(theme.thumb, 400)
+                    null
+                } else {
+                    withContext(Dispatchers.IO) { Thumbnails.load(theme.thumb, file, 400) }
+                }
+        }
+        loaded
     }
     Column(
         Modifier

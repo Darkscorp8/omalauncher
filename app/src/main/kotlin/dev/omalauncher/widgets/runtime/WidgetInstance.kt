@@ -203,6 +203,8 @@ interface Services {
         arg: Value?,
     ): Flow<Value>? = androidUpdates(name)
 
+    fun mediaPlaybackUpdates(): Flow<Value>? = androidUpdates("media")?.map(::onlyWhetherPlaying)?.distinctUntilChanged()
+
     fun notificationsRead(args: List<Value>): Value = Null
 
     fun notificationsReadFor(
@@ -444,7 +446,7 @@ class WidgetInstance internal constructor(
 
     val updates = mutableIntStateOf(0)
     private val jobs = ArrayList<Job>()
-    private val reported = HashSet<String>()
+    private val reported = RuntimeReports()
 
     private val tileSize = mutableStateOf(listOf<Double?>(null, null, null, null), structuralEqualityPolicy())
 
@@ -1083,10 +1085,9 @@ class WidgetInstance internal constructor(
     }
 
     override fun report(message: String) {
-        val message = withoutSecrets(message)
-        if (reported.add(message) && reported.size < 50) {
-            Log.w("widgets", "${program.name}: $message")
-            onError(message)
+        reported.report({ withoutSecrets(message) }) { redacted ->
+            Log.w("widgets", "${program.name}: $redacted")
+            onError(redacted)
         }
     }
 
@@ -1097,8 +1098,7 @@ class WidgetInstance internal constructor(
         }
 
     override fun retract(message: String) {
-        val message = withoutSecrets(message)
-        if (reported.remove(message)) onRetract(message)
+        reported.retract({ withoutSecrets(message) }, onRetract)
     }
 
     fun image(
@@ -1273,7 +1273,7 @@ class WidgetInstance internal constructor(
                                     g.kind == "android.motion" && inst.program.kind == OwlKind.Wallpaper ->
                                         inst.services.androidUpdates("motion")?.let { inst.unlessStill(it) }
                                     g.kind == "android.media" && inst.program.kind == OwlKind.Wallpaper ->
-                                        inst.services.androidUpdates("media")?.map(::onlyWhetherPlaying)?.distinctUntilChanged()
+                                        inst.services.mediaPlaybackUpdates()
                                     g.kind.startsWith("android.") ->
                                         inst.services.androidUpdates(
                                             g.kind.removePrefix("android."),

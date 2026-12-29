@@ -50,6 +50,8 @@ import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.ui.kit.uiString
 import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.widgets.lang.PreparedMatchQuery
+import dev.omalauncher.search.rankedSearchRows
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxSize
@@ -262,10 +264,12 @@ private fun shownEntries(
                 OTHER -> m === market && e.category == null
                 else -> m === market && e.category == filter.tab
             }
-        }.filter { (_, e) -> q.isEmpty() || searchRank(q, e) > 0 }
-        .let { l ->
+        }.let { l ->
             when {
-                q.isNotEmpty() -> l.sortedByDescending { searchRank(q, it.e) }
+                q.isNotEmpty() -> {
+                    val matcher = PreparedMatchQuery(q)
+                    rankedSearchRows(l) { searchRank(matcher, it.e) }
+                }
                 filter.tab == NEW -> l.sortedByDescending { it.e.added }
                 else -> l
             }

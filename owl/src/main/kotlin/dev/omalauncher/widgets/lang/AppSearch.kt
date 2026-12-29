@@ -369,7 +369,16 @@ fun matchScore(
     query: String,
     aliases: List<String> = emptyList(),
 ): Int {
-    val q = Query(query)
+    return scorePrepared(name, Query(query), aliases)
+}
+
+class PreparedMatchQuery(query: String) {
+    private val prepared = Query(query)
+
+    fun score(name: String, aliases: List<String> = emptyList()): Int = scorePrepared(name, prepared, aliases)
+}
+
+private fun scorePrepared(name: String, q: Query, aliases: List<String>): Int {
     if (q.literal.text.isEmpty()) return 0
     val fn = foldAccents(name)
     val nw = split(fn)

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -378,7 +379,7 @@ class LinkSupervisorTest {
         var reads = 0
         var value = "first"
         val received = mutableListOf<String>()
-        val job = backgroundScope.launch { linkDigests(enabled) { reads++; value }.collect { received += it } }
+        val job = backgroundScope.launch { observedLinkDigests(enabled.map { if (it) Unit else null }, { java.io.Closeable {} }) { _, _, _ -> reads++; LinkDigestScan(value, false) }.collect { received += it } }
         runCurrent()
         advanceTimeBy(3_600_000)
         runCurrent()
@@ -413,11 +414,11 @@ class LinkSupervisorTest {
         var finished = 0
         val collector =
             backgroundScope.launch {
-                linkDigests(enabled) {
+                observedLinkDigests(enabled.map { if (it) Unit else null }, { java.io.Closeable {} }) { _, _, _ ->
                     started++
                     try {
                         delay(60_000)
-                        "value"
+                        LinkDigestScan("value", false)
                     } finally {
                         finished++
                     }

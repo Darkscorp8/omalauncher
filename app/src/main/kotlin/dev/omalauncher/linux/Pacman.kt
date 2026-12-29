@@ -10,7 +10,7 @@ import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.R
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
-import dev.omalauncher.widgets.lang.matchScore
+import dev.omalauncher.search.packageSearchRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -50,13 +50,7 @@ class Pacman(
             val names = repos.mapTo(HashSet()) { it.name }
             val local = localNames()
             val fromAur = aur.await().filter { it.name !in names }.map { it.copy(installed = it.name in local) }
-            (repos + fromAur)
-                .sortedWith(
-                    compareByDescending<Package> { matchScore(it.name, q) }
-                        .thenByDescending { matchScore(it.description, q) }
-                        .thenBy { it.repo == AUR }
-                        .thenBy { it.name },
-                ).take(MAX_RESULTS)
+            packageSearchRows(repos + fromAur, q, { it.name }, { it.description }, { it.repo == AUR }, MAX_RESULTS)
         }
 
     private suspend fun searchRepos(q: String): List<Package> {

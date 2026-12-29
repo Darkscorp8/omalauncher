@@ -92,7 +92,7 @@ class CompatibilityStore(
         compilerIdentity: String,
         limits: CompatibilityLimits = CompatibilityLimits(),
         sources: SourceReads = SourceReads(),
-        resolver: ModuleResolver = LauncherModules.inFolder(componentsDir) { sources.source(it).bytes },
+        resolver: ModuleResolver = LauncherModules.inPreparedFolder(componentsDir) { sources.source(it).prepared },
         prepared: Map<String, Program> = emptyMap(),
         cache: CompileCache? = null,
         onCompiled: ((String, Program) -> Unit)? = null,
@@ -101,7 +101,7 @@ class CompatibilityStore(
         val files = widgetsDir.listFiles { f -> WidgetEngine.isWidgetFile(f) }.orEmpty().sortedBy { it.name }
         val targets =
             files.mapNotNull { f ->
-                runCatching { CompatibilityTarget(f.name, sources.source(f).bytes, prior[f.name]) }.getOrNull()
+                sourceReadResult { CompatibilityTarget(f.name, sources.source(f).prepared, prior[f.name]) }.getOrNull()
             }
         val report = CompatibilityChecker.check(targets, resolver, language, compilerIdentity, limits, cache = cache, prepared = prepared, onCompiled = onCompiled)
         runCatching { record(report) }

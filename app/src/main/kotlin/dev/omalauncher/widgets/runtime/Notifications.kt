@@ -35,9 +35,6 @@ import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.widgets.lang.textOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
 
@@ -385,7 +382,7 @@ class Notifications(
                 published?.let { add(it.updates) }
                 connections?.let { add(it.changes) }
             }
-        return sources.merge().map { withContext(worker) { value(arg, readerWidgetId, canReadNotifications()) } }.distinctUntilChanged()
+        return notificationSnapshots(sources) { withContext(worker) { value(arg, readerWidgetId, canReadNotifications()) } }
     }
 
     fun read(

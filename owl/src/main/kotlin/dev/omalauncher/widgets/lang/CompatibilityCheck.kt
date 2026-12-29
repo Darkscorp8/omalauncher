@@ -10,11 +10,20 @@ enum class CompatibilityStatus {
     SKIPPED_BUDGET,
 }
 
-class CompatibilityTarget(
+class CompatibilityTarget private constructor(
     val name: String,
-    val bytes: ByteArray,
-    val prior: PriorCompatibility? = null,
-)
+    private val rawBytes: ByteArray?,
+    private val prepared: PreparedSourceBytes?,
+    val prior: PriorCompatibility?,
+) {
+    constructor(name: String, bytes: ByteArray, prior: PriorCompatibility? = null) : this(name, bytes, null, prior)
+    constructor(name: String, source: PreparedSourceBytes, prior: PriorCompatibility? = null) : this(name, null, source, prior)
+
+    val bytes: ByteArray get() = rawBytes ?: checkNotNull(prepared).copyBytes()
+    internal val size: Int get() = prepared?.size ?: checkNotNull(rawBytes).size
+    internal val digest: String get() = prepared?.digest ?: sha256Hex(checkNotNull(rawBytes))
+    internal val text: String get() = prepared?.utf8Text ?: checkNotNull(rawBytes).decodeToString()
+}
 
 class PriorCompatibility(
     val sourceSha256: String,
@@ -101,12 +110,12 @@ object CompatibilityChecker {
                 entries += skippedEntry(target, "compatibility check timed out after ${limits.timeoutMs} ms", "Retry the check or inspect large widgets")
                 continue
             }
-            if (target.bytes.size > limits.maxBytesPerFile) {
+            if (target.size > limits.maxBytesPerFile) {
                 truncated = true
                 entries += skippedEntry(target, "${target.name} exceeds ${limits.maxBytesPerFile} bytes", "Reduce file size before checking")
                 continue
             }
-            totalBytes += target.bytes.size
+            totalBytes += target.size
             if (totalBytes > limits.maxTotalBytes) {
                 truncated = true
                 entries += skippedEntry(target, "total checked source exceeds ${limits.maxTotalBytes} bytes", "Reduce total widget source size")
@@ -161,16 +170,16 @@ object CompatibilityChecker {
         onCompiled: ((String, Program) -> Unit)? = null,
     ): CompatibilityEntry {
         val startNs = clock()
-        val sourceSha = sha256Hex(target.bytes)
+        val sourceSha = target.digest
         if (prepared != null && prepared.rootSourceSha256 == sourceSha && prepared.compilationLanguage == language &&
             prepared.compilationCompiler == Compiler.IDENTITY &&
             runCatching {
                 prepared.dependencies.all { (name, digest) -> modules?.resolve(name)?.digest == digest }
-            }.getOrDefault(false)
+            }.onFailure { it.rethrowCompileCancellation() }.getOrDefault(false)
         ) {
             return success(target, sourceSha, prepared, startNs, clock)
         }
-        val text = target.bytes.decodeToString()
+        val text = target.text
         val kind = OwlKind.of(text)
         val declaredLevel = parseDeclaredLevel(text)
         val recordedDeps = LinkedHashMap<String, String>()
@@ -205,6 +214,7 @@ object CompatibilityChecker {
                 elapsedMs = elapsedMs,
             )
         } catch (e: RuntimeException) {
+            e.rethrowCompileCancellation()
             val elapsedMs = ((clock() - startNs).coerceAtLeast(0L)) / 1_000_000L
             val sameInputs = sameInputs(target.prior, sourceSha, recordedDeps)
             val status =
@@ -257,13 +267,13 @@ object CompatibilityChecker {
         message: String,
         repair: String,
     ): CompatibilityEntry {
-        val text = target.bytes.decodeToString()
+        val text = target.text
         return CompatibilityEntry(
             name = target.name,
             kind = OwlKind.of(text),
             status = CompatibilityStatus.SKIPPED_BUDGET,
             compilerLevel = Compiler.LEVEL,
-            sourceSha256 = sha256Hex(target.bytes),
+            sourceSha256 = target.digest,
             dependencyDigests = emptyMap(),
             declaredLevel = parseDeclaredLevel(text),
             location = target.name,
