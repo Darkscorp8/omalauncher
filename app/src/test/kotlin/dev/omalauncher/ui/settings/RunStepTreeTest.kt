@@ -157,4 +157,31 @@ class RunStepTreeTest {
         assertEquals(1, tree.node("b")!!.stepCount)
         assertEquals(listOf(RunEntry.Subagent("a"), RunEntry.Line(step(6, null))), tree.entries)
     }
+
+    @Test
+    fun laterMissingStatusDoesNotEraseTheLastLabelOrParentAndLineIdentityIsKept() {
+        val mutableArgs = mutableListOf("Read", "file")
+        val line = RunTimelineEvent("step", 10, mutableArgs, node = "child")
+        val tree = buildRunTree(
+            listOf(
+                line,
+                sub(50, "child", parent = "parent", label = "work", status = "running"),
+                sub(40, "parent", label = "leader"),
+                RunTimelineEvent("subagent", 30, listOf("  "), node = "child", parent = " "),
+                RunTimelineEvent("instruction", Long.MIN_VALUE, node = "child"),
+                step(20, "child"),
+            ),
+        )
+        val child = tree.node("child")!!
+        assertEquals(listOf("child", "parent"), tree.nodes.keys.toList())
+        assertEquals(listOf(RunEntry.Subagent("parent")), tree.entries)
+        assertEquals("parent", child.parent)
+        assertEquals("work", child.label)
+        assertNull(child.status)
+        assertEquals(2, child.stepCount)
+        assertEquals(40L, child.elapsedMs(100L))
+        org.junit.Assert.assertSame(line, (child.entries.first() as RunEntry.Line).event)
+        mutableArgs[1] = "changed"
+        assertEquals("changed", (child.entries.first() as RunEntry.Line).event.args[1])
+    }
 }

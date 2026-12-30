@@ -610,8 +610,7 @@ internal class CurlOutline {
 
 private class CurlPainter {
     private val outline = CurlOutline()
-    private val onPicture = FloatArray(MESH_POINTS * 2)
-    private val triangles = ShortArray(MESH_COLUMNS * MESH_ROWS * 6)
+    private val meshData = CurlMesh()
     private val picturePaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val backPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val uncovered = Path()
@@ -631,11 +630,7 @@ private class CurlPainter {
         centerY: Float,
     ) {
         outline.project(sheet, spine, wide, centerX, centerY)
-        var k = 0
-        for (row in 0..MESH_ROWS) for (column in 0..MESH_COLUMNS) {
-            onPicture[k++] = column.toFloat() / MESH_COLUMNS * wide
-            onPicture[k++] = row.toFloat() / MESH_ROWS * high
-        }
+        meshData.updateTexture(wide, high)
         val beyond = 2 * (centerX + wide)
         uncovered.rewind()
         uncovered.moveTo(beyond, -high)
@@ -689,7 +684,8 @@ private class CurlPainter {
         if (!outline.isFoldedInEveryRow()) canvas.clipOutPath(uncovered)
         if (!backHidesFront) canvas.clipOutPath(folded)
         for (row in 0..MESH_ROWS) if (outline.foldColumn[row] == MESH_COLUMNS) outline.onScreen[(row * (MESH_COLUMNS + 1) + MESH_COLUMNS) * 2] += EDGE_BLEED
-        mesh(canvas, frontShader!!) { upper, lower -> 0 until maxOf(upper, lower) }
+        meshData.front.update(outline.foldColumn)
+        mesh(canvas, frontShader!!, meshData.front)
         canvas.restoreToCount(saved)
     }
 
@@ -715,32 +711,20 @@ private class CurlPainter {
         matrix.postTranslate(wide + left, 0f)
         val saved = canvas.save()
         canvas.clipPath(folded)
-        mesh(canvas, backShader!!) { upper, lower -> maxOf(0, minOf(upper, lower) - 1) until MESH_COLUMNS }
+        meshData.back.update(outline.foldColumn)
+        mesh(canvas, backShader!!, meshData.back)
         canvas.restoreToCount(saved)
     }
 
-    private inline fun mesh(
+    private fun mesh(
         canvas: Canvas,
         shader: BitmapShader,
-        columnsBetween: (Int, Int) -> IntRange,
+        indices: CurlIndices,
     ) {
-        var count = 0
-        for (row in 0 until MESH_ROWS) {
-            for (column in columnsBetween(outline.foldColumn[row], outline.foldColumn[row + 1])) {
-                val topLeft = row * (MESH_COLUMNS + 1) + column
-                val bottomLeft = topLeft + MESH_COLUMNS + 1
-                triangles[count++] = topLeft.toShort()
-                triangles[count++] = bottomLeft.toShort()
-                triangles[count++] = (topLeft + 1).toShort()
-                triangles[count++] = (topLeft + 1).toShort()
-                triangles[count++] = bottomLeft.toShort()
-                triangles[count++] = (bottomLeft + 1).toShort()
-            }
-        }
-        if (count == 0) return
+        if (indices.count == 0) return
         shader.setLocalMatrix(matrix)
         picturePaint.shader = shader
-        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, MESH_POINTS * 2, outline.onScreen, 0, onPicture, 0, null, 0, triangles, 0, count, picturePaint)
+        canvas.drawVertices(Canvas.VertexMode.TRIANGLES, MESH_POINTS * 2, outline.onScreen, 0, meshData.texture, 0, null, 0, indices.triangles, 0, indices.count, picturePaint)
         picturePaint.shader = null
     }
 

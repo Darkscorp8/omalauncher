@@ -136,7 +136,9 @@ class Vt(
         }
     }
 
-    fun text(): String = live { VtNative.text(it)?.decodeToString() }.orEmpty()
+    internal fun textBytes(): ByteArray? = live { VtNative.text(it) }
+
+    fun text(): String = textBytes()?.decodeToString().orEmpty()
 
     private var read: Cells? = null
     private val info = IntArray(INFO_COUNT)
@@ -359,16 +361,52 @@ class Cells {
         row: Int,
     ) = row * cols + col
 
-    fun row(row: Int): String =
-        buildString {
-            for (x in 0 until cols) {
-                val i = index(x, row)
-                if (flags[i] and SPACER != 0) continue
-                append(text(i).ifEmpty { " " })
+    internal fun appendCellText(out: StringBuilder, index: Int) {
+        if (isCluster(index)) {
+            clusters.get(index)?.let {
+                out.append(it.ifEmpty { " " })
+                return
             }
-        }.trimEnd()
+        }
+        when (val c = codepoints[index]) {
+            0 -> out.append(' ')
+            in 1..0xffff -> out.append(c.toChar())
+            in 0x10000..0x10ffff -> out.appendCodePoint(c)
+            else -> out.append(Character.toChars(c))
+        }
+    }
 
-    fun text(): String = (0 until rows).joinToString("\n", transform = ::row).trimEnd()
+    private fun appendRow(out: StringBuilder, row: Int) {
+        val start = out.length
+        var end = cols
+        if (row in 0 until rows) {
+            while (end > 0) {
+                val i = index(end - 1, row)
+                val flag = flags[i]
+                if (flag and SPACER == 0 &&
+                    (flag and CLUSTER != 0 || (codepoints[i] != 0 && codepoints[i] != ' '.code))
+                ) break
+                end--
+            }
+        }
+        for (x in 0 until end) {
+            val i = index(x, row)
+            if (flags[i] and SPACER != 0) continue
+            appendCellText(out, i)
+        }
+        while (out.length > start && out.last().isWhitespace()) out.setLength(out.length - 1)
+    }
+
+    fun row(row: Int): String = buildString { appendRow(this, row) }
+
+    fun text(): String =
+        buildString {
+            for (row in 0 until rows) {
+                if (row != 0) append('\n')
+                appendRow(this, row)
+            }
+            while (isNotEmpty() && last().isWhitespace()) setLength(length - 1)
+        }
 
     companion object {
         const val BOLD = 1 shl 0

@@ -225,13 +225,19 @@ private fun DesktopScreen(
             HomeTransitionPhase.IDLE -> Unit
         }
     }
-    val tProgress = homeTransitionProgress.value
-    val blurDp = if (activeTransition != null && quality.tier == EffectTier.FULL && quality.decorative) activeTransition.blurRadiusDp * tProgress else 0f
-    val blurPx = with(LocalDensity.current) { blurDp.dp.toPx() }
+    val density = LocalDensity.current
+    val blurRadius = activeTransition?.blurRadiusDp?.takeIf { quality.tier == EffectTier.FULL && quality.decorative }
+    val dim = activeTransition?.dimAlpha?.takeIf { quality.decorative }
+    val transitionVisuals =
+        remember(homeTransitionProgress, density, blurRadius, dim) {
+            HomeTransitionVisuals(density, blurRadius, dim) { homeTransitionProgress.value }
+        }
     val homeModifier =
-        if (Build.VERSION.SDK_INT >= 31 && blurPx > 0.5f) {
+        if (Build.VERSION.SDK_INT >= 31 && transitionVisuals.blurVisible.value) {
             Modifier.fillMaxSize().graphicsLayer {
-                renderEffect = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                val blurPx = transitionVisuals.blurPx()
+                renderEffect =
+                    if (blurPx > HOME_BLUR_THRESHOLD) RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect() else null
             }
         } else {
             Modifier.fillMaxSize()
@@ -239,9 +245,13 @@ private fun DesktopScreen(
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalEffectQuality provides quality) {
         HomeScreen(runtime, state, actions, homeModifier)
     }
-    val dimAlpha = if (activeTransition != null && quality.decorative) activeTransition.dimAlpha * tProgress else 0f
-    if (dimAlpha > 0.005f) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dimAlpha)))
+    if (transitionVisuals.dimVisible.value) {
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val dimAlpha = transitionVisuals.dimAlpha()
+                if (dimAlpha > HOME_DIM_THRESHOLD) drawRect(Color.Black.copy(alpha = dimAlpha))
+            },
+        )
     }
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }

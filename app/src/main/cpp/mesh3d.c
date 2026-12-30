@@ -103,6 +103,52 @@ static int positions(const float *pts, int count, int32_t *pos) {
     return n;
 }
 
+static inline __attribute__((always_inline)) void fillCornerNormals(const int32_t *pos, const int32_t *start, const int32_t *list,
+                              const int32_t *tris, int triangles, const float *fn, const float *areas, float *out, int memo) {
+    enum { NORMAL_SLOTS = 128 };
+    int32_t last[NORMAL_SLOTS];
+    if (memo) memset(last, 0, sizeof last);
+    for (int t = 0; t < triangles; t++) {
+        const float *f = fn + 3 * t;
+        for (int k = 0; k < 3; k++) {
+            int corner = 3 * t + k;
+            int g = pos[tris[corner]];
+            int begin = start[g], end = start[g + 1];
+            float *j = out + 3 * corner;
+            if (memo && end - begin >= 32) {
+                int slot = g & (NORMAL_SLOTS - 1);
+                int was = last[slot] - 1;
+                last[slot] = corner + 1;
+                if (was >= 0 && pos[tris[was]] == g && memcmp(fn + 3 * (was / 3), f, 3 * sizeof(float)) == 0) {
+                    memcpy(j, out + 3 * was, 3 * sizeof(float));
+                    continue;
+                }
+            }
+            float nx = 0.0f, ny = 0.0f, nz = 0.0f;
+            for (int i = begin; i < end; i++) {
+                int o = list[i];
+                const float *e = fn + 3 * o;
+                float d = e[0] * f[0] + e[1] * f[1] + e[2] * f[2];
+                if (d < 0.5f) continue;
+                float w = areas[o];
+                nx += e[0] * w;
+                ny += e[1] * w;
+                nz += e[2] * w;
+            }
+            float l = sqrtf(nx * nx + ny * ny + nz * nz);
+            if (l > 0.0f) {
+                j[0] = nx / l;
+                j[1] = ny / l;
+                j[2] = nz / l;
+            } else {
+                j[0] = f[0];
+                j[1] = f[1];
+                j[2] = f[2];
+            }
+        }
+    }
+}
+
 static int cornerNormals(const float *pts, int count, const int32_t *tris, int triangles, const float *fn, const float *areas,
                          float *out) {
     int ok = 0;
@@ -117,38 +163,16 @@ static int cornerNormals(const float *pts, int count, const int32_t *tris, int t
     list = malloc(sizeof(int32_t) * (corners ? corners : 1));
     if (!start || !list) goto done;
     for (int c = 0; c < corners; c++) start[pos[tris[c]] + 1]++;
-    for (int g = 0; g < n; g++) start[g + 1] += start[g];
+    int memo = 0;
+    for (int g = 0; g < n; g++) {
+        if (start[g + 1] >= 32) memo = 1;
+        start[g + 1] += start[g];
+    }
     for (int c = 0; c < corners; c++) list[start[pos[tris[c]]]++] = c / 3;
     for (int g = n; g > 0; g--) start[g] = start[g - 1];
     start[0] = 0;
-    for (int t = 0; t < triangles; t++) {
-        const float *f = fn + 3 * t;
-        for (int k = 0; k < 3; k++) {
-            int g = pos[tris[3 * t + k]];
-            float nx = 0.0f, ny = 0.0f, nz = 0.0f;
-            for (int i = start[g]; i < start[g + 1]; i++) {
-                int o = list[i];
-                const float *e = fn + 3 * o;
-                float d = e[0] * f[0] + e[1] * f[1] + e[2] * f[2];
-                if (d < 0.5f) continue;
-                float w = areas[o];
-                nx += e[0] * w;
-                ny += e[1] * w;
-                nz += e[2] * w;
-            }
-            float l = sqrtf(nx * nx + ny * ny + nz * nz);
-            float *j = out + 9 * t + 3 * k;
-            if (l > 0.0f) {
-                j[0] = nx / l;
-                j[1] = ny / l;
-                j[2] = nz / l;
-            } else {
-                j[0] = f[0];
-                j[1] = f[1];
-                j[2] = f[2];
-            }
-        }
-    }
+    if (memo) fillCornerNormals(pos, start, list, tris, triangles, fn, areas, out, 1);
+    else fillCornerNormals(pos, start, list, tris, triangles, fn, areas, out, 0);
     ok = 1;
 done:
     free(pos);
@@ -198,13 +222,31 @@ static int addFace(Pool *pool, const float *p, const float *uv) {
 }
 
 static int isConvex(const float *pts, int count, const int32_t *tris, int triangles, const float *fn, float eps) {
+    enum { PLANES = 128 };
+    uint32_t checked[PLANES][4];
+    int memo = count >= 64 && triangles >= 128;
+    if (memo) memset(checked, 0, sizeof checked);
     for (int t = 0; t < triangles; t++) {
         float nx = fn[3 * t], ny = fn[3 * t + 1], nz = fn[3 * t + 2];
         if (nx == 0.0f && ny == 0.0f && nz == 0.0f) continue;
         int a = 3 * tris[3 * t];
         float d = nx * pts[a] + ny * pts[a + 1] + nz * pts[a + 2];
+        uint32_t key[4], *slot = NULL;
+        if (memo) {
+            key[0] = bits(nx);
+            key[1] = bits(ny);
+            key[2] = bits(nz);
+            key[3] = bits(d);
+            uint32_t h = key[0] * 0x9e3779b1u ^ key[1] * 0x85ebca77u ^ key[2] * 0xc2b2ae3du ^ key[3] * 0x27d4eb2fu;
+            h ^= h >> 16;
+            h *= 0x7feb352du;
+            h ^= h >> 15;
+            slot = checked[h & (PLANES - 1)];
+            if (memcmp(slot, key, sizeof key) == 0) continue;
+        }
         for (int i = 0; i < count; i++)
             if (nx * pts[3 * i] + ny * pts[3 * i + 1] + nz * pts[3 * i + 2] - d > eps) return 0;
+        if (slot) memcpy(slot, key, sizeof key);
     }
     return 1;
 }
@@ -242,14 +284,17 @@ static int pickSplitter(const Pool *pool, const int32_t *list, int len, float ep
                 if (dist > eps) pos = 1;
                 if (dist < -eps) neg = 1;
             }
-            if (pos && neg) cuts++;
-            else if (pos) fr++;
+            if (pos && neg) {
+                cuts++;
+                if (8 * cuts >= bestScore) break;
+            } else if (pos) fr++;
             else if (neg) bk++;
         }
         int score = 8 * cuts + abs(fr - bk);
         if (score < bestScore) {
             bestScore = score;
             best = f;
+            if (bestScore == 0) break;
         }
     }
     return best;
@@ -531,6 +576,12 @@ static int toFloat(const jchar *s, int n, float *out) {
     int i = 0, digits = 0;
     if (s[i] == '+' || s[i] == '-') i++;
     while (i < n && s[i] >= '0' && s[i] <= '9') i++, digits++;
+    if (i == n && digits > 0 && digits <= 7) {
+        unsigned v = 0;
+        for (int k = n - digits; k < n; k++) v = 10 * v + s[k] - '0';
+        *out = s[0] == '-' ? -(float)v : (float)v;
+        return 1;
+    }
     if (i < n && s[i] == '.') {
         i++;
         while (i < n && s[i] >= '0' && s[i] <= '9') i++, digits++;

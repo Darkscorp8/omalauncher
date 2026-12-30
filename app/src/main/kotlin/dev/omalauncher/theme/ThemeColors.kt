@@ -4,12 +4,52 @@ import java.io.File
 
 /** Omarchy's colors.toml, mirroring the cascade in omarchy-theme-color. */
 object ThemeColors {
-    private val LINE = Regex("""^\s*([A-Za-z0-9_]+)\s*=\s*"([^"]*)"""")
+    private const val HEX = "0123456789abcdef"
+
+    private val LEGACY_ALIASES = listOf(
+        "red" to "color1", "green" to "color2", "yellow" to "color3", "blue" to "color4", "magenta" to "color5", "cyan" to "color6",
+        "bright_red" to "color9", "bright_green" to "color10", "bright_yellow" to "color11", "bright_blue" to "color12",
+        "bright_magenta" to "color13", "bright_cyan" to "color14",
+    )
+    private val BRIGHT_ALIASES = listOf("red", "yellow", "green", "cyan", "blue", "magenta").map { "bright_$it" to it }
+    private val ANSI_ALIASES = listOf(
+        "background", "red", "green", "yellow", "blue", "magenta", "cyan", "foreground",
+        "muted", "bright_red", "bright_green", "bright_yellow", "bright_blue", "bright_magenta",
+        "bright_cyan", "bright_foreground",
+    ).mapIndexed { n, key -> "color$n" to key }
 
     fun load(file: File): Map<String, String> = resolve(parse(file.readText()))
 
-    fun parse(text: String): Map<String, String> =
-        text.lineSequence().mapNotNull { LINE.find(it)?.destructured?.let { (k, v) -> k to v } }.toMap()
+    fun parse(text: String): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (line in text.lineSequence()) {
+            var at = 0
+            while (at < line.length && paletteSpace(line[at])) at++
+            val start = at
+            while (at < line.length && paletteKey(line[at])) at++
+            if (at == start) continue
+            val keyEnd = at
+            while (at < line.length && paletteSpace(line[at])) at++
+            if (line.getOrNull(at) != '=') continue
+            at++
+            while (at < line.length && paletteSpace(line[at])) at++
+            if (line.getOrNull(at) != '"') continue
+            at++
+            val end = line.indexOf('"', at)
+            if (end < 0) continue
+            out[line.substring(start, keyEnd)] = line.substring(at, end)
+        }
+        return when (out.size) {
+            0 -> emptyMap()
+            1 -> mapOf(out.entries.first().toPair())
+            else -> out
+        }
+    }
+
+    private fun paletteSpace(c: Char) =
+        c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000b' || c == '\u000c'
+
+    private fun paletteKey(c: Char) = c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '_'
 
     fun resolve(raw: Map<String, String>): Map<String, String> {
         val c = raw.toMutableMap()
@@ -29,11 +69,7 @@ object ThemeColors {
         default("background") { c["color0"] }
         default("foreground") { c["color7"] }
         // Legacy themes only define ANSI colorN.
-        listOf(
-            "red" to 1, "green" to 2, "yellow" to 3, "blue" to 4, "magenta" to 5, "cyan" to 6,
-            "bright_red" to 9, "bright_green" to 10, "bright_yellow" to 11, "bright_blue" to 12,
-            "bright_magenta" to 13, "bright_cyan" to 14,
-        ).forEach { (key, n) -> alias(key, "color$n") }
+        for ((key, from) in LEGACY_ALIASES) alias(key, from)
         alias("magenta", "purple")
         alias("bright_magenta", "bright_purple")
 
@@ -49,16 +85,12 @@ object ThemeColors {
         default("brown") { c["orange"]?.let { mix(it, "#000000", 0.5) } }
         default("dark_background") { c["background"]?.let { mix(it, "#000000", 0.25) } }
         default("darker_background") { c["background"]?.let { mix(it, "#000000", 0.5) } }
-        for (name in listOf("red", "yellow", "green", "cyan", "blue", "magenta")) {
-            default("bright_$name") { c[name]?.let { mix(it, "#ffffff", 0.2) } }
+        for ((key, name) in BRIGHT_ALIASES) {
+            default(key) { c[name]?.let { mix(it, "#ffffff", 0.2) } }
         }
         alias("purple", "magenta")
         alias("bright_purple", "bright_magenta")
-        listOf(
-            "background", "red", "green", "yellow", "blue", "magenta", "cyan", "foreground",
-            "muted", "bright_red", "bright_green", "bright_yellow", "bright_blue", "bright_magenta",
-            "bright_cyan", "bright_foreground",
-        ).forEachIndexed { n, key -> alias("color$n", key) }
+        for ((key, from) in ANSI_ALIASES) alias(key, from)
         // theme_type is mode's older name: a theme may set either, and templates read both (Claude Code's base).
         alias("mode", "theme_type")
         default("mode") { if (luminance(c["background"] ?: "#000000") > 0.5) "light" else "dark" }
@@ -108,7 +140,14 @@ object ThemeColors {
         val x = rgb(a)
         val y = rgb(b)
         val out = IntArray(3) { i -> (x[i] * (1 - amount) + y[i] * amount + 0.5).toInt() }
-        return "#%02x%02x%02x".format(out[0], out[1], out[2])
+        if (out.any { it !in 0..255 }) return "#%02x%02x%02x".format(out[0], out[1], out[2])
+        return buildString(7) {
+            append('#')
+            for (v in out) {
+                append(HEX[v ushr 4])
+                append(HEX[v and 15])
+            }
+        }
     }
 
     fun rgb(hex: String): IntArray {

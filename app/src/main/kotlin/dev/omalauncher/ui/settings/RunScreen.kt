@@ -165,7 +165,11 @@ private fun ColumnScope.RunBody(
         tasks
             .firstOrNull { it.id == JobRunner.taskId(rec.runId) }
             ?.takeIf { it.state == TaskState.WAITING_FOR_USER && (it.request != null || it.actions.isNotEmpty()) }
-    val details by produceState(RunDetails(), rec) { value = withContext(Dispatchers.IO) { loadRunDetails(runtime, rec) } }
+    val details by produceState(RunDetails(), rec, nodeId) {
+        value = rootRunDetails(nodeId, { RunDetails() }) {
+            withContext(Dispatchers.IO) { loadRunDetails(runtime, rec) }
+        }
+    }
     val (prompt, instructions, log, diff) = details
     val answer = rec.summary?.let { storedText(it, resources) }?.takeIf { it.isNotBlank() }
     val changes = changedFilesSection(rec.stagingStatus, rec.changedFiles, diff)
@@ -229,8 +233,10 @@ private fun ColumnScope.RunBody(
     }
 
     val promptMark =
-        prompt?.let { promptLanguageMark(it, locale.language) }?.let { tag ->
-            Locale.forLanguageTag(tag).getDisplayLanguage(locale).lowercase(locale)
+        remember(prompt, locale) {
+            prompt?.let { promptLanguageMark(it, locale.language) }?.let { tag ->
+                Locale.forLanguageTag(tag).getDisplayLanguage(locale).lowercase(locale)
+            }
         }
 
     val sectionBody: @Composable (RunSection) -> Unit = { section ->

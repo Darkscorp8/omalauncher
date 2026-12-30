@@ -38,6 +38,10 @@ class SearchTargetStore(
 ) {
     private val dir = File(LauncherData.styleDir(context), SearchTargets.DIR)
 
+    private val builtIn by lazy {
+        SearchTargets.PreparedBuiltIn(SearchTargets.Source(SearchTargets.BUILT_IN_FILE, context.assetText(SearchTargets.BUILT_IN_FILE)))
+    }
+
     var targets by mutableStateOf(emptyList<SearchTarget>())
         private set
 
@@ -60,18 +64,17 @@ class SearchTargetStore(
 
     @MainThread
     private suspend fun reload() {
-        val loaded = withContext(Dispatchers.IO) { SearchTargets.load(sources()) }
+        val loaded = withContext(Dispatchers.IO) { builtIn.load(sources()) }
         style.replaceProblems({ it.startsWith(SearchTargets.PROBLEM_PREFIX) }, loaded.problems)
         targets = loaded.targets
     }
 
     @WorkerThread
     private fun sources(): List<SearchTargets.Source> =
-        listOf(SearchTargets.Source(SearchTargets.BUILT_IN_FILE, context.assetText(SearchTargets.BUILT_IN_FILE))) +
-            dir.listFiles().orEmpty()
-                .filter { it.isFile && it.extension == "toml" && it.name != SearchTargets.BUILT_IN && !it.name.startsWith(".") }
-                .sortedBy { it.name }
-                .mapNotNull { file -> runCatching { file.readText() }.getOrNull()?.let { SearchTargets.Source("${SearchTargets.DIR}/${file.name}", it) } }
+        dir.listFiles().orEmpty()
+            .filter { it.isFile && it.extension == "toml" && it.name != SearchTargets.BUILT_IN && !it.name.startsWith(".") }
+            .sortedBy { it.name }
+            .mapNotNull { file -> runCatching { file.readText() }.getOrNull()?.let { SearchTargets.Source("${SearchTargets.DIR}/${file.name}", it) } }
 
     fun appOf(target: SearchTarget): AndroidApp? = target.pkg?.let(::appOf)
 

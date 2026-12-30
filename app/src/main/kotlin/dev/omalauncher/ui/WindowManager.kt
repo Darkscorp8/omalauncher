@@ -144,12 +144,12 @@ class WindowManager : WindowManagerHooks, AppWindows {
     }
 
     @MainThread
-    fun outputsChanged(displayIds: Set<Int>) {
+    fun outputsChanged(displayIds: Set<Int>, forceConfigure: Boolean = true) {
         synchronized(server) {
             for (window in appWindows) {
                 if (window.displayId in displayIds) {
                     server.syncWindowOutputs(window)
-                    configure(window, force = true)
+                    configure(window, force = forceConfigure)
                 }
             }
         }

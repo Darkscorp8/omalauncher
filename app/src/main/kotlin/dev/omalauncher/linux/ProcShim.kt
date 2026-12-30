@@ -20,9 +20,13 @@ import kotlin.concurrent.thread
  * reader: top keeps /proc/stat open and reads it again from the start each time,
  * and a file replaced by a new one would show it the first numbers forever.
  */
-class ProcShim(
+class ProcShim internal constructor(
     private val dir: File,
+    private val readable: (String) -> Boolean,
+    private val ownCpuTicks: () -> Pair<Long, Long>,
 ) {
+    constructor(dir: File) : this(dir, ::readableProcPath, ::ownProcessCpuTicks)
+
     private val cpus = Runtime.getRuntime().availableProcessors()
     private val startMs = SystemClock.elapsedRealtime()
     private val kernel = System.getProperty("os.version") ?: "unknown"
@@ -137,11 +141,10 @@ class ProcShim(
         }
     }
 
-    private fun readable(path: String) = runCatching { File(path).inputStream().use { it.read() } }.isSuccess
-
     private fun update() {
         val uptimeS = SystemClock.elapsedRealtime() / 1000.0
         write("uptime") { "%.2f %.2f\n".format(Locale.ROOT, uptimeS, uptimeS * cpus) }
+        if ("stat" !in hidden) return
         val now = SystemClock.uptimeMillis()
         if (!scanDue(now, lastRead, lastScan)) return
         lastScan = now
@@ -163,10 +166,6 @@ class ProcShim(
         }
     }
 
-    /** Sums utime/stime over all processes we can see, which Android limits to our own uid. */
-    private fun ownCpuTicks(): Pair<Long, Long> = ProcStatNative.cpuTicks("/proc")?.let { it[0] to it[1] } ?: kotlinCpuTicks()
-
-
     private inline fun write(
         name: String,
         content: () -> String,
@@ -178,3 +177,8 @@ class ProcShim(
         file.write(bytes)
     }
 }
+
+private fun readableProcPath(path: String) = runCatching { File(path).inputStream().use { it.read() } }.isSuccess
+
+/** Sums utime/stime over all processes we can see, which Android limits to our own uid. */
+private fun ownProcessCpuTicks(): Pair<Long, Long> = ProcStatNative.cpuTicks("/proc")?.let { it[0] to it[1] } ?: ProcShim.kotlinCpuTicks()

@@ -43,6 +43,7 @@ internal class DeclEffects(
     val textsRtl: Boolean = false,
     val secretHosts: Map<String, Set<String>> = emptyMap(),
     val nodes: Int = 0,
+    val projectedMembers: List<SlotMember> = emptyList(),
 )
 
 internal class CachedModule(
@@ -217,7 +218,8 @@ class CompileCache(
         program: Program,
     ) {
         val key = "prog:$compilerLevel:$language:$sourceDigest"
-        val bytes = srcLength * 4L + program.nodeCount * 256L + program.globals.size * 128L + 1024L
+        val bytes = srcLength * 4L + program.nodeCount * 256L + program.globals.size * 128L + 1024L +
+            memberBytes(program.projectedMembers)
         put(
             key,
             EntryKind.PROGRAM,
@@ -274,7 +276,7 @@ class CompileCache(
         effects: DeclEffects,
     ) {
         val key = "mod:$compilerLevel:$language:$name:$moduleDigest"
-        val bytes = srcLength * 2L + 512L
+        val bytes = srcLength * 2L + 512L + memberBytes(effects.projectedMembers)
         put(
             key,
             EntryKind.MODULE,
@@ -301,8 +303,10 @@ class CompileCache(
         bytes: Long,
         entry: CachedDecl,
     ) {
-        put(key, EntryKind.DECL, bytes, entry)
+        put(key, EntryKind.DECL, bytes + memberBytes(entry.effects.projectedMembers), entry)
     }
+
+    private fun memberBytes(members: List<SlotMember>): Long = members.sumOf { 32L + it.field.length * 2L }
 
     private fun put(
         key: String,

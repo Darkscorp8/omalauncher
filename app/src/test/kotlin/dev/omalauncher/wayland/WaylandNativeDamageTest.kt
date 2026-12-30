@@ -21,6 +21,7 @@ class WaylandNativeDamageTest {
         fills: IntArray,
         layers: IntArray,
         source: IntArray,
+        replaceFirst: Boolean,
     )
 
     @Before fun load() {
@@ -45,7 +46,7 @@ class WaylandNativeDamageTest {
                 dirty.rects.copyInto(fills, n++ * 4, i * 4, i * 4 + 4)
             }
         }
-        render(pixels, W, H, STRIDE, translucent, 0xA0703010.toInt(), dirty.rects.copyOf(dirty.count * 4), fills.copyOf(n * 4), layers, source)
+        render(pixels, W, H, STRIDE, translucent, 0xA0703010.toInt(), dirty.rects.copyOf(dirty.count * 4), fills.copyOf(n * 4), layers, source, false)
     }
 
     @Test fun sparseDamageWithAlphaAndScalingMatchesWholeFrameOverBufferHistory() {
@@ -149,6 +150,59 @@ class WaylandNativeDamageTest {
                     val srcY = (((y - dy) * sy) shr 16).toInt()
                     assertEquals("sample tick=$tick x=$x y=$y", source[srcY * sw + srcX], pixels[y * STRIDE + x])
                 }
+            }
+        }
+    }
+
+    @Test fun firstTransparentLayerReplacesClearedPixelsExactly() {
+        val random = Random(33419)
+        repeat(1200) { tick ->
+            val sw = 1 + random.nextInt(W * 2)
+            val sh = 1 + random.nextInt(H * 2)
+            val dw = if (tick % 3 == 0) sw else 1 + random.nextInt(W * 2)
+            val dh = if (tick % 4 == 0) sh else 1 + random.nextInt(H * 2)
+            val dx = random.nextInt(W) - W / 2
+            val dy = random.nextInt(H) - H / 2
+            val pw = 10
+            val ph = 12
+            val firstOpaque = tick % 7 == 0
+            val source = IntArray(sw * sh + pw * ph) { i ->
+                when (i % 7) {
+                    0 -> random.nextInt() and 0x00FFFFFF
+                    1 -> random.nextInt() or 0xFF000000.toInt()
+                    else -> random.nextInt()
+                }
+            }
+            val layers = intArrayOf(
+                0, sw, sh, dx, dy, dw, dh, if (firstOpaque) 1 else 0,
+                sw * sh, pw, ph, dx + 10, dy - 3, 17, 29, 0,
+            )
+            val damage = DamageRegion().apply {
+                repeat(if (tick % 5 == 0) 20 else 3) {
+                    val x = random.nextInt(W)
+                    val y = random.nextInt(H)
+                    add(x, y, minOf(W, x + 1 + random.nextInt(W)), minOf(H, y + 1 + random.nextInt(H)))
+                }
+            }
+            val dirty = damage.rects.copyOf(damage.count * 4)
+            val fills = IntArray(damage.count * 16)
+            var n = 0
+            for (i in 0 until damage.count) {
+                n += uncovered(damage.rects, dx, dy, dx + dw, dy + dh, fills, i, n)
+            }
+            val old = IntArray(STRIDE * H) { random.nextInt() }
+            val new = old.copyOf()
+            val before = old.copyOf()
+            val bg = if (tick % 11 == 0) 0x50102342 else 0
+            val translucent = tick % 13 != 0
+            val replace = translucent && bg == 0
+            val oldFills = if (firstOpaque) fills.copyOf(n * 4) else dirty
+            val newFills = if (replace || firstOpaque) fills.copyOf(n * 4) else dirty
+            render(old, W, H, STRIDE, translucent, bg, dirty, oldFills, layers, source, false)
+            render(new, W, H, STRIDE, translucent, bg, dirty, newFills, layers, source, replace)
+            assertArrayEquals("tick=$tick translucent=$translucent bg=$bg", old, new)
+            for (y in 0 until H) for (x in W until STRIDE) {
+                assertEquals(before[y * STRIDE + x], new[y * STRIDE + x])
             }
         }
     }

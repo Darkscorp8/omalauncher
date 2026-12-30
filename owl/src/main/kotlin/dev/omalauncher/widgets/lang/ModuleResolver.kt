@@ -37,6 +37,8 @@ class PreparedSourceBytes(bytes: ByteArray) {
     val digest: String by lazy { sha256Hex(snapshot) }
 
     fun copyBytes(): ByteArray = snapshot.copyOf()
+
+    fun contentEquals(other: ByteArray): Boolean = snapshot.contentEquals(other)
 }
 
 internal fun Throwable.rethrowCompileCancellation() {

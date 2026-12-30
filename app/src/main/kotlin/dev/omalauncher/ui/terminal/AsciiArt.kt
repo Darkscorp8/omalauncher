@@ -83,16 +83,16 @@ internal class AsciiTorus(
         val cosB = cos(b)
         val sinB = sin(b)
         val k1 = cols * K2 * 3f / (8f * (R1 + R2))
-        var theta = 0f
-        while (theta < TAU) {
-            val cosT = cos(theta)
-            val sinT = sin(theta)
-            var phi = 0f
-            while (phi < TAU) {
-                val cosP = cos(phi)
-                val sinP = sin(phi)
-                val circleX = R2 + R1 * cosT
-                val circleY = R1 * sinT
+        var theta = 0
+        while (theta < thetaSamples.size) {
+            val cosT = thetaSamples[theta]
+            val sinT = thetaSamples[theta + 1]
+            val circleX = R2 + R1 * cosT
+            val circleY = R1 * sinT
+            var phi = 0
+            while (phi < phiSamples.size) {
+                val cosP = phiSamples[phi]
+                val sinP = phiSamples[phi + 1]
                 val x = circleX * (cosB * cosP + sinA * sinB * sinP) - circleY * cosA * sinB
                 val y = circleX * (sinB * cosP - sinA * cosB * sinP) + circleY * cosA * cosB
                 val z = K2 + cosA * circleX * sinP + circleY * sinA
@@ -107,9 +107,9 @@ internal class AsciiTorus(
                         shade(xp, yp, (l + SQRT2) / (2f * SQRT2))
                     }
                 }
-                phi += PHI_STEP
+                phi += 2
             }
-            theta += THETA_STEP
+            theta += 2
         }
     }
 
@@ -121,6 +121,26 @@ internal class AsciiTorus(
         const val SQRT2 = 1.4142135f
         const val THETA_STEP = 0.07f
         const val PHI_STEP = 0.02f
+
+        val thetaSamples = samples(THETA_STEP)
+        val phiSamples = samples(PHI_STEP)
+
+        private fun samples(step: Float): FloatArray {
+            var count = 0
+            var angle = 0f
+            while (angle < TAU) {
+                count++
+                angle += step
+            }
+            val result = FloatArray(count * 2)
+            angle = 0f
+            for (i in 0 until count) {
+                result[i * 2] = cos(angle)
+                result[i * 2 + 1] = sin(angle)
+                angle += step
+            }
+            return result
+        }
     }
 }
 
@@ -142,26 +162,47 @@ internal class AsciiRipples(
             )
         }
 
+    private val radii = FloatArray(cols * rows) { i ->
+        val px = dx(i % cols)
+        val py = dy(i / cols)
+        sqrt(px * px + py * py)
+    }
+    private val angles = FloatArray(cols * rows) { i -> atan2(dy(i / cols), dx(i % cols)) }
+    private val activeIndices = IntArray(DROPS)
+    private val activeRadii = FloatArray(DROPS)
+    private val activePhases = FloatArray(DROPS)
+    private val activeFades = FloatArray(DROPS)
+
     override fun frame(t: Float) {
         clear()
-        val active = drops.filter { t - it.at in 0f..DROP_LIFE_S }
+        var activeCount = 0
+        for (i in drops.indices) {
+            val age = t - drops[i].at
+            if (age !in 0f..DROP_LIFE_S) continue
+            activeIndices[activeCount] = i
+            activeRadii[activeCount] = age * SPEED / DROP_WAVE
+            activePhases[activeCount] = age * SPEED
+            activeFades[activeCount] = 1f - age / DROP_LIFE_S
+            activeCount++
+        }
         for (y in 0 until rows) {
+            val py = dy(y)
             for (x in 0 until cols) {
                 val px = dx(x)
-                val py = dy(y)
-                val r = sqrt(px * px + py * py)
-                val angle = atan2(py, px)
+                val i = y * cols + x
+                val r = radii[i]
+                val angle = angles[i]
                 val bend = WOBBLE * min(1f, r / 12f) * (sin(3f * angle + wobble[0] + t * 0.7f) * 0.6f + sin(5f * angle + wobble[1] - t * 0.5f) * 0.4f)
                 var h = cos((r + bend) * WAVE - t * SPEED) * (1f - 0.55f * r / reach)
-                for (drop in active) {
-                    val age = t - drop.at
+                for (j in 0 until activeCount) {
+                    val drop = drops[activeIndices[j]]
                     val ddx = px - drop.x
                     val ddy = py - drop.y
                     val d = sqrt(ddx * ddx + ddy * ddy)
-                    val out = age * SPEED / DROP_WAVE - d
+                    val out = activeRadii[j] - d
                     if (out < 0f || out > DROP_RINGS * TAU / DROP_WAVE) continue
                     val packet = sin(out / (DROP_RINGS * TAU / DROP_WAVE) * PI)
-                    h += cos(d * DROP_WAVE - age * SPEED) * drop.strength * packet * (1f - age / DROP_LIFE_S)
+                    h += cos(d * DROP_WAVE - activePhases[j]) * drop.strength * packet * activeFades[j]
                 }
                 if (h > FLOOR) shade(x, y, (h - FLOOR) / (1f - FLOOR))
             }
@@ -198,25 +239,40 @@ internal class AsciiWarp(
 ) : AsciiArt(cols, rows, aspect) {
     private val reach = sqrt(dx(0) * dx(0) + dy(0) * dy(0))
     private val stars = (cols * rows / 16).coerceAtLeast(60)
+    private val phases = FloatArray(stars) { i -> noise(i, 0, 0) }
+    private val cachedLaps = IntArray(stars) { Int.MIN_VALUE }
+    private val spreads = FloatArray(stars)
+    private val xDirections = FloatArray(stars)
+    private val yDirections = FloatArray(stars)
+    private val streaks = CharArray(stars)
 
     override fun frame(t: Float) {
         clear()
         val travelled = distance(t)
         val trail = (speed(t) * TRAIL_S).coerceAtLeast(0.004f)
         for (i in 0 until stars) {
-            val phase = noise(i, 0, 0)
+            val phase = phases[i]
             val lap = floor(travelled + phase).toInt()
             val z = 1f - (travelled + phase - lap)
             if (z < NEAR) continue
-            val angle = noise(i, lap, 1) * TAU
-            val spread = (0.08f + 0.92f * noise(i, lap, 2)) * reach * SPAWN
+            if (cachedLaps[i] != lap || lap == Int.MIN_VALUE) {
+                val angle = noise(i, lap, 1) * TAU
+                spreads[i] = (0.08f + 0.92f * noise(i, lap, 2)) * reach * SPAWN
+                val ux = cos(angle)
+                val uy = sin(angle)
+                xDirections[i] = ux
+                yDirections[i] = uy
+                streaks[i] = streakChar(ux, uy)
+                cachedLaps[i] = lap
+            }
+            val spread = spreads[i]
             val head = spread / z
             val tail = spread / min(1f, z + trail)
             if (tail > reach) continue
-            val ux = cos(angle)
-            val uy = sin(angle)
+            val ux = xDirections[i]
+            val uy = yDirections[i]
             val bright = (1f - z).pow(1.6f)
-            val streak = streakChar(ux, uy)
+            val streak = streaks[i]
             var r = if (head - tail > 1.2f) tail else head
             val end = min(head, reach)
             while (r < end) {

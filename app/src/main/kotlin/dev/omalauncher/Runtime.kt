@@ -136,6 +136,7 @@ import dev.omalauncher.system.collectWaylandOutputs
 import dev.omalauncher.system.findLaunchDisplayId
 import dev.omalauncher.system.isDisplayAvailable
 import dev.omalauncher.wayland.AndroidClipboard
+import dev.omalauncher.wayland.OutputConfigureState
 import dev.omalauncher.linux.GuestImages
 import dev.omalauncher.wayland.WaylandServer
 import dev.omalauncher.wayland.XdgToplevel
@@ -1390,12 +1391,16 @@ class Runtime(
     }
 
     private var knownDisplayIds: Set<Int> = setOf(0)
+    private val outputConfigureState = OutputConfigureState()
 
     private fun updateOutput() {
         val outputs = collectWaylandOutputs(context)
-        server.syncOutputs(outputs)
-        val currentIds = outputs.mapTo(HashSet()) { it.displayId }
-        wm.outputsChanged(currentIds)
+        val currentIds = outputConfigureState.apply(outputs) { forceConfigure ->
+            server.syncOutputs(outputs)
+            val ids = outputs.mapTo(HashSet()) { it.displayId }
+            wm.outputsChanged(ids, forceConfigure)
+            ids
+        }
         val removedIds = knownDisplayIds - currentIds
         knownDisplayIds = currentIds
         for (removed in removedIds) {

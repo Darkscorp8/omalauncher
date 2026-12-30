@@ -35,9 +35,6 @@ import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.drawscope.DrawStyle
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -370,7 +367,11 @@ private class Painter(
             is WNode.If -> paint(if (eval(n.cond, env).truthy) n.then else n.orElse, env)
             is WNode.For -> {
                 val list = Builtins.iterable(eval(n.list, env))
-                for (i in list.indices) paint(n.body, env.child(list[i], Num(i.toDouble())))
+                if (n.compactDrawFrame) {
+                    for (i in list.indices) paint(n.body, env.childOne(list[i]))
+                } else {
+                    for (i in list.indices) paint(n.body, env.child(list[i], Num(i.toDouble())))
+                }
             }
             is WNode.Lets -> paint(n.children, env.lets(n.values))
             else -> {}
@@ -497,8 +498,6 @@ private class Painter(
         for (k in start until end) paintNode(nodes[k], env)
     }
 
-    private fun f(v: Value) = if (v is Num) v.v.toFloat() else v.num()?.toFloat() ?: 0f
-
     private fun solid(argb: Int): SolidColor {
         val solids = kept.solids
         solids[argb]?.let { return it }
@@ -510,6 +509,7 @@ private class Painter(
         n: WNode.Draw,
         points: Value,
         closed: Boolean,
+        projected: LiteralPathPoints?,
     ): KeptPath<Path>? {
         val paths = kept.paths
         val op =
@@ -518,25 +518,35 @@ private class Painter(
                 paths[n] = it
             }
         val kp = op.next(pass)
-        if (kp.isFor(points, closed)) {
-            kp.unchanged()
-        } else {
-            val size = coords(points)
-            if (kp.take(points, closed, scratch, size)) {
-                val path = kp.path
-                val c = kp.coords
-                path.rewind()
-                if (size >= 4) {
-                    path.moveTo(c[0], c[1])
-                    for (k in 2 until size step 2) path.lineTo(c[k], c[k + 1])
-                    if (closed) path.close()
-                }
+        val changed =
+            if (projected != null) {
+                val size = projected.size
+                if (scratch.size < size) scratch = scratch.copyOf(size)
+                projected.coordinates(scratch)
+                kp.takeProjected(closed, scratch, size)
+            } else if (kp.isFor(points, closed)) {
+                kp.unchanged()
+                false
+            } else {
+                val size = coords(points)
+                kp.take(points, closed, scratch, size)
+            }
+        if (changed) {
+            val path = kp.path
+            val c = kp.coords
+            val size = kp.size
+            path.rewind()
+            if (size >= 4) {
+                path.moveTo(c[0], c[1])
+                for (k in 2 until size step 2) path.lineTo(c[k], c[k + 1])
+                if (closed) path.close()
             }
         }
         return kp.takeIf { it.size >= 4 }
     }
 
     private var scratch = FloatArray(32)
+    private var literalPath: LiteralPathPoints? = null
 
     private fun coords(points: Value): Int {
         var size = 0
@@ -546,12 +556,12 @@ private class Painter(
             when (v) {
                 is Lst -> {
                     if (v.items.size < 2) continue
-                    x = f(v.items[0])
-                    y = f(v.items[1])
+                    x = pathCoordinate(v.items[0])
+                    y = pathCoordinate(v.items[1])
                 }
                 is Obj -> {
-                    x = f(v.fields["x"] ?: continue)
-                    y = f(v.fields["y"] ?: continue)
+                    x = pathCoordinate(v.fields["x"] ?: continue)
+                    y = pathCoordinate(v.fields["y"] ?: continue)
                 }
                 else -> continue
             }
@@ -588,23 +598,7 @@ private class Painter(
         env: Env,
     ): Value? = named[key]?.let { eval(it, env) }
 
-    private val fillOnly = ArrayList<Pair<Brush, DrawStyle>>(2)
-    private var stroke: Stroke? = null
-
-    private fun styles(
-        fill: Brush?,
-        brush: Brush?,
-        width: Float,
-        cap: StrokeCap,
-    ): List<Pair<Brush, DrawStyle>> {
-        fillOnly.clear()
-        fill?.let { fillOnly += it to Fill }
-        if (brush != null) {
-            val s = stroke?.takeIf { it.width == width && it.cap == cap } ?: Stroke(width, cap = cap).also { stroke = it }
-            fillOnly += brush to s
-        }
-        return fillOnly
-    }
+    private val styles = CanvasStyles()
 
     private fun brush(v: Value?): Brush? =
         when (v) {
@@ -623,6 +617,7 @@ private class Painter(
         try {
             drawOp(n, env, v)
         } finally {
+            literalPath?.clear()
             depth--
         }
     }
@@ -633,7 +628,17 @@ private class Painter(
         v: FloatArray,
     ) {
         val values = if (n.op == "path" || n.op == "text" || n.op == "image" || n.op == "sprite" || n.op == "scene" || n.op == "model") 1 else 0
-        val first = if (values > 0) eval(n.args[0], env) else Null
+        val projected =
+            if (n.op == "path") {
+                LiteralPathPoints.pairs(n.args[0])?.let { pairs ->
+                    val frame = literalPath ?: LiteralPathPoints().also { literalPath = it }
+                    frame.read(pairs, env)
+                    frame
+                }
+            } else {
+                null
+            }
+        val first = if (values > 0 && projected == null) eval(n.args[0], env) else Null
         for (i in values until n.args.size) v[i] = n.args[i].num(env, 0.0).toFloat()
         if (n.op == "model") return model(n, env, first)
         when (n.op) {
@@ -759,23 +764,25 @@ private class Painter(
             }
         val stroke = brush(n.arg("stroke", env))
         val fill = brush(n.arg("fill", env)) ?: if (stroke == null) brush(n.arg("color", env)) ?: solid(Palette.foreground.toArgb()) else null
-        val styles = styles(fill, stroke, width, cap)
+        val style = styles.stroke(stroke, width, cap)
 
         when (n.op) {
             "rect" -> {
                 val r = CornerRadius(n.arg("radius", env)?.num()?.toFloat() ?: 0f)
-                for ((b, s) in styles) drawRoundRect(b, Offset(v[0], v[1]), Size(v[2], v[3]), r, alpha = alpha, style = s)
+                styledRect(v, r, fill, stroke, style, alpha)
             }
-            "circle" -> for ((b, s) in styles) drawCircle(b, v[2], Offset(v[0], v[1]), alpha = alpha, style = s)
-            "arc" -> {
-                val r = v[2]
-                val topLeft = Offset(v[0] - r, v[1] - r)
-                for ((b, s) in styles) drawArc(b, v[3] - 90f, v[4], s is Fill, topLeft, Size(2 * r, 2 * r), alpha = alpha, style = s)
-            }
+            "circle" -> styledCircle(v, fill, stroke, style, alpha)
+            "arc" -> styledArc(v, fill, stroke, style, alpha)
             "line" -> drawLine(stroke ?: fill!!, Offset(v[0], v[1]), Offset(v[2], v[3]), width, cap, alpha = alpha)
             "path" -> {
-                val kp = path(n, first, n.arg("closed", env)?.truthy == true) ?: return
-                if (kp.moved) withTransform({ transform(SKEW_PAST_SKIA_MASK_CACHE) }) { drawPath(n, kp.path, styles) } else drawPath(n, kp.path, styles)
+                val kp = path(n, first, n.arg("closed", env)?.truthy == true, projected) ?: return
+                if (kp.moved) {
+                    withTransform({ transform(SKEW_PAST_SKIA_MASK_CACHE) }) {
+                        styledPath(kp.path, "fill" in n.named, fill, stroke, style, alpha)
+                    }
+                } else {
+                    styledPath(kp.path, "fill" in n.named, fill, stroke, style, alpha)
+                }
             }
             "sprite" -> {
                 val sprite = inst.sprite(first)
@@ -798,17 +805,6 @@ private class Painter(
                     drawRect(b, Offset(left, top), Size(snap(x + (col + sprite.runs[3 * i + 2]) * px) - left, snap(y + (row + 1) * px) - top), alpha = alpha)
                 }
             }
-        }
-    }
-
-    private fun DrawScope.drawPath(
-        n: WNode.Draw,
-        path: Path,
-        styles: List<Pair<Brush, DrawStyle>>,
-    ) {
-        for ((b, s) in styles) {
-            if (s is Fill && "fill" !in n.named) continue
-            drawPath(path, b, alpha = alpha, style = s)
         }
     }
 

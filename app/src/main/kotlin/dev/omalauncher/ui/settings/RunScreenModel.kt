@@ -145,10 +145,14 @@ internal fun promptLanguageMark(
     prompt: String,
     uiLanguage: String,
 ): String? {
-    val letters = prompt.filter { it.isLetter() }
-    if (letters.isEmpty() || uiLanguage !in NON_LATIN_UI_LANGUAGES) return null
-    val allLatin = letters.all { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN }
-    return if (allLatin) ENGLISH_TAG else null
+    if (uiLanguage !in NON_LATIN_UI_LANGUAGES) return null
+    var foundLetter = false
+    for (char in prompt) {
+        if (!char.isLetter()) continue
+        if (Character.UnicodeScript.of(char.code) != Character.UnicodeScript.LATIN) return null
+        foundLetter = true
+    }
+    return if (foundLetter) ENGLISH_TAG else null
 }
 
 private const val ENGLISH_TAG = "en"

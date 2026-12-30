@@ -98,6 +98,15 @@ interface Host {
     fun retract(message: String) {}
 }
 
+data class SlotMember(
+    val slot: Int,
+    val field: String,
+)
+
+interface SlotMemberHost : Host {
+    fun readMember(member: SlotMember): Value
+}
+
 interface TurnLimit {
     fun enter()
 
@@ -198,23 +207,49 @@ class Budget(
 class Env(
     val host: Host,
     val parent: Env?,
-    val slots: Array<out Any?>,
+    slots: Array<out Any?>,
     val callSite: SourceSite? = null,
 ) {
+    @Volatile private var slotStorage: Any = slots
+
+    private constructor(parent: Env, value: Value, callSite: SourceSite?) : this(parent.host, parent, NONE, callSite) {
+        slotStorage = value
+    }
+
+    val slots: Array<out Any?>
+        get() {
+            val storage = slotStorage
+            if (storage is Array<*>) return storage
+            return synchronized(this) {
+                val current = slotStorage
+                if (current is Array<*>) current
+                else arrayOf(current as Value).also { slotStorage = it }
+            }
+        }
+
     fun local(
         depth: Int,
         index: Int,
     ): Value {
         var e = this
         repeat(depth) { e = e.parent!! }
-        return when (val s = e.slots[index]) {
+        val storage = e.slotStorage
+        val slots = if (storage is Array<*>) {
+            storage
+        } else {
+            if (index == 0) return storage as Value
+            e.slots
+        }
+        return when (val s = slots[index]) {
             is Value -> s
-            is Ev -> s(e).also { @Suppress("UNCHECKED_CAST") (e.slots as Array<Any?>)[index] = it }
+            is Ev -> s(e).also { @Suppress("UNCHECKED_CAST") (slots as Array<Any?>)[index] = it }
             else -> @Suppress("UNCHECKED_CAST") (s as () -> Value)()
         }
     }
 
     fun child(vararg values: Value) = Env(host, this, values, callSite)
+
+    fun childOne(value: Value) = Env(this, value, callSite)
 
     fun childLazy(slots: Array<() -> Value>) = Env(host, this, slots, callSite)
 
@@ -224,6 +259,8 @@ class Env(
         private val NONE = emptyArray<Any?>()
 
         fun root(host: Host) = Env(host, null, NONE)
+
+        internal fun single(parent: Env, value: Value) = Env(parent, value, null)
     }
 }
 
@@ -252,7 +289,7 @@ internal class LambdaCall(
 ) : (List<Value>) -> Value {
     private inline fun evaluate(crossinline argument: (Int) -> Value): Value {
         env.host.budget.tick()
-        return body(Env(env.host, env, Array<Value>(arity) { argument(it) }))
+        return body(if (arity == 1) Env.single(env, argument(0)) else Env(env.host, env, Array<Value>(arity) { argument(it) }))
     }
 
     override fun invoke(args: List<Value>): Value = evaluate { args.getOrElse(it) { Null } }
@@ -372,7 +409,10 @@ sealed interface WNode {
                         site = site?.rebaseLines(delta),
                     )
                 is If -> If(cond.rebaseLines(delta), then.map { it.rebaseLines(delta) }, orElse.map { it.rebaseLines(delta) }, pos)
-                is For -> For(list.rebaseLines(delta), key?.rebaseLines(delta), body.map { it.rebaseLines(delta) }, pos)
+                is For ->
+                    For(list.rebaseLines(delta), key?.rebaseLines(delta), body.map { it.rebaseLines(delta) }, pos).also {
+                        it.compactDrawFrame = compactDrawFrame
+                    }
                 is Lets -> Lets(values.map { it.rebaseLines(delta) }, children.map { it.rebaseLines(delta) }, pos)
                 is Use ->
                     Use(
@@ -425,7 +465,10 @@ sealed interface WNode {
         val body: List<WNode>,
         override val pos: Int,
         val keyPurity: KeyPurity = KeyPurity.GENERAL,
-    ) : WNode
+    ) : WNode {
+        var compactDrawFrame: Boolean = false
+            internal set
+    }
 
     class Lets(
         val values: List<Ev>,
@@ -618,6 +661,9 @@ class Program(
     val compilationLanguage: String? = null,
     val compilationCompiler: String? = null,
 ) {
+    var projectedMembers: List<SlotMember> = emptyList()
+        internal set
+
     val iconKey: String? by lazy { icon ?: iconImage?.let { "image:" + it.contentHashCode() } }
 
     val isFace get() = kind == OwlKind.Face

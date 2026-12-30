@@ -1,6 +1,7 @@
 package dev.omalauncher.jobs
 
 import dev.omalauncher.theme.Toml
+import dev.omalauncher.widgets.lang.hex
 import java.security.MessageDigest
 
 enum class JobMode(
@@ -220,5 +221,5 @@ object JobToml {
         MessageDigest
             .getInstance("SHA-256")
             .digest(fields.joinToString("\u0000").toByteArray())
-            .joinToString("") { "%02x".format(it) }
+            .hex()
 }

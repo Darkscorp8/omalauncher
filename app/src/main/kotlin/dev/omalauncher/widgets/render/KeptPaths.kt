@@ -41,12 +41,18 @@ internal class KeptPath<P : Any>(
         return true
     }
 
+    fun takeProjected(closed: Boolean, coords: FloatArray, size: Int) = take(PROJECTED, closed, coords, size)
+
     private fun startsLike(
         other: FloatArray,
         size: Int,
     ): Boolean {
         for (k in 0 until size) if (coords[k] != other[k]) return false
         return true
+    }
+
+    private companion object {
+        val PROJECTED = Any()
     }
 }
 

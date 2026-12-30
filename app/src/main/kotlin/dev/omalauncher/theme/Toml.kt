@@ -65,13 +65,36 @@ object Toml {
             end: String,
             missing: String,
         ): String {
-            val stop = text.indexOf(end, i).takeIf { it >= 0 && '\n' !in text.substring(i, it) } ?: fail(missing)
+            val stop = text.indexOf(end, i)
+            if (stop < 0) fail(missing)
+            var first = i
+            var last = stop
+            while (first < last && text[first].isWhitespace()) {
+                if (text[first] == '\n') fail(missing)
+                first++
+            }
+            while (last > first && text[last - 1].isWhitespace()) {
+                if (text[last - 1] == '\n') fail(missing)
+                last--
+            }
+            if (first < last) {
+                var at = first
+                while (at < last && bareKeyChar(text[at])) at++
+                if (at == last) {
+                    i = stop + end.length
+                    return text.substring(first, last)
+                }
+            }
             val raw = text.substring(i, stop)
+            if ('\n' in raw) fail(missing)
             i = stop + end.length
             return raw.split('.').joinToString(".") { part ->
                 part.trim().takeIf { BARE_KEY.matches(it) } ?: fail("bad key \"${raw.trim()}\": use letters, digits, - and _")
             }
         }
+
+        private fun bareKeyChar(c: Char) =
+            c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c == '-' || c == '_'
 
         private fun put(
             table: MutableMap<String, Any>,

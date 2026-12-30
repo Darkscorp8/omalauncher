@@ -33,6 +33,13 @@ internal class OrbArt(
 
     private val reach = (cols / 2f - 0.5f) * REACH
 
+    private val distances = FloatArray(cols * rows) { i ->
+        val px = dx(i % cols)
+        val py = dy(i / cols)
+        sqrt(px * px + py * py)
+    }
+    private val angles = FloatArray(cols * rows) { i -> atan2(dy(i / cols), dx(i % cols)) }
+
     val sphere get() = reach * scale * CORE
 
     val outer get() = reach * scale
@@ -51,9 +58,10 @@ internal class OrbArt(
             for (x in 0 until cols) {
                 val px = dx(x)
                 val py = dy(y)
-                val d = sqrt(px * px + py * py)
+                val i = y * cols + x
+                val d = distances[i]
                 if (d > outer + 0.5f) continue
-                val angle = atan2(py, px)
+                val angle = angles[i]
                 val edge = core * (1f + a * (0.6f * sin(3f * angle + 2f * drift) + 0.4f * sin(5f * angle - drift)))
                 var level = 0f
                 var char = ' '

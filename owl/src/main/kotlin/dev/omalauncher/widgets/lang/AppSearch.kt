@@ -151,6 +151,8 @@ private object RuEnTranslit : TranslitRule {
             "ck" to "к",
         )
 
+    private val latDigraphsByInitial = Array(26) { i -> latDigraphs.filter { it.first[0] == 'a' + i }.toTypedArray() }
+
     private val latSingle =
         mapOf(
             'a' to "а", 'b' to "б", 'c' to "к", 'd' to "д", 'e' to "е", 'f' to "ф",
@@ -183,7 +185,9 @@ private object RuEnTranslit : TranslitRule {
         var i = 0
         while (i < s.length) {
             var matched = false
-            for ((digraph, cyr) in latDigraphs) {
+            val c = s[i]
+            val possible = if (c in 'a'..'z') latDigraphsByInitial[c - 'a'] else null
+            if (possible != null) for ((digraph, cyr) in possible) {
                 if (s.startsWith(digraph, i)) {
                     out.append(cyr)
                     i += digraph.length
@@ -288,9 +292,9 @@ class SearchCatalog<T> private constructor(
             if (item === newItem) this else Entry(newItem, rawLength, terms, foldedName, nameWords, foldedAliases, aliasWords, translits, baseBits, translitBits)
     }
 
-    internal val hasCurrentRules get() = rulesRevision == LocaleSearchRules.revision
+    val hasCurrentRules get() = rulesRevision == LocaleSearchRules.revision
 
-    internal fun refresh(
+    fun refresh(
         items: List<T>,
         name: (T) -> String,
         aliases: (T) -> List<String>,
@@ -298,7 +302,9 @@ class SearchCatalog<T> private constructor(
         val revision = LocaleSearchRules.revision
         val comparableSize = entries.size.toLong() <= items.size.toLong() * 2 && items.size.toLong() <= entries.size.toLong() * 2
         val previous = if (rulesRevision == revision && comparableSize) {
-            buildMap<Terms, Entry<T>>(entries.size) { for (entry in this@SearchCatalog.entries) entry.terms?.let { put(it, entry) } }
+            buildMap<Any, Entry<T>>(entries.size) {
+                for (entry in this@SearchCatalog.entries) entry.terms?.let { put(if (it.aliases.isEmpty()) it.name else it, entry) }
+            }
         } else emptyMap()
         return SearchCatalog(revision, prepare(items, name, aliases, reusable = true, previous = previous))
     }
@@ -337,7 +343,7 @@ class SearchCatalog<T> private constructor(
     }
 
     companion object {
-        internal fun <T> reusable(
+        fun <T> reusable(
             items: List<T>,
             name: (T) -> String,
             aliases: (T) -> List<String>,
@@ -348,11 +354,11 @@ class SearchCatalog<T> private constructor(
             name: (T) -> String,
             aliases: (T) -> List<String>,
             reusable: Boolean,
-            previous: Map<Terms, Entry<T>> = emptyMap(),
+            previous: Map<Any, Entry<T>> = emptyMap(),
         ): List<Entry<T>> = items.map { item ->
             val rawName = name(item)
             val rawAliases = aliases(item)
-            val old = if (previous.isEmpty()) null else previous[Terms(rawName, rawAliases)]
+            val old = if (previous.isEmpty()) null else previous[if (rawAliases.isEmpty()) rawName else Terms(rawName, rawAliases)]
             old?.withItem(item) ?: prepareEntry(item, rawName, rawAliases, reusable)
         }
 
@@ -583,7 +589,20 @@ fun <T> rankMatches(
     catalog: SearchCatalog<T>,
     query: String,
     boost: (T) -> Int = { 0 },
-): List<Pair<T, Int>> {
+): List<Pair<T, Int>> = rankProjected(catalog, query, boost) { it.item to it.score }
+
+internal fun <T> rankItems(
+    catalog: SearchCatalog<T>,
+    query: String,
+    boost: (T) -> Int,
+): List<T> = rankProjected(catalog, query, boost) { it.item }
+
+private inline fun <T, R> rankProjected(
+    catalog: SearchCatalog<T>,
+    query: String,
+    boost: (T) -> Int,
+    project: (Ranked<T>) -> R,
+): List<R> {
     val q = Query(query, indexed = true)
     if (q.literal.text.isEmpty()) return emptyList()
     val hits = ArrayList<Ranked<T>>()
@@ -594,7 +613,7 @@ fun <T> rankMatches(
         }
     }
     hits.sortWith(rankedOrder())
-    return hits.map { it.item to it.score }
+    return hits.map(project)
 }
 
 fun <T> firstRankedMatch(
@@ -615,7 +634,16 @@ fun <T> firstRankedMatch(
     return best?.let { it.item to it.score }
 }
 
-private fun <T> rankedOrder() = compareByDescending<Ranked<T>> { it.order }.thenByDescending { it.kindRank }.thenBy { it.length }.thenBy { it.folded }
+private fun <T> rankedOrder(): Comparator<Ranked<T>> = Comparator { a, b ->
+    val byOrder = b.order.compareTo(a.order)
+    if (byOrder != 0) byOrder else {
+        val byKind = b.kindRank.compareTo(a.kindRank)
+        if (byKind != 0) byKind else {
+            val byLength = a.length.compareTo(b.length)
+            if (byLength != 0) byLength else a.folded.compareTo(b.folded)
+        }
+    }
+}
 
 private class Ranked<T>(
     val item: T,

@@ -85,6 +85,11 @@ data class GuestSnapshot(
     val groups: List<GuestGroup>,
 )
 
+internal fun GuestSnapshot.processCount(): Int {
+    fun nodeCount(node: GuestNode): Int = 1 + node.children.sumOf { nodeCount(it) }
+    return groups.sumOf { group -> group.roots.sumOf { nodeCount(it) } }
+}
+
 class GuestCommand internal constructor(
     private val builder: ProcessBuilder,
     private val owner: GuestOwner,
@@ -98,7 +103,9 @@ class GuestCommand internal constructor(
     fun start(): Process = builder.start().also { processes.register(it, owner) }
 }
 
-class GuestProcesses {
+class GuestProcesses internal constructor(private val readArgv: (File) -> List<String>?) {
+    constructor() : this(ProcFs::argv)
+
     private class Registration(
         val owner: GuestOwner,
         val startTimeTicks: Long,
@@ -143,7 +150,14 @@ class GuestProcesses {
         exe: (File) -> String? = ProcFs::exe,
         myUid: Int = AndroidProcess.myUid(),
         self: Int = AndroidProcess.myPid(),
-    ): GuestSnapshot = scan(proc, exe, myUid, self, liveRegistrations(proc))
+    ): GuestSnapshot = scan(proc, exe, myUid, self, liveRegistrations(proc), readArgv)
+
+    internal fun count(
+        proc: File = ProcFs.ROOT,
+        exe: (File) -> String? = ProcFs::exe,
+        myUid: Int = AndroidProcess.myUid(),
+        self: Int = AndroidProcess.myPid(),
+    ): Int = scan(proc, exe, myUid, self, liveRegistrations(proc), null).processCount()
 
     private fun liveRegistrations(proc: File): Map<Int, Registration> {
         val known = registrations.toMap()
@@ -190,6 +204,7 @@ class GuestProcesses {
         myUid: Int,
         self: Int,
         live: Map<Int, Registration>,
+        argv: ((File) -> List<String>?)?,
     ): GuestSnapshot {
         val byTracer = HashMap<Int, MutableList<GuestProcess>>()
         val prootTracers = HashMap<Int, Boolean>()
@@ -202,9 +217,9 @@ class GuestProcesses {
             val tracer = status.tracerPid ?: continue
             if (tracer > 0) {
                 val ours = tracer in live || prootTracers.getOrPut(tracer) { exe(processDir(proc, tracer))?.endsWith(PROOT_SUFFIX) == true }
-                if (ours) guestProcess(dir, pid, tracer, status)?.let { byTracer.getOrPut(tracer) { ArrayList() }.add(it) }
+                if (ours) guestProcess(dir, pid, tracer, status, argv)?.let { byTracer.getOrPut(tracer) { ArrayList() }.add(it) }
             } else if (untracedGuest(exe(dir), status)) {
-                guestProcess(dir, pid, tracer, status)?.let(leftOver::add)
+                guestProcess(dir, pid, tracer, status, argv)?.let(leftOver::add)
             }
         }
         val groups = ArrayList<GuestGroup>()
@@ -224,6 +239,7 @@ class GuestProcesses {
         pid: Int,
         tracer: Int,
         status: ProcStatus,
+        argv: ((File) -> List<String>?)?,
     ): GuestProcess? {
         val stat = ProcFs.stat(dir) ?: return null
         val startTimeTicks = stat.startTimeTicks ?: return null
@@ -232,7 +248,7 @@ class GuestProcesses {
             pid = pid,
             ppid = stat.ppid,
             tracerPid = tracer,
-            command = ProcFs.argv(dir)?.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: stat.comm,
+            command = argv?.invoke(dir)?.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: stat.comm,
             state = stat.state,
             startTimeTicks = startTimeTicks,
             cpuTicks = cpuTicks,

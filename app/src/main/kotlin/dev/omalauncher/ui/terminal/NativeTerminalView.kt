@@ -35,6 +35,7 @@ import dev.omalauncher.terminal.Cells
 import dev.omalauncher.terminal.TerminalKeyboard
 import dev.omalauncher.terminal.TerminalSession
 import dev.omalauncher.terminal.Vt
+import dev.omalauncher.terminal.urlAt
 import dev.omalauncher.terminal.VtEvent
 import dev.omalauncher.terminal.VtKey
 import dev.omalauncher.theme.Style
@@ -258,7 +259,7 @@ class NativeTerminalView(
         val bg = if (cells.cols > 0) cells.defaultBg else colors.background
         canvas.drawColor(bg, PorterDuff.Mode.SRC)
         if (cells.cols == 0) return
-        if (read && !cells.blank) firstContent()
+        if (read && !hadContent && !cells.blank) firstContent()
         val hardware = canvas.isHardwareAccelerated
         if (rowNodes.size != cells.rows) newGrid()
         if (read && hardware && cells.scrolled != 0) scrollNodes(cells.scrolled)
@@ -843,7 +844,7 @@ class NativeTerminalView(
                         if (row == cells.cursorY) performClick()
                         return true
                     }
-                    val link = session?.vt?.link(col, row) ?: urlAt(col, row)
+                    val link = session?.vt?.link(col, row) ?: cells.urlAt(col, row)
                     if (link != null) {
                         open(link)
                         return true
@@ -1054,31 +1055,6 @@ class NativeTerminalView(
         refreshSelection()
     }
 
-    private fun urlAt(
-        col: Int,
-        row: Int,
-    ): String? {
-        if (row >= cells.rows) return null
-        val text = StringBuilder()
-        val colOf = ArrayList<Int>()
-        for (x in 0 until cells.cols) {
-            val i = cells.index(x, row)
-            if (cells.flags[i].has(Cells.SPACER)) continue
-            val t = cells.text(i).ifEmpty { " " }
-            for (ch in t) {
-                text.append(ch)
-                colOf += x
-            }
-        }
-        for (m in URL.findAll(text)) {
-            val url = m.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '\'', '"')
-            val first = colOf[m.range.first]
-            val last = colOf[m.range.first + url.length - 1]
-            if (col in first..last) return url
-        }
-        return null
-    }
-
     private fun open(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { Log.w(TAG, "can't open ${LogText.url(url)}", it) }
@@ -1108,8 +1084,6 @@ class NativeTerminalView(
         const val WHEEL_LINES = 3
 
         const val WHEEL_ZOOM = 1.1f
-
-        val URL = Regex("""(?:https?|file)://[^\s<>"'`]+""")
 
         private var primary: String? = null
     }

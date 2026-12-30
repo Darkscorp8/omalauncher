@@ -466,25 +466,31 @@ class Parser private constructor(
         return c
     }
 
-    private val levels =
-        listOf(
-            setOf("??"),
-            setOf("||"),
-            setOf("&&"),
-            setOf("==", "!="),
-            setOf("<", "<=", ">", ">="),
-            setOf("+", "-"),
-            setOf("*", "/", "%"),
-        )
+    private fun precedence(token: Token): Int =
+        if (token.type != T.Punct) {
+            -1
+        } else {
+            when (token.text) {
+                "??" -> 0
+                "||" -> 1
+                "&&" -> 2
+                "==", "!=" -> 3
+                "<", "<=", ">", ">=" -> 4
+                "+", "-" -> 5
+                "*", "/", "%" -> 6
+                else -> -1
+            }
+        }
 
-    private fun binary(level: Int): Expr {
-        if (level == levels.size) return unary()
-        var left = binary(level + 1)
-        while (t.type == T.Punct && t.text in levels[level]) {
-            val op = next()
+    private fun binary(minPrecedence: Int): Expr {
+        var left = unary()
+        while (true) {
+            val op = t
+            val level = precedence(op)
+            if (level < minPrecedence) return left
+            next()
             left = Expr.Binary(op.text, left, binary(level + 1), op.pos)
         }
-        return left
     }
 
     private fun unary(): Expr {

@@ -299,9 +299,8 @@ class PhoneCalls(
     private fun value(g: Grants): Value {
         val people = if (g.contacts) runCatching { Contacts.readPeople(context) }.getOrDefault(emptyList()) else emptyList()
         val byNumber = HashMap<String, ContactPerson>()
-        val byName = HashMap<String, ContactPerson>()
         for (p in people) for (n in p.numbers) byNumber.putIfAbsent(numberKey(n), p)
-        for ((name, same) in people.groupBy { it.name.lowercase() }) same.singleOrNull()?.let { byName[name] = it }
+        val byName = uniqueContactNames(people)
         val dialer = runCatching { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull().orEmpty()
         val rows = ArrayList<Pair<Long, Value>>()
         if (g.log) runCatching { rows += logged(dialer, byNumber) }
@@ -345,7 +344,7 @@ class PhoneCalls(
         c: VoipCall,
         dialer: String,
         byNumber: Map<String, ContactPerson>,
-        byName: Map<String, ContactPerson>,
+        byName: Map<String, ContactPerson?>,
     ): Value {
         val known = c.number.takeIf { it.isNotBlank() }?.let { byNumber[numberKey(it)] } ?: c.name.takeIf { it.isNotBlank() }?.let { byName[it.lowercase()] }
         val number = c.number.ifBlank { known?.numbers?.singleOrNull().orEmpty() }
@@ -435,6 +434,15 @@ class PhoneCalls(
                 CallLog.Calls.REJECTED_TYPE to "missed",
                 CallLog.Calls.ANSWERED_EXTERNALLY_TYPE to "in",
             )
+
+        internal fun uniqueContactNames(people: List<ContactPerson>): Map<String, ContactPerson?> {
+            val byName = HashMap<String, ContactPerson?>()
+            for (person in people) {
+                val key = person.name.lowercase()
+                byName[key] = if (byName.containsKey(key)) null else person
+            }
+            return byName
+        }
 
         fun numberKey(number: String): String = Contacts.numberKey(number)
 

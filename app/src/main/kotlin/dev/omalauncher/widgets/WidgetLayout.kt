@@ -309,6 +309,7 @@ class WidgetLayout(
         temporary: List<HomeItem>,
         items: List<HomeItem>,
     ): List<Pair<HomeItem, Cell?>> {
+        if (temporary.isEmpty()) return emptyList()
         val (cols, rows) = grid ?: return temporary.map { it to null }
         val taken = items.mapNotNullTo(ArrayList()) { other -> cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
         return temporary.map { item ->
@@ -338,11 +339,7 @@ class WidgetLayout(
         val (pw, ph) = item.size ?: (cols / 2 to 3)
         val w = pw.coerceIn(1, cols)
         val h = ph.coerceIn(1, rows)
-        for (y in 0..rows - h) for (x in 0..cols - w) {
-            val c = Cell(x, y, w, h)
-            if (others.none { it.overlaps(c) }) return c
-        }
-        return null
+        return findFreeCell(w, h, others, cols, rows)
     }
 
     fun clearCell(

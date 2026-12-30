@@ -246,6 +246,25 @@ class RunScreenModelTest {
     }
 
     @Test
+    fun promptLanguageScanMatchesTheOriginalForUtf16AndLocaleInputs() {
+        val languages = listOf("ar", "fa", "ja", "ko", "ru", "th", "uk", "zh", "en", "de", "in", "RU", "")
+        val nonLatin = setOf("ar", "fa", "ja", "ko", "ru", "th", "uk", "zh")
+        val random = kotlin.random.Random(49101)
+        repeat(10000) { i ->
+            val prompt = when (i % 4) {
+                0 -> List(random.nextInt(200)) { random.nextInt(65536).toChar() }.joinToString("")
+                1 -> "A Latin prompt with accents café naïve ".repeat(i % 20)
+                2 -> "Look at this result: 🙂猫кириллица"
+                else -> " 1234 !? 🙂\u0301 "
+            }
+            val language = languages[random.nextInt(languages.size)]
+            val letters = prompt.filter { it.isLetter() }
+            val expected = if (letters.isNotEmpty() && language in nonLatin && letters.all { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN }) "en" else null
+            assertEquals("case $i", expected, promptLanguageMark(prompt, language))
+        }
+    }
+
+    @Test
     fun onlyOneSectionIsOpenAndTheFirstOpenByDefaultIsTheWaitingOne() {
         val visible = listOf(RunSection.WAITING, RunSection.PROMPT, RunSection.STEPS, RunSection.LOG)
         val state = RunSectionsState()

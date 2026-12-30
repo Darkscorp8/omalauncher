@@ -50,7 +50,7 @@ fun AgentNowList(runtime: Runtime) {
     val lists = remember(runs, tasks, openWindowIds) { runs?.let { agentNowLists(tasks, it) { id -> id in openWindowIds } } }
     val jobTitles = remember(entries) { entries.associate { it.spec.id to it.spec.title } }
     val nowMs = rememberClockMillis()
-    val processCount = rememberProcessReading(runtime, PROCESS_COUNT_REFRESH_MS)?.let { countProcesses(it.snapshot) } ?: 0
+    val processCount = rememberProcessCount(runtime, PROCESS_COUNT_REFRESH_MS)
     if (lists == null) return
     LazyColumn(contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (lists.isEmpty) {

@@ -71,11 +71,11 @@ internal fun numericCall(
     args: List<Ev>,
     slow: Ev,
 ): Ev {
-    if (!args.all(::numberish)) return slow
-    val f = args.map(::fastOf)
     val fast: Fast =
         when {
-            (name == "min" || name == "max") && f.size >= 2 -> {
+            (name == "min" || name == "max") && args.size >= 2 -> {
+                if (!args.all(::numberish)) return slow
+                val f = args.map(::fastOf)
                 val min = name == "min"
                 Fast { env ->
                     env.host.budget.tick()
@@ -84,28 +84,37 @@ internal fun numericCall(
                     acc
                 }
             }
-            f.size == 1 && name in Builtins.numeric1 -> {
-                val g = Builtins.numeric1.getValue(name)
-                val x = f[0]
+            args.size == 1 -> {
+                val g = Builtins.numeric1[name] ?: return slow
+                val a = args[0]
+                if (!numberish(a)) return slow
+                val x = fastOf(a)
                 Fast { env ->
                     env.host.budget.tick()
                     g.of(x.of(env))
                 }
             }
-            f.size == 2 && name in Builtins.numeric2 -> {
-                val g = Builtins.numeric2.getValue(name)
-                val x = f[0]
-                val y = f[1]
+            args.size == 2 -> {
+                val g = Builtins.numeric2[name] ?: return slow
+                val a = args[0]
+                val b = args[1]
+                if (!numberish(a) || !numberish(b)) return slow
+                val x = fastOf(a)
+                val y = fastOf(b)
                 Fast { env ->
                     env.host.budget.tick()
                     g.of(x.of(env), y.of(env))
                 }
             }
-            f.size == 3 && name in Builtins.numeric3 -> {
-                val g = Builtins.numeric3.getValue(name)
-                val x = f[0]
-                val y = f[1]
-                val z = f[2]
+            args.size == 3 -> {
+                val g = Builtins.numeric3[name] ?: return slow
+                val a = args[0]
+                val b = args[1]
+                val c = args[2]
+                if (!numberish(a) || !numberish(b) || !numberish(c)) return slow
+                val x = fastOf(a)
+                val y = fastOf(b)
+                val z = fastOf(c)
                 Fast { env ->
                     env.host.budget.tick()
                     g.of(x.of(env), y.of(env), z.of(env))

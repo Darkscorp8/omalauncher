@@ -4,9 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import dev.omalauncher.theme.PanelStyle
 import dev.omalauncher.theme.Palette
@@ -99,13 +98,16 @@ internal fun Modifier.glassLight(source: InteractionSource): Modifier {
     }
     val strength by animateFloatAsState(if (held == null) 0f else 1f, tween(if (held == null) 160 else 60), label = "glass")
     val light = if (Palette.isLight) Palette.accent else Color.White
-    return drawBehind {
-        if (strength > 0f) {
-            val spot = if (origin == Offset.Unspecified) center else origin
-            drawRect(
-                Brush.radialGradient(listOf(light.copy(alpha = 0.18f), Color.Transparent), spot, 88.dp.toPx()),
-                alpha = strength,
-            )
+    return drawWithCache {
+        val brushes = GlassLightBrushes()
+        onDrawBehind {
+            val alpha = strength
+            if (alpha > 0f) {
+                val spot = if (origin == Offset.Unspecified) center else origin
+                drawRect(brushes.at(light, spot, 88.dp.toPx(), size), alpha = alpha)
+            } else {
+                brushes.clear()
+            }
         }
     }
 }

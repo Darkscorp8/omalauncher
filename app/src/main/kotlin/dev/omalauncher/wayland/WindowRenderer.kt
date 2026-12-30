@@ -286,8 +286,12 @@ class WindowRenderer(
             val store = layer.store ?: continue
             synchronized(store) {
                 val live = store.ptr != 0L
+                var replaceZero = false
                 if (!cleared) {
-                    val covers = live && (store.opaque || Native.storeOpaque(store.ptr))
+                    val bg = background
+                    val opaque = live && (store.opaque || Native.storeOpaque(store.ptr))
+                    replaceZero = live && !opaque && translucent && bg == 0
+                    val covers = opaque || replaceZero
                     var n = 0
                     for (i in 0 until dirty.count) {
                         n +=
@@ -297,12 +301,16 @@ class WindowRenderer(
                                 whole(dirty.rects, fills, i, n)
                             }
                     }
-                    Native.windowClear(native, dirty.rects, dirty.count, fills, n, background)
+                    Native.windowClear(native, dirty.rects, dirty.count, fills, n, bg)
                     cleared = true
                 }
                 if (live) {
                     traced("wl.blit") {
-                        Native.windowBlit(native, store.ptr, layer.x, layer.y, layer.width, layer.height, store.opaque)
+                        if (replaceZero) {
+                            Native.windowReplaceTransparent(native, store.ptr, layer.x, layer.y, layer.width, layer.height)
+                        } else {
+                            Native.windowBlit(native, store.ptr, layer.x, layer.y, layer.width, layer.height, store.opaque)
+                        }
                     }
                 }
             }

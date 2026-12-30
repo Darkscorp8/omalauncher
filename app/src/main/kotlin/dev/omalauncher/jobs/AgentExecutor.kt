@@ -351,7 +351,7 @@ class TerminalExecutor(
         val cmd = headlessInvocation(agent.bin, spec.prompt, spec.workdir)
         var finished = false
         var cancelled = false
-        val transcript = StringBuilder()
+        val transcript = TerminalTranscript()
 
         val processKey = "job-term:${spec.id}:${System.nanoTime()}"
         lateinit var session: TerminalSession
@@ -363,17 +363,13 @@ class TerminalExecutor(
                 cols = 120,
                 rows = 40,
                 onOutput = {
-                    val snapshot = session.vt.text()
-                    if (snapshot.isNotEmpty()) {
-                        transcript.clear()
-                        transcript.append(snapshot)
-                    }
+                    transcript.retain(session.vt.textBytes())
                 },
                 onExit = { code ->
                     guestPriority?.unregisterProcess(processKey)
                     if (!finished) {
                         finished = true
-                        val text = transcript.toString().trim().ifEmpty { null }
+                        val text = transcript.finish()
                         text?.lines()?.forEach { onEvent(ExecutorEvent.Log(it)) }
                         onEvent(
                             ExecutorEvent.Finished(

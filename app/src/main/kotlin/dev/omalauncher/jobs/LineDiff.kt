@@ -30,7 +30,7 @@ object LineDiff {
     ): List<LineEdit>? {
         val trace = ArrayList<IntArray>()
         shortestEdit(old, new, maxEdits, trace) ?: return null
-        return backtrack(old, new, trace, searchBound(old.size, new.size, maxEdits))
+        return backtrack(old, new, trace)
     }
 
     private fun searchBound(
@@ -51,7 +51,7 @@ object LineDiff {
         val offset = bound + 1
         val v = IntArray(2 * bound + 3)
         for (d in 0..bound) {
-            trace?.add(v.copyOf())
+            trace?.add(v.copyOfRange(offset - d - 1, offset + d + 2))
             for (k in -d..d step 2) {
                 var x =
                     if (k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1])) {
@@ -75,14 +75,13 @@ object LineDiff {
         a: List<String>,
         b: List<String>,
         trace: List<IntArray>,
-        bound: Int,
     ): List<LineEdit> {
-        val offset = bound + 1
         val edits = ArrayList<LineEdit>()
         var x = a.size
         var y = b.size
         for (d in trace.indices.reversed()) {
             val v = trace[d]
+            val offset = d + 1
             val k = x - y
             val prevK = if (k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1])) k + 1 else k - 1
             val prevX = v[offset + prevK]

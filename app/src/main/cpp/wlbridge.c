@@ -337,6 +337,34 @@ JNIEXPORT jboolean JNICALL FN(storeOpaque)(JNIEnv *env, jclass cls, jlong store)
     return st && !st->translucent;
 }
 
+static void replace_rect(Window *win, const Store *st, int dx, int dy, int dw, int dh, ARect dirty) {
+    int x0 = max_i(dx, dirty.left), y0 = max_i(dy, dirty.top);
+    int x1 = min_i(dx + dw, dirty.right), y1 = min_i(dy + dh, dirty.bottom);
+    if (x0 >= x1 || y0 >= y1) return;
+    uint32_t *px = win->buf.bits;
+    int scaled = dw != st->width || dh != st->height;
+    uint32_t sx = ((uint32_t) st->width << 16) / (uint32_t) dw;
+    uint32_t sy = ((uint32_t) st->height << 16) / (uint32_t) dh;
+    for (int y = y0; y < y1; y++) {
+        int srcY = scaled ? (int) (((uint32_t) (y - dy) * sy) >> 16) : y - dy;
+        const uint32_t *src = st->px + (size_t) srcY * st->width;
+        uint32_t *dst = px + (size_t) y * win->buf.stride + x0;
+        if (!scaled || dw == st->width) {
+            src += x0 - dx;
+            for (int x = x0; x < x1; x++) {
+                uint32_t s = *src++;
+                *dst++ = s >> 24 ? s : 0;
+            }
+        } else {
+            uint32_t sample = (uint32_t) (x0 - dx) * sx;
+            for (int x = x0; x < x1; x++, sample += sx) {
+                uint32_t s = src[sample >> 16];
+                *dst++ = s >> 24 ? s : 0;
+            }
+        }
+    }
+}
+
 static void blit_rect(Window *win, const Store *st, int dx, int dy, int dw, int dh, int opaque, ARect dirty) {
     int x0 = max_i(dx, dirty.left), y0 = max_i(dy, dirty.top);
     int x1 = min_i(dx + dw, dirty.right), y1 = min_i(dy + dh, dirty.bottom);
@@ -410,6 +438,16 @@ JNIEXPORT void JNICALL FN(windowBlit)(JNIEnv *env, jclass cls, jlong ptr, jlong 
     opaque = opaque || !st->translucent;
     for (int i = 0; i < win->dirty_count; i++) {
         blit_rect(win, st, dx, dy, dw, dh, opaque, win->dirty[i]);
+    }
+}
+
+JNIEXPORT void JNICALL FN(windowReplaceTransparent)(JNIEnv *env, jclass cls, jlong ptr, jlong store, jint dx, jint dy,
+                                                    jint dw, jint dh) {
+    Window *win = (Window *) (intptr_t) ptr;
+    Store *st = (Store *) (intptr_t) store;
+    if (!win->locked || !st || dw <= 0 || dh <= 0 || !win->translucent) return;
+    for (int i = 0; i < win->dirty_count; i++) {
+        replace_rect(win, st, dx, dy, dw, dh, win->dirty[i]);
     }
 }
 

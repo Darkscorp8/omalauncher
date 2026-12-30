@@ -590,7 +590,16 @@ class JobStore(
         projectId: String,
         agentBin: String,
     ): String? =
-        listAllRuns(projectId).firstOrNull { it.agent == agentBin && !it.sessionId.isNullOrBlank() }?.sessionId
+        synchronized(lock) {
+            var newest: RunRecord? = null
+            for (group in runIndex.values) {
+                for (run in group.values) {
+                    if (run.projectId != projectId || run.agent != agentBin || run.sessionId.isNullOrBlank()) continue
+                    if (newest == null || run.startedAtMs > newest.startedAtMs) newest = run
+                }
+            }
+            newest?.sessionId
+        }
 
     fun setRunPinned(
         jobId: String?,
@@ -909,7 +918,7 @@ class JobStore(
             val paused = spec.paused || !approved
             val parsedSchedule = Schedule.parse(spec.schedule).getOrNull()
             val next = if (!paused && parsedSchedule != null) Schedule.next(parsedSchedule, now, z) else null
-            val last = listGroupLocked(spec.id).firstOrNull()
+            val last = runIndex[spec.id]?.values?.maxByOrNull { it.startedAtMs }
             JobEntry(
                 spec = spec,
                 approved = approved,

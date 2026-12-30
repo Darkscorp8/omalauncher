@@ -50,5 +50,7 @@ object Native {
 
     @JvmStatic external fun windowBlit(window: Long, store: Long, x: Int, y: Int, width: Int, height: Int, opaque: Boolean)
 
+    @JvmStatic external fun windowReplaceTransparent(window: Long, store: Long, x: Int, y: Int, width: Int, height: Int)
+
     @JvmStatic external fun windowEnd(window: Long)
 }

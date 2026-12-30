@@ -34,6 +34,7 @@ internal class VoiceStore(
     )
 
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "voice-files").apply { isDaemon = true } }
+    private val transcriptRecords = VoiceTranscriptEncoding.Records()
 
     private val settingsFile = File(dir, "settings.json")
 
@@ -109,6 +110,7 @@ internal class VoiceStore(
         afterWrites {
             previousSessionFile(bin).delete()
             previousTranscriptFile(bin).delete()
+            transcriptRecords.clear()
         }
 
     fun keepImage(source: File): File? {
@@ -121,14 +123,26 @@ internal class VoiceStore(
     private fun write(
         file: File,
         data: Any,
+    ) = writeDeferred(file) { data }
+
+    private fun writeDeferred(
+        file: File,
+        data: () -> Any,
     ) = afterWrites {
-        runCatching { AtomicFiles.write(file, VoiceFiles.encode(data).toByteArray()) }
+        runCatching { AtomicFiles.write(file, VoiceFiles.encode(data()).toByteArray()) }
     }
 
     private fun writeLines(
         file: File,
         lines: List<Entry>,
-    ) = write(file, JSONArray(lines.takeLast(MAX_LINES).map { json("who" to it.who, "text" to it.text) }))
+    ) {
+        val snapshot = lines.takeLast(MAX_LINES)
+        afterWrites {
+            runCatching {
+                AtomicFiles.write(file) { transcriptRecords.write(snapshot, it) }
+            }
+        }
+    }
 
     private fun readJson(file: File) = runCatching { VoiceFiles.readFile(file) as? JSONObject }.getOrNull()
 

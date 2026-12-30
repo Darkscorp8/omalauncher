@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.Cursor
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
@@ -164,8 +165,7 @@ class PhoneCalendar(
                 CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
                 CalendarContract.Instances.DISPLAY_COLOR,
             )
-        val rows = ArrayList<Triple<Long, Long, Value>>()
-        context.contentResolver.query(
+        val rows = context.contentResolver.query(
             uri, projection,
             // DELETED is the event's: an instance has none of its own. A cancelled time of a repeating event never
             // comes, but a cancelled meeting on its own does, as does one you declined: neither is still to come.
@@ -174,41 +174,8 @@ class PhoneCalendar(
                 " AND ifnull(${CalendarContract.Instances.SELF_ATTENDEE_STATUS}, -1) != ${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED}",
             null,
             "${CalendarContract.Instances.BEGIN} ASC",
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val eventId = cursor.getLong(0)
-                val begin = cursor.getLong(1)
-                val allDay = cursor.getInt(5) != 0
-                // An all-day event is stored from UTC midnight to UTC midnight, not the phone's: on its own, today's
-                // would end at 19:00 in New York and yesterday's at 02:00 in Berlin, and show on the day before there.
-                val start = if (allDay) here(begin) else begin
-                val end = if (allDay) here(cursor.getLong(2)) else cursor.getLong(2)
-                if (end <= now) continue
-                rows += Triple(start, end, Obj(
-                    mapOf(
-                        "id" to Str("$eventId-$begin"),
-                        "eventId" to Num(eventId.toDouble()),
-                        "title" to Str(cursor.getString(3) ?: ""),
-                        "start" to Num(start / 1000.0),
-                        "end" to Num(end / 1000.0),
-                        "allDay" to bool(allDay),
-                        "calendar" to Str(cursor.getString(6) ?: ""),
-                        // The event's own color where it has one, else its calendar's, as the calendar app shows it.
-                        "color" to Str("#%06x".format(cursor.getInt(7) and 0xffffff)),
-                        "location" to Str(cursor.getString(4) ?: ""),
-                    ),
-                ))
-            }
-        }
-        return rows.sortedWith(compareBy({ it.first }, { it.second })).take(max).map { it.third }
-    }
-
-    private fun here(utc: Long): Long {
-        val d = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
-        return Calendar.getInstance().apply {
-            clear()
-            set(d.get(Calendar.YEAR), d.get(Calendar.MONTH), d.get(Calendar.DAY_OF_MONTH))
-        }.timeInMillis
+        )?.use { readCalendarRows(it, now) } ?: ArrayList()
+        return calendarValues(rows, max)
     }
 
     private fun value(
@@ -220,4 +187,69 @@ class PhoneCalendar(
         const val DAYS = 14
         const val MAX = 100
     }
+}
+
+internal class CalendarRow(
+    val eventId: Long,
+    val begin: Long,
+    val start: Long,
+    val end: Long,
+    val allDay: Boolean,
+    val title: String,
+    val calendar: String,
+    val color: Int,
+    val location: String,
+) {
+    fun value(): Value =
+        Obj(
+            mapOf(
+                "id" to Str("$eventId-$begin"),
+                "eventId" to Num(eventId.toDouble()),
+                "title" to Str(title),
+                "start" to Num(start / 1000.0),
+                "end" to Num(end / 1000.0),
+                "allDay" to bool(allDay),
+                "calendar" to Str(calendar),
+                // The event's own color where it has one, else its calendar's, as the calendar app shows it.
+                "color" to Str("#%06x".format(color and 0xffffff)),
+                "location" to Str(location),
+            ),
+        )
+}
+
+internal fun readCalendarRows(cursor: Cursor, now: Long): ArrayList<CalendarRow> {
+    val rows = ArrayList<CalendarRow>()
+    while (cursor.moveToNext()) {
+        val eventId = cursor.getLong(0)
+        val begin = cursor.getLong(1)
+        val allDay = cursor.getInt(5) != 0
+        // An all-day event is stored from UTC midnight to UTC midnight, not the phone's: on its own, today's
+        // would end at 19:00 in New York and yesterday's at 02:00 in Berlin, and show on the day before there.
+        val start = if (allDay) here(begin) else begin
+        val end = if (allDay) here(cursor.getLong(2)) else cursor.getLong(2)
+        if (end <= now) continue
+        rows += CalendarRow(
+            eventId, begin, start, end, allDay,
+            cursor.getString(3) ?: "", cursor.getString(6) ?: "", cursor.getInt(7), cursor.getString(4) ?: "",
+        )
+    }
+    return rows
+}
+
+private val calendarOrder = Comparator<CalendarRow> { a, b ->
+    val start = a.start.compareTo(b.start)
+    if (start != 0) start else a.end.compareTo(b.end)
+}
+
+internal fun calendarValues(rows: ArrayList<CalendarRow>, max: Int): List<Value> {
+    rows.sortWith(calendarOrder)
+    return rows.take(max).map { it.value() }
+}
+
+private fun here(utc: Long): Long {
+    val d = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
+    return Calendar.getInstance().apply {
+        clear()
+        set(d.get(Calendar.YEAR), d.get(Calendar.MONTH), d.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
 }

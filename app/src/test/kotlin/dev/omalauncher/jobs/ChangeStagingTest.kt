@@ -107,4 +107,32 @@ class ChangeStagingTest {
         ChangeStaging.discard(runDir)
         assertEquals(DiffUnavailable.DISCARDED, (ChangeStaging.fileDiff(runDir, workdir, "a.txt") as FileDiff.Unavailable).reason)
     }
+
+    @Test
+    fun stagedManifestKeepsExactHashesAndRevision() {
+        val workdir = tmp.newFolder("workspace")
+        val runDir = tmp.newFolder("run")
+        val files = mapOf(
+            "z.txt" to "A line\r\n".toByteArray(),
+            "猫.bin" to ByteArray(256) { it.toByte() },
+            "empty.txt" to ByteArray(0),
+        )
+        for ((name, bytes) in files) File(workdir, name).writeBytes(bytes)
+        ChangeStaging.stageWorkspace(runDir, workdir).getOrThrow()
+        val saved = dev.omalauncher.upgrade.Versioned.readFile(File(runDir, "staging/base.json"), 1)!!
+        val hashes = files.mapValues { (_, bytes) ->
+            java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        }
+        val actual = saved.getJSONObject("files")
+        for ((name, hash) in hashes) assertEquals(hash, actual.getString(name))
+        val revision = java.security.MessageDigest.getInstance("SHA-256")
+        for (name in hashes.keys.sorted()) {
+            revision.update(name.toByteArray())
+            revision.update(0)
+            revision.update(hashes.getValue(name).toByteArray())
+            revision.update(0)
+        }
+        assertEquals(revision.digest().joinToString("") { "%02x".format(it) }.take(12), saved.getString("baseRevision"))
+        assertTrue(ChangeStaging.computeDiff(runDir, workdir)!!.changes.isEmpty())
+    }
 }

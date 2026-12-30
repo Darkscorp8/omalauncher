@@ -89,7 +89,17 @@ object Builtins {
 
     private fun capped(items: List<Value>) = if (items.size > MAX_LIST) items.subList(0, MAX_LIST) else items
 
-    private fun entriesOf(o: Obj): List<Value> = o.fields.map { (k, v) -> Obj(mapOf("key" to Str(k), "value" to v)) }
+    private fun entriesOf(o: Obj): List<Value> =
+        if (o.fields.size <= MAX_LIST) o.fields.map { (k, v) -> Obj(mapOf("key" to Str(k), "value" to v)) }
+        else o.fields.asSequence().take(MAX_LIST).map { (k, v) -> Obj(mapOf("key" to Str(k), "value" to v)) }.toList()
+
+    private fun keysOf(o: Obj): List<Value> =
+        if (o.fields.size <= MAX_LIST) o.fields.keys.map(::Str)
+        else o.fields.keys.asSequence().take(MAX_LIST).map(::Str).toList()
+
+    private fun valuesOf(o: Obj): List<Value> =
+        if (o.fields.size <= MAX_LIST) o.fields.values.toList()
+        else o.fields.values.take(MAX_LIST)
 
     fun iterable(v: Value): List<Value> =
         when (v) {
@@ -363,13 +373,35 @@ object Builtins {
         return (if (sign && v > 0) "+" else "") + s + compactUnits[unit]
     }
 
-    /** FNV-1a, finished with murmur3's mix. */
-    private fun hash(values: List<Value>): Double {
-        var h = 0x811c9dc5.toInt()
-        values.forEachIndexed { i, v ->
-            if (i > 0) h *= 0x01000193
-            for (c in v.toString()) h = (h xor c.code) * 0x01000193
+    private const val HASH_START = -2128831035
+    private const val HASH_PRIME = 0x01000193
+
+    private fun hashValue(start: Int, value: Value): Int {
+        var h = start
+        if (value is Num) {
+            val v = value.v
+            if (v >= -999.0 && v <= 999.0 && v == v.toInt().toDouble()) {
+                var n = v.toInt()
+                if (n < 0) {
+                    h = (h xor '-'.code) * HASH_PRIME
+                    n = -n
+                }
+                if (n >= 100) {
+                    h = (h xor ('0'.code + n / 100)) * HASH_PRIME
+                    h = (h xor ('0'.code + n / 10 % 10)) * HASH_PRIME
+                } else if (n >= 10) {
+                    h = (h xor ('0'.code + n / 10)) * HASH_PRIME
+                }
+                return (h xor ('0'.code + n % 10)) * HASH_PRIME
+            }
         }
+        for (c in value.toString()) h = (h xor c.code) * HASH_PRIME
+        return h
+    }
+
+    /** FNV-1a, finished with murmur3's mix. */
+    private fun hashFinish(start: Int): Double {
+        var h = start
         h = h xor (h ushr 16)
         h *= 0x85ebca6b.toInt()
         h = h xor (h ushr 13)
@@ -378,10 +410,52 @@ object Builtins {
         return (h.toLong() and 0xffffffffL) / 4294967296.0
     }
 
+    private fun hash(values: List<Value>): Double {
+        var h = HASH_START
+        values.forEachIndexed { i, v ->
+            if (i > 0) h *= HASH_PRIME
+            h = hashValue(h, v)
+        }
+        return hashFinish(h)
+    }
+
+    internal fun hashOne(a: Value): Value = Num(hashFinish(hashValue(HASH_START, a)))
+
+    internal fun hashTwo(a: Value, b: Value): Value =
+        Num(hashFinish(hashValue(hashValue(HASH_START, a) * HASH_PRIME, b)))
+
+    internal fun hashThree(a: Value, b: Value, c: Value): Value =
+        Num(hashFinish(hashValue(hashValue(hashValue(HASH_START, a) * HASH_PRIME, b) * HASH_PRIME, c)))
+
     private fun flatten(
         items: List<Value>,
         depth: Int,
-    ): List<Value> = if (depth <= 0) items else items.flatMap { if (it is Lst) flatten(it.items, depth - 1) else listOf(it) }
+    ): List<Value> {
+        if (depth <= 0) return if (items.size > MAX_LIST) items.take(MAX_LIST) else items
+        val out = ArrayList<Value>()
+        fun append(values: List<Value>, remainingDepth: Int) {
+            for (value in values) {
+                if (remainingDepth > 0 && value is Lst) append(value.items, remainingDepth - 1) else out.add(value)
+                if (out.size == MAX_LIST) return
+            }
+        }
+        append(items, depth)
+        return out
+    }
+
+    private fun lines(text: String): Value =
+        if (text.length < MAX_LIST) lst(text.lines().filter { it.isNotBlank() }.map(::Str))
+        else Lst(text.lineSequence().filter { it.isNotBlank() }.take(MAX_LIST).map(::Str).toList())
+
+    private fun words(text: String): Value {
+        val trimmed = text.trim()
+        return if (trimmed.length < MAX_LIST) lst(trimmed.split(WHITESPACE).filter { it.isNotEmpty() }.map(::Str))
+        else Lst(WHITESPACE.splitToSequence(trimmed).filter { it.isNotEmpty() }.take(MAX_LIST).map(::Str).toList())
+    }
+
+    private fun split(text: String, delimiter: String): Value =
+        if (text.length < MAX_LIST) lst(text.split(delimiter).map(::Str))
+        else Lst(text.splitToSequence(delimiter).take(MAX_LIST).map(::Str).toList())
 
     private fun edited(
         v: Value,
@@ -513,6 +587,54 @@ object Builtins {
             "lerp" to Num3 { x, y, t -> x + (y - x) * t },
         )
 
+    internal val mapBuiltin = Builtin(2, 2) { a ->
+        val f = a.fn(1)
+        val l = a.list(0)
+        a.tick(l.size)
+        lst(l.mapIndexed { i, v -> f.callIndexed(v, i) })
+    }
+
+    internal fun lenOne(v: Value): Value =
+        n(
+            when (v) {
+                is Lst -> v.items.size
+                is Obj -> v.fields.size
+                is Str -> v.v.length
+                else -> 0
+            }.toDouble(),
+        )
+
+    private fun alphaColor(c: Col, opacity: Double): Value =
+        c.copy(alpha = c.alpha * opacity.toFloat().coerceIn(0f, 1f))
+
+    internal fun alphaTwo(v: Value, opacity: Value, host: Host?): Value {
+        val c = color(v, host) ?: throw WidgetError("alpha() needs a color")
+        return alphaColor(c, if (opacity is Num) opacity.v else opacity.num() ?: 0.0)
+    }
+
+    private fun mixColors(x: Int, y: Int, t: Double): Value {
+        fun ch(shift: Int) = ((x ushr shift and 0xff) * (1 - t) + (y ushr shift and 0xff) * t + 0.5).toInt() shl shift
+        return Col(null, ch(24) or ch(16) or ch(8) or ch(0))
+    }
+
+    internal fun mixThree(first: Value, second: Value, amount: Value, host: Host?): Value {
+        val x = argb(first, host) ?: throw WidgetError("mix() needs colors")
+        val y = argb(second, host) ?: throw WidgetError("mix() needs colors")
+        val t = (if (amount is Num) amount.v else amount.num() ?: 0.0).coerceIn(0.0, 1.0)
+        return mixColors(x, y, t)
+    }
+
+    internal val lenBuiltin = Builtin(1, 1) { a -> lenOne(a[0]) }
+    internal val alphaBuiltin = Builtin(2, 2) { a ->
+        val c = color(a[0], a.host) ?: throw WidgetError("alpha() needs a color")
+        alphaColor(c, a.num(1))
+    }
+    internal val mixBuiltin = Builtin(3, 3, pure = false) { a ->
+        val x = argb(a[0], a.host) ?: throw WidgetError("mix() needs colors")
+        val y = argb(a[1], a.host) ?: throw WidgetError("mix() needs colors")
+        mixColors(x, y, a.num(2).coerceIn(0.0, 1.0))
+    }
+
     val all: Map<String, Builtin> =
         mapOf(
             "min" to Builtin(1, 16) { a -> if (a.size == 1) a.list(0).mapNotNull { it.num() }.minOrNull()?.let(::n) ?: Null else n(a.args.minOf { it.num() ?: Double.MAX_VALUE }) },
@@ -538,24 +660,14 @@ object Builtins {
             "num" to Builtin(1, 2) { a -> a[0].num()?.let(::n) ?: if (a.size > 1) a[1] else Null },
             "int" to Builtin(1, 1) { a -> a[0].num()?.let { n(it.toLong().toDouble()) } ?: Null }.strict(),
             "str" to Builtin(1, 1) { a -> Str(a.str(0)) },
-            "len" to
-                Builtin(1, 1) { a ->
-                    n(
-                        when (val v = a[0]) {
-                            is Lst -> v.items.size
-                            is Obj -> v.fields.size
-                            is Str -> v.v.length
-                            else -> 0
-                        }.toDouble(),
-                    )
-                },
+            "len" to lenBuiltin,
             "trim" to Builtin(1, 1) { a -> Str(a.str(0).trim()) },
             "upper" to Builtin(1, 1) { a -> Str(a.str(0).uppercase()) },
             "capitalize" to Builtin(1, 1) { a -> Str(a.str(0).replaceFirstChar { it.titlecase() }) }.strict(),
             "lower" to Builtin(1, 1) { a -> Str(a.str(0).lowercase()) },
-            "lines" to Builtin(1, 1) { a -> lst(a.str(0).lines().filter { it.isNotBlank() }.map(::Str)) },
-            "words" to Builtin(1, 1) { a -> lst(a.str(0).trim().split(WHITESPACE).filter { it.isNotEmpty() }.map(::Str)) },
-            "split" to Builtin(2, 2) { a -> lst(a.str(0).split(a.str(1)).map(::Str)) },
+            "lines" to Builtin(1, 1) { a -> lines(a.str(0)) },
+            "words" to Builtin(1, 1) { a -> words(a.str(0)) },
+            "split" to Builtin(2, 2) { a -> split(a.str(0), a.str(1)) },
             "join" to
                 Builtin(1, 2) { a ->
                     val sep = if (a.size > 1) a.str(1) else ""
@@ -671,13 +783,7 @@ object Builtins {
                     }
                     Lst(out)
                 },
-            "map" to
-                Builtin(2, 2) { a ->
-                    val f = a.fn(1)
-                    val l = a.list(0)
-                    a.tick(l.size)
-                    lst(l.mapIndexed { i, v -> f.callIndexed(v, i) })
-                },
+            "map" to mapBuiltin,
             "filter" to
                 Builtin(2, 2) { a ->
                     val f = a.fn(1)
@@ -722,8 +828,7 @@ object Builtins {
                     val l = a.list(0)
                     a.tick(l.size * 4)
                     val catalog = rankCatalogFor(l)
-                    val ranked = rankMatches(catalog, a.str(1)) { ((rankField(it, "score")?.num() ?: 0.0) * 10).toInt() }
-                    lst(ranked.map { it.first })
+                    lst(rankItems(catalog, a.str(1)) { ((rankField(it, "score")?.num() ?: 0.0) * 10).toInt() })
                 },
             "strongMatch" to
                 Builtin(2, 2) { a ->
@@ -770,8 +875,8 @@ object Builtins {
                 },
             "lang" to Builtin(0, 0) { Str(phoneLanguage()) },
             "hash" to Builtin(1, 16) { a -> n(hash(a.args)) },
-            "keys" to Builtin(1, 1) { a -> (a[0] as? Obj)?.let { o -> lst(o.fields.keys.map(::Str)) } ?: Lst(emptyList()) },
-            "values" to Builtin(1, 1) { a -> (a[0] as? Obj)?.let { o -> lst(o.fields.values.toList()) } ?: Lst(emptyList()) },
+            "keys" to Builtin(1, 1) { a -> (a[0] as? Obj)?.let { o -> lst(keysOf(o)) } ?: Lst(emptyList()) },
+            "values" to Builtin(1, 1) { a -> (a[0] as? Obj)?.let { o -> lst(valuesOf(o)) } ?: Lst(emptyList()) },
             "entries" to Builtin(1, 1) { a -> (a[0] as? Obj)?.let { lst(entriesOf(it)) } ?: Lst(emptyList()) },
             "get" to Builtin(2, 3) { a -> member(a[0], a.str(1)).takeIf { it != Null } ?: a[2] },
             "set" to Builtin(3, 3) { a -> edited(a[0], a[1], a[2]) },
@@ -811,19 +916,8 @@ object Builtins {
             "toJson" to Builtin(1, 1) { a -> Str(Json.write(a[0], MAX_TEXT) ?: throw WidgetError("toJson takes numbers, text, lists and maps, not colors or functions")) },
             "rgb" to Builtin(3, 4) { a -> rgb(a.num(0), a.num(1), a.num(2), a.num(3, 1.0)) },
             "hsl" to Builtin(3, 4) { a -> hsl(a.num(0), a.num(1), a.num(2), a.num(3, 1.0)) },
-            "alpha" to
-                Builtin(2, 2) { a ->
-                    val c = color(a[0], a.host) ?: throw WidgetError("alpha() needs a color")
-                    c.copy(alpha = c.alpha * a.num(1).toFloat().coerceIn(0f, 1f))
-                },
-            "mix" to
-                Builtin(3, 3, pure = false) { a ->
-                    val x = argb(a[0], a.host) ?: throw WidgetError("mix() needs colors")
-                    val y = argb(a[1], a.host) ?: throw WidgetError("mix() needs colors")
-                    val t = a.num(2).coerceIn(0.0, 1.0)
-                    fun ch(shift: Int) = ((x ushr shift and 0xff) * (1 - t) + (y ushr shift and 0xff) * t + 0.5).toInt() shl shift
-                    Col(null, ch(24) or ch(16) or ch(8) or ch(0))
-                },
+            "alpha" to alphaBuiltin,
+            "mix" to mixBuiltin,
             "spring" to Builtin(0, 2) { a -> Obj(mapOf("type" to Str("spring"), "damping" to n(a.num(0, 0.6)), "stiffness" to n(a.num(1, 300.0)))) },
             "tween" to Builtin(0, 2) { a -> Obj(mapOf("type" to Str("tween"), "duration" to n(a.num(0, 0.3)), "easing" to Str(if (a.size > 1) a.str(1) else "ease"))) },
             "linear" to Builtin(5, 5) { a -> gradient(false, a, 4) },
@@ -856,12 +950,22 @@ object Builtins {
             else -> Null
         }
 
+    private fun concat(a: List<Value>, b: List<Value>): Lst {
+        if (a.javaClass == ArrayList::class.java && b.javaClass == ArrayList::class.java && a.size.toLong() + b.size in (MAX_LIST * 8).toLong()..Int.MAX_VALUE.toLong()) {
+            val out = ArrayList<Value>(MAX_LIST)
+            for (i in 0 until minOf(a.size, MAX_LIST)) out.add(a[i])
+            for (i in 0 until minOf(b.size, MAX_LIST - out.size)) out.add(b[i])
+            return Lst(out.subList(0, MAX_LIST))
+        }
+        return lst(a + b)
+    }
+
     fun operator(op: String): (Value, Value) -> Value =
         when (op) {
             "+" -> { a, b ->
                 when {
                     a is Num && b is Num -> Num(a.v + b.v)
-                    a is Lst && b is Lst -> lst(a.items + b.items)
+                    a is Lst && b is Lst -> concat(a.items, b.items)
                     a is Str || b is Str -> {
                         val x = if (a is Str) a.v else a.text()
                         val y = if (b is Str) b.v else b.text()

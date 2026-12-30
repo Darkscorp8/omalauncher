@@ -56,24 +56,29 @@ class OutputTail(
 
     fun add(raw: String): Boolean {
         val redraw = raw.endsWith('\r')
-        val drawn = raw.trimEnd('\r').substringAfterLast('\r')
-        val text = drawn.trim()
-        if (text.isEmpty()) {
+        var textEnd = raw.length
+        while (textEnd > 0 && raw[textEnd - 1] == '\r') textEnd--
+        val drawnStart = raw.lastIndexOf('\r', textEnd - 1) + 1
+        var start = drawnStart
+        while (start < textEnd && raw[start].isWhitespace()) start++
+        while (textEnd > start && raw[textEnd - 1].isWhitespace()) textEnd--
+        if (start == textEnd) {
             if (!redraw) redrawing = false
             return false
         }
+        val text = raw.substring(start, textEnd)
         if (redrawing) {
             lines.removeLastOrNull()
             frame = frame?.let { it.first..minOf(it.last, end - 1) }?.takeUnless { it.isEmpty() }
         }
         redrawing = redraw
         when {
-            PROGRESS_BAR.containsMatchIn(text) -> {
+            hasProgressBar(text) -> {
                 frame?.let { removeRange(it) }
                 frame = end..end
                 inFrame = true
             }
-            inFrame && drawn.first().isWhitespace() -> frame = frame?.let { it.first..end }
+            inFrame && raw[drawnStart].isWhitespace() -> frame = frame?.let { it.first..end }
             else -> inFrame = false
         }
         lines.addLast(text)
@@ -105,7 +110,17 @@ class OutputTail(
     override fun toString() = lines.joinToString("\n")
 
     private companion object {
-        val PROGRESS_BAR = Regex("[░▒▓█▏▎▍▌▋▊▉━]{4,}")
+        fun hasProgressBar(text: String): Boolean {
+            var run = 0
+            for (c in text) {
+                if (c in '░'..'▓' || c in '█'..'▏' || c == '━') {
+                    if (++run == 4) return true
+                } else {
+                    run = 0
+                }
+            }
+            return false
+        }
     }
 }
 

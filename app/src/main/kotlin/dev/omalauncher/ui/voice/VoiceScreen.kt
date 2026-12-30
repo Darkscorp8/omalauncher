@@ -223,13 +223,6 @@ fun VoiceScreen(
     LaunchedEffect(session.approvals.firstOrNull()) { if (session.approvals.isNotEmpty()) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
     val agentName = session.agent?.name ?: "agent"
-    val items = {
-        buildList {
-            if (speech.listening && speech.text.isNotBlank()) add(VoiceSession.Entry(HEARING, speech.text))
-            if (session.reply.isNotBlank()) add(VoiceSession.Entry("agent", session.reply))
-            addAll(session.transcript.asReversed())
-        }
-    }
     val talking by remember(session, speech) {
         derivedStateOf { (speech.listening && speech.text.isNotBlank()) || session.reply.isNotBlank() || session.transcript.isNotEmpty() }
     }
@@ -365,9 +358,10 @@ fun VoiceScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         ) {
-                            val entries = items()
-                            val newest = entries.size - session.transcript.size
-                            items(entries.size, key = { i -> if (i < newest) entries[i].who else entries.size - 1 - i }) { i -> Message(entries[i], bitmaps, onErase = speech::erase) { viewing = it } }
+                            val hearing = if (speech.listening && speech.text.isNotBlank()) VoiceSession.Entry(HEARING, speech.text) else null
+                            val reply = if (session.reply.isNotBlank()) VoiceSession.Entry("agent", session.reply) else null
+                            val entries = VoiceTranscriptRows(session.transcript.toList(), hearing, reply)
+                            items(entries.size, key = entries::key) { i -> Message(entries[i], bitmaps, onErase = speech::erase) { viewing = it } }
                         }
                     }
                     val touch = remember { MutableInteractionSource() }

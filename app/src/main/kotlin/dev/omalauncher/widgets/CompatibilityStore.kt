@@ -25,9 +25,29 @@ import java.io.File
 class CompatibilityStore(
     private val file: File,
 ) {
+    private data class CachedPrior(val text: String, val values: Map<String, PriorCompatibility>)
+
+    private var cachedPrior: CachedPrior? = null
+
     @Synchronized
-    fun priorOutcomes(): Map<String, PriorCompatibility> =
-        read()?.entries?.associate { entry ->
+    fun priorOutcomes(): Map<String, PriorCompatibility> = prior(read())
+
+    @Synchronized
+    internal fun priorOutcome(name: String): PriorCompatibility? {
+        val text = readText()
+        cachedPrior?.takeIf { text == it.text }?.let { return it.values[name]?.copyForLookup() }
+        cachedPrior = null
+        val report = parse(text) ?: return null
+        val values = prior(report)
+        if (text != null && text.length <= MAX_CACHED_PRIOR_CHARS) cachedPrior = CachedPrior(text, values)
+        return values[name]?.copyForLookup()
+    }
+
+    private fun PriorCompatibility.copyForLookup() =
+        PriorCompatibility(sourceSha256, ok, compiler, dependencyDigests.toMap())
+
+    private fun prior(report: CompatibilityReport?): Map<String, PriorCompatibility> =
+        report?.entries?.associate { entry ->
             entry.name to
                 PriorCompatibility(
                     sourceSha256 = entry.sourceSha256,
@@ -38,8 +58,12 @@ class CompatibilityStore(
         }.orEmpty()
 
     @Synchronized
-    fun read(): CompatibilityReport? {
-        val json = runCatching { Versioned.readFile(file, VERSION) }.getOrNull() ?: return null
+    fun read(): CompatibilityReport? = parse(readText())
+
+    private fun readText() = runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
+
+    private fun parse(text: String?): CompatibilityReport? {
+        val json = (runCatching { Versioned.read(text, VERSION) }.getOrNull() as? JSONObject) ?: return null
         val level = json.optInt("compilerLevel", 0)
         val identity = json.optString("compilerIdentity", "owl $level")
         val timedOut = json.optBoolean("timedOut", false)
@@ -55,6 +79,7 @@ class CompatibilityStore(
 
     @Synchronized
     fun record(report: CompatibilityReport) {
+        cachedPrior = null
         val entries = JSONArray()
         for (e in report.entries) {
             val deps = JSONObject()
@@ -135,6 +160,7 @@ class CompatibilityStore(
     companion object {
         const val FILE_NAME = "widget-compatibility.json"
         const val VERSION = 1
+        private const val MAX_CACHED_PRIOR_CHARS = 256 * 1024
 
         fun validateStaged(
             widgetsDir: File,

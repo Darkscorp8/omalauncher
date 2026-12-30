@@ -66,7 +66,8 @@ import dev.omalauncher.widgets.lang.FORM
 import dev.omalauncher.widgets.lang.KNOB
 import dev.omalauncher.widgets.lang.Ev
 import dev.omalauncher.widgets.lang.Global
-import dev.omalauncher.widgets.lang.Host
+import dev.omalauncher.widgets.lang.SlotMember
+import dev.omalauncher.widgets.lang.SlotMemberHost
 import dev.omalauncher.widgets.lang.KeyNames
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
@@ -350,7 +351,7 @@ class WidgetInstance internal constructor(
     kept: Kept? = null,
     private val writer: CoroutineDispatcher = Dispatchers.IO,
     private val preloadOnly: () -> Boolean = { false },
-) : Host,
+) : SlotMemberHost,
     EventEndpoint {
     override val widgetId: String get() = owner.id
     override val isPaused: Boolean get() = stopped || frozen || !eventAccepting()
@@ -372,6 +373,7 @@ class WidgetInstance internal constructor(
     private var handling = 0
     private var inFrame = false
     private val cells = arrayOfNulls<State<Value>>(program.globals.size)
+    private val memberStates: SlotMemberStates
     private val picked = pickedDir?.let(::PickedImages)
     private val images = WidgetImages(program, services, ::report, ::retract, decoded, priority, imageDecoder, owner.id) { src -> picked?.file(src) }
     private val fonts = WidgetFonts(program, services, ::report, ::retract)
@@ -416,19 +418,7 @@ class WidgetInstance internal constructor(
         removedRowKeys: Set<String>,
     ) {
         if (removedRowKeys.isEmpty()) return
-        fun matches(k: String): Boolean {
-            if (!k.startsWith(forKeyPrefix)) return false
-            val start = k.indexOf('[', forKeyPrefix.length)
-            if (start < 0) return false
-            val end = k.indexOf(']', start + 1)
-            if (end < 0) return false
-            val rowKey = k.substring(start + 1, end)
-            if (rowKey in removedRowKeys) return true
-            for (rk in removedRowKeys) {
-                if (rowKey.startsWith("$rk/")) return true
-            }
-            return false
-        }
+        fun matches(k: String): Boolean = removedRowStateKey(k, forKeyPrefix, removedRowKeys)
         inputFields.keys.removeAll(::matches)
         scrollStates.keys.removeAll(::matches)
         lazyListStates.keys.removeAll(::matches)
@@ -468,6 +458,7 @@ class WidgetInstance internal constructor(
                     else -> mutableStateOf(Null, structuralEqualityPolicy())
                 }
         }
+        memberStates = SlotMemberStates(program.projectedMembers, ::read)
         program.globals.forEachIndexed { i, g -> if (g is Global.State) write(i, eval(g.init, root, g.name)) }
         restore(kept?.saved ?: readSaved(program, savedFile))
         unseal(kept?.sealed ?: readSealed(program, services, secretFile))
@@ -555,6 +546,8 @@ class WidgetInstance internal constructor(
     }
 
     override fun read(slot: Int): Value = cells[slot]!!.value
+
+    override fun readMember(member: SlotMember): Value = memberStates.read(member)
 
     fun androidValue(name: String): Value? = program.globals.indexOfFirst { it is Global.Source && it.kind == "android.$name" }.takeIf { it >= 0 }?.let(::read)
 

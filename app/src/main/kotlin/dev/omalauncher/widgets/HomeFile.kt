@@ -92,6 +92,22 @@ object HomeFile {
 
     private val ITEM_KEYS = setOf("key", "label", "component", "profile", "linux", "shortcut")
 
+    private val TILE_KINDS = listOf("widget", "app", "folder", "androidwidget", "stack")
+    private val TOP_TILE_KEYS = TILE_KINDS.associateWith { kind -> knownTileKeys(kind, inStack = false) }
+    private val STACK_TILE_KEYS = TILE_KINDS.associateWith { kind -> knownTileKeys(kind, inStack = true) }
+
+    private fun lookable(kind: String) = kind == "widget" || kind == "androidwidget" || kind == "stack"
+
+    private fun knownTileKeys(kind: String, inStack: Boolean): Set<String> =
+        setOf(kind, "x", "y", "w", "h") +
+            (if (lookable(kind) && !inStack) setOf(LOOK) else emptySet()) +
+            when (kind) {
+                "folder" -> setOf("apps", TOGETHER)
+                "androidwidget" -> setOf("provider", "profile", "label")
+                "stack" -> setOf("tiles", "active")
+                else -> emptySet()
+            }
+
     val HEADER =
         """
         |# Home's pages, left to right: a face, or tiles on a grid of `columns` columns (home.columns in
@@ -458,26 +474,17 @@ object HomeFile {
             problems += "$where: write a tile as { widget = \"…\" }, { app = \"…\" }, { folder = \"…\", apps = [...] }, { androidwidget = \"…\", provider = \"…\" } or { stack = \"…\", tiles = [...] }"
             return null
         }
-        val kinds = listOf("widget", "app", "folder", "androidwidget", "stack").filter { it in t }
-        if (kinds.size != 1) {
+        val kind = TILE_KINDS.singleOrNull { it in t }
+        if (kind == null) {
             problems += "$where: a tile is one of widget, app, folder, androidwidget or stack"
             return null
         }
-        val kind = kinds[0]
         if (inStack && kind == "stack") {
             problems += "$where: a stack can't hold another stack"
             return null
         }
-        val lookable = kind == "widget" || kind == "androidwidget" || kind == "stack"
-        val known =
-            setOf(kind, "x", "y", "w", "h") +
-                (if (lookable && !inStack) setOf(LOOK) else emptySet()) +
-                when (kind) {
-                    "folder" -> setOf("apps", TOGETHER)
-                    "androidwidget" -> setOf("provider", "profile", "label")
-                    "stack" -> setOf("tiles", "active")
-                    else -> emptySet()
-                }
+        val lookable = lookable(kind)
+        val known = (if (inStack) STACK_TILE_KEYS else TOP_TILE_KEYS).getValue(kind)
         for (k in t.keys) {
             if (k in known) continue
             problems += if (k == LOOK && inStack) "$where: a tile in a stack takes the stack's look; give the stack one" else "$where: $k isn't a $kind tile's"

@@ -159,12 +159,18 @@ JNIEXPORT jint JNICALL FN(read)(JNIEnv *env, jclass cls, jint fd, jint wake, jby
         if (p[1].revents) return 0;
         if (!p[0].revents) continue;
         jsize cap = (*env)->GetArrayLength(env, jbuf);
-        jbyte *buf = (*env)->GetByteArrayElements(env, jbuf, NULL);
+        jboolean copied = JNI_FALSE;
+        jbyte *buf = (*env)->GetByteArrayElements(env, jbuf, &copied);
         if (!buf) return -1;
         ssize_t n;
         do n = read(fd, buf, (size_t)cap);
         while (n < 0 && errno == EINTR);
-        (*env)->ReleaseByteArrayElements(env, jbuf, buf, n > 0 ? 0 : JNI_ABORT);
+        if (copied && cap >= 8192 && cap <= 65536 && n > 0 && n <= cap / 2) {
+            (*env)->SetByteArrayRegion(env, jbuf, 0, (jsize)n, buf);
+            (*env)->ReleaseByteArrayElements(env, jbuf, buf, JNI_ABORT);
+        } else {
+            (*env)->ReleaseByteArrayElements(env, jbuf, buf, n > 0 ? 0 : JNI_ABORT);
+        }
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) continue;
         // EIO: every handle on the program's side is closed.
         return n > 0 ? (jint)n : -1;

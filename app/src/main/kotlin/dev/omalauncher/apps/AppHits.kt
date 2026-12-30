@@ -213,10 +213,18 @@ internal fun appHasIcon(
         else -> appIconOf(runtime, key, mono) != null
     }
 
+private fun appHits(runtime: Runtime): Sequence<AppHit> = sequence {
+    yieldAll(runtime.widgets.apps().asSequence().map { AppHit.Owl(it) })
+    val linux = runtime.linuxApps
+    yieldAll(linux.apps.asSequence().map { AppHit.Linux(it, linux.removals[it.id]) })
+    yieldAll(runtime.androidApps.shownApps.asSequence().map { AppHit.Android(it) })
+    yieldAll(runtime.androidApps.shownShortcuts.asSequence().map { AppHit.Shortcut(it) })
+}
+
 internal fun familiarApps(
     runtime: Runtime,
     limit: Int,
-): List<AppHit> = (recentApps(runtime, limit) + allApps(runtime)).distinctBy { it.key }.take(limit)
+): List<AppHit> = familiarSelection(recentApps(runtime, limit), { appHits(runtime) }, limit, AppHit::key)
 
 internal fun recentApps(
     runtime: Runtime,
@@ -224,15 +232,19 @@ internal fun recentApps(
 ): List<AppHit> {
     val android = runtime.androidApps
     val owl by lazy { runtime.widgets.apps() }
+    val indexed = limit >= 32
+    val shortcutLookup = if (indexed) RecentSnapshotLookup(AndroidShortcut::key) else null
+    val linuxLookup = if (indexed) RecentSnapshotLookup(LinuxApp::id) else null
+    val owlLookup = if (indexed) RecentSnapshotLookup<WidgetSpec> { it.file.name } else null
     return runtime.usage.recent
         .asSequence()
         .mapNotNull { key ->
             val id = key.substringAfter(':')
             when (key.substringBefore(':')) {
                 "a" -> android.byKey[id]?.takeIf { it !in android.hidden }?.let(AppHit::Android)
-                "s" -> android.shownShortcuts.lastOrNull { it.key == id }?.let(AppHit::Shortcut)
-                "l" -> runtime.linuxApps.apps.lastOrNull { it.id == id }?.let { AppHit.Linux(it, runtime.linuxApps.removals[id]) }
-                "o" -> owl.lastOrNull { it.file.name == id }?.let(AppHit::Owl)
+                "s" -> (if (shortcutLookup != null) shortcutLookup.last(android.shownShortcuts, id) else android.shownShortcuts.lastOrNull { it.key == id })?.let(AppHit::Shortcut)
+                "l" -> (if (linuxLookup != null) linuxLookup.last(runtime.linuxApps.apps.toList(), id) else runtime.linuxApps.apps.lastOrNull { it.id == id })?.let { AppHit.Linux(it, runtime.linuxApps.removals[id]) }
+                "o" -> (if (owlLookup != null) owlLookup.last(owl, id) else owl.lastOrNull { it.file.name == id })?.let(AppHit::Owl)
                 else -> null
             }
         }.take(limit)

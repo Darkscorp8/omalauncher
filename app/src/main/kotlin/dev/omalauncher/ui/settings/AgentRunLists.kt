@@ -68,3 +68,18 @@ internal fun runHistoryPage(
     val matching = runs.filter { projectId == null || it.projectId == projectId }.sortedByDescending { it.startedAtMs }
     return RunHistoryPage(shown = matching.take(limit), hasMore = matching.size > limit)
 }
+
+internal fun runHistoryPageSorted(
+    runs: List<RunRecord>,
+    projectId: String?,
+    limit: Int,
+): RunHistoryPage {
+    if (limit < 0) return runHistoryPage(runs, projectId, limit)
+    val shown = ArrayList<RunRecord>()
+    for (run in runs) {
+        if (projectId != null && run.projectId != projectId) continue
+        if (shown.size == limit) return RunHistoryPage(shown, true)
+        shown.add(run)
+    }
+    return RunHistoryPage(shown, false)
+}

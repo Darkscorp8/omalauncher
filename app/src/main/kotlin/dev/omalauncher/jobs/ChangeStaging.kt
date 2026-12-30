@@ -4,6 +4,8 @@ import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
+import dev.omalauncher.widgets.lang.hex
+import dev.omalauncher.widgets.lang.sha256Hex
 import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
@@ -354,9 +356,8 @@ object ChangeStaging {
             md.update(hashes.getValue(k).toByteArray())
             md.update(0)
         }
-        return md.digest().joinToString("") { "%02x".format(it) }.take(12)
+        return md.digest().hex().take(12)
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun sha256(bytes: ByteArray): String = sha256Hex(bytes)
 }

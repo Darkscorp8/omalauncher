@@ -112,8 +112,7 @@ internal class Parakeet(
             Log.i(TAG, "listening${if (hold) ", held" else ""}")
             val chunk = FloatArray(WINDOW)
             // Silero VAD's own cut begins too late for a soft first word.
-            var phrase = FloatArray(RATE * 30)
-            var length = 0
+            val phrase = SpeechPhraseBuffer(KEEP + WINDOW, RATE * 30)
             var speaking = false
             var lastPartial = 0L
             var partialEvery = PARTIAL_MS
@@ -130,7 +129,7 @@ internal class Parakeet(
                     at = erased
                     vad.reset()
                     waiting.clear()
-                    length = 0
+                    phrase.clear()
                     speaking = false
                     lastText = ""
                     partialEvery = PARTIAL_MS
@@ -142,9 +141,7 @@ internal class Parakeet(
                 post { level(level) }
                 val samples = if (n == WINDOW) chunk else chunk.copyOf(n)
                 vad.acceptWaveform(samples)
-                if (length + n > phrase.size) phrase = phrase.copyOf(phrase.size * 2)
-                System.arraycopy(samples, 0, phrase, length, n)
-                length += n
+                phrase.append(samples)
                 if (recognizer == null && loading.isDone) {
                     recognizer = loading.get().value
                     post { ready() }
@@ -157,12 +154,11 @@ internal class Parakeet(
                     if (!speaking) lastPartial = 0
                     speaking = true
                     heard = true
-                } else if (!speaking && length > KEEP) {
-                    System.arraycopy(phrase, length - KEEP, phrase, 0, KEEP)
-                    length = KEEP
+                } else if (!speaking) {
+                    phrase.keepLast(KEEP)
                 }
                 if (recognizer != null && speaking && now - lastPartial >= partialEvery) {
-                    val (text, ms) = decode(recognizer, phrase.copyOf(length))
+                    val (text, ms) = decode(recognizer, phrase.snapshot())
                     partialEvery = maxOf(PARTIAL_MS, ms * 3 / 2)
                     lastPartial = SystemClock.elapsedRealtime()
                     if (text.isNotBlank()) {
@@ -172,10 +168,10 @@ internal class Parakeet(
                 }
                 if (!vad.empty()) {
                     while (!vad.empty()) vad.pop()
-                    val whole = phrase.copyOf(length)
+                    val whole = phrase.snapshot()
                     if (recognizer != null) decode(recognizer, whole).first.ifBlank { lastText }.let { postText(at) { phrase(it) } } else waiting += whole
                     lastText = ""
-                    length = 0
+                    phrase.clear()
                     speaking = false
                     partialEvery = PARTIAL_MS
                     if (!hold) stopping = true
@@ -186,7 +182,7 @@ internal class Parakeet(
             if (cancelled) return
             record.stop()
             vad.flush()
-            val last = if (speaking || !vad.empty()) phrase.copyOf(length) else null
+            val last = if (speaking || !vad.empty()) phrase.snapshot() else null
             if (waiting.isEmpty() && last == null) return
             val r = recognizer ?: loading.get().value
             for (w in waiting) decode(r, w).first.let { postText(at) { phrase(it) } }

@@ -109,7 +109,10 @@ class PhoneFolders(
     fun child(
         dir: Doc,
         name: String,
-    ): Doc? = list(dir).firstOrNull { it.name == name }
+    ): Doc? {
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(dir.tree, dir.id)
+        return selectPhoneChild(query(uri), name, { it.doc(dir.tree, dir.path) }, Doc::name, Doc::isDir)
+    }
 
     fun mkdir(
         dir: Doc,
@@ -183,18 +186,8 @@ class PhoneFolders(
     private fun Cursor.doc(
         tree: Uri,
         parent: String,
-    ): Doc {
-        val name = getString(1).orEmpty()
-        return Doc(
-            tree = tree,
-            id = getString(0),
-            name = name,
-            path = if (parent.isEmpty()) name else "$parent/$name",
-            isDir = getString(2) == Document.MIME_TYPE_DIR,
-            // A folder's is the provider's own business (4096 for a directory's inode).
-            size = if (isNull(3) || getString(2) == Document.MIME_TYPE_DIR) 0 else getLong(3),
-            modified = if (isNull(4)) 0 else getLong(4),
-        )
+    ): Doc = readPhoneDoc(this, parent) { id, name, path, isDir, size, modified ->
+        Doc(tree, id, name, path, isDir, size, modified)
     }
 
     private fun Doc.copyAs(name: String) = Doc(tree, id, name, name, isDir, size, modified)
@@ -213,4 +206,37 @@ class PhoneFolders(
             if (name.isBlank() || '/' in name || name == "." || name == "..") throw IOException("invalid name")
         }
     }
+}
+
+
+internal inline fun <T : Any> selectPhoneChild(
+    cursor: Cursor?,
+    name: String,
+    read: (Cursor) -> T,
+    nameOf: (T) -> String,
+    isDir: (T) -> Boolean,
+): T? = cursor?.use { c ->
+    var selected: T? = null
+    while (c.moveToNext()) {
+        val row = read(c)
+        if (nameOf(row) == name && (selected == null || !isDir(selected) && isDir(row))) selected = row
+    }
+    selected
+}
+
+internal inline fun <T> readPhoneDoc(
+    cursor: Cursor,
+    parent: String,
+    make: (String, String, String, Boolean, Long, Long) -> T,
+): T {
+    val name = cursor.getString(1).orEmpty()
+    return make(
+        cursor.getString(0),
+        name,
+        if (parent.isEmpty()) name else "$parent/$name",
+        cursor.getString(2) == Document.MIME_TYPE_DIR,
+        // A folder's is the provider's own business (4096 for a directory's inode).
+        if (cursor.isNull(3) || cursor.getString(2) == Document.MIME_TYPE_DIR) 0 else cursor.getLong(3),
+        if (cursor.isNull(4)) 0 else cursor.getLong(4),
+    )
 }

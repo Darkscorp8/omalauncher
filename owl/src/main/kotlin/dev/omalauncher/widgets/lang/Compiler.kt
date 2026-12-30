@@ -43,6 +43,8 @@ class Compiler private constructor(
 
         private const val MAX_FN_DEPTH = 64
 
+        private const val MAX_PROJECTED_MEMBERS = 128
+
         fun compile(
             src: String,
             language: String = textsLanguage(),
@@ -444,6 +446,21 @@ class Compiler private constructor(
     private val fnRawRefs = HashMap<String, Set<String>>()
     private val compRawRefs = HashMap<String, Set<String>>()
 
+    private class MemberCapture {
+        var members: LinkedHashSet<SlotMember>? = null
+    }
+
+    private val projectedMembers = LinkedHashSet<SlotMember>()
+    private val memberCaptures = ArrayList<MemberCapture>()
+
+    private fun rememberMember(member: SlotMember) {
+        if (projectedMembers.size < MAX_PROJECTED_MEMBERS) projectedMembers += member
+        for (capture in memberCaptures) {
+            val fields = capture.members ?: LinkedHashSet<SlotMember>().also { capture.members = it }
+            if (fields.size < MAX_PROJECTED_MEMBERS) fields += member
+        }
+    }
+
     private fun <T> captureEffects(block: () -> T): Pair<T, DeclEffects> {
         val prevNeeds = needs
         val prevMixNeeds = mixNeeds
@@ -461,7 +478,14 @@ class Compiler private constructor(
         val prevTextsRtl = textsRtl
         val prevSecretHosts = secretHosts.mapValues { it.value.toHashSet() }
         val prevNodes = nodes
-        val result = block()
+        val memberCapture = MemberCapture()
+        memberCaptures += memberCapture
+        val result =
+            try {
+                block()
+            } finally {
+                memberCaptures.removeAt(memberCaptures.lastIndex)
+            }
         val addedNeeds = if (needs !== prevNeeds) needs else null
         val addedMixNeeds = if (mixNeeds !== prevMixNeeds) mixNeeds else null
         val addedCommands = commands.filter { it !in prevCommands }
@@ -492,6 +516,7 @@ class Compiler private constructor(
                 textsRtl = textsRtl && !prevTextsRtl,
                 secretHosts = addedSecrets,
                 nodes = nodes - prevNodes,
+                projectedMembers = memberCapture.members?.toList().orEmpty(),
             )
         return result to effects
     }
@@ -513,6 +538,7 @@ class Compiler private constructor(
         if (e.textsRtl) textsRtl = true
         for ((k, hosts) in e.secretHosts) secretHosts.getOrPut(k) { HashSet() }.addAll(hosts)
         nodes += e.nodes
+        e.projectedMembers.forEach(::rememberMember)
     }
 
     private fun expandRefs(
@@ -573,7 +599,9 @@ class Compiler private constructor(
         }
     }
 
-    private fun program(): Program {
+    private fun program(): Program = buildProgram().also { it.projectedMembers = projectedMembers.toList() }
+
+    private fun buildProgram(): Program {
         val body = ast.body
         val levelField = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.firstOrNull { it.name == "owl" }
         val level = levelField?.let { constant(it.value, "meta values").num()?.toInt() ?: fail("owl: takes a number, like owl: 1", it.pos) } ?: 1
@@ -2023,7 +2051,9 @@ class Compiler private constructor(
                     } finally {
                         repeated--
                     }
-                WNode.For(list, it.key?.let { k -> ex(k, inner) }, body, it.pos, keyPurity(it.key, it.name, it.index))
+                WNode.For(list, it.key?.let { k -> ex(k, inner) }, body, it.pos, keyPurity(it.key, it.name, it.index)).also { node ->
+                    node.compactDrawFrame = mode == Children.DRAW && it.index == null
+                }
             }
             is Item.Let -> error("lets are gathered by items()")
             is Item.Call -> {
@@ -3019,6 +3049,13 @@ class Compiler private constructor(
         return slots[name]?.let { Ref.Slot(it) }
     }
 
+    private fun projectedSlot(receiver: Expr, scope: Scope): Ref.Slot? {
+        if (reviewing || unreachableDepth > 0) return null
+        val name = (receiver as? Expr.Name)?.name ?: return null
+        if (name !in sources && (name !in states || name in secrets)) return null
+        return lookup(name, scope) as? Ref.Slot
+    }
+
     private fun isSecret(
         e: Expr,
         s: Scope,
@@ -3077,14 +3114,19 @@ class Compiler private constructor(
             is Expr.MapLit -> {
                 val keys = e.entries.map { it.first }
                 val vals = e.entries.map { ex(it.second, s) }
-                fold(vals) { env -> Obj(LinkedHashMap<String, Value>().apply { keys.forEachIndexed { i, k -> put(k, vals[i](env)) } }) }
+                val capacity = if (keys.size in 1..64) (keys.toHashSet().size * 4 + 2) / 3 else null
+                fold(vals) { env ->
+                    val fields = if (capacity == null) LinkedHashMap<String, Value>() else LinkedHashMap<String, Value>(capacity)
+                    keys.forEachIndexed { i, k -> fields[k] = vals[i](env) }
+                    Obj(fields)
+                }
             }
             is Expr.Unary -> {
                 val a = ex(e.e, s)
                 if (e.op == "!") {
-                    fold(listOf(a)) { env -> bool(!a(env).truthy) }
+                    fold(a) { env -> bool(!a(env).truthy) }
                 } else {
-                    val slow = fold(listOf(a)) { env -> a(env).num()?.let { Num(-it) } ?: Null }
+                    val slow = fold(a) { env -> a(env).num()?.let { Num(-it) } ?: Null }
                     if (numberish(a)) fastOf(a).let { x -> numeric(slow) { env -> -x.of(env) } } else slow
                 }
             }
@@ -3123,7 +3165,7 @@ class Compiler private constructor(
                 } else {
                     val (a, b) = if (check) checking { ex(e.a, s) to ex(e.b, s) } else ex(e.a, s) to ex(e.b, s)
                     val op = Builtins.operator(e.op)
-                    arithmetic(e.op, a, b, fold(listOf(a, b)) { env -> op(a(env), b(env)) })
+                    arithmetic(e.op, a, b, fold(a, b) { env -> op(a(env), b(env)) })
                 }
             }
             is Expr.Cond -> {
@@ -3152,12 +3194,32 @@ class Compiler private constructor(
                 }
                 androidSource(e.e, s)?.let { since("$it.${e.name}", e.pos) }
                 val o = ex(e.e, s)
-                fold(listOf(o)) { env -> Builtins.member(o(env), e.name) }
+                val ref = if (o.const == null) projectedSlot(e.e, s) else null
+                if (ref == null) {
+                    fold(o) { env -> Builtins.member(o(env), e.name) }
+                } else {
+                    val member = SlotMember(ref.index, e.name)
+                    rememberMember(member)
+                    Ev(null) { env ->
+                        val host = env.host
+                        if (host is SlotMemberHost) host.readMember(member) else Builtins.member(o(env), e.name)
+                    }
+                }
             }
             is Expr.Index -> {
-                val o = ex(e.e, s)
-                val i = ex(e.index, s)
-                fold(listOf(o, i)) { env -> Builtins.index(o(env), i(env)) }
+                val map = e.e as? Expr.Call
+                val singletonMap =
+                    map?.name == "map" && map.args.size == 2 && map.named.isEmpty() &&
+                        (map.args[0] as? Expr.ListLit)?.items?.size == 1 &&
+                        ((e.index as? Expr.Lit)?.value as? Num)?.v == 0.0
+                val builtin = if (singletonMap) Builtins.all["map"] else null
+                if (map != null && builtin === Builtins.mapBuiltin) {
+                    call(map, s, singletonMapFirst = builtin)
+                } else {
+                    val o = ex(e.e, s)
+                    val i = ex(e.index, s)
+                    fold(o, i) { env -> Builtins.index(o(env), i(env)) }
+                }
             }
             is Expr.Call -> call(e, s)
             is Expr.Lambda -> {
@@ -3271,18 +3333,109 @@ class Compiler private constructor(
     }
 
     private fun fold(
+        constant: Boolean,
+        f: (Env) -> Value,
+    ): Ev =
+        if (constant) runCatching { Ev.of(f(Env.root(constHost))) }.getOrElse { Ev(null, f) }
+        else Ev(null, f)
+
+    private fun fold(
+        a: Ev,
+        f: (Env) -> Value,
+    ): Ev = fold(a.const != null, f)
+
+    private fun fold(
+        a: Ev,
+        b: Ev,
+        f: (Env) -> Value,
+    ): Ev = fold(a.const != null && b.const != null, f)
+
+    private fun fold(
         inputs: List<Ev>,
         f: (Env) -> Value,
     ): Ev {
-        if (inputs.all { it.const != null }) {
-            return runCatching { Ev.of(f(Env.root(constHost))) }.getOrElse { Ev(null, f) }
+        for (i in inputs.indices) {
+            if (inputs[i].const == null) return fold(false, f)
         }
-        return Ev(null, f)
+        return fold(true, f)
+    }
+
+    private fun mergeLiteralCall(
+        e: Expr.Call,
+        s: Scope,
+        literal: Expr.MapLit,
+        b: Builtin,
+    ): Ev {
+        val base = ex(e.args[0], s)
+        val keys = literal.entries.map { it.first }
+        val fields = literal.entries.map { ex(it.second, s) }
+        val patch =
+            if (fields.all { it.const != null }) {
+                val capacity = (keys.toHashSet().size * 4 + 2) / 3
+                fold(fields) { env ->
+                    val out = LinkedHashMap<String, Value>(capacity)
+                    keys.forEachIndexed { i, k -> out[k] = fields[i](env) }
+                    Obj(out)
+                }
+            } else {
+                null
+            }
+        if (patch?.const != null) {
+            val impl = b.impl
+            val run: (Env) -> Value = { env ->
+                env.host.budget.tick()
+                try {
+                    impl(Args(listOf(base(env), patch(env)), env.host))
+                } catch (x: WidgetError) {
+                    throw x
+                } catch (x: RuntimeException) {
+                    throw WidgetError("merge: ${x.message}")
+                }
+            }
+            if (b.pure && base.const != null) {
+                return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x ->
+                    if (unreachableDepth > 0) return Ev(null, run)
+                    fail(x.message ?: "can't evaluate", e.pos)
+                }
+            }
+            return Ev(null, run)
+        }
+
+        return Ev(null) { env ->
+            env.host.budget.tick()
+            try {
+                val original = base(env)
+                val values = Array<Value>(fields.size) { fields[it](env) }
+                val out = LinkedHashMap<String, Value>()
+                if (original is Obj) out.putAll(original.fields)
+                for (i in keys.indices) out[keys[i]] = values[i]
+                Obj(out)
+            } catch (x: WidgetError) {
+                throw x
+            } catch (x: RuntimeException) {
+                throw WidgetError("merge: ${x.message}")
+            }
+        }
+    }
+
+    private inline fun directBuiltinRun(
+        name: String,
+        crossinline invoke: (Env) -> Value,
+    ): (Env) -> Value = { env ->
+        env.host.budget.tick()
+        try {
+            invoke(env)
+        } catch (x: WidgetError) {
+            throw x
+        } catch (x: RuntimeException) {
+            throw WidgetError("$name: ${x.message}")
+        }
     }
 
     private fun call(
         e: Expr.Call,
         s: Scope,
+        singletonMapFirst: Builtin? = null,
     ): Ev {
         if (e.args.isNotEmpty() && isTexts(e.args[0], s) && (e.name in texts!! || e.name !in Builtins.all)) return textCall(e, s)
         if (e.name == "paste") fail("paste() puts the clipboard's text into a state, in onTap or onLongPress: pasted = paste()", e.pos)
@@ -3290,9 +3443,11 @@ class Compiler private constructor(
         if (e.name == "pickImage") fail("pickImage() puts the photo picked into a state, in onTap: photo = pickImage()", e.pos)
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
-        if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
-        if (e.name in setOf("cmd", "stream", "http", "file")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)
-        val b = Builtins.all[e.name]
+        when (e.name) {
+            "history", "prev" -> fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
+            "cmd", "stream", "http", "file" -> fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)
+        }
+        val b = singletonMapFirst ?: Builtins.all[e.name]
         if (b == null) {
             val userFn = currentFunctions[e.name]
             if (userFn != null) {
@@ -3359,19 +3514,70 @@ class Compiler private constructor(
             fail("${e.name} takes ${if (b.min == b.max) "${b.min}" else "${b.min}-${b.max}"} arguments, not ${e.args.size}", e.pos)
         }
         if (e.name == "lang") return Ev.of(Str(if (language == TRADITIONAL_CHINESE) "zh" else language))
+        if (e.name == "merge" && e.args.size == 2) {
+            val literal = e.args[1] as? Expr.MapLit
+            if (literal != null && literal.entries.size in 1..64) return mergeLiteralCall(e, s, literal, b)
+        }
         val urlSecret = (e.args.singleOrNull() as? Expr.Name)?.takeIf { e.name == "enc" && inUrl && isSecret(it, s) }
         val args = if (urlSecret != null) listOf(withSecrets { ex(urlSecret, s) }) else e.args.map { ex(it, s) }
         val impl = b.impl
-        val run: (Env) -> Value = { env ->
-            env.host.budget.tick()
-            try {
-                impl(Args(List(args.size) { args[it](env) }, env.host))
-            } catch (x: WidgetError) {
-                throw x
-            } catch (x: RuntimeException) {
-                throw WidgetError("${e.name}: ${x.message}")
+        val run: (Env) -> Value =
+            if (singletonMapFirst != null) {
+                val item = args[0].items?.single() ?: Ev.of((args[0].const as Lst).items.single())
+                val function = args[1]
+                val fused: (Env) -> Value = { env ->
+                    env.host.budget.tick()
+                    try {
+                        val value = item(env)
+                        val f = function(env) as? Fn ?: throw WidgetError("argument 2 must be a function like x => x.name")
+                        env.host.budget.tick(1)
+                        f.callIndexed(value, 0)
+                    } catch (x: WidgetError) {
+                        throw x
+                    } catch (x: RuntimeException) {
+                        throw WidgetError("map: ${x.message}")
+                    }
+                }
+                fused
+            } else if (e.name == "len" && b === Builtins.lenBuiltin) {
+                val value = args[0]
+                directBuiltinRun(e.name) { env -> Builtins.lenOne(value(env)) }
+            } else if (e.name == "alpha" && b === Builtins.alphaBuiltin) {
+                val value = args[0]
+                val opacity = args[1]
+                directBuiltinRun(e.name) { env -> Builtins.alphaTwo(value(env), opacity(env), env.host) }
+            } else if (e.name == "mix" && b === Builtins.mixBuiltin) {
+                val first = args[0]
+                val second = args[1]
+                val amount = args[2]
+                directBuiltinRun(e.name) { env -> Builtins.mixThree(first(env), second(env), amount(env), env.host) }
+            } else if (e.name == "hash" && args.size in 1..3) {
+                { env ->
+                    env.host.budget.tick()
+                    try {
+                        when (args.size) {
+                            1 -> Builtins.hashOne(args[0](env))
+                            2 -> Builtins.hashTwo(args[0](env), args[1](env))
+                            else -> Builtins.hashThree(args[0](env), args[1](env), args[2](env))
+                        }
+                    } catch (x: WidgetError) {
+                        throw x
+                    } catch (x: RuntimeException) {
+                        throw WidgetError("hash: ${x.message}")
+                    }
+                }
+            } else {
+                { env ->
+                    env.host.budget.tick()
+                    try {
+                        impl(Args(List(args.size) { args[it](env) }, env.host))
+                    } catch (x: WidgetError) {
+                        throw x
+                    } catch (x: RuntimeException) {
+                        throw WidgetError("${e.name}: ${x.message}")
+                    }
+                }
             }
-        }
         if (b.pure && args.all { it.const != null }) {
             return runCatching { Ev.of(run(Env.root(constHost))) }.getOrElse { x ->
                 if (unreachableDepth > 0) return Ev(null, run)

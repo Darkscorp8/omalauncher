@@ -321,8 +321,23 @@ internal object SmsNames {
 internal object SmsThreads {
     const val MAX = 200
 
-    fun of(newestFirst: List<SmsMessage>): List<SmsThread> =
-        newestFirst.groupBy { it.thread }.values.map { messages ->
-            SmsThread(messages.first(), messages.count { !it.read && !it.outgoing }, messages.size)
-        }.take(MAX)
+    fun of(newestFirst: List<SmsMessage>): List<SmsThread> {
+        if (newestFirst.isEmpty()) return emptyList()
+        val threads = LinkedHashMap<String, ThreadCount>()
+        for (message in newestFirst) {
+            val existing = threads[message.thread]
+            if (existing != null) {
+                existing.count++
+                if (!message.read && !message.outgoing) existing.unread++
+            } else if (threads.size < MAX) {
+                threads[message.thread] = ThreadCount(message)
+            }
+        }
+        return threads.values.map { SmsThread(it.newest, it.unread, it.count) }
+    }
+
+    private class ThreadCount(val newest: SmsMessage) {
+        var unread = if (!newest.read && !newest.outgoing) 1 else 0
+        var count = 1
+    }
 }

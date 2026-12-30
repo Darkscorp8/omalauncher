@@ -4,6 +4,7 @@ import androidx.compose.runtime.MonotonicFrameClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -14,24 +15,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FrameCoordinatorTest {
-    private class FakeClockDriver(
-        private val vsyncNanos: Long = 16_666_666L,
-    ) : FrameDriver {
-        var now: Long = 0L
-        var jitterNanos: Long = 0L
+    private class ManualFrameDriver : FrameDriver {
+        override fun nowNanos(): Long = 0L
 
-        override fun nowNanos(): Long = now
+        override suspend fun awaitFrameNanos(): Long = awaitCancellation()
 
-        override suspend fun awaitFrameNanos(): Long {
-            now += vsyncNanos + jitterNanos
-            return now
-        }
-
-        override suspend fun waitOrWake(
-            waitMs: Long,
-            wake: Channel<Unit>,
-        ) {
-            now += waitMs * 1_000_000L
+        override suspend fun waitOrWake(waitMs: Long, wake: Channel<Unit>) {
+            wake.receive()
         }
     }
 
@@ -70,7 +60,7 @@ class FrameCoordinatorTest {
 
     @Test
     fun emptyDisplayHasNoActiveLoopOrCallbacks() {
-        val driver = FakeClockDriver()
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 120f, testScope())
         assertEquals(0, coordinator.activeCount())
         assertFalse(coordinator.isRunning())
@@ -81,7 +71,7 @@ class FrameCoordinatorTest {
 
     @Test
     fun mixedRatesPreserveIndependentFpsAndShareTimestamps() {
-        val driver = FakeClockDriver(vsyncNanos = 8_333_333L)
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 120f, testScope())
         val t60 = FakeTarget(fps = 60.0)
         val t30 = FakeTarget(fps = 30.0)
@@ -89,13 +79,9 @@ class FrameCoordinatorTest {
         val c60 = FrameConsumer(t60) { false }
         val c30 = FrameConsumer(t30) { false }
         val c10 = FrameConsumer(t10) { false }
-        c60.active = true
-        c30.active = true
-        c10.active = true
-        val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val set = field.get(coordinator) as MutableSet<FrameConsumer>
-        set.addAll(listOf(c60, c30, c10))
+        coordinator.register(c60)
+        coordinator.register(c30)
+        coordinator.register(c10)
 
         var now = 0L
         repeat(120) {
@@ -109,22 +95,19 @@ class FrameCoordinatorTest {
         assertEquals(t60.times[0], t30.times[0], 1e-9)
         assertEquals(t60.times[0], t10.times[0], 1e-9)
         assertEquals(t60.times[6], t30.times[3], 1e-9)
+        coordinator.dispose()
     }
 
     @Test
     fun slowConsumerHalvesRateWithoutAffectingPeers() {
-        val driver = FakeClockDriver(vsyncNanos = 16_666_666L)
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 60f, testScope())
         val fast = FakeTarget(fps = 60.0, slow = false)
         val slow = FakeTarget(fps = 60.0, slow = true)
         val cFast = FrameConsumer(fast) { false }
         val cSlow = FrameConsumer(slow) { false }
-        cFast.active = true
-        cSlow.active = true
-        val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val set = field.get(coordinator) as MutableSet<FrameConsumer>
-        set.addAll(listOf(cFast, cSlow))
+        coordinator.register(cFast)
+        coordinator.register(cSlow)
 
         var now = 0L
         repeat(60) {
@@ -134,22 +117,19 @@ class FrameCoordinatorTest {
 
         assertEquals(60, fast.times.size)
         assertEquals(30, slow.times.size)
+        coordinator.dispose()
     }
 
     @Test
     fun coveredAndUnreadRulesParkConsumerAndAvoidBurstOnResume() {
-        val driver = FakeClockDriver(vsyncNanos = 16_666_666L)
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 60f, testScope())
         var covered = false
         var parkedCount = 0
         val target = FakeTarget(fps = 60.0, keepReadingTime = false)
         val consumer = FrameConsumer(target) { covered }
         consumer.onPark = { parkedCount++ }
-        consumer.active = true
-        val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val set = field.get(coordinator) as MutableSet<FrameConsumer>
-        set.add(consumer)
+        coordinator.register(consumer)
 
         var now = 0L
         repeat(10) {
@@ -163,8 +143,7 @@ class FrameCoordinatorTest {
         target.keepReadingTime = true
         target.timeRead = true
         consumer.unread = 0
-        consumer.active = true
-        set.add(consumer)
+        coordinator.register(consumer)
 
         now += 5_000_000_000L
         coordinator.dispatch(now)
@@ -181,15 +160,11 @@ class FrameCoordinatorTest {
 
     @Test
     fun runsEachFrameStaysActiveWithoutTimeReads() {
-        val driver = FakeClockDriver(vsyncNanos = 16_666_666L)
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 60f, testScope())
         val target = FakeTarget(fps = 60.0, runsEachFrame = true, keepReadingTime = false)
         val consumer = FrameConsumer(target) { false }
-        consumer.active = true
-        val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val set = field.get(coordinator) as MutableSet<FrameConsumer>
-        set.add(consumer)
+        coordinator.register(consumer)
 
         var now = 0L
         repeat(10) {
@@ -198,48 +173,41 @@ class FrameCoordinatorTest {
         }
         assertEquals(10, target.times.size)
         assertTrue(consumer.active)
+        coordinator.dispose()
     }
 
     @Test
     fun jitterWithinQuarterTickDoesNotSkipFrames() {
-        val driver = FakeClockDriver(vsyncNanos = 16_666_666L)
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 60f, testScope())
         val target = FakeTarget(fps = 60.0)
         val consumer = FrameConsumer(target) { false }
-        consumer.active = true
-        val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val set = field.get(coordinator) as MutableSet<FrameConsumer>
-        set.add(consumer)
+        coordinator.register(consumer)
 
         val timestamps = listOf(0L, 15_000_000L, 34_000_000L, 49_000_000L, 67_000_000L)
         for (ts in timestamps) coordinator.dispatch(ts)
         assertEquals(5, target.times.size)
+        coordinator.dispose()
     }
 
     @Test
     fun sleepSkipsIntermediateVsyncsForLowFpsAndWakesForNewDisplay() =
         runBlocking {
-            val driver = FakeClockDriver(vsyncNanos = 8_333_333L)
+            val driver = ManualFrameDriver()
             val coordinator = FrameCoordinator(driver, 120f, testScope())
             val slowTarget = FakeTarget(fps = 1.0)
             val consumer = FrameConsumer(slowTarget) { false }
             consumer.startNanos = 0L
             consumer.lastNanos = 0L
             consumer.pacer.restart(1_000_000_000L)
-            consumer.active = true
-            val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-            @Suppress("UNCHECKED_CAST")
-            val set = field.get(coordinator) as MutableSet<FrameConsumer>
-            set.add(consumer)
+            coordinator.register(consumer)
 
             val sleepMs = coordinator.nextSleepMs(0L)
             assertTrue(sleepMs in 970L..985L)
 
             val fastTarget = FakeTarget(fps = 60.0)
             val fastConsumer = FrameConsumer(fastTarget) { false }
-            fastConsumer.active = true
-            set.add(fastConsumer)
+            coordinator.register(fastConsumer)
             assertEquals(0L, coordinator.nextSleepMs(0L))
 
             coordinator.unregister(consumer)
@@ -250,19 +218,15 @@ class FrameCoordinatorTest {
 
     @Test
     fun dynamicFpsChangeAndScreenReplacingTilePreserveTiming() {
-        val driver = FakeClockDriver(vsyncNanos = 16_666_666L)
+        val driver = ManualFrameDriver()
         val coordinator = FrameCoordinator(driver, 60f, testScope())
         var screenOpen = false
         val tile = FakeTarget(fps = 60.0)
         val screen = FakeTarget(fps = 30.0)
         val cTile = FrameConsumer(tile) { screenOpen }
         val cScreen = FrameConsumer(screen) { !screenOpen }
-        cTile.active = true
-        cScreen.active = true
-        val field = FrameCoordinator::class.java.getDeclaredField("consumers").apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val set = field.get(coordinator) as MutableSet<FrameConsumer>
-        set.addAll(listOf(cTile, cScreen))
+        coordinator.register(cTile)
+        coordinator.register(cScreen)
 
         var now = 0L
         repeat(6) {
@@ -273,8 +237,7 @@ class FrameCoordinatorTest {
         assertEquals(0, screen.times.size)
 
         screenOpen = true
-        cScreen.active = true
-        set.add(cScreen)
+        coordinator.register(cScreen)
         repeat(6) {
             coordinator.dispatch(now)
             now += 16_666_666L
@@ -288,7 +251,104 @@ class FrameCoordinatorTest {
             now += 16_666_666L
         }
         assertTrue(screen.times.size >= 6)
+        coordinator.dispose()
     }
+    @Test
+    fun dispatchRetainsStartRosterAcrossRemoveAddAndReorder() {
+        val coordinator = FrameCoordinator(ManualFrameDriver(), 60f, testScope())
+        val calls = ArrayList<String>()
+        fun consumer(name: String, action: () -> Unit = {}): FrameConsumer {
+            val base = FakeTarget()
+            return FrameConsumer(object : FrameTarget by base {
+                override fun onFrame(timeSeconds: Double, dtSeconds: Double) {
+                    base.onFrame(timeSeconds, dtSeconds)
+                    calls += name
+                    action()
+                }
+            }) { false }
+        }
+        val b = consumer("b")
+        val c = consumer("c")
+        val d = consumer("d")
+        var changed = false
+        val a = consumer("a") {
+            if (!changed) {
+                changed = true
+                coordinator.unregister(b)
+                coordinator.register(d)
+                coordinator.register(b)
+                coordinator.unregister(c)
+            }
+        }
+        coordinator.register(a)
+        coordinator.register(b)
+        coordinator.register(c)
+        coordinator.dispatch(0L)
+        assertEquals(listOf("a", "b"), calls)
+        coordinator.dispatch(16_666_666L)
+        assertEquals(listOf("a", "b", "a", "d", "b"), calls)
+        coordinator.dispose()
+    }
+
+    @Test
+    fun nestedDispatchTakesNewRosterWhileOuterUsesItsOwnSnapshot() {
+        val coordinator = FrameCoordinator(ManualFrameDriver(), 60f, testScope())
+        val calls = ArrayList<String>()
+        fun consumer(name: String, action: () -> Unit = {}): FrameConsumer {
+            val base = FakeTarget()
+            return FrameConsumer(object : FrameTarget by base {
+                override fun onFrame(timeSeconds: Double, dtSeconds: Double) {
+                    base.onFrame(timeSeconds, dtSeconds)
+                    calls += name
+                    action()
+                }
+            }) { false }
+        }
+        val b = consumer("b")
+        val c = consumer("c")
+        val d = consumer("d")
+        var changed = false
+        val a = consumer("a") {
+            if (!changed) {
+                changed = true
+                coordinator.unregister(b)
+                coordinator.register(d)
+                coordinator.register(b)
+                coordinator.dispatch(0L)
+            }
+        }
+        coordinator.register(a)
+        coordinator.register(b)
+        coordinator.register(c)
+        coordinator.dispatch(0L)
+        assertEquals(listOf("a", "c", "d", "b"), calls)
+        coordinator.dispatch(16_666_666L)
+        assertEquals(listOf("a", "c", "d", "b", "a", "c", "d", "b"), calls)
+        coordinator.dispose()
+    }
+
+    @Test
+    fun disposeInsideCallbackClearsRosterAndStopsRemainingDispatch() {
+        val coordinator = FrameCoordinator(ManualFrameDriver(), 60f, testScope())
+        val base = FakeTarget()
+        val second = FakeTarget()
+        val a = FrameConsumer(object : FrameTarget by base {
+            override fun onFrame(timeSeconds: Double, dtSeconds: Double) {
+                base.onFrame(timeSeconds, dtSeconds)
+                coordinator.dispose()
+            }
+        }) { false }
+        val b = FrameConsumer(second) { false }
+        coordinator.register(a)
+        coordinator.register(b)
+        coordinator.dispatch(0L)
+        coordinator.dispatch(16_666_666L)
+        assertEquals(1, base.times.size)
+        assertEquals(0, second.times.size)
+        assertEquals(0, coordinator.activeCount())
+        assertFalse(coordinator.isRunning())
+    }
+
     private class SuspendedClock : MonotonicFrameClock {
         private val frames = Channel<Long>()
         var awaiting = 0

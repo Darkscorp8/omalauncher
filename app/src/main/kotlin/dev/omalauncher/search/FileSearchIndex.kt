@@ -6,39 +6,26 @@ import androidx.compose.runtime.setValue
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.storage.PhoneFolders
 import dev.omalauncher.upgrade.Versioned
-import dev.omalauncher.widgets.lang.SearchCatalog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import kotlin.coroutines.coroutineContext
 
-data class IndexedFile(
-    val tree: String,
-    val docId: String,
-    val name: String,
-    val path: String,
-    val isDir: Boolean,
-)
-
 class FileSearchIndex(
     private val cacheFile: File,
     private val folders: PhoneFolders,
 ) {
-    private val mutex = Mutex()
+    private val refreshing = FileIndexRefreshGate<FileCatalogSnapshot>()
 
     var revision by mutableIntStateOf(0)
         private set
 
-    private class Index(val generation: Int, val catalog: SearchCatalog<IndexedFile>)
-
     @Volatile
-    private var index: Index? = null
+    private var index: FileCatalogSnapshot? = null
 
     @Volatile
     private var lastBuildMs = 0L
@@ -63,56 +50,61 @@ class FileSearchIndex(
 
     suspend fun refreshIfStale(maxAgeMs: Long = REFRESH_MS) {
         val current = ensureLoaded()
-        val now = System.currentTimeMillis()
-        if (current.generation == folders.changes && now - lastBuildMs in 0 until maxAgeMs) return
-        rebuild()
+        if (fresh(current, maxAgeMs)) return
+        refreshing.refresh(current, { index }, { fresh(it, maxAgeMs) }, ::rebuildLocked)
     }
 
-    suspend fun rebuild() {
-        mutex.withLock {
-            val changes = folders.changes
-            val collected = ArrayList<IndexedFile>()
-            withContext(Dispatchers.IO) {
-                val roots = runCatching { folders.folders() }.getOrDefault(emptyList())
-                val queue = ArrayDeque<Pair<PhoneFolders.Doc, Int>>()
-                for (root in roots) queue.addLast(root.root to 0)
-                while (queue.isNotEmpty() && collected.size < MAX_FILES) {
-                    coroutineContext.ensureActive()
-                    val (dir, depth) = queue.removeFirst()
-                    if (depth >= MAX_DEPTH) continue
-                    val children = runCatching { folders.list(dir) }.getOrDefault(emptyList())
-                    for (child in children) {
-                        if (collected.size >= MAX_FILES) break
-                        collected += IndexedFile(
-                            tree = child.tree.toString(),
-                            docId = child.id,
-                            name = child.name,
-                            path = child.path,
-                            isDir = child.isDir,
-                        )
-                        if (child.isDir && depth + 1 < MAX_DEPTH) {
-                            queue += child to (depth + 1)
-                        }
+    private fun fresh(current: FileCatalogSnapshot, maxAgeMs: Long): Boolean {
+        val now = System.currentTimeMillis()
+        return current.generation == folders.changes && now - lastBuildMs in 0 until maxAgeMs
+    }
+
+    suspend fun rebuild() = refreshing.force(::rebuildLocked)
+
+    private suspend fun rebuildLocked(): FileCatalogSnapshot? {
+        val changes = folders.changes
+        val collected = ArrayList<IndexedFile>()
+        withContext(Dispatchers.IO) {
+            val roots = runCatching { folders.folders() }.getOrDefault(emptyList())
+            val queue = ArrayDeque<Pair<PhoneFolders.Doc, Int>>()
+            for (root in roots) queue.addLast(root.root to 0)
+            while (queue.isNotEmpty() && collected.size < MAX_FILES) {
+                coroutineContext.ensureActive()
+                val (dir, depth) = queue.removeFirst()
+                if (depth >= MAX_DEPTH) continue
+                val children = runCatching { folders.list(dir) }.getOrDefault(emptyList())
+                for (child in children) {
+                    if (collected.size >= MAX_FILES) break
+                    collected += IndexedFile(
+                        tree = child.tree.toString(),
+                        docId = child.id,
+                        name = child.name,
+                        path = child.path,
+                        isDir = child.isDir,
+                    )
+                    if (child.isDir && depth + 1 < MAX_DEPTH) {
+                        queue += child to (depth + 1)
                     }
                 }
             }
-            if (changes != folders.changes) return
-            val built = withContext(Dispatchers.Default) { buildIndex(changes, collected) }
-            if (changes != folders.changes) return
-            index = built
-            revision++
-            lastBuildMs = System.currentTimeMillis()
-            save(collected)
         }
+        if (changes != folders.changes) return null
+        val built = withContext(Dispatchers.Default) { buildIndex(changes, collected, index) }
+        if (changes != folders.changes) return null
+        index = built
+        revision++
+        lastBuildMs = System.currentTimeMillis()
+        save(collected)
+        return built
     }
 
-    private suspend fun buildIndex(generation: Int, files: List<IndexedFile>): Index {
+    private suspend fun buildIndex(generation: Int, files: List<IndexedFile>, previous: FileCatalogSnapshot? = null): FileCatalogSnapshot {
         val ctx = coroutineContext
-        return Index(generation, SearchCatalog(files, name = { ctx.ensureActive(); it.name }))
+        return FileCatalogSnapshot.build(generation, files, previous) { ctx.ensureActive() }
     }
 
-    private suspend fun ensureLoaded(): Index =
-        index ?: mutex.withLock {
+    private suspend fun ensureLoaded(): FileCatalogSnapshot =
+        index ?: refreshing.locked {
             index ?: withContext(Dispatchers.IO) { buildIndex(-1, load()) }.also { index = it }
         }
 

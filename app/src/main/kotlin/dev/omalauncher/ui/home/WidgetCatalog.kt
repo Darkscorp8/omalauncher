@@ -45,6 +45,7 @@ import dev.omalauncher.ui.kit.Text
 import dev.omalauncher.ui.kit.TextTone
 import dev.omalauncher.widgets.AndroidWidgetItem
 import dev.omalauncher.widgets.MarketSource
+import dev.omalauncher.widgets.MarketFileIndex
 import dev.omalauncher.widgets.Screen
 import dev.omalauncher.widgets.StackItem
 import dev.omalauncher.widgets.WidgetSpec
@@ -83,6 +84,10 @@ private fun LauncherTab(
 ) {
     val engine = runtime.widgets
     val specs = engine.specs.filter { engine.isHomeKind(it) && !engine.isTerminal(it) }.sortedBy { it.name.lowercase() }
+    val marketFiles = if (specs.isEmpty()) emptyList() else engine.markets.mapNotNull { market ->
+        val installed = market.installed.toMap()
+        if (installed.isEmpty()) null else market to MarketFileIndex(installed, market.entries)
+    }
     val elsewhere by produceState(emptyMap<String, List<String>>(), engine.layout.pageStamp) { value = withContext(Dispatchers.IO) { otherWorkspaces(runtime) } }
     LaunchedEffect(Unit) { engine.markets.forEach { it.refreshIfStale() } }
     var deleting by remember { mutableStateOf<WidgetSpec?>(null) }
@@ -91,14 +96,14 @@ private fun LauncherTab(
     if (specs.isEmpty()) Text(stringResource(R.string.widgets_none), tone = TextTone.Muted, size = TextSize.Small)
     for (spec in specs) {
         val name = spec.file.name
-        val market = engine.markets.firstOrNull { it.installedFrom(name) }
-        val update = market?.entryFor(name)?.takeIf(market::hasUpdate)
+        val fromMarket = marketFiles.firstOrNull { (_, files) -> files.installedFrom(name) }
+        val update = fromMarket?.let { (market, files) -> files.entryFor(name)?.takeIf(market::hasUpdate) }
         val off = engine.isOffHome(spec)
         val temporary = engine.isShownTemporary(spec)
         val details =
             listOfNotNull(
                 standing(engine.homePageOf(spec), engine.layout.page(name, Screen.MAIN) == null, off, temporary),
-                market?.let { it.sourceOf(name)?.let { at -> MarketSource(at).host } ?: stringResource(R.string.widgets_from_store) },
+                fromMarket?.let { (_, files) -> files.sourceOf(name)?.let { at -> MarketSource(at).host } ?: stringResource(R.string.widgets_from_store) },
                 elsewhere[name]?.let { stringResource(R.string.widgets_in_workspaces, it.joinToString(", ")) },
             )
         val picture = engine.previewOf(spec)

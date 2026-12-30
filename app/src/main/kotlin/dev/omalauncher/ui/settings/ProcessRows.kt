@@ -12,6 +12,7 @@ import dev.omalauncher.linux.OwnedGroup
 import dev.omalauncher.linux.ProcFs
 import dev.omalauncher.linux.Subsystem
 import dev.omalauncher.linux.UnknownOwnerGroup
+import dev.omalauncher.linux.processCount
 
 internal sealed interface GroupLabel {
     data class AgentRun(
@@ -63,9 +64,7 @@ internal data class ProcessReading(
 internal fun readProcesses(processes: GuestProcesses): ProcessReading =
     ProcessReading(processes.snapshot(), ProcFs.uptimeTicks(), ProcFs.clockTicksPerSecond)
 
-internal fun countProcesses(snapshot: GuestSnapshot): Int = snapshot.groups.sumOf { group -> group.roots.sumOf { nodeCount(it) } }
-
-private fun nodeCount(node: GuestNode): Int = 1 + node.children.sumOf { nodeCount(it) }
+internal fun countProcesses(snapshot: GuestSnapshot): Int = snapshot.processCount()
 
 internal fun forRun(
     runId: String,

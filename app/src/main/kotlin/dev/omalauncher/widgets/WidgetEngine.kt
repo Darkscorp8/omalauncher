@@ -1999,7 +1999,7 @@ class WidgetEngine(
                 return previous ?: WidgetSpec(file, id, file.nameWithoutExtension, layout.pageOn(file.name, OwlKind.of(text).let { if (it == OwlKind.Face) FACE_PAGE else 1 }), 999, null, null, null, 1 to 1, stamp, OwlKind.of(text))
             }
             checks.error(file, null)
-            runCatching { recovery.revisions.record(id, source.bytes, compilerIdentity) }
+            runCatching { recovery.revisions.record(id, source.prepared, compilerIdentity) }
                 .onFailure { checks.error(file, "warning: this version was not kept as a revision: ${it.message}", append = true) }
             // Advice, after the clear and before the check result, so owl-check prints it with the rest.
             for (w in p.warnings + limits.warnings(p)) checks.error(file, "warning: $w", append = true)
@@ -2008,7 +2008,7 @@ class WidgetEngine(
         } catch (_: CompileCancelledException) {
             previous ?: WidgetSpec(file, id, file.nameWithoutExtension, layout.pageOn(file.name, OwlKind.of(text).let { if (it == OwlKind.Face) FACE_PAGE else 1 }), 999, null, null, null, 1 to 1, stamp, OwlKind.of(text))
         } catch (e: CompileError) {
-            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.prepared, compatibility.priorOutcomes()[file.name])), resolver, language, cache = compileCache)
+            val check = CompatibilityChecker.check(listOf(CompatibilityTarget(file.name, source.prepared, compatibility.priorOutcome(file.name))), resolver, language, cache = compileCache)
             val entry = check.entries.firstOrNull()
             val formatted = Source(text).format(e)
             val msg = listOfNotNull(formatted, entry?.repair?.let { "repair: $it" }).joinToString("\n")

@@ -77,10 +77,39 @@ object SearchTargets {
         message: String,
     ) : Exception(message)
 
+    private class LoadState(
+        val problems: ArrayList<String> = ArrayList(),
+        val tables: LinkedHashMap<String, Pair<String, Map<String, Any>>> = LinkedHashMap(),
+        val valid: LinkedHashMap<String, SearchTarget> = LinkedHashMap(),
+    )
+
+    internal class PreparedBuiltIn(source: Source) {
+        private val base = LoadState().also { append(listOf(source), it) }
+
+        fun load(sources: List<Source>): Loaded {
+            val state = LoadState(ArrayList(base.problems))
+            append(sources, state, base)
+            val targets = ArrayList<SearchTarget>(base.valid.size + state.valid.size)
+            for ((id, target) in base.valid) {
+                targets += state.valid[id] ?: target.copy(names = target.names.toList(), codes = target.codes.toList())
+            }
+            for ((id, target) in state.valid) if (id !in base.valid) targets += target
+            state.problems += clashes(targets)
+            return Loaded(targets, state.problems)
+        }
+    }
+
     fun load(sources: List<Source>): Loaded {
-        val problems = ArrayList<String>()
-        val tables = LinkedHashMap<String, Pair<String, Map<String, Any>>>()
-        val valid = LinkedHashMap<String, SearchTarget>()
+        val state = LoadState()
+        append(sources, state)
+        state.problems += clashes(state.valid.values)
+        return Loaded(state.valid.values.toList(), state.problems)
+    }
+
+    private fun append(sources: List<Source>, state: LoadState, base: LoadState? = null) {
+        val problems = state.problems
+        val tables = state.tables
+        val valid = state.valid
         for (source in sources) {
             for (table in read(source, problems)) {
                 val id = (table["id"] as? String)?.trim()
@@ -89,17 +118,15 @@ object SearchTargets {
                     continue
                 }
                 (table.keys - KEYS).forEach { problems += "${source.file}: $id: $it isn't a key of a [[$KEY]]; ignored" }
-                val merged = merge(tables[id]?.second, table)
+                val merged = merge((tables[id] ?: base?.tables?.get(id))?.second, table)
                 try {
                     valid[id] = decode(id, merged, source.file)
                     tables[id] = source.file to merged
                 } catch (e: Invalid) {
-                    problems += "${source.file}: $id: ${e.message}; ${if (id in valid) "keeping it as it was" else "left out"}"
+                    problems += "${source.file}: $id: ${e.message}; ${if (id in valid || base?.valid?.containsKey(id) == true) "keeping it as it was" else "left out"}"
                 }
             }
         }
-        problems += clashes(valid.values)
-        return Loaded(valid.values.toList(), problems)
     }
 
     fun read(

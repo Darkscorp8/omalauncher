@@ -5,12 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
-import android.content.res.XmlResourceParser
 import android.graphics.drawable.Drawable
 import android.util.Log
 import androidx.annotation.WorkerThread
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import java.io.InputStream
 
 class IconPack private constructor(
     val packageName: String,
@@ -65,12 +65,7 @@ class IconPack private constructor(
                 }
             val names = HashMap<String, String>()
             try {
-                val parser = appfilter(res, packageName) ?: return null
-                try {
-                    readAppfilter(parser, names)
-                } finally {
-                    (parser as? XmlResourceParser)?.close()
-                }
+                if (!readAppfilter(res, packageName, names)) return null
             } catch (e: Exception) {
                 Log.w(TAG, "cannot read $packageName's appfilter.xml", e)
                 return null
@@ -78,15 +73,37 @@ class IconPack private constructor(
             return IconPack(packageName, res, AppFilter(names))
         }
 
-        private fun appfilter(
+        private fun readAppfilter(
             res: Resources,
             packageName: String,
-        ): XmlPullParser? {
+            into: MutableMap<String, String>,
+        ): Boolean {
             @Suppress("DiscouragedApi")
             val id = res.getIdentifier("appfilter", "xml", packageName)
-            if (id != 0) return res.getXml(id)
-            val text = runCatching { res.assets.open("appfilter.xml").use { it.readBytes() } }.getOrNull() ?: return null
-            return XmlPullParserFactory.newInstance().newPullParser().apply { setInput(text.inputStream(), null) }
+            if (id != 0) {
+                val parser = res.getXml(id)
+                try {
+                    readAppfilter(parser, into)
+                } finally {
+                    parser.close()
+                }
+            } else {
+                val input = runCatching { res.assets.open("appfilter.xml") }.getOrNull() ?: return false
+                readAssetFilter(input, into)
+            }
+            return true
+        }
+
+        internal fun readAssetFilter(
+            input: InputStream,
+            into: MutableMap<String, String>,
+            parserFactory: () -> XmlPullParser = { XmlPullParserFactory.newInstance().newPullParser() },
+        ) {
+            input.buffered().use {
+                val parser = parserFactory()
+                parser.setInput(it, null)
+                readAppfilter(parser, into)
+            }
         }
 
         private fun readAppfilter(
@@ -112,11 +129,33 @@ class IconPack private constructor(
                 else -> Cover.FAILED
             }
 
+        private fun trimStart(value: String, from: Int, to: Int): Int {
+            var start = from
+            while (start < to && value[start].isWhitespace()) start++
+            return start
+        }
+
+        private fun trimEnd(value: String, from: Int, to: Int): Int {
+            var end = to
+            while (end > from && value[end - 1].isWhitespace()) end--
+            return end
+        }
+
         fun appfilterComponent(value: String): Pair<String, String>? {
-            val inner = value.trim().removePrefix("ComponentInfo{").removeSuffix("}")
-            val pkg = inner.substringBefore('/', "").trim()
-            val cls = inner.substringAfter('/', "").trim()
-            if (pkg.isEmpty() || cls.isEmpty()) return null
+            var start = trimStart(value, 0, value.length)
+            var end = trimEnd(value, start, value.length)
+            val prefix = "ComponentInfo{"
+            if (end - start >= prefix.length && value.startsWith(prefix, start)) start += prefix.length
+            if (end > start && value[end - 1] == '}') end--
+            val slash = value.indexOf('/', start)
+            if (slash < start || slash >= end) return null
+            val pkgStart = trimStart(value, start, slash)
+            val pkgEnd = trimEnd(value, pkgStart, slash)
+            val clsStart = trimStart(value, slash + 1, end)
+            val clsEnd = trimEnd(value, clsStart, end)
+            if (pkgStart == pkgEnd || clsStart == clsEnd) return null
+            val pkg = value.substring(pkgStart, pkgEnd)
+            val cls = value.substring(clsStart, clsEnd)
             return pkg to if (cls.startsWith('.')) pkg + cls else cls
         }
     }

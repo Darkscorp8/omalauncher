@@ -17,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.BufferedReader
 import java.io.File
 
 data class Package(
@@ -181,7 +182,7 @@ class Pacman(
             localDb
                 .listFiles()
                 .orEmpty()
-                .mapNotNull { dir -> runCatching { parseDesc(File(dir, "desc").readLines()) }.getOrNull() }
+                .mapNotNull { dir -> runCatching { File(dir, "desc").bufferedReader().use(::parseDesc) }.getOrNull() }
                 .sortedByDescending { it["INSTALLDATE"]?.toLongOrNull() ?: 0 }
                 .distinctBy { it["NAME"] }
                 .mapNotNull { fields ->
@@ -192,13 +193,26 @@ class Pacman(
                 }.sortedBy { it.name }
 
         /** A local db `desc` file: `%KEY%` lines, each followed by its value (first line kept). */
-        private fun parseDesc(lines: List<String>): Map<String, String> {
+        internal fun parseDesc(reader: BufferedReader): Map<String, String> {
             val fields = HashMap<String, String>()
-            for (i in lines.indices) {
-                val key = lines[i]
-                if (key.length > 2 && key.startsWith('%') && key.endsWith('%')) fields[key.trim('%')] = lines.getOrNull(i + 1).orEmpty()
+            var pending: String? = null
+            while (true) {
+                val line = reader.readLine()
+                if (line == null) {
+                    pending?.let { fields[it] = "" }
+                    return fields
+                }
+                pending?.let { fields[it] = line }
+                pending =
+                    if (line.length > 2 && line.startsWith('%') && line.endsWith('%')) {
+                        when (val key = line.trim('%')) {
+                            "NAME", "VERSION", "DESC", "INSTALLDATE", "REASON" -> key
+                            else -> null
+                        }
+                    } else {
+                        null
+                    }
             }
-            return fields
         }
 
         /**

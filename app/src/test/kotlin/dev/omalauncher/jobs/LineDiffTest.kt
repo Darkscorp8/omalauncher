@@ -47,6 +47,37 @@ class LineDiffTest {
     }
 
     @Test
+    fun backtrackingWorksAcrossEveryShortBoundWithRepeatedLines() {
+        val random = kotlin.random.Random(51092)
+        repeat(1000) {
+            val old = List(random.nextInt(31)) { random.nextInt(4).toString() }
+            val new = List(random.nextInt(31)) { random.nextInt(4).toString() }
+            val expected = edits(old, new)
+            val distance = expected.count { edit -> edit.kind != LineEditKind.SAME }
+            assertEquals(old, expected.without(LineEditKind.ADDED))
+            assertEquals(new, expected.without(LineEditKind.REMOVED))
+            assertEquals(
+                expected.count { edit -> edit.kind == LineEditKind.ADDED } to
+                    expected.count { edit -> edit.kind == LineEditKind.REMOVED },
+                LineDiff.counts(old, new),
+            )
+            assertEquals(expected, LineDiff.script(old, new, distance))
+            if (distance > 0) assertNull(LineDiff.script(old, new, distance - 1))
+        }
+    }
+
+    @Test
+    fun aScriptAtTheDefaultBoundIsAccepted() {
+        val old = List(250) { "old $it" }
+        val new = List(250) { "new $it" }
+        val script = edits(old, new)
+        assertEquals(old, script.without(LineEditKind.ADDED))
+        assertEquals(new, script.without(LineEditKind.REMOVED))
+        assertEquals(500, script.size)
+        assertNull(LineDiff.script(old, new, 499))
+    }
+
+    @Test
     fun countsBeyondTheCountBoundAreUnknown() {
         val old = List(LineDiff.MAX_COUNT_EDITS) { "old $it" }
         val new = List(LineDiff.MAX_COUNT_EDITS) { "new $it" }

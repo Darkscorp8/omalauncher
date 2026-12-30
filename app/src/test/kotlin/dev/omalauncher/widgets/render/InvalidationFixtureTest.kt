@@ -4,6 +4,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.structuralEqualityPolicy
 import dev.omalauncher.widgets.lang.Builtins
+import dev.omalauncher.widgets.lang.FALSE
+import dev.omalauncher.widgets.lang.TRUE
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.DiffKind
 import dev.omalauncher.widgets.lang.Env
@@ -23,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class InvalidationFixtureTest {
     private class Mirror(private val inst: WidgetInstance) {
@@ -250,25 +253,25 @@ class InvalidationFixtureTest {
         assertEquals(1, run.changed)
     }
 
-    @Test fun aFieldNobodyReadsStillReevaluatesEveryReader() {
+    @Test fun aFieldNobodyReadsDoesNotReevaluateStableReaders() {
         val run =
             incremental("large object, a field no Text reads", largeObject) { inst ->
                 val data = inst.read(0) as Obj
                 inst.setState("data", Obj(data.fields + ("f150" to Num(1.0))))
             }
-        assertEquals(100L, run.derived)
-        assertEquals(100L, run.evaluations)
+        assertEquals(0L, run.derived)
+        assertEquals(0L, run.evaluations)
         assertEquals(0, run.changed)
     }
 
-    @Test fun oneFieldOfALargeObjectReevaluatesEveryReader() {
+    @Test fun oneFieldOfALargeObjectReevaluatesOnlyItsReader() {
         val run =
             incremental("large object, one read field", largeObject) { inst ->
                 val data = inst.read(0) as Obj
                 inst.setState("data", Obj(data.fields + ("f42" to Num(1.0))))
             }
-        assertEquals(100L, run.derived)
-        assertEquals(100L, run.evaluations)
+        assertEquals(1L, run.derived)
+        assertEquals(1L, run.evaluations)
         assertEquals(1, run.changed)
     }
 
@@ -301,8 +304,8 @@ class InvalidationFixtureTest {
                 val data = inst.read(0) as Obj
                 inst.setState("data", Obj(data.fields + ("v7" to Num(1.0))))
             }
-        assertEquals(50L, run.derived)
-        assertEquals(150L, run.evaluations)
+        assertEquals(1L, run.derived)
+        assertEquals(3L, run.evaluations)
         assertEquals(1, run.changed)
     }
 
@@ -311,6 +314,73 @@ class InvalidationFixtureTest {
         assertEquals(1L, run.derived)
         assertEquals(3L, run.evaluations)
         assertEquals(1, run.changed)
+    }
+
+    private fun media(position: Int, track: String = "song"): Value =
+        Obj(mapOf(
+            "available" to TRUE,
+            "playing" to TRUE,
+            "title" to Str(track),
+            "artist" to Str("artist"),
+            "album" to Str("album"),
+            "app" to Str("player"),
+            "package" to Str("test.player"),
+            "position" to Num(position.toDouble()),
+            "duration" to Num(180.0),
+            "art" to dev.omalauncher.widgets.lang.Null,
+            "canSeek" to FALSE,
+            "speed" to Num(1.0),
+            "actions" to Lst(emptyList()),
+        ))
+
+    private fun writeMedia(inst: WidgetInstance, position: Int, track: String = "song") {
+        val slot = inst.program.globals.indexOfFirst { it.name == "m" }
+        inst.write(slot, media(position, track))
+    }
+
+    @Test fun aPositionTickDoesNotReevaluateDirectStableSourceReaders() {
+        val src = """
+            widget {
+              meta { owl: 35 }
+              source m = android.media
+              Column {
+                Text { text: m.title }
+                Text { text: m.artist }
+                Text { text: m.duration }
+                Text { text: m.position }
+              }
+            }
+        """.trimIndent()
+        val (inst, mirror) = build(src) { writeMedia(it, 0) }
+        val beforeEval = inst.evaluations
+        val beforeDerived = mirror.derivedRuns
+        repeat(100) {
+            writeMedia(inst, it + 1)
+            mirror.render(inst.program.root)
+        }
+        assertEquals(100L, inst.evaluations - beforeEval)
+        assertEquals(100L, mirror.derivedRuns - beforeDerived)
+        assertEquals(build(src) { writeMedia(it, 100) }.second.out, mirror.out)
+        writeMedia(inst, 100, "next song")
+        mirror.render(inst.program.root)
+        assertEquals(build(src) { writeMedia(it, 100, "next song") }.second.out, mirror.out)
+    }
+
+    @Test fun theShippedNowPlayingKeepsExactOutputDuringPositionUpdates() {
+        val file = File("src/main/assets/widgets/examples/97-now-playing.owl").let {
+            if (it.isFile) it else File("app/src/main/assets/widgets/examples/97-now-playing.owl")
+        }
+        val src = file.readText()
+        val (inst, mirror) = build(src) { writeMedia(it, 0) }
+        val beforeEval = inst.evaluations
+        val beforeDerived = mirror.derivedRuns
+        repeat(30) {
+            writeMedia(inst, it + 1)
+            mirror.render(inst.program.root)
+        }
+        val fresh = build(src) { writeMedia(it, 30) }.second.out
+        assertEquals(fresh, mirror.out)
+        println("INVALIDATION shipped now playing: 30 position ticks evaluations=${inst.evaluations - beforeEval} derivedRuns=${mirror.derivedRuns - beforeDerived} outputs=${mirror.out.size}")
     }
 
     @Test fun timeReadersAllRecomputeOnEachFrame() {

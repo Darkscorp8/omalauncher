@@ -31,6 +31,24 @@ class PixelsNativeTest {
         }
     }
 
+    @Test fun packedBlurChannelLimitsAndBlockEdges() {
+        for ((w, h) in listOf(1 to 19, 19 to 1, 15 to 17, 16 to 16, 17 to 15, 33 to 2)) {
+            for (radius in listOf(0, 24, 127, 128, 129, 1000)) {
+                for (input in listOf(
+                    IntArray(w * h) { -1 },
+                    IntArray(w * h) { i -> 0xff shl ((i % 4) * 8) },
+                    picture(w, h),
+                )) {
+                    val kotlin = input.copyOf()
+                    val c = input.copyOf()
+                    FrostCache.blur(kotlin, w, h, radius)
+                    assertTrue(PixelsNative.blur(c, w, h, radius))
+                    assertArrayEquals("$w x $h by $radius", kotlin, c)
+                }
+            }
+        }
+    }
+
     @Test fun sameMask() {
         for (round in 0 until 50) {
             val size = 1 + rnd.nextInt(200)

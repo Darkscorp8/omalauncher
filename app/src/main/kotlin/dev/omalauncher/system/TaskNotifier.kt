@@ -87,7 +87,8 @@ class TaskNotifier(
             if (isKindMuted(task.kind) || (task.seen && task.state.isTerminal)) {
                 cancelTaskNotification(task.id)
             } else {
-                postOrUpdate(task)
+                if (activeCount >= 2 && task.actions.none { it.approves }) postOrUpdateGated(task)
+                else postOrUpdate(task)
             }
         }
         syncSummary(activeCount)
@@ -140,12 +141,26 @@ class TaskNotifier(
 
     private fun postOrUpdate(task: TaskRecord) {
         val req = buildRequest(task)
-        val sig = signature(task, req)
+        val sig = signature(task, req.text, req.channel)
         val unchanged = synchronized(lock) { postedSignatures[task.id] == sig }
         if (unchanged) return
+        post(task.id, sig, req)
+    }
+
+    private fun postOrUpdateGated(task: TaskRecord) {
+        val channel = channelOf(task, reminder = false)
+        val label = stateLabel(task)
+        val text = shownText(task, label, reminder = false)
+        val sig = signature(task, text, channel)
+        val unchanged = synchronized(lock) { postedSignatures[task.id] == sig }
+        if (unchanged) return
+        post(task.id, sig, buildRequest(task, channel, label, text))
+    }
+
+    private fun post(id: String, sig: String, req: NotifyRequest) {
         val res = hub.postWithResult(backend, req)
         if (res.ok) {
-            synchronized(lock) { postedSignatures[task.id] = sig }
+            synchronized(lock) { postedSignatures[id] = sig }
         }
     }
 
@@ -174,35 +189,60 @@ class TaskNotifier(
         }
     }
 
+    private fun channelOf(task: TaskRecord, reminder: Boolean): String =
+        when (task.state) {
+            TaskState.QUEUED, TaskState.RUNNING -> CHANNEL_ONGOING
+            TaskState.WAITING_FOR_USER -> if (task.seen && !reminder) CHANNEL_ONGOING else CHANNEL_ATTENTION
+            TaskState.DONE, TaskState.FAILED, TaskState.CANCELLED, TaskState.INTERRUPTED -> CHANNEL_DONE
+        }
+
+    private fun stateLabel(task: TaskRecord): String =
+        when (task.state) {
+            TaskState.QUEUED -> strings.stateQueued
+            TaskState.RUNNING -> strings.stateRunning
+            TaskState.WAITING_FOR_USER -> strings.stateWaiting
+            TaskState.DONE -> strings.stateDone
+            TaskState.FAILED -> strings.stateFailed
+            TaskState.CANCELLED -> strings.stateCancelled
+            TaskState.INTERRUPTED -> strings.stateInterrupted
+        }
+
+    private fun shownText(task: TaskRecord, stateLabel: String, reminder: Boolean): String {
+        val bodyBase = task.result?.takeIf { task.state.isTerminal } ?: task.detail ?: stateLabel
+        val bodyText = if (task.runLate && task.state.isTerminal) "$bodyBase (${strings.ranLateSuffix})" else bodyBase
+        return if (reminder) strings.reminderText(bodyText) else bodyText
+    }
+
     fun buildRequest(
         task: TaskRecord,
         reminder: Boolean = false,
     ): NotifyRequest {
-        val (channel, channelName, urgency) =
-            when (task.state) {
-                TaskState.QUEUED, TaskState.RUNNING -> Triple(CHANNEL_ONGOING, strings.channelOngoing, NotifyUrgency.LOW)
-                TaskState.WAITING_FOR_USER ->
-                    if (task.seen && !reminder) {
-                        Triple(CHANNEL_ONGOING, strings.channelOngoing, NotifyUrgency.LOW)
-                    } else {
-                        Triple(CHANNEL_ATTENTION, strings.channelAttention, NotifyUrgency.HIGH)
-                    }
-                TaskState.DONE, TaskState.FAILED, TaskState.CANCELLED, TaskState.INTERRUPTED ->
-                    Triple(CHANNEL_DONE, strings.channelDone, NotifyUrgency.NORMAL)
+        val label = stateLabel(task)
+        return buildRequest(task, channelOf(task, reminder), label, shownText(task, label, reminder))
+    }
+
+    private fun buildRequest(
+        task: TaskRecord,
+        channel: String,
+        stateLabel: String,
+        shownText: String,
+    ): NotifyRequest {
+        val channelName: String
+        val urgency: NotifyUrgency
+        when (channel) {
+            CHANNEL_ONGOING -> {
+                channelName = strings.channelOngoing
+                urgency = NotifyUrgency.LOW
             }
-        val stateLabel =
-            when (task.state) {
-                TaskState.QUEUED -> strings.stateQueued
-                TaskState.RUNNING -> strings.stateRunning
-                TaskState.WAITING_FOR_USER -> strings.stateWaiting
-                TaskState.DONE -> strings.stateDone
-                TaskState.FAILED -> strings.stateFailed
-                TaskState.CANCELLED -> strings.stateCancelled
-                TaskState.INTERRUPTED -> strings.stateInterrupted
+            CHANNEL_ATTENTION -> {
+                channelName = strings.channelAttention
+                urgency = NotifyUrgency.HIGH
             }
-        val bodyBase = task.result?.takeIf { task.state.isTerminal } ?: task.detail ?: stateLabel
-        val bodyText = if (task.runLate && task.state.isTerminal) "$bodyBase (${strings.ranLateSuffix})" else bodyBase
-        val shownText = if (reminder) strings.reminderText(bodyText) else bodyText
+            else -> {
+                channelName = strings.channelDone
+                urgency = NotifyUrgency.NORMAL
+            }
+        }
         val style =
             when {
                 task.bubble != null ->
@@ -280,13 +320,14 @@ class TaskNotifier(
 
     private fun signature(
         task: TaskRecord,
-        req: NotifyRequest,
+        text: String?,
+        channel: String,
     ): String =
         buildString {
             append(task.state.wire).append('|')
             append(task.title).append('|')
-            append(req.text).append('|')
-            append(req.channel).append('|')
+            append(text).append('|')
+            append(channel).append('|')
             append(task.progress).append('|')
             append(task.actions.joinToString(",") { "${it.id}:${it.label}:${it.reply}" }).append('|')
             append(task.bubble?.shortcutId).append('|')

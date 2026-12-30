@@ -3,6 +3,7 @@ package dev.omalauncher.recovery
 import dev.omalauncher.storage.AtomicFiles
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapObjects
+import dev.omalauncher.widgets.lang.PreparedSourceBytes
 import dev.omalauncher.widgets.lang.sha256Hex
 import org.json.JSONArray
 import org.json.JSONObject
@@ -72,10 +73,35 @@ class SourceRevisions(
     ) {
         val original = history(name)
         val digest = sha256Hex(bytes)
-        if (original.entries.indexOfFirst { it.digest == digest } == original.cursor &&
-            original.entries.getOrNull(original.cursor)?.digest == digest &&
-            matches(name, digest, bytes)
+        if (currentDigest(original, digest) && matches(name, digest, bytes)) return
+        recordChanged(name, bytes, compiler, original, digest)
+    }
+
+    @Synchronized
+    fun record(
+        name: String,
+        source: PreparedSourceBytes,
+        compiler: String,
+    ) {
+        val original = history(name)
+        val digest = source.digest
+        if (currentDigest(original, digest) && validDigest(digest) &&
+            matches(content(name, digest), source::contentEquals)
         ) return
+        recordChanged(name, source.copyBytes(), compiler, original, digest)
+    }
+
+    private fun currentDigest(history: History, digest: String): Boolean =
+        history.entries.indexOfFirst { it.digest == digest } == history.cursor &&
+            history.entries.getOrNull(history.cursor)?.digest == digest
+
+    private fun recordChanged(
+        name: String,
+        bytes: ByteArray,
+        compiler: String,
+        original: History,
+        digest: String,
+    ) {
         val checked = validate(name, original)
         val before = checked.history
         val at = before.entries.indexOfFirst { it.digest == digest }
@@ -243,9 +269,11 @@ class SourceRevisions(
     private fun matches(name: String, digest: String, bytes: ByteArray): Boolean =
         validDigest(digest) && matches(content(name, digest), bytes)
 
-    private fun matches(file: File, bytes: ByteArray): Boolean =
+    private fun matches(file: File, bytes: ByteArray): Boolean = matches(file) { it.contentEquals(bytes) }
+
+    private inline fun matches(file: File, same: (ByteArray) -> Boolean): Boolean =
         try {
-            Files.readAllBytes(file.toPath()).contentEquals(bytes)
+            same(Files.readAllBytes(file.toPath()))
         } catch (_: IOException) {
             false
         } catch (_: SecurityException) {

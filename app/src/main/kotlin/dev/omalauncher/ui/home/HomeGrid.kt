@@ -143,9 +143,7 @@ private class Grid(
         c: Cell,
         item: HomeItem,
     ): Cell {
-        val w = if (item.resizable) c.w.coerceIn(1, cols) else 1
-        val h = if (item.resizable) c.h.coerceIn(1, rows) else 1
-        return Cell(c.x.coerceIn(0, cols - w), c.y.coerceIn(0, rows - h), w, h)
+        return fitGridCell(c, cols, rows, item.resizable)
     }
 
     fun colLine(p: Offset) = (if (turned) line(p.y, pad.top, cellH) else line(p.x, pad.left, cellW)).coerceIn(0, cols)
@@ -181,13 +179,23 @@ private fun squareRows(
 
 private const val MAX_CELL_ASPECT = 4
 
+private inline fun WidgetLayout.eachPlaced(
+    items: List<HomeItem>,
+    g: Grid,
+    add: (HomeItem, Cell) -> Unit,
+) {
+    val owner = owner(items)?.key
+    for (item in items) {
+        val fitted = if (item.key == owner) Cell(0, 0, g.cols, g.rows) else cell(item.key)?.let { g.fit(it, item) } ?: continue
+        add(item, fitted)
+    }
+}
+
 private fun WidgetLayout.placed(
     items: List<HomeItem>,
     g: Grid,
-): List<Pair<HomeItem, Cell>> {
-    val owner = owner(items)?.key
-    return items.mapNotNull { item -> if (item.key == owner) item to Cell(0, 0, g.cols, g.rows) else cell(item.key)?.let { item to g.fit(it, item) } }
-}
+): List<Pair<HomeItem, Cell>> =
+    ArrayList<Pair<HomeItem, Cell>>().also { out -> eachPlaced(items, g) { item, cell -> out += item to cell } }
 
 @Immutable
 internal data class GridPad(
@@ -455,6 +463,7 @@ internal fun HomeGrid(
                         var stackOn: String? = null
                         var stackSince = 0L
                         var reordered = false
+                        var dragPlaces: DragPlacements<HomeItem>? = null
                         while (true) {
                             val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || (stackSince > 0 && !arrange.stacking)
                             val event = withTimeoutOrNull(if (waiting) 50L else Long.MAX_VALUE) { awaitPointerEvent(PointerEventPass.Initial) }
@@ -537,8 +546,20 @@ internal fun HomeGrid(
                                 stackSince = 0L
                                 continue
                             }
-                            val others = placedOn(page, g).filter { it.first.key != item.key }
-                            val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
+                            val pageItems = itemsOn(page)
+                            val places =
+                                if (pageItems.isEmpty()) {
+                                    dragPlaces?.clear()
+                                    null
+                                } else {
+                                    (dragPlaces ?: DragPlacements<HomeItem>().also { dragPlaces = it }).also { p ->
+                                        p.clear()
+                                        layout.eachPlaced(pageItems, g) { other, fitted ->
+                                            if (other.key != item.key) p.add(other, fitted)
+                                        }
+                                    }
+                                }
+                            val under = places?.lastMatching { o, r -> g.rect(o, r).has(at) }
                             val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
                             val target = under?.takeIf { groups || (!inFolder && !item.isFace && !it.first.isFace) }
                             val onlyFaces = isFacePage(page) && !item.isFace
@@ -569,7 +590,7 @@ internal fun HomeGrid(
                                 } else {
                                     val x = g.colLine(at - hold).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
                                     val y = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
-                                    Cell(x, y, cell.w, cell.h).takeIf { n -> others.none { it.second.overlaps(n) } }
+                                    Cell(x, y, cell.w, cell.h).takeUnless { places?.overlaps(it) == true }
                                 }
                         }
                         val page = arrange.page

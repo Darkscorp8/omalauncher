@@ -250,6 +250,43 @@ object Meshes {
             else -> emptyList()
         }
 
+    private fun smallDistance(a: Args): Double {
+        if (a.args.javaClass != ArrayList::class.java) return Double.NaN
+        val left = (a[0] as? Lst)?.items ?: return Double.NaN
+        if (left.javaClass != ArrayList::class.java) return Double.NaN
+        val size = left.size
+        if (size !in 2..3) return Double.NaN
+        val x0 = (left[0] as? Num)?.v ?: return Double.NaN
+        val x1 = (left[1] as? Num)?.v ?: return Double.NaN
+        val x2 = if (size == 3) (left[2] as? Num)?.v ?: return Double.NaN else 0.0
+        if (!x0.isFinite() || !x1.isFinite() || !x2.isFinite()) return Double.NaN
+
+        var otherSize = 0
+        var y0 = 0.0
+        var y1 = 0.0
+        var y2 = 0.0
+        if (a.size > 1) {
+            val right = (a[1] as? Lst)?.items ?: return Double.NaN
+            if (right.javaClass != ArrayList::class.java) return Double.NaN
+            otherSize = right.size
+            if (otherSize !in 2..3) return Double.NaN
+            y0 = (right[0] as? Num)?.v ?: return Double.NaN
+            y1 = (right[1] as? Num)?.v ?: return Double.NaN
+            if (otherSize == 3) y2 = (right[2] as? Num)?.v ?: return Double.NaN
+            if (!y0.isFinite() || !y1.isFinite() || !y2.isFinite()) return Double.NaN
+        }
+
+        val d0 = x0 - y0
+        val d1 = x1 - y1
+        var squared = 0.0 + d0 * d0
+        squared += d1 * d1
+        if (size == 3 || otherSize == 3) {
+            val d2 = x2 - y2
+            squared += d2 * d2
+        }
+        return sqrt(squared)
+    }
+
     fun vec3(
         v: Value?,
         default: Float,
@@ -607,10 +644,13 @@ object Meshes {
                 },
             "dist" to
                 Builtin(1, 2) { a ->
-                    val x = numbers(a[0])
-                    val y = if (a.size > 1) numbers(a[1]) else emptyList()
-                    val k = maxOf(x.size, y.size)
-                    n(sqrt((0 until k).sumOf { i -> ((x.getOrNull(i) ?: 0.0) - (y.getOrNull(i) ?: 0.0)).let { d -> d * d } }))
+                    val small = smallDistance(a)
+                    if (!small.isNaN()) n(small) else {
+                        val x = numbers(a[0])
+                        val y = if (a.size > 1) numbers(a[1]) else emptyList()
+                        val k = maxOf(x.size, y.size)
+                        n(sqrt((0 until k).sumOf { i -> ((x.getOrNull(i) ?: 0.0) - (y.getOrNull(i) ?: 0.0)).let { d -> d * d } }))
+                    }
                 },
         )
 }

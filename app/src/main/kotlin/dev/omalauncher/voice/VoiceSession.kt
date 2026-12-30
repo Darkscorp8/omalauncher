@@ -212,8 +212,13 @@ class VoiceSession(
     var since by mutableLongStateOf(0L)
         private set
 
-    var turns by mutableIntStateOf(0)
-        private set
+    private var turnCount by mutableIntStateOf(0)
+    var turns: Int
+        get() = turnCount
+        private set(value) {
+            turnCount = value
+            watch.update()
+        }
     val busy get() = turns > 0
 
     val messageWaits get() = turns > 1 && run?.link?.foldsPrompts == false
@@ -256,7 +261,7 @@ class VoiceSession(
 
     private var session: String? = null
     private val voiceId = UUID.randomUUID().toString()
-    private var buffer = ""
+    private val buffer = VoiceSentenceBuffer()
     private var afterTool = false
 
     private var keptEarly = false
@@ -754,6 +759,7 @@ class VoiceSession(
     private fun stopAgent() {
         val r = run ?: return
         run = null
+        watch.stop()
         endConversation(exitCode = null)
         if (turns > 0) saveSession(busy = true)
         speaker.stop()
@@ -782,6 +788,7 @@ class VoiceSession(
     ) {
         if (run !== r) return
         run = null
+        watch.stop()
         endConversation(exitCode = code)
         val said = complaints.joinToString(" ").lowercase()
         // The agent's output can quote the conversation: release logs get only its length.
@@ -836,7 +843,7 @@ class VoiceSession(
                     var d = e.text
                     if (afterTool && reply.isNotEmpty() && !reply.last().isWhitespace()) d = " " + d.trimStart()
                     afterTool = false
-                    buffer += d
+                    buffer.append(d)
                     reply += d
                     handOver(final = false)
                     if (phase != Phase.Approval) phase = Phase.Working
@@ -963,16 +970,7 @@ class VoiceSession(
         return if (aloud) spoken(id, act.what) else str(id, act.what)
     }
 
-    private fun handOver(final: Boolean) {
-        while (true) {
-            val m = SENTENCE.find(buffer) ?: break
-            if (m.range.last + 1 == buffer.length && !final && !buffer.endsWith("\n")) break
-            say(buffer.substring(0, m.range.last + 1))
-            buffer = buffer.substring(m.range.last + 1)
-        }
-        if (final && buffer.isNotBlank()) say(buffer)
-        if (final) buffer = ""
-    }
+    private fun handOver(final: Boolean) = buffer.drain(final, ::say)
 
     private fun say(text: String) {
         if (typing || hushed) return
@@ -1009,27 +1007,31 @@ class VoiceSession(
     }
 
     private val watch =
-        object : Runnable {
-            override fun run() {
-                val now = System.currentTimeMillis()
-                // Claude can fold a prompt sent mid-task into that task, with no answer of its own.
-                if (run?.link?.foldsPrompts == true && turns > 0 && doneAt > 0 && lastEvent <= doneAt && now - doneAt > 4000) {
-                    turns = 0
-                    doneAt = 0
-                    settle()
-                }
-                // Nothing at all since the prompt: OpenCode out of its free quota leaves a prompt hanging without a word.
-                if (turns > 0 && !heardBack && now - asked > SILENT_MS && notice == null) silent(R.string.voice_no_answer)
-                if (turns > 0 && approvals.isEmpty() && now - lastEvent > QUIET_MS && notice == null) silent(R.string.voice_quiet)
-                if (run != null) main.postDelayed(this, 1000)
-            }
+        VoiceWatch(
+            needed = { run != null && turns > 0 },
+            post = { callback, delay -> main.postDelayed(callback, delay) },
+            remove = main::removeCallbacks,
+            tick = ::watchTurn,
+        )
 
-            /** Agents just wait when the phone is offline. */
-            private fun silent(why: Int) {
-                silentNotice = str(if (online()) why else R.string.voice_offline, name)
-                notice = silentNotice
-            }
+    private fun watchTurn() {
+        val now = System.currentTimeMillis()
+        // Claude can fold a prompt sent mid-task into that task, with no answer of its own.
+        if (run?.link?.foldsPrompts == true && turns > 0 && doneAt > 0 && lastEvent <= doneAt && now - doneAt > 4000) {
+            turns = 0
+            doneAt = 0
+            settle()
         }
+        // Nothing at all since the prompt: OpenCode out of its free quota leaves a prompt hanging without a word.
+        if (turns > 0 && !heardBack && now - asked > SILENT_MS && notice == null) silent(R.string.voice_no_answer)
+        if (turns > 0 && approvals.isEmpty() && now - lastEvent > QUIET_MS && notice == null) silent(R.string.voice_quiet)
+    }
+
+    /** Agents just wait when the phone is offline. */
+    private fun silent(why: Int) {
+        silentNotice = str(if (online()) why else R.string.voice_offline, name)
+        notice = silentNotice
+    }
 
     private fun online(): Boolean {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return true
@@ -1038,8 +1040,8 @@ class VoiceSession(
     }
 
     private fun startWatch() {
-        main.removeCallbacks(watch)
-        main.postDelayed(watch, 1000)
+        watch.stop()
+        watch.update()
     }
 
     private fun saveTranscript() {
@@ -1147,17 +1149,8 @@ class VoiceSession(
             "The user switched to typing: they type their messages and read your replies on screen, nothing is read " +
                 "aloud now. You may say a little more, but keep it plain text without markdown."
         private const val TALKING_NOTE = "The user is talking again: your replies are read aloud. Keep them short and spoken, as before."
-        private val SENTENCE = Regex("[.!?:;](\\s|$)|\\n")
 
-        fun spokenText(s: String): String =
-            s
-                .replace(Regex("```.*?```", RegexOption.DOT_MATCHES_ALL), " ")
-                .replace(Regex("\\[([^\\]]*)\\]\\([^)]*\\)"), "$1")
-                .replace(Regex("https?://\\S+"), "a link")
-                .replace(Regex("[*_#`>|~]"), "")
-                .split(Regex("\\s+"))
-                .filter { it.isNotEmpty() }
-                .joinToString(" ")
+        fun spokenText(s: String): String = VoiceSpokenText.clean(s)
     }
 }
 

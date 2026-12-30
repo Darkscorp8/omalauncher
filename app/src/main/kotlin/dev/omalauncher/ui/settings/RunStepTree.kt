@@ -37,22 +37,40 @@ internal class RunTree(
     fun node(id: String): SubagentNode? = nodes[id]
 }
 
+private class NodeAggregate {
+    var parent: String? = null
+    var label: String? = null
+    var status: String? = null
+    var stepCount = 0
+    var firstAtMs = Long.MAX_VALUE
+    var lastAtMs = Long.MIN_VALUE
+}
+
 internal fun buildRunTree(timeline: List<RunTimelineEvent>): RunTree {
-    val events = timeline.filter { it.kind != INSTRUCTION_EVENT }
-    val subagentEvents = events.filter { it.kind == RunTimeline.SUBAGENT }
-    val ids = subagentEvents.mapNotNull { it.nodeId() }.distinct()
-    val parents =
-        resolveParents(
-            ids,
-            ids.associateWith { id ->
-                subagentEvents.filter { it.nodeId() == id }.mapNotNull { it.parent?.takeIf { parent -> parent.isNotBlank() } }.lastOrNull()
-            },
-        )
+    val aggregates = LinkedHashMap<String, NodeAggregate>()
+    for (event in timeline) {
+        if (event.kind != RunTimeline.SUBAGENT) continue
+        val id = event.nodeId() ?: continue
+        val aggregate = aggregates.getOrPut(id) { NodeAggregate() }
+        event.parent?.takeIf { it.isNotBlank() }?.let { aggregate.parent = it }
+        event.args.firstOrNull()?.takeIf { it.isNotBlank() }?.let { aggregate.label = it }
+        aggregate.status = event.args.getOrNull(1)
+    }
+    val ids = aggregates.keys.toList()
+    val parents = resolveParents(ids, aggregates.mapValues { it.value.parent })
 
     val containers = HashMap<String?, MutableList<RunEntry>>()
     val placed = HashSet<String>()
-    for (event in events) {
-        val node = event.nodeId()?.takeIf { parents.containsKey(it) }
+    for (event in timeline) {
+        if (event.kind == INSTRUCTION_EVENT) continue
+        val id = event.nodeId()
+        val aggregate = if (id == null) null else aggregates[id]
+        val node = if (aggregate == null) null else id
+        if (aggregate != null) {
+            if (event.kind == RunTimeline.STEP) aggregate.stepCount++
+            aggregate.firstAtMs = minOf(aggregate.firstAtMs, event.atMs)
+            aggregate.lastAtMs = maxOf(aggregate.lastAtMs, event.atMs)
+        }
         if (event.kind == RunTimeline.SUBAGENT && node != null) {
             if (placed.add(node)) containers.getOrPut(parents.getValue(node)) { ArrayList() }.add(RunEntry.Subagent(node))
         } else {
@@ -61,19 +79,17 @@ internal fun buildRunTree(timeline: List<RunTimelineEvent>): RunTree {
     }
 
     val nodes =
-        ids.associateWith { id ->
-            val own = events.filter { it.nodeId() == id }
-            val updates = subagentEvents.filter { it.nodeId() == id }
+        aggregates.mapValues { (id, aggregate) ->
             SubagentNode(
                 id = id,
                 parent = parents.getValue(id),
                 depth = depthOf(id, parents),
-                label = updates.mapNotNull { it.args.firstOrNull()?.takeIf { label -> label.isNotBlank() } }.lastOrNull(),
-                status = updates.lastOrNull()?.args?.getOrNull(1)?.let { SubagentStatus.parse(it) },
+                label = aggregate.label,
+                status = aggregate.status?.let { SubagentStatus.parse(it) },
                 entries = containers[id].orEmpty(),
-                stepCount = own.count { it.kind == RunTimeline.STEP },
-                firstAtMs = own.minOfOrNull { it.atMs } ?: 0L,
-                lastAtMs = own.maxOfOrNull { it.atMs } ?: 0L,
+                stepCount = aggregate.stepCount,
+                firstAtMs = aggregate.firstAtMs,
+                lastAtMs = aggregate.lastAtMs,
             )
         }
     return RunTree(containers[null].orEmpty(), nodes)

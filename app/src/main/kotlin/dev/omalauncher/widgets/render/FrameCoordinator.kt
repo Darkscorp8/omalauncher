@@ -77,6 +77,7 @@ internal class FrameCoordinator(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val consumers = LinkedHashSet<FrameConsumer>()
+    private var roster: List<FrameConsumer>? = null
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private var loopJob: Job? = null
     private var disposed = false
@@ -115,7 +116,7 @@ internal class FrameCoordinator(
         check(!disposed)
         if (!consumer.active) {
             consumer.active = true
-            consumers.add(consumer)
+            if (consumers.add(consumer)) roster = null
         }
         wake.trySend(Unit)
         if (loopJob?.isActive != true) {
@@ -134,7 +135,7 @@ internal class FrameCoordinator(
     fun unregister(consumer: FrameConsumer) {
         if (consumer.active) {
             consumer.active = false
-            consumers.remove(consumer)
+            if (consumers.remove(consumer)) roster = null
         }
         if (consumers.isEmpty()) stopLoop()
     }
@@ -147,6 +148,7 @@ internal class FrameCoordinator(
             consumer.onPark = null
         }
         consumers.clear()
+        roster = null
         stopLoop()
         wake.close()
     }
@@ -190,7 +192,7 @@ internal class FrameCoordinator(
 
     internal fun dispatch(now: Long) {
         if (consumers.isEmpty()) return
-        val snapshot = consumers.toList()
+        val snapshot = if (consumers.size == 1) consumers.toList() else roster ?: consumers.toList().also { roster = it }
         for (c in snapshot) {
             if (!c.active) continue
             if (c.covered()) {

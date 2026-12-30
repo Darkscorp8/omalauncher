@@ -150,6 +150,24 @@ class MeshNativeTest {
         }
     }
 
+    @Test fun sameNormalsForRepeatedFacesAtWeldedPositions() {
+        val faces = StringBuilder("v 0 0 0\n")
+        val count = 180
+        repeat(count) { i ->
+            val a = i * 2 * Math.PI / count
+            faces.append("v ${Math.cos(a)} ${Math.sin(a)} 0\n")
+        }
+        repeat(count) { i -> faces.append("f 1 ${i + 2} ${(i + 1) % count + 2}\n") }
+        faces.append("f 1 1 2\n")
+        val (fanA, fanB) = both { obj(faces.toString()).cornerNormals }
+        assertBits("fan normals", fanA, fanB)
+        for (bumpy in listOf(false, true)) {
+            val heights = Lst(List(32) { y -> Lst(List(32) { x -> Num(if (bumpy) Math.sin(x * 0.3) * Math.cos(y * 0.2) else 0.0) }) })
+            val (a, b) = both { Meshes.terrain(heights, Null).cornerNormals }
+            assertBits("terrain normals $bumpy", a, b)
+        }
+    }
+
     @Test fun sameTrees() {
         val rnd = Random(11)
         var trees = 0
@@ -177,6 +195,44 @@ class MeshNativeTest {
         val (ta, tb) = both { Bsp.build(obj(soup.toString())) }
         assertNull(ta)
         assertNull(tb)
+    }
+
+    @Test fun sameTreesWithRepeatedPlanesAndLaterNonconvexFace() {
+        for (n in listOf(8, 16, 24)) {
+            for (bump in listOf(false, true)) {
+                val heights = Lst(List(n + 1) { y -> Lst(List(n + 1) { x -> Num(if (bump && x == n - 2 && y == n - 2) 0.5 else 0.0) }) })
+                val (ma, mb) = both { Meshes.terrain(heights, Null) }
+                val before = kernel.trees
+                val (a, b) = both { Bsp.build(if (MeshKernels.kernel == null) ma else mb) }
+                assertEquals("mesh $n/$bump by C", before + 1, kernel.trees)
+                assertEquals("mesh $n/$bump has a tree", a != null, b != null)
+                if (!bump) assertNull(a)
+                if (a == null || b == null) continue
+                assertBits("mesh $n/$bump planes", a.planes, b.planes)
+                assertArrayEquals("mesh $n/$bump nodes", a.nodes, b.nodes)
+                assertSameMesh("mesh $n/$bump cut", a.mesh, b.mesh)
+            }
+        }
+    }
+
+    @Test fun sameTreeWithManyEqualAndCrossingSplitterScores() {
+        val disjoint = StringBuilder()
+        val faces = listOf(listOf(1, 3, 4, 2), listOf(5, 6, 8, 7), listOf(1, 2, 6, 5), listOf(3, 7, 8, 4), listOf(1, 5, 7, 3), listOf(2, 4, 8, 6))
+        repeat(14) { b ->
+            repeat(8) { i -> disjoint.append("v ${b * 3 + (i and 1)} ${(i shr 1) and 1} ${(i shr 2) and 1}\n") }
+            for (face in faces) disjoint.append("f ${face.joinToString(" ") { (it + 8 * b).toString() }}\n")
+        }
+        for ((i, text) in listOf(disjoint.toString(), boxes(Random(81), 18, true)).withIndex()) {
+            val (ma, mb) = both { obj(text) }
+            val before = kernel.trees
+            val (a, b) = both { Bsp.build(if (MeshKernels.kernel == null) ma else mb) }
+            assertEquals("splitter mesh $i by C", before + 1, kernel.trees)
+            assertEquals("splitter mesh $i has tree", a != null, b != null)
+            if (a == null || b == null) continue
+            assertBits("splitter mesh $i planes", a.planes, b.planes)
+            assertArrayEquals("splitter mesh $i nodes", a.nodes, b.nodes)
+            assertSameMesh("splitter mesh $i cut", a.mesh, b.mesh)
+        }
     }
 
     private fun number(rnd: Random): String {
@@ -297,6 +353,19 @@ class MeshNativeTest {
             assertSameParse("read $i", a, b)
             assertEquals("read $i by C", before + 1, kernel.objs)
         }
+    }
+
+    @Test fun shortIntegerVertexTokensAndInteriorCharacterFallback() {
+        val tokens = listOf("0", "-0", "+0000000", "-0000000", "0000001", "9999999", "-9999999", "10000000", "16777217", "-16777217", "0.5", "-.0", "1e0")
+        val text = tokens.joinToString("\r\n") { "v $it $it $it" }
+        val scan = MeshNative.scanObj(text)!!
+        val expected = FloatArray(tokens.size * 3) { tokens[it / 3].toFloat() }
+        assertBits("integer and decimal tokens", expected, scan[0] as FloatArray)
+        assertNull(MeshNative.scanObj("v 1\u001c 2 3"))
+        assertNull(MeshNative.scanObj("v 1 2 3\u0080"))
+        assertNull(MeshNative.scanObj("v 1 2 3 " + "0 ".repeat(64)))
+        val trimmed = MeshNative.scanObj("\u001c v 1 2 3 \u001f\n# коммент")!!
+        assertBits("trimmed and comment", floatArrayOf(1f, 2f, 3f), trimmed[0] as FloatArray)
     }
 
     companion object {

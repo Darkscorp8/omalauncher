@@ -150,8 +150,16 @@ object Json {
         }
 
         fun string(): String {
-            i++
-            val out = StringBuilder()
+            val start = ++i
+            while (i < s.length) {
+                when (s[i]) {
+                    '"' -> return s.substring(start, i++)
+                    '\\' -> break
+                    else -> i++
+                }
+            }
+            if (i >= s.length) fail("unterminated string")
+            val out = StringBuilder().append(s, start, i)
             while (true) {
                 if (i >= s.length) fail("unterminated string")
                 when (val c = s[i++]) {

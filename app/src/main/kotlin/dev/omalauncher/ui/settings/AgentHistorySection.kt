@@ -45,7 +45,7 @@ fun AgentHistoryList(runtime: Runtime) {
     var shownCount by remember(filterProjectId) { mutableIntStateOf(HISTORY_PAGE_SIZE) }
     var confirmErase by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val page = remember(runs, filterProjectId, shownCount) { runs?.let { runHistoryPage(it, filterProjectId, shownCount) } }
+    val page = remember(runs, filterProjectId, shownCount) { runs?.let { runHistoryPageSorted(it, filterProjectId, shownCount) } }
     val jobTitles = remember(entries) { entries.associate { it.spec.id to it.spec.title } }
     val nowMs = rememberClockMillis()
     if (page == null) return

@@ -180,8 +180,7 @@ class TaskCenter(
                 if (callbacks != null) {
                     callbacksMap[record.id] = callbacks
                 }
-                val removed = trimLocked()
-                orderedLocked() to removed
+                trimmedOrderedLocked()
             }
         publish(ordered, evicted)
     }
@@ -202,8 +201,7 @@ class TaskCenter(
                         else -> clock()
                     }
                 records[id] = updated.copy(finishedAtMs = finished)
-                val removed = trimLocked()
-                orderedLocked() to removed
+                trimmedOrderedLocked()
             }
         publish(ordered, evicted)
         return true
@@ -248,8 +246,8 @@ class TaskCenter(
                         requiresForegroundService = false,
                         canCancel = false,
                     )
-                val removed = trimLocked()
-                Quad(cb, true, orderedLocked(), removed)
+                val (ordered, removed) = trimmedOrderedLocked()
+                Quad(cb, true, ordered, removed)
             }
         if (changed) publish(ordered, evicted)
         cb?.invoke()
@@ -319,8 +317,7 @@ class TaskCenter(
                     }
                 }
                 if (!any) return
-                val removed = trimLocked()
-                orderedLocked() to removed
+                trimmedOrderedLocked()
             }
         publish(ordered, evicted)
     }
@@ -338,21 +335,45 @@ class TaskCenter(
                 .mapTo(LinkedHashSet()) { "task:${it.id}" }
         }
 
+    private class TaskRows(val active: ArrayList<TaskRecord>, val finished: ArrayList<TaskRecord>) {
+        fun ordered(): List<TaskRecord> {
+            for (record in finished) active.add(record)
+            return active
+        }
+    }
+
+    private fun sortedRowsLocked(): TaskRows {
+        val active = ArrayList<TaskRecord>(records.size)
+        val finished = ArrayList<TaskRecord>()
+        for (record in records.values) {
+            if (record.state.isActive) active.add(record)
+            if (record.state.isTerminal) finished.add(record)
+        }
+        active.sortWith(activeTaskOrder)
+        finished.sortWith(finishedTaskOrder)
+        return TaskRows(active, finished)
+    }
+
     private fun orderedLocked(): List<TaskRecord> {
         val active = records.values.filter { it.state.isActive }.sortedByDescending { it.startedAtMs }
         val finished = records.values.filter { it.state.isTerminal }.sortedByDescending { it.finishedAtMs ?: it.startedAtMs }
         return active + finished
     }
 
-    private fun trimLocked(): List<String> {
-        val finished = records.values.filter { it.state.isTerminal }.sortedByDescending { it.finishedAtMs ?: it.startedAtMs }
-        if (finished.size <= maxRecent) return emptyList()
-        val drop = finished.drop(maxRecent).map { it.id }
-        drop.forEach {
-            records.remove(it)
-            callbacksMap.remove(it)
+    private fun trimmedOrderedLocked(): Pair<List<TaskRecord>, List<String>> {
+        if (records.size <= 1 && records.size <= maxRecent) return orderedLocked() to emptyList()
+        val rows = sortedRowsLocked()
+        if (rows.finished.size <= maxRecent) return rows.ordered() to emptyList()
+        val excess = rows.finished.drop(maxRecent)
+        val drop = excess.map { it.id }
+        var exact = true
+        for (record in excess) {
+            if (records.remove(record.id) !== record) exact = false
+            callbacksMap.remove(record.id)
         }
-        return drop
+        if (!exact) return orderedLocked() to drop
+        rows.finished.subList(maxRecent, rows.finished.size).clear()
+        return rows.ordered() to drop
     }
 
     private fun publish(
@@ -370,3 +391,6 @@ class TaskCenter(
         val fourth: D,
     )
 }
+
+private val activeTaskOrder = Comparator<TaskRecord> { a, b -> b.startedAtMs.compareTo(a.startedAtMs) }
+private val finishedTaskOrder = Comparator<TaskRecord> { a, b -> (b.finishedAtMs ?: b.startedAtMs).compareTo(a.finishedAtMs ?: a.startedAtMs) }

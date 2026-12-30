@@ -60,6 +60,18 @@ internal fun rememberProcessReading(
         }
     }.value
 
+@Composable
+internal fun rememberProcessCount(
+    runtime: Runtime,
+    refreshMs: Long,
+): Int =
+    produceState(0, refreshMs) {
+        while (true) {
+            value = withContext(Dispatchers.IO) { runtime.proot.guestProcesses.count() }
+            delay(refreshMs)
+        }
+    }.value
+
 private sealed interface StopTarget {
     data class One(
         val ref: GuestRef,

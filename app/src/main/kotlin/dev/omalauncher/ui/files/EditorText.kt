@@ -49,10 +49,15 @@ internal fun encodeEditorText(
 
 internal fun indentUnit(text: String): String {
     var narrowest = Int.MAX_VALUE
-    for (line in text.lineSequence()) {
-        if (line.startsWith('\t')) return "\t"
-        val spaces = line.takeWhile { it == ' ' }.length
-        if (spaces in 1 until narrowest && spaces < line.length) narrowest = spaces
+    var i = 0
+    while (i < text.length) {
+        if (text[i] == '\t') return "\t"
+        val start = i
+        while (i < text.length && text[i] == ' ') i++
+        val spaces = i - start
+        if (i < text.length && text[i] != '\r' && text[i] != '\n' && spaces in 1 until narrowest) narrowest = spaces
+        while (i < text.length && text[i] != '\r' && text[i] != '\n') i++
+        if (i < text.length && text[i++] == '\r' && i < text.length && text[i] == '\n') i++
     }
     return " ".repeat(if (narrowest in 2..8) narrowest else 2)
 }

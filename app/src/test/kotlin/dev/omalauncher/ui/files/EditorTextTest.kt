@@ -37,6 +37,25 @@ class EditorTextTest {
         assertEquals("    ", indentUnit("a\n  \n    b"))
     }
 
+    @Test fun indentScanMatchesLineOracleForMixedLineBreaks() {
+        val random = kotlin.random.Random(47909)
+        val parts = listOf("", "a", " ", "  ", "    ", "         ", "\t", "\n", "\r", "\r\n", "日本語", "🙂", "\u00a0")
+        repeat(5000) { sample ->
+            val text = List(random.nextInt(100)) { parts[random.nextInt(parts.size)] }.joinToString("")
+            var narrowest = Int.MAX_VALUE
+            var expected: String? = null
+            for (line in text.lineSequence()) {
+                if (line.startsWith('\t')) {
+                    expected = "\t"
+                    break
+                }
+                val spaces = line.takeWhile { it == ' ' }.length
+                if (spaces in 1 until narrowest && spaces < line.length) narrowest = spaces
+            }
+            assertEquals("sample $sample", expected ?: " ".repeat(if (narrowest in 2..8) narrowest else 2), indentUnit(text))
+        }
+    }
+
     @Test fun lineStartsIncludeTheLastLine() {
         assertArrayEquals(intArrayOf(0), lineStarts(""))
         assertArrayEquals(intArrayOf(0, 2, 3), lineStarts("a\n\nb"))

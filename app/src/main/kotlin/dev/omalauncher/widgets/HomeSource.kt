@@ -30,9 +30,35 @@ object HomeAuthority {
         text: String?,
         tookOver: Boolean,
         writtenHash: String?,
+    ): Start = decide(text, tookOver, writtenHash, parse(text))
+
+    internal fun prepareSeed(
+        text: String?,
+        tookOver: Boolean,
+        writtenHash: String?,
+        saved: () -> SavedCopies,
+    ): Pair<Start, HomeSeed> {
+        val parsed = parse(text)
+        val start = decide(text, tookOver, writtenHash, parsed)
+        val seed = if (start == Start.Current) {
+            HomeSeed.fromFile(HomeFile.decode(checkNotNull(parsed), CLASSIC_COLUMNS))
+        } else {
+            HomeSeed.start(start, text, saved)
+        }
+        return start to seed
+    }
+
+    private fun parse(text: String?): Map<String, Any>? =
+        text?.let { runCatching { Toml.parse(it) }.getOrNull() }
+
+    private fun decide(
+        text: String?,
+        tookOver: Boolean,
+        writtenHash: String?,
+        table: Map<String, Any>?,
     ): Start {
         if (text == null) return if (tookOver) Start.Missing else Start.Fresh
-        val table = runCatching { Toml.parse(text) }.getOrNull() ?: return if (tookOver) Start.Damaged else Start.Unreadable
+        if (table == null) return if (tookOver) Start.Damaged else Start.Unreadable
         val version = (table[VERSION_KEY] as? Double)?.toInt() ?: 0
         if (version >= HomeFile.AUTHORITY_SINCE || (tookOver && text.isBlank())) return Start.Current
         return Start.Legacy(edited = sha256Hex(text.toByteArray()) != writtenHash)
@@ -48,10 +74,14 @@ class HomeSource(
 
     val text: String? = runCatching { File(LauncherData.homeDir(context), HomeStore.FILE).takeIf { it.isFile }?.readText() }.getOrNull()
 
-    val start: HomeAuthority.Start =
-        HomeAuthority.decide(text, prefs.getBoolean(HomeAuthority.TOOK_OVER, false), prefs.getString(HomeStore.WRITTEN, null))
+    val start: HomeAuthority.Start
+    val seed: HomeSeed
 
-    val seed: HomeSeed = HomeSeed.start(start, text) { savedCopies(context) }
+    init {
+        val (mode, initial) = HomeAuthority.prepareSeed(text, prefs.getBoolean(HomeAuthority.TOOK_OVER, false), prefs.getString(HomeStore.WRITTEN, null)) { savedCopies(context) }
+        start = mode
+        seed = initial
+    }
 
     fun tookOver() = prefs.edit { putBoolean(HomeAuthority.TOOK_OVER, true) }
 

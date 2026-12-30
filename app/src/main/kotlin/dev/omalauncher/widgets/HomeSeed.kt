@@ -120,9 +120,10 @@ class HomeSeed(
         }
 
         fun fromFile(decoded: HomeFile.Decoded): HomeSeed {
-            val main = walk(decoded.layout, decoded.items) { true }
+            val records = HomeSeedRecords(decoded.items)
+            val main = walk(decoded.layout, records) { true }
             val onMain = main.pages.keys + main.items.map { it.item.key }
-            val others = Screen.entries.filter { it != Screen.MAIN }.associateWith { s -> decoded.screens[s]?.let { walk(it, decoded.items) { key -> key in onMain } } }
+            val others = Screen.entries.filter { it != Screen.MAIN }.associateWith { s -> decoded.screens[s]?.let { walk(it, records) { key -> key in onMain } } }
             return HomeSeed(
                 mainColumns = decoded.layout.columns,
                 ownColumns = Screen.entries.filter { it.ownColumns }.associateWith { decoded.screens[it]?.columns ?: decoded.layout.columns },
@@ -140,11 +141,9 @@ class HomeSeed(
             val folders: List<FolderEntry>,
         )
 
-        private val PREFIXES = listOf("app:", "linux:", "owl:", "shortcut:")
-
         private fun walk(
             layout: HomeLayout,
-            records: List<AppItem>,
+            records: HomeSeedRecords,
             keep: (String) -> Boolean,
         ): Walked {
             val pages = HashMap<String, Int>()
@@ -166,14 +165,14 @@ class HomeSeed(
                                         tile.cell?.takeIf { it.w > 0 && it.h > 0 }?.let { cells[tile.file] = it }
                                     }
                                 is AppTile -> {
-                                    val record = recordOf(tile.app, records) ?: continue
+                                    val record = records.find(tile.app) ?: continue
                                     if (keep(record.key) && taken.add(record.key)) {
                                         place(record.key, page, tile.cell, pages, cells)
                                         items += SeedItem(record, page)
                                     }
                                 }
                                 is FolderTile -> {
-                                    val members = tile.apps.mapNotNull { recordOf(it, records) }.filter { keep(it.key) && it.key !in taken }.distinctBy { it.key }
+                                    val members = tile.apps.mapNotNull { records.find(it) }.filter { keep(it.key) && it.key !in taken }.distinctBy { it.key }
                                     val first = members.firstOrNull() ?: continue
                                     val folder = "folder:" + first.key
                                     if (!taken.add(folder)) continue
@@ -199,11 +198,11 @@ class HomeSeed(
                                             when (sub) {
                                                 is WidgetTile -> taken += sub.file
                                                 is AppTile -> {
-                                                    val record = recordOf(sub.app, records) ?: continue
+                                                    val record = records.find(sub.app) ?: continue
                                                     if (taken.add(record.key)) items += SeedItem(record, page, stack = key)
                                                 }
                                                 is FolderTile -> {
-                                                    val members = sub.apps.mapNotNull { recordOf(it, records) }.filter { it.key !in taken }.distinctBy { it.key }
+                                                    val members = sub.apps.mapNotNull { records.find(it) }.filter { it.key !in taken }.distinctBy { it.key }
                                                     val first = members.firstOrNull() ?: continue
                                                     val folder = "folder:" + first.key
                                                     if (!taken.add(folder)) continue
@@ -236,15 +235,37 @@ class HomeSeed(
             pages[key] = page
             cell?.let { cells[key] = Cell(it.x, it.y, 1, 1) }
         }
+    }
+}
 
-        private fun recordOf(
-            app: String,
-            records: List<AppItem>,
-        ): AppItem? =
-            when {
-                PREFIXES.any(app::startsWith) -> records.firstOrNull { it.key == app }
-                '/' in app -> records.firstOrNull { it.key == "app:$app" }
-                else -> records.firstOrNull { it.key.startsWith("app:") && it.profile == null && it.component?.substringBefore('/') == app }
+internal class HomeSeedRecords(private val records: List<AppItem>) {
+    private val byKey by lazy(LazyThreadSafetyMode.NONE) {
+        HashMap<String, AppItem>().apply {
+            for (item in records) putIfAbsent(item.key, item)
+        }
+    }
+
+    private val byPackage by lazy(LazyThreadSafetyMode.NONE) {
+        HashMap<String, AppItem>().apply {
+            for (item in records) {
+                if (!item.key.startsWith("app:") || item.profile != null) continue
+                val name = item.component?.substringBefore('/') ?: continue
+                putIfAbsent(name, item)
             }
+        }
+    }
+
+    private fun exact(key: String): AppItem? =
+        if (records.size < INDEX_THRESHOLD) records.firstOrNull { it.key == key } else byKey[key]
+
+    fun find(app: String): AppItem? =
+        when {
+            app.startsWith("app:") || app.startsWith("linux:") || app.startsWith("owl:") || app.startsWith("shortcut:") -> exact(app)
+            '/' in app -> exact("app:$app")
+            else -> byPackage[app]
+        }
+
+    private companion object {
+        const val INDEX_THRESHOLD = 32
     }
 }
