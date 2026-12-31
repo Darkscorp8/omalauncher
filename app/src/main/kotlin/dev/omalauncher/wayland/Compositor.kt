@@ -103,8 +103,8 @@ class Surface(
     @Volatile
     private var inputRegion: List<IntArray>? = null
 
-    private val pendingDamage = ArrayList<IntArray>()
-    private val pendingBufferDamage = ArrayList<IntArray>()
+    private val pendingDamage = PendingDamageRects()
+    private val pendingBufferDamage = PendingDamageRects()
     private val pendingFrames = mutableListOf<Int>()
     private val frames = mutableListOf<Int>()
 
@@ -153,7 +153,7 @@ class Surface(
                 pendingBuffer = client.get<ShmBuffer>(args.obj())
                 pendingAttach = true
             }
-            2 -> pendingDamage += intArrayOf(args.int(), args.int(), args.int(), args.int())
+            2 -> pendingDamage.add(args.int(), args.int(), args.int(), args.int())
             3 -> pendingFrames += args.newId()
             4 -> Unit // set_opaque_region
             5 -> { // set_input_region; the region as it is now, not as it changes later
@@ -163,7 +163,7 @@ class Surface(
             6 -> commit()
             7 -> Unit // buffer transform
             8 -> pendingScale = args.int().coerceIn(1, 4)
-            9 -> pendingBufferDamage += intArrayOf(args.int(), args.int(), args.int(), args.int())
+            9 -> pendingBufferDamage.add(args.int(), args.int(), args.int(), args.int())
         }
     }
 
@@ -207,15 +207,17 @@ class Surface(
         val current = store
         val fresh = current == null || current.width != buffer.width || current.height != buffer.height || current.opaque != opaque
         val target = if (fresh) PixelStore(buffer.width, buffer.height, opaque) else current!!
-        val rects = if (fresh || full) listOf(intArrayOf(0, 0, buffer.width, buffer.height)) else damageRects(buffer)
+        val rects = if (fresh || full) DamageUploadRects.full(buffer.width, buffer.height) else damageRects(buffer)
         buffer.pool.ref()
         client.defer {
-            if (rects.isNotEmpty()) {
-                val flat = IntArray(rects.size * 4)
-                rects.forEachIndexed { i, r -> r.copyInto(flat, i * 4) }
+            if (rects.count != 0) {
+                val flat = rects.flat
                 synchronized(target) {
-                    if (target.ptr != 0L && traced("wl.upload") { buffer.copyTo(target, flat, rects.size) }) {
-                        for (r in rects) target.addDamage(r[0], r[1], r[2], r[3])
+                    if (target.ptr != 0L && traced("wl.upload") { buffer.copyTo(target, flat, rects.count) }) {
+                        for (i in 0 until rects.count) {
+                            val p = i * 4
+                            target.addDamage(flat[p], flat[p + 1], flat[p + 2], flat[p + 3])
+                        }
                     }
                 }
             }
@@ -228,19 +230,9 @@ class Surface(
         }
     }
 
-    private fun damageRects(buffer: ShmBuffer): List<IntArray> {
-        val s = bufferScale
+    private fun damageRects(buffer: ShmBuffer): DamageUploadRects {
         // Clients damage "everything" with INT32_MAX sizes.
-        val all =
-            pendingBufferDamage.map { r -> LongArray(4) { r[it].toLong() } } +
-                pendingDamage.map { r -> LongArray(4) { r[it].toLong() * s } }
-        return all.mapNotNull { r ->
-            val x = r[0].coerceIn(0, buffer.width.toLong())
-            val y = r[1].coerceIn(0, buffer.height.toLong())
-            val right = (r[0] + r[2]).coerceIn(x, buffer.width.toLong())
-            val bottom = (r[1] + r[3]).coerceIn(y, buffer.height.toLong())
-            if (right > x && bottom > y) intArrayOf(x.toInt(), y.toInt(), (right - x).toInt(), (bottom - y).toInt()) else null
-        }
+        return pendingBufferDamage.uploadRects(pendingDamage, buffer.width, buffer.height, bufferScale)
     }
 
     private fun replaceStore(next: PixelStore?) {

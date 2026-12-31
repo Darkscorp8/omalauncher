@@ -106,7 +106,18 @@ object JobToml {
     fun parse(
         id: String,
         text: String,
-    ): Result<JobSpec> =
+    ): Result<JobSpec> = parseWith(id, text) { spec, _ -> spec }
+
+    internal fun parsePrepared(
+        id: String,
+        text: String,
+    ): Result<Pair<JobSpec, JobSchedule>> = parseWith(id, text, ::Pair)
+
+    private fun <T> parseWith(
+        id: String,
+        text: String,
+        present: (JobSpec, JobSchedule) -> T,
+    ): Result<T> =
         runCatching {
             require(JobSpec.isValidId(id)) { "invalid job id: $id" }
             val table = Toml.parse(text)
@@ -153,8 +164,8 @@ object JobToml {
                 ).normalized()
             require(spec.prompt.isNotEmpty()) { "prompt is required" }
             spec.projectId?.let { require(JobSpec.isValidId(it)) { "invalid project id: $it" } }
-            Schedule.parse(spec.schedule).getOrThrow()
-            spec
+            val schedule = Schedule.parse(spec.schedule).getOrThrow()
+            present(spec, schedule)
         }
 
     fun encode(spec: JobSpec): String =

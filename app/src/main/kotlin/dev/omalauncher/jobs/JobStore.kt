@@ -252,7 +252,13 @@ class JobStore(
     private var occurrences = LinkedHashMap<String, PlannedOccurrence>()
     private var dailyCounter = DailyRunCounter(dateString(clock()), 0)
     private var settings = JobSettings()
-    private val specs = LinkedHashMap<String, JobSpec>()
+    private class PreparedSpec(
+        val spec: JobSpec,
+        val digest: String,
+        val schedule: JobSchedule,
+    )
+
+    private val specs = LinkedHashMap<String, PreparedSpec>()
     private val parseErrors = LinkedHashMap<String, String>()
     private val notifiedUnapproved = HashSet<String>()
     private var backgroundRunsMigrationPending = false
@@ -303,12 +309,12 @@ class JobStore(
             for (file in files) {
                 val id = file.nameWithoutExtension
                 val text = runCatching { file.readText() }.getOrNull() ?: continue
-                val parsed = JobToml.parse(id, text)
-                parsed.onSuccess { spec ->
-                    specs[id] = spec
-                    clearErrorFile(id)
-                    if (adoptLegacyRevisionLocked(id, spec)) stateChanged = true
+                val parsed = JobToml.parsePrepared(id, text)
+                parsed.onSuccess { (spec, schedule) ->
                     val digest = JobToml.digest(spec)
+                    specs[id] = PreparedSpec(spec, digest, schedule)
+                    clearErrorFile(id)
+                    if (adoptLegacyRevisionLocked(id, spec, digest)) stateChanged = true
                     val approved = approvals[id]?.digest == digest
                     if (!approved && notifiedUnapproved.add("$id:$digest")) {
                         newlyUnapproved += spec
@@ -333,7 +339,16 @@ class JobStore(
 
     fun currentEntries(): List<JobEntry> = synchronized(lock) { buildEntriesLocked() }
 
-    fun find(id: String): JobEntry? = synchronized(lock) { buildEntriesLocked().firstOrNull { it.spec.id == id } }
+    fun find(id: String): JobEntry? =
+        synchronized(lock) {
+            val now = clock()
+            val z = zone()
+            if (now < Long.MIN_VALUE + ENTRY_LOOKUP_EDGE_MARGIN_MS || now > Long.MAX_VALUE - ENTRY_LOOKUP_EDGE_MARGIN_MS) {
+                specs.values.map { buildEntryLocked(it, now, z) }.firstOrNull { it.spec.id == id }
+            } else {
+                specs[id]?.let { buildEntryLocked(it, now, z) }
+            }
+        }
 
     fun errors(): Map<String, String> = synchronized(lock) { parseErrors.toMap() }
 
@@ -387,7 +402,7 @@ class JobStore(
         resolvedMode: JobMode,
         expectedDigest: String? = null,
     ): Boolean {
-        val spec = synchronized(lock) { specs[id] } ?: return false
+        val spec = synchronized(lock) { specs[id]?.spec } ?: return false
         if (expectedDigest != null && JobToml.digest(spec) != expectedDigest) return false
         val updated = if (spec.paused) spec.copy(paused = false) else spec
         if (updated != spec) {
@@ -407,7 +422,7 @@ class JobStore(
         id: String,
         paused: Boolean,
     ): Boolean {
-        val spec = synchronized(lock) { specs[id] } ?: return false
+        val spec = synchronized(lock) { specs[id]?.spec } ?: return false
         AtomicFiles.write(File(jobsDir, "$id.toml"), JobToml.encode(spec.copy(paused = paused)).toByteArray())
         reload()
         return true
@@ -431,7 +446,7 @@ class JobStore(
         synchronized(lock) {
             val spec = specs[id] ?: return null
             val rev = approvals[id] ?: return null
-            if (rev.digest == JobToml.digest(spec)) rev else null
+            if (rev.digest == spec.digest) rev else null
         }
 
     fun approvalRecord(id: String): ApprovedRevision? = synchronized(lock) { approvals[id] }
@@ -885,26 +900,23 @@ class JobStore(
 
     private fun JSONObject.optNullableInt(name: String): Int? = if (has(name) && !isNull(name)) optInt(name) else null
 
-    private fun isApprovedLocked(spec: JobSpec): Boolean = approvals[spec.id]?.digest == JobToml.digest(spec)
-
     private fun adoptLegacyRevisionLocked(
         id: String,
         spec: JobSpec,
+        current: String,
     ): Boolean {
-        val current = JobToml.digest(spec)
+        val rev = approvals[id]?.takeIf { it.spec == null && it.digest != current }
+        val occ = occurrences[id]?.takeIf { it.revision != current }
+        if (rev == null && occ == null) return false
         val legacy = JobToml.legacyDigest(spec)
         var changed = false
-        approvals[id]?.let { rev ->
-            if (rev.spec == null && rev.digest == legacy && rev.digest != current) {
-                approvals[id] = rev.copy(digest = current)
-                changed = true
-            }
+        if (rev?.digest == legacy) {
+            approvals[id] = rev.copy(digest = current)
+            changed = true
         }
-        occurrences[id]?.let { occ ->
-            if (occ.revision == legacy && occ.revision != current) {
-                occurrences[id] = occ.copy(revision = current)
-                changed = true
-            }
+        if (occ?.revision == legacy) {
+            occurrences[id] = occ.copy(revision = current)
+            changed = true
         }
         return changed
     }
@@ -912,22 +924,29 @@ class JobStore(
     private fun buildEntriesLocked(): List<JobEntry> {
         val now = clock()
         val z = zone()
-        return specs.values.map { spec ->
-            val approved = isApprovedLocked(spec)
-            val needsApproval = !approved || approvals[spec.id]?.spec == null
-            val paused = spec.paused || !approved
-            val parsedSchedule = Schedule.parse(spec.schedule).getOrNull()
-            val next = if (!paused && parsedSchedule != null) Schedule.next(parsedSchedule, now, z) else null
-            val last = runIndex[spec.id]?.values?.maxByOrNull { it.startedAtMs }
-            JobEntry(
-                spec = spec,
-                approved = approved,
-                needsApproval = needsApproval,
-                paused = paused,
-                nextRunAtMs = next,
-                lastRun = last,
-            )
-        }
+        return specs.values.map { buildEntryLocked(it, now, z) }
+    }
+
+    private fun buildEntryLocked(
+        prepared: PreparedSpec,
+        now: Long,
+        z: ZoneId,
+    ): JobEntry {
+        val spec = prepared.spec
+        val approval = approvals[spec.id]
+        val approved = approval?.digest == prepared.digest
+        val needsApproval = !approved || approval.spec == null
+        val paused = spec.paused || !approved
+        val next = if (!paused) Schedule.next(prepared.schedule, now, z) else null
+        val last = runIndex[spec.id]?.values?.maxByOrNull { it.startedAtMs }
+        return JobEntry(
+            spec = spec,
+            approved = approved,
+            needsApproval = needsApproval,
+            paused = paused,
+            nextRunAtMs = next,
+            lastRun = last,
+        )
     }
 
     private fun rolloverDayLocked() {
@@ -1248,6 +1267,7 @@ class JobStore(
         const val RUN_FILE = "run.json"
         const val LOG_FILE = "log.txt"
         const val FREE_RUNS_DIR = "_free"
+        private const val ENTRY_LOOKUP_EDGE_MARGIN_MS = 6L * 366 * 24 * 60 * 60 * 1000
         private const val STATE_VERSION = 3
         private const val STATE_VERSION_BEFORE_BACKGROUND_RUNS = 2
         private const val RUN_VERSION = 9

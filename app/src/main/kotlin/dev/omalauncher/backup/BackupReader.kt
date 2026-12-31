@@ -35,6 +35,7 @@ class BackupArchive internal constructor(
     fun read(visit: (Member, InputStream) -> Unit) {
         walk(file, header, key) { tar ->
             var index = 0
+            val buffer = ByteArray(BackupFormat.COPY_BYTES)
             while (true) {
                 val entry = tar.nextEntry ?: break
                 if (entry.name == BackupFormat.MANIFEST || entry.name == BackupFormat.CHECKSUMS) continue
@@ -43,7 +44,7 @@ class BackupArchive internal constructor(
                 val digest = MessageDigest.getInstance("SHA-256")
                 val content = DigestInputStream(tar.unclosed(), digest)
                 visit(member, content)
-                content.drainAll()
+                content.drainAll(buffer)
                 if (member.sha256 != null && digest.digest().hex() != member.sha256) {
                     throw BackupException(Reason.CHECKSUM, "${member.path} changed after it was verified")
                 }
@@ -85,6 +86,7 @@ object BackupReader {
         val paths = HashSet<String>()
         var checksums: Map<String, String>? = null
         var bytes = 0L
+        val buffer = ByteArray(BackupFormat.COPY_BYTES)
         while (true) {
             val entry = tar.nextEntry ?: break
             if (checksums != null) throw BackupException(Reason.DAMAGED, "${BackupFormat.CHECKSUMS} must be the last entry")
@@ -104,7 +106,7 @@ object BackupReader {
                     entry.isFile -> {
                         bytes += entry.size
                         if (bytes > limits.maxBytes) throw BackupException(Reason.LIMIT, "the backup holds more than ${limits.maxBytes} bytes")
-                        Member(path, Member.Type.FILE, entry.size, entry.mode, null, tar.sha256())
+                        Member(path, Member.Type.FILE, entry.size, entry.mode, null, tar.sha256(buffer))
                     }
                     else -> throw BackupException(Reason.UNSAFE_ENTRY, "${entry.name} is neither a file, a folder nor a link")
                 }
@@ -158,14 +160,13 @@ private fun <T> walk(
         throw BackupException(Reason.DAMAGED, "the backup is damaged: ${e.message}").apply { initCause(e) }
     }
 
-private fun InputStream.drainAll() {
-    val buffer = ByteArray(BackupFormat.COPY_BYTES)
+private fun InputStream.drainAll(buffer: ByteArray = ByteArray(BackupFormat.COPY_BYTES)) {
     while (read(buffer) >= 0) continue
 }
 
-private fun InputStream.sha256(): String {
+private fun InputStream.sha256(buffer: ByteArray): String {
     val digest = MessageDigest.getInstance("SHA-256")
-    DigestInputStream(this, digest).drainAll()
+    DigestInputStream(this, digest).drainAll(buffer)
     return digest.digest().hex()
 }
 

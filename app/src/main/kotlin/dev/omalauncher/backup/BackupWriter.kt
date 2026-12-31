@@ -75,7 +75,8 @@ object BackupWriter {
                 tar.setBigNumberMode(TarArchiveOutputStream.BIGNUMBER_POSIX)
                 tar.setAddPaxHeadersForNonAsciiNames(true)
                 tar.putBytes(BackupFormat.MANIFEST, manifest.toJson())
-                val sums = items.mapNotNull { tar.putItem(it, progress) }
+                val buffer = ByteArray(BackupFormat.COPY_BYTES)
+                val sums = items.mapNotNull { tar.putItem(it, progress, buffer) }
                 tar.putBytes(BackupFormat.CHECKSUMS, sums.joinToString("") { "$it\n" }.toByteArray(Charsets.UTF_8))
             }
         }
@@ -108,6 +109,7 @@ object BackupWriter {
     private fun TarArchiveOutputStream.putItem(
         item: Item,
         progress: Progress,
+        buffer: ByteArray,
     ): String? =
         when (item) {
             is Item.Regular -> {
@@ -122,7 +124,7 @@ object BackupWriter {
                     } catch (e: FileNotFoundException) {
                         throw ChangedWhileBackingUp(item.path)
                     }
-                input.use { copyExactly(it, this, item.size, digest, item.path, progress) }
+                input.use { copyExactly(it, this, item.size, digest, item.path, progress, buffer) }
                 closeArchiveEntry()
                 "${digest.digest().hex()}  ${item.path}"
             }
@@ -149,8 +151,8 @@ object BackupWriter {
         digest: MessageDigest,
         path: String,
         progress: Progress,
+        buffer: ByteArray,
     ) {
-        val buffer = ByteArray(BackupFormat.COPY_BYTES)
         var left = size
         while (left > 0) {
             val n = input.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())

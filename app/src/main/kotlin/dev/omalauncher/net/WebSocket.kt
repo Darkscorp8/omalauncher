@@ -98,6 +98,13 @@ class WebSocket private constructor(
                         if (opcode == CONTINUATION && message == null) fail(1002, "a continuation without a message")
                         if (opcode != CONTINUATION && message != null) fail(1002, "a message before the last one ended")
                         if (message == null) {
+                            if (fin && length <= chunk.size) {
+                                if (length > maxMessage) fail(1009, "a message over $maxMessage bytes")
+                                text = opcode == TEXT
+                                utf8.reset()
+                                smallMessage(length.toInt(), text, utf8, chunk, onText, onBinary)
+                                continue
+                            }
                             message = ByteArrayOutputStream()
                             text = opcode == TEXT
                             utf8.reset()
@@ -123,6 +130,35 @@ class WebSocket private constructor(
         } catch (e: IOException) {
             socket.close()
             throw e
+        }
+    }
+
+    private fun smallMessage(
+        length: Int,
+        text: Boolean,
+        utf8: Utf8,
+        chunk: ByteArray,
+        onText: (String) -> Unit,
+        onBinary: (ByteArray) -> Unit,
+    ) {
+        var done = 0
+        var owned: ByteArray? = null
+        while (done < length) {
+            val n = read(chunk, length - done)
+            if (text && !utf8.feed(chunk, n)) fail(1007, "text that isn't UTF-8")
+            if (n > 0 && (done != 0 || n != length)) {
+                val bytes = owned ?: ByteArray(length).also { owned = it }
+                chunk.copyInto(bytes, done, 0, n)
+            }
+            done += n
+        }
+        if (text && !utf8.complete) fail(1007, "text that isn't UTF-8")
+        if (!closeSent) {
+            if (text) {
+                onText(owned?.let { String(it, Charsets.UTF_8) } ?: String(chunk, 0, length, Charsets.UTF_8))
+            } else {
+                onBinary(owned ?: chunk.copyOf(length))
+            }
         }
     }
 

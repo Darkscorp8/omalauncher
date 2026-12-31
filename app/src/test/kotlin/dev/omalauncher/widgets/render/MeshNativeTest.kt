@@ -368,6 +368,27 @@ class MeshNativeTest {
         assertBits("trimmed and comment", floatArrayOf(1f, 2f, 3f), trimmed[0] as FloatArray)
     }
 
+    @Test fun shortPlainDecimalTokensMatchFloatParsing() {
+        val rnd = Random(52)
+        val tokens = mutableListOf("-.0", "+.0", "-0.", ".0000001", "+9999999.", "999999.9", "9999999.9",
+            "0.00000001", "-0.000000000000", "1.0e-3", "-1.0E+3", "10000000.", "0.001953125")
+        repeat(4096) {
+            val digits = 1 + rnd.nextInt(7)
+            val raw = buildString { repeat(digits) { append(rnd.nextInt(10)) } }
+            for (dot in 0..digits) {
+                val sign = if (it % 3 == 0) "-" else if (it % 3 == 1) "+" else ""
+                tokens += sign + raw.substring(0, dot) + "." + raw.substring(dot)
+            }
+        }
+        while (tokens.size % 3 != 0) tokens += "0."
+        val text = tokens.chunked(3).joinToString("\n") { "v ${it.joinToString(" ")}" }
+        val scan = MeshNative.scanObj(text)!!
+        assertBits("short decimal vertex tokens", tokens.map { it.toFloat() }.toFloatArray(), scan[0] as FloatArray)
+        for (token in listOf(".", "-.", "+.", "1..0", "0.1f", "1.e+")) {
+            assertNull(MeshNative.scanObj("v $token 0 0"))
+        }
+    }
+
     companion object {
         @BeforeClass
         @JvmStatic

@@ -175,13 +175,24 @@ private const val MAX_FILE_BYTES = 8 shl 20
 private const val NOTIFY_CHANNEL = "widgets"
 
 internal class DrawerRows<K, V : Any> {
-    private var previous = emptyMap<String, Pair<K, V>>()
+    private var previous = HashMap<String, Pair<K, V>>()
+    private var previousItems: List<*>? = null
+    private var previousOrder: List<String>? = null
 
     fun <T> render(
         items: List<T>,
         key: (T) -> String,
         fields: (T) -> K,
         build: (K) -> V,
+    ): List<V> {
+        val known = if (previousItems === items) previousOrder?.takeIf { it.size == items.size } else null
+        return if (known != null) renderStable(items, known, key, fields, build)
+        else if (previousItems === items && items.size >= 32) renderRecording(items, key, fields, build)
+        else renderNew(items, key, fields, build)
+    }
+
+    private fun <T> renderNew(
+        items: List<T>, key: (T) -> String, fields: (T) -> K, build: (K) -> V,
     ): List<V> {
         val next = HashMap<String, Pair<K, V>>(items.size)
         val result = items.map { item ->
@@ -192,6 +203,80 @@ internal class DrawerRows<K, V : Any> {
             row.second
         }
         previous = next
+        previousItems = items.takeIf { next.size == items.size && items.size >= 32 }
+        previousOrder = null
+        return result
+    }
+
+    private fun <T> renderRecording(
+        items: List<T>, key: (T) -> String, fields: (T) -> K, build: (K) -> V,
+    ): List<V> {
+        val next = HashMap<String, Pair<K, V>>(items.size)
+        val order = ArrayList<String>(items.size)
+        val result = items.map { item ->
+            val id = key(item)
+            val input = fields(item)
+            val row = previous[id]?.takeIf { it.first == input } ?: (input to build(input))
+            next[id] = row
+            order.add(id)
+            row.second
+        }
+        previous = next
+        previousItems = items.takeIf { next.size == items.size && items.size >= 32 }
+        previousOrder = order.takeIf { previousItems != null }
+        return result
+    }
+
+    private fun <T> renderStable(
+        items: List<T>, known: List<String>, key: (T) -> String, fields: (T) -> K, build: (K) -> V,
+    ): List<V> {
+        var next: HashMap<String, Pair<K, V>>? = null
+        var order: ArrayList<String>? = null
+        var changes: Array<Pair<K, V>?>? = null
+        val result = ArrayList<V>(items.size)
+        var i = 0
+        for (item in items) {
+            val id = key(item)
+            val input = fields(item)
+            val old = previous[id]
+            val row = old?.takeIf { it.first == input } ?: (input to build(input))
+            if (next == null && (i >= known.size || id != known[i])) {
+                next = HashMap(items.size)
+                order = ArrayList(items.size)
+                for (j in 0 until i) {
+                    val prefix = known[j]
+                    next[prefix] = changes?.get(j) ?: previous.getValue(prefix)
+                    order.add(prefix)
+                }
+            }
+            if (next != null) {
+                next[id] = row
+                order?.add(id)
+            } else if (row !== old) {
+                val pending = changes ?: arrayOfNulls<Pair<K, V>>(known.size).also { changes = it }
+                pending[i] = row
+            }
+            result.add(row.second)
+            i++
+        }
+        if (next != null) {
+            previous = next
+            previousItems = items.takeIf { next.size == i && i >= 32 }
+            previousOrder = order.takeIf { previousItems != null }
+        } else if (i != known.size) {
+            val prefix = HashMap<String, Pair<K, V>>(i)
+            for (j in 0 until i) {
+                val id = known[j]
+                prefix[id] = changes?.get(j) ?: previous.getValue(id)
+            }
+            previous = prefix
+            previousItems = null
+            previousOrder = null
+        } else {
+            changes?.forEachIndexed { j, row ->
+                if (row != null) previous[known[j]] = row
+            }
+        }
         return result
     }
 }

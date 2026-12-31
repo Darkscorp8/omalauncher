@@ -39,4 +39,4 @@ internal fun isSafePath(path: String): Boolean {
     return parts.first() in BackupFormat.ROOTS
 }
 
-internal fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+internal fun ByteArray.hex(): String = toHexString()

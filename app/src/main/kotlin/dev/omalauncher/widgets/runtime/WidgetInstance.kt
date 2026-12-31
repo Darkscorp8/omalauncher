@@ -440,6 +440,10 @@ class WidgetInstance internal constructor(
 
     private val tileSize = mutableStateOf(listOf<Double?>(null, null, null, null), structuralEqualityPolicy())
 
+    private val sampledSlots = buildList {
+        program.globals.forEachIndexed { i, g -> if (g is Global.Sampled) add(i to g) }
+    }
+
     private val persisted = PersistedValues.slots(program)
 
     private var lastSaved: List<Value>? = null
@@ -2034,10 +2038,9 @@ class WidgetInstance internal constructor(
     private fun sample(g: Global.Source) {
         updates.intValue++
         images.recheck(g.kind)
-        program.globals.forEachIndexed { i, g ->
-            if (g !is Global.Sampled) return@forEachIndexed
+        for ((i, g) in sampledSlots) {
             val v = eval(g.of, root, g.name)
-            if (v == Null) return@forEachIndexed
+            if (v == Null) continue
             if (g.prev) {
                 val last = lastSample[i]
                 if (last != v) {
@@ -2046,7 +2049,7 @@ class WidgetInstance internal constructor(
                 }
             } else {
                 val list = (read(i) as? Lst)?.items.orEmpty()
-                write(i, Lst((list + v).takeLast(g.keep)))
+                write(i, Lst(appendSampleHistory(list, v, g.keep)))
             }
         }
     }

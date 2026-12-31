@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <fenv.h>
+#include <langinfo.h>
 
 #define FN(name) Java_dev_omalauncher_widgets_render_MeshNative_##name
 
@@ -570,7 +572,7 @@ static int toInt(const jchar *s, int n, int32_t *out) {
 
 // Kotlin's toFloatOrNull, for plain decimals only: Java reads 1f, 0x1p3, NaN and Infinity too, so anything else is
 // left to the Kotlin.
-static int toFloat(const jchar *s, int n, float *out) {
+static int toFloat(const jchar *s, int n, float *out, int plainDecimal) {
     char buf[128];
     if (n == 0 || n >= (int)sizeof buf) return 0;
     int i = 0, digits = 0;
@@ -583,8 +585,18 @@ static int toFloat(const jchar *s, int n, float *out) {
         return 1;
     }
     if (i < n && s[i] == '.') {
-        i++;
+        int dot = i++;
         while (i < n && s[i] >= '0' && s[i] <= '9') i++, digits++;
+        if (plainDecimal && i == n && digits > 0 && digits <= 7) {
+            int start = s[0] == '+' || s[0] == '-' ? 1 : 0;
+            unsigned v = 0;
+            for (int k = start; k < dot; k++) v = 10 * v + s[k] - '0';
+            for (int k = dot + 1; k < n; k++) v = 10 * v + s[k] - '0';
+            static const float powers[] = {1.0f, 10.0f, 100.0f, 1000.0f, 10000.0f, 100000.0f, 1000000.0f, 10000000.0f};
+            float value = (float)v / powers[n - dot - 1];
+            *out = s[0] == '-' ? -value : value;
+            return 1;
+        }
     }
     if (!digits) return 0;
     if (i < n && (s[i] == 'e' || s[i] == 'E')) {
@@ -617,6 +629,8 @@ typedef struct {
 #define MAX_TOKENS 64
 
 static int scanObj(const jchar *c, int len, Obj *o) {
+    const char *radix = nl_langinfo(RADIXCHAR);
+    int plainDecimal = radix[0] == '.' && radix[1] == '\0' && fegetround() == FE_TONEAREST;
     int pointCount = 0, vtCount = 0, material = -1;
     int start[MAX_TOKENS], size[MAX_TOKENS];
     int i = 0;
@@ -644,14 +658,14 @@ static int scanObj(const jchar *c, int len, Obj *o) {
         if (same(t0, size[0], "v")) {
             float v[3] = {0.0f, 0.0f, 0.0f};
             for (int k = 1; k <= 3 && k < tokens; k++)
-                if (!toFloat(c + start[k], size[k], &v[k - 1])) return -1;
+                if (!toFloat(c + start[k], size[k], &v[k - 1], plainDecimal)) return -1;
             for (int k = 0; k < 3; k++)
                 if (!pushFloat(&o->points, v[k])) return 0;
             pointCount++;
         } else if (same(t0, size[0], "vt")) {
             float v[2] = {0.0f, 0.0f};
             for (int k = 1; k <= 2 && k < tokens; k++)
-                if (!toFloat(c + start[k], size[k], &v[k - 1])) return -1;
+                if (!toFloat(c + start[k], size[k], &v[k - 1], plainDecimal)) return -1;
             if (!pushFloat(&o->vt, v[0]) || !pushFloat(&o->vt, v[1])) return 0;
             vtCount++;
         } else if (same(t0, size[0], "usemtl")) {
